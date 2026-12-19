@@ -625,3 +625,16 @@ own models is a sentence a reviewer reads. Two decisions:
 that value is one; only a list makes it collect. The resolver tries the
 single value first and keeps no trace of that attempt, so no model that
 parsed before changes meaning.
+
+### 2026-12-19: conventions, not parentheses, keep conditions deterministic
+
+A grammar ambiguity check found that `for each x of the l, A or B` has two
+parse trees in the written grammar. We keep the sentence as people write it
+rather than require parentheses after a quantifier: a fixed convention (the
+condition after `for each …,` or `such that` runs to the end of the
+condition around it) keeps parsing deterministic, and `qed fmt` prints
+parentheses only where the other reading is meant. Requiring them would
+make the pseudo natural language harder to write and less natural to read,
+for no gain in determinism. The same goes for `set … to the result of …`,
+always the call. Such conventions are stated in `model/grammar/tuml.ebnf`
+next to the rule they settle.
