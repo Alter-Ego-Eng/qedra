@@ -115,6 +115,7 @@ duration      = NUMBER ( "millisecond" | "milliseconds" | "second" | "seconds"
 trigger       = "on" name | "after" duration ;
 parameter     = name "(" typename [ range ] ")" ;
 effect        = "set" "the" name "to" ( call | value )
+                (* a value that starts with "the result of" is always the call *)
               | "add" value "to" "the" name     (* to a list; the gate proves it has room *)
               | "clear" "the" name ;            (* empties a list *)
                 (* every effect reads the values from before the event *)
@@ -206,7 +207,11 @@ trace_item    = "-" ( "Rule" STRING | "State" "machine" UPPER | "state" UPPER
 association   = "Association" UPPER ":" [ description ] end end { end } ;
 end           = "-" name ":" multiplicity UPPER [ description ] ;
 
-(* Conditions. "and" and "or" are never mixed at one level: group with parentheses. *)
+(* Conditions. "and" and "or" are never mixed at one level: group with parentheses.
+   The condition after "for each …," or "such that" runs to the end of the
+   condition around it: "for each x of the l, A or B" is "for each x of the
+   l, (A or B)"; write "(for each x of the l, A) or B" for the other reading
+   (qed fmt prints these parentheses). *)
 condition     = clause ( { "and" clause } | { "or" clause } ) ;
 clause        = "there" "is" ( "a" | "an" | "no" ) name [ "of" "the" name ] "such" "that" condition
               | "for" "each" name [ "of" "the" name ] "," condition

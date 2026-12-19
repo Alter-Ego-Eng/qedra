@@ -297,6 +297,12 @@ State machine Life for a Logger:
 | `for each value of the readings, …` | true if the condition holds for every value |
 | `add the level to the readings`, `clear the readings` | effects on a list |
 
+The condition after `for each …,` or `such that` runs to the end of the
+condition around it: `for each value of the readings, the value is at most 5
+or the total is 0` asks, for every value, whether it is at most 5 or the
+total is 0. To end the quantifier earlier, put it in parentheses, as in
+"some low reading" above; `qed fmt` prints them where they are needed.
+
 A list with no values still has a largest and a smallest value, so that every
 condition and effect means something in every state: the largest is then the
 lowest value the range allows, the smallest the highest one. The gate follows

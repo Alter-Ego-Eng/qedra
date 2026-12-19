@@ -633,6 +633,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                 r("requirement"),
                 r("code_element"),
                 r("instance"),
+                r("preference"),
             ]),
         ),
         (
@@ -660,6 +661,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                     r("requirement"),
                     r("code_element"),
                     r("instance"),
+                    r("preference"),
                 ]),
             ),
             ("removable", r("UPPER")),

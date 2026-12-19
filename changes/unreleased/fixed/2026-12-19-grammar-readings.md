@@ -1,0 +1,1 @@
+- The exported patch grammar (`qed grammar patch`) accepts preferences in `Add:` and `Replace:`, as the patch parser does; the grammar and the guide state that the condition after `for each …,` or `such that` runs to the end of the condition around it, and that `set … to the result of …` is always a call (found by a grammar ambiguity check).
