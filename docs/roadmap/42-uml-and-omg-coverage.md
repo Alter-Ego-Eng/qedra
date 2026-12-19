@@ -110,7 +110,18 @@ belongs.
 - **42k. fUML and Alf, construct by construct.** Asked by the maintainer
   on 2026-12-19. Three parts, so that "a subset of fUML and Alf" becomes a
   checked statement instead of an intention:
-  - **A conformance statement.** A reference page (`docs/reference/`)
+  - **A conformance statement.** Done on 2026-12-19:
+    [`docs/reference/fuml-alf.md`](../reference/fuml-alf.md), its example
+    checked by the gate, with the Alf metamodel
+    [`model/self/alf.tuml`](../../model/self/alf.tuml) (units, members,
+    statements, expressions; `else if` and `or accept` nest as statements,
+    since the self cartridge refuses classes that refer to each other).
+    The self cartridge does not yet generate rules of an abstract class or
+    of its kinds, nor rules that read an attribute an abstract class gives
+    its kinds (the Lean and Rust it writes do not compile; the gate accepts
+    them): Alf's checks of names in members, of property bounds and of
+    natural literals wait for it. The export's printer is to come from a
+    grammar of Alf (step 54c). The plan as first written: a reference page (`docs/reference/`)
     with one row per construct of fUML (its action and activity
     metaclasses, active objects and event pools, its execution model) and
     of Alf (each statement, expression and unit). Each row gives the qed

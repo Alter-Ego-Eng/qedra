@@ -638,3 +638,33 @@ make the pseudo natural language harder to write and less natural to read,
 for no gain in determinism. The same goes for `set … to the result of …`,
 always the call. Such conventions are stated in `model/grammar/tuml.ebnf`
 next to the rule they settle.
+
+### 2026-12-19: the fUML and Alf subset is stated construct by construct
+
+"qed's semantics stay a subset of fUML and Alf" was an intention. It is now
+a table (`docs/reference/fuml-alf.md`) with one row per construct of fUML
+(structure, execution model, actions, activities), PSSM and Alf (units,
+statements, expressions): covered with the sentence that says it, partly,
+planned with its step, or outside by design with the reason. Most reasons
+outside are one: every model is checked by the gate and generated for
+fixed-size targets, so loops are bounded, effects read the state from
+before the event, and nothing is unbounded. Alf's abstract syntax is a qed
+metamodel (`model/self/alf.tuml`), so the export to come is a
+transformation the gate checks, not a printer that decides. Writing it
+found a gap in self-hosting: rules of abstract classes and of their kinds
+pass the gate but do not compile in the generated Lean and Rust.
+
+### 2026-12-19: printers from grammars (step 54)
+
+Should cartridges print through generative grammars instead of hand-written
+Rust? For syntax, yes: a printed file that is a derivation of the target's
+grammar is in the language by construction, the mapping from a platform
+metamodel to grammar rules can be checked by the gate like a
+transformation, and the same grammar serves lifting. Layout stays a
+deterministic document algebra (Wadler), tested against each target's
+formatter; decisions stay in transformations. Precedents: SDF3 (parser and
+pretty-printer from one definition), Xtext's serializer, OMG MOFM2T. The
+Alf export is the first case, because no hand-written printer exists to
+replace; WIT and SQL DDL follow back to back with their printers. Gains are
+to be measured (Rust removed, refusals moved from compile time to
+generation time, time to add a target), not assumed.

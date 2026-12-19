@@ -220,10 +220,11 @@ impl<'m> Meta<'m> {
                         (v.name.clone(), fields, rust_doc(&v.description, "    "))
                     })
                     .collect();
-                // rustfmt keeps struct variants on one line only when every
-                // variant fits within `struct_variant_width` (35), and not
-                // when some variants span several lines (a doc comment
-                // counts) and others one.
+                // rustfmt writes a struct variant on one line when its
+                // fields fit within `struct_variant_width` (35), each variant
+                // on its own; but when some variants span several lines (a
+                // doc comment counts) and others one, every struct variant
+                // spans several.
                 let one_line = |name: &str, fields: &[String]| {
                     if fields.is_empty() {
                         name.to_string()
@@ -231,12 +232,16 @@ impl<'m> Meta<'m> {
                         format!("{name} {{ {} }}", fields.join(", "))
                     }
                 };
+                let fits = |fields: &[String]| fields.join(", ").len() <= 35;
                 let documented = rendered.iter().filter(|(_, _, d)| !d.is_empty()).count();
-                let compact = rendered.iter().all(|(n, f, _)| one_line(n, f).len() <= 35)
-                    && (documented == 0 || documented == rendered.len());
+                let mixed = if documented == rendered.len() {
+                    false
+                } else {
+                    documented > 0 || rendered.iter().any(|(_, f, _)| !fits(f))
+                };
                 for (name, fields, doc) in &rendered {
                     s.push_str(doc);
-                    if compact || fields.is_empty() {
+                    if fields.is_empty() || (!mixed && fits(fields)) {
                         s.push_str(&format!("    {},\n", one_line(name, fields)));
                     } else {
                         s.push_str(&format!("    {name} {{\n"));

@@ -254,6 +254,13 @@ types, structures and JSON codecs. The committed output did not change, so
 the fixed point is the test that the transformation says what the
 cartridge's Rust used to.
 
+[`model/self/alf.tuml`](../../model/self/alf.tuml) is the abstract syntax
+of OMG's Alf that qed writes (step 42k): units, members, statements and
+expressions, generated in Rust (`tuml::alf`) and Lean (`QedSelf.Alf`) like
+the other metamodels. The export of a model as Alf will be a
+transformation into it; [fUML and Alf](../reference/fuml-alf.md) states
+what qed covers, construct by construct.
+
 Before printing, the self cartridge runs a transformation from Qed to Qed,
 [`model/transformations/self.tuml`](../../model/transformations/self.tuml).
 It refuses, with its reason, what the cartridge does not generate: nested

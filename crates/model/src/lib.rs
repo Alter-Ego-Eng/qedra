@@ -66,6 +66,12 @@ pub mod procedure;
 /// `model/transformations/structure.tuml` and printed by the self cartridge.
 #[path = "../../../generated/self/rust/structure.rs"]
 pub mod structure;
+
+/// The abstract syntax of OMG's Alf (units, statements, expressions),
+/// generated from `model/self/alf.tuml`: what `qed export --alf` will print
+/// (step 42k).
+#[path = "../../../generated/self/rust/alf.rs"]
+pub mod alf;
 /// Where each part of the generated files of a model comes from, generated
 /// from `model/self/trace.tuml`; computed by `qed trace MODEL --dir DIR`.
 #[path = "../../../generated/self/rust/trace.rs"]

@@ -29,6 +29,19 @@ for f in model/fixtures/gate/*.ir.json; do
     echo "FAIL (diagnostics differ): $f"; status=1
   fi
 done
+# The example of the fUML and Alf conformance statement passes the gate.
+examples=$(mktemp -d)
+python3 - docs/reference/fuml-alf.md "$examples" <<'PY'
+import re, sys
+for i, block in enumerate(re.findall(r"```tuml\n(.*?)```", open(sys.argv[1]).read(), re.S)):
+    open(f"{sys.argv[2]}/example-{i}.tuml", "w").write(block)
+PY
+for f in "$examples"/*.tuml; do
+  if QED_CHECK=$gate "$qed" check "$f" >/dev/null; then echo "pass: docs/reference/fuml-alf.md ($(basename "$f"))"
+  else echo "FAIL (expected to pass): docs/reference/fuml-alf.md ($(basename "$f"))"; status=1; fi
+done
+rm -r "$examples"
+
 # Assemblies: the models of a directory checked together.
 if QED_CHECK=$gate "$qed" check model/domain >/dev/null; then echo "assembly passes: model/domain"
 else echo "FAIL (expected to pass): assembly model/domain"; status=1; fi
