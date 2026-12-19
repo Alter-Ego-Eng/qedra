@@ -1,0 +1,1 @@
+- Crates are published with crates.io's trusted publishing: the release job exchanges its GitHub identity for short-lived tokens, renewed every 20 minutes and revoked when done, instead of a stored `CARGO_REGISTRY_TOKEN`.

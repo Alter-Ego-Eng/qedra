@@ -8,8 +8,9 @@ name: crates
 #   --workspace`); check the workspace with the minimum Rust it declares.
 #   Nothing is published.
 # - On a tag v*: the same, then publish every crate in dependency order,
-#   from the `crates` environment (tags v* only; its secret
-#   CARGO_REGISTRY_TOKEN), after checking that the tag is the workspace's
+#   from the `crates` environment (tags v* only), with crates.io's trusted
+#   publishing (short-lived tokens, renewed by scripts/publish-crates.py;
+#   no stored secret), after checking that the tag is the workspace's
 #   version. A published version is permanent: it can be yanked, never
 #   replaced. Publishing is resumable (scripts/publish-crates.py): crates
 #   already published are skipped, and crates.io's rate limit for new
@@ -55,6 +56,11 @@ jobs:
     # New crates are rate limited (about one every ten minutes).
     timeout-minutes: 300
     environment: crates
+    # crates.io trusted publishing: the job's OIDC identity is exchanged for
+    # short-lived tokens by scripts/publish-crates.py (no stored secret).
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -70,5 +76,3 @@ jobs:
           }
       - run: python3 scripts/vendor-crates.py
       - run: python3 scripts/publish-crates.py
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

@@ -122,7 +122,7 @@ The workflow `.github/workflows/crates.yml` does it:
 - **On a tag `vX.Y.Z`:** the same, then a check that the tag is the
   workspace's version, then `cargo publish --workspace` in dependency
   order, from the environment `crates` (allowed for `v*` tags only), with
-  its secret `CARGO_REGISTRY_TOKEN`. Publishing goes crate by crate
+  crates.io's trusted publishing: no stored secret. Publishing goes crate by crate
   (`scripts/publish-crates.py`): crates already on crates.io are skipped,
   and its limit on new crates (a few at once, then about one every ten
   minutes) is waited out, so a first release takes a few hours.
@@ -130,11 +130,17 @@ The workflow `.github/workflows/crates.yml` does it:
   `vX.Y.Z-crates.N` on a commit of the same version; only the crates
   workflow runs for it.
 
-Before the first release: give the token only the scopes `publish-new`
-and `publish-update`, with an expiry. Once the crates exist, crates.io's
-trusted publishing (the workflow's identity instead of a token) can
-replace it, and the token can be deleted. A published version is
-permanent: it can be yanked, never replaced.
+Trusted publishing: each crate on crates.io trusts the repository
+`Alter-Ego-Eng/qedra`, the workflow `crates.yml` and the environment
+`crates`. The publish job has `id-token: write`; `scripts/publish-crates.py`
+exchanges the job's identity for a crates.io token that lives about 30
+minutes, asks for a fresh one when the one it holds is 20 minutes old (a
+release may wait out rate limits for longer), and revokes each token it no
+longer needs. Trusted publishing only publishes crates that exist: a new
+crate's first version is published once with a token (`publish-new` scope
+only, with an expiry; `CARGO_REGISTRY_TOKEN` in the environment, which the
+script uses instead), then the crate is set to trust the workflow. A
+published version is permanent: it can be yanked, never replaced.
 
 Dependencies between the workspace's crates carry a version beside their
 path (`Cargo.toml`); dev-dependencies on them carry only a path, so cargo
