@@ -726,7 +726,10 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
             seq(vec![
                 lit("that"),
                 alt(vec![
-                    seq(vec![lit("the"), r("name"), r("verb")]),
+                    // `that the house stands on`: one run of words, at least
+                    // two, as the parser reads it; the model's declared
+                    // verbs tell the name from the verb (the resolver).
+                    seq(vec![lit("the"), r("LOWER"), plus(r("LOWER"))]),
                     seq(vec![r("verb"), lit("the"), r("name")]),
                     // `that is contained by the house` (step 37h).
                     seq(vec![
