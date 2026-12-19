@@ -15,77 +15,92 @@ pub(super) fn condition_rules() -> Vec<(&'static str, G)> {
                 r("quantified"),
                 seq(vec![
                     r("clause"),
-                    opt(alt(vec![
-                        seq(vec![
-                            star(seq(vec![lit("and"), r("clause")])),
-                            lit("and"),
-                            r("quantified"),
-                        ]),
-                        plus(seq(vec![lit("and"), r("clause")])),
-                        seq(vec![
-                            star(seq(vec![lit("or"), r("clause")])),
-                            lit("or"),
-                            r("quantified"),
-                        ]),
-                        plus(seq(vec![lit("or"), r("clause")])),
-                    ])),
+                    opt(alt(vec![r("and_rest"), r("or_rest")])),
+                ]),
+            ]),
+        ),
+        // Left-factored (each choice decided by the next word): FIRST of a
+        // clause and of a quantified clause (`for`, `there`) are disjoint.
+        (
+            "and_rest",
+            seq(vec![
+                lit("and"),
+                alt(vec![
+                    r("quantified"),
+                    seq(vec![r("clause"), opt(r("and_rest"))]),
+                ]),
+            ]),
+        ),
+        (
+            "or_rest",
+            seq(vec![
+                lit("or"),
+                alt(vec![
+                    r("quantified"),
+                    seq(vec![r("clause"), opt(r("or_rest"))]),
                 ]),
             ]),
         ),
         (
             "quantified",
             alt(vec![
-                // The list may be left out: the one whose elements the
-                // name names (step 29e).
+                seq(vec![
+                    phrase("for each"),
+                    alt(vec![
+                        // The words of a text (28c).
+                        seq(vec![
+                            lit("word"),
+                            r("name"),
+                            lit("of"),
+                            r("value"),
+                            lit(","),
+                            r("condition"),
+                        ]),
+                        seq(vec![
+                            r("name"),
+                            alt(vec![
+                                // Each element with the next (28c).
+                                seq(vec![
+                                    phrase("and the"),
+                                    r("name"),
+                                    phrase("of the"),
+                                    r("name"),
+                                ]),
+                                // The list may be left out: the one whose
+                                // elements the name names (step 29e).
+                                opt(r("which")),
+                            ]),
+                            lit(","),
+                            r("condition"),
+                        ]),
+                    ]),
+                ]),
                 seq(vec![
                     phrase("there is"),
-                    alt(vec![r("small_article"), lit("no")]),
-                    r("name"),
-                    opt(alt(vec![
-                        seq(vec![phrase("of the"), r("name")]),
-                        r("relative"),
-                    ])),
-                    phrase("such that"),
-                    r("condition"),
-                ]),
-                seq(vec![
-                    phrase("for each"),
-                    r("name"),
-                    opt(alt(vec![
-                        seq(vec![phrase("of the"), r("name")]),
-                        r("relative"),
-                    ])),
-                    lit(","),
-                    r("condition"),
-                ]),
-                // Each element with the next, and the words of a text (28c).
-                seq(vec![
-                    phrase("for each"),
-                    r("name"),
-                    phrase("and the"),
-                    r("name"),
-                    phrase("of the"),
-                    r("name"),
-                    lit(","),
-                    r("condition"),
-                ]),
-                seq(vec![
-                    phrase("for each word"),
-                    r("name"),
-                    lit("of"),
-                    r("value"),
-                    lit(","),
-                    r("condition"),
-                ]),
-                seq(vec![
-                    phrase("there is a word"),
-                    r("name"),
-                    lit("of"),
-                    r("value"),
+                    alt(vec![
+                        seq(vec![
+                            lit("a"),
+                            alt(vec![
+                                seq(vec![lit("word"), r("name"), lit("of"), r("value")]),
+                                seq(vec![r("name"), opt(r("which"))]),
+                            ]),
+                        ]),
+                        seq(vec![
+                            alt(vec![lit("an"), lit("no")]),
+                            r("name"),
+                            opt(r("which")),
+                        ]),
+                    ]),
                     phrase("such that"),
                     r("condition"),
                 ]),
             ]),
+        ),
+        // Which elements a quantifier reads: of a list, or those a declared
+        // verb relates.
+        (
+            "which",
+            alt(vec![seq(vec![phrase("of the"), r("name")]), r("relative")]),
         ),
         (
             "clause",
@@ -184,8 +199,7 @@ pub(super) fn condition_rules() -> Vec<(&'static str, G)> {
                 phrase("not equal to"),
                 phrase("greater than"),
                 phrase("less than"),
-                phrase("at least"),
-                phrase("at most"),
+                seq(vec![lit("at"), alt(vec![lit("least"), lit("most")])]),
             ]),
         ),
         (

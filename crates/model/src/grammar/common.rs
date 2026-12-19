@@ -718,8 +718,8 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
             ]),
         ),
         // The words of a declared verb: lowercase words that cannot follow
-        // a value (`stands on`, `holds in its garden`).
-        ("verb", plus(r("name"))),
+        // a value (`stands on`, `holds in its garden`), one run of them.
+        ("verb", r("name")),
         // `that the house stands on`, `that contains the space`.
         (
             "relative",
