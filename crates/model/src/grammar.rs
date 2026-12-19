@@ -107,7 +107,38 @@ pub fn rules(start: Start, vocabulary: Option<&Model>) -> Vec<(&'static str, G)>
     if start == Start::Patch {
         rules.extend(patch_rules(vocabulary));
     }
+    reachable(rules)
+}
+
+/// The rules reachable from the first, in order: a patch never writes a
+/// model's header (`uses`, `libraries`), so its grammar leaves those out.
+fn reachable(rules: Vec<(&'static str, G)>) -> Vec<(&'static str, G)> {
+    fn refs(g: &G, out: &mut Vec<&'static str>) {
+        match g {
+            G::Lit(_) => {}
+            G::Ref(n) => out.push(n),
+            G::Seq(v) | G::Alt(v) => v.iter().for_each(|x| refs(x, out)),
+            G::Opt(x) | G::Star(x) => refs(x, out),
+        }
+    }
+    let mut seen: Vec<&'static str> = rules.first().map(|r| r.0).into_iter().collect();
+    let mut i = 0;
+    while i < seen.len() {
+        let mut found = Vec::new();
+        for (_, g) in rules.iter().filter(|(n, _)| *n == seen[i]) {
+            refs(g, &mut found);
+        }
+        for n in found {
+            if !seen.contains(&n) {
+                seen.push(n);
+            }
+        }
+        i += 1;
+    }
     rules
+        .into_iter()
+        .filter(|(n, _)| seen.contains(n))
+        .collect()
 }
 
 /// Model transformations (`tuml::transformation`).

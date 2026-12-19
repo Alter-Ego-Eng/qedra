@@ -1,0 +1,1 @@
+- The exported grammars state the convention that keeps conditions deterministic: a quantified clause (`for each …,`, `there is … such that …`) is only ever the last item of an and/or list, so each condition has one parse tree; `qed grammar` leaves out rules its start symbol never reaches (a patch has no model header).

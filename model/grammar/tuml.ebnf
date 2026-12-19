@@ -212,9 +212,19 @@ end           = "-" name ":" multiplicity UPPER [ description ] ;
    condition around it: "for each x of the l, A or B" is "for each x of the
    l, (A or B)"; write "(for each x of the l, A) or B" for the other reading
    (qed fmt prints these parentheses). *)
-condition     = clause ( { "and" clause } | { "or" clause } ) ;
-clause        = "there" "is" ( "a" | "an" | "no" ) name [ "of" "the" name ] "such" "that" condition
+condition     = quantified
+              | clause ( { "and" clause } [ "and" quantified ]
+                       | { "or" clause } [ "or" quantified ] ) ;
+                (* the convention above, written into the grammar: a quantified
+                   clause is only ever the last item of a list, so every
+                   condition has one parse tree *)
+quantified    = "there" "is" ( "a" | "an" | "no" ) name [ "of" "the" name ] "such" "that" condition
               | "for" "each" name [ "of" "the" name ] "," condition
+              (* without "of the LIST": the one list whose elements are of the
+                 class the name names ("for each state, ..."), step 29e *)
+                (* quantifiers over a list: the first name is its element, read
+                   like a parameter in the condition; it may not be the name of
+                   an attribute or parameter *)
               | "for" "each" name "and" "the" name "of" "the" name "," condition
                 (* each element with the one after it; the second name is
                    "next" followed by the first, step 28c *)
@@ -222,15 +232,11 @@ clause        = "there" "is" ( "a" | "an" | "no" ) name [ "of" "the" name ] "suc
               | "there" "is" "a" "word" name "of" value "such" "that" condition
                 (* the words of a text: the parts between spaces that are not
                    empty, step 28c *)
-              | "no" "two" name [ "such" "that" condition ] "have" same_key { "and" same_key }
+              ;
+clause        = "no" "two" name [ "such" "that" condition ] "have" same_key { "and" same_key }
               (* no two elements of the list NAME (a list of objects) have equal
                  keys; the elements are named after their class ("the
                  transition") in the condition, step 31a *)
-              (* without "of the LIST": the one list whose elements are of the
-                 class the name names ("for each state, ..."), step 29e *)
-                (* quantifiers over a list: the first name is its element, read
-                   like a parameter in the condition; it may not be the name of
-                   an attribute or parameter *)
               | "not" "(" condition ")"
               | "(" condition ")"               (* unless the word after the matching ")" is
                                                    "is", "plus", "minus" or "times": then the

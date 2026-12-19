@@ -4,18 +4,36 @@ use super::*;
 
 pub(super) fn condition_rules() -> Vec<(&'static str, G)> {
     vec![
+        // The convention that keeps conditions deterministic without
+        // parentheses: a quantified clause runs to the end of the condition
+        // around it, so it is only ever the last item of an and/or list
+        // (`the limit is at least 3 or for each reading of the readings, …`).
+        // Written this way, the grammar has one reading where the parser has.
         (
             "condition",
-            seq(vec![
-                r("clause"),
-                opt(alt(vec![
-                    plus(seq(vec![lit("and"), r("clause")])),
-                    plus(seq(vec![lit("or"), r("clause")])),
-                ])),
+            alt(vec![
+                r("quantified"),
+                seq(vec![
+                    r("clause"),
+                    opt(alt(vec![
+                        seq(vec![
+                            star(seq(vec![lit("and"), r("clause")])),
+                            lit("and"),
+                            r("quantified"),
+                        ]),
+                        plus(seq(vec![lit("and"), r("clause")])),
+                        seq(vec![
+                            star(seq(vec![lit("or"), r("clause")])),
+                            lit("or"),
+                            r("quantified"),
+                        ]),
+                        plus(seq(vec![lit("or"), r("clause")])),
+                    ])),
+                ]),
             ]),
         ),
         (
-            "clause",
+            "quantified",
             alt(vec![
                 // The list may be left out: the one whose elements the
                 // name names (step 29e).
@@ -67,6 +85,11 @@ pub(super) fn condition_rules() -> Vec<(&'static str, G)> {
                     phrase("such that"),
                     r("condition"),
                 ]),
+            ]),
+        ),
+        (
+            "clause",
+            alt(vec![
                 // `no two states have the same name` (31a).
                 seq(vec![
                     phrase("no two"),
