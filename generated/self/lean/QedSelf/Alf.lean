@@ -325,6 +325,9 @@ inductive Expression where
   | Conditional (condition : Expression) (consequent : Expression) (alternative : Expression)
   /-- `target = value`: a local name or a property of an object. -/
   | Assignment (target : Expression) (value : Expression)
+  /-- A number with a fraction (`2.5`), written as qed keeps a decimal: its
+    digits, as text. -/
+  | RealLiteral (value : String)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -359,6 +362,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Binary operator left right => .obj #[("Binary", .obj #[("operator", toJson operator), ("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
   | .Conditional condition consequent alternative => .obj #[("Conditional", .obj #[("condition", Expression.toJsonImpl condition), ("consequent", Expression.toJsonImpl consequent), ("alternative", Expression.toJsonImpl alternative)])]
   | .Assignment target value => .obj #[("Assignment", .obj #[("target", Expression.toJsonImpl target), ("value", Expression.toJsonImpl value)])]
+  | .RealLiteral value => .obj #[("RealLiteral", .obj #[("value", toJson value)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -381,6 +385,7 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Binary" => return .Binary (← body.getWith fromJson? "operator") (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
   | "Conditional" => return .Conditional (← body.getWith Expression.fromJsonImpl "condition") (← body.getWith Expression.fromJsonImpl "consequent") (← body.getWith Expression.fromJsonImpl "alternative")
   | "Assignment" => return .Assignment (← body.getWith Expression.fromJsonImpl "target") (← body.getWith Expression.fromJsonImpl "value")
+  | "RealLiteral" => return .RealLiteral (← body.getWith fromJson? "value")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩

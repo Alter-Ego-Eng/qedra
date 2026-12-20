@@ -255,3 +255,8 @@ An Assignment is a kind of Expression and has:
 > `target = value`: a local name or a property of an object.
   - target: Expression
   - value: Expression
+
+A RealLiteral is a kind of Expression and has:
+> A number with a fraction (`2.5`), written as qed keeps a decimal: its
+> digits, as text.
+  - value: text

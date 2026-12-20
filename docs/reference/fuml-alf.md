@@ -75,11 +75,15 @@ and prints it with the printing grammar
 54c); what it writes reads back with Alf's grammar,
 [`model/grammar/alf.ebnf`](../../model/grammar/alf.ebnf), on every domain
 model in the tests. It exports the structure today: enumerations, classes
-(active when they have a state machine), attributes with their types and
-multiplicities, associations and their ends. Initial values, operations
-and the behaviour of active classes come next; a construct that the
-transformation cannot map will be refused there, for the reason this page
-gives.
+(active when they have a state machine), attributes with their types,
+multiplicities and initial values, associations and their ends. A measure
+with decimals is a `Real` (qed keeps it as a scaled integer; Alf has no
+units), an enumeration value is named by its enumeration
+(`Alarm::None`). A negative initial value is refused for now, with the
+attribute it is on: Alf writes it as a negation, which the transformation
+language cannot make yet. Operations and the behaviour of active classes
+come next; a construct that the transformation cannot map is refused
+there, for the reason this page gives.
 
 ## Structure (fUML: classes and data)
 

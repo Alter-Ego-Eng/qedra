@@ -8,18 +8,31 @@ use qed_model::grammar::{printing::parse_ebnf, recognize::recognize};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
-fn export(model: &str) -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_qed"))
+fn run(model: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_qed"))
         .args(["export", "--alf", model])
         .current_dir(ROOT)
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+fn export(model: &str) -> String {
+    let out = run(model);
     assert!(
         out.status.success(),
         "{model}: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).unwrap()
+}
+
+/// A model written to a file of its own for the test.
+fn model_file(name: &str, text: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("qed-alf-export-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join(format!("{name}.tuml"));
+    std::fs::write(&file, text).unwrap();
+    file.display().to_string()
 }
 
 #[test]
@@ -50,10 +63,49 @@ fn the_shop_exports_its_structure() {
     for line in [
         "package Shop {",
         "  public enum Currency {\n    EUR, USD\n  }",
-        "    /** A blocked customer cannot place orders. */\n    public blocked : Boolean[1..1];",
+        "    /** A blocked customer cannot place orders. */\n    public blocked : Boolean[1..1] = false;",
+        "    public creditLimit : Real[1..1] = 1000;",
         "  public active class Order {",
         "  public assoc Places {\n    public customer : Customer[1..1];\n    public orders : Order[0..*];\n  }",
     ] {
         assert!(alf.contains(line), "{line:?} not in\n{alf}");
     }
+}
+
+#[test]
+fn initial_values_are_alf_literals() {
+    let file = model_file(
+        "tank",
+        "Model Tank, version 1.\n\nA Status is one of: Idle, Filling.\n\nA Tank has:\n  - level: measure in metres with 1 decimals from 0 to 10, initially 2.5\n  - label: text, initially \"main\"\n  - status: Status, initially Idle\n  - count: integer from 0 to 9, initially 3\n",
+    );
+    let alf = export(&file);
+    for line in [
+        "    public level : Real[1..1] = 2.5;",
+        "    public label : String[1..1] = \"main\";",
+        "    public status : Status[1..1] = Status::Idle;",
+        "    public count : Integer[1..1] = 3;",
+    ] {
+        assert!(alf.contains(line), "{line:?} not in\n{alf}");
+    }
+    let language = parse_ebnf(
+        "alf",
+        &std::fs::read_to_string(format!("{ROOT}/model/grammar/alf.ebnf")).unwrap(),
+    )
+    .unwrap();
+    recognize(&language, "namespace", &alf).unwrap();
+}
+
+#[test]
+fn a_negative_initial_value_is_refused_with_its_element() {
+    let file = model_file(
+        "cold",
+        "Model Cold, version 1.\n\nA Freezer has:\n  - temperature: integer from negative 40 to 10, initially negative 18\n",
+    );
+    let out = run(&file);
+    assert!(!out.status.success());
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("Freezer.temperature: a negative initial value"),
+        "{err}"
+    );
 }

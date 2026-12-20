@@ -7,6 +7,7 @@
    Classes of words, read by the lexer:
      NAME          a name: a letter, then letters, digits or underscores
      NATURAL       a natural number in decimal
+     REAL          a number with a fraction: digits, a point, digits
      STRING        text in double quotes
      DOCUMENTATION a documentation comment, written before what it documents
 
@@ -104,6 +105,7 @@ postfix = primary { "." NAME [ arguments ] | "->" NAME ( arguments | NAME "(" ex
 primary = "true"
         | "false"
         | NATURAL
+        | REAL
         | STRING
         | "this"
         | "new" qualified_name arguments

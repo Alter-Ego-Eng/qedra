@@ -480,6 +480,11 @@ pub enum Expression {
         target: Box<Expression>,
         value: Box<Expression>,
     },
+    /// A number with a fraction (`2.5`), written as qed keeps a decimal: its
+    /// digits, as text.
+    RealLiteral {
+        value: String,
+    },
 }
 
 impl Statement {

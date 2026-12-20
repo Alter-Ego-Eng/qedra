@@ -4,7 +4,8 @@
 //! can end at, memoised per rule and position.
 //!
 //! The lexer is C-like: names (`NAME`, a letter then letters, digits or
-//! underscores), natural numbers (`NATURAL`), text in double quotes
+//! underscores), natural numbers (`NATURAL`) and numbers with a fraction
+//! (`REAL`), text in double quotes
 //! (`STRING`), documentation comments `/** … */` (`DOCUMENTATION`), and
 //! the punctuation the grammar's words use, longest first. A name that is
 //! a word of the grammar is that word, not a `NAME`.
@@ -122,7 +123,16 @@ fn lex(text: &str, words: &BTreeSet<String>) -> Result<Vec<(Tok, usize)>, String
             while i < chars.len() && chars[i].is_ascii_digit() {
                 i += 1;
             }
-            out.push((Tok::Of("NATURAL"), line));
+            // `2.5` is one number; `0..1` is two numbers and a range.
+            if i + 1 < chars.len() && chars[i] == '.' && chars[i + 1].is_ascii_digit() {
+                i += 1;
+                while i < chars.len() && chars[i].is_ascii_digit() {
+                    i += 1;
+                }
+                out.push((Tok::Of("REAL"), line));
+            } else {
+                out.push((Tok::Of("NATURAL"), line));
+            }
         } else if c.is_ascii_alphabetic() || c == '_' {
             let from = i;
             while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {

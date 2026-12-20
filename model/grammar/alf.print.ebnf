@@ -59,6 +59,7 @@ statement returns Statement =
 expression returns Expression =
       #BooleanLiteral ( value?="true" | "false" )
     | #NaturalLiteral value=NATURAL
+    | #RealLiteral value=REAL
     | #StringLiteral value=STRING
     | #NameExpression name=NAME
     | #ThisExpression "this"

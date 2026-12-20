@@ -3,10 +3,13 @@ Transformation AlfExport, version 1, from Qed to Alf.
 > enumeration becomes an enumeration unit, each class a class unit (an
 > active class when it has a state machine), each association an
 > association unit whose members are its ends. An attribute becomes a
-> property with its type, written as Alf writes the primitive types, and
-> its multiplicity; a list keeps its order. The units are printed by the
-> printing grammar `model/grammar/alf.print.ebnf`. Initial values,
-> operations and the behaviour of active classes come next.
+> property with its type, written as Alf writes the primitive types (a
+> measure with decimals is a Real), its multiplicity and its initial
+> value; a list keeps its order. The units are printed by the
+> printing grammar `model/grammar/alf.print.ebnf`. Operations and the
+> behaviour of active classes come next.
+
+Refuse an Attribute if the attribute has an initial and the initial of the attribute is an IntLit and the value of the initial of the attribute is less than 0: "a negative initial value, which Alf writes as a negation (-18) and this export does not make yet".
 
 Make a Namespace from a Model:
   - name: the name of the model
@@ -46,12 +49,12 @@ Make a Unit, the association, from an Association:
 Make a Property from an Attribute:
   - name: the name of the attribute
   - description: the description of the attribute
-  - type name: ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
+  - type name: ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int" and the attribute has a decimals, "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
   - lower: the lower of the multiplicity of the attribute
   - upper: the upper of the multiplicity of the attribute
   - ordered: whether the multiplicity of the attribute has no upper
   - nonunique: false
-  - initial: nothing
+  - initial: (an Expression from the initial of the attribute, and the attribute if the attribute has an initial, otherwise nothing)
 
 Make a Property, the end, from an AssociationEnd:
   - name: the name of the association end
@@ -62,3 +65,19 @@ Make a Property, the end, from an AssociationEnd:
   - ordered: false
   - nonunique: false
   - initial: nothing
+
+Make a BooleanLiteral from a BoolLit and an Attribute:
+  - value: the value of the bool lit
+
+Make a NaturalLiteral from an IntLit and an Attribute:
+  - value: the value of the int lit
+
+Make a RealLiteral from a DecimalLit and an Attribute:
+  - value: the value of the decimal lit
+
+Make a StringLiteral from a StringLit and an Attribute:
+  - value: the value of the string lit
+
+Make a NameExpression from an EnumLit and an Attribute:
+> Alf names a literal by its enumeration: `Alarm::None`.
+  - name: the target of the type of the attribute followed by "::" followed by the name of the EnumLiteral identified by the literal of the enum lit

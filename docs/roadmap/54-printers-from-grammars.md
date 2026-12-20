@@ -184,7 +184,9 @@ it turns a property qed hopes for into one it can check:
   when they have a state machine, attributes, associations), made by
   `model/transformations/alf.tuml` and printed by
   `model/grammar/alf.print.ebnf`; every domain model's Alf reads back with
-  `model/grammar/alf.ebnf`. Next: initial values, operations and their
+  `model/grammar/alf.ebnf`. Initial values too (Alf's real literals were
+  added to its metamodel and grammars; a negative value is refused until
+  the transformation language can negate). Next: operations and their
   bodies, then the behaviour of active classes (open question: qed's state
   machines as `accept` statements in a loop that Alf writes and qed's
   language does not). The plan as first written: `qed export --alf` (step 42k) is the first

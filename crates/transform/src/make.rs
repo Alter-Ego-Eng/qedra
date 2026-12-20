@@ -51,7 +51,11 @@ impl<'a> Run<'a> {
                 m.made
             )),
             (Some((_, m)), _) => Ok(m),
-            (None, V::Obj(_, c, _)) => Err(format!("no mapping makes a {made} from a {c}")),
+            (None, V::Obj(_, c, _)) => Err(format!(
+                "no mapping makes {} {made} from {} {c}",
+                qed_model::tuml::article(made, false),
+                qed_model::tuml::article(c, false)
+            )),
             (None, other) => Err(format!(
                 "a {made} is made from an object, not {}",
                 shape(other)

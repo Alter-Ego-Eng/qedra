@@ -49,7 +49,7 @@ fn err<T>(element: &str, message: impl Into<String>) -> Result<T> {
 /// "a" or "an", decided from spelling only (deterministic): "an" before a vowel,
 /// except before a "you" or "w" sound spelled U+consonant+vowel (Unary, Unit,
 /// User), "Eu" (Euro) or "One".
-pub(crate) fn article(name: &str, capital: bool) -> &'static str {
+pub fn article(name: &str, capital: bool) -> &'static str {
     let l: Vec<char> = name.chars().map(|c| c.to_ascii_lowercase()).collect();
     let vowel = |c: Option<&char>| matches!(c, Some('a' | 'e' | 'i' | 'o' | 'u'));
     let an = match l.first() {
