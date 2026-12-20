@@ -165,14 +165,40 @@ it turns a property qed hopes for into one it can check:
   - the exported grammar and the parser agree: every model and patch of
     the repository is accepted by both (as `scripts/check-grammar.py`
     already does with Lark).
-  The checks of the first two points are written in Rust in qed, small and
-  deterministic, and run by `qed check` on a grammar model and in CI.
-  Ambiguity and LR(1) reuse Englib: qed writes its grammars and results in
-  Englib's certificate format, and `englib-check` (a crate with a native
-  checker of Lean-proved certificates) verifies them in CI, so a property
-  qed claims is checked by a proof outside qed. The details (certificate
-  kinds, schema, how the checker is fetched) were asked of Englib on
-  2026-12-20.
+  How, as agreed with Englib on 2026-12-20:
+  - **qed finds, Englib proves.** qed desugars each grammar from its own
+    grammar model to plain BNF (`?`, `*`, `+` and groups become helper
+    rules), keeping the mapping so that a conflict or a witness is reported
+    in qed's terms, with the rule and the example. It computes nullable,
+    FIRST and FOLLOW sets and the LL(1) table in Rust, and writes them as an
+    Englib certificate. The certificate is checked, not trusted: the
+    checker verifies that the sets are closed and that the table covers
+    every lookahead.
+  - **Two certificate kinds** (Englib 0.9.2): `cfg-ll1`, which with a
+    proved theorem (`Englib.Grammar.LL1.unambiguous`) shows the grammar
+    unambiguous; and `cfg-ambiguous`, a text and two leftmost derivations,
+    for a witness qed finds. A grammar that is not LL(1) may still be
+    unambiguous, and finding no witness proves nothing: qed says so,
+    and never reports a search as a proof.
+  - **Where each applies.** The model grammar is not LL(1) as a whole
+    today: on 2026-12-19 Englib found 164 conflicts, 132 of them inside
+    values, the rest the two places that need more lookahead. So qed
+    certifies the sublanguages that are LL(1) and lists the others with a
+    search for witnesses only, until an LR(1) kind exists. Reducing the
+    conflicts inside values (left-factoring, as for conditions) is part of
+    this step.
+  - **Not covered by either kind:** the lexer (which words are reserved,
+    where a name ends) and unused rules. qed checks unused rules itself
+    until Englib has a kind for them; the lexer stays qed's own check.
+  - **The checker.** `englib-check`, pinned at exactly 0.9.2 (older
+    programs refuse the grammar kinds; new kinds come with new releases).
+    The program comes inside a per-platform crate fetched by Cargo and
+    checked against its SHA-256, so offline builds work through `cargo
+    vendor`; on other platforms, `ENGLIB_CHECK` names a program from the
+    release archive, or the container image is used. CI installs it; a
+    local check without it says the proofs were skipped, and still runs
+    qed's own checks. Englib's Lean sources are never vendored or built in
+    qed's CI.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

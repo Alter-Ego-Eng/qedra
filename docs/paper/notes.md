@@ -695,3 +695,9 @@ against rustfmt on every model. Grammar properties (no undefined,
 unreachable or useless rule; LL(1) where claimed; no ambiguity) join qed's
 checks (step 54f), with Englib's Lean-proved certificates for the parts qed
 should not prove itself.
+
+Agreed with Englib the same day: qed computes the LL(1) sets and finds
+ambiguity witnesses; Englib's `englib-check` verifies the certificates
+(`cfg-ll1`, which proves the grammar unambiguous; `cfg-ambiguous`, two
+derivations of one text), so qed never proves its own grammar claims.
+A search that finds no witness is reported as a search, not a proof.
