@@ -383,7 +383,22 @@ impl Parser {
                 break;
             }
         }
-        self.tok(Tok::Colon, "\":\"")?;
+        // `Make a ThisExpression from an AttrRef.`: a class with no
+        // attributes is made with no items.
+        if *self.peek() == Tok::Period {
+            self.next();
+            return Ok(Mapping {
+                made,
+                label,
+                sources,
+                items: Vec::new(),
+                description: self.description(),
+            });
+        }
+        self.tok(
+            Tok::Colon,
+            "\":\" (or \".\" when the made class has no attributes)",
+        )?;
         let description = self.description();
         let mut items = Vec::new();
         while *self.peek() == Tok::Dash {

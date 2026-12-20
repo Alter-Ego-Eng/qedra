@@ -84,9 +84,11 @@ attribute it is on: Alf writes it as a negation, which the transformation
 language cannot make yet. An operation of the library is an activity: its
 cases become `if (condition) { return value; }` in order, the last case
 `return value;`; a bridge is a stub (`activity median(in values :
-Integer[0..5]) : Integer[0..1];`, `[0..1]` when it may refuse). Operations
-of a class, cases that refuse and most list and text expressions are
-refused for now, each with its element; roadmap step 54c lists these
+Integer[0..5]) : Integer[0..1];`, `[0..1]` when it may refuse). An
+operation of a class is a member of its class, reading the object's
+attributes as `this.rate`; it calls another of its class's operations by
+name, which Alf reads as a call on `this`. Cases that refuse and most list
+and text expressions are refused for now, each with its element; roadmap step 54c lists these
 gaps. The behaviour of active classes comes next.
 
 ## Structure (fUML: classes and data)

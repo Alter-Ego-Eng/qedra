@@ -192,7 +192,11 @@ impl<'a> Run<'a> {
                 ) => Value::String(n.to_string()),
                 (TypeRef::ClassTypeRef { target: c }, V::Made(made, x)) => {
                     let abstract_ = self.class(target, c).is_some_and(|x| x.r#abstract);
-                    if abstract_ {
+                    // A kind with no attributes is written by its name, as
+                    // the canonical JSON writes it (`"ThisExpression"`).
+                    if abstract_ && x.as_object().is_some_and(Map::is_empty) {
+                        Value::String(made.to_string())
+                    } else if abstract_ {
                         let mut tagged = Map::new();
                         tagged.insert(made.to_string(), x);
                         Value::Object(tagged)

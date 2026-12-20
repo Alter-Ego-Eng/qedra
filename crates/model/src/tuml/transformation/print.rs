@@ -57,11 +57,12 @@ pub fn print(t: &Transformation) -> String {
             })
             .collect();
         s.push_str(&format!(
-            "\nMake {} {}{} from {}:\n",
+            "\nMake {} {}{} from {}{}\n",
             article(&m.made),
             m.made,
             label_text(&m.label),
-            sources.join(" and ")
+            sources.join(" and "),
+            if m.items.is_empty() { "." } else { ":" }
         ));
         desc(&mut s, &m.description, "");
         for i in &m.items {

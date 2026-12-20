@@ -125,14 +125,51 @@ fn operations_of_the_library_are_activities() {
 }
 
 #[test]
-fn what_cannot_be_written_yet_is_refused_with_its_element() {
-    for (model, expected) in [
-        ("model/fixtures/dial.tuml", "an operation of a class"),
-        ("model/fixtures/pool.tuml", "an operation of a class"),
+fn operations_of_a_class_are_its_members() {
+    let alf = export("model/fixtures/pool.tuml");
+    for text in [
+        "    public share(in extra : Integer[1..1]) : Integer {\n      if ((this.slots >= 19)) {\n        return 10;\n      }",
+        "    public spare() : Integer {\n      return (this.slots - this.reserved);\n    }",
     ] {
-        let out = run(model);
-        assert!(!out.status.success(), "{model}");
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(err.contains(expected), "{model}: {err}");
+        assert!(alf.contains(text), "{text:?} not in\n{alf}");
     }
+    // A call of the class's own operation: Alf reads it as one on `this`.
+    assert!(export("model/fixtures/dial.tuml").contains("      return weeks((n - 1));"));
+}
+
+/// Every fixture exports as Alf that reads back, or is refused with what
+/// the export cannot write yet (the gaps of roadmap step 54c), never with
+/// a malformed result.
+#[test]
+fn every_fixture_exports_or_names_what_it_lacks() {
+    let language = parse_ebnf(
+        "alf",
+        &std::fs::read_to_string(format!("{ROOT}/model/grammar/alf.ebnf")).unwrap(),
+    )
+    .unwrap();
+    let mut files: Vec<_> = std::fs::read_dir(format!("{ROOT}/model/fixtures"))
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "tuml"))
+        .collect();
+    files.sort();
+    let mut exported = 0;
+    for f in files {
+        let rel = f.strip_prefix(ROOT).unwrap_or(&f).display().to_string();
+        let out = run(&rel);
+        if out.status.success() {
+            let alf = String::from_utf8(out.stdout).unwrap();
+            recognize(&language, "namespace", &alf).unwrap_or_else(|e| panic!("{rel}: {e}"));
+            exported += 1;
+        } else {
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                err.contains("no mapping makes") || err.contains("this export does not make yet"),
+                "{rel}: {err}"
+            );
+        }
+    }
+    // A ratchet: raise it as gaps are filled (13 of 16 on 2026-12-20).
+    assert!(exported >= 13, "only {exported} fixtures export");
 }

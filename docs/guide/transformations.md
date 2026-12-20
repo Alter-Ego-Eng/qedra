@@ -38,6 +38,10 @@ Make a Branch from a Transition:
   attribute of the made class, in any order. `qed check` refuses a mapping
   that leaves an attribute unset, sets one twice, or names one the class does
   not have.
+- A class with no attributes is made by a mapping with no items, which ends
+  with a period: `Make a ThisExpression from an AttrRef.` When it is a kind
+  of an abstract class, the output names it (`"ThisExpression"`), as
+  canonical JSON writes such a kind.
 - Inside a mapping, the source object is named by its class in words:
   `BoundedClass` is `the bounded class`. When two source metamodels define a
   class of the same name, the first one wins; write `a Range of Qed` to name

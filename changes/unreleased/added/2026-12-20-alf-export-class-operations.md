@@ -1,0 +1,1 @@
+- `qed export --alf` writes operations of a class as its members, reading attributes as `this.x`. Transformations may make a class with no attributes by a mapping with no items, ending with a period (`Make a ThisExpression from an AttrRef.`), and a class's superclass is now exported as a list, as Alf's metamodel holds it.

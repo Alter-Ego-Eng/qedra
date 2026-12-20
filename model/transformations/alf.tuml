@@ -19,13 +19,11 @@ Refuse an Attribute if the attribute has an initial and the initial of the attri
 
 Refuse an IntLit if the value of the int lit is less than 0: "a negative number, which Alf writes as a negation (-18) and this export does not make yet".
 
-Refuse an Operation if the operation has a context: "an operation of a class, whose body reads the object's attributes (this.x), which this export does not make yet".
-
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
 Make a Namespace from a Model:
   - name: the name of the model
-  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model, and the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model
 
 Make a Unit, the enumeration, from an Enum:
   - name: the name of the enum
@@ -41,10 +39,10 @@ Make a Unit from a Class and a Model:
   - name: the name of the class
   - kind: ("ActiveClassUnit" if the class has a statemachine, otherwise "ClassUnit")
   - description: the description of the class
-  - specializes: (the superclass of the class if the class has a superclass, otherwise nothing)
+  - specializes: the superclass of (each other of the classes of the model such that the id of the other is equal to the id of the class and the other has a superclass)
   - abstract: the abstract of the class
   - literals: nothing
-  - members: a Property from each attribute of the attrs of the class, and the model
+  - members: a Property from each attribute of the attrs of the class, and the model followed by an Operation from each operation of the operations of the model such that the context of the operation is equal to the id of the class, and the model
   - behaviour: nothing
     > The accept statements of the state machine come next.
 
@@ -156,3 +154,11 @@ Make a BehaviorInvocation from an Invoke and a Model:
 > arguments.
   - behavior: the name of the Operation identified by the operation of the invoke
   - arguments: an Expression from each arg of the args of the invoke, and the model
+
+Make a PropertyAccess from an AttrRef and a Model:
+> `this.rate`: an attribute of the object whose operation or behaviour
+> runs.
+  - target: a ThisExpression from the attr ref
+  - property: the name of the Attribute identified by the attr of the attr ref
+
+Make a ThisExpression from an AttrRef.

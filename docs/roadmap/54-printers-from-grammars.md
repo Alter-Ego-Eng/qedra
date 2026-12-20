@@ -212,10 +212,9 @@ it turns a property qed hopes for into one it can check:
     Alf constraints or point to the OCL export.
   - *Negative numbers in expressions.* The same as negative values,
     anywhere a body writes one.
-  - *Operations of a class.* Their bodies read the object's attributes
-    (`this.rate`); the transformation language cannot make an object with
-    no attributes (Alf's `this`): a mapping needs at least one item. Allow
-    mappings with no items, then export them as members of their class.
+  - ~~*Operations of a class.*~~ Done on 2026-12-20: a mapping with no
+    items (`Make a ThisExpression from an AttrRef.`) makes Alf's `this`;
+    they are members of their class, reading `this.rate`.
   - *Cases that refuse.* Alf returns no value (`null`, with a result
     `[0..1]`); Alf's grammar and metamodel have no `null` yet.
   - *Expressions with no Alf mapping yet.* Lists and texts (`the number

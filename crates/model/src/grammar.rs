@@ -210,9 +210,11 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                 lit("from"),
                 r("source"),
                 star(seq(vec![lit("and"), r("source")])),
-                lit(":"),
-                d(),
-                plus(r("item")),
+                // `.` for a class with no attributes.
+                alt(vec![
+                    seq(vec![lit(":"), d(), plus(r("item"))]),
+                    seq(vec![lit("."), d()]),
+                ]),
             ]),
         ),
         (
