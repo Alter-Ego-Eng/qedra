@@ -67,10 +67,18 @@ Rule "only active classes behave" for a Unit:
   the kind is equal to ActiveClassUnit or the number of the behaviour is equal to 0.
 > A classifier behaviour is what makes a class active.
 
+Rule "members are named once" for a Unit:
+  no two members have the same name.
+> Alf allows overloading; qed's names are unique in a class.
+
 A Member is abstract and has:
 > A member of a unit: an attribute, an operation or a reception.
   - name: text
   - description: optional text
+
+Rule "member names are spelled" for a Member:
+  the name has only letters and digits.
+> Names are spelled before printing (`alarmCount`).
 
 A Property is a kind of Member and has:
 > An attribute, or an end of an association.
@@ -82,11 +90,19 @@ A Property is a kind of Member and has:
   - unique: boolean
   - initial: optional Expression
 
+Rule "property bounds are in order" for a Property:
+  the lower is at least 0 and (the upper is absent or the upper is at least the lower).
+> `[lower..upper]`, `*` when the upper is absent.
+
 An Operation is a kind of Member and has:
 > An operation of a class, or the body of an activity.
   - parameters: list of Parameter
   - abstract: boolean
   - body: list of Statement
+
+Rule "parameters are named once" for an Operation:
+  no two parameters have the same name.
+> Arguments are matched by position, and named in the body.
 
 A Reception is a kind of Member and has:
 > A signal an active class accepts: an event of its state machine.
@@ -158,6 +174,10 @@ A BooleanLiteral is a kind of Expression and has:
 
 A NaturalLiteral is a kind of Expression and has:
   - value: integer
+
+Rule "natural literals are natural" for a NaturalLiteral:
+  the value is at least 0.
+> Alf writes a negative number with unary `-`.
 
 A StringLiteral is a kind of Expression and has:
   - value: text

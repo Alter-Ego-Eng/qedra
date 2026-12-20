@@ -18,9 +18,6 @@ Refuse a Class if the abstract of the class is equal to false and the class has 
 > Only a union may hold values of itself: a record holding itself has no
 > end.
 
-Refuse an Invariant if there is a class of the classes of the model such that there is a rule of the invariants of the class such that the rule is equal to the invariant and (the abstract of the class is equal to true or the class has a superclass): "a rule of an abstract class or of a kind of one (only of a structure, for now)".
-> A rule is a proposition about one record.
-
 Refuse a Query if the query has no context or the query has no list or the query has no element: "a metamodel has no stored objects: query a list of a class".
 > A metamodel's queries ask about the lists of an object.
 

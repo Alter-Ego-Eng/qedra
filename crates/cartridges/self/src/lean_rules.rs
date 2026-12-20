@@ -10,6 +10,27 @@ impl<'m> Meta<'m> {
     /// soundness proof, and the gate's checkers keep their own messages.
     pub(super) fn lean_rules(&self) -> Result<String, CartridgeError> {
         let mut s = String::new();
+        // Accessors for the attributes an abstract class gives its kinds.
+        for c in &self.model.classes {
+            let (fields, kinds) = self.given(c);
+            for (i, f) in fields.iter().enumerate() {
+                let id = lean_ident(&f.name);
+                s.push_str(&format!(
+                    "\n/-- The {} of every kind. -/\ndef {}.{id} : {} → {}\n",
+                    qed_model::tuml::names::words(&f.name),
+                    c.name,
+                    c.name,
+                    lean_type(f)
+                ));
+                let skipped = "_ ".repeat(i);
+                for k in &kinds {
+                    s.push_str(&format!(
+                        "  | .{} {skipped}{id} .. => {id}\n",
+                        lean_ident(k)
+                    ));
+                }
+            }
+        }
         for c in &self.model.classes {
             for r in &c.invariants {
                 if s.is_empty() {
@@ -27,11 +48,17 @@ impl<'m> Meta<'m> {
                 }
                 s.push('\n');
                 s.push_str(&lean_doc(&Some(doc), ""));
-                let name = format!("{}.{}", c.name, lean_ident(&last(&r.id)));
+                // A rule of a kind is a proposition about its union, true of
+                // the other kinds.
+                let kind = self.variant_of(c);
+                let owner = kind
+                    .as_ref()
+                    .map_or(c.name.clone(), |(u, _, _)| u.name.clone());
+                let name = format!("{owner}.{}", lean_ident(&last(&r.id)));
                 // Leading `for each` quantifiers become arguments, so that a
                 // check reports each element: over a list of the object, then
                 // over lists of the elements already named.
-                let mut binders = vec![("x".to_string(), c.name.clone())];
+                let mut binders = vec![("x".to_string(), owner.clone())];
                 // The rule's parameters next (`with source (Model)`).
                 for p in &r.params {
                     binders.push((lean_ident(&p.name), param_type(&p.r#type, false)));
@@ -60,7 +87,31 @@ impl<'m> Meta<'m> {
                         _ => break,
                     }
                 }
-                let body = self.lean_expr(c, e, &r.id)?;
+                let mut body = self.lean_expr(c, e, &r.id)?;
+                if let Some((_, fields, kinds)) = &kind {
+                    let named: Vec<String> = fields
+                        .iter()
+                        .map(|f| {
+                            let v = lean_ident(&f.name);
+                            let used = body.match_indices(v.as_str()).any(|(i, _)| {
+                                let before = body[..i].chars().next_back();
+                                let after = body[i + v.len()..].chars().next();
+                                !before.is_some_and(|ch| {
+                                    ch.is_alphanumeric() || ch == '_' || ch == '.' || ch == '"'
+                                }) && !after.is_some_and(|ch| {
+                                    ch.is_alphanumeric() || ch == '_' || ch == '"'
+                                })
+                            });
+                            if used { v } else { "_".to_string() }
+                        })
+                        .collect();
+                    let other = if *kinds > 1 { "\n  | _ => True" } else { "" };
+                    body = format!(
+                        "match x with\n  | .{} {} => {body}{other}",
+                        lean_ident(&c.name),
+                        named.join(" ")
+                    );
+                }
                 // A binder only named to reach the next list is unused: `_`,
                 // the owner too when the rule speaks only of an element.
                 let used = |v: &str| {
@@ -95,12 +146,28 @@ impl<'m> Meta<'m> {
                     .collect::<Vec<_>>()
                     .join(" ");
                 s.push_str(&format!("def {name} {params} : Prop :=\n  {body}\n\n"));
+                let decide = if kind.is_some() {
+                    "split <;> infer_instance"
+                } else {
+                    "infer_instance"
+                };
                 s.push_str(&format!(
-                    "instance {named} : Decidable ({name} {args}) := by\n  unfold {name}; infer_instance\n"
+                    "instance {named} : Decidable ({name} {args}) := by\n  unfold {name}; {decide}\n"
                 ));
             }
         }
         Ok(s)
+    }
+
+    /// An attribute of the rule's object: `x.f` (through the accessor an
+    /// abstract class gives its kinds), or, in a rule of a kind, the field
+    /// its `match` binds.
+    pub(super) fn ln_own(&self, c: &Class, a: &Attribute) -> String {
+        if self.is_variant(c) {
+            lean_ident(&a.name)
+        } else {
+            format!("x.{}", lean_ident(&a.name))
+        }
     }
 
     pub(super) fn list_attr(
@@ -259,7 +326,7 @@ impl<'m> Meta<'m> {
             Expr::ParamRef { name } => lean_ident(name),
             Expr::AttrRef { attr } => {
                 let a = self.member_attr(attr, rule)?;
-                format!("x.{}", lean_ident(&a.name))
+                self.ln_own(c, a)
             }
             Expr::Member { object, attr } => {
                 let a = self.member_attr(attr, rule)?;
@@ -267,7 +334,7 @@ impl<'m> Meta<'m> {
             }
             Expr::Count { list } => {
                 let a = self.list_attr(c, list, rule)?;
-                format!("(x.{}.size : Int)", lean_ident(&a.name))
+                format!("({}.size : Int)", self.ln_own(c, a))
             }
             Expr::Unary {
                 op: U::Not,
@@ -355,14 +422,14 @@ impl<'m> Meta<'m> {
                 // An element whose source or target is absent is no edge.
                 let edges = match (optional(s), optional(t)) {
                     (false, false) => format!(
-                        "x.{}.toList.map fun qedEdge => (qedEdge.{}, qedEdge.{})",
-                        lean_ident(&l.name),
+                        "{}.toList.map fun qedEdge => (qedEdge.{}, qedEdge.{})",
+                        self.ln_own(c, l),
                         lean_ident(&s.name),
                         lean_ident(&t.name)
                     ),
                     (false, true) => format!(
-                        "x.{}.toList.filterMap fun qedEdge => qedEdge.{}.map fun qedEnd => (qedEdge.{}, qedEnd)",
-                        lean_ident(&l.name),
+                        "{}.toList.filterMap fun qedEdge => qedEdge.{}.map fun qedEnd => (qedEdge.{}, qedEnd)",
+                        self.ln_own(c, l),
                         lean_ident(&t.name),
                         lean_ident(&s.name)
                     ),
@@ -417,8 +484,8 @@ impl<'m> Meta<'m> {
                     )
                 };
                 format!(
-                    "(x.{}.toList.Pairwise (fun {} {} => {pair}))",
-                    lean_ident(&a.name),
+                    "({}.toList.Pairwise (fun {} {} => {pair}))",
+                    self.ln_own(c, a),
                     lean_ident(var),
                     lean_ident(other)
                 )
@@ -458,7 +525,7 @@ impl<'m> Meta<'m> {
                         "_".to_string()
                     }
                 };
-                let l = format!("x.{}.toList", lean_ident(&a.name));
+                let l = format!("{}.toList", self.ln_own(c, a));
                 format!(
                     "(({l}.zip {l}.tail).all (fun ({}, {}) => decide {}) = true)",
                     bound(var),
@@ -525,10 +592,14 @@ impl<'m> Meta<'m> {
                 let mut terms = Vec::new();
                 for (path, key) in self.collected(parts, rule)? {
                     let walk = |obj: &str, a: &Attribute| {
-                        let f = lean_ident(&a.name);
+                        let f = if obj == "x" {
+                            self.ln_own(c, a)
+                        } else {
+                            format!("{obj}.{}", lean_ident(&a.name))
+                        };
                         match (a.multiplicity.lower, a.multiplicity.upper) {
-                            (_, None) | (0, Some(1)) => format!("{obj}.{f}.toList"),
-                            _ => format!("[{obj}.{f}]"),
+                            (_, None) | (0, Some(1)) => format!("{f}.toList"),
+                            _ => format!("[{f}]"),
                         }
                     };
                     let mut t = walk("x", path[0]);
@@ -556,10 +627,14 @@ impl<'m> Meta<'m> {
                 let mut terms = Vec::new();
                 for (path, key) in self.collected(parts, rule)? {
                     let walk = |obj: &str, a: &Attribute| {
-                        let f = lean_ident(&a.name);
+                        let f = if obj == "x" {
+                            self.ln_own(c, a)
+                        } else {
+                            format!("{obj}.{}", lean_ident(&a.name))
+                        };
                         match (a.multiplicity.lower, a.multiplicity.upper) {
-                            (_, None) | (0, Some(1)) => format!("{obj}.{f}.toList"),
-                            _ => format!("[{obj}.{f}]"),
+                            (_, None) | (0, Some(1)) => format!("{f}.toList"),
+                            _ => format!("[{f}]"),
                         }
                     };
                     let mut t = walk(&o, path[0]);
@@ -581,9 +656,9 @@ impl<'m> Meta<'m> {
                     "∃"
                 };
                 format!(
-                    "({q} {} ∈ x.{}.toList, {})",
+                    "({q} {} ∈ {}.toList, {})",
                     lean_ident(var),
-                    lean_ident(&a.name),
+                    self.ln_own(c, a),
                     go(body)?
                 )
             }
@@ -592,8 +667,8 @@ impl<'m> Meta<'m> {
             Expr::Accumulate { var, list, value } => {
                 let a = self.list_attr(c, list, rule)?;
                 format!(
-                    "(x.{}.toList.foldl (fun acc {} => acc + {}) (0 : Int))",
-                    lean_ident(&a.name),
+                    "({}.toList.foldl (fun acc {} => acc + {}) (0 : Int))",
+                    self.ln_own(c, a),
                     lean_ident(var),
                     go(value)?
                 )

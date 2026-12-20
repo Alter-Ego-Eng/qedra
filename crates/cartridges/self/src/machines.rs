@@ -286,12 +286,6 @@ fn what_the_cartridge_does_not_generate_is_refused_by_the_transformation() {
             "a concrete class that contains itself",
         ),
         (
-            format!(
-                "{m}A Shape is abstract and has:\n  - size: integer\n\nA Round is a kind of Shape and has:\n  - radius: integer\n\nRule \"sizes are positive\" for a Shape:\n  the size is at least 0.\n"
-            ),
-            "a rule of an abstract class",
-        ),
-        (
             format!("{m}{part}Query all:\n  each Part.\n"),
             "no stored objects",
         ),

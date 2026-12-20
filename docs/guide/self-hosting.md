@@ -257,7 +257,11 @@ cartridge's Rust used to.
 [`model/self/alf.tuml`](../../model/self/alf.tuml) is the abstract syntax
 of OMG's Alf that qed writes (step 42k): units, members, statements and
 expressions, generated in Rust (`tuml::alf`) and Lean (`QedSelf.Alf`) like
-the other metamodels. The export of a model as Alf will be a
+the other metamodels. Its rules show rules of an abstract class and of
+its kinds: an attribute an abstract class gives its kinds is read through
+an accessor (`Member::name()` in Rust, `Member.name` in Lean), and a rule
+of a kind (`Rule "property bounds are in order" for a Property`) is a
+method of its union, true of the other kinds. The export of a model as Alf will be a
 transformation into it; [fUML and Alf](../reference/fuml-alf.md) states
 what qed covers, construct by construct.
 

@@ -1,0 +1,1 @@
+- The self cartridge generates rules of an abstract class and of its kinds, in Rust and Lean: attributes an abstract class gives its kinds are read through accessors, and a rule of a kind holds for the other kinds; Alf's metamodel uses them.

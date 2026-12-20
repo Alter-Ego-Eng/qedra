@@ -564,7 +564,17 @@ instance : FromJson Namespace where
       name := (← j.getWith fromJson? "name"),
       units := (← j.getWith (Json.toArray fromJson?) "units") }
 
-/-! ## Rules -/
+/-- The name of every kind. -/
+def Member.name : Member → String
+  | .Property name .. => name
+  | .Operation name .. => name
+  | .Reception name .. => name
+
+/-- The description of every kind. -/
+def Member.description : Member → Option String
+  | .Property _ description .. => description
+  | .Operation _ description .. => description
+  | .Reception _ description .. => description
 
 /-- Rule "units are named once": no two units have the same name.
 
@@ -602,6 +612,46 @@ def Unit.onlyActiveClassesBehave (x : Unit) : Prop :=
 instance (x : Unit) : Decidable (Unit.onlyActiveClassesBehave x) := by
   unfold Unit.onlyActiveClassesBehave; infer_instance
 
+/-- Rule "members are named once": no two members have the same name.
+
+  Alf allows overloading; qed's names are unique in a class. -/
+def Unit.membersAreNamedOnce (x : Unit) : Prop :=
+  (x.members.toList.Pairwise (fun member otherMember => ¬ (member.name = otherMember.name)))
+
+instance (x : Unit) : Decidable (Unit.membersAreNamedOnce x) := by
+  unfold Unit.membersAreNamedOnce; infer_instance
+
+/-- Rule "member names are spelled": the name has only letters and digits.
+
+  Names are spelled before printing (`alarmCount`). -/
+def Member.memberNamesAreSpelled (x : Member) : Prop :=
+  (QedRules.lettersAndDigits x.name = true)
+
+instance (x : Member) : Decidable (Member.memberNamesAreSpelled x) := by
+  unfold Member.memberNamesAreSpelled; infer_instance
+
+/-- Rule "property bounds are in order": the lower is at least 0 and (the upper is absent or the upper is at least the lower).
+
+  `[lower..upper]`, `*` when the upper is absent. -/
+def Member.propertyBoundsAreInOrder (x : Member) : Prop :=
+  match x with
+  | .Property _ _ _ lower upper _ _ _ => ((lower ≥ (0 : Int)) ∧ ((upper.isNone = true) ∨ (Option.any (fun v => decide (v ≥ lower)) upper = true)))
+  | _ => True
+
+instance (x : Member) : Decidable (Member.propertyBoundsAreInOrder x) := by
+  unfold Member.propertyBoundsAreInOrder; split <;> infer_instance
+
+/-- Rule "parameters are named once": no two parameters have the same name.
+
+  Arguments are matched by position, and named in the body. -/
+def Member.parametersAreNamedOnce (x : Member) : Prop :=
+  match x with
+  | .Operation _ _ parameters _ _ => (parameters.toList.Pairwise (fun parameter otherParameter => ¬ (parameter.name = otherParameter.name)))
+  | _ => True
+
+instance (x : Member) : Decidable (Member.parametersAreNamedOnce x) := by
+  unfold Member.parametersAreNamedOnce; split <;> infer_instance
+
 /-- Rule "parameter names are spelled": the name has only letters and digits.
 
   Names are spelled before printing. -/
@@ -610,5 +660,16 @@ def Parameter.parameterNamesAreSpelled (x : Parameter) : Prop :=
 
 instance (x : Parameter) : Decidable (Parameter.parameterNamesAreSpelled x) := by
   unfold Parameter.parameterNamesAreSpelled; infer_instance
+
+/-- Rule "natural literals are natural": the value is at least 0.
+
+  Alf writes a negative number with unary `-`. -/
+def Expression.naturalLiteralsAreNatural (x : Expression) : Prop :=
+  match x with
+  | .NaturalLiteral value => (value ≥ (0 : Int))
+  | _ => True
+
+instance (x : Expression) : Decidable (Expression.naturalLiteralsAreNatural x) := by
+  unfold Expression.naturalLiteralsAreNatural; split <;> infer_instance
 
 end Qed.Alf

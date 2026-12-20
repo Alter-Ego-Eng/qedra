@@ -550,6 +550,22 @@ impl Expression {
 }
 
 #[rustfmt::skip]
+impl Member {
+    /// The name of every kind.
+    pub fn name(&self) -> &String {
+        match self { Member::Property { name, .. } | Member::Operation { name, .. } | Member::Reception { name, .. } => name }
+    }
+}
+
+#[rustfmt::skip]
+impl Member {
+    /// The description of every kind.
+    pub fn description(&self) -> &Option<String> {
+        match self { Member::Property { description, .. } | Member::Operation { description, .. } | Member::Reception { description, .. } => description }
+    }
+}
+
+#[rustfmt::skip]
 impl Namespace {
     /// Rule "units are named once": no two units have the same name.
     pub fn units_are_named_once(&self) -> bool {
@@ -582,9 +598,49 @@ impl Unit {
 }
 
 #[rustfmt::skip]
+impl Unit {
+    /// Rule "members are named once": no two members have the same name.
+    pub fn members_are_named_once(&self) -> bool {
+        crate::rule_terms::pairwise(&self.members, |member, other_member| !((*member.name()) == (*other_member.name())))
+    }
+}
+
+#[rustfmt::skip]
+impl Member {
+    /// Rule "member names are spelled": the name has only letters and digits.
+    pub fn member_names_are_spelled(&self) -> bool {
+        crate::rule_terms::letters_and_digits(self.name())
+    }
+}
+
+#[rustfmt::skip]
+impl Member {
+    /// Rule "property bounds are in order": the lower is at least 0 and (the upper is absent or the upper is at least the lower).
+    pub fn property_bounds_are_in_order(&self) -> bool {
+        match self { Member::Property { lower, upper, .. } => ((*lower) >= 0) && ((*upper).is_none() || (*upper).as_ref().is_some_and(|v| *v >= (*lower))), _ => true }
+    }
+}
+
+#[rustfmt::skip]
+impl Member {
+    /// Rule "parameters are named once": no two parameters have the same name.
+    pub fn parameters_are_named_once(&self) -> bool {
+        match self { Member::Operation { parameters, .. } => crate::rule_terms::pairwise(parameters, |parameter, other_parameter| !(parameter.name == other_parameter.name)), _ => true }
+    }
+}
+
+#[rustfmt::skip]
 impl Parameter {
     /// Rule "parameter names are spelled": the name has only letters and digits.
     pub fn parameter_names_are_spelled(&self) -> bool {
         crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl Expression {
+    /// Rule "natural literals are natural": the value is at least 0.
+    pub fn natural_literals_are_natural(&self) -> bool {
+        match self { Expression::NaturalLiteral { value, .. } => (*value) >= 0, _ => true }
     }
 }

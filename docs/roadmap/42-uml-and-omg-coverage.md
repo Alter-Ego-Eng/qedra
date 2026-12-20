@@ -116,11 +116,11 @@ belongs.
     [`model/self/alf.tuml`](../../model/self/alf.tuml) (units, members,
     statements, expressions; `else if` and `or accept` nest as statements,
     since the self cartridge refuses classes that refer to each other).
-    The self cartridge does not yet generate rules of an abstract class or
-    of its kinds, nor rules that read an attribute an abstract class gives
-    its kinds (the Lean and Rust it writes do not compile; the gate accepts
-    them): Alf's checks of names in members, of property bounds and of
-    natural literals wait for it. The export's printer is to come from a
+    On 2026-12-20 the self cartridge learnt rules of an abstract class and
+    of its kinds (accessors for the attributes an abstract class gives its
+    kinds; a rule of a kind is one of its union, true of the other kinds),
+    and Alf's checks of member names, property bounds, parameters and
+    natural literals are rules of the metamodel. The export's printer is to come from a
     grammar of Alf (step 54c). The plan as first written: a reference page (`docs/reference/`)
     with one row per construct of fUML (its action and activity
     metaclasses, active objects and event pools, its execution model) and

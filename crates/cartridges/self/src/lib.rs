@@ -111,6 +111,42 @@ impl<'m> Meta<'m> {
         c.superclass.is_some()
     }
 
+    /// Whether an abstract class of the metamodel gives the attribute to
+    /// its kinds (read through an accessor).
+    fn given_to_kinds(&self, a: &Attribute) -> bool {
+        self.model
+            .classes
+            .iter()
+            .any(|k| k.r#abstract && k.attrs.iter().any(|x| x.id == a.id))
+    }
+
+    /// The fields an abstract class gives its kinds, as the structure types
+    /// them (the first fields of each kind), with the kinds' names.
+    fn given(&self, c: &Class) -> (Vec<&Field>, Vec<&str>) {
+        if !c.r#abstract || c.attrs.is_empty() {
+            return (Vec::new(), Vec::new());
+        }
+        let members = self.members(c);
+        let Some((_, _, fields)) = members.first() else {
+            return (Vec::new(), Vec::new());
+        };
+        (
+            fields.iter().take(c.attrs.len()).collect(),
+            members.iter().map(|(n, _, _)| *n).collect(),
+        )
+    }
+
+    /// The union a kind is a variant of, and the kind's fields as the
+    /// structure gives them (positional in Lean).
+    fn variant_of(&self, c: &Class) -> Option<(&'m Class, Vec<&Field>, usize)> {
+        let sup = c.superclass.as_ref()?;
+        let u = self.model.classes.iter().find(|k| &k.name == sup)?;
+        let members = self.members(u);
+        let kinds = members.len();
+        let (_, _, fields) = members.into_iter().find(|(n, _, _)| *n == c.name)?;
+        Some((u, fields.iter().collect(), kinds))
+    }
+
     /// Fields of a top-level class, or of a variant (inherited ones first).
     fn fields(&self, c: &'m Class) -> Vec<&'m Attribute> {
         let mut out = Vec::new();

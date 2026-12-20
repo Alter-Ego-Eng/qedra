@@ -11,7 +11,26 @@ impl<'m> Meta<'m> {
     /// that a check reports each failing element. The bodies are laid out on
     /// one line each, outside rustfmt.
     pub(super) fn rust_rules(&self) -> Result<String, CartridgeError> {
+        let rust_target = qed_cartridge_api::targets::rust();
         let mut s = String::new();
+        // Accessors for the attributes an abstract class gives its kinds.
+        for c in &self.model.classes {
+            let (fields, kinds) = self.given(c);
+            for f in fields {
+                let id = rust_ident(&snake(&f.name));
+                let arms: Vec<String> = kinds
+                    .iter()
+                    .map(|k| format!("{}::{k} {{ {id}, .. }}", c.name))
+                    .collect();
+                s.push_str(&format!(
+                    "\n#[rustfmt::skip]\nimpl {} {{\n    /// The {} of every kind.\n    pub fn {id}(&self) -> &{} {{\n        match self {{ {} => {id} }}\n    }}\n}}\n",
+                    c.name,
+                    qed_model::tuml::names::words(&f.name),
+                    qed_cartridge_api::structure::field_type(rust_target, f),
+                    arms.join(" | ")
+                ));
+            }
+        }
         for c in &self.model.classes {
             for r in &c.invariants {
                 let sentence = qed_model::tuml::condition_text(&r.expr)
@@ -47,7 +66,33 @@ impl<'m> Meta<'m> {
                         _ => break,
                     }
                 }
-                let body = bare(self.rust_term(c, e, &r.id)?);
+                let mut body = reborrow(&bare(self.rust_term(c, e, &r.id)?));
+                // A rule of a kind is a method of its union, holding for the
+                // other kinds; the kind's fields are bound by a `match`.
+                let mut owner = c.name.clone();
+                if let Some((u, fields, kinds)) = self.variant_of(c) {
+                    let bound: Vec<String> = fields
+                        .iter()
+                        .map(|f| rust_ident(&snake(&f.name)))
+                        .filter(|f| {
+                            body.match_indices(f.as_str()).any(|(i, _)| {
+                                let before = body[..i].chars().next_back();
+                                let after = body[i + f.len()..].chars().next();
+                                !before.is_some_and(|ch| {
+                                    ch.is_alphanumeric() || ch == '_' || ch == '.'
+                                }) && !after.is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+                            })
+                        })
+                        .collect();
+                    let mut pattern = bound.join(", ");
+                    pattern.push_str(if bound.is_empty() { ".." } else { ", .." });
+                    let other = if kinds > 1 { ", _ => true" } else { "" };
+                    body = format!(
+                        "match self {{ {}::{} {{ {pattern} }} => {body}{other} }}",
+                        u.name, c.name
+                    );
+                    owner = u.name.clone();
+                }
                 let used = |v: &str| {
                     body.match_indices(v).any(|(i, _)| {
                         let before = body[..i].chars().next_back();
@@ -64,13 +109,35 @@ impl<'m> Meta<'m> {
                 let name = rust_ident(&snake(&last(&r.id)));
                 s.push_str(&format!(
                     "\n#[rustfmt::skip]\nimpl {} {{\n    /// Rule \"{}\": {sentence}.\n    pub fn {name}({}) -> bool {{\n        {body}\n    }}\n}}\n",
-                    c.name,
+                    owner,
                     qed_model::tuml::names::words(&r.name),
                     params.join(", ")
                 ));
             }
         }
         Ok(s)
+    }
+
+    /// An attribute of the rule's own object, as a place: a field of
+    /// `self`; read through its accessor when an abstract class gives it to
+    /// its kinds; and, in a rule of a kind, the field the rule's `match`
+    /// binds.
+    pub(super) fn rs_own(&self, c: &Class, a: &Attribute) -> String {
+        if self.is_variant(c) {
+            format!("(*{})", rust_ident(&snake(&a.name)))
+        } else {
+            self.rs_of("self", a)
+        }
+    }
+
+    /// An attribute of another object, as a place.
+    pub(super) fn rs_of(&self, object: &str, a: &Attribute) -> String {
+        let f = rust_ident(&snake(&a.name));
+        if self.given_to_kinds(a) {
+            format!("(*{object}.{f}())")
+        } else {
+            format!("{object}.{f}")
+        }
     }
 
     /// A value read by a rule, not optional.
@@ -112,15 +179,15 @@ impl<'m> Meta<'m> {
             Expr::ParamRef { name } => format!("(*{})", rust_ident(&snake(name))),
             Expr::AttrRef { attr } => {
                 let a = self.member_attr(attr, rule)?;
-                format!("self.{}", rust_ident(&snake(&a.name)))
+                self.rs_own(c, a)
             }
             Expr::Member { object: o, attr } => {
                 let a = self.member_attr(attr, rule)?;
-                format!("{}.{}", object(o)?, rust_ident(&snake(&a.name)))
+                self.rs_of(&object(o)?, a)
             }
             Expr::Count { list } => {
                 let a = self.list_attr(c, list, rule)?;
-                format!("(self.{}.len() as i64)", rust_ident(&snake(&a.name)))
+                format!("({}.len() as i64)", self.rs_own(c, a))
             }
             Expr::Unary {
                 op: U::Not,
@@ -232,16 +299,16 @@ impl<'m> Meta<'m> {
                 // An element whose target is absent is no edge.
                 let edges = match (optional(s), optional(t)) {
                     (false, false) => format!(
-                        "self.{}.iter().map(|e| (&e.{}, &e.{}))",
-                        rust_ident(&snake(&l.name)),
-                        rust_ident(&snake(&s.name)),
-                        rust_ident(&snake(&t.name))
+                        "{}.iter().map(|e| (&{}, &{}))",
+                        self.rs_own(c, l),
+                        self.rs_of("e", s),
+                        self.rs_of("e", t)
                     ),
                     (false, true) => format!(
-                        "self.{}.iter().filter_map(|e| e.{}.as_ref().map(|t| (&e.{}, t)))",
-                        rust_ident(&snake(&l.name)),
-                        rust_ident(&snake(&t.name)),
-                        rust_ident(&snake(&s.name))
+                        "{}.iter().filter_map(|e| {}.as_ref().map(|t| (&{}, t)))",
+                        self.rs_own(c, l),
+                        self.rs_of("e", t),
+                        self.rs_of("e", s)
                     ),
                     _ => {
                         return Err(unsupported(
@@ -265,9 +332,8 @@ impl<'m> Meta<'m> {
             } => {
                 let a = self.any_list(list, rule)?;
                 format!(
-                    "{}.{}.iter().{}(|{}| {})",
-                    object(o)?,
-                    rust_ident(&snake(&a.name)),
+                    "{}.iter().{}(|{}| {})",
+                    self.rs_of(&object(o)?, a),
                     if *all { "all" } else { "any" },
                     rust_ident(&snake(var)),
                     bare(go(body)?)
@@ -278,10 +344,14 @@ impl<'m> Meta<'m> {
                 let mut chains = Vec::new();
                 for (path, key) in self.collected(parts, rule)? {
                     let walk = |obj: &str, a: &Attribute| {
-                        let f = rust_ident(&snake(&a.name));
+                        let f = if obj == "self" {
+                            self.rs_own(c, a)
+                        } else {
+                            self.rs_of(obj, a)
+                        };
                         match (a.multiplicity.lower, a.multiplicity.upper) {
-                            (_, None) | (0, Some(1)) => format!("{obj}.{f}.iter()"),
-                            _ => format!("std::iter::once(&{obj}.{f})"),
+                            (_, None) | (0, Some(1)) => format!("{f}.iter()"),
+                            _ => format!("std::iter::once(&{f})"),
                         }
                     };
                     let mut t = walk("self", path[0]);
@@ -289,7 +359,7 @@ impl<'m> Meta<'m> {
                         t = format!("{t}.flat_map(|y| {})", walk("y", a));
                     }
                     if let Some(k) = key {
-                        t = format!("{t}.map(|y| &y.{})", rust_ident(&snake(&k.name)));
+                        t = format!("{t}.map(|y| &{})", self.rs_of("y", k));
                     }
                     chains.push(t);
                 }
@@ -310,10 +380,14 @@ impl<'m> Meta<'m> {
                 let mut chains = Vec::new();
                 for (path, key) in self.collected(parts, rule)? {
                     let walk = |obj: &str, a: &Attribute| {
-                        let f = rust_ident(&snake(&a.name));
+                        let f = if obj == "self" {
+                            self.rs_own(c, a)
+                        } else {
+                            self.rs_of(obj, a)
+                        };
                         match (a.multiplicity.lower, a.multiplicity.upper) {
-                            (_, None) | (0, Some(1)) => format!("{obj}.{f}.iter()"),
-                            _ => format!("std::iter::once(&{obj}.{f})"),
+                            (_, None) | (0, Some(1)) => format!("{f}.iter()"),
+                            _ => format!("std::iter::once(&{f})"),
                         }
                     };
                     let mut t = walk(&o, path[0]);
@@ -321,7 +395,7 @@ impl<'m> Meta<'m> {
                         t = format!("{t}.flat_map(|y| {})", walk("y", a));
                     }
                     if let Some(k) = key {
-                        t = format!("{t}.map(|y| &y.{})", rust_ident(&snake(&k.name)));
+                        t = format!("{t}.map(|y| &{})", self.rs_of("y", k));
                     }
                     chains.push(t);
                 }
@@ -351,8 +425,8 @@ impl<'m> Meta<'m> {
                     )
                 };
                 format!(
-                    "crate::rule_terms::pairwise(&self.{}, |{}, {}| !({both}))",
-                    rust_ident(&snake(&a.name)),
+                    "crate::rule_terms::pairwise(&{}, |{}, {}| !({both}))",
+                    self.rs_own(c, a),
                     rust_ident(&snake(var)),
                     rust_ident(&snake(other))
                 )
@@ -416,8 +490,8 @@ impl<'m> Meta<'m> {
                     }
                 };
                 format!(
-                    "self.{}.windows(2).all(|pair| {{ let ({}, {}) = (&pair[0], &pair[1]); {} }})",
-                    rust_ident(&snake(&a.name)),
+                    "{}.windows(2).all(|pair| {{ let ({}, {}) = (&pair[0], &pair[1]); {} }})",
+                    self.rs_own(c, a),
                     bound(var),
                     bound(next),
                     bare(go(body)?)
@@ -503,8 +577,8 @@ impl<'m> Meta<'m> {
             Expr::ForAll { var, list, body } | Expr::Exists { var, list, body } => {
                 let a = self.list_attr(c, list, rule)?;
                 format!(
-                    "self.{}.iter().{}(|{}| {})",
-                    rust_ident(&snake(&a.name)),
+                    "{}.iter().{}(|{}| {})",
+                    self.rs_own(c, a),
                     if matches!(e, Expr::ForAll { .. }) {
                         "all"
                     } else {
@@ -519,8 +593,8 @@ impl<'m> Meta<'m> {
             Expr::Accumulate { var, list, value } => {
                 let a = self.list_attr(c, list, rule)?;
                 format!(
-                    "self.{}.iter().map(|{}| -> i64 {{ {} }}).sum::<i64>()",
-                    rust_ident(&snake(&a.name)),
+                    "{}.iter().map(|{}| -> i64 {{ {} }}).sum::<i64>()",
+                    self.rs_own(c, a),
                     rust_ident(&snake(var)),
                     bare(go(value)?)
                 )
@@ -610,4 +684,38 @@ fn rust_comparison(op: &qed_model::ir::BinaryOp) -> &'static str {
         B::Ge => ">=",
         _ => "==",
     }
+}
+
+/// `&(*x)` written as `x`: a place read through an accessor or bound by a
+/// `match` is a reference already (clippy's `borrow_deref_ref`).
+fn reborrow(body: &str) -> String {
+    let mut out = String::new();
+    let mut rest = body;
+    while let Some(i) = rest.find("&(*") {
+        out.push_str(&rest[..i]);
+        let inner = &rest[i + 3..];
+        let mut depth = 1;
+        let mut end = None;
+        for (j, ch) in inner.char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(j);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(j) = end else {
+            out.push_str(&rest[i..]);
+            return out;
+        };
+        out.push_str(&inner[..j]);
+        rest = &inner[j + 1..];
+    }
+    out.push_str(rest);
+    out
 }
