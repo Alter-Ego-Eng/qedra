@@ -668,3 +668,17 @@ Alf export is the first case, because no hand-written printer exists to
 replace; WIT and SQL DDL follow back to back with their printers. Gains are
 to be measured (Rust removed, refusals moved from compile time to
 generation time, time to add a target), not assumed.
+
+### 2026-12-20: layout by pinned formatter libraries; G4 grammars only parse
+
+Step 54 leaves layout out of grammars. Where a formatter exists as a
+library pinned in `Cargo.lock` (`prettyplease` for Rust, Topiary for
+tree-sitter languages), it lays out what the grammar printer writes.
+Installed formatters stay out of generation, as decided on 2026-12-07,
+because their output changes with their version; they stay checks in CI.
+Traces are then computed from the formatted text by tokens, not lines.
+ANTLR and its G4 format are for parsing only (no unparser, grammars full of
+parser actions and predicates): tree-sitter and grammars-v4 serve lifting
+and independent checks of generated output, and may seed a printing
+grammar, which stays qed's own. Open: adopting `prettyplease` would change
+the style of all generated Rust away from rustfmt's.

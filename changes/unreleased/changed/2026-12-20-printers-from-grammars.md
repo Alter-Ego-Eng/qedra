@@ -1,0 +1,1 @@
+- Roadmap step 54a decides the tools around printing grammars: layout by formatter libraries pinned with qed (`prettyplease`, Topiary), traces computed after formatting, tree-sitter and grammars-v4 for parsing and checking generated output, ANTLR grammars imported only as a starting point.

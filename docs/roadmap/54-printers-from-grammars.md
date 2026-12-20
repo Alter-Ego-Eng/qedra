@@ -61,13 +61,26 @@ it turns a property qed hopes for into one it can check:
    model, a grammar and a mapping. External cartridges (step 50) can then
    be added without code, and checked before they run.
 
-**What stays in Rust** (or in a library each cartridge shares):
+**What stays outside the grammar:**
 
-- **Layout.** Line breaks, indentation and alignment follow a
-  Wadler-style document built from the grammar's derivation. Where a
-  target has its own formatter (rustfmt-clean output, as the self-hosting
-  fixed point requires), the printed text must already be what that
-  formatter writes: layout rules per target, tested against it.
+- **Layout, decided on 2026-12-20.** Grammars say nothing about line
+  breaks, indentation or comment placement, and that is where most of a
+  printer's effort goes. Where a formatter exists as a library, pinned in
+  `Cargo.lock` with the rest of qed, it does the layout: the grammar
+  printer writes plain layout and the formatter makes it idiomatic.
+  Candidates are `prettyplease` for Rust and Topiary (formatting from a
+  tree-sitter grammar and query files) for other languages. Formatters run
+  as installed binaries (rustfmt, ruff, clang-format) stay out of
+  generation, as decided on 2026-12-07: their output changes with their
+  version, so the same model could generate different bytes on two
+  machines. They remain checks in CI (the output is already what the
+  official formatter writes). Where no library formatter exists
+  (SystemVerilog, WIT, Lean, YAML), a small deterministic layout per
+  target remains, as now.
+- **Traces after formatting.** `qed trace` and `qed lift` map line spans of
+  generated files to model elements, and a formatter moves lines. Traces
+  are therefore computed from the formatted text, by matching the tokens
+  each element printed, not the lines.
 - **Comments and annotations** placed by meaning: ACSL contracts,
   SystemVerilog assertions. Those come from the procedure's checks and
   stay a transformation's output, not the grammar's.
@@ -76,13 +89,35 @@ it turns a property qed hopes for into one it can check:
 
 ## Plan
 
-- **54a. Grammars as models.** A metamodel `model/self/grammar.tuml`: rules,
-  sequences, choices, repetitions, literals, references to rules and to
-  lexical classes, and the separators between list elements. qed's own
-  exported grammar (`qed grammar`) is its first instance, so the checks
-  Englib runs become rules of this model, decided by the gate: no
-  unreachable rule, no rule left undefined, and, later, LL(1) or LR(1)
-  where a grammar claims it.
+- **54a. Grammars as models, and the tools around them (decided on
+  2026-12-20).** A metamodel `model/self/grammar.tuml`: rules, sequences,
+  choices, repetitions, literals, references to rules and to lexical
+  classes, and the separators between list elements. qed's own exported
+  grammar (`qed grammar`) is its first instance, so the checks Englib runs
+  become rules of this model, decided by the gate: no unreachable rule, no
+  rule left undefined, and, later, LL(1) or LR(1) where a grammar claims
+  it. Each tool has one role:
+
+  | Use | Tool |
+  | --- | --- |
+  | The printing grammar of a target | qed's own grammar model, small and unambiguous for printing; may be started by importing an ANTLR (`.g4`) or tree-sitter grammar and cutting it down, never used as it is |
+  | Layout | a formatter library pinned in `Cargo.lock` (`prettyplease`, Topiary); otherwise a small deterministic layout per target |
+  | Lifting existing code into models | tree-sitter grammars; grammars-v4 through a parser generator where tree-sitter has none |
+  | Checking generated output (54e) | tree-sitter or grammars-v4, independent of qed's own grammar |
+
+  ANTLR and its G4 format are for parsing: ANTLR writes no printers, and
+  G4 grammars carry parser actions, semantic predicates and rules that
+  accept more than the language. Its Rust target is unofficial; tree-sitter
+  is the Rust-side equivalent, with grammars for almost every language.
+  Public grammars (grammars-v4, tree-sitter's) serve as references and
+  independent checks; qed's own grammars stay its own.
+
+  Open, for the maintainer: generated Rust is rustfmt-clean today, by
+  rules copied from rustfmt (`cartridge-api/src/rust_layout.rs`).
+  `prettyplease` writes a style close to rustfmt's but not the same, so
+  adopting it changes every generated Rust file and the rule that
+  generated Rust is rustfmt-clean. The alternative is to keep the copied
+  rules for Rust and use formatter libraries only for new targets.
 - **54b. Printing as a mapping, checked.** A transformation from a
   platform metamodel to derivations of a grammar: each class to a rule,
   each attribute to a position in it, lists to repetitions with their
@@ -112,16 +147,15 @@ it turns a property qed hopes for into one it can check:
 | Standard | Use |
 | --- | --- |
 | ISO/IEC 14977 EBNF | how grammars are written and exported (as `qed grammar` already does) |
+| ANTLR G4, tree-sitter grammars | parsing: lifting and the round trip; imported only as a starting point for a printing grammar |
 | OMG MOFM2T | the vocabulary of model-to-text mappings; qed writes mappings in its own language, as it does transformations (QVT's role) |
 | OMG Alf 1.1 | the first target printed from a grammar (54c) |
-| tree-sitter, ANTLR grammars | independent parsers for the round trip (54e), and frontends (step 52) |
 
 ## Open questions
 
-- **Where layout goes.** Layout rules could be part of the grammar
-  model (SDF3's templates carry layout) or a separate model per target.
-  The first keeps one file per language; the second keeps grammars
-  reusable for parsing.
+- **Layout without a formatter library.** For targets with none, layout
+  rules could be part of the grammar model (SDF3's templates carry layout)
+  or a separate model per target, as Topiary's query files are.
 - **Ambiguous grammars.** A grammar used for printing only needs every
   derivation to print one way; parsing needs every text to read one way.
   Targets whose official grammar is ambiguous (C's typedef names) need a
