@@ -16,6 +16,9 @@ pub const DECLARED: &[&str] = &[
     "BnfGrammar",
     "Production",
     "RuleUse",
+    "PrintingGrammar",
+    "GrammarRule",
+    "Term",
 ];
 
 /// A context-free grammar: its start rule, its terminals and its
@@ -52,6 +55,74 @@ pub struct Production {
 pub struct RuleUse {
     pub user: String,
     pub used: String,
+}
+
+/// A grammar as people write it and printers follow it (step 54a), in ISO
+/// EBNF (ISO/IEC 14977): rules made of words, classes of words,
+/// references to rules, sequences, choices, optional parts and
+/// repetitions. `qed grammar` reads it from EBNF text and writes it back;
+/// its checking form, a BnfGrammar, is what the grammar gate checks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PrintingGrammar {
+    pub name: String,
+    /// The first rule.
+    pub start: String,
+    pub rules: Vec<GrammarRule>,
+}
+
+/// A rule: its name, and the term it stands for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GrammarRule {
+    pub name: String,
+    pub body: Term,
+}
+
+/// A part of a rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Term {
+    /// A word or punctuation, written as it is (`"Rule"`, `":"`).
+    Literal { text: String },
+    /// A class of words the lexer reads (`UPPER`, `NUMBER`, `STRING`).
+    Lexeme { class: String },
+    /// The rule of that name.
+    RuleRef { rule: String },
+    /// Its items, one after the other.
+    Sequence { items: Vec<Term> },
+    /// One of its options.
+    Alternatives { options: Vec<Term> },
+    /// Its term, or nothing (`[ … ]`).
+    Optional { term: Box<Term> },
+    /// Its term, zero or more times (`{ … }`).
+    Repetition { term: Box<Term> },
+}
+
+impl Term {
+    /// The direct parts of this value that are a Term too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Term> {
+        match self {
+            Term::Sequence { items, .. } => items.iter().collect(),
+            Term::Alternatives { options, .. } => options.iter().collect(),
+            Term::Optional { term, .. } => vec![&**term],
+            Term::Repetition { term, .. } => vec![&**term],
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are a Term too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Term> {
+        match self {
+            Term::Sequence { items, .. } => items.iter_mut().collect(),
+            Term::Alternatives { options, .. } => options.iter_mut().collect(),
+            Term::Optional { term, .. } => vec![&mut **term],
+            Term::Repetition { term, .. } => vec![&mut **term],
+            _ => Vec::new(),
+        }
+    }
 }
 
 #[rustfmt::skip]
@@ -91,5 +162,29 @@ impl BnfGrammar {
     /// Rule "every rule is reachable": for each production of the productions, the lhs of the production is reachable from the start through the uses from the user to the used.
     pub fn every_rule_is_reachable(&self, production: &Production) -> bool {
         crate::rule_terms::reaches(self.uses.iter().map(|e| (&e.user, &e.used)), &self.start, &production.lhs)
+    }
+}
+
+#[rustfmt::skip]
+impl PrintingGrammar {
+    /// Rule "grammar rules are named once": no two rules have the same name.
+    pub fn grammar_rules_are_named_once(&self) -> bool {
+        crate::rule_terms::pairwise(&self.rules, |grammar_rule, other_grammar_rule| !(grammar_rule.name == other_grammar_rule.name))
+    }
+}
+
+#[rustfmt::skip]
+impl PrintingGrammar {
+    /// Rule "the start is a grammar rule": there is a rule of the rules such that the name of the rule is equal to the start.
+    pub fn the_start_is_a_grammar_rule(&self) -> bool {
+        self.rules.iter().any(|rule| rule.name == self.start)
+    }
+}
+
+#[rustfmt::skip]
+impl GrammarRule {
+    /// Rule "grammar rule names are spelled": the length of the name is greater than 0.
+    pub fn grammar_rule_names_are_spelled(&self) -> bool {
+        crate::rule_terms::length(&self.name) > 0
     }
 }

@@ -1,0 +1,340 @@
+//! Grammars in their printing form (step 54a, `model/self/grammars.tuml`):
+//! ISO EBNF (ISO/IEC 14977) read into a model, written back, and made from
+//! qed's own grammars. Every grammar reaches the checking form (plain BNF,
+//! [`super::bnf`]) through this one model.
+//!
+//! The EBNF read is the subset `qed grammar` writes: rules `name = … ;`,
+//! choices `|`, sequences (by spacing, or `,` as ISO writes them), optional
+//! parts `[ … ]`, repetitions `{ … }`, groups `( … )`, words in double or
+//! single quotes, and comments `(* … *)`. A name in capitals only (`UPPER`,
+//! `NUMBER`) is a class of words the lexer reads; any other name is a rule.
+
+use super::{G, TERMINALS, quote};
+use crate::grammars::{GrammarRule, PrintingGrammar, Term};
+
+/// qed's own grammar rules (as `grammar::rules` gives them) in the
+/// printing form; the first rule is the start.
+pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
+    fn term(g: &G) -> Term {
+        match g {
+            G::Lit(s) => Term::Literal { text: s.clone() },
+            G::Ref(n) if TERMINALS.contains(n) => Term::Lexeme {
+                class: (*n).to_string(),
+            },
+            G::Ref(n) => Term::RuleRef {
+                rule: (*n).to_string(),
+            },
+            G::Seq(items) => sequence(items.iter().map(term).collect()),
+            G::Alt(options) => Term::Alternatives {
+                options: options.iter().map(term).collect(),
+            },
+            G::Opt(x) => Term::Optional {
+                term: Box::new(term(x)),
+            },
+            G::Star(x) => Term::Repetition {
+                term: Box::new(term(x)),
+            },
+        }
+    }
+    PrintingGrammar {
+        name: name.to_string(),
+        start: rules.first().map(|r| r.0.to_string()).unwrap_or_default(),
+        rules: rules
+            .iter()
+            .map(|(n, g)| GrammarRule {
+                name: (*n).to_string(),
+                body: term(g),
+            })
+            .collect(),
+    }
+}
+
+/// A sequence as EBNF reads it back: nested sequences flattened, one item
+/// alone not wrapped.
+fn sequence(items: Vec<Term>) -> Term {
+    let mut flat = Vec::new();
+    for t in items {
+        match t {
+            Term::Sequence { items } => flat.extend(items),
+            t => flat.push(t),
+        }
+    }
+    if flat.len() == 1 {
+        flat.pop().unwrap()
+    } else {
+        Term::Sequence { items: flat }
+    }
+}
+
+/// The grammar in EBNF, one rule per line, as `qed grammar` writes it.
+pub fn to_ebnf(g: &PrintingGrammar) -> String {
+    g.rules
+        .iter()
+        .map(|r| format!("{} = {} ;\n", r.name, term_text(&r.body, true)))
+        .collect()
+}
+
+/// A term in EBNF; a choice inside another term is put in parentheses.
+fn term_text(t: &Term, top: bool) -> String {
+    match t {
+        Term::Literal { text } => quote(text),
+        Term::Lexeme { class } => class.clone(),
+        Term::RuleRef { rule } => rule.clone(),
+        Term::Sequence { items } => items
+            .iter()
+            .map(|x| term_text(x, false))
+            .collect::<Vec<_>>()
+            .join(" "),
+        Term::Alternatives { options } => {
+            let s = options
+                .iter()
+                .map(|x| term_text(x, false))
+                .collect::<Vec<_>>()
+                .join(" | ");
+            if top { s } else { format!("( {s} )") }
+        }
+        Term::Optional { term } => format!("[ {} ]", term_text(term, true)),
+        Term::Repetition { term } => format!("{{ {} }}", term_text(term, true)),
+    }
+}
+
+/// Reads a grammar written in EBNF; the first rule is the start. Refuses a
+/// rule defined twice, with its line.
+pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
+    let tokens = lex(text)?;
+    let mut p = Parser { tokens, at: 0 };
+    let mut rules: Vec<GrammarRule> = Vec::new();
+    while p.peek().is_some() {
+        let line = p.line();
+        let rule = match p.next() {
+            Some(Tok::Name(n)) => n,
+            other => return Err(p.error(line, "a rule name", other)),
+        };
+        p.expect(Tok::Sym('='), line)?;
+        let body = p.choice()?;
+        p.expect(Tok::Sym(';'), line)?;
+        if rules.iter().any(|r| r.name == rule) {
+            return Err(format!("line {line}: the rule {rule} is defined twice"));
+        }
+        rules.push(GrammarRule { name: rule, body });
+    }
+    let start = rules
+        .first()
+        .map(|r| r.name.clone())
+        .ok_or("the grammar has no rule")?;
+    Ok(PrintingGrammar {
+        name: name.to_string(),
+        start,
+        rules,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Tok {
+    Name(String),
+    Word(String),
+    Sym(char),
+}
+
+fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let (mut i, mut line) = (0, 1);
+    let mut out = Vec::new();
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\n' {
+            line += 1;
+            i += 1;
+        } else if c.is_whitespace() {
+            i += 1;
+        } else if c == '(' && chars.get(i + 1) == Some(&'*') {
+            let from = line;
+            i += 2;
+            loop {
+                match (chars.get(i), chars.get(i + 1)) {
+                    (Some('*'), Some(')')) => break,
+                    (Some('\n'), _) => line += 1,
+                    (None, _) => return Err(format!("line {from}: a comment is not closed")),
+                    _ => {}
+                }
+                i += 1;
+            }
+            i += 2;
+        } else if c == '"' || c == '\'' {
+            let mut word = String::new();
+            i += 1;
+            loop {
+                match chars.get(i) {
+                    Some('\\') if c == '"' => {
+                        word.extend(chars.get(i + 1));
+                        i += 2;
+                    }
+                    Some(&q) if q == c => break,
+                    Some('\n') | None => return Err(format!("line {line}: a word is not closed")),
+                    Some(&ch) => {
+                        word.push(ch);
+                        i += 1;
+                    }
+                }
+            }
+            i += 1;
+            out.push((Tok::Word(word), line));
+        } else if c.is_ascii_alphabetic() || c == '_' {
+            let from = i;
+            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
+                i += 1;
+            }
+            out.push((Tok::Name(chars[from..i].iter().collect()), line));
+        } else if "=|;[]{}(),".contains(c) {
+            out.push((Tok::Sym(c), line));
+            i += 1;
+        } else {
+            return Err(format!("line {line}: unexpected {c:?}"));
+        }
+    }
+    Ok(out)
+}
+
+struct Parser {
+    tokens: Vec<(Tok, usize)>,
+    at: usize,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<&Tok> {
+        self.tokens.get(self.at).map(|t| &t.0)
+    }
+    fn line(&self) -> usize {
+        self.tokens
+            .get(self.at)
+            .or(self.tokens.last())
+            .map_or(1, |t| t.1)
+    }
+    fn next(&mut self) -> Option<Tok> {
+        let t = self.tokens.get(self.at).map(|t| t.0.clone());
+        self.at += 1;
+        t
+    }
+    fn error(&self, line: usize, expected: &str, found: Option<Tok>) -> String {
+        let found = match found {
+            Some(Tok::Name(n)) => n,
+            Some(Tok::Word(w)) => quote(&w),
+            Some(Tok::Sym(c)) => c.to_string(),
+            None => "the end".into(),
+        };
+        format!("line {line}: expected {expected}, found {found}")
+    }
+    fn expect(&mut self, t: Tok, rule_line: usize) -> Result<(), String> {
+        let line = self.line().max(rule_line);
+        match self.next() {
+            Some(found) if found == t => Ok(()),
+            other => {
+                let Tok::Sym(c) = t else { unreachable!() };
+                Err(self.error(line, &format!("\"{c}\""), other))
+            }
+        }
+    }
+    fn choice(&mut self) -> Result<Term, String> {
+        let mut options = vec![self.sequence()?];
+        while self.peek() == Some(&Tok::Sym('|')) {
+            self.at += 1;
+            options.push(self.sequence()?);
+        }
+        Ok(if options.len() == 1 {
+            options.pop().unwrap()
+        } else {
+            Term::Alternatives { options }
+        })
+    }
+    fn sequence(&mut self) -> Result<Term, String> {
+        let mut items = Vec::new();
+        loop {
+            match self.peek() {
+                Some(Tok::Sym(',')) if !items.is_empty() => self.at += 1,
+                Some(Tok::Name(_) | Tok::Word(_) | Tok::Sym('[' | '{' | '(')) => {}
+                _ => break,
+            }
+            items.push(self.factor()?);
+        }
+        if items.is_empty() {
+            let line = self.line();
+            let found = self.peek().cloned();
+            return Err(self.error(line, "a word, a name, \"[\", \"{\" or \"(\"", found));
+        }
+        Ok(sequence(items))
+    }
+    fn factor(&mut self) -> Result<Term, String> {
+        let line = self.line();
+        Ok(match self.next() {
+            Some(Tok::Word(text)) => Term::Literal { text },
+            Some(Tok::Name(n))
+                if n.chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') =>
+            {
+                Term::Lexeme { class: n }
+            }
+            Some(Tok::Name(rule)) => Term::RuleRef { rule },
+            Some(Tok::Sym('[')) => {
+                let t = self.choice()?;
+                self.expect(Tok::Sym(']'), line)?;
+                Term::Optional { term: Box::new(t) }
+            }
+            Some(Tok::Sym('{')) => {
+                let t = self.choice()?;
+                self.expect(Tok::Sym('}'), line)?;
+                Term::Repetition { term: Box::new(t) }
+            }
+            Some(Tok::Sym('(')) => {
+                let t = self.choice()?;
+                self.expect(Tok::Sym(')'), line)?;
+                t
+            }
+            other => return Err(self.error(line, "a word, a name, \"[\", \"{\" or \"(\"", other)),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grammar::{Start, ebnf, rules};
+
+    /// qed's own grammars: the printing form writes the EBNF `qed grammar`
+    /// always wrote, and reads it back to the same model.
+    #[test]
+    fn qeds_grammars_round_trip_through_ebnf() {
+        for start in [
+            Start::Model,
+            Start::Patch,
+            Start::Target,
+            Start::Transformation,
+        ] {
+            let rules = rules(start, None);
+            let g = from_rules("g", &rules);
+            let text = to_ebnf(&g);
+            let exported = ebnf(&rules);
+            assert!(exported.ends_with(&text), "{start:?}");
+            assert_eq!(parse_ebnf("g", &exported).unwrap(), g, "{start:?}");
+        }
+    }
+
+    #[test]
+    fn reads_iso_ebnf() {
+        let g = parse_ebnf(
+            "t",
+            "(* a test *)\nlist = item, { ',', item } ;\nitem = 'not' | NAME | ( \"a\" [ \"b\" ] ) ;\n",
+        )
+        .unwrap();
+        assert_eq!(g.start, "list");
+        assert_eq!(
+            to_ebnf(&g),
+            "list = item { \",\" item } ;\nitem = \"not\" | NAME | \"a\" [ \"b\" ] ;\n"
+        );
+        assert!(
+            parse_ebnf("t", "a = \"x\" ;\na = \"y\" ;")
+                .unwrap_err()
+                .contains("defined twice")
+        );
+        assert!(parse_ebnf("t", "a = ;").unwrap_err().contains("line 1"));
+    }
+}

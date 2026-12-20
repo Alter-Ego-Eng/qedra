@@ -39,6 +39,29 @@ fn qeds_own_grammars_pass() {
     }
 }
 
+/// Alf's printing grammar (step 54c) passes, written back canonically
+/// with the one choice that needs two words listed.
+#[test]
+fn alfs_printing_grammar_passes() {
+    if gate().is_none() {
+        eprintln!("skipped: no Lean gate");
+        return;
+    }
+    let out = qed(&["grammar", "model/grammar/alf.ebnf", "--check"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{text}{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(text.contains("in 1 rule:\n  member.2: NAME\n"), "{text}");
+    let printed = qed(&["grammar", "model/grammar/alf.ebnf"]);
+    assert!(
+        String::from_utf8_lossy(&printed.stdout)
+            .starts_with("namespace = [ DOCUMENTATION ] \"package\" NAME")
+    );
+}
+
 #[test]
 fn the_bnf_form_is_canonical_json() {
     let out = qed(&["grammar", "target", "--format", "bnf"]);

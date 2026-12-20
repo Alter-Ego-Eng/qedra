@@ -1,0 +1,115 @@
+(* The part of Alf 1.1 (OMG's Action Language for Foundational UML) that qed
+   writes: the printing grammar of `qed export --alf` (steps 42k and 54c),
+   one rule per construct of model/self/alf.tuml. Written for qed from the
+   structure of the language; constructs qed never writes (while, do,
+   switch, classify, sequence indexing, ...) are left out.
+
+   Classes of words, read by the lexer:
+     NAME          a name: a letter, then letters, digits or underscores
+     NATURAL       a natural number in decimal
+     STRING        text in double quotes
+     DOCUMENTATION a documentation comment, written before what it documents
+
+   Checked by `qed grammar model/grammar/alf.ebnf --check`. *)
+
+namespace = [ DOCUMENTATION ] "package" NAME "{" { packaged } "}" ;
+
+packaged = [ DOCUMENTATION ] "public" unit_definition ;
+
+unit_definition = class_definition
+                | datatype_definition
+                | enumeration_definition
+                | association_definition
+                | activity_definition
+                | namespace ;
+
+(* A class, or an active class with the behaviour it runs from its creation. *)
+class_definition = [ "abstract" ]
+                   ( "class" NAME [ specialization ] "{" { member } "}"
+                   | "active" "class" NAME [ specialization ] "{" { member } "}" "do" block ) ;
+
+datatype_definition = "datatype" NAME [ specialization ] "{" { member } "}" ;
+
+enumeration_definition = "enum" NAME "{" [ NAME { "," NAME } ] "}" ;
+
+association_definition = "assoc" NAME "{" { member } "}" ;
+
+activity_definition = "activity" NAME "(" [ parameters ] ")" [ ":" typed ] block ;
+
+specialization = "specializes" qualified_name { "," qualified_name } ;
+
+(* A property and an operation both start with a name: the word after it,
+   ":" or "(", tells them apart (the one choice of this grammar that needs
+   two words). *)
+member = [ DOCUMENTATION ] "public" ( property | operation | reception ) ;
+
+property = NAME ":" typed [ "=" expression ] ";" ;
+
+operation = [ "abstract" ] NAME "(" [ parameters ] ")" [ ":" typed ] ( ";" | block ) ;
+
+reception = "receive" "signal" NAME "{" { NAME ":" typed ";" } "}" ;
+
+parameters = parameter { "," parameter } ;
+
+parameter = direction NAME ":" typed ;
+
+direction = "in" | "out" | "inout" ;
+
+typed = qualified_name [ multiplicity ] ;
+
+multiplicity = "[" ( NATURAL [ ".." ( NATURAL | "*" ) ] | "*" ) "]" { "ordered" | "nonunique" } ;
+
+block = "{" { statement } "}" ;
+
+statement = local_name
+          | if_statement
+          | for_statement
+          | "break" ";"
+          | "return" [ expression ] ";"
+          | accept_statement
+          | expression ";" ;
+
+local_name = "let" NAME ":" typed "=" expression ";" ;
+
+if_statement = "if" "(" expression ")" block [ "else" ( if_statement | block ) ] ;
+
+for_statement = "for" "(" NAME "in" expression ")" block ;
+
+accept_statement = accept_clause { "or" accept_clause } ;
+
+accept_clause = "accept" "(" NAME ":" qualified_name ")" block ;
+
+(* Expressions, from the loosest operator to the tightest. An assignment's
+   target is a name or a property, which the transformation ensures. *)
+expression = conditional [ "=" expression ] ;
+
+conditional = or_expression [ "?" expression ":" conditional ] ;
+
+or_expression = and_expression { "||" and_expression } ;
+
+and_expression = equality { "&&" equality } ;
+
+equality = relational { ( "==" | "!=" ) relational } ;
+
+relational = additive [ ( "<" | "<=" | ">" | ">=" ) additive ] ;
+
+additive = multiplicative { ( "+" | "-" ) multiplicative } ;
+
+multiplicative = unary { ( "*" | "/" | "%" ) unary } ;
+
+unary = ( "!" | "-" ) unary | postfix ;
+
+postfix = primary { "." NAME [ arguments ] | "->" NAME ( arguments | NAME "(" expression ")" ) } ;
+
+primary = "true"
+        | "false"
+        | NATURAL
+        | STRING
+        | "this"
+        | "new" qualified_name arguments
+        | qualified_name [ arguments | "[" "]" "{" [ expression { "," expression } ] "}" ]
+        | "(" expression ")" ;
+
+arguments = "(" [ expression { "," expression } ] ")" ;
+
+qualified_name = NAME { "::" NAME } ;

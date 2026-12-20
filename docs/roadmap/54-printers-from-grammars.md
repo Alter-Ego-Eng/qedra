@@ -110,9 +110,21 @@ it turns a property qed hopes for into one it can check:
   --check` runs it, then computes in Rust the rules that derive no text
   and the LL(1) conflicts: 22 rules of the model grammar, 24 of the patch
   grammar, 3 of the target grammar, 11 of the transformation grammar. All
-  four pass the gate, in CI. *Next:* the printing form (sequences,
-  choices, repetitions, separators) for 54b, with its desugaring to the
-  checking form written as a transformation.
+  four pass the gate, in CI.
+
+  *Done on 2026-12-20, the printing form:* `PrintingGrammar` in the same
+  model (words, classes of words, references, sequences, choices, optional
+  parts, repetitions), read from and written as ISO EBNF by `qed grammar
+  FILE.ebnf`. qed's own grammars reach the BNF form through it, with the
+  same bytes as before, and their EBNF export is its printer. The first
+  printing grammar is Alf's, `model/grammar/alf.ebnf` (step 54c): it
+  passes the gate, with one choice that needs two words (a member that
+  starts with a name is a property or an operation). The conversion to
+  BNF stays in Rust: written as a transformation, it would need fresh
+  names for helper rules and recursion over positions in a term, which the
+  transformation language does not have yet. Separators of lists are
+  written in the grammar (`item { "," item }`); the mapping of 54b says
+  which list fills a repetition.
 
   Each tool has one role:
 

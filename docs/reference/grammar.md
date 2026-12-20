@@ -46,6 +46,15 @@ and the rules whose choice the next word does not decide. Today the model
 grammar has 22 such rules, most inside values; step 54f reduces them and
 has Englib certify the rest.
 
+**Printing grammars.** The same model has a printing form
+(`PrintingGrammar`): rules made of words, classes of words (names in
+capitals, `UPPER`), references to rules, sequences, choices, optional
+parts and repetitions, read from and written as ISO EBNF (ISO/IEC 14977).
+qed's own grammars go through it to reach plain BNF, and `qed grammar
+FILE.ebnf [--format ebnf|bnf] [--check]` does the same for a grammar file,
+such as the grammar a printer follows (step 54b): sequences may be written
+with `,` as ISO does or with spaces, words in double or single quotes.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

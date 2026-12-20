@@ -9,17 +9,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{G, TERMINALS, quote};
-use crate::grammars::{BnfGrammar, Production, RuleUse};
+use super::quote;
+use crate::grammars::{BnfGrammar, PrintingGrammar, Production, RuleUse, Term};
 
-/// A grammar's rules in plain BNF: the first rule is the start.
-pub fn bnf(name: &str, rules: &[(&'static str, G)]) -> BnfGrammar {
+/// A grammar in its printing form, in plain BNF: the start is the same.
+pub fn bnf(g: &PrintingGrammar) -> BnfGrammar {
     let mut out = Desugar::default();
-    for (rule, g) in rules {
-        let alternatives = out.alternatives(rule, g);
+    for rule in &g.rules {
+        let alternatives = out.alternatives(&rule.name, &rule.body);
         for rhs in alternatives {
             out.productions.push(Production {
-                lhs: (*rule).to_string(),
+                lhs: rule.name.clone(),
                 rhs,
             });
         }
@@ -33,8 +33,8 @@ pub fn bnf(name: &str, rules: &[(&'static str, G)]) -> BnfGrammar {
         }
     }
     BnfGrammar {
-        name: name.to_string(),
-        start: rules.first().map(|r| r.0.to_string()).unwrap_or_default(),
+        name: g.name.clone(),
+        start: g.start.clone(),
         terminals: out.terminals.into_iter().collect(),
         productions: out.productions,
         uses: uses
@@ -53,56 +53,55 @@ struct Desugar {
 }
 
 impl Desugar {
-    /// The right sides `g` derives, one per alternative.
-    fn alternatives(&mut self, rule: &str, g: &G) -> Vec<Vec<String>> {
-        match g {
-            G::Alt(options) => options
+    /// The right sides `t` derives, one per alternative.
+    fn alternatives(&mut self, rule: &str, t: &Term) -> Vec<Vec<String>> {
+        match t {
+            Term::Alternatives { options } => options
                 .iter()
                 .flat_map(|o| self.alternatives(rule, o))
                 .collect(),
             _ => {
                 let mut rhs = Vec::new();
-                self.sequence(rule, g, &mut rhs);
+                self.sequence(rule, t, &mut rhs);
                 vec![rhs]
             }
         }
     }
 
-    /// The symbols of `g` in a sequence, appended to `rhs`.
-    fn sequence(&mut self, rule: &str, g: &G, rhs: &mut Vec<String>) {
-        match g {
-            G::Lit(s) => {
-                let t = quote(s);
-                self.terminals.insert(t.clone());
-                rhs.push(t);
+    /// The symbols of `t` in a sequence, appended to `rhs`.
+    fn sequence(&mut self, rule: &str, t: &Term, rhs: &mut Vec<String>) {
+        match t {
+            Term::Literal { text } => {
+                let w = quote(text);
+                self.terminals.insert(w.clone());
+                rhs.push(w);
             }
-            G::Ref(n) => {
-                if TERMINALS.contains(n) {
-                    self.terminals.insert((*n).to_string());
-                }
-                rhs.push((*n).to_string());
+            Term::Lexeme { class } => {
+                self.terminals.insert(class.clone());
+                rhs.push(class.clone());
             }
-            G::Seq(items) => items.iter().for_each(|x| self.sequence(rule, x, rhs)),
-            G::Alt(_) => {
+            Term::RuleRef { rule } => rhs.push(rule.clone()),
+            Term::Sequence { items } => items.iter().for_each(|x| self.sequence(rule, x, rhs)),
+            Term::Alternatives { .. } => {
                 let h = self.helper(rule);
-                for alt in self.alternatives(rule, g) {
+                for alt in self.alternatives(rule, t) {
                     self.push(&h, alt);
                 }
                 rhs.push(h);
             }
-            G::Opt(x) => {
+            Term::Optional { term } => {
                 let h = self.helper(rule);
                 self.push(&h, Vec::new());
-                for alt in self.alternatives(rule, x) {
+                for alt in self.alternatives(rule, term) {
                     self.push(&h, alt);
                 }
                 rhs.push(h);
             }
-            G::Star(x) => {
+            Term::Repetition { term } => {
                 // `h = ε | x h`: right recursion, as an LL parser reads it.
                 let h = self.helper(rule);
                 self.push(&h, Vec::new());
-                for mut alt in self.alternatives(rule, x) {
+                for mut alt in self.alternatives(rule, term) {
                     alt.push(h.clone());
                     self.push(&h, alt);
                 }
@@ -266,7 +265,12 @@ pub fn analyse(g: &BnfGrammar) -> Analysis {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::grammar::printing::from_rules;
     use crate::grammar::{alt, lit, opt, r, seq, star};
+
+    fn bnf(name: &str, rules: &[(&'static str, crate::grammar::G)]) -> BnfGrammar {
+        super::bnf(&from_rules(name, rules))
+    }
 
     #[test]
     fn options_and_repetitions_become_helper_rules() {

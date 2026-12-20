@@ -83,6 +83,107 @@ instance : FromJson BnfGrammar where
       productions := (← j.getWith (Json.toArray fromJson?) "productions"),
       uses := (← j.getWith (Json.toArray fromJson?) "uses") }
 
+mutual
+/-- A part of a rule. -/
+inductive Term where
+  /-- A word or punctuation, written as it is (`"Rule"`, `":"`). -/
+  | Literal (text : String)
+  /-- A class of words the lexer reads (`UPPER`, `NUMBER`, `STRING`). -/
+  | Lexeme («class» : String)
+  /-- The rule of that name. -/
+  | RuleRef (rule : String)
+  /-- Its items, one after the other. -/
+  | Sequence (items : TermList)
+  /-- One of its options. -/
+  | Alternatives (options : TermList)
+  /-- Its term, or nothing (`[ … ]`). -/
+  | Optional (term : Term)
+  /-- Its term, zero or more times (`{ … }`). -/
+  | Repetition (term : Term)
+/-- A list of a Term, defined with it. -/
+inductive TermList where
+  | nil
+  | cons (head : Term) (tail : TermList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for Term, TermList
+
+def TermList.toArray : TermList → Array Term
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def TermList.ofList : List Term → TermList
+  | [] => .nil
+  | h :: t => .cons h (TermList.ofList t)
+
+def TermList.ofArray (xs : Array Term) : TermList := TermList.ofList xs.toList
+
+partial def Term.toJsonImpl : Term → Json
+  | .Literal text => .obj #[("Literal", .obj #[("text", toJson text)])]
+  | .Lexeme «class» => .obj #[("Lexeme", .obj #[("class", toJson «class»)])]
+  | .RuleRef rule => .obj #[("RuleRef", .obj #[("rule", toJson rule)])]
+  | .Sequence items => .obj #[("Sequence", .obj #[("items", (fun xs => Json.ofArray Term.toJsonImpl (TermList.toArray xs)) items)])]
+  | .Alternatives options => .obj #[("Alternatives", .obj #[("options", (fun xs => Json.ofArray Term.toJsonImpl (TermList.toArray xs)) options)])]
+  | .Optional term => .obj #[("Optional", .obj #[("term", Term.toJsonImpl term)])]
+  | .Repetition term => .obj #[("Repetition", .obj #[("term", Term.toJsonImpl term)])]
+
+instance : ToJson Term := ⟨Term.toJsonImpl⟩
+
+partial def Term.fromJsonImpl (j : Json) : Except String Term := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "Literal" => return .Literal (← body.getWith fromJson? "text")
+  | "Lexeme" => return .Lexeme (← body.getWith fromJson? "class")
+  | "RuleRef" => return .RuleRef (← body.getWith fromJson? "rule")
+  | "Sequence" => return .Sequence (← body.getWith (fun j => TermList.ofArray <$> Json.toArray Term.fromJsonImpl j) "items")
+  | "Alternatives" => return .Alternatives (← body.getWith (fun j => TermList.ofArray <$> Json.toArray Term.fromJsonImpl j) "options")
+  | "Optional" => return .Optional (← body.getWith Term.fromJsonImpl "term")
+  | "Repetition" => return .Repetition (← body.getWith Term.fromJsonImpl "term")
+  | t => throw s!"unknown Term variant {t}"
+
+instance : FromJson Term := ⟨Term.fromJsonImpl⟩
+
+/-- A rule: its name, and the term it stands for. -/
+structure GrammarRule where
+  name : String
+  body : Term
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson GrammarRule where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("body", toJson x.body)]
+
+instance : FromJson GrammarRule where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      body := (← j.getWith fromJson? "body") }
+
+/-- A grammar as people write it and printers follow it (step 54a), in ISO
+  EBNF (ISO/IEC 14977): rules made of words, classes of words,
+  references to rules, sequences, choices, optional parts and
+  repetitions. `qed grammar` reads it from EBNF text and writes it back;
+  its checking form, a BnfGrammar, is what the grammar gate checks. -/
+structure PrintingGrammar where
+  name : String
+  /-- The first rule. -/
+  start : String
+  rules : Array GrammarRule
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson PrintingGrammar where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("start", toJson x.start),
+    ("rules", (Json.ofArray toJson) x.rules)]
+
+instance : FromJson PrintingGrammar where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      start := (← j.getWith fromJson? "start"),
+      rules := (← j.getWith (Json.toArray fromJson?) "rules") }
+
 /-! ## Rules -/
 
 /-- Rule "the start is a rule": there is a production of the productions such that the lhs of the production is equal to the start.
@@ -133,5 +234,32 @@ def BnfGrammar.everyRuleIsReachable (x : BnfGrammar) (production : Production) :
 
 instance (x : BnfGrammar) (production : Production) : Decidable (BnfGrammar.everyRuleIsReachable x production) := by
   unfold BnfGrammar.everyRuleIsReachable; infer_instance
+
+/-- Rule "grammar rules are named once": no two rules have the same name.
+
+  A rule is defined once, with its choices in one place. -/
+def PrintingGrammar.grammarRulesAreNamedOnce (x : PrintingGrammar) : Prop :=
+  (x.rules.toList.Pairwise (fun grammarRule otherGrammarRule => ¬ (grammarRule.name = otherGrammarRule.name)))
+
+instance (x : PrintingGrammar) : Decidable (PrintingGrammar.grammarRulesAreNamedOnce x) := by
+  unfold PrintingGrammar.grammarRulesAreNamedOnce; infer_instance
+
+/-- Rule "the start is a grammar rule": there is a rule of the rules such that the name of the rule is equal to the start.
+
+  The grammar starts from one of its rules. -/
+def PrintingGrammar.theStartIsAGrammarRule (x : PrintingGrammar) : Prop :=
+  (∃ rule ∈ x.rules.toList, (rule.name = x.start))
+
+instance (x : PrintingGrammar) : Decidable (PrintingGrammar.theStartIsAGrammarRule x) := by
+  unfold PrintingGrammar.theStartIsAGrammarRule; infer_instance
+
+/-- Rule "grammar rule names are spelled": the length of the name is greater than 0.
+
+  Every rule has a name. -/
+def GrammarRule.grammarRuleNamesAreSpelled (x : GrammarRule) : Prop :=
+  ((x.name.length : Int) > (0 : Int))
+
+instance (x : GrammarRule) : Decidable (GrammarRule.grammarRuleNamesAreSpelled x) := by
+  unfold GrammarRule.grammarRuleNamesAreSpelled; infer_instance
 
 end Qed.Grammars

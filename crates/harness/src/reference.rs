@@ -175,6 +175,9 @@ pub(super) fn context(file: &str, level: &str) -> Result<()> {
 
 pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
     use qed_model::grammar::{self, Start};
+    if start.ends_with(".ebnf") {
+        return grammar_file(start, flags);
+    }
     let start = match start {
         "model" => Start::Model,
         "patch" => Start::Patch,
@@ -203,18 +206,54 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
     let rules = grammar::rules(start, vocabulary.as_ref());
     let name = format!("{start:?}").to_lowercase();
     if check {
-        return check_grammar(&grammar::bnf(&name, &rules));
+        return check_grammar(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)));
     }
     let text = match format {
         "ebnf" => grammar::ebnf(&rules),
         "gbnf" => grammar::gbnf(&rules),
         "lark" => grammar::lark(&rules),
-        "bnf" => canonical::to_string(&grammar::bnf(&name, &rules))?,
+        "bnf" => {
+            canonical::to_string(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)))?
+        }
         other => {
             return Err(format!("unknown format {other:?}: use ebnf, gbnf, lark or bnf").into());
         }
     };
     print!("{text}");
+    Ok(())
+}
+
+/// `qed grammar FILE.ebnf [--format ebnf|bnf] [--check]`: a grammar written
+/// in EBNF (a printing grammar, step 54a), read into the printing form and
+/// written back canonically, in plain BNF, or checked like qed's own.
+fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
+    use qed_model::grammar::{bnf, printing};
+    let (mut format, mut check) = ("ebnf", false);
+    let mut rest = flags.iter();
+    while let Some(flag) = rest.next() {
+        match (
+            *flag,
+            flag.starts_with("--format").then(|| rest.next()).flatten(),
+        ) {
+            ("--check", _) => check = true,
+            ("--format", Some(f)) => format = f,
+            _ => return Err(format!("unexpected argument {flag:?}").into()),
+        }
+    }
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let name = std::path::Path::new(file)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("grammar");
+    let g = printing::parse_ebnf(name, &text).map_err(|e| format!("{file}: {e}"))?;
+    if check {
+        return check_grammar(&bnf(&g));
+    }
+    match format {
+        "ebnf" => print!("{}", printing::to_ebnf(&g)),
+        "bnf" => print!("{}", canonical::to_string(&bnf(&g))?),
+        other => return Err(format!("unknown format {other:?}: use ebnf or bnf").into()),
+    }
     Ok(())
 }
 
@@ -242,8 +281,13 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
         println!("LL(1): every choice is decided by the next word");
     } else {
         println!(
-            "LL(1): the next word does not decide the choice in {} rules:",
-            analysis.conflicts.len()
+            "LL(1): the next word does not decide the choice in {} rule{}:",
+            analysis.conflicts.len(),
+            if analysis.conflicts.len() == 1 {
+                ""
+            } else {
+                "s"
+            }
         );
         for (r, words) in &analysis.conflicts {
             let words: Vec<&str> = words.iter().map(String::as_str).collect();

@@ -60,3 +60,62 @@ A RuleUse has:
 > A production of the rule `user` names the rule `used`.
   - user: text
   - used: text
+
+A PrintingGrammar has:
+> A grammar as people write it and printers follow it (step 54a), in ISO
+> EBNF (ISO/IEC 14977): rules made of words, classes of words,
+> references to rules, sequences, choices, optional parts and
+> repetitions. `qed grammar` reads it from EBNF text and writes it back;
+> its checking form, a BnfGrammar, is what the grammar gate checks.
+  - name: text
+  - start: text
+    > The first rule.
+  - rules: one or more GrammarRule
+
+Rule "grammar rules are named once" for a PrintingGrammar:
+  no two rules have the same name.
+> A rule is defined once, with its choices in one place.
+
+Rule "the start is a grammar rule" for a PrintingGrammar:
+  there is a rule of the rules such that the name of the rule is equal to the start.
+> The grammar starts from one of its rules.
+
+A GrammarRule has:
+> A rule: its name, and the term it stands for.
+  - name: text
+  - body: Term
+
+Rule "grammar rule names are spelled" for a GrammarRule:
+  the length of the name is greater than 0.
+> Every rule has a name.
+
+A Term is abstract.
+> A part of a rule.
+
+A Literal is a kind of Term and has:
+> A word or punctuation, written as it is (`"Rule"`, `":"`).
+  - text: text
+
+A Lexeme is a kind of Term and has:
+> A class of words the lexer reads (`UPPER`, `NUMBER`, `STRING`).
+  - class: text
+
+A RuleRef is a kind of Term and has:
+> The rule of that name.
+  - rule: text
+
+A Sequence is a kind of Term and has:
+> Its items, one after the other.
+  - items: list of Term
+
+An Alternatives is a kind of Term and has:
+> One of its options.
+  - options: list of Term
+
+An Optional is a kind of Term and has:
+> Its term, or nothing (`[ … ]`).
+  - term: Term
+
+A Repetition is a kind of Term and has:
+> Its term, zero or more times (`{ … }`).
+  - term: Term

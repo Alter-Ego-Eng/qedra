@@ -1,0 +1,1 @@
+- Printing grammars (step 54a): `model/self/grammars.tuml` also holds a grammar in its printing form, read from and written as ISO EBNF; `qed grammar FILE.ebnf [--format ebnf|bnf] [--check]` reads, rewrites or checks a grammar file like qed's own, and `model/grammar/alf.ebnf`, the grammar of the Alf that qed is to write (step 54c), passes the grammar gate in CI.
