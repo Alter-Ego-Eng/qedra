@@ -546,3 +546,22 @@ A CodeRule is one of:
     > Element: C or C++ function.
     > declared in a header, defined nowhere in the C and C++ code read; the
     > message says how many concepts use it
+
+A GrammarRule is one of:
+> The rules of the grammar gate (`lean/Qed/GrammarGate.lean`), on a
+> grammar in plain BNF (`model/self/grammars.tuml`, step 54a).
+  - GStart
+    > Element: grammar.
+    > the start is a rule of the grammar
+  - GUndefined
+    > Element: production.
+    > each symbol it derives is a terminal or a rule of the grammar
+  - GTerminal
+    > Element: production.
+    > the rule it defines is not also a terminal
+  - GUses
+    > Element: grammar.
+    > its uses are exactly the rules each production names
+  - GUnreachable
+    > Element: production.
+    > the rule it defines can be reached from the start

@@ -1,0 +1,62 @@
+Model Grammars, version 1.
+> Grammars as models (step 54a): a grammar in plain BNF, the form the
+> checks read. `qed grammar KIND --format bnf` writes qed's own grammars
+> (models, patches, target models, transformations) in it: each option,
+> repetition and group of the exported EBNF becomes a helper rule, named
+> after the rule it comes from, so a problem is reported in the grammar's
+> own terms. The Lean grammar gate checks that every symbol is defined and
+> every rule reachable; qed computes the rest (rules that derive no text,
+> the choices the next word does not decide) and Englib proves what qed
+> claims (step 54f). The same form is Englib's: start, terminals and
+> productions.
+
+A BnfGrammar has:
+> A context-free grammar: its start rule, its terminals and its
+> productions. A rule is defined by the productions whose left side it
+> is, one per alternative.
+  - name: text
+    > What it is the grammar of (`model`, `patch`).
+  - start: text
+  - terminals: list of text
+    > The words and punctuation written as they are, quoted (`"Rule"`,
+    > `":"`), and the classes of words the lexer reads (`UPPER`,
+    > `NUMBER`).
+  - productions: one or more Production
+  - uses: list of RuleUse
+    > Which rule names which other in a production: what reachability
+    > follows.
+
+Rule "the start is a rule" for a BnfGrammar:
+  there is a production of the productions such that the lhs of the production is equal to the start.
+> The grammar starts from a rule it defines (catalogue entry G.Start).
+
+Rule "every symbol is defined" for a BnfGrammar:
+  for each production of the productions, for each symbol of the rhs of the production, (there is a terminal of the terminals such that the terminal is equal to the symbol) or (there is an other of the productions such that the lhs of the other is equal to the symbol).
+> Each symbol of a production is a terminal or a rule of the grammar
+> (catalogue entry G.Undefined).
+
+Rule "terminals are not rules" for a BnfGrammar:
+  for each production of the productions, for each terminal of the terminals, the terminal is not equal to the lhs of the production.
+> A name is a terminal or a rule, never both (catalogue entry
+> G.Terminal).
+
+Rule "uses are those of the productions" for a BnfGrammar:
+  (for each use of the uses, there is a production of the productions such that the lhs of the production is equal to the user of the use and (there is a symbol of the rhs of the production such that the symbol is equal to the used of the use)) and (for each production of the productions, for each symbol of the rhs of the production, (there is a terminal of the terminals such that the terminal is equal to the symbol) or (there is a use of the uses such that the user of the use is equal to the lhs of the production and the used of the use is equal to the symbol)).
+> The uses are exactly the rules each production names, so reachability
+> is computed on the grammar itself (catalogue entry G.Uses).
+
+Rule "every rule is reachable" for a BnfGrammar:
+  for each production of the productions, the lhs of the production is reachable from the start through the uses from the user to the used.
+> Every rule can be reached from the start (catalogue entry
+> G.Unreachable).
+
+A Production has:
+> One alternative of a rule: its name on the left, the symbols it
+> derives on the right, in order; an empty right side derives no word.
+  - lhs: text
+  - rhs: list of text
+
+A RuleUse has:
+> A production of the rule `user` names the rule `used`.
+  - user: text
+  - used: text

@@ -35,6 +35,17 @@ free and do not express the parser's two context rules (the bounded `(` scan
 and plural `references`). The parser stays normative; the exports prevent
 malformed output.
 
+**Plain BNF, checked.** `--format bnf` writes the grammar as a model of
+`model/self/grammars.tuml` (step 54a), in JSON: each option, repetition
+and nested choice becomes a helper rule named after its rule
+(`condition.2`), quoted words and punctuation and the lexer's classes
+(`UPPER`, `NUMBER`) are the terminals. `--check` runs the Lean grammar
+gate on it (every symbol defined, every rule reachable, no name both a
+terminal and a rule), then qed's own analysis: rules that derive no text,
+and the rules whose choice the next word does not decide. Today the model
+grammar has 22 such rules, most inside values; step 54f reduces them and
+has Englib certify the rest.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

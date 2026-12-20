@@ -66,7 +66,7 @@ impl<'m> Meta<'m> {
                         _ => break,
                     }
                 }
-                let mut body = reborrow(&bare(self.rust_term(c, e, &r.id)?));
+                let mut body = reborrow(&contains(&bare(self.rust_term(c, e, &r.id)?)));
                 // A rule of a kind is a method of its union, holding for the
                 // other kinds; the kind's fields are bound by a `match`.
                 let mut owner = c.name.clone();
@@ -684,6 +684,51 @@ fn rust_comparison(op: &qed_model::ir::BinaryOp) -> &'static str {
         B::Ge => ">=",
         _ => "==",
     }
+}
+
+/// `xs.iter().any(|x| (*x) == v)`, a membership test as quantifiers print
+/// it, written `xs.contains(&v)` (clippy's `manual_contains`).
+fn contains(body: &str) -> String {
+    const ANY: &str = ".iter().any(|";
+    let mut out = String::new();
+    let mut rest = body;
+    while let Some(i) = rest.find(ANY) {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + ANY.len()..];
+        let rewritten = after.split_once("| ").and_then(|(var, tail)| {
+            let tail = tail.strip_prefix(&format!("(*{var}) == "))?;
+            // The compared value runs to the parenthesis closing `any(`.
+            let mut depth = 1;
+            let end = tail.char_indices().find_map(|(j, ch)| {
+                match ch {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ => {}
+                }
+                (depth == 0).then_some(j)
+            })?;
+            let value = &tail[..end];
+            let mentions = value.match_indices(var).any(|(k, _)| {
+                let before = value[..k].chars().next_back();
+                let next = value[k + var.len()..].chars().next();
+                !before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '#')
+                    && !next.is_some_and(|c| c.is_alphanumeric() || c == '_')
+            });
+            (!mentions).then(|| (format!(".contains(&{value})"), &tail[end + 1..]))
+        });
+        match rewritten {
+            Some((text, tail)) => {
+                out.push_str(&text);
+                rest = tail;
+            }
+            None => {
+                out.push_str(ANY);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// `&(*x)` written as `x`: a place read through an accessor or bound by a

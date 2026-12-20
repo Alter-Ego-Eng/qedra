@@ -419,6 +419,25 @@ Each diagnostic names a model and points at its header.
 | `A.Cycle` (warning) | model | the model does not depend on itself through `uses`. Reported once per tangle (models that all depend on each other), on its first model by name, with one cycle and the members. The search is not trusted: each cycle is checked edge by edge before it is reported (`advice_sound`: a warning's model depends on itself) |
 <!-- end qed rules -->
 
+## Grammar gate
+
+`qed grammar model|patch|target|transformation --check` writes the grammar
+in plain BNF (`model/self/grammars.tuml`, step 54a) and runs the grammar
+gate on it (`lean/Qed/GrammarGate.lean`, `qed-check --grammar FILE.json`).
+`grammar_gate_sound`: no diagnostics means its `Spec`. qed then reports
+rules that derive no text (an error) and lists the choices the next word
+does not decide (LL(1) conflicts), which Englib is to certify (step 54f).
+
+<!-- qed rules GrammarRule -->
+| Rule | Element | Specification |
+| --- | --- | --- |
+| `G.Start` | grammar | the start is a rule of the grammar |
+| `G.Undefined` | production | each symbol it derives is a terminal or a rule of the grammar |
+| `G.Terminal` | production | the rule it defines is not also a terminal |
+| `G.Uses` | grammar | its uses are exactly the rules each production names |
+| `G.Unreachable` | production | the rule it defines can be reached from the start |
+<!-- end qed rules -->
+
 ## Code checks
 
 `qed lift DIR --check` reports, as warnings, what the structure level of a

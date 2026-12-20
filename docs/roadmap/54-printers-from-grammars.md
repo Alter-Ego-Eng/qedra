@@ -90,13 +90,31 @@ it turns a property qed hopes for into one it can check:
 ## Plan
 
 - **54a. Grammars as models, and the tools around them (decided on
-  2026-12-20).** A metamodel `model/self/grammar.tuml`: rules, sequences,
+  2026-12-20).** A metamodel of grammars: rules, sequences,
   choices, repetitions, literals, references to rules and to lexical
   classes, and the separators between list elements. qed's own exported
   grammar (`qed grammar`) is its first instance, so the checks Englib runs
   become rules of this model, decided by the gate: no unreachable rule, no
   rule left undefined, and, later, LL(1) or LR(1) where a grammar claims
-  it. Each tool has one role:
+  it.
+
+  *Done on 2026-12-20, the checking form:* `model/self/grammars.tuml`
+  holds a grammar in plain BNF (start, terminals, productions, and the
+  uses of rules that reachability follows), the form Englib reads. `qed
+  grammar KIND --format bnf` writes qed's four grammars in it, each option,
+  repetition and nested choice a helper rule named after its rule. Its
+  rules, generated into Lean, are the grammar gate
+  (`lean/Qed/GrammarGate.lean`, catalogue entries `G.*`): the start is a
+  rule, every symbol is defined, no name is both a terminal and a rule, the
+  uses are the productions', every rule is reachable. `qed grammar KIND
+  --check` runs it, then computes in Rust the rules that derive no text
+  and the LL(1) conflicts: 22 rules of the model grammar, 24 of the patch
+  grammar, 3 of the target grammar, 11 of the transformation grammar. All
+  four pass the gate, in CI. *Next:* the printing form (sequences,
+  choices, repetitions, separators) for 54b, with its desugaring to the
+  checking form written as a transformation.
+
+  Each tool has one role:
 
   | Use | Tool |
   | --- | --- |

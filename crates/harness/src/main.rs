@@ -177,9 +177,13 @@ usage:
   qed context MODEL [--detail structure|summary|full]
                             print the model as an LLM should see it: without
                             descriptions, with their first sentence, or in full
-  qed grammar model|patch|target|transformation [--format ebnf|gbnf|lark] [--vocabulary MODEL.tuml]
+  qed grammar model|patch|target|transformation [--format ebnf|gbnf|lark|bnf] [--vocabulary MODEL.tuml] [--check]
                             print the grammar for constrained decoding; with a
                             vocabulary, patch targets must be the model's names
+                            (bnf: plain BNF as JSON, model/self/grammars.tuml);
+                            --check: the Lean grammar gate, rules that derive
+                            no text, and the choices the next word does not
+                            decide (LL(1) conflicts)
   qed schema [--platform|--target|--view]
                             print the JSON Schema of the IR in one file (or of
                             the platform-specific model, target models, or

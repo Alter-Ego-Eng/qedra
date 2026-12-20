@@ -265,6 +265,15 @@ method of its union, true of the other kinds. The export of a model as Alf will 
 transformation into it; [fUML and Alf](../reference/fuml-alf.md) states
 what qed covers, construct by construct.
 
+[`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
+grammar in plain BNF (step 54a). qed's own grammars are its instances
+(`qed grammar KIND --format bnf`), and its rules, generated into Lean, are
+the grammar gate that `qed grammar KIND --check` runs: the language qed is
+written in is checked by rules written in that language. Reachability is
+one of them (`the lhs of the production is reachable from the start
+through the uses from the user to the used`); the gate searches it once
+per grammar and proves each production's rule from that one search.
+
 Before printing, the self cartridge runs a transformation from Qed to Qed,
 [`model/transformations/self.tuml`](../../model/transformations/self.tuml).
 It refuses, with its reason, what the cartridge does not generate: nested

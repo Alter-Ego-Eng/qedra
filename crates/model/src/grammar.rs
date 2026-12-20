@@ -18,9 +18,11 @@ mod common;
 mod conditions;
 use common::*;
 
+mod bnf;
 mod exports;
 
 mod vocabulary;
+pub use bnf::{Analysis, analyse, bnf};
 pub use exports::*;
 use vocabulary::vocabulary_rules;
 

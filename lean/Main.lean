@@ -36,6 +36,11 @@ def decodeLanguage (text : String) : Except String Qed.Language.Language := do
   let json ← Json.parse text
   fromJson? json
 
+/-- Decode a grammar in plain BNF (`qed grammar KIND --format bnf`). -/
+def decodeGrammar (text : String) : Except String Qed.Grammars.BnfGrammar := do
+  let json ← Json.parse text
+  fromJson? json
+
 /-- Decode the models of an assembly: a JSON array of IR models. -/
 def decodeAssembly (text : String) : Except String (Array Model) := do
   let json ← Json.parse text
@@ -174,6 +179,14 @@ def main (args : List String) : IO UInt32 := do
     | .ok l =>
       -- `Qed.LanguageGate.language_gate_sound`: no diagnostics means `Spec l`.
       emit (Qed.LanguageGate.gate l)
+  | ["--grammar", path] =>
+    match decodeGrammar (← IO.FS.readFile path) with
+    | .error err =>
+      IO.eprintln s!"qed-check: cannot decode a grammar from {path}: {err}"
+      return 2
+    | .ok g =>
+      -- `Qed.GrammarGate.grammar_gate_sound`: no diagnostics means `Spec g`.
+      emit (Qed.GrammarGate.gate g)
   | ["--assembly", path] =>
     match decodeAssembly (← IO.FS.readFile path) with
     | .error err =>

@@ -22,6 +22,7 @@ pub const DECLARED: &[&str] = &[
     "LanguageRule",
     "AssemblyRule",
     "CodeRule",
+    "GrammarRule",
 ];
 
 /// The rules of the model gate (`lean/Qed/Gate.lean`, `qed-check IR.json`):
@@ -1329,6 +1330,67 @@ impl CodeRule {
             }
             Self::CUndefined => {
                 "Element: C or C++ function.\ndeclared in a header, defined nowhere in the C and C++ code read; the\nmessage says how many concepts use it"
+            }
+        }
+    }
+}
+
+/// The rules of the grammar gate (`lean/Qed/GrammarGate.lean`), on a
+/// grammar in plain BNF (`model/self/grammars.tuml`, step 54a).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum GrammarRule {
+    /// Element: grammar.
+    /// the start is a rule of the grammar
+    GStart,
+    /// Element: production.
+    /// each symbol it derives is a terminal or a rule of the grammar
+    GUndefined,
+    /// Element: production.
+    /// the rule it defines is not also a terminal
+    GTerminal,
+    /// Element: grammar.
+    /// its uses are exactly the rules each production names
+    GUses,
+    /// Element: production.
+    /// the rule it defines can be reached from the start
+    GUnreachable,
+}
+
+impl GrammarRule {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::GStart,
+        Self::GUndefined,
+        Self::GTerminal,
+        Self::GUses,
+        Self::GUnreachable,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::GStart => "GStart",
+            Self::GUndefined => "GUndefined",
+            Self::GTerminal => "GTerminal",
+            Self::GUses => "GUses",
+            Self::GUnreachable => "GUnreachable",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::GStart => "Element: grammar.\nthe start is a rule of the grammar",
+            Self::GUndefined => {
+                "Element: production.\neach symbol it derives is a terminal or a rule of the grammar"
+            }
+            Self::GTerminal => "Element: production.\nthe rule it defines is not also a terminal",
+            Self::GUses => {
+                "Element: grammar.\nits uses are exactly the rules each production names"
+            }
+            Self::GUnreachable => {
+                "Element: production.\nthe rule it defines can be reached from the start"
             }
         }
     }

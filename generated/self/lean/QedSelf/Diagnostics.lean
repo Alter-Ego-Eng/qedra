@@ -1218,4 +1218,61 @@ def CodeRule.description : CodeRule → _root_.String
   | .CImport => "Element: Python module or function.\nan import of one of the codebase's own modules names nothing in it\n(not a module, class, function or value it binds, and nothing on disk)"
   | .CUndefined => "Element: C or C++ function.\ndeclared in a header, defined nowhere in the C and C++ code read; the\nmessage says how many concepts use it"
 
+/-- The rules of the grammar gate (`lean/Qed/GrammarGate.lean`), on a
+  grammar in plain BNF (`model/self/grammars.tuml`, step 54a). -/
+inductive GrammarRule where
+  /-- Element: grammar.
+    the start is a rule of the grammar -/
+  | GStart
+  /-- Element: production.
+    each symbol it derives is a terminal or a rule of the grammar -/
+  | GUndefined
+  /-- Element: production.
+    the rule it defines is not also a terminal -/
+  | GTerminal
+  /-- Element: grammar.
+    its uses are exactly the rules each production names -/
+  | GUses
+  /-- Element: production.
+    the rule it defines can be reached from the start -/
+  | GUnreachable
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson GrammarRule where
+  toJson
+    | .GStart => .str "GStart"
+    | .GUndefined => .str "GUndefined"
+    | .GTerminal => .str "GTerminal"
+    | .GUses => .str "GUses"
+    | .GUnreachable => .str "GUnreachable"
+
+instance : FromJson GrammarRule where
+  fromJson?
+    | .str "GStart" => .ok .GStart
+    | .str "GUndefined" => .ok .GUndefined
+    | .str "GTerminal" => .ok .GTerminal
+    | .str "GUses" => .ok .GUses
+    | .str "GUnreachable" => .ok .GUnreachable
+    | _ => .error "expected a GrammarRule"
+
+/-- Every value, in the order of the model. -/
+def GrammarRule.all : _root_.List GrammarRule :=
+  [.GStart, .GUndefined, .GTerminal, .GUses, .GUnreachable]
+
+/-- The value's name in the model. -/
+def GrammarRule.name : GrammarRule → _root_.String
+  | .GStart => "GStart"
+  | .GUndefined => "GUndefined"
+  | .GTerminal => "GTerminal"
+  | .GUses => "GUses"
+  | .GUnreachable => "GUnreachable"
+
+/-- The value's description in the model (empty if it has none). -/
+def GrammarRule.description : GrammarRule → _root_.String
+  | .GStart => "Element: grammar.\nthe start is a rule of the grammar"
+  | .GUndefined => "Element: production.\neach symbol it derives is a terminal or a rule of the grammar"
+  | .GTerminal => "Element: production.\nthe rule it defines is not also a terminal"
+  | .GUses => "Element: grammar.\nits uses are exactly the rules each production names"
+  | .GUnreachable => "Element: production.\nthe rule it defines can be reached from the start"
+
 end Qed.Diagnostics

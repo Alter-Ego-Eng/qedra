@@ -187,9 +187,13 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
             .into());
         }
     };
-    let (mut format, mut vocabulary) = ("ebnf", None);
+    let (mut format, mut vocabulary, mut check) = ("ebnf", None, false);
     let mut rest = flags.iter();
     while let Some(flag) = rest.next() {
+        if *flag == "--check" {
+            check = true;
+            continue;
+        }
         match (*flag, rest.next()) {
             ("--format", Some(f)) => format = f,
             ("--vocabulary", Some(file)) => vocabulary = Some(load_model(file)?),
@@ -197,16 +201,60 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         }
     }
     let rules = grammar::rules(start, vocabulary.as_ref());
+    let name = format!("{start:?}").to_lowercase();
+    if check {
+        return check_grammar(&grammar::bnf(&name, &rules));
+    }
     let text = match format {
         "ebnf" => grammar::ebnf(&rules),
         "gbnf" => grammar::gbnf(&rules),
         "lark" => grammar::lark(&rules),
+        "bnf" => canonical::to_string(&grammar::bnf(&name, &rules))?,
         other => {
-            return Err(format!("unknown format {other:?}: use ebnf, gbnf or lark").into());
+            return Err(format!("unknown format {other:?}: use ebnf, gbnf, lark or bnf").into());
         }
     };
     print!("{text}");
     Ok(())
+}
+
+/// `qed grammar KIND --check`: the Lean grammar gate on the grammar in
+/// plain BNF (every symbol defined, every rule reachable), then what qed
+/// computes: rules that derive no text (an error) and the rules whose
+/// choice the next word does not decide (listed; step 54f certifies the
+/// rest with Englib).
+fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
+    let diagnostics = run_checker(&["--grammar"], &canonical::to_string(g)?)?;
+    let analysis = qed_model::grammar::analyse(g);
+    let rules: std::collections::BTreeSet<&str> =
+        g.productions.iter().map(|p| p.lhs.as_str()).collect();
+    println!(
+        "grammar {}: {} rules, {} productions, {} terminals",
+        g.name,
+        rules.len(),
+        g.productions.len(),
+        g.terminals.len()
+    );
+    for r in &analysis.useless {
+        println!("error: {r} derives no text");
+    }
+    if analysis.conflicts.is_empty() {
+        println!("LL(1): every choice is decided by the next word");
+    } else {
+        println!(
+            "LL(1): the next word does not decide the choice in {} rules:",
+            analysis.conflicts.len()
+        );
+        for (r, words) in &analysis.conflicts {
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            println!("  {r}: {}", words.join(" "));
+        }
+    }
+    if !analysis.useless.is_empty() {
+        report(&diagnostics, &Sources::default(), Format::Text)?;
+        return Err("the grammar has rules that derive no text".into());
+    }
+    report(&diagnostics, &Sources::default(), Format::Text)
 }
 
 /// `qed schema --dir DIR [--check]`: every published schema, the IR in one

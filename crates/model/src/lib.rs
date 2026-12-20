@@ -72,6 +72,12 @@ pub mod structure;
 /// (step 42k).
 #[path = "../../../generated/self/rust/alf.rs"]
 pub mod alf;
+
+/// Grammars in plain BNF (step 54a), generated from
+/// `model/self/grammars.tuml`: what `qed grammar KIND --format bnf` writes
+/// and the Lean grammar gate checks.
+#[path = "../../../generated/self/rust/grammars.rs"]
+pub mod grammars;
 /// Where each part of the generated files of a model comes from, generated
 /// from `model/self/trace.tuml`; computed by `qed trace MODEL --dir DIR`.
 #[path = "../../../generated/self/rust/trace.rs"]
