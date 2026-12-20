@@ -5,8 +5,10 @@
 # Each download is checked against its SHA-256; the table is built by
 # scripts/build-lexicon.py into $QED_LEXICON (default
 # ~/.local/share/qed/lexicon), with the notices of both sources in NOTICE.
-# The data is never committed to qed's repository. qed reads the table for
-# hints only: a model is accepted or refused the same way without it.
+# The table is never committed to qed's repository (scripts/build-verbs.py
+# derives from it the small verb table compiled into qed). qed reads it for
+# hints only, and only when QED_LEXICON names its directory: a model is
+# accepted or refused the same way without it.
 # Idempotent: nothing is fetched when the table of these releases is there.
 set -euo pipefail
 
@@ -24,6 +26,7 @@ out=${QED_LEXICON:-${XDG_DATA_HOME:-$HOME/.local/share}/qed/lexicon}
 stamp="sources: oewn $oewn_edition sha256 $oewn_sha256; verbnet $verbnet_commit sha256 $verbnet_sha256"
 if [ -f "$out/lexicon.tsv" ] && grep -qxF "# $stamp" "$out/lexicon.tsv"; then
   echo "word table up to date: $out/lexicon.tsv"
+  echo "turn it on with: export QED_LEXICON=$out"
   exit 0
 fi
 
@@ -68,3 +71,4 @@ mkdir -p "$out"
 mv -f "$tmp/NOTICE" "$out/NOTICE"
 mv -f "$tmp/lexicon.tsv" "$out/lexicon.tsv"
 echo "word table built: $out/lexicon.tsv"
+echo "turn it on with: export QED_LEXICON=$out"

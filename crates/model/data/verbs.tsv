@@ -1,0 +1,6014 @@
+# qed verbs 1
+# sources: oewn 2026 sha256 4be64823834af267cb311995bcd46fca7a64f1c7d5b5f21c3fd747f78b861c5c; verbnet ae8e9cfdc2c0d3414b748763612f1a0a34194cc1 sha256 494281d96145d350189f9fb340ae7b801347ae7aa7b354b34a38d5a0c62037aa
+# Built by scripts/build-verbs.py from the word table of
+# scripts/fetch-lexicon.sh: verbs that take an object (VerbNet)
+# and irregular verb forms (Open English WordNet).
+#
+# qed's word table is derived from the two works below, with their notices.
+#
+# == Open English WordNet 2026 ==
+# https://en-word.net/ - https://github.com/globalwordnet/english-wordnet
+# Licensed under the Creative Commons Attribution 4.0 International licence,
+# https://creativecommons.org/licenses/by/4.0/. Reduced to lemmas, senses,
+# verb forms, hypernyms and antonyms. Open English WordNet is derived from
+# Princeton WordNet 3.0, Copyright 2006 by Princeton University, under the
+# WordNet licence: https://wordnet.princeton.edu/license-and-commercial-use
+#
+# == VerbNet 3.4 (commit ae8e9cfdc2c0d3414b748763612f1a0a34194cc1) ==
+# https://github.com/cu-clear/verbnet. Reduced to classes, members and the
+# syntax of frames. Its licence follows.
+#
+#
+#             VerbNet 3.0 License (also applies to VerbNet 3.X versions)
+#
+# This software and database is being provided to you, the LICENSEE, by
+# the University of Colorado under the following license.  By obtaining, using
+# and/or copying this software and database, you agree that you have
+# read, understood, and will comply with these terms and conditions.:
+#
+# Permission to use, copy, modify and distribute this software and
+# database and its documentation for any purpose and without fee or
+# royalty is hereby granted, provided that you agree to comply with
+# the following copyright notice and statements, including the disclaimer,
+# and that the same appear on ALL copies of the software, database and
+# documentation, including modifications that you make for internal
+# use or for distribution.
+#
+# VerbNet 3.0 (or 3.X) Copyright 2009 by University of Colorado.  All rights reserved.
+#
+# THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND THE UNIVERSITY
+# OF COLORADO  MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+# IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, UNIVERSITY
+# OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+# ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+# OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+# INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+# OTHER RIGHTS.
+#
+# The name of University of Colorado or CU may not be used in
+# advertising or publicity pertaining to distribution of the software
+# and/or database.  Title to copyright in this software, database and
+# any associated documentation shall at all times remain with
+# University of Colorado and LICENSEE agrees to preserve same.
+#
+# Please reference the following document(s) in any description of
+# applications based on VerbNet 3.0 or 3.X:
+#
+# Karin Kipper, Anna Korhonen, Neville Ryant, Martha Palmer,
+# A Large-scale Classification of English Verbs,
+# Language Resources and Evaluation Journal, 42(1), pp. 21-40,
+# Springer Netherland, 2008.
+#
+# and/or
+#
+# Karin Kipper Schuler, Anna Korhonen, Susan W. Brown, VerbNet overview,
+# extensions, mappings and apps, Tutorial, NAACL-HLT 2009, Boulder,
+# Colorado.
+g	abetted	abet
+g	abetting	abet
+g	abhorred	abhor
+g	abhorring	abhor
+g	abode	abide
+g	abought	aby
+g	abutted	abut
+g	abutting	abut
+g	abye	aby
+g	accompanied	accompany
+g	acetified	acetify
+g	acidified	acidify
+g	acquitted	acquit
+g	acquitting	acquit
+g	ad-libbed	ad-lib
+g	ad-libbing	ad-lib
+g	addrest	address
+g	admitted	admit
+g	admitting	admit
+g	aerified	aerify
+g	alkalified	alkalify
+g	allied	ally
+g	allotted	allot
+g	allotting	allot
+g	am	be
+g	ammonified	ammonify
+g	amnestied	amnesty
+g	amplified	amplify
+g	annulled	annul
+g	annulling	annul
+g	appalled	appal,appall
+g	appalling	appal,appall
+g	applied	apply
+g	arcked	arc
+g	arcking	arc
+g	are	be
+g	argufied	argufy
+g	arisen	arise
+g	arose	arise
+g	ate	eat
+g	atrophied	atrophy
+g	averred	aver
+g	averring	aver
+g	awoke	awake
+g	awoken	awake
+g	babied	baby
+g	baby-sat	baby-sit
+g	baby-sitting	baby-sit
+g	backbit	backbite
+g	backbitten	backbite
+g	backslid	backslide
+g	backslidden	backslide
+g	bade	bid
+g	bagged	bag
+g	bagging	bag
+g	ballyragged	ballyrag
+g	ballyragging	ballyrag
+g	bandied	bandy
+g	banned	ban
+g	banning	ban
+g	barred	bar
+g	barrelled	barrel
+g	barrelling	barrel
+g	barring	bar
+g	basified	basify
+g	batted	bat
+g	batting	bat
+g	bayonetted	bayonet
+g	bayonetting	bayonet
+g	beaten	beat
+g	beatified	beatify
+g	beautified	beautify
+g	became	become
+g	bed	bed
+g	bedded	bed
+g	bedding	bed
+g	bedevilled	bedevil
+g	bedevilling	bedevil
+g	bedimmed	bedim
+g	bedimming	bedim
+g	been	be
+g	befallen	befall
+g	befell	befall
+g	befitted	befit
+g	befitting	befit
+g	befogged	befog
+g	befogging	befog
+g	began	begin
+g	begat	beget
+g	begetting	beget
+g	begged	beg
+g	begging	beg
+g	beginning	begin
+g	begot	beget
+g	begotten	beget
+g	begun	begin
+g	beheld	behold
+g	beholden	behold
+g	bejewelled	bejewel
+g	bejewelling	bejewel
+g	bellied	belly
+g	belly-flopped	belly-flop
+g	belly-flopping	belly-flop
+g	belying	belie
+g	benefitted	benefit
+g	benefitting	benefit
+g	bent	bend
+g	berried	berry
+g	besetting	beset
+g	besought	beseech
+g	bespoke	bespeak
+g	bespoken	bespeak
+g	bestirred	bestir
+g	bestirring	bestir
+g	bestrewn	bestrew
+g	bestrid	bestride
+g	bestridden	bestride
+g	bestrode	bestride
+g	bethought	bethink
+g	betted	bet
+g	betting	bet
+g	bevelled	bevel
+g	bevelling	bevel
+g	biassed	bias
+g	biassing	bias
+g	bidden	bid
+g	bidding	bid
+g	binned	bin
+g	binning	bin
+g	bit	bite
+g	bitten	bite
+g	bivouacked	bivouac
+g	bivouacking	bivouac
+g	blabbed	blab
+g	blabbing	blab
+g	blackberried	blackberry
+g	blacklegged	blackleg
+g	blacklegging	blackleg
+g	blatted	blat
+g	blatting	blat
+g	bled	bleed
+g	blest	bless
+g	blew	blow
+g	blobbed	blob
+g	blobbing	blob
+g	bloodied	bloody
+g	blotted	blot
+g	blotting	blot
+g	blown	blow
+g	blubbed	blub
+g	blubbing	blub
+g	blue-pencilled	blue-pencil
+g	blue-pencilling	blue-pencil
+g	blurred	blur
+g	blurring	blur
+g	bobbed	bob
+g	bobbing	bob
+g	bodied	body
+g	bootlegged	bootleg
+g	bootlegging	bootleg
+g	bopped	bop
+g	bopping	bop
+g	bore	bear
+g	born	bear
+g	borne	bear
+g	bought	buy
+g	bound	bind
+g	bragged	brag
+g	bragging	brag
+g	bred	breed
+g	brevetted	brevet
+g	brevetting	brevet
+g	brimmed	brim
+g	brimming	brim
+g	broke	break
+g	broken	break
+g	brought	bring
+g	browbeaten	browbeat
+g	budded	bud
+g	budding	bud
+g	bugged	bug
+g	bugging	bug
+g	built	build
+g	bulldogging	bulldog
+g	bullied	bully
+g	bullshitted	bullshit
+g	bullshitting	bullshit
+g	bullyragged	bullyrag
+g	bullyragging	bullyrag
+g	bummed	bum
+g	bumming	bum
+g	buried	bury
+g	burnt	burn
+g	burred	bur
+g	burring	bur
+g	bushelled	bushel
+g	bushelling	bushel
+g	busied	busy
+g	bypast	bypass
+g	caballed	cabal
+g	caballing	cabal
+g	caddied	caddie,caddy
+g	caddies	caddie,caddy
+g	caddying	caddie,caddy
+g	calcified	calcify
+g	came	come
+g	canalled	canal
+g	canalling	canal
+g	cancelled	cancel
+g	cancelling	cancel
+g	candied	candy
+g	canned	can
+g	canning	can
+g	canopied	canopy
+g	capped	cap
+g	capping	cap
+g	carburetted	carburet
+g	carburetting	carburet
+g	carnified	carnify
+g	carolled	carol
+g	carolling	carol
+g	carried	carry
+g	catnapped	catnap
+g	catnapping	catnap
+g	catted	cat
+g	catting	cat
+g	caught	catch
+g	cavilled	cavil
+g	cavilling	cavil
+g	certified	certify
+g	channelled	channel
+g	channelling	channel
+g	chapped	chap
+g	chapping	chap
+g	charred	char
+g	charring	char
+g	chatted	chat
+g	chatting	chat
+g	chevied	chivy
+g	chevies	chivy
+g	chevying	chivy
+g	chid	chide
+g	chidden	chide
+g	chinned	chin
+g	chinning	chin
+g	chipped	chip
+g	chipping	chip
+g	chiselled	chisel
+g	chiselling	chisel
+g	chitchatted	chitchat
+g	chitchatting	chitchat
+g	chivied	chivy
+g	chivvied	chivy
+g	chivvies	chivy
+g	chivvying	chivy
+g	chondrified	chondrify
+g	chopped	chop
+g	chopping	chop
+g	chose	choose
+g	chosen	choose
+g	chugged	chug
+g	chugging	chug
+g	citified	citify
+g	clad	clothe
+g	clammed	clam
+g	clamming	clam
+g	clapped	clap
+g	clapping	clap
+g	clarified	clarify
+g	classified	classify
+g	cleft	cleave
+g	clipped	clip
+g	clipping	clip
+g	clogged	clog
+g	clogging	clog
+g	clopped	clop
+g	clopping	clop
+g	clotted	clot
+g	clotting	clot
+g	clove	cleave
+g	cloven	cleave
+g	clubbed	club
+g	clubbing	club
+g	clung	cling
+g	co-ordinate	coordinate
+g	co-ordinated	coordinate
+g	co-ordinates	coordinate
+g	co-ordinating	coordinate
+g	co-starred	co-star
+g	co-starring	co-star
+g	codded	cod
+g	codding	cod
+g	codified	codify
+g	cogged	cog
+g	cogging	cog
+g	coiffed	coif
+g	coiffing	coif
+g	collied	colly
+g	combatted	combat
+g	combatting	combat
+g	committed	commit
+g	committing	commit
+g	compelled	compel
+g	compelling	compel
+g	complied	comply
+g	complotted	complot
+g	complotting	complot
+g	concurred	concur
+g	concurring	concur
+g	confabbed	confab
+g	confabbing	confab
+g	conferred	confer
+g	conferring	confer
+g	conned	con
+g	conning	con
+g	controlled	control
+g	controlling	control
+g	copied	copy
+g	copped	cop
+g	copping	cop
+g	coquetted	coquet
+g	coquetting	coquet
+g	corralled	corral
+g	corralling	corral
+g	counselled	counsel
+g	counselling	counsel
+g	counterplotted	counterplot
+g	counterplotting	counterplot
+g	countersank	countersink
+g	countersunk	countersink
+g	court-martialled	court-martial
+g	court-martialling	court-martial
+g	crabbed	crab
+g	crabbing	crab
+g	crammed	cram
+g	cramming	cram
+g	crapped	crap
+g	crapping	crap
+g	crept	creep
+g	cribbed	crib
+g	cribbing	crib
+g	cried	cry
+g	cropped	crop
+g	cropping	crop
+g	crossbred	crossbreed
+g	crosscutting	crosscut
+g	crucified	crucify
+g	cubbed	cub
+g	cubbing	cub
+g	cudgelled	cudgel
+g	cudgelling	cudgel
+g	cupped	cup
+g	cupping	cup
+g	curried	curry
+g	curst	curse
+g	curtsied	curtsy
+g	curvetted	curvet
+g	curvetting	curvet
+g	cutting	cut
+g	dabbed	dab
+g	dabbing	dab
+g	dallied	dally
+g	dammed	dam
+g	damming	dam
+g	dandified	dandify
+g	dealt	deal
+g	debarred	debar
+g	debarring	debar
+g	debugged	debug
+g	debugging	debug
+g	decalcified	decalcify
+g	declassified	declassify
+g	decontrolled	decontrol
+g	decontrolling	decontrol
+g	decried	decry
+g	deep-fried	deep-fry
+g	deferred	defer
+g	deferring	defer
+g	defied	defy
+g	degassed	degas
+g	degasses	degas
+g	degassing	degas
+g	dehumidified	dehumidify
+g	deified	deify
+g	demobbed	demob
+g	demobbing	demob
+g	demulsified	demulsify
+g	demurred	demur
+g	demurring	demur
+g	demystified	demystify
+g	denazified	denazify
+g	denied	deny
+g	denitrified	denitrify
+g	descried	descry
+g	deterred	deter
+g	deterring	deter
+g	detoxified	detoxify
+g	devilled	devil
+g	devilling	devil
+g	devitrified	devitrify
+g	diagrammed	diagram
+g	diagramming	diagram
+g	dialled	dial
+g	dialling	dial
+g	did	do
+g	digging	dig
+g	dignified	dignify
+g	dilly-dallied	dilly-dally
+g	dimmed	dim
+g	dimming	dim
+g	dinned	din
+g	dinning	din
+g	dipped	dip
+g	dipping	dip
+g	dirtied	dirty
+g	disbarred	disbar
+g	disbarring	disbar
+g	disbudded	disbud
+g	disbudding	disbud
+g	disembodied	disembody
+g	disembowelled	disembowel
+g	disembowelling	disembowel
+g	dishevelled	dishevel
+g	dishevelling	dishevel
+g	disinterred	disinter
+g	disinterring	disinter
+g	dispelled	dispel
+g	dispelling	dispel
+g	disqualified	disqualify
+g	dissatisfied	dissatisfy
+g	distilled	distil,distill
+g	distilling	distil,distill
+g	diversified	diversify
+g	dizzied	dizzy
+g	dogged	dog
+g	dogging	dog
+g	done	do
+g	donned	don
+g	donning	don
+g	dotted	dot
+g	dotting	dot
+g	dove	dive
+g	dragged	drag
+g	dragging	drag
+g	drank	drink
+g	drawn	draw
+g	dreamt	dream
+g	drew	draw
+g	dried	dry
+g	dripped	drip
+g	dripping	drip
+g	drivelled	drivel
+g	drivelling	drivel
+g	driven	drive
+g	dropped	drop
+g	dropping	drop
+g	drove	drive
+g	drubbed	drub
+g	drubbing	drub
+g	drugged	drug
+g	drugging	drug
+g	drummed	drum
+g	drumming	drum
+g	drunk	drink
+g	dubbed	dub
+g	dubbing	dub
+g	duelled	duel
+g	duelling	duel
+g	dug	dig
+g	dulcified	dulcify
+g	dummied	dummy
+g	dunned	dun
+g	dunning	dun
+g	dwelt	dwell
+g	dying	die
+g	eaten	eat
+g	eavesdropped	eavesdrop
+g	eavesdropping	eavesdrop
+g	eddied	eddy
+g	edified	edify
+g	electrified	electrify
+g	embedded	embed
+g	embedding	embed
+g	embodied	embody
+g	emitted	emit
+g	emitting	emit
+g	empanelled	empanel
+g	empanelling	empanel
+g	emptied	empty
+g	emulsified	emulsify
+g	enamelled	enamel
+g	enamelling	enamel
+g	englutted	englut
+g	englutting	englut
+g	enrolled	enrol,enroll
+g	enrolling	enrol,enroll
+g	enthralled	enthral,enthrall
+g	enthralling	enthral,enthrall
+g	entrapped	entrap
+g	entrapping	entrap
+g	envied	envy
+g	enwrapped	enwrap
+g	enwrapping	enwrap
+g	equalled	equal
+g	equalling	equal
+g	equipped	equip
+g	equipping	equip
+g	espied	espy
+g	esterified	esterify
+g	etherified	etherify
+g	excelled	excel
+g	excelling	excel
+g	exemplified	exemplify
+g	expelled	expel
+g	expelling	expel
+g	extolled	extol
+g	extolling	extol
+g	fagged	fag
+g	fagging	fag
+g	fallen	fall
+g	falsified	falsify
+g	fancied	fancy
+g	fanned	fan
+g	fanning	fan
+g	fantasied	fantasy
+g	fatted	fat
+g	fatting	fat
+g	featherbedded	featherbed
+g	featherbedding	featherbed
+g	fed	feed
+g	feed	fee,feed
+g	fell	fall
+g	felt	feel
+g	ferried	ferry
+g	fibbed	fib
+g	fibbing	fib
+g	finned	fin
+g	finning	fin
+g	fitted	fit
+g	fitting	fit
+g	flagged	flag
+g	flagging	flag
+g	flapped	flap
+g	flapping	flap
+g	fled	flee
+g	flew	fly
+g	flip-flopped	flip-flop
+g	flip-flopping	flip-flop
+g	flipped	flip
+g	flipping	flip
+g	flitted	flit
+g	flitting	flit
+g	flogged	flog
+g	flogging	flog
+g	floodlit	floodlight
+g	flopped	flop
+g	flopping	flop
+g	flown	fly
+g	flubbed	flub
+g	flubbing	flub
+g	flung	fling
+g	flurried	flurry
+g	fobbed	fob
+g	fobbing	fob
+g	fogged	fog
+g	fogging	fog
+g	footslogged	footslog
+g	footslogging	footslog
+g	forbad	forbid
+g	forbade	forbid
+g	forbidden	forbid
+g	forbidding	forbid
+g	forbore	forbear
+g	forborne	forbear
+g	force-fed	force-feed
+g	foregone	forego
+g	foreknew	foreknow
+g	foreknown	foreknow
+g	foresaw	foresee
+g	foreseen	foresee
+g	foreshown	foreshow
+g	foretold	foretell
+g	forewent	forego
+g	forgave	forgive
+g	forgetting	forget
+g	forgiven	forgive
+g	forgone	forgo
+g	forgot	forget
+g	forgotten	forget
+g	formatted	format
+g	formatting	format
+g	forsaken	forsake
+g	forsook	forsake
+g	forswore	forswear
+g	forsworn	forswear
+g	fortified	fortify
+g	forwent	forgo
+g	fought	fight
+g	found	find
+g	foxtrotted	foxtrot
+g	foxtrotting	foxtrot
+g	frapped	frap
+g	frapping	frap
+g	freeze-dried	freeze-dry
+g	fretted	fret
+g	fretting	fret
+g	fried	fry
+g	frivolled	frivol
+g	frivolling	frivol
+g	frogged	frog
+g	frogging	frog
+g	frolicked	frolic
+g	frolicking	frolic
+g	froze	freeze
+g	frozen	freeze
+g	fructified	fructify
+g	fuelled	fuel
+g	fuelling	fuel
+g	fulfilled	fulfil,fulfill
+g	fulfilling	fulfil,fulfill
+g	funnelled	funnel
+g	funnelling	funnel
+g	gadded	gad
+g	gadding	gad
+g	gagged	gag
+g	gagging	gag
+g	gainsaid	gainsay
+g	gambolled	gambol
+g	gambolling	gambol
+g	gan	gin
+g	gapped	gap
+g	gapping	gap
+g	gasified	gasify
+g	gassed	gas
+g	gasses	gas
+g	gassing	gas
+g	gave	give
+g	gelled	gel
+g	gelling	gel
+g	gelt	geld
+g	getting	get
+g	ghostwritten	ghostwrite
+g	ghostwrote	ghostwrite
+g	gilt	gild
+g	ginned	gin
+g	ginning	gin
+g	gipped	gip
+g	gipping	gip
+g	girt	gird
+g	given	give
+g	glommed	glom
+g	glomming	glom
+g	gloried	glory
+g	glorified	glorify
+g	glutted	glut
+g	glutting	glut
+g	gnawn	gnaw
+g	gone	go
+g	got	get
+g	gotten	get
+g	grabbed	grab
+g	grabbing	grab
+g	gratified	gratify
+g	gravelled	gravel
+g	gravelling	gravel
+g	graven	grave
+g	grew	grow
+g	grinned	grin
+g	grinning	grin
+g	gripped	grip
+g	gripping	grip
+g	gript	grip
+g	gritted	grit
+g	gritting	grit
+g	ground	grind
+g	grovelled	grovel
+g	grovelling	grovel
+g	grown	grow
+g	grubbed	grub
+g	grubbing	grub
+g	gummed	gum
+g	gumming	gum
+g	gunned	gun
+g	gunning	gun
+g	gypped	gyp
+g	gypping	gyp
+g	had	have
+g	hammed	ham
+g	hamming	ham
+g	hamstrung	hamstring
+g	handicapped	handicap
+g	handicapping	handicap
+g	harried	harry
+g	has	have
+g	hatchelled	hatchel
+g	hatchelling	hatchel
+g	hatted	hat
+g	hatting	hat
+g	heard	hear
+g	hedgehopped	hedgehop
+g	hedgehopping	hedgehop
+g	held	hold
+g	hemmed	hem
+g	hemming	hem
+g	hewn	hew
+g	hiccupped	hiccup
+g	hiccupping	hiccup
+g	hid	hide
+g	hidden	hide
+g	hitting	hit
+g	hobbed	hob
+g	hobbing	hob
+g	hobnobbed	hobnob
+g	hobnobbing	hobnob
+g	hogged	hog
+g	hogging	hog
+g	honied	honey
+g	hopped	hop
+g	hopping	hop
+g	horrified	horrify
+g	horsewhipped	horsewhip
+g	horsewhipping	horsewhip
+g	hove	heave
+g	hugged	hug
+g	hugging	hug
+g	humbugged	humbug
+g	humbugging	humbug
+g	humidified	humidify
+g	hummed	hum
+g	humming	hum
+g	hung	hang
+g	hurried	hurry
+g	hypertrophied	hypertrophy
+g	identified	identify
+g	imbedded	imbed
+g	imbedding	imbed
+g	impanelled	impanel
+g	impanelling	impanel
+g	impelled	impel
+g	impelling	impel
+g	implied	imply
+g	incurred	incur
+g	incurring	incur
+g	indemnified	indemnify
+g	indwelt	indwell
+g	inferred	infer
+g	inferring	infer
+g	initialled	initial
+g	initialling	initial
+g	inlaid	inlay
+g	insetting	inset
+g	inspanned	inspan
+g	inspanning	inspan
+g	installed	instal,install
+g	installing	instal,install
+g	intensified	intensify
+g	interbred	interbreed
+g	intermarried	intermarry
+g	intermitted	intermit
+g	intermitting	intermit
+g	interred	inter
+g	interring	inter
+g	interstratified	interstratify
+g	interwove	interweave
+g	interwoven	interweave
+g	intromitted	intromit
+g	intromitting	intromit
+g	inwove	inweave
+g	inwoven	inweave
+g	is	be
+g	jabbed	jab
+g	jabbing	jab
+g	jagged	jag
+g	jagging	jag
+g	jammed	jam
+g	jamming	jam
+g	japanned	japan
+g	japanning	japan
+g	jarred	jar
+g	jarring	jar
+g	jellied	jelly
+g	jellified	jellify
+g	jetted	jet
+g	jetting	jet
+g	jewelled	jewel
+g	jewelling	jewel
+g	jibbed	jib
+g	jibbing	jib
+g	jigged	jig
+g	jigging	jig
+g	jimmied	jimmy
+g	jitterbugged	jitterbug
+g	jitterbugging	jitterbug
+g	jobbed	job
+g	jobbing	job
+g	jogged	jog
+g	jogging	jog
+g	jollied	jolly
+g	jollified	jollify
+g	jotted	jot
+g	jotting	jot
+g	jugged	jug
+g	jugging	jug
+g	justified	justify
+g	jutted	jut
+g	jutting	jut
+g	kennelled	kennel
+g	kennelling	kennel
+g	kept	keep
+g	kidded	kid
+g	kidding	kid
+g	kidnapped	kidnap
+g	kidnapping	kidnap
+g	kipped	kip
+g	kipping	kip
+g	knapped	knap
+g	knapping	knap
+g	kneecapped	kneecap
+g	kneecapping	kneecap
+g	knelt	kneel
+g	knew	know
+g	knitted	knit
+g	knitting	knit
+g	knotted	knot
+g	knotting	knot
+g	known	know
+g	labelled	label
+g	labelling	label
+g	laden	lade
+g	lagged	lag
+g	lagging	lag
+g	laid	lay
+g	lain	lie
+g	lallygagged	lallygag
+g	lallygagging	lallygag
+g	lammed	lam
+g	lamming	lam
+g	lapidified	lapidify
+g	lapped	lap
+g	lapping	lap
+g	lay	lie
+g	leant	lean
+g	leapfrogged	leapfrog
+g	leapfrogging	leapfrog
+g	leapt	leap
+g	learnt	learn
+g	led	lead
+g	left	leave
+g	lent	lend
+g	letting	let
+g	levelled	level
+g	levelling	level
+g	levied	levy
+g	libelled	libel
+g	libelling	libel
+g	lignified	lignify
+g	liquefied	liquefy
+g	liquified	liquify
+g	lit	light
+g	lobbed	lob
+g	lobbied	lobby
+g	lobbing	lob
+g	logged	log
+g	logging	log
+g	lopped	lop
+g	lopping	lop
+g	lost	lose
+g	lotted	lot
+g	lotting	lot
+g	lugged	lug
+g	lugging	lug
+g	lying	lie
+g	made	make
+g	magnified	magnify
+g	manned	man
+g	manning	man
+g	manumitted	manumit
+g	manumitting	manumit
+g	mapped	map
+g	mapping	map
+g	marcelled	marcel
+g	marcelling	marcel
+g	marred	mar
+g	married	marry
+g	marring	mar
+g	marshalled	marshal
+g	marshalling	marshal
+g	marvelled	marvel
+g	marvelling	marvel
+g	matted	mat
+g	matting	mat
+g	meant	mean
+g	met	meet
+g	metalled	metal
+g	metalling	metal
+g	metrified	metrify
+g	mimicked	mimic
+g	mimicking	mimic
+g	minified	minify
+g	misapplied	misapply
+g	miscarried	miscarry
+g	misdealt	misdeal
+g	misgave	misgive
+g	misgiven	misgive
+g	mislaid	mislay
+g	misled	mislead
+g	misspelt	misspell
+g	misspent	misspend
+g	mistaken	mistake
+g	mistook	mistake
+g	misunderstood	misunderstand
+g	mobbed	mob
+g	mobbing	mob
+g	modelled	model
+g	modelling	model
+g	modified	modify
+g	mollified	mollify
+g	molten	melt
+g	mopped	mop
+g	mopping	mop
+g	mortified	mortify
+g	mown	mow
+g	mudded	mud
+g	muddied	muddy
+g	mudding	mud
+g	mugged	mug
+g	mugging	mug
+g	multiplied	multiply
+g	mummified	mummify
+g	mutinied	mutiny
+g	mystified	mystify
+g	nabbed	nab
+g	nabbing	nab
+g	nagged	nag
+g	nagging	nag
+g	napped	nap
+g	napping	nap
+g	netted	net
+g	netting	net
+g	nickelled	nickel
+g	nickelling	nickel
+g	nipped	nip
+g	nipping	nip
+g	nitrified	nitrify
+g	nodded	nod
+g	nodding	nod
+g	nonplussed	nonplus
+g	nonplusses	nonplus
+g	nonplussing	nonplus
+g	notified	notify
+g	nullified	nullify
+g	nutted	nut
+g	nutting	nut
+g	objectified	objectify
+g	occupied	occupy
+g	occurred	occur
+g	occurring	occur
+g	offsetting	offset
+g	omitted	omit
+g	omitting	omit
+g	ossified	ossify
+g	outbidden	outbid
+g	outbidding	outbid
+g	outcried	outcry
+g	outcropped	outcrop
+g	outcropping	outcrop
+g	outdid	outdo
+g	outdone	outdo
+g	outdrawn	outdraw
+g	outdrew	outdraw
+g	outfitted	outfit
+g	outfitting	outfit
+g	outfought	outfight
+g	outgeneralled	outgeneral
+g	outgeneralling	outgeneral
+g	outgone	outgo
+g	outgrew	outgrow
+g	outgrown	outgrow
+g	outputted	output
+g	outputting	output
+g	outran	outrun
+g	outridden	outride
+g	outrode	outride
+g	outrunning	outrun
+g	outshone	outshine
+g	outsold	outsell
+g	outspanned	outspan
+g	outspanning	outspan
+g	outstripped	outstrip
+g	outstripping	outstrip
+g	outwent	outgo
+g	outwitted	outwit
+g	outwitting	outwit
+g	outwore	outwear
+g	outworn	outwear
+g	overbidden	overbid
+g	overbidding	overbid
+g	overbore	overbear
+g	overborne	overbear
+g	overcame	overcome
+g	overcropped	overcrop
+g	overcropping	overcrop
+g	overdid	overdo
+g	overdone	overdo
+g	overdrawn	overdraw
+g	overdrew	overdraw
+g	overdriven	overdrive
+g	overdrove	overdrive
+g	overflew	overfly
+g	overflown	overflow,overfly
+g	overgrew	overgrow
+g	overgrown	overgrow
+g	overheard	overhear
+g	overhung	overhang
+g	overlaid	overlay
+g	overlain	overlie
+g	overlapped	overlap
+g	overlapping	overlap
+g	overlay	overlie
+g	overlying	overlie
+g	overpaid	overpay
+g	overran	overrun
+g	overridden	override
+g	overrode	override
+g	overrunning	overrun
+g	oversaw	oversee
+g	overseen	oversee
+g	oversewn	oversew
+g	overshot	overshoot
+g	oversimplified	oversimplify
+g	overslept	oversleep
+g	overspent	overspend
+g	overstepped	overstep
+g	overstepping	overstep
+g	overtaken	overtake
+g	overthrew	overthrow
+g	overthrown	overthrow
+g	overtook	overtake
+g	overtopped	overtop
+g	overtopping	overtop
+g	overwritten	overwrite
+g	overwrote	overwrite
+g	pacified	pacify
+g	padded	pad
+g	padding	pad
+g	paid	pay
+g	palled	pal
+g	palling	pal
+g	palsied	palsy
+g	panelled	panel
+g	panelling	panel
+g	panicked	panic
+g	panicking	panic
+g	panned	pan
+g	panning	pan
+g	parallelled	parallel
+g	parallelling	parallel
+g	parcelled	parcel
+g	parcelling	parcel
+g	parodied	parody
+g	parried	parry
+g	partaken	partake
+g	partook	partake
+g	patrolled	patrol
+g	patrolling	patrol
+g	patted	pat
+g	patting	pat
+g	pedalled	pedal
+g	pedalling	pedal
+g	pegged	peg
+g	pegging	peg
+g	pencilled	pencil
+g	pencilling	pencil
+g	penned	pen
+g	penning	pen
+g	pent	pen
+g	permitted	permit
+g	permitting	permit
+g	personified	personify
+g	petrified	petrify
+g	petted	pet
+g	pettifogged	pettifog
+g	pettifogging	pettifog
+g	petting	pet
+g	photocopied	photocopy
+g	picnicked	picnic
+g	picnicking	picnic
+g	pigged	pig
+g	pigging	pig
+g	pilloried	pillory
+g	pinned	pin
+g	pinning	pin
+g	pipped	pip
+g	pipping	pip
+g	pistol-whipped	pistol-whip
+g	pistol-whipping	pistol-whip
+g	pitied	pity
+g	pitted	pit
+g	pitting	pit
+g	planned	plan
+g	planning	plan
+g	platted	plat
+g	platting	plat
+g	pled	plead
+g	plied	ply
+g	plodded	plod
+g	plodding	plod
+g	plopped	plop
+g	plopping	plop
+g	plotted	plot
+g	plotting	plot
+g	plugged	plug
+g	plugging	plug
+g	podded	pod
+g	podding	pod
+g	pommelled	pommel
+g	pommelling	pommel
+g	popped	pop
+g	popping	pop
+g	potted	pot
+g	potting	pot
+g	preachified	preachify
+g	preferred	prefer
+g	preferring	prefer
+g	preoccupied	preoccupy
+g	prepaid	prepay
+g	pretermitted	pretermit
+g	pretermitting	pretermit
+g	prettified	prettify
+g	pried	pry
+g	primmed	prim
+g	primming	prim
+g	prodded	prod
+g	prodding	prod
+g	programmed	program
+g	programmes	program
+g	programming	program
+g	propelled	propel
+g	propelling	propel
+g	prophesied	prophesy
+g	propped	prop
+g	propping	prop
+g	proven	prove
+g	pummelled	pummel
+g	pummelling	pummel
+g	punned	pun
+g	punning	pun
+g	pupped	pup
+g	pupping	pup
+g	purified	purify
+g	putrefied	putrefy
+g	puttied	putty
+g	putting	put
+g	qualified	qualify
+g	quantified	quantify
+g	quarrelled	quarrel
+g	quarrelling	quarrel
+g	quarried	quarry
+g	queried	query
+g	quick-froze	quick-freeze
+g	quick-frozen	quick-freeze
+g	quickstepped	quickstep
+g	quickstepping	quickstep
+g	quipped	quip
+g	quipping	quip
+g	quitted	quit
+g	quitting	quit
+g	quizzed	quiz
+g	quizzes	quiz
+g	quizzing	quiz
+g	ragged	rag
+g	ragging	rag
+g	rallied	rally
+g	ramified	ramify
+g	rammed	ram
+g	ramming	ram
+g	ran	run
+g	rang	ring
+g	rapped	rap
+g	rappelled	rappel
+g	rappelling	rappel
+g	rapping	rap
+g	rarefied	rarefy
+g	ratified	ratify
+g	ratted	rat
+g	ratting	rat
+g	ravelled	ravel
+g	ravelling	ravel
+g	rebelled	rebel
+g	rebelling	rebel
+g	rebuilt	rebuild
+g	rebutted	rebut
+g	rebutting	rebut
+g	recapped	recap
+g	recapping	recap
+g	reclassified	reclassify
+g	recommitted	recommit
+g	recommitting	recommit
+g	recopied	recopy
+g	rectified	rectify
+g	recurred	recur
+g	recurring	recur
+g	redid	redo
+g	redone	redo
+g	referred	refer
+g	referring	refer
+g	refitted	refit
+g	refitting	refit
+g	reft	reave
+g	refuelled	refuel
+g	refuelling	refuel
+g	regretted	regret
+g	regretting	regret
+g	reheard	rehear
+g	reified	reify
+g	relied	rely
+g	remade	remake
+g	remarried	remarry
+g	remitted	remit
+g	remitting	remit
+g	rent	rend
+g	repaid	repay
+g	repelled	repel
+g	repelling	repel
+g	replied	reply
+g	repotted	repot
+g	repotting	repot
+g	reran	rerun
+g	rerunning	rerun
+g	resetting	reset
+g	resewn	resew
+g	retaken	retake
+g	rethought	rethink
+g	retold	retell
+g	retook	retake
+g	retransmitted	retransmit
+g	retransmitting	retransmit
+g	retried	retry
+g	retrofitted	retrofit
+g	retrofitting	retrofit
+g	retted	ret
+g	retting	ret
+g	reunified	reunify
+g	revelled	revel
+g	revelling	revel
+g	revetted	revet
+g	revetting	revet
+g	revivified	revivify
+g	revved	rev
+g	revving	rev
+g	rewound	rewind
+g	rewritten	rewrite
+g	rewrote	rewrite
+g	ribbed	rib
+g	ribbing	rib
+g	ricochetted	ricochet
+g	ricochetting	ricochet
+g	ridded	rid
+g	ridden	ride
+g	ridding	rid
+g	rigged	rig
+g	rigging	rig
+g	rigidified	rigidify
+g	rimmed	rim
+g	rimming	rim
+g	ripped	rip
+g	ripping	rip
+g	risen	rise
+g	rivalled	rival
+g	rivalling	rival
+g	riven	rive
+g	robbed	rob
+g	robbing	rob
+g	rode	ride
+g	rose	rise
+g	rotted	rot
+g	rotting	rot
+g	rough-dried	rough-dry
+g	rough-hewn	rough-hew
+g	rove	reeve
+g	rubbed	rub
+g	rubbing	rub
+g	rung	ring
+g	running	run
+g	rutted	rut
+g	rutting	rut
+g	saccharified	saccharify
+g	sagged	sag
+g	sagging	sag
+g	said	say
+g	sanctified	sanctify
+g	sandbagged	sandbag
+g	sandbagging	sandbag
+g	sang	sing
+g	sank	sink
+g	saponified	saponify
+g	sapped	sap
+g	sapping	sap
+g	sat	sit
+g	satisfied	satisfy
+g	savvied	savvy
+g	saw	see
+g	sawn	saw
+g	scanned	scan
+g	scanning	scan
+g	scarified	scarify
+g	scarred	scar
+g	scarring	scar
+g	scatted	scat
+g	scatting	scat
+g	scragged	scrag
+g	scragging	scrag
+g	scrammed	scram
+g	scramming	scram
+g	scrapped	scrap
+g	scrapping	scrap
+g	scried	scry
+g	scrubbed	scrub
+g	scrubbing	scrub
+g	scudded	scud
+g	scudding	scud
+g	scummed	scum
+g	scumming	scum
+g	scurried	scurry
+g	seed	seed
+g	seen	see
+g	sent	send
+g	setting	set
+g	sewn	sew
+g	shagged	shag
+g	shagging	shag
+g	shaken	shake
+g	shammed	sham
+g	shamming	sham
+g	shat	shit
+g	shaven	shave
+g	shed	shed
+g	shedding	shed
+g	shellacked	shellac
+g	shellacking	shellac
+g	shewn	shew
+g	shied	shy
+g	shillyshallied	shillyshally
+g	shimmied	shimmy
+g	shinned	shin
+g	shinning	shin
+g	shipped	ship
+g	shipping	ship
+g	shitted	shit
+g	shitting	shit
+g	shod	shoe
+g	shone	shine
+g	shook	shake
+g	shopped	shop
+g	shopping	shop
+g	shot	shoot
+g	shovelled	shovel
+g	shovelling	shovel
+g	shown	show
+g	shrank	shrink
+g	shredded	shred
+g	shredding	shred
+g	shrivelled	shrivel
+g	shrivelling	shrivel
+g	shriven	shrive
+g	shrove	shrive
+g	shrugged	shrug
+g	shrugging	shrug
+g	shrunk	shrink
+g	shrunken	shrink
+g	shunned	shun
+g	shunning	shun
+g	shutting	shut
+g	sicked	sic
+g	sicking	sic
+g	sidestepped	sidestep
+g	sidestepping	sidestep
+g	sightsaw	sightsee
+g	sightseen	sightsee
+g	signalled	signal
+g	signalling	signal
+g	signified	signify
+g	simplified	simplify
+g	singing	sing,singe
+g	sinned	sin
+g	sinning	sin
+g	sipped	sip
+g	sipping	sip
+g	sitting	sit
+g	ski'd	ski
+g	skidded	skid
+g	skidding	skid
+g	skimmed	skim
+g	skimming	skim
+g	skinned	skin
+g	skinning	skin
+g	skinny-dipped	skinny-dip
+g	skinny-dipping	skinny-dip
+g	skipped	skip
+g	skipping	skip
+g	skydove	skydive
+g	slagged	slag
+g	slagging	slag
+g	slain	slay
+g	slammed	slam
+g	slamming	slam
+g	slapped	slap
+g	slapping	slap
+g	slatted	slat
+g	slatting	slat
+g	sledding	sled
+g	slept	sleep
+g	slew	slay
+g	slid	slide
+g	slidden	slide
+g	slipped	slip
+g	slipping	slip
+g	slitting	slit
+g	slogged	slog
+g	slogging	slog
+g	slopped	slop
+g	slopping	slop
+g	slotted	slot
+g	slotting	slot
+g	slugged	slug
+g	slugging	slug
+g	slummed	slum
+g	slumming	slum
+g	slung	sling
+g	slunk	slink
+g	slurred	slur
+g	slurring	slur
+g	smelt	smell
+g	smit	smite
+g	smitten	smite
+g	smote	smite
+g	smutted	smut
+g	smutting	smut
+g	snagged	snag
+g	snagging	snag
+g	snapped	snap
+g	snapping	snap
+g	snipped	snip
+g	snipping	snip
+g	snivelled	snivel
+g	snivelling	snivel
+g	snogged	snog
+g	snogging	snog
+g	snubbed	snub
+g	snubbing	snub
+g	snuck	sneak
+g	sobbed	sob
+g	sobbing	sob
+g	sodded	sod
+g	sodding	sod
+g	soft-pedalled	soft-pedal
+g	soft-pedalling	soft-pedal
+g	sold	sell
+g	solidified	solidify
+g	sopped	sop
+g	sopping	sop
+g	sought	seek
+g	sown	sow
+g	spanned	span
+g	spanning	span
+g	sparred	spar
+g	sparring	spar
+g	spat	spit
+g	spatted	spat
+g	spatting	spat
+g	specified	specify
+g	sped	speed
+g	speechified	speechify
+g	spellbound	spellbind
+g	spelt	spell
+g	spent	spend
+g	spied	spy
+g	spilt	spill
+g	spin-dried	spin-dry
+g	spinning	spin
+g	spiralled	spiral
+g	spiralling	spiral
+g	spitted	spit
+g	spitting	spit
+g	splitting	split
+g	spoilt	spoil
+g	spoke	speak
+g	spoken	speak
+g	spotlit	spotlight
+g	spotted	spot
+g	spotting	spot
+g	sprang	spring
+g	sprung	spring
+g	spudded	spud
+g	spudding	spud
+g	spun	spin
+g	spurred	spur
+g	spurring	spur
+g	squatted	squat
+g	squatting	squat
+g	squilgee	squeegee
+g	stabbed	stab
+g	stabbing	stab
+g	stank	stink
+g	starred	star
+g	starring	star
+g	steadied	steady
+g	stemmed	stem
+g	stemming	stem
+g	stencilled	stencil
+g	stencilling	stencil
+g	stepped	step
+g	stepping	step
+g	stetted	stet
+g	stetting	stet
+g	stirred	stir
+g	stirring	stir
+g	stole	steal
+g	stolen	steal
+g	stood	stand
+g	stopped	stop
+g	stopping	stop
+g	stove	stave
+g	strapped	strap
+g	strapping	strap
+g	stratified	stratify
+g	strewn	strew
+g	stridden	stride
+g	stripped	strip
+g	stripping	strip
+g	striven	strive
+g	strode	stride
+g	stropped	strop
+g	stropping	strop
+g	strove	strive
+g	struck	strike
+g	strummed	strum
+g	strumming	strum
+g	strung	string
+g	strutted	strut
+g	strutting	strut
+g	stubbed	stub
+g	stubbing	stub
+g	stuck	stick
+g	studded	stud
+g	studding	stud
+g	studied	study
+g	stultified	stultify
+g	stung	sting
+g	stunk	stink
+g	stunned	stun
+g	stunning	stun
+g	stupefied	stupefy
+g	stymying	stymie
+g	subbed	sub
+g	subbing	sub
+g	subletting	sublet
+g	submitted	submit
+g	submitting	submit
+g	sullied	sully
+g	summed	sum
+g	summing	sum
+g	sung	sing
+g	sunk	sink
+g	sunken	sink
+g	sunned	sun
+g	sunning	sun
+g	supped	sup
+g	supping	sup
+g	supplied	supply
+g	swabbed	swab
+g	swabbing	swab
+g	swagged	swag
+g	swagging	swag
+g	swam	swim
+g	swapped	swap
+g	swapping	swap
+g	swatted	swat
+g	swatting	swat
+g	swept	sweep
+g	swigged	swig
+g	swigging	swig
+g	swimming	swim
+g	swivelled	swivel
+g	swivelling	swivel
+g	swollen	swell
+g	swopped	swap
+g	swopping	swap
+g	swops	swap
+g	swore	swear
+g	sworn	swear
+g	swotted	swot
+g	swotting	swot
+g	swum	swim
+g	swung	swing
+g	syllabified	syllabify
+g	tagged	tag
+g	tagging	tag
+g	taken	take
+g	talcked	talc
+g	talcking	talc
+g	tallied	tally
+g	tanned	tan
+g	tanning	tan
+g	tapped	tap
+g	tapping	tap
+g	tarred	tar
+g	tarried	tarry
+g	tarring	tar
+g	tatted	tat
+g	tatting	tat
+g	taught	teach
+g	taxying	taxi
+g	terrified	terrify
+g	testified	testify
+g	thinned	thin
+g	thinning	thin
+g	thought	think
+g	threw	throw
+g	thriven	thrive
+g	throbbed	throb
+g	throbbing	throb
+g	throve	thrive
+g	thrown	throw
+g	thrummed	thrum
+g	thrumming	thrum
+g	thudded	thud
+g	thudding	thud
+g	tidied	tidy
+g	tinned	tin
+g	tinning	tin
+g	tinselled	tinsel
+g	tinselling	tinsel
+g	tipped	tip
+g	tipping	tip
+g	tittupped	tittup
+g	tittupping	tittup
+g	toadied	toady
+g	togged	tog
+g	togging	tog
+g	told	tell
+g	took	take
+g	topped	top
+g	topping	top
+g	tore	tear
+g	torn	tear
+g	totalled	total
+g	totalling	total
+g	totted	tot
+g	totting	tot
+g	towelled	towel
+g	towelling	towel
+g	trafficked	traffic
+g	trafficking	traffic
+g	trameled	trammel
+g	trameling	trammel
+g	tramelled	trammel
+g	tramelling	trammel
+g	tramels	trammel
+g	trammed	tram
+g	tramming	tram
+g	transferred	transfer
+g	transferring	transfer
+g	transfixt	transfix
+g	tranship	transship
+g	transmitted	transmit
+g	transmitting	transmit
+g	transmogrified	transmogrify
+g	transshipped	transship
+g	transshipping	transship
+g	trapped	trap
+g	trapping	trap
+g	travelled	travel
+g	travelling	travel
+g	travestied	travesty
+g	trekked	trek
+g	trekking	trek
+g	trepanned	trepan
+g	trepanning	trepan
+g	tried	try
+g	trimmed	trim
+g	trimming	trim
+g	tripped	trip
+g	tripping	trip
+g	trod	tread
+g	trodden	tread
+g	trotted	trot
+g	trotting	trot
+g	trowelled	trowel
+g	trowelling	trowel
+g	tugged	tug
+g	tugging	tug
+g	tumefied	tumefy
+g	tunnelled	tunnel
+g	tunnelling	tunnel
+g	tut-tutted	tut-tut
+g	tut-tutting	tut-tut
+g	twigged	twig
+g	twigging	twig
+g	twinned	twin
+g	twinning	twin
+g	twitted	twit
+g	twitting	twit
+g	tying	tie
+g	typesetting	typeset
+g	typewritten	typewrite
+g	typewrote	typewrite
+g	typified	typify
+g	uglified	uglify
+g	unbarred	unbar
+g	unbarring	unbar
+g	unbent	unbend
+g	unbound	unbind
+g	unclad	unclothe
+g	unclogged	unclog
+g	unclogging	unclog
+g	underbidding	underbid
+g	undercutting	undercut
+g	undergirt	undergird
+g	undergone	undergo
+g	underlaid	underlay
+g	underlain	underlie
+g	underlay	underlie
+g	underlying	underlie
+g	underpaid	underpay
+g	underpinned	underpin
+g	underpinning	underpin
+g	undershot	undershoot
+g	undersold	undersell
+g	understood	understand
+g	understudied	understudy
+g	undertaken	undertake
+g	undertook	undertake
+g	underwent	undergo
+g	underwritten	underwrite
+g	underwrote	underwrite
+g	undid	undo
+g	undone	undo
+g	unfitted	unfit
+g	unfitting	unfit
+g	unfroze	unfreeze
+g	unfrozen	unfreeze
+g	unified	unify
+g	unlearnt	unlearn
+g	unmade	unmake
+g	unmanned	unman
+g	unmanning	unman
+g	unpinned	unpin
+g	unpinning	unpin
+g	unplugged	unplug
+g	unplugging	unplug
+g	unravelled	unravel
+g	unravelling	unravel
+g	unsaid	unsay
+g	unstrung	unstring
+g	untaught	unteach
+g	untying	untie
+g	unwound	unwind
+g	unwrapped	unwrap
+g	unwrapping	unwrap
+g	unzipped	unzip
+g	unzipping	unzip
+g	upheld	uphold
+g	uphove	upheave
+g	upped	up
+g	upping	up
+g	uprisen	uprise
+g	uprose	uprise
+g	upsetting	upset
+g	varied	vary
+g	verbified	verbify
+g	verified	verify
+g	versified	versify
+g	vetted	vet
+g	vetting	vet
+g	victualled	victual
+g	victualling	victual
+g	vilified	vilify
+g	vitrified	vitrify
+g	vitriolled	vitriol
+g	vitriolling	vitriol
+g	vivified	vivify
+g	vying	vie
+g	wadded	wad
+g	wadding	wad
+g	wagged	wag
+g	wagging	wag
+g	wanned	wan
+g	wanning	wan
+g	warred	war
+g	warring	war
+g	was	be
+g	waylaid	waylay
+g	wearied	weary
+g	weatherstripped	weatherstrip
+g	weatherstripping	weatherstrip
+g	webbed	web
+g	webbing	web
+g	wedded	wed
+g	wedding	wed
+g	weed	weed
+g	went	go
+g	wept	weep
+g	were	be
+g	wetted	wet
+g	wetting	wet
+g	whammed	wham
+g	whamming	wham
+g	whapped	whap
+g	whapping	whap
+g	whetted	whet
+g	whetting	whet
+g	whinnied	whinny
+g	whipped	whip
+g	whipping	whip
+g	whipsawn	whipsaw
+g	whirred	whir
+g	whirring	whir
+g	whizzed	whiz
+g	whizzes	whiz
+g	whizzing	whiz
+g	whopped	whop
+g	whopping	whop
+g	wigwagged	wigwag
+g	wigwagging	wigwag
+g	window-shopped	window-shop
+g	window-shopping	window-shop
+g	winning	win
+g	withdrawn	withdraw
+g	withdrew	withdraw
+g	withheld	withhold
+g	withstood	withstand
+g	woke	wake
+g	woken	wake
+g	won	win
+g	wore	wear
+g	worn	wear
+g	worried	worry
+g	worshipped	worship
+g	worshipping	worship
+g	wound	wind
+g	wove	weave
+g	woven	weave
+g	wrapped	wrap
+g	wrapping	wrap
+g	written	write
+g	wrote	write
+g	wrought	work
+g	wrung	wring
+g	yakked	yak
+g	yakking	yak
+g	yapped	yap
+g	yapping	yap
+g	yenned	yen
+g	yenning	yen
+g	yodelled	yodel
+g	yodelling	yodel
+g	zapped	zap
+g	zapping	zap
+g	zigzagged	zigzag
+g	zigzagging	zigzag
+g	zipped	zip
+g	zipping	zip
+t	abandon
+t	abase
+t	abash
+t	abate
+t	abbreviate
+t	abdicate
+t	abduct
+t	abet
+t	abhor
+t	abide by
+t	abnegate
+t	abolish
+t	abrade
+t	abridge
+t	absolve
+t	absorb
+t	abstract
+t	abuse
+t	abut
+t	accelerate
+t	accept
+t	acclaim
+t	accommodate
+t	accompany
+t	accomplish
+t	accord
+t	accredit
+t	accrue
+t	accumulate
+t	accuse
+t	acetify
+t	ache
+t	achieve
+t	acidify
+t	acknowledge
+t	acquaint
+t	acquiesce
+t	acquire
+t	acquit
+t	act
+t	action
+t	activate
+t	actuate
+t	adapt
+t	add
+t	addict
+t	address
+t	adhere to
+t	adjoin
+t	adjudge
+t	adjust
+t	administer
+t	admire
+t	admit
+t	admix
+t	admonish
+t	adopt
+t	adore
+t	adorn
+t	advance
+t	advertise
+t	advise
+t	affect
+t	affiliate
+t	affirm
+t	affix
+t	afflict
+t	affront
+t	africanize
+t	age
+t	agglomerate
+t	agglutinate
+t	aggravate
+t	aggregate
+t	aggrieve
+t	agitate
+t	agonize
+t	agree
+t	aid
+t	ail
+t	aim
+t	air
+t	airmail
+t	alarm
+t	alcoholize
+t	alert
+t	alienate
+t	alkalify
+t	alkalize
+t	allege
+t	alleviate
+t	allocate
+t	allot
+t	allow
+t	allure
+t	ally
+t	alter
+t	alternate
+t	amalgamate
+t	amass
+t	amaze
+t	ambush
+t	ameliorate
+t	amerce
+t	americanize
+t	amplify
+t	amuse
+t	analyse
+t	analyze
+t	anchor
+t	anesthetize
+t	anger
+t	anglicize
+t	animate
+t	annex
+t	annihilate
+t	annotate
+t	announce
+t	annoy
+t	annul
+t	anoint
+t	answer
+t	antagonize
+t	anticipate
+t	antique
+t	appall
+t	appear
+t	appease
+t	applaud
+t	applique
+t	apply
+t	appoint
+t	apportion
+t	appraise
+t	appreciate
+t	apprehend
+t	apprentice
+t	apprise
+t	approach
+t	appropriate
+t	approve
+t	approve of
+t	approximate
+t	arch
+t	archive
+t	argue
+t	arise
+t	arm
+t	arm-twist
+t	armor
+t	aromatize
+t	arouse
+t	arrange
+t	arrest
+t	arrogate
+t	articulate
+t	ascend
+t	ascertain
+t	ask
+t	asphalt
+t	asphyxiate
+t	assail
+t	assassinate
+t	assault
+t	assay
+t	assemble
+t	assert
+t	assess
+t	assign
+t	assimilate
+t	assist
+t	associate
+t	assuage
+t	assume
+t	assure
+t	astonish
+t	astound
+t	atomize
+t	attach
+t	attack
+t	attain
+t	attempt
+t	attend
+t	attenuate
+t	attire
+t	attract
+t	auction
+t	audit
+t	augment
+t	author
+t	authorize
+t	autograph
+t	average
+t	avoid
+t	avow
+t	awake
+t	awaken
+t	award
+t	awe
+t	baa
+t	babble
+t	babysit
+t	back
+t	backbite
+t	backfill
+t	badger
+t	badmouth
+t	baffle
+t	bag
+t	bail
+t	bait
+t	bake
+t	balance
+t	ball
+t	balloon
+t	bamboozle
+t	ban
+t	band
+t	bandage
+t	bang
+t	banish
+t	bank
+t	baptize
+t	bar
+t	barbecue
+t	barbeque
+t	bare
+t	barf
+t	barge
+t	bark
+t	barrack
+t	barter
+t	base
+t	bash
+t	bastardize
+t	baste
+t	bat
+t	bathe
+t	batter
+t	battle
+t	bawl
+t	bay
+t	be
+t	be like
+t	beach
+t	bead
+t	beam
+t	bear
+t	bear on
+t	beard
+t	beat
+t	beautify
+t	beckon
+t	become
+t	bed
+t	bedew
+t	beep
+t	befuddle
+t	beg
+t	beget
+t	beggar
+t	begin
+t	beguile
+t	behead
+t	behold
+t	belch
+t	believe
+t	belittle
+t	bellow
+t	bellyache
+t	belt
+t	bench
+t	bend
+t	benefit
+t	bequeath
+t	berate
+t	bereave
+t	berry
+t	berth
+t	bestrew
+t	bestride
+t	bet
+t	betroth
+t	better
+t	bewail
+t	bewilder
+t	bewitch
+t	bias
+t	bicycle
+t	biff
+t	bifurcate
+t	bike
+t	bill
+t	billet
+t	bin
+t	bind
+t	birch
+t	birdnest
+t	birth
+t	bisect
+t	bitch
+t	bite
+t	bivouac
+t	blab
+t	blabber
+t	black
+t	blackberry
+t	blacken
+t	blackmail
+t	blacktop
+t	blame
+t	blanch
+t	blanket
+t	blare
+t	blaspheme
+t	blast
+t	blat
+t	blaze
+t	bleach
+t	bleat
+t	bleed
+t	blemish
+t	blend
+t	bless
+t	blight
+t	blindfold
+t	blink
+t	blitz
+t	block
+t	blockade
+t	bloody
+t	blot
+t	blow
+t	blubber
+t	bludgeon
+t	bluff
+t	blunt
+t	blur
+t	blurt
+t	bluster
+t	board
+t	boast
+t	boat
+t	bob
+t	bobsled
+t	boggle
+t	boil
+t	boil down
+t	bolshevize
+t	bolster
+t	bolt
+t	bomb
+t	bombard
+t	bond
+t	bone
+t	bonk
+t	boogie
+t	book
+t	boom
+t	boost
+t	boot
+t	bop
+t	border
+t	bore
+t	borrow
+t	boss
+t	botch
+t	bother
+t	bottle
+t	bottlefeed
+t	bounce
+t	bound
+t	bow
+t	bowdlerize
+t	bowl
+t	box
+t	boycott
+t	bracket
+t	brag
+t	braid
+t	brain
+t	braise
+t	brand
+t	brave
+t	bray
+t	bread
+t	break
+t	break apart
+t	break down
+t	break up
+t	breast
+t	breastfeed
+t	breathe
+t	brew
+t	bribe
+t	brick
+t	bridge
+t	bridle
+t	brief
+t	brighten
+t	bring
+t	bring about
+t	bring forth
+t	bring in
+t	bring-off
+t	bring-out
+t	bring-up
+t	broadcast
+t	broaden
+t	broil
+t	bronze
+t	browbeat
+t	brown
+t	bruise
+t	brush
+t	bubble
+t	buckle
+t	buff
+t	buffet
+t	bug
+t	build
+t	build-in
+t	build-up
+t	bullet
+t	bullock
+t	bullshit
+t	bully
+t	bump
+t	bundle
+t	bungle
+t	bunk
+t	bunt
+t	buoy
+t	burble
+t	burden
+t	burgle
+t	burl
+t	burn
+t	burr
+t	burst
+t	bury
+t	bus
+t	bushwhack
+t	bust
+t	butcher
+t	butler
+t	butt
+t	butter
+t	button
+t	buttonhole
+t	buttress
+t	buy
+t	buzz
+t	cab
+t	cabbage
+t	cable
+t	cackle
+t	caddy
+t	cadge
+t	cage
+t	cajole
+t	calcify
+t	calibrate
+t	calk
+t	call
+t	call forth
+t	call on
+t	calm
+t	calm down
+t	calumniate
+t	camouflage
+t	camp
+t	can
+t	can tell
+t	cancan
+t	cane
+t	canoe
+t	canter
+t	canvass
+t	cap
+t	capacitate
+t	capsize
+t	captain
+t	captivate
+t	capture
+t	caramelize
+t	caravan
+t	carbonify
+t	carbonize
+t	care
+t	caress
+t	carjack
+t	carol
+t	carpet
+t	carry
+t	carry on
+t	carry out
+t	carry through
+t	cart
+t	carve
+t	case
+t	cash
+t	cast
+t	castigate
+t	castrate
+t	catalogue
+t	catapult
+t	catch
+t	categorize
+t	caterwaul
+t	catholicize
+t	caulk
+t	cause
+t	cauterize
+t	caution
+t	caw
+t	cease
+t	cede
+t	celebrate
+t	cellar
+t	cement
+t	censure
+t	centralize
+t	certify
+t	chafe
+t	chagrin
+t	chain
+t	chalk
+t	chamfer
+t	champion
+t	chance
+t	chance across
+t	chance on
+t	chance upon
+t	change
+t	change over
+t	channel
+t	channelize
+t	chant
+t	chaperone
+t	char
+t	characterize
+t	charbroil
+t	charcoal
+t	charcoal-broil
+t	charge
+t	chariot
+t	charm
+t	chart
+t	charter
+t	chase
+t	chasten
+t	chastise
+t	chatter
+t	chauffeur
+t	cheapen
+t	cheat
+t	check
+t	cheep
+t	cheer
+t	cheer up
+t	cherish
+t	chew
+t	chide
+t	chill
+t	chime
+t	chink
+t	chip
+t	chir
+t	chirp
+t	chirrup
+t	chisel
+t	chitter
+t	chlorinate
+t	choke
+t	chomp
+t	choose
+t	chop
+t	choreograph
+t	chortle
+t	christen
+t	christianize
+t	chrome
+t	chronicle
+t	chuck
+t	chuckle
+t	chug
+t	chunk
+t	churn
+t	cinch
+t	circle
+t	circularize
+t	circulate
+t	circumcise
+t	circumscribe
+t	circumvent
+t	cite
+t	civilize
+t	clack
+t	claim
+t	clam
+t	clamp
+t	clang
+t	clank
+t	clap
+t	clarify
+t	clash
+t	clasp
+t	class
+t	classify
+t	clatter
+t	claw
+t	clay
+t	clean
+t	cleanse
+t	clear
+t	cleave
+t	clench
+t	clerk
+t	click
+t	climb
+t	cling
+t	clink
+t	clip
+t	cloak
+t	clobber
+t	clock
+t	clog
+t	cloister
+t	clomp
+t	close
+t	clothe
+t	cloud
+t	clout
+t	cloy
+t	club
+t	cluck
+t	clump
+t	clunk
+t	cluster
+t	clutch
+t	clutter
+t	co-occur
+t	coach
+t	coagulate
+t	coal
+t	coalesce
+t	coarsen
+t	coast
+t	coat
+t	coax
+t	cock
+t	coddle
+t	code
+t	coerce
+t	cognize
+t	cohere
+t	coif
+t	coil
+t	coin
+t	coincide
+t	coldcream
+t	collaborate
+t	collapse
+t	collar
+t	collate
+t	collect
+t	collude
+t	color
+t	comb
+t	combat
+t	combine
+t	combust
+t	come
+t	come across
+t	come out
+t	comfort
+t	command
+t	commandeer
+t	commemorate
+t	commence
+t	commend
+t	commercialize
+t	commingle
+t	commission
+t	commit
+t	communicate
+t	commute
+t	compact
+t	compare
+t	compel
+t	compensate
+t	compile
+t	complain
+t	complete
+t	compliment
+t	compose
+t	compound
+t	comprehend
+t	compress
+t	comprise
+t	compute
+t	con
+t	concatenate
+t	conceal
+t	concede
+t	conceive
+t	concern
+t	conclude
+t	concoct
+t	condemn
+t	condense
+t	condition
+t	condone
+t	conduct
+t	confederate
+t	confess
+t	confide
+t	configure
+t	confine
+t	confirm
+t	confiscate
+t	conflate
+t	conform
+t	confound
+t	confront
+t	confuse
+t	conga
+t	congeal
+t	congratulate
+t	congregate
+t	conjecture
+t	conjoin
+t	conjure
+t	conk
+t	connect
+t	conquer
+t	consecrate
+t	consent
+t	consider
+t	consist of
+t	console
+t	consolidate
+t	conspire
+t	constellate
+t	constipate
+t	constitute
+t	constitutionalize
+t	constrain
+t	constrict
+t	constringe
+t	construct
+t	construe
+t	consult
+t	consume
+t	contain
+t	contaminate
+t	content
+t	contextualize
+t	continue
+t	contort
+t	contract
+t	contrast
+t	contribute
+t	contrive
+t	control
+t	contuse
+t	convene
+t	convert
+t	convey
+t	convince
+t	coo
+t	cook
+t	cook up
+t	cool
+t	coop
+t	cop
+t	copy
+t	copyright
+t	core
+t	cork
+t	coronate
+t	corral
+t	correct
+t	correlate
+t	corroborate
+t	corrugate
+t	corrupt
+t	cosh
+t	cost
+t	cough
+t	counsel
+t	count
+t	counter
+t	counteract
+t	couple
+t	court
+t	cover
+t	covet
+t	cow
+t	cowrite
+t	cox
+t	cozen
+t	crab
+t	crack
+t	crackle
+t	craft
+t	cram
+t	crane
+t	crash
+t	crate
+t	crave
+t	crayon
+t	creak
+t	cream
+t	crease
+t	create
+t	credential
+t	credit
+t	creep
+t	cremate
+t	crepitate
+t	crew
+t	crimp
+t	crimson
+t	crinkle
+t	cripple
+t	crisp
+t	crisscross
+t	criticize
+t	croak
+t	crochet
+t	crook
+t	croon
+t	crop
+t	cross
+t	cross-examine
+t	crow
+t	crowd
+t	crown
+t	crucify
+t	cruise
+t	crumb
+t	crumble
+t	crumple
+t	crunch
+t	crush
+t	cry
+t	crystallize
+t	cube
+t	cuckold
+t	cuckoo
+t	cuddle
+t	cudgel
+t	cuff
+t	cull
+t	cultivate
+t	cup
+t	curb
+t	curdle
+t	cure
+t	curl
+t	curry
+t	curse
+t	curtain
+t	curtsey
+t	curve
+t	cut
+t	cut off
+t	cut out
+t	cycle
+t	dab
+t	dam
+t	damage
+t	damn
+t	dampen
+t	dance
+t	dangle
+t	dapple
+t	dare
+t	darken
+t	dart
+t	dash
+t	date
+t	daub
+t	daunt
+t	dawn
+t	daydream
+t	daze
+t	dazzle
+t	de-escalate
+t	deaccent
+t	deactivate
+t	deafen
+t	deal
+t	debark
+t	debase
+t	debate
+t	debone
+t	debowel
+t	debug
+t	debur
+t	deburr
+t	decapitate
+t	deceive
+t	decelerate
+t	decentralize
+t	decide
+t	decimate
+t	deck
+t	declare
+t	declaw
+t	decline
+t	decoct
+t	decompress
+t	deconstruct
+t	decontaminate
+t	decorate
+t	decouple
+t	decrease
+t	decree
+t	decry
+t	dedicate
+t	deduce
+t	deduct
+t	deem
+t	deep-fry
+t	deepen
+t	defame
+t	defang
+t	defat
+t	defeather
+t	defecate
+t	defend
+t	defer
+t	define
+t	deflate
+t	deflea
+t	deflect
+t	deflesh
+t	deflower
+t	defoam
+t	defog
+t	deforest
+t	deform
+t	defraud
+t	defrost
+t	defuzz
+t	degas
+t	degenerate
+t	degerm
+t	deglaze
+t	degrade
+t	degrease
+t	degrit
+t	degum
+t	degut
+t	dehair
+t	dehead
+t	dehorn
+t	dehull
+t	dehumidify
+t	dehusk
+t	dehydrate
+t	deice
+t	deify
+t	deink
+t	deject
+t	delay
+t	delete
+t	deliberate
+t	delight
+t	delineate
+t	delint
+t	deliver
+t	delouse
+t	delude
+t	deluge
+t	deluster
+t	delve
+t	demagnetize
+t	demand
+t	demast
+t	demean
+t	dement
+t	demobilize
+t	democratize
+t	demolish
+t	demonstrate
+t	demoralize
+t	denigrate
+t	denote
+t	denounce
+t	dent
+t	denude
+t	deny
+t	depart
+t	depict
+t	deplete
+t	deplore
+t	depopulate
+t	deport
+t	depose
+t	deposit
+t	deprecate
+t	depreciate
+t	depress
+t	depressurize
+t	deprive
+t	derail
+t	derat
+t	derib
+t	deride
+t	derind
+t	derive
+t	desalinate
+t	desalt
+t	descale
+t	descend
+t	describe
+t	descry
+t	desecrate
+t	desensitize
+t	desert
+t	desex
+t	desiccate
+t	design
+t	designate
+t	desire
+t	despise
+t	despoil
+t	desprout
+t	destabilize
+t	destarch
+t	destress
+t	destroy
+t	detach
+t	detail
+t	detain
+t	detassel
+t	detect
+t	deter
+t	determine
+t	detest
+t	detonate
+t	detusk
+t	devalue
+t	devastate
+t	devein
+t	develop
+t	devise
+t	devolve
+t	devote
+t	devour
+t	dewater
+t	dewax
+t	deworm
+t	diagnose
+t	diaper
+t	dice
+t	dictate
+t	die
+t	differentiate
+t	diffract
+t	diffuse
+t	dig
+t	dilate
+t	dilute
+t	dim
+t	diminish
+t	ding
+t	dip
+t	direct
+t	dirty
+t	disable
+t	disabuse
+t	disarm
+t	disassemble
+t	disassociate
+t	disband
+t	disburse
+t	discard
+t	discern
+t	discharge
+t	disclose
+t	discolor
+t	discombobulate
+t	discomfit
+t	disconcert
+t	disconnect
+t	discontinue
+t	discourage
+t	discover
+t	discuss
+t	disdain
+t	disembark
+t	disembowel
+t	disencumber
+t	disenfranchise
+t	disengage
+t	disentangle
+t	disfigure
+t	disgorge
+t	disgrace
+t	disgruntle
+t	disguise
+t	disgust
+t	dishearten
+t	dishevel
+t	dishonour
+t	disillusion
+t	disinfect
+t	disintegrate
+t	disinter
+t	dislike
+t	dislocate
+t	dislodge
+t	dismantle
+t	dismay
+t	dismiss
+t	dismount
+t	disorganize
+t	disparage
+t	dispatch
+t	dispel
+t	disperse
+t	dispirit
+t	display
+t	displease
+t	dispose
+t	dispossess
+t	disprefer
+t	disprove
+t	disquiet
+t	disregard
+t	disrobe
+t	dissatisfy
+t	disseminate
+t	dissimilate
+t	dissipate
+t	dissociate
+t	dissolve
+t	dissuade
+t	distemper
+t	distend
+t	distil
+t	distill
+t	distinguish
+t	distort
+t	distract
+t	distress
+t	distribute
+t	distrust
+t	disturb
+t	dive
+t	diversify
+t	divert
+t	divest
+t	divide
+t	divorce
+t	divulge
+t	do
+t	dock
+t	doctor
+t	document
+t	dodge
+t	doff
+t	dogsled
+t	doll up
+t	domesticate
+t	dominate
+t	don
+t	donate
+t	dong
+t	doodle
+t	dope
+t	dot
+t	double
+t	doubt
+t	douse
+t	dovetail
+t	down
+t	downshift
+t	draft
+t	drag
+t	dragoon
+t	drain
+t	drape
+t	draw
+t	drawl
+t	dread
+t	dream
+t	dredge
+t	drench
+t	dress
+t	dress up
+t	dribble
+t	drift
+t	drill
+t	drink
+t	drip
+t	drive
+t	drizzle
+t	drone
+t	drool
+t	droop
+t	drop
+t	drown
+t	drug
+t	drum
+t	dry
+t	drydock
+t	dub
+t	duck
+t	duel
+t	dull
+t	dumbfound
+t	dump
+t	dunk
+t	dupe
+t	duplicate
+t	dust
+t	dwell
+t	dwindle
+t	dye
+t	e-mail
+t	earn
+t	ease
+t	eat
+t	eddy
+t	edge
+t	edify
+t	educate
+t	efface
+t	effeminate
+t	egg on
+t	eject
+t	elate
+t	elbow
+t	elect
+t	electrify
+t	electrocute
+t	elevate
+t	elicit
+t	eliminate
+t	elucidate
+t	elude
+t	emaciate
+t	emanate
+t	emancipate
+t	emasculate
+t	embarrass
+t	embed
+t	embellish
+t	embezzle
+t	embitter
+t	emblazon
+t	embolden
+t	emboss
+t	embrace
+t	embrocate
+t	embroider
+t	emcee
+t	emerge
+t	emit
+t	emphasize
+t	emplace
+t	employ
+t	empty
+t	emulsify
+t	enact
+t	enamel
+t	enchant
+t	encircle
+t	enclose
+t	encompass
+t	encounter
+t	encourage
+t	encrust
+t	encumber
+t	end
+t	end up
+t	endorse
+t	endow
+t	endure
+t	energize
+t	enervate
+t	enflame
+t	enforce
+t	engage
+t	engage in
+t	engender
+t	engrave
+t	engross
+t	engulf
+t	enhance
+t	enjoy
+t	enlarge
+t	enlighten
+t	enlist
+t	enliven
+t	enquire
+t	enrage
+t	enrapture
+t	enrich
+t	enroll
+t	enshroud
+t	enslave
+t	ensnare
+t	ensure
+t	entangle
+t	enter
+t	entertain
+t	enthrall
+t	enthuse
+t	entice
+t	entrance
+t	entrap
+t	entreat
+t	entrust
+t	entwine
+t	enunciate
+t	envelop
+t	envisage
+t	envision
+t	envy
+t	epoxy
+t	equalize
+t	equilibrate
+t	equip
+t	eradicate
+t	erase
+t	erect
+t	erupt
+t	escalate
+t	escape
+t	eschew
+t	escort
+t	espy
+t	establish
+t	esteem
+t	estimate
+t	etch
+t	eternalize
+t	eternize
+t	eulogize
+t	europeanize
+t	euthanize
+t	evacuate
+t	evade
+t	evaluate
+t	evaporate
+t	even
+t	evicerate
+t	evict
+t	evidence
+t	eviscerate
+t	evolve
+t	exacerbate
+t	exact
+t	exalt
+t	examine
+t	exasperate
+t	excavate
+t	exceed
+t	exchange
+t	excise
+t	excite
+t	exclaim
+t	exclude
+t	excommunicate
+t	excuse
+t	execrate
+t	execute
+t	exercise
+t	exert
+t	exfoliate
+t	exhale
+t	exhaust
+t	exhibit
+t	exhilarate
+t	exhort
+t	exhume
+t	exile
+t	exit
+t	exonerate
+t	exorcise
+t	expand
+t	expect
+t	expectorate
+t	expel
+t	experience
+t	explain
+t	explicate
+t	explode
+t	exploit
+t	explore
+t	export
+t	expose
+t	expound
+t	express
+t	expropriate
+t	expunge
+t	expurgate
+t	exrete
+t	extend
+t	exterminate
+t	extinguish
+t	extirpate
+t	extol
+t	extort
+t	extract
+t	extradite
+t	extrapolate
+t	extrude
+t	exude
+t	eye
+t	fabricate
+t	face
+t	factor out
+t	fade
+t	fail
+t	fake
+t	fall
+t	fall away
+t	fall upon
+t	fall-off
+t	falter
+t	fanaticize
+t	fancy
+t	farm
+t	fascinate
+t	fashion
+t	fasten
+t	father
+t	fathom
+t	fatigue
+t	fatten
+t	fault
+t	favor
+t	fax
+t	faze
+t	fear
+t	feather
+t	federalize
+t	federate
+t	fedex
+t	feed
+t	feel
+t	feel out
+t	feign
+t	felicitate
+t	feminize
+t	fence
+t	ferret out
+t	ferry
+t	fertilize
+t	fess up
+t	festoon
+t	fetch
+t	fetter
+t	fight
+t	figure
+t	figure out
+t	filch
+t	file
+t	fill
+t	fillet
+t	film
+t	filter
+t	find
+t	find fault with
+t	find out
+t	fine
+t	finish
+t	fire
+t	firm
+t	fish
+t	fissure
+t	fit
+t	fix
+t	fixate
+t	fizz
+t	fizzle
+t	flagellate
+t	flail
+t	flake
+t	flame
+t	flank
+t	flap
+t	flare
+t	flash
+t	flatten
+t	flatter
+t	flaunt
+t	fleck
+t	flee
+t	fleece
+t	flex
+t	flick
+t	flicker
+t	fling
+t	flip
+t	flip-flop
+t	float
+t	flock
+t	flog
+t	flood
+t	flop
+t	floss
+t	flour
+t	flouridate
+t	flow
+t	flub
+t	fluctuate
+t	fluff
+t	flummox
+t	fluoresce
+t	flush
+t	flutter
+t	flux
+t	fly
+t	foal
+t	foam
+t	fold
+t	follow
+t	fondle
+t	fool
+t	forage
+t	forbid
+t	force
+t	force out
+t	force-feed
+t	forebode
+t	forego
+t	foreknow
+t	foresee
+t	forest
+t	foretell
+t	forfeit
+t	forge
+t	forgive
+t	forgo
+t	fork
+t	form
+t	format
+t	formulate
+t	fortify
+t	forward
+t	fossilize
+t	found
+t	fowl
+t	fox
+t	foxtrot
+t	fracture
+t	fragment
+t	frame
+t	fray
+t	freckle
+t	free
+t	freeze
+t	french-fry
+t	freshen
+t	frighten
+t	frisk
+t	frock
+t	frost
+t	frown
+t	fructify
+t	frustrate
+t	fry
+t	fuddle
+t	fuel
+t	fulfill
+t	function
+t	funnel
+t	furnish
+t	furrow
+t	further
+t	fuse
+t	fustigate
+t	gabble
+t	gag
+t	gain
+t	gall
+t	gallop
+t	galvanize
+t	gamble
+t	gape
+t	garage
+t	garb
+t	garland
+t	garnish
+t	garrotte
+t	gas
+t	gash
+t	gasify
+t	gasp
+t	gather
+t	gauge
+t	gawk
+t	gear
+t	gel
+t	gelatinize
+t	generate
+t	gentrify
+t	genuflect
+t	germanize
+t	gesture
+t	get
+t	get ahold of
+t	get by
+t	get hold of
+t	get through
+t	gibber
+t	gibe
+t	gift
+t	giggle
+t	gild
+t	gill
+t	give
+t	give forth
+t	give off
+t	give out
+t	give the boot
+t	give up
+t	give-away
+t	give-back
+t	give-out
+t	give-up
+t	gladden
+t	glare
+t	glass
+t	glaze
+t	gleam
+t	glean
+t	glide
+t	glimmer
+t	glimpse
+t	glint
+t	glisten
+t	glitter
+t	globalize
+t	glom
+t	glorify
+t	glove
+t	glow
+t	glower
+t	glue
+t	glutenize
+t	gnash
+t	gnaw
+t	go
+t	go about
+t	go down
+t	go like
+t	go on
+t	go over
+t	go up
+t	goad
+t	gobble
+t	goggle
+t	gondola
+t	gouge
+t	govern
+t	grab
+t	grace
+t	grade
+t	graffiti
+t	graft
+t	grant
+t	granulate
+t	grapple
+t	grasp
+t	grass
+t	grate
+t	gratify
+t	gravel
+t	gray
+t	graze
+t	grease
+t	greet
+t	grieve
+t	grill
+t	grimace
+t	grin
+t	grind
+t	grip
+t	gripe
+t	groan
+t	groom
+t	groove
+t	grope
+t	grouch
+t	ground
+t	group
+t	grouse
+t	grow
+t	growl
+t	grudge
+t	grumble
+t	grunt
+t	guarantee
+t	guard
+t	guess
+t	guesstimate
+t	guest
+t	guffaw
+t	guide
+t	gull
+t	gulp
+t	gum
+t	gum up
+t	gurgle
+t	gush
+t	gussy up
+t	gut
+t	guzzle
+t	hack
+t	hail
+t	halt
+t	halter
+t	halve
+t	hammer
+t	hamper
+t	hand
+t	hand out
+t	handcuff
+t	handdeliver
+t	handfeed
+t	handle
+t	handpaint
+t	hang
+t	hangar
+t	hanker
+t	happen on
+t	happen upon
+t	harass
+t	hardboil
+t	harden
+t	harm
+t	harmonize
+t	harness
+t	harry
+t	hasten
+t	hat
+t	hatch
+t	hate
+t	haul
+t	haunt
+t	have
+t	hawk
+t	hay
+t	hazard
+t	head
+t	head on
+t	heal
+t	heap
+t	hear
+t	hearten
+t	heat
+t	heave
+t	hee-haw
+t	heed
+t	heel
+t	heft
+t	heighten
+t	helicopter
+t	hellenize
+t	help
+t	hem
+t	hemorrhage
+t	henna
+t	herald
+t	herd
+t	hew
+t	hibernate
+t	hide
+t	highjack
+t	highlight
+t	hijack
+t	hinder
+t	hinge
+t	hint
+t	hire
+t	hire on
+t	hiss
+t	hit
+t	hitch
+t	hoard
+t	hobble
+t	hock
+t	hoe
+t	hog
+t	hoist
+t	hold
+t	hold up
+t	holler
+t	hollow
+t	homogenize
+t	honeycomb
+t	honk
+t	honor
+t	hoodwink
+t	hook
+t	hoot
+t	hoover
+t	hop
+t	hope
+t	horrify
+t	horsewhip
+t	hose
+t	hospitalize
+t	host
+t	hound
+t	house
+t	hover
+t	howl
+t	huddle
+t	huff
+t	hug
+t	hull
+t	hum
+t	humanize
+t	humble
+t	humidify
+t	humiliate
+t	hunch
+t	hunger
+t	hunt
+t	hurl
+t	hurry
+t	hurt
+t	hurtle
+t	hush
+t	hush up
+t	husk
+t	hustle
+t	hybridize
+t	hydrate
+t	hydrogenate
+t	hydrolize
+t	hyperbolize
+t	hyperextend
+t	hypnotize
+t	ice
+t	identify
+t	identity
+t	idolize
+t	ignite
+t	ignore
+t	illuminate
+t	illustrate
+t	imagine
+t	imbibe
+t	imbue
+t	imitate
+t	immerse
+t	immolate
+t	immortalize
+t	immure
+t	impair
+t	impale
+t	impeach
+t	impede
+t	impel
+t	impersonate
+t	implant
+t	implement
+t	implore
+t	imply
+t	import
+t	importune
+t	impose
+t	impound
+t	imprecate
+t	impregnate
+t	impress
+t	imprint
+t	imprison
+t	improve
+t	improvise
+t	inactivate
+t	incandesce
+t	incarcerate
+t	incense
+t	inch
+t	incinerate
+t	incise
+t	incite
+t	incline
+t	include
+t	incorporate
+t	increase
+t	incriminate
+t	indicate
+t	indict
+t	induce
+t	indurate
+t	industrialize
+t	infect
+t	infer
+t	infest
+t	inflame
+t	inflate
+t	influence
+t	inform
+t	infuriate
+t	ingest
+t	ingrain
+t	inhale
+t	inherit
+t	inhibit
+t	initial
+t	initiate
+t	inject
+t	injury
+t	ink
+t	inlay
+t	innovate
+t	inquire
+t	inscribe
+t	inseminate
+t	insert
+t	insinuate
+t	insist
+t	inspect
+t	inspire
+t	inspissate
+t	install
+t	instigate
+t	institute
+t	institutionalize
+t	instruct
+t	insulate
+t	insult
+t	insure
+t	integrate
+t	intend
+t	intensify
+t	intercept
+t	interchange
+t	interconnect
+t	interest
+t	interject
+t	interlace
+t	interlard
+t	interleave
+t	interlink
+t	interlock
+t	intermingle
+t	intermix
+t	internationalize
+t	interpolate
+t	interpose
+t	interpret
+t	interrelate
+t	interrogate
+t	intersect
+t	intersperse
+t	intertwine
+t	interview
+t	interweave
+t	intimate
+t	intimidate
+t	intone
+t	intoxicate
+t	intrigue
+t	introduce
+t	intrude
+t	inundate
+t	invalidate
+t	inveigle
+t	invent
+t	invert
+t	invest
+t	investigate
+t	invigorate
+t	invite
+t	invoice
+t	involve
+t	iodize
+t	ionize
+t	irk
+t	iron
+t	irritate
+t	irrupt
+t	isolate
+t	issue
+t	itch
+t	jab
+t	jabber
+t	jade
+t	jail
+t	jam
+t	jangle
+t	japan
+t	jar
+t	jeep
+t	jeer
+t	jerk
+t	jet
+t	jibe
+t	jig
+t	jiggle
+t	jingle
+t	jitterbug
+t	jive
+t	jog
+t	joggle
+t	join
+t	jollify
+t	jolt
+t	jostle
+t	jot
+t	jot down
+t	journey
+t	judge
+t	jug
+t	jumble
+t	jump
+t	justify
+t	k.o.
+t	kayak
+t	keen
+t	keep
+t	keep down
+t	keep to
+t	keep up
+t	kennel
+t	ki-yi
+t	kick
+t	kidnap
+t	kill
+t	kill-off
+t	kindle
+t	kiss
+t	knap
+t	knead
+t	knee
+t	kneel
+t	knell
+t	knife
+t	knight
+t	knit
+t	knock
+t	knock off
+t	knot
+t	know
+t	kvetch
+t	label
+t	lace
+t	lacquer
+t	ladle
+t	lam
+t	lambaste
+t	lament
+t	laminate
+t	lampoon
+t	lance
+t	land
+t	lap
+t	lard
+t	larrup
+t	lash
+t	lasso
+t	last
+t	latch
+t	lather
+t	laud
+t	laugh
+t	launch
+t	lave
+t	lay
+t	lay into
+t	lay off
+t	leach
+t	lead
+t	leak
+t	lean
+t	lean on
+t	leap
+t	learn
+t	lease
+t	leash
+t	leave
+t	leave out
+t	leaven
+t	legislate
+t	lend
+t	lengthen
+t	lessen
+t	let
+t	let go
+t	letter
+t	level
+t	levitate
+t	liberalize
+t	liberate
+t	license
+t	lick
+t	lift
+t	ligate
+t	light
+t	lighten
+t	lignify
+t	like
+t	lilt
+t	limit
+t	line
+t	link
+t	lint
+t	lipstick
+t	liquefy
+t	liquidate
+t	liquify
+t	lisp
+t	litter
+t	live
+t	liven
+t	load
+t	loan
+t	loathe
+t	lob
+t	lobby
+t	lock
+t	lodge
+t	loft
+t	log
+t	long
+t	look
+t	look after
+t	loop
+t	loose
+t	loosen
+t	lop
+t	lope
+t	lose
+t	lour
+t	louse
+t	louse up
+t	love
+t	low
+t	lower
+t	lubricate
+t	lug
+t	lull
+t	lump
+t	lure
+t	lust
+t	lynch
+t	macerate
+t	machinate
+t	madden
+t	magnetize
+t	magnify
+t	mail
+t	maim
+t	mainline
+t	maintain
+t	make
+t	make out
+t	make up
+t	malign
+t	manacle
+t	manage
+t	mandate
+t	mangle
+t	manicure
+t	manifest
+t	manipulate
+t	mantle
+t	manufacture
+t	manure
+t	march
+t	marginalize
+t	marinate
+t	mark
+t	marry
+t	martyr
+t	mash
+t	mask
+t	mass
+t	mass-produce
+t	massacre
+t	massage
+t	masticate
+t	match
+t	mate
+t	materialize
+t	maturate
+t	mature
+t	mean
+t	measure
+t	mechanize
+t	medicate
+t	meet
+t	meet with
+t	meld
+t	mellow
+t	melt
+t	memorize
+t	menace
+t	mention
+t	meow
+t	merge
+t	mesmerize
+t	metabolize
+t	metamorphose
+t	meter
+t	mew
+t	mewl
+t	microfilm
+t	micromanage
+t	microwave
+t	miff
+t	militarize
+t	milk
+t	mill
+t	mince
+t	mind
+t	mine
+t	mineralize
+t	mingle
+t	miniaturize
+t	minimize
+t	misapprehend
+t	misappropriate
+t	misconstrue
+t	misdirect
+t	misguide
+t	mishandle
+t	misinterpret
+t	mislead
+t	mismanage
+t	miss
+t	misspell
+t	misspend
+t	mistime
+t	mistrust
+t	misunderstand
+t	mitigate
+t	mix
+t	moan
+t	mob
+t	mobilize
+t	mock
+t	model
+t	modem
+t	moderate
+t	modernize
+t	modify
+t	modulate
+t	moisten
+t	moisturize
+t	mold
+t	molest
+t	mollify
+t	monitor
+t	monogram
+t	moo
+t	moor
+t	moot
+t	mop
+t	moped
+t	morph
+t	mortify
+t	mother
+t	motivate
+t	motor
+t	motorbike
+t	motorcycle
+t	motorize
+t	mottle
+t	mound
+t	mount
+t	mourn
+t	move
+t	move in on
+t	move over
+t	mow
+t	muddle
+t	muddy
+t	muffle
+t	mulch
+t	mulct
+t	multiply
+t	mumble
+t	mummify
+t	munch
+t	murder
+t	murmur
+t	mushroom
+t	mutate
+t	mute
+t	mutilate
+t	mutter
+t	muzzle
+t	mystify
+t	nab
+t	nag
+t	nail
+t	name
+t	nap
+t	narrate
+t	narrow
+t	nasal
+t	nasalize
+t	nationalize
+t	natter
+t	naturalize
+t	nauseate
+t	navigate
+t	neaten
+t	necessitate
+t	neck
+t	need
+t	neglect
+t	neigh
+t	neighbor
+t	nest
+t	nestle
+t	net
+t	netmail
+t	nettle
+t	network
+t	neutralize
+t	nibble
+t	nick
+t	nickel
+t	nickname
+t	niggle
+t	nitrify
+t	nobble
+t	nod
+t	nominate
+t	nonplus
+t	normalize
+t	nose
+t	notch
+t	note
+t	notice
+t	notify
+t	nourish
+t	nudge
+t	nullify
+t	numb
+t	number
+t	nurse
+t	nurture
+t	nut
+t	nuzzle
+t	oar
+t	obey
+t	object
+t	objectify
+t	obligate
+t	oblige
+t	obliterate
+t	obscure
+t	observe
+t	obsess
+t	obstruct
+t	obtain
+t	obviate
+t	occlude
+t	occupy
+t	off
+t	offend
+t	offer
+t	offload
+t	oil
+t	oink
+t	okay
+t	omit
+t	ooze
+t	open
+t	open up
+t	operate
+t	oppose
+t	ordain
+t	order
+t	organize
+t	originate
+t	ornament
+t	orphan
+t	oscillate
+t	osculate
+t	ossify
+t	ostracize
+t	oust
+t	outbid
+t	outdo
+t	outfit
+t	outlaw
+t	outline
+t	outmatch
+t	outnumber
+t	outrace
+t	outrage
+t	outshine
+t	outsmart
+t	outstrip
+t	outweigh
+t	outwit
+t	oven-fry
+t	oven-poach
+t	overawe
+t	overbake
+t	overburden
+t	overcast
+t	overcharge
+t	overcome
+t	overcook
+t	overdraw
+t	overemphasize
+t	overestimate
+t	overhang
+t	overhear
+t	overheat
+t	overlap
+t	overleap
+t	overload
+t	overlook
+t	overrate
+t	overreach
+t	oversee
+t	overshadow
+t	overstate
+t	overstep
+t	overstress
+t	overstretch
+t	overwhelm
+t	owe
+t	own
+t	oxygenate
+t	oyster
+t	pacify
+t	pack
+t	package
+t	pad
+t	paddle
+t	padlock
+t	pain
+t	paint
+t	pair
+t	palaver
+t	pale
+t	pan
+t	pan-broil
+t	pan-fry
+t	panel
+t	panic
+t	pant
+t	paper
+t	parachute
+t	parade
+t	paralyze
+t	parboil
+t	parch
+t	pardon
+t	pare
+t	park
+t	parquet
+t	part
+t	partition
+t	partner
+t	pass
+t	pass on
+t	pass out
+t	paste
+t	pasteurize
+t	pasture
+t	pat
+t	patch
+t	patent
+t	patrol
+t	patronize
+t	patter
+t	pauper
+t	pave
+t	paw
+t	pawn
+t	pay
+t	peal
+t	pearl
+t	peck
+t	pedal
+t	peddle
+t	pee
+t	peel
+t	peep
+t	peeve
+t	peg
+t	pelt
+t	pen
+t	penalize
+t	pencil
+t	penetrate
+t	pepper
+t	pepperspray
+t	perambulate
+t	perceive
+t	perch
+t	percolate
+t	perfect
+t	perforate
+t	perform
+t	perfume
+t	perk
+t	perm
+t	permit
+t	perpetuate
+t	perplex
+t	persecute
+t	perspire
+t	persuade
+t	perturb
+t	peruse
+t	pester
+t	pet
+t	petrify
+t	phone
+t	photocopy
+t	photograph
+t	pick
+t	pick up
+t	picket
+t	pickle
+t	pickpocket
+t	picture
+t	pierce
+t	pigeonhole
+t	pile
+t	pilfer
+t	pillory
+t	pilot
+t	pin
+t	pinch
+t	pine
+t	ping
+t	pinion
+t	pink
+t	pioneer
+t	pip
+t	pipe
+t	pique
+t	pirate
+t	pirouette
+t	piss
+t	pit
+t	pitch
+t	pith
+t	pity
+t	placate
+t	place
+t	plagiarize
+t	plague
+t	plait
+t	plan
+t	plank
+t	plant
+t	plash
+t	plaster
+t	plate
+t	play
+t	please
+t	pledge
+t	plink
+t	plod
+t	plonk
+t	plop
+t	plot
+t	plough
+t	plow
+t	pluck
+t	plug
+t	plumb
+t	plummet
+t	plump
+t	plunder
+t	plunge
+t	plunk
+t	ply
+t	poach
+t	pocket
+t	pod
+t	point
+t	poison
+t	poke
+t	polarize
+t	police
+t	polish
+t	polka
+t	poll
+t	pollard
+t	polymerize
+t	pomade
+t	pommel
+t	pooh pooh
+t	pool
+t	pop
+t	pop up
+t	popularize
+t	port
+t	portion-out
+t	portray
+t	pose
+t	posit
+t	position
+t	possess
+t	post
+t	poster
+t	postmark
+t	postpone
+t	pot
+t	pot-roast
+t	pound
+t	pour
+t	pout
+t	powder
+t	practice
+t	praise
+t	prance
+t	prattle
+t	prawn
+t	pray
+t	pre-empt
+t	preach
+t	precede
+t	preclude
+t	predate
+t	predict
+t	predispose
+t	preen
+t	prefer
+t	prefill
+t	prejudge
+t	premise
+t	preoccupy
+t	prepare
+t	present
+t	preserve
+t	preside over
+t	press
+t	pressure
+t	presume
+t	prettify
+t	prevent
+t	price
+t	prick
+t	primp
+t	print
+t	print out
+t	print up
+t	prise
+t	privatize
+t	prize
+t	probe
+t	proceed
+t	proclaim
+t	procrastinate
+t	procure
+t	prod
+t	produce
+t	profess
+t	proffer
+t	profit
+t	prognosticate
+t	prohibit
+t	project
+t	proliferate
+t	prolong
+t	promenade
+t	promise
+t	promote
+t	prompt
+t	promulgate
+t	pronounce
+t	proofread
+t	prop
+t	propagate
+t	prophesy
+t	propose
+t	prosecute
+t	prospect
+t	protect
+t	protest
+t	protract
+t	prove
+t	provide
+t	provoke
+t	prowl
+t	prune
+t	pry
+t	publicize
+t	publish
+t	pucker
+t	puff
+t	puke
+t	pull
+t	pull-off
+t	pulp
+t	pulsate
+t	pulse
+t	pulverize
+t	pummel
+t	pump
+t	punch
+t	punctuate
+t	puncture
+t	punish
+t	punt
+t	purchase
+t	purge
+t	purify
+t	purloin
+t	purple
+t	purpose
+t	purr
+t	purse
+t	pursue
+t	push
+t	put
+t	putter
+t	putty
+t	puzzle
+t	quack
+t	quadruple
+t	quaff
+t	quake
+t	quantize
+t	quarantine
+t	quarry
+t	quarter
+t	quash
+t	quaver
+t	quell
+t	quench
+t	quest
+t	question
+t	quicken
+t	quickstep
+t	quiet
+t	quieten
+t	quit
+t	quiver
+t	quiz
+t	quote
+t	rabbit
+t	race
+t	rack
+t	radiate
+t	radio
+t	raft
+t	rag
+t	rage
+t	raid
+t	railroad
+t	raise
+t	rake
+t	ram
+t	ramble
+t	rank
+t	rankle
+t	ransack
+t	rant
+t	rap
+t	rarefy
+t	rasp
+t	rate
+t	ration
+t	rationalize
+t	rattle
+t	ravage
+t	ravish
+t	raze
+t	re-emerge
+t	reach
+t	read
+t	readapt
+t	readjust
+t	ready
+t	reaffirm
+t	realize
+t	reallocate
+t	ream
+t	reanimate
+t	reap
+t	reappear
+t	reappraise
+t	rear
+t	rearm
+t	rearrange
+t	reason
+t	reason out
+t	reassemble
+t	reassert
+t	reassign
+t	reassure
+t	rebuff
+t	rebuild
+t	rebuke
+t	recall
+t	recap
+t	recapture
+t	recast
+t	receive
+t	recharge
+t	reciprocate
+t	recirculate
+t	recite
+t	reckon
+t	reclaim
+t	reclassify
+t	recline
+t	recode
+t	recognise
+t	recognize
+t	recollect
+t	recombine
+t	recommence
+t	recommend
+t	recommit
+t	recompense
+t	reconstitute
+t	reconvene
+t	record
+t	recount
+t	recoup
+t	recover
+t	recruit
+t	rectify
+t	recuse
+t	redact
+t	redden
+t	redecorate
+t	redeem
+t	redevelop
+t	redouble
+t	redraw
+t	redress
+t	reduce
+t	reelect
+t	reeve
+t	refashion
+t	refer
+t	referee
+t	refight
+t	refine
+t	reform
+t	refract
+t	refresh
+t	refund
+t	refuse
+t	regain
+t	regale
+t	regard
+t	register
+t	regret
+t	regroup
+t	regularize
+t	regurgitate
+t	rehearse
+t	reheat
+t	reign over
+t	reimburse
+t	reinforce
+t	reinscribe
+t	reinstall
+t	reinstate
+t	reinsure
+t	reiterate
+t	reject
+t	rejoin
+t	rejuvenate
+t	rekindle
+t	relate
+t	relax
+t	relay
+t	relearn
+t	release
+t	relieve
+t	relinquish
+t	relish
+t	remain
+t	remake
+t	remark
+t	remarry
+t	remaster
+t	remedy
+t	remember
+t	remind
+t	remit
+t	remonstrate
+t	remove
+t	remunerate
+t	rename
+t	rend
+t	render
+t	renew
+t	renounce
+t	rent
+t	reopen
+t	reorganize
+t	repackage
+t	repaint
+t	repair
+t	repay
+t	repeat
+t	repel
+t	replace
+t	replay
+t	replenish
+t	replicate
+t	reply
+t	repopulate
+t	report
+t	repossess
+t	represent
+t	repress
+t	reproach
+t	reproduce
+t	reprove
+t	repudiate
+t	repulse
+t	repute
+t	request
+t	require
+t	rerelease
+t	rescue
+t	research
+t	reseat
+t	resent
+t	reserve
+t	reside
+t	resign
+t	respect
+t	respond
+t	rest
+t	restore
+t	restrain
+t	restrict
+t	resubmit
+t	result
+t	resume
+t	resupply
+t	resuscitate
+t	retch
+t	retire
+t	retort
+t	retract
+t	retreat
+t	retrieve
+t	return
+t	reunite
+t	reuse
+t	reveal
+t	revere
+t	reverse
+t	review
+t	revile
+t	revise
+t	revitalize
+t	revive
+t	revolt
+t	revolve
+t	reward
+t	rhyme
+t	rick
+t	rickshaw
+t	rid
+t	riddle
+t	ride
+t	ridicule
+t	riffle
+t	rifle
+t	rile
+t	rim
+t	rind
+t	ring
+t	rinse
+t	rip
+t	ripen
+t	ripple
+t	rise
+t	risk
+t	rissole
+t	rive
+t	rivet
+t	roam
+t	roar
+t	roast
+t	rob
+t	robe
+t	rock
+t	rocket
+t	roil
+t	roll
+t	roof
+t	room
+t	rooroo
+t	root
+t	rope
+t	rosin
+t	rotate
+t	rouge
+t	roughen
+t	round
+t	round on
+t	rouse
+t	roust
+t	rove
+t	row
+t	rub
+t	rue
+t	ruffle
+t	ruin
+t	rule
+t	rumba
+t	rumble
+t	rummage
+t	rumple
+t	run
+t	rupture
+t	rush
+t	rustle
+t	rut
+t	sack
+t	sacrifice
+t	sadden
+t	saddle
+t	safeguard
+t	sail
+t	salaam
+t	salt
+t	salute
+t	salvage
+t	salve
+t	samba
+t	sample
+t	sanction
+t	sand
+t	sandbag
+t	sandpaper
+t	sap
+t	saponify
+t	sate
+t	satellite
+t	satiate
+t	satirize
+t	satisfy
+t	saturate
+t	sauce
+t	saute
+t	save
+t	savor
+t	saw
+t	say
+t	scald
+t	scale
+t	scallop
+t	scalp
+t	scan
+t	scandalize
+t	scar
+t	scare
+t	scarify
+t	scatter
+t	scavenge
+t	scent
+t	scent out
+t	scheme
+t	schlep
+t	scintillate
+t	scoff
+t	scold
+t	scollop
+t	scoop
+t	scoot
+t	scorch
+t	score
+t	scorn
+t	scour
+t	scout
+t	scowl
+t	scramble
+t	scrape
+t	scratch
+t	scrawk
+t	scrawl
+t	scream
+t	screech
+t	screen
+t	screw
+t	scribble
+t	scriptwrite
+t	scrounge
+t	scrub
+t	scrunch
+t	scrutinize
+t	sculpt
+t	sculpture
+t	seal
+t	sear
+t	search
+t	season
+t	seat
+t	seclude
+t	section
+t	secularize
+t	secure
+t	seduce
+t	see
+t	seed
+t	seek
+t	seem
+t	seep
+t	seesaw
+t	segregate
+t	seize
+t	select
+t	sell
+t	semaphore
+t	send
+t	send away
+t	sensationalize
+t	sense
+t	sensitize
+t	separate
+t	sequester
+t	sequin
+t	serve
+t	set
+t	set about
+t	set in motion
+t	set off
+t	set out
+t	set upon
+t	settle
+t	sever
+t	sew
+t	shack up
+t	shackle
+t	shade
+t	shadow
+t	shake
+t	shame
+t	shampoo
+t	shanghai
+t	shape
+t	shark
+t	sharpen
+t	shatter
+t	shave
+t	shawl
+t	shear
+t	sheathe
+t	shed
+t	shell
+t	shell out
+t	shellac
+t	shelter
+t	shelve
+t	shepherd
+t	shift
+t	shimmer
+t	shine
+t	shingle
+t	ship
+t	shipwreck
+t	shirr
+t	shit
+t	shitcan
+t	shock
+t	shoe
+t	shoo
+t	shoot
+t	shoot up
+t	shop
+t	shoplift
+t	short
+t	short-circuit
+t	shortchange
+t	shorten
+t	shoulder
+t	shout
+t	shove
+t	shovel
+t	show
+t	show up
+t	shower
+t	shred
+t	shriek
+t	shrill
+t	shrimp
+t	shrink
+t	shrivel
+t	shroud
+t	shrug
+t	shuck
+t	shuffle
+t	shun
+t	shunt
+t	shush
+t	shut
+t	shut up
+t	shutter
+t	shuttle
+t	sibilate
+t	sicken
+t	side
+t	sidestep
+t	sieve
+t	sift
+t	sigh
+t	sight
+t	sign
+t	sign on
+t	sign up
+t	signal
+t	signify
+t	silence
+t	silicify
+t	silkscreen
+t	silver
+t	simmer
+t	simper
+t	simulate
+t	sin
+t	sing
+t	singe
+t	sink
+t	sinter
+t	sip
+t	siphon
+t	sire
+t	sit
+t	situate
+t	sizzle
+t	skate
+t	skateboard
+t	sketch
+t	skewer
+t	ski
+t	skim
+t	skin
+t	skip
+t	skipper
+t	skirt
+t	skitter
+t	skyrocket
+t	slack
+t	slacken
+t	slake
+t	slam
+t	slander
+t	slang
+t	slant
+t	slap
+t	slash
+t	slate
+t	slather
+t	slaughter
+t	slay
+t	sled
+t	sledge
+t	sleep
+t	sleep over
+t	sleigh
+t	slice
+t	slide
+t	slim
+t	slime
+t	sling
+t	slip
+t	slipcover
+t	slit
+t	sliver
+t	slobber
+t	slop
+t	slope
+t	slosh
+t	slow
+t	slug
+t	slurp
+t	smack
+t	smarten
+t	smash
+t	smatter
+t	smear
+t	smell
+t	smile
+t	smirk
+t	smite
+t	smoke
+t	smooth
+t	smoothen
+t	smother
+t	smudge
+t	smuggle
+t	smut
+t	snail
+t	snake
+t	snap
+t	snare
+t	snarl
+t	snatch
+t	snatch away
+t	sneak
+t	sneer
+t	snicker
+t	sniff
+t	snigger
+t	snip
+t	snipe
+t	snitch
+t	snivel
+t	snoop
+t	snore
+t	snort
+t	snub
+t	snuffle
+t	soak
+t	soap
+t	soar
+t	sob
+t	sober
+t	sock
+t	sod
+t	softboil
+t	soften
+t	soil
+t	solace
+t	solder
+t	sole
+t	solidify
+t	solve
+t	soothe
+t	sop
+t	sort
+t	sort out
+t	sough
+t	sound
+t	sour
+t	source
+t	souse
+t	sovietize
+t	sow
+t	span
+t	spank
+t	spare
+t	spark
+t	sparkle
+t	spatter
+t	spawn
+t	speak for
+t	spear
+t	spearhead
+t	specify
+t	speckle
+t	spectulate
+t	speculate
+t	speed
+t	spell
+t	spellbind
+t	spend
+t	spew
+t	spice
+t	spill
+t	spin
+t	spindle
+t	spiral
+t	spit
+t	splash
+t	splatter
+t	splay
+t	splice
+t	splinter
+t	split
+t	sploosh
+t	splotch
+t	splutter
+t	sponge
+t	sponsor
+t	spook
+t	spool
+t	spoon
+t	spoonfeed
+t	spot
+t	spout
+t	sprain
+t	sprawl
+t	spray
+t	spraypaint
+t	spread
+t	spring up
+t	sprinkle
+t	spritz
+t	sprout
+t	spruce up
+t	spur
+t	spurt
+t	sputter
+t	spy
+t	squall
+t	squander
+t	square
+t	squaredance
+t	squash
+t	squat
+t	squawk
+t	squeak
+t	squeal
+t	squeegee
+t	squeeze
+t	squelch
+t	squint
+t	squirt
+t	squish
+t	stab
+t	stabilize
+t	stable
+t	stack
+t	staff
+t	stage
+t	stagger
+t	stain
+t	stake
+t	stalk
+t	stall
+t	stammer
+t	stamp
+t	stamp down
+t	stand
+t	standardize
+t	staple
+t	star
+t	starch
+t	start
+t	start off
+t	startle
+t	stash
+t	state
+t	station
+t	stay
+t	stay over
+t	steady
+t	steal
+t	steam
+t	steam-bake
+t	steamroller
+t	steep
+t	steepen
+t	steer
+t	stem
+t	stemmer
+t	stencil
+t	stereotype
+t	sterilize
+t	stew
+t	stick
+t	stiffen
+t	stifle
+t	stigmatize
+t	still
+t	stimulate
+t	sting
+t	stipple
+t	stir
+t	stir up
+t	stir-fry
+t	stitch
+t	stock
+t	stockpile
+t	stomp
+t	stone
+t	stop
+t	stop up
+t	stopper
+t	store
+t	stow
+t	straddle
+t	straighten
+t	strain
+t	strangle
+t	strangulate
+t	strap
+t	stratify
+t	stream
+t	streamline
+t	strengthen
+t	stress
+t	stretch
+t	strew
+t	stride
+t	stridulate
+t	strike
+t	strike up
+t	string
+t	strip
+t	stroke
+t	stroll
+t	strut
+t	stub
+t	stucco
+t	stud
+t	study
+t	stuff
+t	stumble on
+t	stumble upon
+t	stump
+t	stun
+t	stupefy
+t	stutter
+t	style
+t	subcontract
+t	subdue
+t	subjugate
+t	submerge
+t	submit
+t	suborn
+t	subselect
+t	substitute
+t	subtract
+t	subvert
+t	succor
+t	suck
+t	suckle
+t	suction
+t	suffer
+t	suffocate
+t	suffuse
+t	sugar
+t	suggest
+t	sulfurize
+t	sully
+t	sulphur
+t	sum
+t	sum up
+t	summarize
+t	summon
+t	sunbathe
+t	sunburn
+t	sunder
+t	superimpose
+t	superintend
+t	supervene
+t	supervise
+t	supplant
+t	supplicate
+t	supply
+t	support
+t	suppose
+t	suppress
+t	surge
+t	surmise
+t	surmount
+t	surpass
+t	surprise
+t	surrender
+t	surround
+t	surveil
+t	survey
+t	survive
+t	suspect
+t	suspend
+t	sustain
+t	suture
+t	swab
+t	swaddle
+t	swag
+t	swallow
+t	swap
+t	swap out
+t	swash
+t	swat
+t	swathe
+t	sway
+t	swear
+t	sweat
+t	sweep
+t	sweet-talk
+t	sweeten
+t	swell
+t	swig
+t	swill
+t	swim
+t	swindle
+t	swing
+t	swipe
+t	swirl
+t	swish
+t	switch
+t	switch over
+t	swoosh
+t	symbolize
+t	synthesise
+t	synthesize
+t	tabulate
+t	tack
+t	tack on
+t	tackle
+t	tag
+t	tail
+t	tailor
+t	taint
+t	taiwanize
+t	take
+t	take away
+t	take down
+t	take off
+t	take on
+t	take out
+t	take over
+t	take shape
+t	talc
+t	talk
+t	tally
+t	tally up
+t	tame
+t	tamp
+t	tan
+t	tango
+t	tantalize
+t	tap
+t	tapdance
+t	tape
+t	taper
+t	tar
+t	target
+t	tarmac
+t	tart up
+t	tassel
+t	taste
+t	tatter
+t	tattoo
+t	taunt
+t	tauten
+t	tax
+t	taxi
+t	teach
+t	team
+t	team up
+t	tear
+t	tease
+t	teeter
+t	teethe
+t	telecast
+t	telegraph
+t	telephone
+t	televise
+t	telex
+t	tell
+t	tell apart
+t	tempt
+t	tend
+t	tenderize
+t	tense
+t	term
+t	terminate
+t	terrify
+t	terrorize
+t	test
+t	tether
+t	thank
+t	thatch
+t	thaw
+t	thicken
+t	thieve
+t	thin
+t	think
+t	thirst
+t	thrash
+t	thread
+t	threaten
+t	thrill
+t	throb
+t	throttle
+t	throw
+t	throw up
+t	thrum
+t	thrust
+t	thud
+t	thumb
+t	thumbtack
+t	thump
+t	thunder
+t	thunk
+t	thwack
+t	tick
+t	ticket
+t	tickle
+t	tie
+t	tighten
+t	tile
+t	tilt
+t	time
+t	tin
+t	ting
+t	tinge
+t	tinkle
+t	tinsel
+t	tint
+t	tip
+t	tire
+t	tisk
+t	tithe
+t	titillate
+t	titter
+t	toast
+t	toboggan
+t	tog up
+t	toggle
+t	tolerate
+t	toll
+t	tone
+t	tool
+t	tool around
+t	toot
+t	tootle
+t	top
+t	topple
+t	torment
+t	torture
+t	toss
+t	total
+t	tote
+t	totter
+t	touch
+t	touch on
+t	toughen
+t	tour
+t	tousle
+t	tout
+t	tow
+t	towel
+t	trace
+t	track
+t	trade
+t	trademark
+t	trail
+t	train
+t	traipse
+t	tram
+t	trammel
+t	tramp
+t	tranquilize
+t	transcend
+t	transcribe
+t	transfer
+t	transfix
+t	transform
+t	translate
+t	transmit
+t	transmute
+t	transplant
+t	transport
+t	transship
+t	trap
+t	traumatize
+t	travel
+t	traverse
+t	trawl
+t	tread
+t	treasure
+t	treat
+t	treble
+t	tree
+t	trek
+t	tremble
+t	trench
+t	trick
+t	trickle
+t	trigger
+t	trill
+t	trim
+t	trip
+t	triple
+t	trivialize
+t	troll
+t	trolley
+t	trot
+t	trouble
+t	trounce
+t	truck
+t	trudge
+t	trumpet
+t	truncate
+t	truncheon
+t	trundle
+t	truss
+t	trust
+t	try
+t	try on
+t	try out
+t	tuck
+t	tug
+t	tumble
+t	tunnel
+t	turf
+t	turn
+t	turn out
+t	turn up
+t	turn-away
+t	turn-back
+t	turn-down
+t	turn-in
+t	turn-off
+t	turn-on
+t	turn-out
+t	turn-over
+t	turn-up
+t	tutor
+t	twang
+t	tweak
+t	tweet
+t	tweeze
+t	twiddle
+t	twine
+t	twinge
+t	twinkle
+t	twirl
+t	twist
+t	twitch
+t	twitter
+t	type
+t	typecast
+t	ulcerate
+t	ululate
+t	umpire
+t	unbend
+t	unbolt
+t	unbuckle
+t	unburden
+t	unbutton
+t	unchain
+t	unclamp
+t	unclasp
+t	unclip
+t	unclothe
+t	uncoil
+t	undercharge
+t	underestimate
+t	underfeed
+t	underlay
+t	underlie
+t	underline
+t	underscore
+t	understand
+t	understudy
+t	undertake
+t	undo
+t	undress
+t	undulate
+t	unfasten
+t	unfix
+t	unfold
+t	unfurl
+t	unglue
+t	unhinge
+t	unhitch
+t	unhook
+t	unify
+t	unionize
+t	unite
+t	unlace
+t	unlatch
+t	unleash
+t	unload
+t	unlock
+t	unmake
+t	unnerve
+t	unpeg
+t	unpin
+t	unroll
+t	unscrew
+t	unseal
+t	unseat
+t	unsettle
+t	unshackle
+t	unstaple
+t	unstitch
+t	untie
+t	unwind
+t	unzip
+t	upbraid
+t	update
+t	upgrade
+t	uplift
+t	upload
+t	uproot
+t	ups
+t	upset
+t	urbanize
+t	urge
+t	urinate
+t	use
+t	usher
+t	utilize
+t	utter
+t	vacate
+t	vacillate
+t	vacuum
+t	valet
+t	value
+t	vape
+t	vaporize
+t	varnish
+t	vary
+t	vaticinate
+t	vault
+t	veil
+t	vein
+t	veneer
+t	venerate
+t	ventilate
+t	venture
+t	verify
+t	vex
+t	vibrate
+t	videotape
+t	view
+t	vilify
+t	visit
+t	visualize
+t	vitrify
+t	vocalize
+t	vociferate
+t	voice
+t	void
+t	volatilize
+t	volunteer
+t	vomit
+t	vote
+t	vroom
+t	vulcanize
+t	vulgarize
+t	wad
+t	wade
+t	waft
+t	wag
+t	wager
+t	waggle
+t	wail
+t	wait on
+t	wake
+t	waken
+t	walk
+t	walk away
+t	walk off
+t	walk out
+t	walk over
+t	walk through
+t	wallop
+t	wallpaper
+t	waltz
+t	wander
+t	wangle
+t	want
+t	warble
+t	warehouse
+t	warm
+t	warm up
+t	warn
+t	warp
+t	wash
+t	waste
+t	watch
+t	water
+t	wave
+t	waver
+t	wax
+t	weaken
+t	wean
+t	wear
+t	weary
+t	weave
+t	wed
+t	wedge
+t	weed
+t	weep
+t	weigh
+t	weight
+t	welcome
+t	weld
+t	westernize
+t	wet
+t	whack
+t	whale
+t	wham
+t	whang
+t	whap
+t	wharf
+t	wheedle
+t	wheel
+t	wheeze
+t	whelk
+t	whelp
+t	whiff
+t	whimper
+t	whine
+t	whinny
+t	whip
+t	whir
+t	whirl
+t	whish
+t	whisk
+t	whisper
+t	whistle
+t	whiten
+t	whitewash
+t	whittle
+t	whomp
+t	whoop
+t	whoosh
+t	whop
+t	whore
+t	whump
+t	widen
+t	widow
+t	wield
+t	wiggle
+t	will
+t	win
+t	win over
+t	wind
+t	wing
+t	wink
+t	winkle
+t	winnow
+t	wipe
+t	wire
+t	wireless
+t	wish
+t	withdraw
+t	witness
+t	witter
+t	wizen
+t	wobble
+t	wolf
+t	wonder
+t	woo
+t	woof
+t	work
+t	work out
+t	worm
+t	worry
+t	worsen
+t	worship
+t	wound
+t	wow
+t	wrack
+t	wrap
+t	wreathe
+t	wreck
+t	wrench
+t	wrest
+t	wrestle
+t	wring
+t	wrinkle
+t	write
+t	write in
+t	write out
+t	write up
+t	writhe
+t	yacht
+t	yammer
+t	yank
+t	yap
+t	yawn
+t	yearn
+t	yell
+t	yellow
+t	yelp
+t	yen
+t	yield
+t	yip
+t	yodel
+t	yoke
+t	yowl
+t	zest
+t	zing
+t	zip
+t	zipcode

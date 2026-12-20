@@ -717,3 +717,22 @@ packages. Englib measured its checker at under 5 ms to start and 20 to
 40 ms for a grammar certificate, so certificates are not a cost worth
 moving in-process. Lesson: measure first; the suspect (serialisation) was
 not the cause.
+
+### 2026-12-20: speed over smart hints; one grammar for reading and writing
+
+The maintainer's rule: hints must never cost speed. The full word table
+(WordNet senses, hypernyms, antonyms) is now off unless `QED_LEXICON`
+names it, and is fetched only on demand. Of VerbNet, qed used one fact,
+whether a verb takes an object, and of WordNet's verb data the irregular
+forms: both are compiled in as a 70 KB sorted table searched in place (no
+parsing at start), with the sources' notices. Hints from word senses
+(duplicate names such as `Customer` and `Client`, verbs of one meaning)
+need the table; hints from qed's own lexicon and from the compiled-in
+verbs do not.
+
+Step 54g, added the same day: parsers generated as Rust code from the
+grammar model, so that reading a language and writing it cannot drift.
+For `.tuml` the generated parser replaces the hand-written one only if it
+is as fast and reads every model the same; for generated code, lifting
+becomes the inverse of the printing mapping rather than a search over
+regenerations (step 18c).

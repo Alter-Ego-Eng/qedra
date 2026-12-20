@@ -219,7 +219,7 @@ State machine Run for a Heater:
   Client has: …`, `Remove from a Client: - mail address`, a state or a
   value by its other name); the change is made to the element, which
   keeps its own name.
-- With the word table installed (`scripts/fetch-lexicon.sh`), `qed check`
+- With the word table turned on (`QED_LEXICON`, below), `qed check`
   points out likely duplicates as hints, never errors. These are two
   classes whose names share a sense in WordNet and that share at least
   half of the attributes of the smaller one (`Customer` and `Client`), or
@@ -1276,7 +1276,7 @@ Association SitedOn:
 - A clause that matches no reading is refused with the readings declared;
   one that names a list where one object is expected (`the spaces that
   the house contains`) is refused with the quantifier to use.
-- With the word table installed (`scripts/fetch-lexicon.sh`, below), a
+- With the word table turned on (`QED_LEXICON`, below), a
   clause whose verb matches no reading also gets a hint when its verb may
   mean a declared one: both verbs are members of one VerbNet class, so
   they take the same frames, WordNet gives them a common sense (or makes
@@ -1299,10 +1299,11 @@ Association SitedOn:
   the house, …`) is read through the one reading whose verb ends with it
   (`the spaces lie in the house`); when no reading or several end with it
   (`the parcel under the house`), nothing is proposed. This needs no word
-  table. With the table, a verb of the same class
-  and sense as a declared one is fitted the same way, and a verb with no
-  reading yet (`for each space the house shelters, …`) gets the reading
-  to declare and the clause to write. The sentence stays refused until
+  table. A verb with no reading yet that takes an object (`for each space
+  the house shelters, …`, `bought`) gets the reading to declare and the
+  clause to write, from the verbs compiled into qed (below). With the
+  table, a verb of the same class and sense as a declared one is fitted
+  the same way. The sentence stays refused until
   it is rewritten.
 - When that clause, written in place of the phrase, makes the line read,
   it is also offered as a fix: `fix: rewrite "for each space contained in
@@ -1323,12 +1324,26 @@ house contains` (`store` and `contain` are both in its class `Store`). No
 verb is ever refused for being absent from it. It is changed by patches,
 like any model.
 
-The word table is built from Open English WordNet (CC BY 4.0) and VerbNet
-3.4 (VerbNet licence) by `scripts/fetch-lexicon.sh`, which fetches pinned
+Two things of VerbNet and WordNet are compiled into qed, about 70 KB
+searched in place, so they cost nothing when qed starts: which verbs take
+an object (VerbNet 3.4) and the irregular forms of verbs (`bought`, from
+Open English WordNet). `scripts/build-verbs.py` builds them,
+`crates/model/data/verbs.tsv`, with the notices of both sources.
+
+The full word table, for the hints that need word senses (duplicate names,
+verbs of one meaning), is optional and **off by default**: speed comes
+first. It is built from Open English WordNet (CC BY 4.0) and VerbNet 3.4
+(VerbNet licence) by `scripts/fetch-lexicon.sh`, which fetches pinned
 releases, checks their checksums and writes `lexicon.tsv` and the sources'
-`NOTICE` into `~/.local/share/qed/lexicon` (or `$QED_LEXICON`);
-`scripts/install-tools.sh` runs it. The data is not part of qed's
-repository.
+`NOTICE` into `~/.local/share/qed/lexicon` (or `$QED_LEXICON`). qed reads
+it only when `QED_LEXICON` names that directory:
+
+```sh
+scripts/fetch-lexicon.sh
+export QED_LEXICON=~/.local/share/qed/lexicon
+```
+
+The table is not part of qed's repository.
 - A reading adds words, never a meaning: the IR holds the navigation and
   the quantifier, and the association its readings. `qed fmt` keeps the
   verbs as written; `qed fmt --canonical` writes the ends' names.

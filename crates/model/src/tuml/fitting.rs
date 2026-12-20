@@ -423,16 +423,9 @@ pub fn fit(model_text: &str, line: &str, column: u32, lexicon: Option<&Lexicon>)
                 }
             }
         }
-        // A verb of a VerbNet class with a transitive frame: a reading to
-        // declare.
+        // A verb that takes an object: a reading to declare.
         for &(at, w) in &candidates {
-            let Some(lemma) = lx.verb_lemmas(w).into_iter().find(|l| {
-                lx.classes(l).iter().any(|c| {
-                    lx.frames(c)
-                        .iter()
-                        .any(|f| f.starts_with("NP:") && f.contains(" V NP:"))
-                })
-            }) else {
+            let Some(lemma) = lx.verb_lemmas(w).into_iter().find(|l| lx.transitive(l)) else {
                 continue;
             };
             // The subject is the object named before the verb, or after a

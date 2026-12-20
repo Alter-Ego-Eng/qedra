@@ -2,7 +2,13 @@
 //! from Open English WordNet, classes and frames from VerbNet, reduced by
 //! `scripts/build-lexicon.py` and installed by `scripts/fetch-lexicon.sh`
 //! (never committed). qed reads it for **hints only**: whether a model is
-//! accepted, and what it means, never depend on it.
+//! accepted, and what it means, never depend on it. It is off unless
+//! `QED_LEXICON` names its directory: speed comes before hints.
+//!
+//! What hints use most is compiled in (`data/verbs.tsv`, about 70 KB, built
+//! by `scripts/build-verbs.py`): the verbs that take an object and the
+//! irregular verb forms. It is searched in place, never parsed, so it costs
+//! nothing when qed starts.
 //!
 //! The table is text, one record per line, tab-separated (see the build
 //! script): `w` senses, `f` irregular verb forms, `h` hypernyms, `x`
@@ -20,6 +26,11 @@ use std::path::PathBuf;
 /// The first line of a table this version reads.
 pub const HEADER: &str = "# qed lexicon 1";
 
+/// The verbs compiled in: `g FORM LEMMA,...` (irregular forms) and
+/// `t LEMMA` (verbs that take an object), sorted, after a header of `#`
+/// lines (which sort before both).
+static VERBS: &str = include_str!("../data/verbs.tsv");
+
 #[derive(Debug, Default, Clone)]
 pub struct Lexicon {
     // The table's text, its lines sorted (as `scripts/build-lexicon.py`
@@ -34,6 +45,8 @@ pub struct Lexicon {
     frames: BTreeMap<String, Vec<String>>,
     /// Members of qed's own classes, which count as verbs without WordNet.
     own_verbs: BTreeSet<String>,
+    /// Whether the compiled-in verbs are read.
+    verbs: bool,
 }
 
 /// qed's own lexicon, as written in `model/lexicon/verbs.tuml`: verb
@@ -242,27 +255,61 @@ impl Lexicon {
         line.strip_prefix(prefix.as_str())
     }
 
-    /// Where the table is: `$QED_LEXICON/lexicon.tsv`, or
-    /// `~/.local/share/qed/lexicon/lexicon.tsv` (as the fetch script puts it).
+    /// Where the table is, when it is turned on: `$QED_LEXICON/lexicon.tsv`
+    /// (`scripts/fetch-lexicon.sh` builds it in
+    /// `~/.local/share/qed/lexicon`). Without `QED_LEXICON`, none: the
+    /// table is never read by default, even when it is installed.
     pub fn path() -> Option<PathBuf> {
-        let dir = match std::env::var_os("QED_LEXICON") {
-            Some(d) => PathBuf::from(d),
-            None => match std::env::var_os("XDG_DATA_HOME") {
-                Some(d) => PathBuf::from(d).join("qed/lexicon"),
-                None => PathBuf::from(std::env::var_os("HOME")?).join(".local/share/qed/lexicon"),
-            },
-        };
-        Some(dir.join("lexicon.tsv"))
+        Some(PathBuf::from(std::env::var_os("QED_LEXICON")?).join("lexicon.tsv"))
     }
 
-    /// qed's own lexicon with the installed table, if there is a readable
-    /// one.
+    /// qed's own lexicon and the compiled-in verbs, with the table if it
+    /// is turned on and readable.
     pub fn load() -> Self {
         Self::path()
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|t| Self::parse(&t).ok())
             .unwrap_or_default()
             .with_own()
+            .with_verbs()
+    }
+
+    /// This lexicon with the compiled-in verbs.
+    pub fn with_verbs(mut self) -> Self {
+        self.verbs = true;
+        self
+    }
+
+    /// The last field of a compiled-in record, if they are read.
+    fn verb_record(&self, key: &str) -> Option<&'static str> {
+        if !self.verbs {
+            return None;
+        }
+        let prefix = format!("{key}\t");
+        VERBS[lower_bound(VERBS, &prefix)..]
+            .lines()
+            .next()?
+            .strip_prefix(prefix.as_str())
+    }
+
+    /// Whether the compiled-in verbs say `lemma` takes an object.
+    fn takes_object(&self, lemma: &str) -> bool {
+        self.verbs
+            && VERBS[lower_bound(VERBS, &format!("t\t{lemma}"))..]
+                .lines()
+                .next()
+                == Some(&format!("t\t{lemma}"))
+    }
+
+    /// Whether a verb takes an object: a VerbNet class of it (or a class of
+    /// qed's own) has a frame `NP:... V NP:...`.
+    pub fn transitive(&self, lemma: &str) -> bool {
+        self.takes_object(lemma)
+            || self.classes(lemma).iter().any(|c| {
+                self.frames(c)
+                    .iter()
+                    .any(|f| f.starts_with("NP:") && f.contains(" V NP:"))
+            })
     }
 
     /// This lexicon with qed's own added, its classes first.
@@ -288,7 +335,9 @@ impl Lexicon {
     }
 
     fn is_verb(&self, lemma: &str) -> bool {
-        self.own_verbs.contains(lemma) || self.lookup(&format!("w\t{lemma}\tv")).is_some()
+        self.own_verbs.contains(lemma)
+            || self.takes_object(lemma)
+            || self.lookup(&format!("w\t{lemma}\tv")).is_some()
     }
 
     /// The verbs a written word may be a form of: itself, the base of a
@@ -304,6 +353,9 @@ impl Lexicon {
         try_(word.to_string());
         for l in self.lemma_of_form.get(word).into_iter().flatten() {
             try_(l.clone());
+        }
+        for l in split(self.verb_record(&format!("g\t{word}"))) {
+            try_(l.to_string());
         }
         for (end, by) in [
             ("ies", "y"),
@@ -475,6 +527,21 @@ r\tcontain-1\tNP:Pivot V NP:Theme
         assert!(!lx.is_verb("verb04000"));
         assert!(!lx.is_verb("verb"));
         assert_eq!(lx.lookup("h\t99999-v"), None);
+    }
+
+    /// The compiled-in verbs need no table: irregular forms and verbs that
+    /// take an object, found by binary search past the notices.
+    #[test]
+    fn compiled_in_verbs_need_no_table() {
+        let lx = Lexicon::default().with_verbs();
+        assert_eq!(lx.verb_lemmas("bought"), ["buy"]);
+        assert_eq!(lx.verb_lemmas("shelters"), ["shelter"]);
+        assert!(lx.transitive("shelter") && lx.transitive("buy"));
+        assert!(!lx.transitive("qwerty"));
+        // Without them, nothing but qed's own lexicon.
+        assert!(Lexicon::default().verb_lemmas("bought").is_empty());
+        assert!(VERBS.starts_with("# qed verbs 1\n"));
+        assert!(VERBS.contains("VerbNet 3.0 License"));
     }
 
     #[test]
