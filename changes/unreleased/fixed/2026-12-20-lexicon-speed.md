@@ -1,0 +1,1 @@
+- `qed check` and every command that gives hints no longer parse the 6.5 MB word table on each run: senses, hypernyms and antonyms are found by binary search in its sorted text, so a check without the gate's work takes about 10 ms instead of 170 ms.

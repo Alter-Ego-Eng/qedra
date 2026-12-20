@@ -22,11 +22,14 @@ pub const HEADER: &str = "# qed lexicon 1";
 
 #[derive(Debug, Default, Clone)]
 pub struct Lexicon {
-    senses: BTreeMap<(String, String), Vec<String>>,
+    // The table's text, its lines sorted (as `scripts/build-lexicon.py`
+    // writes them), read once per process and kept. Senses (`w`),
+    // hypernyms (`h`) and antonyms (`x`), over 200,000 lines, are found by
+    // a binary search on it, never parsed: building maps of them took over
+    // 100 ms on every command.
+    text: &'static str,
     forms: BTreeMap<String, Vec<String>>,
     lemma_of_form: BTreeMap<String, Vec<String>>,
-    hypernyms: BTreeMap<String, Vec<String>>,
-    antonyms: BTreeMap<(String, String), Vec<String>>,
     classes: BTreeMap<String, Vec<String>>,
     frames: BTreeMap<String, Vec<String>>,
     /// Members of qed's own classes, which count as verbs without WordNet.
@@ -137,6 +140,36 @@ impl Kinship {
     }
 }
 
+/// The start of the first line of a sorted text not less than `prefix`,
+/// or the text's length.
+fn lower_bound(text: &str, prefix: &str) -> usize {
+    let bytes = text.as_bytes();
+    let (mut lo, mut hi) = (0, text.len());
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let start = bytes[..mid]
+            .iter()
+            .rposition(|&b| b == b'\n')
+            .map_or(0, |i| i + 1)
+            .max(lo);
+        let end = bytes[start..]
+            .iter()
+            .position(|&b| b == b'\n')
+            .map_or(text.len(), |i| start + i);
+        if &text[start..end] < prefix {
+            lo = end + 1;
+        } else {
+            hi = start;
+        }
+    }
+    lo.min(text.len())
+}
+
+/// A comma-separated list of the table, or none.
+fn split(field: Option<&'static str>) -> Vec<&'static str> {
+    field.map_or_else(Vec::new, |f| f.split(',').collect())
+}
+
 fn list(field: &str) -> Vec<String> {
     field.split(',').map(str::to_string).collect()
 }
@@ -144,49 +177,69 @@ fn list(field: &str) -> Vec<String> {
 impl Lexicon {
     /// Reads a table; refuses one of another version.
     pub fn parse(text: &str) -> Result<Self, String> {
-        let mut lines = text.lines();
-        if lines.next() != Some(HEADER) {
+        if text.lines().next() != Some(HEADER) {
             return Err(format!("not a word table of this version (\"{HEADER}\")"));
         }
-        let mut lx = Lexicon::default();
-        for line in lines.filter(|l| !l.starts_with('#') && !l.is_empty()) {
-            let f: Vec<&str> = line.split('\t').collect();
-            match f.as_slice() {
-                ["w", lemma, pos, ids] => {
-                    lx.senses
-                        .insert((lemma.to_string(), pos.to_string()), list(ids));
-                }
-                ["f", lemma, forms] => {
-                    for form in list(forms) {
-                        lx.lemma_of_form
-                            .entry(form)
-                            .or_default()
-                            .push(lemma.to_string());
-                    }
-                    lx.forms.insert(lemma.to_string(), list(forms));
-                }
-                ["h", id, ids] => {
-                    lx.hypernyms.insert(id.to_string(), list(ids));
-                }
-                ["x", lemma, pos, others] => {
-                    lx.antonyms
-                        .insert((lemma.to_string(), pos.to_string()), list(others));
-                }
-                ["c", class, members] => {
-                    for m in list(members) {
-                        lx.classes.entry(m).or_default().push(class.to_string());
-                    }
-                }
-                ["r", class, frame] => {
-                    lx.frames
-                        .entry(class.to_string())
-                        .or_default()
-                        .push(frame.to_string());
-                }
-                _ => return Err(format!("unreadable line in the word table: {line}")),
+        // A table written by the build script is sorted; a small one
+        // written by hand (tests) is sorted here.
+        let text = if text.len() < 1 << 16 {
+            let mut lines: Vec<&str> = text.lines().collect();
+            lines.sort_unstable();
+            lines.join("\n") + "\n"
+        } else {
+            text.to_owned()
+        };
+        // Kept for the process: lookups borrow from it.
+        let text: &'static str = Box::leak(text.into_boxed_str());
+        let mut lx = Lexicon {
+            text,
+            ..Lexicon::default()
+        };
+        let unreadable = |line: &str| format!("unreadable line in the word table: {line}");
+        for line in lx.section("f") {
+            let (lemma, forms) = line.split_once('\t').ok_or_else(|| unreadable(line))?;
+            for form in list(forms) {
+                lx.lemma_of_form
+                    .entry(form)
+                    .or_default()
+                    .push(lemma.to_string());
+            }
+            lx.forms.insert(lemma.to_string(), list(forms));
+        }
+        for line in lx.section("c") {
+            let (class, members) = line.split_once('\t').ok_or_else(|| unreadable(line))?;
+            for m in list(members) {
+                lx.classes.entry(m).or_default().push(class.to_string());
             }
         }
+        for line in lx.section("r") {
+            let (class, frame) = line.split_once('\t').ok_or_else(|| unreadable(line))?;
+            lx.frames
+                .entry(class.to_string())
+                .or_default()
+                .push(frame.to_string());
+        }
         Ok(lx)
+    }
+
+    /// The lines of one kind of record, without the kind.
+    fn section(&self, kind: &str) -> Vec<&'static str> {
+        let text = self.text;
+        let prefix = format!("{kind}\t");
+        text[lower_bound(text, &prefix)..]
+            .lines()
+            .take_while(|l| l.starts_with(&prefix))
+            .map(|l| &l[prefix.len()..])
+            .collect()
+    }
+
+    /// The last field of the record whose other fields are `key` (joined by
+    /// tabs, the kind first), found by a binary search.
+    fn lookup(&self, key: &str) -> Option<&'static str> {
+        let text = self.text;
+        let prefix = format!("{key}\t");
+        let line = text[lower_bound(text, &prefix)..].lines().next()?;
+        line.strip_prefix(prefix.as_str())
     }
 
     /// Where the table is: `$QED_LEXICON/lexicon.tsv`, or
@@ -235,10 +288,7 @@ impl Lexicon {
     }
 
     fn is_verb(&self, lemma: &str) -> bool {
-        self.own_verbs.contains(lemma)
-            || self
-                .senses
-                .contains_key(&(lemma.to_string(), "v".to_string()))
+        self.own_verbs.contains(lemma) || self.lookup(&format!("w\t{lemma}\tv")).is_some()
     }
 
     /// The verbs a written word may be a form of: itself, the base of a
@@ -290,22 +340,18 @@ impl Lexicon {
         self.frames.get(class).map_or(&[], Vec::as_slice)
     }
 
-    fn verb_senses(&self, lemma: &str) -> &[String] {
-        self.senses
-            .get(&(lemma.to_string(), "v".to_string()))
-            .map_or(&[], Vec::as_slice)
+    fn verb_senses(&self, lemma: &str) -> Vec<&'static str> {
+        split(self.lookup(&format!("w\t{lemma}\tv")))
     }
 
     /// Whether a sense of `lemma` has one of `targets` among its hypernyms,
     /// at most `depth` steps up.
-    fn below(&self, lemma: &str, targets: &[String], depth: usize) -> bool {
-        let mut level: BTreeSet<&str> =
-            self.verb_senses(lemma).iter().map(String::as_str).collect();
+    fn below(&self, lemma: &str, targets: &[&str], depth: usize) -> bool {
+        let mut level: BTreeSet<&str> = self.verb_senses(lemma).into_iter().collect();
         for _ in 0..depth {
             let next: BTreeSet<&str> = level
                 .iter()
-                .flat_map(|s| self.hypernyms.get(*s).into_iter().flatten())
-                .map(String::as_str)
+                .flat_map(|s| split(self.lookup(&format!("h\t{s}"))))
                 .collect();
             if next.iter().any(|s| targets.iter().any(|t| t == s)) {
                 return true;
@@ -320,12 +366,7 @@ impl Lexicon {
     pub fn kinship(&self, written: &str, declared: &str) -> Option<Kinship> {
         for a in self.verb_lemmas(written) {
             for b in self.verb_lemmas(declared) {
-                if a == b
-                    || self
-                        .antonyms
-                        .get(&(a.clone(), "v".to_string()))
-                        .is_some_and(|x| x.contains(&b))
-                {
+                if a == b || split(self.lookup(&format!("x\t{a}\tv"))).contains(&b.as_str()) {
                     continue;
                 }
                 let Some(class) = self
@@ -339,9 +380,9 @@ impl Lexicon {
                 // A class of qed's own groups verbs of one meaning in models.
                 let sense = if class.starts_with("qed:") || sa.iter().any(|s| sb.contains(s)) {
                     Sense::Same
-                } else if self.below(&a, sb, 2) {
+                } else if self.below(&a, &sb, 2) {
                     Sense::Narrower
-                } else if self.below(&b, sa, 2) {
+                } else if self.below(&b, &sa, 2) {
                     Sense::Broader
                 } else {
                     continue;
@@ -362,11 +403,9 @@ impl Lexicon {
     pub fn same_sense(&self, a: &str, b: &str) -> bool {
         a != b
             && ["n", "a"].iter().any(|pos| {
-                let get = |w: &str| self.senses.get(&(w.to_string(), pos.to_string()));
-                match (get(a), get(b)) {
-                    (Some(x), Some(y)) => x.iter().any(|s| y.contains(s)),
-                    _ => false,
-                }
+                let get = |w: &str| split(self.lookup(&format!("w\t{w}\t{pos}")));
+                let (x, y) = (get(a), get(b));
+                x.iter().any(|s| y.contains(s))
             })
     }
 
@@ -409,6 +448,34 @@ x\traise\tv\tlower
 x\tlower\tv\traise
 r\tcontain-1\tNP:Pivot V NP:Theme
 ";
+
+    /// A table too large to be sorted on reading is searched as written,
+    /// sorted by the build script: every record is found, absent ones not.
+    #[test]
+    fn a_large_sorted_table_is_searched_without_an_index() {
+        let mut lines: Vec<String> = (0..4000)
+            .flat_map(|i| {
+                [
+                    format!("h\t{i:05}-v\t{:05}-v", i + 1),
+                    format!("w\tverb{i:05}\tv\t{i:05}-v"),
+                ]
+            })
+            .collect();
+        lines.sort();
+        let text = format!("{HEADER}\n{}\n", lines.join("\n"));
+        assert!(text.len() >= 1 << 16);
+        let lx = Lexicon::parse(&text).unwrap();
+        for i in [0, 1, 1999, 3999] {
+            assert!(lx.is_verb(&format!("verb{i:05}")), "{i}");
+            assert_eq!(
+                lx.lookup(&format!("h\t{i:05}-v")),
+                Some(format!("{:05}-v", i + 1).as_str())
+            );
+        }
+        assert!(!lx.is_verb("verb04000"));
+        assert!(!lx.is_verb("verb"));
+        assert_eq!(lx.lookup("h\t99999-v"), None);
+    }
 
     #[test]
     fn reads_forms_and_kinship() {

@@ -701,3 +701,19 @@ ambiguity witnesses; Englib's `englib-check` verifies the certificates
 (`cfg-ll1`, which proves the grammar unambiguous; `cfg-ambiguous`, two
 derivations of one text), so qed never proves its own grammar claims.
 A search that finds no witness is reported as a search, not a proof.
+
+### 2026-12-20: where qed's time goes, measured
+
+Asked whether JSON certificates and grammar work made qed slow, we measured
+before changing anything (release build, callgrind). Parsing, formatting,
+grammar export and generation take 0 to 30 ms. `qed check` took 170 ms
+even on an empty model: 99.9% of it was parsing the 6.5 MB WordNet/VerbNet
+word table into maps on every run, for hints. The table's lines are sorted
+by the build script, so lookups now binary-search its text: an empty model
+checks in 20 ms, the shop model in 30 ms (from 190 ms). The JSON hand-off
+to the Lean gate costs about a millisecond; the gate itself takes 10 to
+20 ms on domain models and 140 ms on qed's own metamodel with its
+packages. Englib measured its checker at under 5 ms to start and 20 to
+40 ms for a grammar certificate, so certificates are not a cost worth
+moving in-process. Lesson: measure first; the suspect (serialisation) was
+not the cause.
