@@ -217,15 +217,36 @@ it turns a property qed hopes for into one it can check:
     they are members of their class, reading `this.rate`.
   - *Cases that refuse.* Alf returns no value (`null`, with a result
     `[0..1]`); Alf's grammar and metamodel have no `null` yet.
-  - *Expressions with no Alf mapping yet.* Lists and texts (`the number
-    of`, `the sum of`, `the length of`, `contains`, quantifiers, `the
-    first of` …), derived values, conversions: each is refused by the
-    engine with where it is ("no mapping makes an Expression from a
-    Count"). Map them to Alf's sequence operations and library calls
-    (`->size()`, `->forAll`, `StringFunctions`), one at a time, with a
-    model that uses each.
-  - *Queries and state machines.* Next in this step; whatever cannot be
-    mapped joins this list.
+  - *Expressions with no Alf mapping yet.* Done: literals, names,
+    `this.x`, operators, conditionals, calls, `the number of` (`->size()`),
+    `the first of`/`the last of`, `is present`/`is absent`, navigation
+    (`a.b`). Left, refused by the engine with where they are ("no mapping
+    makes an Expression from a Sum"): sums (`->reduce`, 0 when empty),
+    association navigation (`Linked`, `LinkedFrom`, …), quantifiers,
+    texts (`Spell`, `Length`, `contains`), `Accumulate`, `Repeat`,
+    `Parts`, conversions. Map them one at a time, with a model that uses
+    each; `crates/harness/tests/alf_export.rs` counts the domain models and
+    fixtures that export (5 of 7 and 6 of 16 on 2026-12-20), a ratchet.
+  - *State machines.* Done (see `docs/reference/fuml-alf.md`). Left:
+    timed transitions (`after`); several calls that may refuse in one
+    transition (the guard needs a conjunction over a list, which the
+    transformation language cannot fold yet); the decimal ranges of event
+    parameters (kept in counts of the resolution: scale them); event
+    parameter ranges below 0 (negation).
+  - *Postconditions* (`afterwards`) are not written: proved by the gate,
+    they never refuse an event; Alf has no place for them, OCL has.
+  - *Queries* (`Query … for a Shop`) are not exported yet: map them to
+    Alf operations returning a sequence (`->select`).
+  - *Readability.* Every value of a transition goes through a local
+    (`let rateNext …; this.rate = rateNext;`), even when one assignment
+    alone needs none; print direct assignments where no other value of
+    the transition reads the attribute. The doubled parentheses of
+    conditions (`if ((a < b))`) come from the grammar printing every
+    binary in parentheses: print them only where precedence needs them.
+  - *Folds.* Several gaps above need a value folded over a list (a
+    conjunction, a nesting); the transformation language maps lists
+    element by element only. Decide between a fold in the language and
+    Alf's sequence expressions (`Boolean[]{…}->forAll b (b)`).
 - **54d. Back to back with a hand-written printer.** WIT
   (`wasm-component`) and SQL DDL (`sql-postgres`) next: small grammars,
   with printers already there. The grammar printer must write the same

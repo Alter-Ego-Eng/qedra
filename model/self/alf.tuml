@@ -132,8 +132,12 @@ Rule "parameter names are spelled" for a Parameter:
 > Names are spelled before printing.
 
 A Statement is abstract.
-> A statement of a block. Alf's `while` and `do` are left out: qed's
-> loops are bounded, and print as `for` over a range with a `break`.
+> A statement of a block. Alf's `do` is left out, and `while` is only
+> the loop of an active class's behaviour: qed's other loops are
+> bounded, and print as `for` over a range with a `break`. The clauses
+> of an if or accept statement are kinds of statement too, written only
+> inside their statement: one recursive type, as the generated Lean
+> needs.
 
 A LocalName is a kind of Statement and has:
 > `let x : Integer = …;`
@@ -146,10 +150,11 @@ An ExpressionStatement is a kind of Statement and has:
   - expression: Expression
 
 An IfStatement is a kind of Statement and has:
-> `if (condition) { … } else { … }`. An `else if` is an IfStatement,
-> the only statement of `final`, which the printer writes as `else if`.
-  - condition: Expression
-  - statements: list of Statement
+> `if (condition) { … } else if (condition) { … } else { … }`: the
+> statements of the first clause whose condition holds, else the final
+> ones. As Alf's abstract syntax has it, one statement with its clauses.
+  - clauses: one or more Statement
+    > Its if clauses, which the transformation makes.
   - final: list of Statement
 
 A ForStatement is a kind of Statement and has:
@@ -167,13 +172,10 @@ A ReturnStatement is a kind of Statement and has:
 
 An AcceptStatement is a kind of Statement and has:
 > `accept (variable : Signal) { … } or accept (…) { … }`: waits for one
-> of the signals, then runs the statements of the one received. The next
-> `or accept` is an AcceptStatement, the only statement of
-> `alternatives`.
-  - variable: text
-  - signal: text
-  - statements: list of Statement
-  - alternatives: list of Statement
+> of the signals, then runs the statements of the clause that accepts
+> it.
+  - clauses: one or more Statement
+    > Its accept clauses, which the transformation makes.
 
 An Expression is abstract.
 > A value. Alf's expressions are typed by the units they name; qed's
@@ -265,3 +267,22 @@ A RealLiteral is a kind of Expression and has:
 > A number with a fraction (`2.5`), written as qed keeps a decimal: its
 > digits, as text.
   - value: text
+
+An IfClause is a kind of Statement and has:
+> `(condition) { … }`: one clause of an if statement, and only there.
+  - condition: Expression
+  - statements: list of Statement
+
+An AcceptClause is a kind of Statement and has:
+> `accept (variable : Signal) { … }`: one clause of an accept
+> statement, and only there; the signal received is named by the
+> variable in the statements.
+  - variable: text
+  - signal: text
+  - statements: list of Statement
+
+A WhileStatement is a kind of Statement and has:
+> `while (condition) { … }`: the loop of an active class's behaviour,
+> which accepts events until the object reaches a final state.
+  - condition: Expression
+  - statements: list of Statement

@@ -736,3 +736,31 @@ For `.tuml` the generated parser replaces the hand-written one only if it
 is as fast and reads every model the same; for generated code, lifting
 becomes the inverse of the printing mapping rather than a search over
 regenerations (step 18c).
+
+### 2026-12-20: the Alf export refuses what it cannot write, and says so
+
+`qed export --alf` (step 54c) is a transformation written in qed, from
+qed's metamodel to Alf's, and a printing grammar. Decisions:
+
+- **Refuse, never approximate.** A construct with no faithful Alf form yet
+  (a negative literal, a sum, association navigation, a timed transition)
+  is refused with the element it is on, and roadmap 54c keeps the list.
+  Exporting the structure and leaving the behaviour empty, as the first
+  cut did, was an approximation: a reader of the Alf could not tell. The
+  tests count the models that export, as a ratchet.
+- **qed's semantics, not a reading of it.** The behaviour follows the
+  Lean semantics (`fire` in `lean/Qed/Refinement.lean`): the first
+  transition whose source and guard hold fires, every value is computed
+  from the state before the transition, a refusing call leaves the object
+  unchanged. Postconditions are left out because the gate proves them,
+  so they never refuse an event.
+- **Clauses as kinds of statement.** Alf's abstract syntax holds an if
+  statement's clauses in a class of their own. The generated Lean cannot
+  yet declare mutually recursive inductives, so in Alf's metamodel the
+  clauses are kinds of `Statement`, written only inside their statement.
+  An experiment: the cost of mutual recursion in the self cartridge
+  against such encodings, over the self models.
+- **The transformation language's limits show.** Folding a list (a
+  conjunction of conditions, a nesting) is the one thing several gaps
+  need; mapping with no items (`Make a ThisExpression from an AttrRef.`)
+  was the one addition made for Alf so far.

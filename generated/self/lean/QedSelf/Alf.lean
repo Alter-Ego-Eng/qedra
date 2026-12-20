@@ -417,16 +417,21 @@ instance : FromJson Parameter where
       upper := (← j.getWith (Json.toOption fromJson?) "upper") }
 
 mutual
-/-- A statement of a block. Alf's `while` and `do` are left out: qed's
-  loops are bounded, and print as `for` over a range with a `break`. -/
+/-- A statement of a block. Alf's `do` is left out, and `while` is only
+  the loop of an active class's behaviour: qed's other loops are
+  bounded, and print as `for` over a range with a `break`. The clauses
+  of an if or accept statement are kinds of statement too, written only
+  inside their statement: one recursive type, as the generated Lean
+  needs. -/
 inductive Statement where
   /-- `let x : Integer = …;` -/
   | LocalName (name : String) (typeName : String) (value : Expression)
   /-- An assignment or an invocation, evaluated for its effect. -/
   | ExpressionStatement (expression : Expression)
-  /-- `if (condition) { … } else { … }`. An `else if` is an IfStatement,
-    the only statement of `final`, which the printer writes as `else if`. -/
-  | IfStatement (condition : Expression) (statements : StatementList) (final : StatementList)
+  /-- `if (condition) { … } else if (condition) { … } else { … }`: the
+    statements of the first clause whose condition holds, else the final
+    ones. As Alf's abstract syntax has it, one statement with its clauses. -/
+  | IfStatement (clauses : StatementList) (final : StatementList)
   /-- `for (x in collection) { … }`: the statements for each element. -/
   | ForStatement («variable» : String) (collection : Expression) (statements : StatementList)
   /-- `break;`: leaves the innermost `for`. -/
@@ -434,10 +439,18 @@ inductive Statement where
   /-- `return …;` -/
   | ReturnStatement (value : Option Expression)
   /-- `accept (variable : Signal) { … } or accept (…) { … }`: waits for one
-    of the signals, then runs the statements of the one received. The next
-    `or accept` is an AcceptStatement, the only statement of
-    `alternatives`. -/
-  | AcceptStatement («variable» : String) (signal : String) (statements : StatementList) (alternatives : StatementList)
+    of the signals, then runs the statements of the clause that accepts
+    it. -/
+  | AcceptStatement (clauses : StatementList)
+  /-- `(condition) { … }`: one clause of an if statement, and only there. -/
+  | IfClause (condition : Expression) (statements : StatementList)
+  /-- `accept (variable : Signal) { … }`: one clause of an accept
+    statement, and only there; the signal received is named by the
+    variable in the statements. -/
+  | AcceptClause («variable» : String) (signal : String) (statements : StatementList)
+  /-- `while (condition) { … }`: the loop of an active class's behaviour,
+    which accepts events until the object reaches a final state. -/
+  | WhileStatement (condition : Expression) (statements : StatementList)
 /-- A list of a Statement, defined with it. -/
 inductive StatementList where
   | nil
@@ -458,11 +471,14 @@ def StatementList.ofArray (xs : Array Statement) : StatementList := StatementLis
 partial def Statement.toJsonImpl : Statement → Json
   | .LocalName name typeName value => .obj #[("LocalName", .obj #[("name", toJson name), ("typeName", toJson typeName), ("value", toJson value)])]
   | .ExpressionStatement expression => .obj #[("ExpressionStatement", .obj #[("expression", toJson expression)])]
-  | .IfStatement condition statements final => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements), ("final", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) final)])]
+  | .IfStatement clauses final => .obj #[("IfStatement", .obj #[("clauses", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) clauses), ("final", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) final)])]
   | .ForStatement «variable» collection statements => .obj #[("ForStatement", .obj #[("variable", toJson «variable»), ("collection", toJson collection), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
   | .BreakStatement => .str "BreakStatement"
   | .ReturnStatement value => .obj #[("ReturnStatement", .obj #[("value", (Json.ofOption toJson) value)])]
-  | .AcceptStatement «variable» signal statements alternatives => .obj #[("AcceptStatement", .obj #[("variable", toJson «variable»), ("signal", toJson signal), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
+  | .AcceptStatement clauses => .obj #[("AcceptStatement", .obj #[("clauses", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) clauses)])]
+  | .IfClause condition statements => .obj #[("IfClause", .obj #[("condition", toJson condition), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
+  | .AcceptClause «variable» signal statements => .obj #[("AcceptClause", .obj #[("variable", toJson «variable»), ("signal", toJson signal), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
+  | .WhileStatement condition statements => .obj #[("WhileStatement", .obj #[("condition", toJson condition), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -471,11 +487,14 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   match tag with
   | "LocalName" => return .LocalName (← body.getWith fromJson? "name") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "value")
   | "ExpressionStatement" => return .ExpressionStatement (← body.getWith fromJson? "expression")
-  | "IfStatement" => return .IfStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "final")
+  | "IfStatement" => return .IfStatement (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "clauses") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "final")
   | "ForStatement" => return .ForStatement (← body.getWith fromJson? "variable") (← body.getWith fromJson? "collection") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements")
   | "BreakStatement" => return .BreakStatement
   | "ReturnStatement" => return .ReturnStatement (← body.getWith (Json.toOption fromJson?) "value")
-  | "AcceptStatement" => return .AcceptStatement (← body.getWith fromJson? "variable") (← body.getWith fromJson? "signal") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "alternatives")
+  | "AcceptStatement" => return .AcceptStatement (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "clauses")
+  | "IfClause" => return .IfClause (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements")
+  | "AcceptClause" => return .AcceptClause (← body.getWith fromJson? "variable") (← body.getWith fromJson? "signal") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements")
+  | "WhileStatement" => return .WhileStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements")
   | t => throw s!"unknown Statement variant {t}"
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩

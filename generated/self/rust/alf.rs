@@ -357,8 +357,12 @@ pub struct Parameter {
     pub upper: Option<i64>,
 }
 
-/// A statement of a block. Alf's `while` and `do` are left out: qed's
-/// loops are bounded, and print as `for` over a range with a `break`.
+/// A statement of a block. Alf's `do` is left out, and `while` is only
+/// the loop of an active class's behaviour: qed's other loops are
+/// bounded, and print as `for` over a range with a `break`. The clauses
+/// of an if or accept statement are kinds of statement too, written only
+/// inside their statement: one recursive type, as the generated Lean
+/// needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
 pub enum Statement {
@@ -370,11 +374,11 @@ pub enum Statement {
     },
     /// An assignment or an invocation, evaluated for its effect.
     ExpressionStatement { expression: Expression },
-    /// `if (condition) { … } else { … }`. An `else if` is an IfStatement,
-    /// the only statement of `final`, which the printer writes as `else if`.
+    /// `if (condition) { … } else if (condition) { … } else { … }`: the
+    /// statements of the first clause whose condition holds, else the final
+    /// ones. As Alf's abstract syntax has it, one statement with its clauses.
     IfStatement {
-        condition: Expression,
-        statements: Vec<Statement>,
+        clauses: Vec<Statement>,
         r#final: Vec<Statement>,
     },
     /// `for (x in collection) { … }`: the statements for each element.
@@ -388,14 +392,27 @@ pub enum Statement {
     /// `return …;`
     ReturnStatement { value: Option<Expression> },
     /// `accept (variable : Signal) { … } or accept (…) { … }`: waits for one
-    /// of the signals, then runs the statements of the one received. The next
-    /// `or accept` is an AcceptStatement, the only statement of
-    /// `alternatives`.
-    AcceptStatement {
+    /// of the signals, then runs the statements of the clause that accepts
+    /// it.
+    AcceptStatement { clauses: Vec<Statement> },
+    /// `(condition) { … }`: one clause of an if statement, and only there.
+    IfClause {
+        condition: Expression,
+        statements: Vec<Statement>,
+    },
+    /// `accept (variable : Signal) { … }`: one clause of an accept
+    /// statement, and only there; the signal received is named by the
+    /// variable in the statements.
+    AcceptClause {
         variable: String,
         signal: String,
         statements: Vec<Statement>,
-        alternatives: Vec<Statement>,
+    },
+    /// `while (condition) { … }`: the loop of an active class's behaviour,
+    /// which accepts events until the object reaches a final state.
+    WhileStatement {
+        condition: Expression,
+        statements: Vec<Statement>,
     },
 }
 
@@ -493,9 +510,12 @@ impl Statement {
     #[rustfmt::skip]
     pub fn children(&self) -> Vec<&Statement> {
         match self {
-            Statement::IfStatement { statements, r#final, .. } => statements.iter().chain(r#final.iter()).collect(),
+            Statement::IfStatement { clauses, r#final, .. } => clauses.iter().chain(r#final.iter()).collect(),
             Statement::ForStatement { statements, .. } => statements.iter().collect(),
-            Statement::AcceptStatement { statements, alternatives, .. } => statements.iter().chain(alternatives.iter()).collect(),
+            Statement::AcceptStatement { clauses, .. } => clauses.iter().collect(),
+            Statement::IfClause { statements, .. } => statements.iter().collect(),
+            Statement::AcceptClause { statements, .. } => statements.iter().collect(),
+            Statement::WhileStatement { statements, .. } => statements.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -504,9 +524,12 @@ impl Statement {
     #[rustfmt::skip]
     pub fn children_mut(&mut self) -> Vec<&mut Statement> {
         match self {
-            Statement::IfStatement { statements, r#final, .. } => statements.iter_mut().chain(r#final.iter_mut()).collect(),
+            Statement::IfStatement { clauses, r#final, .. } => clauses.iter_mut().chain(r#final.iter_mut()).collect(),
             Statement::ForStatement { statements, .. } => statements.iter_mut().collect(),
-            Statement::AcceptStatement { statements, alternatives, .. } => statements.iter_mut().chain(alternatives.iter_mut()).collect(),
+            Statement::AcceptStatement { clauses, .. } => clauses.iter_mut().collect(),
+            Statement::IfClause { statements, .. } => statements.iter_mut().collect(),
+            Statement::AcceptClause { statements, .. } => statements.iter_mut().collect(),
+            Statement::WhileStatement { statements, .. } => statements.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

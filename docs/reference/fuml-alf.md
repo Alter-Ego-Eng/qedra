@@ -74,22 +74,39 @@ and prints it with the printing grammar
 [`model/grammar/alf.print.ebnf`](../../model/grammar/alf.print.ebnf) (step
 54c); what it writes reads back with Alf's grammar,
 [`model/grammar/alf.ebnf`](../../model/grammar/alf.ebnf), on every domain
-model in the tests. It exports the structure today: enumerations, classes
-(active when they have a state machine), attributes with their types,
-multiplicities and initial values, associations and their ends. A measure
-with decimals is a `Real` (qed keeps it as a scaled integer; Alf has no
-units), an enumeration value is named by its enumeration
-(`Alarm::None`). A negative initial value is refused for now, with the
-attribute it is on: Alf writes it as a negation, which the transformation
-language cannot make yet. An operation of the library is an activity: its
-cases become `if (condition) { return value; }` in order, the last case
-`return value;`; a bridge is a stub (`activity median(in values :
-Integer[0..5]) : Integer[0..1];`, `[0..1]` when it may refuse). An
-operation of a class is a member of its class, reading the object's
-attributes as `this.rate`; it calls another of its class's operations by
-name, which Alf reads as a call on `this`. Cases that refuse and most list
-and text expressions are refused for now, each with its element; roadmap step 54c lists these
-gaps. The behaviour of active classes comes next.
+model in the tests that it exports.
+
+- **Structure.** Enumerations, classes, attributes with their types,
+  multiplicities and initial values, associations and their ends. A
+  measure with decimals is a `Real` (qed keeps it as a scaled integer;
+  Alf has no units); an enumeration value is named by its enumeration
+  (`Alarm::None`).
+- **Operations.** An operation of the library is an activity, whose cases
+  become `if … else if … else`, each returning its value; a bridge is a
+  stub (`activity median(in values : Integer[0..5]) : Integer[0..1];`,
+  `[0..1]` when it may refuse). An operation of a class is a member of its
+  class, reading the object's attributes as `this.rate`; it calls another
+  of its class's operations by name, which Alf reads as a call on `this`.
+- **State machines.** A class with a state machine is active. Its states
+  are an enumeration named after the machine, the current one an
+  attribute (`therapy : Therapy = Therapy::Idle`), each event a reception
+  with its parameters. The classifier behaviour is a loop, `while (true)
+  { accept (received : tick) { … } or accept … }`: an event reads its
+  parameters from the signal and checks their ranges, then the first of
+  its transitions whose source and guard hold fires (`if … else if`), as
+  qed's semantics has it. Every value is computed from the state before
+  the transition (`let remainingNext : Integer = …;`), then written, with
+  list updates as `->add` and `->clear`; a call that may refuse the event
+  guards the writes (`if (filteredNext->notEmpty()) { … }`). Entering a
+  final state leaves the loop (`break`). A postcondition (`afterwards`) is
+  not written: the gate has proved it, so it never refuses an event, and
+  OCL carries it (`qed export --ocl`).
+
+What the export cannot write yet is refused with its element, and roadmap
+step 54c lists these gaps: negative numbers, decimal ranges of event
+parameters, timed transitions, several calls that may refuse in one
+transition, cases that refuse, and expressions over associations, sums
+and texts.
 
 ## Structure (fUML: classes and data)
 
@@ -117,7 +134,7 @@ gaps. The behaviour of active classes comes next.
 
 | fUML | qed | Status |
 | --- | --- | --- |
-| Active class, classifier behaviour | a class with a state machine; the initial state is entered when the object is created | covered |
+| Active class, classifier behaviour | a class with a state machine; the initial state is entered when the object is created | covered; exported as `while (true) { accept … }` |
 | Event pool, run to completion | one event at a time, each to completion; its effects read the object as it was before the event, and are kept only if the rules hold | partly: the order of the pool belongs to the platform (services, the C step function), not to the model |
 | Event dispatch, deferred events | an event no transition takes is refused (services answer `409`) | partly; deferral planned (42a) |
 | Concurrency between objects | each object's events in turn; services serialise them in the database | partly (41) |

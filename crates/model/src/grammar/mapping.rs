@@ -278,7 +278,14 @@ impl Checker<'_> {
         found(body, &mut top, &mut by);
         if !top.is_empty() || self.is_enum(owner) {
             for k in self.cases(owner) {
-                if !top.contains(&k) {
+                // A kind printed by a rule of its own (`if_clause returns
+                // IfClause`), where it is written, is covered there.
+                let own_rule = self
+                    .g
+                    .rules
+                    .iter()
+                    .any(|r| r.returns.as_deref() == Some(&k));
+                if !top.contains(&k) && !own_rule {
                     out.push(Finding {
                         rule: rule.to_string(),
                         message: format!("no alternative prints {owner} {k}"),

@@ -55,14 +55,21 @@ direction returns Direction = #In "in" | #Out "out" | #InOut "inout" ;
 statement returns Statement =
       #LocalName "let" name=NAME ":" typeName=NAME "=" value=expression ";"
     | #ExpressionStatement expression=expression ";"
-    | #IfStatement "if" "(" condition=expression ")" "{" { statements+=statement } "}"
+    | #IfStatement "if" clauses+=if_clause { "else" "if" clauses+=if_clause }
         [ "else" "{" final+=statement { final+=statement } "}" ]
+    | #WhileStatement "while" "(" condition=expression ")" "{" { statements+=statement } "}"
     | #ForStatement "for" "(" variable=NAME "in" collection=expression ")"
         "{" { statements+=statement } "}"
     | #BreakStatement "break" ";"
     | #ReturnStatement "return" [ value=expression ] ";"
-    | #AcceptStatement "accept" "(" variable=NAME ":" signal=NAME ")"
-        "{" { statements+=statement } "}" [ "or" alternatives+=statement ] ;
+    | #AcceptStatement clauses+=accept_clause { "or" clauses+=accept_clause } ;
+
+(* The clauses of an if and an accept statement, written only there. *)
+if_clause returns IfClause =
+    "(" condition=expression ")" "{" { statements+=statement } "}" ;
+
+accept_clause returns AcceptClause =
+    "accept" "(" variable=NAME ":" signal=NAME ")" "{" { statements+=statement } "}" ;
 
 expression returns Expression =
       #BooleanLiteral ( value?="true" | "false" )

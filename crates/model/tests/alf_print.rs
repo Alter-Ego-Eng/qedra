@@ -52,13 +52,15 @@ fn depot() -> Namespace {
         r#abstract: false,
         body: vec![
             Statement::IfStatement {
-                condition: Expression::Binary {
-                    operator: BinaryOperator::Less,
-                    left: Box::new(stock.clone()),
-                    right: Box::new(name("amount")),
-                },
-                statements: vec![Statement::ReturnStatement {
-                    value: Some(Expression::BooleanLiteral { value: false }),
+                clauses: vec![Statement::IfClause {
+                    condition: Expression::Binary {
+                        operator: BinaryOperator::Less,
+                        left: Box::new(stock.clone()),
+                        right: Box::new(name("amount")),
+                    },
+                    statements: vec![Statement::ReturnStatement {
+                        value: Some(Expression::BooleanLiteral { value: false }),
+                    }],
                 }],
                 r#final: vec![],
             },
@@ -111,10 +113,11 @@ fn depot() -> Namespace {
                     parameters: vec![],
                 }],
                 behaviour: vec![Statement::AcceptStatement {
-                    variable: "c".into(),
-                    signal: "Close".into(),
-                    statements: vec![Statement::BreakStatement],
-                    alternatives: vec![],
+                    clauses: vec![Statement::AcceptClause {
+                        variable: "c".into(),
+                        signal: "Close".into(),
+                        statements: vec![Statement::BreakStatement],
+                    }],
                 }],
                 specializes: vec!["Store".into()],
                 ..unit("Gate", UnitKind::ActiveClassUnit)

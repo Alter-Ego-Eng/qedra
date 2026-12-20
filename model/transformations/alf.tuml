@@ -7,9 +7,17 @@ Transformation AlfExport, version 1, from Qed to Alf.
 > types (a measure with decimals is a Real), its multiplicity and its
 > initial value; a list keeps its order. An activity's body returns the
 > value of the first case whose condition holds; a bridge, bound to a
-> library, is a stub. The units are printed by the printing grammar
-> `model/grammar/alf.print.ebnf`. The behaviour of active classes comes
-> next; what is refused here is listed in roadmap step 54c.
+> library, is a stub. A state machine is an enumeration of its states, an
+> attribute holding the current one, a reception per event, and the
+> classifier behaviour of its class: a loop accepting the events, where
+> each event fires the first of its transitions whose source and guard
+> hold, as qed's semantics has it (`lean/Qed/Refinement.lean`, `fire`):
+> every value is computed from the state before the transition, then
+> written. A postcondition (`afterwards`) is not written: the gate has
+> proved that it holds, so it never refuses an event, and Alf has no
+> place for it (OCL has: `qed export --ocl`). The units are printed by the printing grammar
+> `model/grammar/alf.print.ebnf`; what is refused here is listed in
+> roadmap step 54c.
 
 The alf type of an Attribute is ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int" and the attribute has a decimals, "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute).
 
@@ -19,11 +27,19 @@ Refuse an Attribute if the attribute has an initial and the initial of the attri
 
 Refuse an IntLit if the value of the int lit is less than 0: "a negative number, which Alf writes as a negation (-18) and this export does not make yet".
 
+Refuse a Transition if the transition has an after: "a timed transition (after), which this export does not make yet".
+
+Refuse a Transition if the number of (each call of the calls of the transition such that the refuse of the call is equal to true) is greater than 1: "a transition with several calls that may refuse the event, which this export does not make yet".
+
+Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the min of the range of the parameter is less than 0: "an event parameter whose range starts below 0, which Alf checks with a negation and this export does not make yet".
+
+Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the parameter has a decimals: "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
+
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
 Make a Namespace from a Model:
   - name: the name of the model
-  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the states, from each class of the classes of the model such that the class has a statemachine followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model
 
 Make a Unit, the enumeration, from an Enum:
   - name: the name of the enum
@@ -42,9 +58,8 @@ Make a Unit from a Class and a Model:
   - specializes: the superclass of (each other of the classes of the model such that the id of the other is equal to the id of the class and the other has a superclass)
   - abstract: the abstract of the class
   - literals: nothing
-  - members: a Property from each attribute of the attrs of the class, and the model followed by an Operation from each operation of the operations of the model such that the context of the operation is equal to the id of the class, and the model
-  - behaviour: nothing
-    > The accept statements of the state machine come next.
+  - members: a Property from each attribute of the attrs of the class, and the model followed by (a Property, the state, from the statemachine of the class followed by nothing if the class has a statemachine, otherwise nothing) followed by an Operation from each operation of the operations of the model such that the context of the operation is equal to the id of the class, and the model followed by (a Reception from each transition of the transitions of the statemachine of the class such that the first of (each other of the transitions of the statemachine of the class such that the name of the event of the other is equal to the name of the event of the transition) is equal to the transition if the class has a statemachine, otherwise nothing)
+  - behaviour: (a WhileStatement from the statemachine of the class, and the model followed by nothing if the class has a statemachine, otherwise nothing)
 
 Make a Unit, the association, from an Association:
   - name: the name of the association
@@ -97,9 +112,8 @@ Make an Operation from an Operation and a Model:
   - result optional: the refuses of the operation
   - abstract: whether the number of the cases of the operation is equal to 0
     > A bridge: its body is in a library.
-  - body: for each case of the cases of the operation, (an IfStatement from the case, and the model if the case has a condition, otherwise a ReturnStatement from the case, and the model)
-    > The cases are tried in order, as qed's are: each guarded case
-    > returns when its condition holds, the last returns its value.
+  - body: (an IfStatement, the cases, from the operation, and the model followed by nothing if there is a case of the cases of the operation such that the case has a condition, otherwise a ReturnStatement from each case of the cases of the operation, and the model)
+    > The cases are tried in order, as qed's are: `if … else if … else`.
 
 Make a Parameter from a Parameter:
   - name: the name of the parameter
@@ -108,10 +122,13 @@ Make a Parameter from a Parameter:
   - lower: (0 if the parameter has a capacity, otherwise 1)
   - upper: (the capacity of the parameter if the parameter has a capacity, otherwise 1)
 
-Make an IfStatement from a Case and a Model:
+Make an IfStatement, the cases, from an Operation and a Model:
+  - clauses: an IfClause from each case of the cases of the operation such that the case has a condition, and the model
+  - final: a ReturnStatement from each case of the cases of the operation such that the case has no condition, and the model
+
+Make an IfClause from a Case and a Model:
   - condition: an Expression from the condition of the case, and the model
   - statements: a ReturnStatement from the case, and the model followed by nothing
-  - final: nothing
 
 Make a ReturnStatement from a Case and a Model:
   - value: an Expression from the result of the case, and the model
@@ -162,3 +179,266 @@ Make a PropertyAccess from an AttrRef and a Model:
   - property: the name of the Attribute identified by the attr of the attr ref
 
 Make a ThisExpression from an AttrRef.
+
+Make a Unit, the states, from a Class:
+> The states of a class's machine, as an enumeration named after it.
+  - name: the name of the statemachine of the class
+  - kind: "EnumerationUnit"
+  - description: "The states of " followed by the name of the statemachine of the class followed by ", the state machine of " followed by the name of the class followed by "."
+  - specializes: nothing
+  - abstract: false
+  - literals: the name of each state of the states of the statemachine of the class
+  - members: nothing
+  - behaviour: nothing
+
+Make a Property, the state, from a StateMachine:
+> Where the object is in its machine: the machine's name, starting with a
+> lowercase letter (`therapy`), as the self transformation names it.
+  - name: the camel case of the name of the state machine
+  - description: "Where the object is in " followed by the name of the state machine followed by "."
+  - type name: the name of the state machine
+  - lower: 1
+  - upper: 1
+  - ordered: false
+  - nonunique: false
+  - initial: a NameExpression, the state, from the State identified by the initial of the state machine, and the state machine
+
+Make a NameExpression, the state, from a State and a StateMachine:
+  - name: the name of the state machine followed by "::" followed by the name of the state
+
+Make a Reception from a Transition:
+> An event of the machine: a signal the active class accepts, with the
+> event's parameters.
+  - name: the name of the event of the transition
+  - description: nothing
+  - signal: the name of the event of the transition
+  - parameters: a Parameter from each parameter of the params of the event of the transition
+
+Make a WhileStatement from a StateMachine and a Model:
+> The classifier behaviour: accept events while the object lives. A
+> transition into a final state leaves the loop (`break`).
+  - condition: a BooleanLiteral, the forever, from the state machine
+  - statements: an AcceptStatement from the state machine, and the model followed by nothing
+
+Make a BooleanLiteral, the forever, from a StateMachine:
+  - value: true
+
+Make an AcceptStatement from a StateMachine and a Model:
+  - clauses: an AcceptClause from each transition of the transitions of the state machine such that the first of (each other of the transitions of the state machine such that the name of the event of the other is equal to the name of the event of the transition) is equal to the transition, and the state machine, and the model
+
+Make an AcceptClause from a Transition and a StateMachine and a Model:
+> One event: its parameters are read from the signal received, checked
+> against their ranges, then the first of its transitions that applies
+> fires.
+  - variable: "received"
+  - signal: the name of the event of the transition
+  - statements: a LocalName, the argument, from each parameter of the params of the event of the transition followed by (a LocalName, the validity, from the event of the transition followed by an IfStatement, the range, from each parameter of the params of the event of the transition such that the parameter has a range if there is a parameter of the params of the event of the transition such that the parameter has a range, otherwise nothing) followed by an IfStatement, the event, from the transition, and the state machine, and the model
+
+Make a LocalName, the argument, from a Parameter:
+  - name: the name of the parameter
+  - type name: the alf type of the parameter
+  - value: a PropertyAccess, the argument, from the parameter
+
+Make a PropertyAccess, the argument, from a Parameter:
+  - target: a NameExpression, the received, from the parameter
+  - property: the name of the parameter
+
+Make a NameExpression, the received, from a Parameter:
+  - name: "received"
+
+Make a LocalName, the validity, from an Event:
+> Whether every parameter is within its range: an event outside is
+> refused, and no transition fires.
+  - name: "valid"
+  - type name: "Boolean"
+  - value: a BooleanLiteral, the forever, from the event
+
+Make a BooleanLiteral, the forever, from an Event:
+  - value: true
+
+Make an IfStatement, the range, from a Parameter:
+  - clauses: an IfClause, the range, from the parameter followed by nothing
+  - final: nothing
+
+Make an IfClause, the range, from a Parameter:
+  - condition: a Binary, the outside, from the parameter
+  - statements: an ExpressionStatement, the invalid, from the parameter followed by nothing
+
+Make a Binary, the outside, from a Parameter:
+  - operator: "ConditionalOr"
+  - left: a Binary, the below, from the parameter
+  - right: a Binary, the above, from the parameter
+
+Make a Binary, the below, from a Parameter:
+  - operator: "Less"
+  - left: a NameExpression, the parameter, from the parameter
+  - right: a NaturalLiteral, the minimum, from the range of the parameter
+
+Make a Binary, the above, from a Parameter:
+  - operator: "Greater"
+  - left: a NameExpression, the parameter, from the parameter
+  - right: a NaturalLiteral, the maximum, from the range of the parameter
+
+Make a NameExpression, the parameter, from a Parameter:
+  - name: the name of the parameter
+
+Make a NaturalLiteral, the minimum, from a Range:
+  - value: the min of the range
+
+Make a NaturalLiteral, the maximum, from a Range:
+  - value: the max of the range
+
+Make an ExpressionStatement, the invalid, from a Parameter:
+  - expression: an Assignment, the invalid, from the parameter
+
+Make an Assignment, the invalid, from a Parameter:
+  - target: a NameExpression, the valid, from the parameter
+  - value: a BooleanLiteral, the invalid, from the parameter
+
+Make a NameExpression, the valid, from a Parameter:
+  - name: "valid"
+
+Make a BooleanLiteral, the invalid, from a Parameter:
+  - value: false
+
+Make an IfStatement, the event, from a Transition and a StateMachine and a Model:
+> The transitions of the event, in the machine's order: the first whose
+> source is the current state and whose guard holds fires.
+  - clauses: an IfClause, the transition, from each other of the transitions of the state machine such that the name of the event of the other is equal to the name of the event of the transition, and the state machine, and the model
+  - final: nothing
+
+Make an IfClause, the transition, from a Transition and a StateMachine and a Model:
+  - condition: (a Binary, the valid, from the transition, and the state machine, and the model if there is a parameter of the params of the event of the transition such that the parameter has a range, a Binary, the guarded, from the transition, and the state machine, and the model if the transition has a guard, otherwise a Binary, the source, from the transition, and the state machine)
+  - statements: a LocalName, the next, from each assignment of the effect of the transition, and the model followed by a LocalName, the added, from each list update of the updates of the transition such that the list update has a value, and the model followed by a LocalName, the call, from each call of the calls of the transition, and the model followed by (an IfStatement, the refusable, from the transition, and the state machine followed by nothing if there is a call of the calls of the transition such that the refuse of the call is equal to true, otherwise an ExpressionStatement, the write, from each assignment of the effect of the transition followed by an ExpressionStatement, the update, from each list update of the updates of the transition followed by an ExpressionStatement, the call, from each call of the calls of the transition followed by an ExpressionStatement, the move, from the transition, and the state machine followed by (a BreakStatement from the transition followed by nothing if the final of the State identified by the target of the transition is equal to true, otherwise nothing))
+    > Every value first, from the state before the transition; then the
+    > writes, the list updates, the calls' results and the new state.
+
+Make a Binary, the valid, from a Transition and a StateMachine and a Model:
+  - operator: "ConditionalAnd"
+  - left: a NameExpression, the valid, from the transition
+  - right: (a Binary, the guarded, from the transition, and the state machine, and the model if the transition has a guard, otherwise a Binary, the source, from the transition, and the state machine)
+
+Make a NameExpression, the valid, from a Transition:
+  - name: "valid"
+
+Make a Binary, the guarded, from a Transition and a StateMachine and a Model:
+  - operator: "ConditionalAnd"
+  - left: a Binary, the source, from the transition, and the state machine
+  - right: an Expression from the guard of the transition, and the model
+
+Make a Binary, the source, from a Transition and a StateMachine:
+  - operator: "Equal"
+  - left: a PropertyAccess, the state, from the state machine
+  - right: a NameExpression, the state, from the State identified by the source of the transition, and the state machine
+
+Make a PropertyAccess, the state, from a StateMachine:
+  - target: a ThisExpression from the state machine
+  - property: the camel case of the name of the state machine
+
+Make a ThisExpression from a StateMachine.
+
+Make a LocalName, the next, from an Assignment and a Model:
+  - name: the name of the Attribute identified by the target of the assignment followed by "Next"
+  - type name: the alf type of the Attribute identified by the target of the assignment
+  - value: an Expression from the value of the assignment, and the model
+
+Make a LocalName, the added, from a ListUpdate and a Model:
+  - name: the name of the Attribute identified by the target of the list update followed by "Added"
+  - type name: the alf type of the Attribute identified by the target of the list update
+  - value: an Expression from the value of the list update, and the model
+
+Make a LocalName, the call, from a Call and a Model:
+  - name: the name of the Attribute identified by the target of the call followed by "Next"
+  - type name: the alf type of the Attribute identified by the target of the call followed by ("[0..1]" if the refuse of the call is equal to true, otherwise nothing)
+    > A call that may refuse may give no value.
+  - value: a BehaviorInvocation, the call, from the call, and the model
+
+Make a BehaviorInvocation, the call, from a Call and a Model:
+  - behavior: the name of the Operation identified by the operation of the call
+  - arguments: an Expression from each arg of the args of the call, and the model
+
+Make an ExpressionStatement, the write, from an Assignment:
+  - expression: an Assignment, the write, from the assignment
+
+Make an Assignment, the write, from an Assignment:
+  - target: a PropertyAccess, the attribute, from the Attribute identified by the target of the assignment
+  - value: a NameExpression, the next, from the Attribute identified by the target of the assignment
+
+Make an ExpressionStatement, the call, from a Call:
+  - expression: an Assignment, the call, from the call
+
+Make an Assignment, the call, from a Call:
+  - target: a PropertyAccess, the attribute, from the Attribute identified by the target of the call
+  - value: a NameExpression, the next, from the Attribute identified by the target of the call
+
+Make a PropertyAccess, the attribute, from an Attribute:
+  - target: a ThisExpression from the attribute
+  - property: the name of the attribute
+
+Make a ThisExpression from an Attribute.
+
+Make a NameExpression, the next, from an Attribute:
+  - name: the name of the attribute followed by "Next"
+
+Make an ExpressionStatement, the update, from a ListUpdate:
+> `this.samples->add(samplesAdded)` or `this.samples->clear()`: Alf's
+> collection functions, which change the list in place.
+  - expression: a SequenceCall, the update, from the list update
+
+Make a SequenceCall, the update, from a ListUpdate:
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the target of the list update
+  - operation: ("add" if the op of the list update is equal to "Append", otherwise "clear")
+  - arguments: (a NameExpression, the added, from the Attribute identified by the target of the list update followed by nothing if the list update has a value, otherwise nothing)
+
+Make a NameExpression, the added, from an Attribute:
+  - name: the name of the attribute followed by "Added"
+
+Make an ExpressionStatement, the move, from a Transition and a StateMachine:
+  - expression: an Assignment, the move, from the transition, and the state machine
+
+Make an Assignment, the move, from a Transition and a StateMachine:
+  - target: a PropertyAccess, the state, from the state machine
+  - value: a NameExpression, the state, from the State identified by the target of the transition, and the state machine
+
+Make a BreakStatement from a Transition.
+
+Make a SequenceCall from a Count and a Model:
+> `the number of the readings`: `this.readings->size()`.
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the count
+  - operation: "size"
+  - arguments: nothing
+
+Make a PropertyAccess from a Member and a Model:
+> `the lower of the multiplicity`: `multiplicity.lower`, an attribute of
+> an object reached from this one.
+  - target: an Expression from the object of the member, and the model
+  - property: the name of the Attribute identified by the attr of the member
+
+Make a SequenceCall from a Presence and a Model:
+> `… is present`: `->notEmpty()`; `… is absent`: `->isEmpty()`.
+  - primary: an Expression from the value of the presence, and the model
+  - operation: ("notEmpty" if the present of the presence is equal to true, otherwise "isEmpty")
+  - arguments: nothing
+
+Make an IfStatement, the refusable, from a Transition and a StateMachine:
+> A call that may refuse the event (`or refuse`): the writes happen only
+> when it gave a value; otherwise the event changes nothing, as qed's
+> semantics refuses it.
+  - clauses: an IfClause, the refusable, from the transition, and the state machine followed by nothing
+  - final: nothing
+
+Make an IfClause, the refusable, from a Transition and a StateMachine:
+  - condition: a SequenceCall, the given, from the first of (each call of the calls of the transition such that the refuse of the call is equal to true)
+  - statements: an ExpressionStatement, the write, from each assignment of the effect of the transition followed by an ExpressionStatement, the update, from each list update of the updates of the transition followed by an ExpressionStatement, the call, from each call of the calls of the transition followed by an ExpressionStatement, the move, from the transition, and the state machine followed by (a BreakStatement from the transition followed by nothing if the final of the State identified by the target of the transition is equal to true, otherwise nothing)
+
+Make a SequenceCall, the given, from a Call:
+  - primary: a NameExpression, the next, from the Attribute identified by the target of the call
+  - operation: "notEmpty"
+  - arguments: nothing
+
+Make a SequenceCall from an EndOf (the end) and a Model:
+> `the first of the readings`: `this.readings->first()`; the gate has
+> shown that the list is not empty there.
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the end
+  - operation: ("first" if the which of the end is equal to "First", otherwise "last")
+  - arguments: nothing

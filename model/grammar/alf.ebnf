@@ -65,6 +65,7 @@ block = "{" { statement } "}" ;
 statement = local_name
           | if_statement
           | for_statement
+          | while_statement
           | "break" ";"
           | "return" [ expression ] ";"
           | accept_statement
@@ -75,6 +76,8 @@ local_name = "let" NAME ":" typed "=" expression ";" ;
 if_statement = "if" "(" expression ")" block [ "else" ( if_statement | block ) ] ;
 
 for_statement = "for" "(" NAME "in" expression ")" block ;
+
+while_statement = "while" "(" expression ")" block ;
 
 accept_statement = accept_clause { "or" accept_clause } ;
 
