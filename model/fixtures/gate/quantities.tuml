@@ -13,6 +13,9 @@ Rule "room for every pupil" for a Classroom:
 Rule "big enough" for a Classroom:
   the floor is at least 9 square metres.
 
+Rule "room for a teacher and every pupil" for a Classroom:
+  the floor is at least 6 square metres plus the pupils times 1.8 square metres.
+
 The Classroom Studio has:
   - pupils: 40
-  - floor: 72.00
+  - floor: 78.00

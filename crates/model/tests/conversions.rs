@@ -120,6 +120,9 @@ Rule \"room for every pupil\" for a Classroom:
 
 Rule \"big enough\" for a Classroom:
   the floor is at least 9 square metres.
+
+Rule \"room for a teacher\" for a Classroom:
+  the floor is at least 6 square metres plus the pupils times 1.8 square metres.
 ";
 
 #[test]
@@ -145,6 +148,16 @@ fn a_number_with_its_unit_is_placed_at_the_resolution() {
     assert!(rule.contains("\"name\":\"square metres\""), "{rule}");
     let big = json(&m.classes[0].invariants[1].expr);
     assert!(big.contains("{\"IntLit\":{\"value\":900}}"), "{big}");
+    // A sum of numbers with units: each placed.
+    let teacher = json(&m.classes[0].invariants[2].expr);
+    assert!(
+        teacher.contains("{\"IntLit\":{\"value\":600}}"),
+        "{teacher}"
+    );
+    assert!(
+        teacher.contains("{\"IntLit\":{\"value\":180}}"),
+        "{teacher}"
+    );
     // The generators read the number alone.
     let lowered = json(&lowering::lower(&tuml::parse(SCHOOL).unwrap()).classes[0].invariants);
     assert!(!lowered.contains("Convert"), "{lowered}");

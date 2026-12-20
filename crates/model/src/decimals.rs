@@ -331,9 +331,18 @@ impl Lowering {
         if self.scale(side, &Params::new()) != Scale::Literal {
             return;
         }
-        // A product of a count and a number: the number is placed (the
-        // right one of two numbers, so the scale is applied once).
+        // A sum or difference of numbers: each is placed. A product of a
+        // count and a number: the number is placed (the right one of two
+        // numbers, so the scale is applied once).
         if let Some(Value::Object(b)) = side.get_mut("Binary") {
+            if matches!(b.get("op").and_then(Value::as_str), Some("Add" | "Sub")) {
+                for key in ["lhs", "rhs"] {
+                    if let Some(x) = b.get_mut(key) {
+                        self.place(x, other);
+                    }
+                }
+                return;
+            }
             let key = if self.scale(&b["rhs"], &Params::new()) == Scale::Literal {
                 "rhs"
             } else {

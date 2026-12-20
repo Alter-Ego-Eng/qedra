@@ -1,0 +1,1 @@
+- A sum or difference of numbers with units beside a measure with decimals (`at least 6 square metres plus the pupils times 1.8 square metres`) has each number placed at the resolution, instead of one only, which the unit gate refused (reported by ink).
