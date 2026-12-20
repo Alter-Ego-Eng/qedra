@@ -35,6 +35,8 @@ Refuse an Event if there is a parameter of the params of the event such that the
 
 Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the parameter has a decimals: "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
 
+Refuse an Extreme if the empty of the extreme is less than 0: "the largest or smallest of a list whose elements may be below 0, which Alf writes with a negation for an empty list and this export does not make yet".
+
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
 Make a Namespace from a Model:
@@ -237,6 +239,7 @@ Make an AcceptClause from a Transition and a StateMachine and a Model:
 Make a LocalName, the argument, from a Parameter:
   - name: the name of the parameter
   - type name: the alf type of the parameter
+  - optional: false
   - value: a PropertyAccess, the argument, from the parameter
 
 Make a PropertyAccess, the argument, from a Parameter:
@@ -251,6 +254,7 @@ Make a LocalName, the validity, from an Event:
 > refused, and no transition fires.
   - name: "valid"
   - type name: "Boolean"
+  - optional: false
   - value: a BooleanLiteral, the forever, from the event
 
 Make a BooleanLiteral, the forever, from an Event:
@@ -340,16 +344,19 @@ Make a ThisExpression from a StateMachine.
 Make a LocalName, the next, from an Assignment and a Model:
   - name: the name of the Attribute identified by the target of the assignment followed by "Next"
   - type name: the alf type of the Attribute identified by the target of the assignment
+  - optional: false
   - value: an Expression from the value of the assignment, and the model
 
 Make a LocalName, the added, from a ListUpdate and a Model:
   - name: the name of the Attribute identified by the target of the list update followed by "Added"
   - type name: the alf type of the Attribute identified by the target of the list update
+  - optional: false
   - value: an Expression from the value of the list update, and the model
 
 Make a LocalName, the call, from a Call and a Model:
   - name: the name of the Attribute identified by the target of the call followed by "Next"
-  - type name: the alf type of the Attribute identified by the target of the call followed by ("[0..1]" if the refuse of the call is equal to true, otherwise nothing)
+  - type name: the alf type of the Attribute identified by the target of the call
+  - optional: the refuse of the call
     > A call that may refuse may give no value.
   - value: a BehaviorInvocation, the call, from the call, and the model
 
@@ -442,3 +449,68 @@ Make a SequenceCall from an EndOf (the end) and a Model:
   - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the end
   - operation: ("first" if the which of the end is equal to "First", otherwise "last")
   - arguments: nothing
+
+Make a PropertyAccess from a Linked and a Model:
+> `the customer`: `this.customer`, the far end of an association, which
+> Alf reads as a link.
+  - target: a ThisExpression from the linked
+  - property: the name of the AssociationEnd identified by the end of the linked
+
+Make a ThisExpression from a Linked.
+
+Make a PropertyAccess from a LinkedFrom (the navigation) and a Model:
+> `the customer of the order`: `order.customer`.
+  - target: an Expression from the object of the navigation, and the model
+  - property: the name of the AssociationEnd identified by the end of the navigation
+
+Make a Conditional from a Sum and a Model:
+> `the sum of the doses`: `(this.doses->isEmpty() ? 0 :
+> this.doses->reduce IntegerFunctions::'+')`, 0 for an empty list, as
+> qed's sum is.
+  - condition: a SequenceCall, the empty, from the Attribute identified by the list of the sum
+  - consequent: a NaturalLiteral, the zero, from the sum
+  - alternative: a SequenceReduction, the sum, from the Attribute identified by the list of the sum
+
+Make a SequenceCall, the empty, from an Attribute:
+  - primary: a PropertyAccess, the attribute, from the attribute
+  - operation: "isEmpty"
+  - arguments: nothing
+
+Make a NaturalLiteral, the zero, from a Sum:
+  - value: 0
+
+Make a SequenceReduction, the sum, from an Attribute:
+  - primary: a PropertyAccess, the attribute, from the attribute
+  - library: "IntegerFunctions"
+  - behavior: "+"
+
+Make a SequenceExpansion from an Exists and a Model:
+> `there is a dose of the doses such that …`: `this.doses->exists dose
+> (…)`; the body names the element as qed's condition does.
+  - operation: "Exists"
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the exists
+  - variable: the var of the exists
+  - argument: an Expression from the body of the exists, and the model
+
+Make a SequenceExpansion from a ForAll and a Model:
+> `for each dose of the doses, …`: `this.doses->forAll dose (…)`.
+  - operation: "ForAll"
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the for all
+  - variable: the var of the for all
+  - argument: an Expression from the body of the for all, and the model
+
+Make a Conditional from an Extreme and a Model:
+> `the largest of the readings`: `(this.readings->isEmpty() ? 0 :
+> this.readings->reduce IntegerFunctions::Max)`, the value qed gives an
+> empty list otherwise.
+  - condition: a SequenceCall, the empty, from the Attribute identified by the list of the extreme
+  - consequent: a NaturalLiteral, the empty, from the extreme
+  - alternative: a SequenceReduction, the extreme, from the extreme
+
+Make a NaturalLiteral, the empty, from an Extreme:
+  - value: the empty of the extreme
+
+Make a SequenceReduction, the extreme, from an Extreme:
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the extreme
+  - library: "IntegerFunctions"
+  - behavior: ("Max" if the extremum of the extreme is equal to "Largest", otherwise "Min")

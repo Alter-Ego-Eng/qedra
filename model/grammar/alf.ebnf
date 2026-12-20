@@ -1,11 +1,12 @@
 (* The part of Alf 1.1 (OMG's Action Language for Foundational UML) that qed
    writes: the printing grammar of `qed export --alf` (steps 42k and 54c),
    one rule per construct of model/self/alf.tuml. Written for qed from the
-   structure of the language; constructs qed never writes (while, do,
+   structure of the language; constructs qed never writes (do,
    switch, classify, sequence indexing, ...) are left out.
 
    Classes of words, read by the lexer:
-     NAME          a name: a letter, then letters, digits or underscores
+     NAME          a name: a letter, then letters, digits or underscores;
+                   or any text in single quotes ('+'), an unrestricted name
      NATURAL       a natural number in decimal
      REAL          a number with a fraction: digits, a point, digits
      STRING        text in double quotes
@@ -103,7 +104,9 @@ multiplicative = unary { ( "*" | "/" | "%" ) unary } ;
 
 unary = ( "!" | "-" ) unary | postfix ;
 
-postfix = primary { "." NAME [ arguments ] | "->" NAME ( arguments | NAME "(" expression ")" ) } ;
+postfix = primary { "." NAME [ arguments ]
+                  | "->" ( "reduce" qualified_name
+                         | NAME ( arguments | NAME "(" expression ")" ) ) } ;
 
 primary = "true"
         | "false"

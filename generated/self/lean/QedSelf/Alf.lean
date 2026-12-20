@@ -328,6 +328,9 @@ inductive Expression where
   /-- A number with a fraction (`2.5`), written as qed keeps a decimal: its
     digits, as text. -/
   | RealLiteral (value : String)
+  /-- `readings->reduce IntegerFunctions::'+'`: the elements combined by a
+    behaviour of Alf's library, empty when the sequence is. -/
+  | SequenceReduction (primary : Expression) (library : String) (behavior : String)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -363,6 +366,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Conditional condition consequent alternative => .obj #[("Conditional", .obj #[("condition", Expression.toJsonImpl condition), ("consequent", Expression.toJsonImpl consequent), ("alternative", Expression.toJsonImpl alternative)])]
   | .Assignment target value => .obj #[("Assignment", .obj #[("target", Expression.toJsonImpl target), ("value", Expression.toJsonImpl value)])]
   | .RealLiteral value => .obj #[("RealLiteral", .obj #[("value", toJson value)])]
+  | .SequenceReduction primary library behavior => .obj #[("SequenceReduction", .obj #[("primary", Expression.toJsonImpl primary), ("library", toJson library), ("behavior", toJson behavior)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -386,6 +390,7 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Conditional" => return .Conditional (← body.getWith Expression.fromJsonImpl "condition") (← body.getWith Expression.fromJsonImpl "consequent") (← body.getWith Expression.fromJsonImpl "alternative")
   | "Assignment" => return .Assignment (← body.getWith Expression.fromJsonImpl "target") (← body.getWith Expression.fromJsonImpl "value")
   | "RealLiteral" => return .RealLiteral (← body.getWith fromJson? "value")
+  | "SequenceReduction" => return .SequenceReduction (← body.getWith Expression.fromJsonImpl "primary") (← body.getWith fromJson? "library") (← body.getWith fromJson? "behavior")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -425,7 +430,7 @@ mutual
   needs. -/
 inductive Statement where
   /-- `let x : Integer = …;` -/
-  | LocalName (name : String) (typeName : String) (value : Expression)
+  | LocalName (name : String) (typeName : String) (optional : Bool) (value : Expression)
   /-- An assignment or an invocation, evaluated for its effect. -/
   | ExpressionStatement (expression : Expression)
   /-- `if (condition) { … } else if (condition) { … } else { … }`: the
@@ -469,7 +474,7 @@ def StatementList.ofList : List Statement → StatementList
 def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
 
 partial def Statement.toJsonImpl : Statement → Json
-  | .LocalName name typeName value => .obj #[("LocalName", .obj #[("name", toJson name), ("typeName", toJson typeName), ("value", toJson value)])]
+  | .LocalName name typeName optional value => .obj #[("LocalName", .obj #[("name", toJson name), ("typeName", toJson typeName), ("optional", toJson optional), ("value", toJson value)])]
   | .ExpressionStatement expression => .obj #[("ExpressionStatement", .obj #[("expression", toJson expression)])]
   | .IfStatement clauses final => .obj #[("IfStatement", .obj #[("clauses", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) clauses), ("final", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) final)])]
   | .ForStatement «variable» collection statements => .obj #[("ForStatement", .obj #[("variable", toJson «variable»), ("collection", toJson collection), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
@@ -485,7 +490,7 @@ instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   let (tag, body) ← j.variant
   match tag with
-  | "LocalName" => return .LocalName (← body.getWith fromJson? "name") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "value")
+  | "LocalName" => return .LocalName (← body.getWith fromJson? "name") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "optional") (← body.getWith fromJson? "value")
   | "ExpressionStatement" => return .ExpressionStatement (← body.getWith fromJson? "expression")
   | "IfStatement" => return .IfStatement (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "clauses") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "final")
   | "ForStatement" => return .ForStatement (← body.getWith fromJson? "variable") (← body.getWith fromJson? "collection") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "statements")

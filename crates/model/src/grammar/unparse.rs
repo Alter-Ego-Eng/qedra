@@ -257,8 +257,30 @@ fn word(class: &str, v: &Value) -> Option<String> {
                 }
             }
         }
+        // A name that is not a plain identifier is quoted, as Alf's
+        // unrestricted names are (`'+'`).
+        // A qualified name (`Alarm::None`) is quoted part by part.
+        "NAME" => text
+            .split("::")
+            .map(|part| {
+                if is_identifier(part) {
+                    part.to_string()
+                } else {
+                    format!("'{}'", part.replace('\'', "\\'"))
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("::"),
         _ => text,
     })
+}
+
+fn is_identifier(s: &str) -> bool {
+    let mut chars = s.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 /// Tokens joined into text: a line after `{`, `;`, `}` and a documentation

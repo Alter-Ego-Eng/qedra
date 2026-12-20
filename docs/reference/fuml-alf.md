@@ -105,8 +105,12 @@ model in the tests that it exports.
 What the export cannot write yet is refused with its element, and roadmap
 step 54c lists these gaps: negative numbers, decimal ranges of event
 parameters, timed transitions, several calls that may refuse in one
-transition, cases that refuse, and expressions over associations, sums
-and texts.
+transition, cases that refuse, and a few expressions (texts, `Repeat`,
+`Accumulate`, `Parts`). Lists and associations are Alf's sequences and
+links: `the number of` is `->size()`, `the sum of` `(x->isEmpty() ? 0 :
+x->reduce IntegerFunctions::'+')`, `the largest of` a reduction by
+`IntegerFunctions::Max`, quantifiers `->exists` and `->forAll`, `the
+customer` (an association end) `this.customer`.
 
 ## Structure (fUML: classes and data)
 

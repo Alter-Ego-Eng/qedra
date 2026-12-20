@@ -77,17 +77,16 @@ fn export_all(dir: &str) -> usize {
 
 #[test]
 fn domain_models_export_or_name_what_they_lack() {
-    // A ratchet: raise it as gaps are filled (5 of 7 on 2026-12-20; shop
-    // and sampler need association navigation and sums).
+    // A ratchet: raise it as gaps are filled (all 7 on 2026-12-20).
     let exported = export_all("model/domain");
-    assert!(exported >= 5, "only {exported} domain models export");
+    assert!(exported >= 7, "only {exported} domain models export");
 }
 
 #[test]
 fn every_fixture_exports_or_names_what_it_lacks() {
-    // A ratchet, as above (6 of 16 on 2026-12-20).
+    // A ratchet, as above (11 of 16 on 2026-12-20).
     let exported = export_all("model/fixtures");
-    assert!(exported >= 6, "only {exported} fixtures export");
+    assert!(exported >= 11, "only {exported} fixtures export");
 }
 
 #[test]
@@ -121,6 +120,23 @@ fn a_state_machine_is_the_behaviour_of_an_active_class() {
     ] {
         assert!(alf.contains(text), "{text:?} not in\n{alf}");
     }
+}
+
+#[test]
+fn lists_and_associations_are_alf_sequences_and_links() {
+    let sampler = export("model/domain/sampler.tuml");
+    for text in [
+        // A sum is 0 for an empty list; Alf's reduction names its behaviour.
+        "(this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::'+')",
+        "(this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::Max)",
+        "this.readings->exists reading((reading > this.limit))",
+        "this.readings->forAll reading((reading <= this.limit))",
+    ] {
+        assert!(sampler.contains(text), "{text:?} not in\n{sampler}");
+    }
+    // `the blocked of the customer`: the far end of an association.
+    let shop = export("model/domain/shop.tuml");
+    assert!(shop.contains("(this.customer.blocked == false)"), "{shop}");
 }
 
 #[test]

@@ -370,6 +370,7 @@ pub enum Statement {
     LocalName {
         name: String,
         type_name: String,
+        optional: bool,
         value: Expression,
     },
     /// An assignment or an invocation, evaluated for its effect.
@@ -503,6 +504,13 @@ pub enum Expression {
     RealLiteral {
         value: String,
     },
+    /// `readings->reduce IntegerFunctions::'+'`: the elements combined by a
+    /// behaviour of Alf's library, empty when the sequence is.
+    SequenceReduction {
+        primary: Box<Expression>,
+        library: String,
+        behavior: String,
+    },
 }
 
 impl Statement {
@@ -551,6 +559,7 @@ impl Expression {
             Expression::Binary { left, right, .. } => vec![&**left, &**right],
             Expression::Conditional { condition, consequent, alternative, .. } => vec![&**condition, &**consequent, &**alternative],
             Expression::Assignment { target, value, .. } => vec![&**target, &**value],
+            Expression::SequenceReduction { primary, .. } => vec![&**primary],
             _ => Vec::new(),
         }
     }
@@ -570,6 +579,7 @@ impl Expression {
             Expression::Binary { left, right, .. } => vec![&mut **left, &mut **right],
             Expression::Conditional { condition, consequent, alternative, .. } => vec![&mut **condition, &mut **consequent, &mut **alternative],
             Expression::Assignment { target, value, .. } => vec![&mut **target, &mut **value],
+            Expression::SequenceReduction { primary, .. } => vec![&mut **primary],
             _ => Vec::new(),
         }
     }

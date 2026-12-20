@@ -143,6 +143,9 @@ A LocalName is a kind of Statement and has:
 > `let x : Integer = …;`
   - name: text
   - type name: text
+  - optional: boolean
+    > Whether it may hold no value (`let x : Integer[0..1] = …;`): the
+    > result of a call that may refuse.
   - value: Expression
 
 An ExpressionStatement is a kind of Statement and has:
@@ -286,3 +289,12 @@ A WhileStatement is a kind of Statement and has:
 > which accepts events until the object reaches a final state.
   - condition: Expression
   - statements: list of Statement
+
+A SequenceReduction is a kind of Expression and has:
+> `readings->reduce IntegerFunctions::'+'`: the elements combined by a
+> behaviour of Alf's library, empty when the sequence is.
+  - primary: Expression
+  - library: text
+    > The library of the behaviour (`IntegerFunctions`).
+  - behavior: text
+    > Its name, quoted by the printer when it is not a plain name (`'+'`).

@@ -220,13 +220,15 @@ it turns a property qed hopes for into one it can check:
   - *Expressions with no Alf mapping yet.* Done: literals, names,
     `this.x`, operators, conditionals, calls, `the number of` (`->size()`),
     `the first of`/`the last of`, `is present`/`is absent`, navigation
-    (`a.b`). Left, refused by the engine with where they are ("no mapping
-    makes an Expression from a Sum"): sums (`->reduce`, 0 when empty),
-    association navigation (`Linked`, `LinkedFrom`, …), quantifiers,
+    (`a.b`), association ends (`this.customer`), sums and extremes
+    (`->reduce IntegerFunctions::'+'`, 0 or the empty value when the list
+    is), quantifiers (`->exists`, `->forAll`). Left, refused by the engine
+    with where they are ("no mapping makes an Expression from a Spell"):
     texts (`Spell`, `Length`, `contains`), `Accumulate`, `Repeat`,
-    `Parts`, conversions. Map them one at a time, with a model that uses
-    each; `crates/harness/tests/alf_export.rs` counts the domain models and
-    fixtures that export (5 of 7 and 6 of 16 on 2026-12-20), a ratchet.
+    `Parts`, the other association counts and conversions. Map them one at
+    a time, with a model that uses each; `crates/harness/tests/alf_export.rs`
+    counts the domain models and fixtures that export (all 7 and 11 of 16
+    on 2026-12-20), a ratchet.
   - *State machines.* Done (see `docs/reference/fuml-alf.md`). Left:
     timed transitions (`after`); several calls that may refuse in one
     transition (the guard needs a conjunction over a list, which the

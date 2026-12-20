@@ -109,6 +109,17 @@ fn lex(text: &str, words: &BTreeSet<String>) -> Result<Vec<(Tok, usize)>, String
             }
             i = j + 2;
             out.push((Tok::Of("DOCUMENTATION"), from));
+        } else if c == '\'' {
+            // An unrestricted name (`'+'`): a name.
+            let mut j = i + 1;
+            while j < chars.len() && chars[j] != '\'' {
+                j += if chars[j] == '\\' { 2 } else { 1 };
+            }
+            if j >= chars.len() {
+                return Err(format!("line {line}: a quoted name is not closed"));
+            }
+            i = j + 1;
+            out.push((Tok::Of("NAME"), line));
         } else if c == '"' {
             let mut j = i + 1;
             while j < chars.len() && chars[j] != '"' {

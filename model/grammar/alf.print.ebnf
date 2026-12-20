@@ -53,7 +53,7 @@ signal_attribute returns Parameter = name=NAME ":" typeName=NAME
 direction returns Direction = #In "in" | #Out "out" | #InOut "inout" ;
 
 statement returns Statement =
-      #LocalName "let" name=NAME ":" typeName=NAME "=" value=expression ";"
+      #LocalName "let" name=NAME ":" typeName=NAME [ optional?="[0..1]" ] "=" value=expression ";"
     | #ExpressionStatement expression=expression ";"
     | #IfStatement "if" clauses+=if_clause { "else" "if" clauses+=if_clause }
         [ "else" "{" final+=statement { final+=statement } "}" ]
@@ -85,6 +85,7 @@ expression returns Expression =
     | #SequenceConstruction typeName=NAME "[" "]" "{"
         [ elements+=expression { "," elements+=expression } ] "}"
     | #SequenceCall primary=expression "->" operation=NAME arguments
+    | #SequenceReduction primary=expression "->" "reduce" library=NAME "::" behavior=NAME
     | #SequenceExpansion primary=expression "->" operation=sequence_operation
         variable=NAME "(" argument=expression ")"
     | #Unary operator=unary_operator operand=expression
