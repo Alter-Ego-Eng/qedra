@@ -110,10 +110,10 @@ fn a_state_machine_is_the_behaviour_of_an_active_class() {
         "    public receive signal tick {\n      dose : Integer[1..1];\n    }",
         "  } do {\n    while (true) {\n      accept (received : program) {",
         // Parameters are read from the signal and checked against their ranges.
-        "      } or accept (received : tick) {\n        let dose : Integer = received.dose;\n        let valid : Boolean = true;\n        if (((dose < 1) || (dose > 100))) {\n          valid = false;\n        }",
+        "      } or accept (received : tick) {\n        let dose : Integer = received.dose;\n        let valid : Boolean = true;\n        if (dose < 1 || dose > 100) {\n          valid = false;\n        }",
         // The first transition whose source and guard hold fires; values
         // are computed before they are written.
-        "        if ((valid && ((this.therapy == Therapy::Running) && ((this.remaining > 100) && (this.delivered <= 4900))))) {\n          let remainingNext : Integer = (this.remaining - dose);\n          let deliveredNext : Integer = (this.delivered + dose);\n          this.remaining = remainingNext;\n          this.delivered = deliveredNext;\n          this.therapy = Therapy::Running;\n        } else if (",
+        "        if (valid && this.therapy == Therapy::Running && this.remaining > 100 && this.delivered <= 4900) {\n          let remainingNext : Integer = this.remaining - dose;\n          let deliveredNext : Integer = this.delivered + dose;\n          this.remaining = remainingNext;\n          this.delivered = deliveredNext;\n          this.therapy = Therapy::Running;\n        } else if (",
         // Entering a final state ends the behaviour.
         "          this.therapy = Therapy::OutOfService;\n          break;\n",
         "  /** The states of Therapy, the state machine of Pump. */\n  public enum Therapy {\n    Idle, Programmed, Running, Paused, Alarmed, Done, OutOfService\n  }",
@@ -128,15 +128,33 @@ fn lists_and_associations_are_alf_sequences_and_links() {
     for text in [
         // A sum is 0 for an empty list; Alf's reduction names its behaviour.
         "(this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::'+')",
-        "(this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::Max)",
-        "this.readings->exists reading((reading > this.limit))",
-        "this.readings->forAll reading((reading <= this.limit))",
+        "this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::Max",
+        "this.readings->exists reading(reading > this.limit)",
+        "this.readings->forAll reading(reading <= this.limit)",
     ] {
         assert!(sampler.contains(text), "{text:?} not in\n{sampler}");
     }
     // `the blocked of the customer`: the far end of an association.
     let shop = export("model/domain/shop.tuml");
-    assert!(shop.contains("(this.customer.blocked == false)"), "{shop}");
+    assert!(shop.contains("this.customer.blocked == false"), "{shop}");
+}
+
+#[test]
+fn expressions_have_parentheses_only_where_precedence_needs_them() {
+    let sampler = export("model/domain/sampler.tuml");
+    // A conditional within a sum keeps its parentheses.
+    assert!(sampler.contains(
+        "let totalNext : Integer = (this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::'+') + value;"
+    ));
+    let dial = export("model/fixtures/dial.tuml");
+    assert!(dial.contains("} else if (n * 7 <= this.day) {"), "{dial}");
+}
+
+#[test]
+fn a_single_write_needs_no_local() {
+    let pump = export("model/domain/pump.tuml");
+    let expected = "        if (valid && this.therapy == Therapy::Running) {\n          this.rate = newRate;\n          this.therapy = Therapy::Running;\n        }";
+    assert!(pump.contains(expected), "{expected:?} not in\n{pump}");
 }
 
 #[test]
@@ -185,8 +203,8 @@ fn operations_of_the_library_are_activities() {
     for text in [
         "  public activity median(in values : Integer[0..5]) : Integer[0..1];",
         "  public activity celsius(in raw : Integer[1..1]) : Integer;",
-        "  public activity classify(in raw : Integer[1..1]) : Status {\n    if (((raw < 50) || (raw > 4000))) {\n      return Status::Faulty;\n    } else {\n      return Status::Stable;\n    }\n  }",
-        "    } else if ((raw < 2050)) {\n      return (raw - 50);\n    } else {\n      return (4000 - raw);\n    }",
+        "  public activity classify(in raw : Integer[1..1]) : Status {\n    if (raw < 50 || raw > 4000) {\n      return Status::Faulty;\n    } else {\n      return Status::Stable;\n    }\n  }",
+        "    } else if (raw < 2050) {\n      return raw - 50;\n    } else {\n      return 4000 - raw;\n    }",
         "  /**\n   * The median of the values, from the DSP library; it refuses when there are\n   * fewer than three values.\n   */",
     ] {
         assert!(alf.contains(text), "{text:?} not in\n{alf}");
@@ -197,11 +215,11 @@ fn operations_of_the_library_are_activities() {
 fn operations_of_a_class_are_its_members() {
     let alf = export("model/fixtures/pool.tuml");
     for text in [
-        "    public share(in extra : Integer[1..1]) : Integer {\n      if ((this.slots >= 19)) {\n        return 10;\n      } else if ((this.slots >= 9)) {",
-        "    public spare() : Integer {\n      return (this.slots - this.reserved);\n    }",
+        "    public share(in extra : Integer[1..1]) : Integer {\n      if (this.slots >= 19) {\n        return 10;\n      } else if (this.slots >= 9) {",
+        "    public spare() : Integer {\n      return this.slots - this.reserved;\n    }",
     ] {
         assert!(alf.contains(text), "{text:?} not in\n{alf}");
     }
     // A call of the class's own operation: Alf reads it as one on `this`.
-    assert!(export("model/fixtures/dial.tuml").contains("        return weeks((n - 1));"));
+    assert!(export("model/fixtures/dial.tuml").contains("        return weeks(n - 1);"));
 }

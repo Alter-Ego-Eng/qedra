@@ -162,9 +162,17 @@ impl<'a> Printer<'a> {
                 Some(body) => self.emit(body, v, cursors, out, depth + 1),
                 None => false,
             },
-            Term::Sequence { items } => items
-                .iter()
-                .all(|x| self.emit(x, v, cursors, out, depth + 1)),
+            Term::Sequence { items } => {
+                // A value the sequence chooses (`operator=and_operator`)
+                // is checked before anything is printed, so that a layer
+                // of expressions that does not fit fails at once.
+                if !items.iter().all(|x| self.may_fit(x, v)) {
+                    return false;
+                }
+                items
+                    .iter()
+                    .all(|x| self.emit(x, v, cursors, out, depth + 1))
+            }
             Term::Alternatives { options } => options
                 .iter()
                 .any(|x| self.emit(x, v, cursors, out, depth + 1)),
@@ -211,6 +219,50 @@ impl<'a> Printer<'a> {
                     }
                 }
             }
+        }
+    }
+}
+
+impl Printer<'_> {
+    /// False when `t` assigns a value that its term cannot print because
+    /// it chooses other kinds or values (`#Kind` first in every
+    /// alternative); true otherwise, the full check left to [`Self::emit`].
+    fn may_fit(&self, t: &Term, v: &Value) -> bool {
+        let Term::Assignment {
+            attribute,
+            operator: AssignOperator::SetValue,
+            term,
+        } = t
+        else {
+            return true;
+        };
+        let Some(value) = fields(v).and_then(|f| f.get(attribute)) else {
+            return true;
+        };
+        match self.leading(term, 0) {
+            Some(kinds) => kind_of(value).is_some_and(|k| kinds.contains(k)),
+            None => true,
+        }
+    }
+
+    /// The kinds or values `t` can print when each of its alternatives
+    /// starts by choosing one; `None` when one does not.
+    fn leading(&self, t: &Term, depth: usize) -> Option<BTreeSet<String>> {
+        if depth > 8 {
+            return None;
+        }
+        match t {
+            Term::Case { kind } => Some(BTreeSet::from([kind.clone()])),
+            Term::RuleRef { rule } => self.leading(self.rules.get(rule.as_str())?, depth + 1),
+            Term::Sequence { items } => self.leading(items.first()?, depth + 1),
+            Term::Alternatives { options } => {
+                let mut all = BTreeSet::new();
+                for o in options {
+                    all.extend(self.leading(o, depth + 1)?);
+                }
+                Some(all)
+            }
+            _ => None,
         }
     }
 }

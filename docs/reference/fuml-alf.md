@@ -95,7 +95,8 @@ model in the tests that it exports.
   parameters from the signal and checks their ranges, then the first of
   its transitions whose source and guard hold fires (`if … else if`), as
   qed's semantics has it. Every value is computed from the state before
-  the transition (`let remainingNext : Integer = …;`), then written, with
+  the transition (`let remainingNext : Integer = …;`) when it writes
+several values, then written (directly when it writes one), with
   list updates as `->add` and `->clear`; a call that may refuse the event
   guards the writes (`if (filteredNext->notEmpty()) { … }`). Entering a
   final state leaves the loop (`break`). A postcondition (`afterwards`) is

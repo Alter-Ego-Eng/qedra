@@ -239,12 +239,14 @@ it turns a property qed hopes for into one it can check:
     they never refuse an event; Alf has no place for them, OCL has.
   - *Queries* (`Query … for a Shop`) are not exported yet: map them to
     Alf operations returning a sequence (`->select`).
-  - *Readability.* Every value of a transition goes through a local
-    (`let rateNext …; this.rate = rateNext;`), even when one assignment
-    alone needs none; print direct assignments where no other value of
-    the transition reads the attribute. The doubled parentheses of
-    conditions (`if ((a < b))`) come from the grammar printing every
-    binary in parentheses: print them only where precedence needs them.
+  - ~~*Readability.*~~ Done on 2026-12-20: the printing grammar has
+    Alf's precedence layers, each choosing its operators, so a binary is
+    in parentheses only where it stands in a tighter layer (`&&` and `||`
+    chain without them); a transition with one write writes it directly.
+    Left: locals for several writes even when no value reads another's
+    attribute (deciding that needs the attributes an expression reads),
+    and `->exists reading(…)` printed without a space before the
+    parenthesis.
   - *Folds.* Several gaps above need a value folded over a list (a
     conjunction, a nesting); the transformation language maps lists
     element by element only. Decide between a fold in the language and

@@ -276,7 +276,22 @@ impl Checker<'_> {
         }
         let (mut top, mut by) = (BTreeSet::new(), Vec::new());
         found(body, &mut top, &mut by);
-        if !top.is_empty() || self.is_enum(owner) {
+        // The kinds and values every rule printing the same class or
+        // enumeration chooses (layers of expressions, operators split by
+        // precedence): checked once, at the first of those rules.
+        let printing: Vec<_> = self
+            .g
+            .rules
+            .iter()
+            .filter(|r| r.returns.as_deref().unwrap_or(&r.name) == owner)
+            .collect();
+        let first = printing.first().is_none_or(|r| r.name == rule);
+        let mut all = BTreeSet::new();
+        for r in &printing {
+            found(&r.body, &mut all, &mut Vec::new());
+        }
+        if first && (!top.is_empty() || self.is_enum(owner)) {
+            let top = &all;
             for k in self.cases(owner) {
                 // A kind printed by a rule of its own (`if_clause returns
                 // IfClause`), where it is written, is covered there.

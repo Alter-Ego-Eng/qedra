@@ -313,8 +313,9 @@ Make an IfStatement, the event, from a Transition and a StateMachine and a Model
 
 Make an IfClause, the transition, from a Transition and a StateMachine and a Model:
   - condition: (a Binary, the valid, from the transition, and the state machine, and the model if there is a parameter of the params of the event of the transition such that the parameter has a range, a Binary, the guarded, from the transition, and the state machine, and the model if the transition has a guard, otherwise a Binary, the source, from the transition, and the state machine)
-  - statements: a LocalName, the next, from each assignment of the effect of the transition, and the model followed by a LocalName, the added, from each list update of the updates of the transition such that the list update has a value, and the model followed by a LocalName, the call, from each call of the calls of the transition, and the model followed by (an IfStatement, the refusable, from the transition, and the state machine followed by nothing if there is a call of the calls of the transition such that the refuse of the call is equal to true, otherwise an ExpressionStatement, the write, from each assignment of the effect of the transition followed by an ExpressionStatement, the update, from each list update of the updates of the transition followed by an ExpressionStatement, the call, from each call of the calls of the transition followed by an ExpressionStatement, the move, from the transition, and the state machine followed by (a BreakStatement from the transition followed by nothing if the final of the State identified by the target of the transition is equal to true, otherwise nothing))
-    > Every value first, from the state before the transition; then the
+  - statements: (an ExpressionStatement, the direct, from each assignment of the effect of the transition, and the model followed by an ExpressionStatement, the direct, from each call of the calls of the transition, and the model followed by an ExpressionStatement, the direct, from each list update of the updates of the transition, and the model followed by an ExpressionStatement, the move, from the transition, and the state machine followed by (a BreakStatement from the transition followed by nothing if the final of the State identified by the target of the transition is equal to true, otherwise nothing) if (the number of the effect of the transition is equal to 1 and the number of the calls of the transition is equal to 0 and the number of the updates of the transition is equal to 0) or (the number of the effect of the transition is equal to 0 and the number of the calls of the transition is equal to 1 and the number of the updates of the transition is equal to 0 and the refuse of the first of the calls of the transition is equal to false) or (the number of the effect of the transition is equal to 0 and the number of the calls of the transition is equal to 0 and the number of the updates of the transition is equal to 1), otherwise a LocalName, the next, from each assignment of the effect of the transition, and the model followed by a LocalName, the added, from each list update of the updates of the transition such that the list update has a value, and the model followed by a LocalName, the call, from each call of the calls of the transition, and the model followed by (an IfStatement, the refusable, from the transition, and the state machine followed by nothing if there is a call of the calls of the transition such that the refuse of the call is equal to true, otherwise an ExpressionStatement, the write, from each assignment of the effect of the transition followed by an ExpressionStatement, the update, from each list update of the updates of the transition followed by an ExpressionStatement, the call, from each call of the calls of the transition followed by an ExpressionStatement, the move, from the transition, and the state machine followed by (a BreakStatement from the transition followed by nothing if the final of the State identified by the target of the transition is equal to true, otherwise nothing)))
+    > One write is written directly. With several, every value is
+    > computed first, from the state before the transition; then the
     > writes, the list updates, the calls' results and the new state.
 
 Make a Binary, the valid, from a Transition and a StateMachine and a Model:
@@ -514,3 +515,26 @@ Make a SequenceReduction, the extreme, from an Extreme:
   - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the extreme
   - library: "IntegerFunctions"
   - behavior: ("Max" if the extremum of the extreme is equal to "Largest", otherwise "Min")
+
+Make an ExpressionStatement, the direct, from an Assignment and a Model:
+> `this.rate = newRate;`: the only write of its transition.
+  - expression: an Assignment, the direct, from the assignment, and the model
+
+Make an Assignment, the direct, from an Assignment and a Model:
+  - target: a PropertyAccess, the attribute, from the Attribute identified by the target of the assignment
+  - value: an Expression from the value of the assignment, and the model
+
+Make an ExpressionStatement, the direct, from a Call and a Model:
+  - expression: an Assignment, the direct, from the call, and the model
+
+Make an Assignment, the direct, from a Call and a Model:
+  - target: a PropertyAccess, the attribute, from the Attribute identified by the target of the call
+  - value: a BehaviorInvocation, the call, from the call, and the model
+
+Make an ExpressionStatement, the direct, from a ListUpdate and a Model:
+  - expression: a SequenceCall, the direct, from the list update, and the model
+
+Make a SequenceCall, the direct, from a ListUpdate and a Model:
+  - primary: a PropertyAccess, the attribute, from the Attribute identified by the target of the list update
+  - operation: ("add" if the op of the list update is equal to "Append", otherwise "clear")
+  - arguments: (an Expression from the value of the list update, and the model followed by nothing if the list update has a value, otherwise nothing)

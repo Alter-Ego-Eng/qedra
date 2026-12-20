@@ -73,6 +73,18 @@ an alternative (a warning otherwise). `model/grammar/alf.print.ebnf` prints
 the Alf metamodel; what it writes reads back with Alf's own grammar,
 `model/grammar/alf.ebnf`.
 
+A printing grammar decides where parentheses go the way a parsing grammar
+does: by layers of precedence. In `alf.print.ebnf`, `and_expression
+returns Expression = #Binary left=and_expression operator=and_operator
+right=and_expression | equality ;` prints a conjunction, and anything
+else falls through to the tighter layers; the tightest, `primary`, ends
+with `"(" expression ")"`, so a looser binary standing where a tighter
+one is needed is printed in parentheses there and only there. Rules such
+as `and_operator returns BinaryOperator = #ConditionalAnd "&&" ;` choose
+a layer's operators; the printer checks such a choice before printing
+the rest of an alternative, and the mapping check counts the values all
+the rules of an enumeration print together.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

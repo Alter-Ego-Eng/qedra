@@ -136,10 +136,10 @@ const EXPECTED: &str = r#"package Depot {
     public labels : String[0..*] ordered;
     /** Takes the amount if the stock holds it. */
     public take(in amount : Integer[1..1]) : Boolean {
-      if ((this.stock < amount)) {
+      if (this.stock < amount) {
         return false;
       }
-      this.stock = (this.stock - amount);
+      this.stock = this.stock - amount;
       return true;
     }
   }

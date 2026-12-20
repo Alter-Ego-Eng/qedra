@@ -71,38 +71,88 @@ if_clause returns IfClause =
 accept_clause returns AcceptClause =
     "accept" "(" variable=NAME ":" signal=NAME ")" "{" { statements+=statement } "}" ;
 
+(* Expressions in layers, from the loosest operator to the tightest, as
+   Alf's grammar has them: a binary is written in parentheses only where it
+   stands in a tighter layer (`(a + b) * c`, not `((a * b) + c)`). Each
+   layer chooses its operators; a left operand may be of the same layer,
+   a right one only of a tighter, except for `&&` and `||`, which are
+   associative (`a && b && c` whichever way it nests). *)
 expression returns Expression =
+      #Assignment target=postfix "=" value=expression
+    | conditional ;
+
+conditional returns Expression =
+      #Conditional condition=or_expression "?" consequent=expression ":"
+        alternative=conditional
+    | or_expression ;
+
+or_expression returns Expression =
+      #Binary left=or_expression operator=or_operator right=or_expression
+    | and_expression ;
+
+and_expression returns Expression =
+      #Binary left=and_expression operator=and_operator right=and_expression
+    | equality ;
+
+equality returns Expression =
+      #Binary left=equality operator=equality_operator right=relational
+    | relational ;
+
+relational returns Expression =
+      #Binary left=additive operator=relational_operator right=additive
+    | additive ;
+
+additive returns Expression =
+      #Binary left=additive operator=additive_operator right=multiplicative
+    | multiplicative ;
+
+multiplicative returns Expression =
+      #Binary left=multiplicative operator=multiplicative_operator right=unary
+    | unary ;
+
+unary returns Expression =
+      #Unary operator=unary_operator operand=unary
+    | postfix ;
+
+postfix returns Expression =
+      #PropertyAccess target=postfix "." property=NAME
+    | #FeatureInvocation target=postfix "." operation=NAME arguments
+    | #SequenceCall primary=postfix "->" operation=NAME arguments
+    | #SequenceReduction primary=postfix "->" "reduce" library=NAME "::" behavior=NAME
+    | #SequenceExpansion primary=postfix "->" operation=sequence_operation
+        variable=NAME "(" argument=expression ")"
+    | primary ;
+
+primary returns Expression =
       #BooleanLiteral ( value?="true" | "false" )
     | #NaturalLiteral value=NATURAL
     | #RealLiteral value=REAL
     | #StringLiteral value=STRING
     | #NameExpression name=NAME
     | #ThisExpression "this"
-    | #PropertyAccess target=expression "." property=NAME
-    | #FeatureInvocation target=expression "." operation=NAME arguments
     | #BehaviorInvocation behavior=NAME arguments
     | #InstanceCreation "new" className=NAME arguments
     | #SequenceConstruction typeName=NAME "[" "]" "{"
         [ elements+=expression { "," elements+=expression } ] "}"
-    | #SequenceCall primary=expression "->" operation=NAME arguments
-    | #SequenceReduction primary=expression "->" "reduce" library=NAME "::" behavior=NAME
-    | #SequenceExpansion primary=expression "->" operation=sequence_operation
-        variable=NAME "(" argument=expression ")"
-    | #Unary operator=unary_operator operand=expression
-    | #Binary "(" left=expression operator=binary_operator right=expression ")"
-    | #Conditional "(" condition=expression "?" consequent=expression ":"
-        alternative=expression ")"
-    | #Assignment target=expression "=" value=expression ;
+    | "(" expression ")" ;
 
 arguments returns Expression =
     "(" [ arguments+=expression { "," arguments+=expression } ] ")" ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 
-binary_operator returns BinaryOperator =
-      #Plus "+" | #Minus "-" | #Times "*" | #Divide "/" | #Remainder "%"
-    | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<="
-    | #Greater ">" | #GreaterOrEqual ">=" | #ConditionalAnd "&&" | #ConditionalOr "||" ;
+or_operator returns BinaryOperator = #ConditionalOr "||" ;
+
+and_operator returns BinaryOperator = #ConditionalAnd "&&" ;
+
+equality_operator returns BinaryOperator = #Equal "==" | #NotEqual "!=" ;
+
+relational_operator returns BinaryOperator =
+    #Less "<" | #LessOrEqual "<=" | #Greater ">" | #GreaterOrEqual ">=" ;
+
+additive_operator returns BinaryOperator = #Plus "+" | #Minus "-" ;
+
+multiplicative_operator returns BinaryOperator = #Times "*" | #Divide "/" | #Remainder "%" ;
 
 sequence_operation returns SequenceOperation =
       #Select "select" | #Reject "reject" | #Collect "collect" | #Iterate "iterate"
