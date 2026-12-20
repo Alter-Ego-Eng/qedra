@@ -186,8 +186,9 @@ it turns a property qed hopes for into one it can check:
   `model/grammar/alf.print.ebnf`; every domain model's Alf reads back with
   `model/grammar/alf.ebnf`. Initial values too (Alf's real literals were
   added to its metamodel and grammars; a negative value is refused until
-  the transformation language can negate). Next: operations and their
-  bodies, then the behaviour of active classes (open question: qed's state
+  the transformation language can negate). Operations of the library
+  too: activities whose body returns the value of the first case that
+  holds, bridges as stubs (`activity median(…) : Integer[0..1];`). Next: then the behaviour of active classes (open question: qed's state
   machines as `accept` statements in a loop that Alf writes and qed's
   language does not). The plan as first written: `qed export --alf` (step 42k) is the first
   printer written this way: the metamodel exists (`model/self/alf.tuml`),
@@ -195,6 +196,37 @@ it turns a property qed hopes for into one it can check:
   compare with. The grammar is our own EBNF of Alf's syntax, written from
   the specification, never copied from it. An Alf engine parsing the output
   is the independent check.
+
+  **Gaps to fill before 54c is done** (kept up to date as they are found;
+  each is refused today with the element it is on, never written wrong):
+  - *Negative values.* Alf has no negative literals (`-18` is a negation
+    of 18); the transformation language has no arithmetic to make the
+    magnitude. Add negation (or "the magnitude of") to the transformation
+    language, its metamodel and engine, then export `Unary(Negate, 18)`
+    and drop the refusal.
+  - *Units.* Alf has no units: a measure exports as `Integer` or `Real`
+    and its unit is lost. Keep it, at least as a documentation comment, or
+    as a stereotype if the export gains profiles.
+  - *Ranges and rules.* Attribute ranges, rules and preferences have no
+    Alf form; OCL already carries them (`qed export --ocl`). Write them as
+    Alf constraints or point to the OCL export.
+  - *Negative numbers in expressions.* The same as negative values,
+    anywhere a body writes one.
+  - *Operations of a class.* Their bodies read the object's attributes
+    (`this.rate`); the transformation language cannot make an object with
+    no attributes (Alf's `this`): a mapping needs at least one item. Allow
+    mappings with no items, then export them as members of their class.
+  - *Cases that refuse.* Alf returns no value (`null`, with a result
+    `[0..1]`); Alf's grammar and metamodel have no `null` yet.
+  - *Expressions with no Alf mapping yet.* Lists and texts (`the number
+    of`, `the sum of`, `the length of`, `contains`, quantifiers, `the
+    first of` …), derived values, conversions: each is refused by the
+    engine with where it is ("no mapping makes an Expression from a
+    Count"). Map them to Alf's sequence operations and library calls
+    (`->size()`, `->forAll`, `StringFunctions`), one at a time, with a
+    model that uses each.
+  - *Queries and state machines.* Next in this step; whatever cannot be
+    mapped joins this list.
 - **54d. Back to back with a hand-written printer.** WIT
   (`wasm-component`) and SQL DDL (`sql-postgres`) next: small grammars,
   with printers already there. The grammar printer must write the same

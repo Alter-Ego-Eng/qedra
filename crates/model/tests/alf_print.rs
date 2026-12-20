@@ -48,6 +48,7 @@ fn depot() -> Namespace {
             upper: Some(1),
         }],
         result_type: Some("Boolean".into()),
+        result_optional: false,
         r#abstract: false,
         body: vec![
             Statement::IfStatement {
@@ -181,10 +182,8 @@ fn the_mapping_names_attributes_of_the_metamodel() {
         .map(|f| format!("{}: {}", f.rule, f.message))
         .collect();
     assert!(findings.iter().all(|f| !f.error), "{messages:#?}");
-    assert_eq!(
-        messages,
-        ["unit: no alternative prints a Unit whose kind is ActivityUnit"]
-    );
+    // Every class, kind and value of Alf's metamodel has an alternative.
+    assert!(messages.is_empty(), "{messages:#?}");
 
     let text = std::fs::read_to_string(format!("{ROOT}/model/grammar/alf.print.ebnf")).unwrap();
     for (from, to, expected) in [

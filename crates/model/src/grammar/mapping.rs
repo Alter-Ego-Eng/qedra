@@ -235,7 +235,11 @@ impl Checker<'_> {
         let ok = match (term, target) {
             (Term::Lexeme { .. }, None) => true,
             (Term::Case { kind }, Some(t)) => self.cases(t).contains(kind),
-            (Term::RuleRef { rule: r }, Some(t)) => self.returns(r) == Some(t),
+            // A rule that prints the type, or one of its kinds (`activity
+            // returns Operation` for a list of Member).
+            (Term::RuleRef { rule: r }, Some(t)) => self
+                .returns(r)
+                .is_some_and(|x| self.ancestors(x).iter().any(|a| a == t)),
             (Term::Alternatives { options }, _) => options.iter().all(|o| {
                 matches!(o, Term::Literal { .. } | Term::Lexeme { .. }) == target.is_none()
             }),

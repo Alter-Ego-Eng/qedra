@@ -81,9 +81,13 @@ with decimals is a `Real` (qed keeps it as a scaled integer; Alf has no
 units), an enumeration value is named by its enumeration
 (`Alarm::None`). A negative initial value is refused for now, with the
 attribute it is on: Alf writes it as a negation, which the transformation
-language cannot make yet. Operations and the behaviour of active classes
-come next; a construct that the transformation cannot map is refused
-there, for the reason this page gives.
+language cannot make yet. An operation of the library is an activity: its
+cases become `if (condition) { return value; }` in order, the last case
+`return value;`; a bridge is a stub (`activity median(in values :
+Integer[0..5]) : Integer[0..1];`, `[0..1]` when it may refuse). Operations
+of a class, cases that refuse and most list and text expressions are
+refused for now, each with its element; roadmap step 54c lists these
+gaps. The behaviour of active classes comes next.
 
 ## Structure (fUML: classes and data)
 

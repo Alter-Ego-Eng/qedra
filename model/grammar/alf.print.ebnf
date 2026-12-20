@@ -21,7 +21,15 @@ unit returns Unit = [ description=DOCUMENTATION ] "public"
     | kind=#DataTypeUnit "datatype" name=NAME [ specialization ] "{" { members+=member } "}"
     | kind=#EnumerationUnit "enum" name=NAME "{" [ literals+=NAME { "," literals+=NAME } ] "}"
     | kind=#AssociationUnit "assoc" name=NAME "{" { members+=member } "}"
+    | kind=#ActivityUnit "activity" name=NAME members+=activity
     | kind=#PackageUnit "package" name=NAME "{" "}" ) ;
+
+(* An activity is one operation, its own: what follows its name. A stub
+   (`;`) is bound to a library elsewhere, as a qed bridge is. *)
+activity returns Operation =
+    "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
+    [ ":" resultType=NAME [ resultOptional?="[0..1]" ] ]
+    ( abstract?=";" | "{" { body+=statement } "}" ) ;
 
 specialization returns Unit = "specializes" specializes+=NAME { "," specializes+=NAME } ;
 
@@ -29,7 +37,7 @@ member returns Member = [ description=DOCUMENTATION ] "public"
     ( #Property name=NAME ":" typeName=NAME multiplicity [ "=" initial=expression ] ";"
     | #Operation [ abstract?="abstract" ] name=NAME
         "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
-        [ ":" resultType=NAME ]
+        [ ":" resultType=NAME [ resultOptional?="[0..1]" ] ]
         ( abstract?=";" | "{" { body+=statement } "}" )
     | #Reception "receive" "signal" signal=NAME "{" { parameters+=signal_attribute } "}" ) ;
 

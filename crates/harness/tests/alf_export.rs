@@ -109,3 +109,30 @@ fn a_negative_initial_value_is_refused_with_its_element() {
         "{err}"
     );
 }
+
+#[test]
+fn operations_of_the_library_are_activities() {
+    let alf = export("model/domain/probe.tuml");
+    for text in [
+        "  public activity median(in values : Integer[0..5]) : Integer[0..1];",
+        "  public activity celsius(in raw : Integer[1..1]) : Integer;",
+        "  public activity classify(in raw : Integer[1..1]) : Status {\n    if (((raw < 50) || (raw > 4000))) {\n      return Status::Faulty;\n    }\n    return Status::Stable;\n  }",
+        "    if ((raw < 2050)) {\n      return (raw - 50);\n    }\n    return (4000 - raw);",
+        "  /**\n   * The median of the values, from the DSP library; it refuses when there are\n   * fewer than three values.\n   */",
+    ] {
+        assert!(alf.contains(text), "{text:?} not in\n{alf}");
+    }
+}
+
+#[test]
+fn what_cannot_be_written_yet_is_refused_with_its_element() {
+    for (model, expected) in [
+        ("model/fixtures/dial.tuml", "an operation of a class"),
+        ("model/fixtures/pool.tuml", "an operation of a class"),
+    ] {
+        let out = run(model);
+        assert!(!out.status.success(), "{model}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains(expected), "{model}: {err}");
+    }
+}

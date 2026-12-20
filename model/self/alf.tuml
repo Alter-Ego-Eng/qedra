@@ -102,7 +102,12 @@ An Operation is a kind of Member and has:
   - result type: optional text
     > The type of the value returned (`: Integer`), absent when nothing
     > is returned.
+  - result optional: boolean
+    > Whether the operation may return no value (`: Integer[0..1]`): a
+    > qed operation that may refuse.
   - abstract: boolean
+    > Whether it has no body here (`;`): an abstract operation, or the
+    > stub of an activity bound to a library (a qed bridge).
   - body: list of Statement
 
 Rule "parameters are named once" for an Operation:

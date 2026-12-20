@@ -1,19 +1,31 @@
 Transformation AlfExport, version 1, from Qed to Alf.
-> A qed model as Alf (steps 42k and 54c): the structure first. Each
-> enumeration becomes an enumeration unit, each class a class unit (an
-> active class when it has a state machine), each association an
-> association unit whose members are its ends. An attribute becomes a
-> property with its type, written as Alf writes the primitive types (a
-> measure with decimals is a Real), its multiplicity and its initial
-> value; a list keeps its order. The units are printed by the
-> printing grammar `model/grammar/alf.print.ebnf`. Operations and the
-> behaviour of active classes come next.
+> A qed model as Alf (steps 42k and 54c). Each enumeration becomes an
+> enumeration unit, each class a class unit (an active class when it has a
+> state machine), each association an association unit whose members are
+> its ends, each operation of the library an activity. An attribute
+> becomes a property with its type, written as Alf writes the primitive
+> types (a measure with decimals is a Real), its multiplicity and its
+> initial value; a list keeps its order. An activity's body returns the
+> value of the first case whose condition holds; a bridge, bound to a
+> library, is a stub. The units are printed by the printing grammar
+> `model/grammar/alf.print.ebnf`. The behaviour of active classes comes
+> next; what is refused here is listed in roadmap step 54c.
+
+The alf type of an Attribute is ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int" and the attribute has a decimals, "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute).
+
+The alf type of a Parameter is ("Boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int" and the parameter has a decimals, "Integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "String" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter).
 
 Refuse an Attribute if the attribute has an initial and the initial of the attribute is an IntLit and the value of the initial of the attribute is less than 0: "a negative initial value, which Alf writes as a negation (-18) and this export does not make yet".
 
+Refuse an IntLit if the value of the int lit is less than 0: "a negative number, which Alf writes as a negation (-18) and this export does not make yet".
+
+Refuse an Operation if the operation has a context: "an operation of a class, whose body reads the object's attributes (this.x), which this export does not make yet".
+
+Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
+
 Make a Namespace from a Model:
   - name: the name of the model
-  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model followed by a Unit, the association, from each association of the associations of the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model, and the model
 
 Make a Unit, the enumeration, from an Enum:
   - name: the name of the enum
@@ -25,14 +37,14 @@ Make a Unit, the enumeration, from an Enum:
   - members: nothing
   - behaviour: nothing
 
-Make a Unit from a Class:
+Make a Unit from a Class and a Model:
   - name: the name of the class
   - kind: ("ActiveClassUnit" if the class has a statemachine, otherwise "ClassUnit")
   - description: the description of the class
   - specializes: (the superclass of the class if the class has a superclass, otherwise nothing)
   - abstract: the abstract of the class
   - literals: nothing
-  - members: a Property from each attribute of the attrs of the class
+  - members: a Property from each attribute of the attrs of the class, and the model
   - behaviour: nothing
     > The accept statements of the state machine come next.
 
@@ -46,15 +58,27 @@ Make a Unit, the association, from an Association:
   - members: a Property, the end, from each end of the ends of the association
   - behaviour: nothing
 
-Make a Property from an Attribute:
+Make a Unit, the activity, from an Operation and a Model:
+> An operation of the library: an activity, whose one member is the
+> operation itself, printed after the activity's name.
+  - name: the name of the operation
+  - kind: "ActivityUnit"
+  - description: the description of the operation
+  - specializes: nothing
+  - abstract: false
+  - literals: nothing
+  - members: an Operation from the operation, and the model followed by nothing
+  - behaviour: nothing
+
+Make a Property from an Attribute and a Model:
   - name: the name of the attribute
   - description: the description of the attribute
-  - type name: ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int" and the attribute has a decimals, "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
+  - type name: the alf type of the attribute
   - lower: the lower of the multiplicity of the attribute
   - upper: the upper of the multiplicity of the attribute
   - ordered: whether the multiplicity of the attribute has no upper
   - nonunique: false
-  - initial: (an Expression from the initial of the attribute, and the attribute if the attribute has an initial, otherwise nothing)
+  - initial: (an Expression from the initial of the attribute, and the model if the attribute has an initial, otherwise nothing)
 
 Make a Property, the end, from an AssociationEnd:
   - name: the name of the association end
@@ -66,18 +90,69 @@ Make a Property, the end, from an AssociationEnd:
   - nonunique: false
   - initial: nothing
 
-Make a BooleanLiteral from a BoolLit and an Attribute:
+Make an Operation from an Operation and a Model:
+  - name: the name of the operation
+  - description: nothing
+    > Written before the activity.
+  - parameters: a Parameter from each parameter of the params of the operation
+  - result type: the alf type of the result of the operation
+  - result optional: the refuses of the operation
+  - abstract: whether the number of the cases of the operation is equal to 0
+    > A bridge: its body is in a library.
+  - body: for each case of the cases of the operation, (an IfStatement from the case, and the model if the case has a condition, otherwise a ReturnStatement from the case, and the model)
+    > The cases are tried in order, as qed's are: each guarded case
+    > returns when its condition holds, the last returns its value.
+
+Make a Parameter from a Parameter:
+  - name: the name of the parameter
+  - direction: "In"
+  - type name: the alf type of the parameter
+  - lower: (0 if the parameter has a capacity, otherwise 1)
+  - upper: (the capacity of the parameter if the parameter has a capacity, otherwise 1)
+
+Make an IfStatement from a Case and a Model:
+  - condition: an Expression from the condition of the case, and the model
+  - statements: a ReturnStatement from the case, and the model followed by nothing
+  - final: nothing
+
+Make a ReturnStatement from a Case and a Model:
+  - value: an Expression from the result of the case, and the model
+
+Make a BooleanLiteral from a BoolLit and a Model:
   - value: the value of the bool lit
 
-Make a NaturalLiteral from an IntLit and an Attribute:
+Make a NaturalLiteral from an IntLit and a Model:
   - value: the value of the int lit
 
-Make a RealLiteral from a DecimalLit and an Attribute:
+Make a RealLiteral from a DecimalLit and a Model:
   - value: the value of the decimal lit
 
-Make a StringLiteral from a StringLit and an Attribute:
+Make a StringLiteral from a StringLit and a Model:
   - value: the value of the string lit
 
-Make a NameExpression from an EnumLit and an Attribute:
+Make a NameExpression from an EnumLit and a Model:
 > Alf names a literal by its enumeration: `Alarm::None`.
-  - name: the target of the type of the attribute followed by "::" followed by the name of the EnumLiteral identified by the literal of the enum lit
+  - name: the name of the first of (each enum of the enums of the model such that there is a literal of the literals of the enum such that the id of the literal is equal to the literal of the enum lit) followed by "::" followed by the name of the EnumLiteral identified by the literal of the enum lit
+
+Make a NameExpression from a ParamRef and a Model:
+  - name: the name of the param ref
+
+Make a Unary from a Unary and a Model:
+  - operator: ("Not" if the op of the unary is equal to "Not", otherwise "Negate")
+  - operand: an Expression from the operand of the unary, and the model
+
+Make a Binary from a Binary and a Model:
+  - operator: ("Plus" if the op of the binary is equal to "Add", "Minus" if the op of the binary is equal to "Sub", "Times" if the op of the binary is equal to "Mul", "Equal" if the op of the binary is equal to "Eq", "NotEqual" if the op of the binary is equal to "Ne", "Less" if the op of the binary is equal to "Lt", "LessOrEqual" if the op of the binary is equal to "Le", "Greater" if the op of the binary is equal to "Gt", "GreaterOrEqual" if the op of the binary is equal to "Ge", "ConditionalAnd" if the op of the binary is equal to "And", otherwise "ConditionalOr")
+  - left: an Expression from the lhs of the binary, and the model
+  - right: an Expression from the rhs of the binary, and the model
+
+Make a Conditional from a Choice and a Model:
+  - condition: an Expression from the condition of the choice, and the model
+  - consequent: an Expression from the chosen of the choice, and the model
+  - alternative: an Expression from the other of the choice, and the model
+
+Make a BehaviorInvocation from an Invoke and a Model:
+> `faultMargin(raw)`: an activity of the package, called with its
+> arguments.
+  - behavior: the name of the Operation identified by the operation of the invoke
+  - arguments: an Expression from each arg of the args of the invoke, and the model

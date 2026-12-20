@@ -35,7 +35,7 @@ enumeration_definition = "enum" NAME "{" [ NAME { "," NAME } ] "}" ;
 
 association_definition = "assoc" NAME "{" { member } "}" ;
 
-activity_definition = "activity" NAME "(" [ parameters ] ")" [ ":" typed ] block ;
+activity_definition = "activity" NAME "(" [ parameters ] ")" [ ":" typed ] ( ";" | block ) ;
 
 specialization = "specializes" qualified_name { "," qualified_name } ;
 

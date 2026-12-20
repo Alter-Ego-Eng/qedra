@@ -291,13 +291,18 @@ pub fn layout(tokens: &[Token]) -> String {
         } else {
             let p = prev.map_or("", |p| p.text.as_str());
             let no_space_before = matches!(s, "," | ";" | ")" | "]" | "." | "->" | "::" | "..")
-                || (matches!(s, "(" | "[") && prev.is_some_and(|p| !p.keyword || p.text == "]"))
+                // A call or a multiplicity, also written as one word
+                // (`Integer[0..1]`).
+                || ((matches!(s, "(" | "[") || s.starts_with('['))
+                    && prev.is_some_and(|p| !p.keyword || p.text == "]"))
                 || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!");
             if !no_space_before {
                 out.push(' ');
             }
         }
-        out += s;
+        // A word of several lines (a documentation comment) keeps the
+        // indentation of its first.
+        out += &s.replace('\n', &format!("\n{}", "  ".repeat(indent)));
         line_start = false;
         let breaks = matches!(s, "{" | ";" | "}") || (!t.keyword && s.starts_with("/**"));
         if s == "{" {

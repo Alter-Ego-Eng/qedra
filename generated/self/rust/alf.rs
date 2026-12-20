@@ -333,6 +333,7 @@ pub enum Member {
         description: Option<String>,
         parameters: Vec<Parameter>,
         result_type: Option<String>,
+        result_optional: bool,
         r#abstract: bool,
         body: Vec<Statement>,
     },
