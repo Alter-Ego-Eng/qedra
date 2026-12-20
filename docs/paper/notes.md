@@ -682,3 +682,16 @@ parser actions and predicates): tree-sitter and grammars-v4 serve lifting
 and independent checks of generated output, and may seed a printing
 grammar, which stays qed's own. Open: adopting `prettyplease` would change
 the style of all generated Rust away from rustfmt's.
+
+### 2026-12-20: generated code is a fixed point of its users' formatter
+
+The maintainer left the choice of formatter to the implementer. The
+criterion chosen: a user who runs their usual formatter over a project sees
+no change in generated files. Otherwise the formatter rewrites them, format
+checks fail in the user's CI, and `qed lift` mistakes the formatter's
+changes for hand edits. `prettyplease` fails it for Rust (its style is not
+rustfmt's), so Rust keeps qed's own rustfmt-compatible layout, tested
+against rustfmt on every model. Grammar properties (no undefined,
+unreachable or useless rule; LL(1) where claimed; no ambiguity) join qed's
+checks (step 54f), with Englib's Lean-proved certificates for the parts qed
+should not prove itself.

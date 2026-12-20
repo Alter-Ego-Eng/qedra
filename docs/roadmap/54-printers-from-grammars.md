@@ -112,12 +112,26 @@ it turns a property qed hopes for into one it can check:
   Public grammars (grammars-v4, tree-sitter's) serve as references and
   independent checks; qed's own grammars stay its own.
 
-  Open, for the maintainer: generated Rust is rustfmt-clean today, by
-  rules copied from rustfmt (`cartridge-api/src/rust_layout.rs`).
-  `prettyplease` writes a style close to rustfmt's but not the same, so
-  adopting it changes every generated Rust file and the rule that
-  generated Rust is rustfmt-clean. The alternative is to keep the copied
-  rules for Rust and use formatter libraries only for new targets.
+  **Which formatter, decided on 2026-12-20** (the maintainer left the
+  choice to the implementer, to change when a better fit appears). The
+  criterion: generated code is a fixed point of the formatter its users
+  run. A user who runs `cargo fmt`, `ruff format` or `clang-format` over a
+  project must see no change in generated files; otherwise their formatter
+  rewrites them, their CI's format check fails, and `qed lift` reads the
+  formatter's changes as hand edits to lift back into the model.
+  - **Rust: qed's own layout, not `prettyplease`.** Users run rustfmt.
+    `prettyplease` writes a style close to rustfmt's but not the same, so
+    its output would be rewritten by `cargo fmt`. rustfmt itself is no
+    stable library, and running the installed one breaks determinism. So
+    the rules copied from rustfmt (`cartridge-api/src/rust_layout.rs`) stay,
+    checked against the real rustfmt on every model in CI. To revisit if
+    rustfmt becomes a library, or if the copied rules grow beyond what the
+    tests keep honest.
+  - **Other languages:** the formatter the language's users run, as a
+    pinned library when one exists. Otherwise the output must be what that
+    formatter writes, checked in CI as for Rust. Topiary is the default for
+    languages with no dominant formatter, since its layout is data (query
+    files) that qed can keep with the target model.
 - **54b. Printing as a mapping, checked.** A transformation from a
   platform metamodel to derivations of a grammar: each class to a rule,
   each attribute to a position in it, lists to repetitions with their
@@ -137,6 +151,28 @@ it turns a property qed hopes for into one it can check:
   bytes on every fixture before the Rust printer is removed. Then the
   procedure printers (C, `no_std` Rust, SystemVerilog), which share
   `procedure.tuml`, so one mapping per language serves every model.
+- **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
+  model and patch grammars that `qed grammar` exports, and each printing
+  grammar of 54a) is checked on every change:
+  - no rule left undefined, none unreachable from the start, none useless
+    (deriving no text);
+  - the conventions written in the grammar hold: each choice is decided by
+    the next word (LL(1)) where the grammar says so; the places that need
+    more lookahead are listed, with the reason (today two: `no two … have
+    the same A and the same B`, and parenthesised values in conditions);
+  - no ambiguity: LL(1) implies it where it holds; elsewhere a search for
+    two parse trees of one text, and an LR(1) check when Englib has one;
+  - the exported grammar and the parser agree: every model and patch of
+    the repository is accepted by both (as `scripts/check-grammar.py`
+    already does with Lark).
+  The checks of the first two points are written in Rust in qed, small and
+  deterministic, and run by `qed check` on a grammar model and in CI.
+  Ambiguity and LR(1) reuse Englib: qed writes its grammars and results in
+  Englib's certificate format, and `englib-check` (a crate with a native
+  checker of Lean-proved certificates) verifies them in CI, so a property
+  qed claims is checked by a proof outside qed. The details (certificate
+  kinds, schema, how the checker is fetched) were asked of Englib on
+  2026-12-20.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our
@@ -150,6 +186,13 @@ it turns a property qed hopes for into one it can check:
 | ANTLR G4, tree-sitter grammars | parsing: lifting and the round trip; imported only as a starting point for a printing grammar |
 | OMG MOFM2T | the vocabulary of model-to-text mappings; qed writes mappings in its own language, as it does transformations (QVT's role) |
 | OMG Alf 1.1 | the first target printed from a grammar (54c) |
+
+## Order
+
+54a and 54f first: qed's own grammars are already exported and already
+checked by hand through Englib, so checking them on every change protects
+the language before any printer depends on grammars. Then 54b and 54c
+(Alf), 54d, 54e.
 
 ## Open questions
 
