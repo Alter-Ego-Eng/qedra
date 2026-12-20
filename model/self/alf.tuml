@@ -14,9 +14,9 @@ A UnitKind is one of: PackageUnit, ClassUnit, ActiveClassUnit, DataTypeUnit, Enu
 > enumeration, an association, or an activity (a qed operation of the
 > library).
 
-A Direction is one of: In, Out, InOut, Return.
+A Direction is one of: In, Out, InOut.
 > How a parameter passes its value. qed's operations take `in`
-> parameters and return one value.
+> parameters; what an operation returns is its result type.
 
 A UnaryOperator is one of: Not, Negate.
 > `!` and unary `-`.
@@ -87,7 +87,9 @@ A Property is a kind of Member and has:
   - upper: optional integer
     > Absent for `*`.
   - ordered: boolean
-  - unique: boolean
+  - nonunique: boolean
+    > Whether a value may be listed more than once, as Alf writes it
+    > (`nonunique`).
   - initial: optional Expression
 
 Rule "property bounds are in order" for a Property:
@@ -97,6 +99,9 @@ Rule "property bounds are in order" for a Property:
 An Operation is a kind of Member and has:
 > An operation of a class, or the body of an activity.
   - parameters: list of Parameter
+  - result type: optional text
+    > The type of the value returned (`: Integer`), absent when nothing
+    > is returned.
   - abstract: boolean
   - body: list of Statement
 

@@ -228,15 +228,13 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
 /// written back canonically, in plain BNF, or checked like qed's own.
 fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
     use qed_model::grammar::{bnf, printing};
-    let (mut format, mut check) = ("ebnf", false);
+    let (mut format, mut check, mut metamodel) = ("ebnf", false, None);
     let mut rest = flags.iter();
     while let Some(flag) = rest.next() {
-        match (
-            *flag,
-            flag.starts_with("--format").then(|| rest.next()).flatten(),
-        ) {
-            ("--check", _) => check = true,
-            ("--format", Some(f)) => format = f,
+        match *flag {
+            "--check" => check = true,
+            "--format" => format = rest.next().ok_or("--format needs a value")?,
+            "--metamodel" => metamodel = Some(*rest.next().ok_or("--metamodel needs a model")?),
             _ => return Err(format!("unexpected argument {flag:?}").into()),
         }
     }
@@ -247,6 +245,18 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
         .unwrap_or("grammar");
     let g = printing::parse_ebnf(name, &text).map_err(|e| format!("{file}: {e}"))?;
     if check {
+        if let Some(file) = metamodel {
+            // The mapping of a printing grammar to its metamodel (step 54b).
+            let m = load_model(file)?;
+            let findings = qed_model::grammar::mapping::check(&g, &m);
+            for f in &findings {
+                let level = if f.error { "error" } else { "warning" };
+                println!("{level}: {}: {}", f.rule, f.message);
+            }
+            if findings.iter().any(|f| f.error) {
+                return Err(format!("the mapping to {} has errors", m.name).into());
+            }
+        }
         return check_grammar(&bnf(&g));
     }
     match format {

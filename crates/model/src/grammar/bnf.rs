@@ -97,6 +97,9 @@ impl Desugar {
                 }
                 rhs.push(h);
             }
+            // The mapping of a printing grammar adds no word.
+            Term::Assignment { term, .. } => self.sequence(rule, term, rhs),
+            Term::Case { .. } => {}
             Term::Repetition { term } => {
                 // `h = ε | x h`: right recursion, as an LL parser reads it.
                 let h = self.helper(rule);

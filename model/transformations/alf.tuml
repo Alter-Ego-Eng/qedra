@@ -1,0 +1,64 @@
+Transformation AlfExport, version 1, from Qed to Alf.
+> A qed model as Alf (steps 42k and 54c): the structure first. Each
+> enumeration becomes an enumeration unit, each class a class unit (an
+> active class when it has a state machine), each association an
+> association unit whose members are its ends. An attribute becomes a
+> property with its type, written as Alf writes the primitive types, and
+> its multiplicity; a list keeps its order. The units are printed by the
+> printing grammar `model/grammar/alf.print.ebnf`. Initial values,
+> operations and the behaviour of active classes come next.
+
+Make a Namespace from a Model:
+  - name: the name of the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model followed by a Unit, the association, from each association of the associations of the model
+
+Make a Unit, the enumeration, from an Enum:
+  - name: the name of the enum
+  - kind: "EnumerationUnit"
+  - description: the description of the enum
+  - specializes: nothing
+  - abstract: false
+  - literals: the name of each literal of the literals of the enum
+  - members: nothing
+  - behaviour: nothing
+
+Make a Unit from a Class:
+  - name: the name of the class
+  - kind: ("ActiveClassUnit" if the class has a statemachine, otherwise "ClassUnit")
+  - description: the description of the class
+  - specializes: (the superclass of the class if the class has a superclass, otherwise nothing)
+  - abstract: the abstract of the class
+  - literals: nothing
+  - members: a Property from each attribute of the attrs of the class
+  - behaviour: nothing
+    > The accept statements of the state machine come next.
+
+Make a Unit, the association, from an Association:
+  - name: the name of the association
+  - kind: "AssociationUnit"
+  - description: the description of the association
+  - specializes: nothing
+  - abstract: false
+  - literals: nothing
+  - members: a Property, the end, from each end of the ends of the association
+  - behaviour: nothing
+
+Make a Property from an Attribute:
+  - name: the name of the attribute
+  - description: the description of the attribute
+  - type name: ("Boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "Integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "Real" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "String" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
+  - lower: the lower of the multiplicity of the attribute
+  - upper: the upper of the multiplicity of the attribute
+  - ordered: whether the multiplicity of the attribute has no upper
+  - nonunique: false
+  - initial: nothing
+
+Make a Property, the end, from an AssociationEnd:
+  - name: the name of the association end
+  - description: the description of the association end
+  - type name: the participant of the association end
+  - lower: the lower of the multiplicity of the association end
+  - upper: the upper of the multiplicity of the association end
+  - ordered: false
+  - nonunique: false
+  - initial: nothing

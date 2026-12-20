@@ -8,9 +8,15 @@
 //! parts `[ … ]`, repetitions `{ … }`, groups `( … )`, words in double or
 //! single quotes, and comments `(* … *)`. A name in capitals only (`UPPER`,
 //! `NUMBER`) is a class of words the lexer reads; any other name is a rule.
+//!
+//! A printing grammar (step 54b) adds, in the manner of Xtext, what maps a
+//! metamodel to it: `rule returns Class = … ;`, assignments `name=NAME`,
+//! `members+=member` (the next item of a list) and `abstract?="abstract"`
+//! (written when true), and `#Kind` at the start of an alternative for the
+//! kind of an abstract class, or the value of an enumeration, it prints.
 
 use super::{G, TERMINALS, quote};
-use crate::grammars::{GrammarRule, PrintingGrammar, Term};
+use crate::grammars::{AssignOperator, GrammarRule, PrintingGrammar, Term};
 
 /// qed's own grammar rules (as `grammar::rules` gives them) in the
 /// printing form; the first rule is the start.
@@ -44,6 +50,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
             .map(|(n, g)| GrammarRule {
                 name: (*n).to_string(),
                 body: term(g),
+                returns: None,
             })
             .collect(),
     }
@@ -70,7 +77,10 @@ fn sequence(items: Vec<Term>) -> Term {
 pub fn to_ebnf(g: &PrintingGrammar) -> String {
     g.rules
         .iter()
-        .map(|r| format!("{} = {} ;\n", r.name, term_text(&r.body, true)))
+        .map(|r| match &r.returns {
+            Some(c) => format!("{} returns {c} = {} ;\n", r.name, term_text(&r.body, true)),
+            None => format!("{} = {} ;\n", r.name, term_text(&r.body, true)),
+        })
         .collect()
 }
 
@@ -95,6 +105,20 @@ fn term_text(t: &Term, top: bool) -> String {
         }
         Term::Optional { term } => format!("[ {} ]", term_text(term, true)),
         Term::Repetition { term } => format!("{{ {} }}", term_text(term, true)),
+        Term::Assignment {
+            attribute,
+            operator,
+            term,
+        } => {
+            let op = match operator {
+                AssignOperator::SetValue => "=",
+                AssignOperator::AddItem => "+=",
+                AssignOperator::SetFlag => "?=",
+            };
+            // A choice assigned is put in parentheses, as any term inside another.
+            format!("{attribute}{op}{}", term_text(term, false))
+        }
+        Term::Case { kind } => format!("#{kind}"),
     }
 }
 
@@ -110,13 +134,26 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
             Some(Tok::Name(n)) => n,
             other => return Err(p.error(line, "a rule name", other)),
         };
+        let returns = if p.peek() == Some(&Tok::Name("returns".into())) {
+            p.at += 1;
+            match p.next() {
+                Some(Tok::Name(c)) => Some(c),
+                other => return Err(p.error(line, "a class after \"returns\"", other)),
+            }
+        } else {
+            None
+        };
         p.expect(Tok::Sym('='), line)?;
         let body = p.choice()?;
         p.expect(Tok::Sym(';'), line)?;
         if rules.iter().any(|r| r.name == rule) {
             return Err(format!("line {line}: the rule {rule} is defined twice"));
         }
-        rules.push(GrammarRule { name: rule, body });
+        rules.push(GrammarRule {
+            name: rule,
+            body,
+            returns,
+        });
     }
     let start = rules
         .first()
@@ -134,6 +171,10 @@ enum Tok {
     Name(String),
     Word(String),
     Sym(char),
+    /// `=`, `+=` or `?=` right after a name: an assignment.
+    Assign(String, AssignOperator),
+    /// `#Kind`.
+    Case(String),
 }
 
 fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
@@ -184,7 +225,29 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
             while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
                 i += 1;
             }
-            out.push((Tok::Name(chars[from..i].iter().collect()), line));
+            let name: String = chars[from..i].iter().collect();
+            // `name=`, `name+=`, `name?=` (no space): an assignment; a rule's
+            // `name = …` is written with spaces.
+            let op = match (chars.get(i), chars.get(i + 1)) {
+                (Some('='), Some(c)) if !c.is_whitespace() => Some((1, AssignOperator::SetValue)),
+                (Some('+'), Some('=')) => Some((2, AssignOperator::AddItem)),
+                (Some('?'), Some('=')) => Some((2, AssignOperator::SetFlag)),
+                _ => None,
+            };
+            match op {
+                Some((n, op)) => {
+                    i += n;
+                    out.push((Tok::Assign(name, op), line));
+                }
+                None => out.push((Tok::Name(name), line)),
+            }
+        } else if c == '#' {
+            let from = i + 1;
+            i += 1;
+            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
+                i += 1;
+            }
+            out.push((Tok::Case(chars[from..i].iter().collect()), line));
         } else if "=|;[]{}(),".contains(c) {
             out.push((Tok::Sym(c), line));
             i += 1;
@@ -220,6 +283,8 @@ impl Parser {
             Some(Tok::Name(n)) => n,
             Some(Tok::Word(w)) => quote(&w),
             Some(Tok::Sym(c)) => c.to_string(),
+            Some(Tok::Assign(n, _)) => format!("{n}="),
+            Some(Tok::Case(k)) => format!("#{k}"),
             None => "the end".into(),
         };
         format!("line {line}: expected {expected}, found {found}")
@@ -251,7 +316,13 @@ impl Parser {
         loop {
             match self.peek() {
                 Some(Tok::Sym(',')) if !items.is_empty() => self.at += 1,
-                Some(Tok::Name(_) | Tok::Word(_) | Tok::Sym('[' | '{' | '(')) => {}
+                Some(
+                    Tok::Name(_)
+                    | Tok::Word(_)
+                    | Tok::Assign(..)
+                    | Tok::Case(_)
+                    | Tok::Sym('[' | '{' | '('),
+                ) => {}
                 _ => break,
             }
             items.push(self.factor()?);
@@ -274,6 +345,12 @@ impl Parser {
                 Term::Lexeme { class: n }
             }
             Some(Tok::Name(rule)) => Term::RuleRef { rule },
+            Some(Tok::Case(kind)) => Term::Case { kind },
+            Some(Tok::Assign(attribute, operator)) => Term::Assignment {
+                attribute,
+                operator,
+                term: Box::new(self.factor()?),
+            },
             Some(Tok::Sym('[')) => {
                 let t = self.choice()?;
                 self.expect(Tok::Sym(']'), line)?;

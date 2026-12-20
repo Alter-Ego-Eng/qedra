@@ -55,6 +55,24 @@ FILE.ebnf [--format ebnf|bnf] [--check]` does the same for a grammar file,
 such as the grammar a printer follows (step 54b): sequences may be written
 with `,` as ISO does or with spaces, words in double or single quotes.
 
+**Printing from a grammar (step 54b).** A printing grammar also says how
+a metamodel maps to it, in the manner of Xtext: `rule returns Class = …
+;` names the class a rule prints; `name=NAME` writes an attribute's
+value, `members+=member` the next item of a list, `abstract?="abstract"`
+a word when a truth value is true; `#Kind` at the start of an alternative
+chooses the kind of an abstract class, or the value of an enumeration, it
+prints (`kind=#ClassUnit` for an attribute's value). One printer, the same
+for every target (`crates/model/src/grammar/unparse.rs`), walks the
+grammar with an object: a choice prints its first alternative that fits,
+an optional part prints when it fits, a repetition while it takes items.
+`qed grammar FILE.ebnf --check --metamodel MODEL.tuml` checks the mapping:
+every rule prints a class or enumeration of the metamodel, every
+assignment names one of its attributes with the operator its type calls
+for (`+=` for a list, `?=` for a truth value), and every kind or value has
+an alternative (a warning otherwise). `model/grammar/alf.print.ebnf` prints
+the Alf metamodel; what it writes reads back with Alf's own grammar,
+`model/grammar/alf.ebnf`.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

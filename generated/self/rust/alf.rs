@@ -82,23 +82,21 @@ impl UnitKind {
 }
 
 /// How a parameter passes its value. qed's operations take `in`
-/// parameters and return one value.
+/// parameters; what an operation returns is its result type.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Direction {
     In,
     Out,
     InOut,
-    Return,
 }
 
 impl Direction {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 3] = [
         Self::In,
         Self::Out,
         Self::InOut,
-        Self::Return,
     ];
 
     /// The value's name in the model.
@@ -107,7 +105,6 @@ impl Direction {
             Self::In => "In",
             Self::Out => "Out",
             Self::InOut => "InOut",
-            Self::Return => "Return",
         }
     }
 
@@ -117,7 +114,6 @@ impl Direction {
             Self::In => "",
             Self::Out => "",
             Self::InOut => "",
-            Self::Return => "",
         }
     }
 }
@@ -328,7 +324,7 @@ pub enum Member {
         lower: i64,
         upper: Option<i64>,
         ordered: bool,
-        unique: bool,
+        nonunique: bool,
         initial: Option<Expression>,
     },
     /// An operation of a class, or the body of an activity.
@@ -336,6 +332,7 @@ pub enum Member {
         name: String,
         description: Option<String>,
         parameters: Vec<Parameter>,
+        result_type: Option<String>,
         r#abstract: bool,
         body: Vec<Statement>,
     },

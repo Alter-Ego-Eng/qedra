@@ -20,7 +20,10 @@ use common::*;
 
 mod bnf;
 mod exports;
+pub mod mapping;
 pub mod printing;
+pub mod recognize;
+pub mod unparse;
 
 mod vocabulary;
 pub use bnf::{Analysis, analyse, bnf};

@@ -1,0 +1,316 @@
+//! Printing from a grammar (step 54b): an object of a metamodel, as its
+//! canonical IR JSON, written by walking a printing grammar, the same for
+//! every target. The grammar's assignments say which attribute each part
+//! prints; nothing else is decided here.
+//!
+//! - A choice prints its first alternative that fits: its `#Kind` is the
+//!   object's kind (or enumeration value), each value it assigns is
+//!   present, each list it takes an item from has one left, each flag it
+//!   reads is true.
+//! - An optional part prints when it fits and assigns something; a
+//!   repetition prints while it fits and takes items.
+//! - `name=RULE` prints the attribute's value with that rule; a rule named
+//!   without assignment prints the same object.
+//! - A class of words prints the value: `STRING` in double quotes,
+//!   `DOCUMENTATION` as a documentation comment, any other as it is.
+//!
+//! The text is laid out plainly ([`layout`]): a line per statement and
+//! member, blocks indented by braces. Targets with a formatter take it from
+//! there (step 54a); others keep this layout.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
+
+use crate::grammars::{AssignOperator, PrintingGrammar, Term};
+
+/// A token of the output, and whether it is a word of the grammar (a
+/// keyword or punctuation) rather than a value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Token {
+    pub text: String,
+    pub keyword: bool,
+}
+
+/// The text of `value` printed by the rule `rule` of `g`.
+pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
+    Ok(layout(&tokens(g, rule, value)?))
+}
+
+/// The tokens of `value` printed by the rule `rule` of `g`.
+pub fn tokens(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<Vec<Token>, String> {
+    let p = Printer::new(g)?;
+    let body = p.rules.get(rule).ok_or(format!("no rule {rule}"))?;
+    let mut out = Vec::new();
+    let mut cursors = BTreeMap::new();
+    if p.emit(body, value, &mut cursors, &mut out, 0) {
+        Ok(out)
+    } else {
+        Err(format!(
+            "the rule {rule} cannot print this {}",
+            describe(value)
+        ))
+    }
+}
+
+fn describe(v: &Value) -> String {
+    kind_of(v).unwrap_or("value").to_string()
+}
+
+/// The kind of a union value (`{"LocalName": {…}}`, or `"BreakStatement"`
+/// for a kind without fields) or the value of an enumeration (`"Plus"`).
+fn kind_of(v: &Value) -> Option<&str> {
+    match v {
+        Value::String(s) if s.starts_with(|c: char| c.is_ascii_uppercase()) => Some(s),
+        Value::Object(m) if m.len() == 1 => {
+            let (k, inner) = m.iter().next()?;
+            (k.starts_with(|c: char| c.is_ascii_uppercase()) && inner.is_object()).then_some(k)
+        }
+        _ => None,
+    }
+}
+
+/// The fields of an object, inside its kind for a union value.
+fn fields(v: &Value) -> Option<&serde_json::Map<String, Value>> {
+    match v {
+        Value::Object(m) if kind_of(v).is_some() => m.values().next()?.as_object(),
+        Value::Object(m) => Some(m),
+        _ => None,
+    }
+}
+
+struct Printer<'a> {
+    rules: BTreeMap<&'a str, &'a Term>,
+    /// Rules whose printing reads the object (an assignment or a case,
+    /// directly or through rules named without assignment).
+    reads: BTreeSet<&'a str>,
+}
+
+/// Deep enough for any model; a grammar that recurses without reading
+/// anything is refused instead of looping.
+const DEPTH: usize = 400;
+
+impl<'a> Printer<'a> {
+    fn new(g: &'a PrintingGrammar) -> Result<Self, String> {
+        let rules: BTreeMap<&str, &Term> =
+            g.rules.iter().map(|r| (r.name.as_str(), &r.body)).collect();
+        let mut reads = BTreeSet::new();
+        loop {
+            let before = reads.len();
+            for (name, body) in &rules {
+                if reads_object(body, &reads) {
+                    reads.insert(*name);
+                }
+            }
+            if reads.len() == before {
+                break;
+            }
+        }
+        Ok(Printer { rules, reads })
+    }
+
+    /// Prints `t` for the object `v`, appending to `out`; false (with `out`
+    /// and `cursors` as they were) when it does not fit.
+    fn emit(
+        &self,
+        t: &Term,
+        v: &Value,
+        cursors: &mut BTreeMap<String, usize>,
+        out: &mut Vec<Token>,
+        depth: usize,
+    ) -> bool {
+        if depth > DEPTH {
+            return false;
+        }
+        let saved = (cursors.clone(), out.len());
+        let ok = self.emit_inner(t, v, cursors, out, depth);
+        if !ok {
+            *cursors = saved.0;
+            out.truncate(saved.1);
+        }
+        ok
+    }
+
+    fn emit_inner(
+        &self,
+        t: &Term,
+        v: &Value,
+        cursors: &mut BTreeMap<String, usize>,
+        out: &mut Vec<Token>,
+        depth: usize,
+    ) -> bool {
+        match t {
+            Term::Literal { text } => {
+                out.push(Token {
+                    text: text.clone(),
+                    keyword: true,
+                });
+                true
+            }
+            Term::Lexeme { class } => match word(class, v) {
+                Some(text) => {
+                    out.push(Token {
+                        text,
+                        keyword: false,
+                    });
+                    true
+                }
+                None => false,
+            },
+            Term::Case { kind } => kind_of(v) == Some(kind.as_str()),
+            Term::RuleRef { rule } => match self.rules.get(rule.as_str()) {
+                Some(body) => self.emit(body, v, cursors, out, depth + 1),
+                None => false,
+            },
+            Term::Sequence { items } => items
+                .iter()
+                .all(|x| self.emit(x, v, cursors, out, depth + 1)),
+            Term::Alternatives { options } => options
+                .iter()
+                .any(|x| self.emit(x, v, cursors, out, depth + 1)),
+            Term::Optional { term } => {
+                if reads_object(term, &self.reads) {
+                    self.emit(term, v, cursors, out, depth + 1);
+                }
+                true
+            }
+            Term::Repetition { term } => {
+                if !reads_object(term, &self.reads) {
+                    return true;
+                }
+                loop {
+                    let before = cursors.clone();
+                    if !self.emit(term, v, cursors, out, depth + 1) || *cursors == before {
+                        return true;
+                    }
+                }
+            }
+            Term::Assignment {
+                attribute,
+                operator,
+                term,
+            } => {
+                let Some(value) = fields(v).and_then(|f| f.get(attribute)) else {
+                    return false;
+                };
+                match operator {
+                    AssignOperator::SetValue => {
+                        !value.is_null()
+                            && self.emit(term, value, &mut BTreeMap::new(), out, depth + 1)
+                    }
+                    AssignOperator::SetFlag => {
+                        value == &Value::Bool(true) && self.emit(term, v, cursors, out, depth + 1)
+                    }
+                    AssignOperator::AddItem => {
+                        let at = cursors.get(attribute).copied().unwrap_or(0);
+                        let Some(item) = value.as_array().and_then(|a| a.get(at)) else {
+                            return false;
+                        };
+                        cursors.insert(attribute.clone(), at + 1);
+                        self.emit(term, item, &mut BTreeMap::new(), out, depth + 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Whether printing `t` reads the object: an assignment or a case in it,
+/// directly or through a rule of `reads`.
+fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
+    match t {
+        Term::Assignment { .. } | Term::Case { .. } => true,
+        Term::RuleRef { rule } => reads.contains(rule.as_str()),
+        Term::Sequence { items } => items.iter().any(|x| reads_object(x, reads)),
+        Term::Alternatives { options } => options.iter().any(|x| reads_object(x, reads)),
+        Term::Optional { term } | Term::Repetition { term } => reads_object(term, reads),
+        Term::Literal { .. } | Term::Lexeme { .. } => false,
+    }
+}
+
+/// A value written as a word of the class `class`.
+fn word(class: &str, v: &Value) -> Option<String> {
+    let text = match v {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => b.to_string(),
+        _ => return None,
+    };
+    Some(match class {
+        "STRING" => format!(
+            "\"{}\"",
+            text.replace('\\', "\\\\")
+                .replace('"', "\\\"")
+                .replace('\n', "\\n")
+        ),
+        "DOCUMENTATION" => {
+            let lines: Vec<&str> = text.lines().collect();
+            match lines.as_slice() {
+                [one] => format!("/** {one} */"),
+                _ => {
+                    let mut s = String::from("/**\n");
+                    for l in &lines {
+                        s += format!(" * {l}").trim_end();
+                        s.push('\n');
+                    }
+                    s + " */"
+                }
+            }
+        }
+        _ => text,
+    })
+}
+
+/// Tokens joined into text: a line after `{`, `;`, `}` and a documentation
+/// comment, the lines of a block indented by two spaces; no space before
+/// `,`, `;`, `)`, `]`, `.`, `->`, `::`, `..`, nor after `(`, `[`, `.`, `->`,
+/// `::`, `..`, `!`; none before `(` or `[` after a value (a call, a type).
+pub fn layout(tokens: &[Token]) -> String {
+    let mut out = String::new();
+    let mut indent = 0usize;
+    let mut line_start = true;
+    let mut prev: Option<&Token> = None;
+    for t in tokens {
+        let s = t.text.as_str();
+        if s == "}" {
+            indent = indent.saturating_sub(1);
+            if !line_start {
+                out.push('\n');
+                line_start = true;
+            }
+        }
+        if line_start {
+            // A word that continues a block's statement (`} else {`).
+            let continues = matches!(s, "else" | "do" | "or") && out.ends_with("}\n");
+            if continues {
+                out.pop();
+                out.push(' ');
+            } else {
+                out += &"  ".repeat(indent);
+            }
+        } else {
+            let p = prev.map_or("", |p| p.text.as_str());
+            let no_space_before = matches!(s, "," | ";" | ")" | "]" | "." | "->" | "::" | "..")
+                || (matches!(s, "(" | "[") && prev.is_some_and(|p| !p.keyword || p.text == "]"))
+                || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!");
+            if !no_space_before {
+                out.push(' ');
+            }
+        }
+        out += s;
+        line_start = false;
+        let breaks = matches!(s, "{" | ";" | "}") || (!t.keyword && s.starts_with("/**"));
+        if s == "{" {
+            indent += 1;
+        }
+        if breaks {
+            out.push('\n');
+            line_start = true;
+        }
+        prev = Some(t);
+    }
+    if !line_start {
+        out.push('\n');
+    }
+    out
+}

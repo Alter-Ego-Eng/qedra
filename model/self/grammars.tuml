@@ -10,6 +10,11 @@ Model Grammars, version 1.
 > claims (step 54f). The same form is Englib's: start, terminals and
 > productions.
 
+An AssignOperator is one of: SetValue, AddItem, SetFlag.
+> How an assignment reads its attribute (step 54b): `name=NAME` the
+> value, `members+=member` the next item of a list, `abstract?="abstract"`
+> a truth value, written when it is true.
+
 A BnfGrammar has:
 > A context-free grammar: its start rule, its terminals and its
 > productions. A rule is defined by the productions whose left side it
@@ -81,9 +86,11 @@ Rule "the start is a grammar rule" for a PrintingGrammar:
 > The grammar starts from one of its rules.
 
 A GrammarRule has:
-> A rule: its name, and the term it stands for.
+> A rule: its name, the term it stands for and, in a printing grammar,
+> the class or enumeration of the objects it prints (`returns Unit`).
   - name: text
   - body: Term
+  - returns: optional text
 
 Rule "grammar rule names are spelled" for a GrammarRule:
   the length of the name is greater than 0.
@@ -119,3 +126,18 @@ An Optional is a kind of Term and has:
 A Repetition is a kind of Term and has:
 > Its term, zero or more times (`{ … }`).
   - term: Term
+
+An Assignment is a kind of Term and has:
+> The term written for an attribute of the object being printed: its
+> value, an item of it, or nothing when a flag is false. A rule it names
+> prints the attribute's value; a class of words, the value itself.
+  - attribute: text
+    > The attribute's name in the IR (`typeName`).
+  - operator: AssignOperator
+  - term: Term
+
+A Case is a kind of Term and has:
+> `#Kind` at the start of an alternative: the alternative prints an
+> object of that kind of an abstract class, or that value of an
+> enumeration.
+  - kind: text

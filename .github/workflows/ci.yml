@@ -78,7 +78,9 @@ jobs:
           python3 -m pip install --quiet lark==1.2.2
           python3 scripts/check-grammar.py target/debug/qed
       - name: qed's grammars and Alf's printing grammar pass the grammar gate (step 54a)
-        run: for k in model patch target transformation model/grammar/alf.ebnf; do target/debug/qed grammar $k --check; done
+        run: |
+          for k in model patch target transformation model/grammar/alf.ebnf; do target/debug/qed grammar $k --check; done
+          target/debug/qed grammar model/grammar/alf.print.ebnf --check --metamodel model/self/alf.tuml
       - name: Changelog fragments are well formed
         run: python3 scripts/changelog.py --check
       - name: No source file above 1000 lines (scripts/file-sizes.allow lists exceptions)

@@ -67,10 +67,19 @@ Query heavy:
 
 The abstract syntax of Alf that qed writes is itself a qed model,
 [`model/self/alf.tuml`](../../model/self/alf.tuml): units, members,
-statements and expressions. `qed export --alf` (planned, 42k) will make it
-from a model with a transformation written in qed and print it; a
-construct that the transformation cannot map is refused there, for the
-reason this page gives.
+statements and expressions. `qed export --alf MODEL.tuml` makes it from a
+model with a transformation written in qed,
+[`model/transformations/alf.tuml`](../../model/transformations/alf.tuml),
+and prints it with the printing grammar
+[`model/grammar/alf.print.ebnf`](../../model/grammar/alf.print.ebnf) (step
+54c); what it writes reads back with Alf's grammar,
+[`model/grammar/alf.ebnf`](../../model/grammar/alf.ebnf), on every domain
+model in the tests. It exports the structure today: enumerations, classes
+(active when they have a state machine), attributes with their types and
+multiplicities, associations and their ends. Initial values, operations
+and the behaviour of active classes come next; a construct that the
+transformation cannot map will be refused there, for the reason this page
+gives.
 
 ## Structure (fUML: classes and data)
 

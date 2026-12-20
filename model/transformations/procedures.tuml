@@ -90,7 +90,7 @@ Make a Name from a ParamRef:
 > are names in scope where the value is read.
   - name: the name of the param ref
 
-Make an Unary from an Unary:
+Make a Unary from a Unary:
   - operator: the op of the unary
   - operand: a Value from the operand of the unary
 

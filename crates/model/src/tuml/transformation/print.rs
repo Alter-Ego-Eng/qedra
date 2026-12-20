@@ -72,12 +72,10 @@ pub fn print(t: &Transformation) -> String {
     s
 }
 
+/// "a" or "an", by the sound of the word (`a Unit`, `an Order`), as models
+/// write it.
 fn article(class: &str) -> &'static str {
-    if class.starts_with(['A', 'E', 'I', 'O', 'U']) {
-        "an"
-    } else {
-        "a"
-    }
+    crate::tuml::print::article(class, false)
 }
 
 fn desc(s: &mut String, d: &Option<String>, indent: &str) {
@@ -284,9 +282,5 @@ fn condition_text(t: &Term) -> String {
 }
 
 fn article_lower(w: &str) -> &'static str {
-    if w.starts_with(['a', 'e', 'i', 'o', 'u']) {
-        "an"
-    } else {
-        "a"
-    }
+    crate::tuml::print::article(w, false)
 }

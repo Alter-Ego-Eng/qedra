@@ -162,14 +162,32 @@ it turns a property qed hopes for into one it can check:
     formatter writes, checked in CI as for Rust. Topiary is the default for
     languages with no dominant formatter, since its layout is data (query
     files) that qed can keep with the target model.
-- **54b. Printing as a mapping, checked.** A transformation from a
+- **54b. Printing as a mapping, checked.** *Done on 2026-12-20:*
+  assignments in the grammar, in the manner of Xtext (`name=NAME`,
+  `members+=member`, `abstract?="abstract"`, `#Kind`, `returns Class`),
+  rather than a separate mapping file: one file is the grammar and the
+  mapping, and the same declarations will read text back (54e, 54g). The
+  printer is generic (`grammar/unparse.rs`), its layout plain (a line per
+  statement and member, blocks indented). `--metamodel` checks the mapping
+  in Rust; moving the check into the Lean gate, like the grammar's, is
+  next. `model/grammar/alf.print.ebnf` prints the Alf metamodel; the test
+  prints a model and reads the text back with `alf.ebnf`, a separate
+  grammar of the same language. The plan as first written: A transformation from a
   platform metamodel to derivations of a grammar: each class to a rule,
   each attribute to a position in it, lists to repetitions with their
   separators. The gate checks that every class is mapped and that every
   derivation the mapping can produce is one the grammar accepts. A
   deterministic unparser, the same for every target, turns a derivation
   into a layout document and then into text.
-- **54c. The Alf export first.** `qed export --alf` (step 42k) is the first
+- **54c. The Alf export first.** *Started on 2026-12-20:* `qed export
+  --alf` exports the structure of a model (enumerations, classes, active
+  when they have a state machine, attributes, associations), made by
+  `model/transformations/alf.tuml` and printed by
+  `model/grammar/alf.print.ebnf`; every domain model's Alf reads back with
+  `model/grammar/alf.ebnf`. Next: initial values, operations and their
+  bodies, then the behaviour of active classes (open question: qed's state
+  machines as `accept` statements in a loop that Alf writes and qed's
+  language does not). The plan as first written: `qed export --alf` (step 42k) is the first
   printer written this way: the metamodel exists (`model/self/alf.tuml`),
   the grammar is small and standard, and no hand-written printer exists to
   compare with. The grammar is our own EBNF of Alf's syntax, written from

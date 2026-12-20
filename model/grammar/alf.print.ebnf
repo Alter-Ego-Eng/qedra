@@ -1,0 +1,92 @@
+(* How qed prints Alf (steps 54b, 54c): the printing grammar of the
+   metamodel model/self/alf.tuml. Each rule says the class it prints
+   (returns), each assignment the attribute a part writes (name=NAME, an
+   item of a list with +=, a truth value with ?=), and #Kind the kind of an
+   abstract class or the value of an enumeration an alternative prints.
+
+   What it writes is a part of the Alf of model/grammar/alf.ebnf, kept
+   simple to read back: binary and conditional expressions are always in
+   parentheses, multiplicities always written, an else-if is an if in an
+   else block. Activities (units of kind ActivityUnit) are not printed yet.
+
+   Checked by `qed grammar model/grammar/alf.print.ebnf --check`. *)
+
+namespace returns Namespace = "package" name=NAME "{" { units+=unit } "}" ;
+
+unit returns Unit = [ description=DOCUMENTATION ] "public"
+    ( kind=#ClassUnit [ abstract?="abstract" ] "class" name=NAME [ specialization ]
+        "{" { members+=member } "}"
+    | kind=#ActiveClassUnit [ abstract?="abstract" ] "active" "class" name=NAME [ specialization ]
+        "{" { members+=member } "}" "do" "{" { behaviour+=statement } "}"
+    | kind=#DataTypeUnit "datatype" name=NAME [ specialization ] "{" { members+=member } "}"
+    | kind=#EnumerationUnit "enum" name=NAME "{" [ literals+=NAME { "," literals+=NAME } ] "}"
+    | kind=#AssociationUnit "assoc" name=NAME "{" { members+=member } "}"
+    | kind=#PackageUnit "package" name=NAME "{" "}" ) ;
+
+specialization returns Unit = "specializes" specializes+=NAME { "," specializes+=NAME } ;
+
+member returns Member = [ description=DOCUMENTATION ] "public"
+    ( #Property name=NAME ":" typeName=NAME multiplicity [ "=" initial=expression ] ";"
+    | #Operation [ abstract?="abstract" ] name=NAME
+        "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
+        [ ":" resultType=NAME ]
+        ( abstract?=";" | "{" { body+=statement } "}" )
+    | #Reception "receive" "signal" signal=NAME "{" { parameters+=signal_attribute } "}" ) ;
+
+multiplicity returns Property = "[" lower=NATURAL ".." ( upper=NATURAL | "*" ) "]"
+    [ ordered?="ordered" ] [ nonunique?="nonunique" ] ;
+
+parameter returns Parameter = direction=direction name=NAME ":" typeName=NAME
+    "[" lower=NATURAL ".." ( upper=NATURAL | "*" ) "]" ;
+
+signal_attribute returns Parameter = name=NAME ":" typeName=NAME
+    "[" lower=NATURAL ".." ( upper=NATURAL | "*" ) "]" ";" ;
+
+direction returns Direction = #In "in" | #Out "out" | #InOut "inout" ;
+
+statement returns Statement =
+      #LocalName "let" name=NAME ":" typeName=NAME "=" value=expression ";"
+    | #ExpressionStatement expression=expression ";"
+    | #IfStatement "if" "(" condition=expression ")" "{" { statements+=statement } "}"
+        [ "else" "{" final+=statement { final+=statement } "}" ]
+    | #ForStatement "for" "(" variable=NAME "in" collection=expression ")"
+        "{" { statements+=statement } "}"
+    | #BreakStatement "break" ";"
+    | #ReturnStatement "return" [ value=expression ] ";"
+    | #AcceptStatement "accept" "(" variable=NAME ":" signal=NAME ")"
+        "{" { statements+=statement } "}" [ "or" alternatives+=statement ] ;
+
+expression returns Expression =
+      #BooleanLiteral ( value?="true" | "false" )
+    | #NaturalLiteral value=NATURAL
+    | #StringLiteral value=STRING
+    | #NameExpression name=NAME
+    | #ThisExpression "this"
+    | #PropertyAccess target=expression "." property=NAME
+    | #FeatureInvocation target=expression "." operation=NAME arguments
+    | #BehaviorInvocation behavior=NAME arguments
+    | #InstanceCreation "new" className=NAME arguments
+    | #SequenceConstruction typeName=NAME "[" "]" "{"
+        [ elements+=expression { "," elements+=expression } ] "}"
+    | #SequenceCall primary=expression "->" operation=NAME arguments
+    | #SequenceExpansion primary=expression "->" operation=sequence_operation
+        variable=NAME "(" argument=expression ")"
+    | #Unary operator=unary_operator operand=expression
+    | #Binary "(" left=expression operator=binary_operator right=expression ")"
+    | #Conditional "(" condition=expression "?" consequent=expression ":"
+        alternative=expression ")"
+    | #Assignment target=expression "=" value=expression ;
+
+arguments returns Expression =
+    "(" [ arguments+=expression { "," arguments+=expression } ] ")" ;
+
+unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
+
+binary_operator returns BinaryOperator =
+      #Plus "+" | #Minus "-" | #Times "*" | #Divide "/" | #Remainder "%"
+    | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<="
+    | #Greater ">" | #GreaterOrEqual ">=" | #ConditionalAnd "&&" | #ConditionalOr "||" ;
+
+sequence_operation returns SequenceOperation =
+      #Select "select" | #Reject "reject" | #Collect "collect" | #Iterate "iterate"
+    | #ForAll "forAll" | #Exists "exists" | #One "one" | #IsUnique "isUnique" ;

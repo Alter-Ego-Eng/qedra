@@ -92,3 +92,34 @@ pub fn run(file: &str, args: &[&str]) -> Result<()> {
     print!("{}", canonical::to_string(&out)?);
     Ok(())
 }
+
+/// `qed export --alf MODEL.tuml` (steps 42k, 54c): the model as Alf, made by
+/// the transformation `model/transformations/alf.tuml` and printed by the
+/// printing grammar `model/grammar/alf.print.ebnf`, both read from the
+/// repository. The result is checked against Alf's metamodel before it is
+/// printed.
+pub fn export_alf(file: &str) -> Result<()> {
+    const TRANSFORMATION: &str = "model/transformations/alf.tuml";
+    const GRAMMAR: &str = "model/grammar/alf.print.ebnf";
+    let model = crate::load_model(file)?;
+    let (t, sources, target) = load(TRANSFORMATION)?;
+    let refs: Vec<&Model> = sources.iter().collect();
+    let input = serde_json::to_value(&model)?;
+    let out = qed_transform::run(&t, &refs, &target, &[input])
+        .map_err(|e| format!("{TRANSFORMATION}: {e}"))?;
+    // Typed by the generated Alf types: a result the metamodel does not
+    // allow is refused here, not printed.
+    let namespace: qed_model::alf::Namespace = serde_json::from_value(out)
+        .map_err(|e| format!("{TRANSFORMATION}: the result is not an Alf namespace: {e}"))?;
+    let text = std::fs::read_to_string(GRAMMAR).map_err(|e| format!("{GRAMMAR}: {e}"))?;
+    let grammar = qed_model::grammar::printing::parse_ebnf("alf.print", &text)
+        .map_err(|e| format!("{GRAMMAR}: {e}"))?;
+    let alf = qed_model::grammar::unparse::print(
+        &grammar,
+        "namespace",
+        &serde_json::to_value(&namespace)?,
+    )
+    .map_err(|e| format!("{GRAMMAR}: {e}"))?;
+    print!("{alf}");
+    Ok(())
+}

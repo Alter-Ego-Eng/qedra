@@ -13,6 +13,7 @@ pub type Decimal = String;
 /// The enumerations and classes this package declares, in the order of the model.
 #[rustfmt::skip]
 pub const DECLARED: &[&str] = &[
+    "AssignOperator",
     "BnfGrammar",
     "Production",
     "RuleUse",
@@ -20,6 +21,44 @@ pub const DECLARED: &[&str] = &[
     "GrammarRule",
     "Term",
 ];
+
+/// How an assignment reads its attribute (step 54b): `name=NAME` the
+/// value, `members+=member` the next item of a list, `abstract?="abstract"`
+/// a truth value, written when it is true.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum AssignOperator {
+    SetValue,
+    AddItem,
+    SetFlag,
+}
+
+impl AssignOperator {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::SetValue,
+        Self::AddItem,
+        Self::SetFlag,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::SetValue => "SetValue",
+            Self::AddItem => "AddItem",
+            Self::SetFlag => "SetFlag",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::SetValue => "",
+            Self::AddItem => "",
+            Self::SetFlag => "",
+        }
+    }
+}
 
 /// A context-free grammar: its start rule, its terminals and its
 /// productions. A rule is defined by the productions whose left side it
@@ -71,12 +110,14 @@ pub struct PrintingGrammar {
     pub rules: Vec<GrammarRule>,
 }
 
-/// A rule: its name, and the term it stands for.
+/// A rule: its name, the term it stands for and, in a printing grammar,
+/// the class or enumeration of the objects it prints (`returns Unit`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GrammarRule {
     pub name: String,
     pub body: Term,
+    pub returns: Option<String>,
 }
 
 /// A part of a rule.
@@ -97,6 +138,18 @@ pub enum Term {
     Optional { term: Box<Term> },
     /// Its term, zero or more times (`{ … }`).
     Repetition { term: Box<Term> },
+    /// The term written for an attribute of the object being printed: its
+    /// value, an item of it, or nothing when a flag is false. A rule it names
+    /// prints the attribute's value; a class of words, the value itself.
+    Assignment {
+        attribute: String,
+        operator: AssignOperator,
+        term: Box<Term>,
+    },
+    /// `#Kind` at the start of an alternative: the alternative prints an
+    /// object of that kind of an abstract class, or that value of an
+    /// enumeration.
+    Case { kind: String },
 }
 
 impl Term {
@@ -108,6 +161,7 @@ impl Term {
             Term::Alternatives { options, .. } => options.iter().collect(),
             Term::Optional { term, .. } => vec![&**term],
             Term::Repetition { term, .. } => vec![&**term],
+            Term::Assignment { term, .. } => vec![&**term],
             _ => Vec::new(),
         }
     }
@@ -120,6 +174,7 @@ impl Term {
             Term::Alternatives { options, .. } => options.iter_mut().collect(),
             Term::Optional { term, .. } => vec![&mut **term],
             Term::Repetition { term, .. } => vec![&mut **term],
+            Term::Assignment { term, .. } => vec![&mut **term],
             _ => Vec::new(),
         }
     }

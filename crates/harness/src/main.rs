@@ -152,6 +152,10 @@ usage:
                             run a model transformation written in qed
                             (model/transformations/) on canonical JSON
                             instances of its source metamodels
+  qed export --alf FILE.tuml
+                            the model in OMG's Alf, made by the transformation
+                            model/transformations/alf.tuml and printed by the
+                            grammar model/grammar/alf.print.ebnf (step 54c)
   qed export --ocl FILE.tuml
                             print the model's rules, ranges, initial values,
                             events and operation contracts as OCL 2.4
@@ -256,6 +260,7 @@ fn main() -> ExitCode {
         ["translate", source, rest @ ..] => translate::run(source, rest),
         ["transform", file, rest @ ..] => transform::run(file, rest),
         ["export", "--ocl", file] => export_ocl(file),
+        ["export", "--alf", file] => transform::export_alf(file),
         ["import", "--ocl", ocl, "--model", model, rest @ ..] => import_ocl(ocl, model, rest),
         ["lift", dir, rest @ ..] => lift::run(dir, rest).map_err(|e| e.to_string().into()),
         ["grammar", start, flags @ ..] => grammar(start, flags),

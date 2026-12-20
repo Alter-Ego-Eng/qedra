@@ -74,12 +74,11 @@ def UnitKind.description : UnitKind → _root_.String
   | .ActivityUnit => ""
 
 /-- How a parameter passes its value. qed's operations take `in`
-  parameters and return one value. -/
+  parameters; what an operation returns is its result type. -/
 inductive Direction where
   | In
   | Out
   | InOut
-  | Return
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Direction where
@@ -87,33 +86,29 @@ instance : ToJson Direction where
     | .In => .str "In"
     | .Out => .str "Out"
     | .InOut => .str "InOut"
-    | .Return => .str "Return"
 
 instance : FromJson Direction where
   fromJson?
     | .str "In" => .ok .In
     | .str "Out" => .ok .Out
     | .str "InOut" => .ok .InOut
-    | .str "Return" => .ok .Return
     | _ => .error "expected a Direction"
 
 /-- Every value, in the order of the model. -/
 def Direction.all : _root_.List Direction :=
-  [.In, .Out, .InOut, .Return]
+  [.In, .Out, .InOut]
 
 /-- The value's name in the model. -/
 def Direction.name : Direction → _root_.String
   | .In => "In"
   | .Out => "Out"
   | .InOut => "InOut"
-  | .Return => "Return"
 
 /-- The value's description in the model (empty if it has none). -/
 def Direction.description : Direction → _root_.String
   | .In => ""
   | .Out => ""
   | .InOut => ""
-  | .Return => ""
 
 /-- `!` and unary `-`. -/
 inductive UnaryOperator where
@@ -483,16 +478,16 @@ instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
 /-- A member of a unit: an attribute, an operation or a reception. -/
 inductive Member where
   /-- An attribute, or an end of an association. -/
-  | Property (name : String) (description : Option String) (typeName : String) (lower : Int) (upper : Option Int) (ordered : Bool) (unique : Bool) (initial : Option Expression)
+  | Property (name : String) (description : Option String) (typeName : String) (lower : Int) (upper : Option Int) (ordered : Bool) (nonunique : Bool) (initial : Option Expression)
   /-- An operation of a class, or the body of an activity. -/
-  | Operation (name : String) (description : Option String) (parameters : Array Parameter) (abstract : Bool) (body : Array Statement)
+  | Operation (name : String) (description : Option String) (parameters : Array Parameter) (resultType : Option String) (abstract : Bool) (body : Array Statement)
   /-- A signal an active class accepts: an event of its state machine. -/
   | Reception (name : String) (description : Option String) (signal : String) (parameters : Array Parameter)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Member.toJsonImpl : Member → Json
-  | .Property name description typeName lower upper ordered unique initial => .obj #[("Property", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("typeName", toJson typeName), ("lower", toJson lower), ("upper", (Json.ofOption toJson) upper), ("ordered", toJson ordered), ("unique", toJson unique), ("initial", (Json.ofOption toJson) initial)])]
-  | .Operation name description parameters abstract body => .obj #[("Operation", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("parameters", (Json.ofArray toJson) parameters), ("abstract", toJson abstract), ("body", (Json.ofArray toJson) body)])]
+  | .Property name description typeName lower upper ordered nonunique initial => .obj #[("Property", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("typeName", toJson typeName), ("lower", toJson lower), ("upper", (Json.ofOption toJson) upper), ("ordered", toJson ordered), ("nonunique", toJson nonunique), ("initial", (Json.ofOption toJson) initial)])]
+  | .Operation name description parameters resultType abstract body => .obj #[("Operation", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("parameters", (Json.ofArray toJson) parameters), ("resultType", (Json.ofOption toJson) resultType), ("abstract", toJson abstract), ("body", (Json.ofArray toJson) body)])]
   | .Reception name description signal parameters => .obj #[("Reception", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("signal", toJson signal), ("parameters", (Json.ofArray toJson) parameters)])]
 
 instance : ToJson Member := ⟨Member.toJsonImpl⟩
@@ -500,8 +495,8 @@ instance : ToJson Member := ⟨Member.toJsonImpl⟩
 partial def Member.fromJsonImpl (j : Json) : Except String Member := do
   let (tag, body) ← j.variant
   match tag with
-  | "Property" => return .Property (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "lower") (← body.getWith (Json.toOption fromJson?) "upper") (← body.getWith fromJson? "ordered") (← body.getWith fromJson? "unique") (← body.getWith (Json.toOption fromJson?) "initial")
-  | "Operation" => return .Operation (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith fromJson? "abstract") (← body.getWith (Json.toArray fromJson?) "body")
+  | "Property" => return .Property (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "lower") (← body.getWith (Json.toOption fromJson?) "upper") (← body.getWith fromJson? "ordered") (← body.getWith fromJson? "nonunique") (← body.getWith (Json.toOption fromJson?) "initial")
+  | "Operation" => return .Operation (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "resultType") (← body.getWith fromJson? "abstract") (← body.getWith (Json.toArray fromJson?) "body")
   | "Reception" => return .Reception (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "signal") (← body.getWith (Json.toArray fromJson?) "parameters")
   | t => throw s!"unknown Member variant {t}"
 
@@ -646,7 +641,7 @@ instance (x : Member) : Decidable (Member.propertyBoundsAreInOrder x) := by
   Arguments are matched by position, and named in the body. -/
 def Member.parametersAreNamedOnce (x : Member) : Prop :=
   match x with
-  | .Operation _ _ parameters _ _ => (parameters.toList.Pairwise (fun parameter otherParameter => ¬ (parameter.name = otherParameter.name)))
+  | .Operation _ _ parameters _ _ _ => (parameters.toList.Pairwise (fun parameter otherParameter => ¬ (parameter.name = otherParameter.name)))
   | _ => True
 
 instance (x : Member) : Decidable (Member.parametersAreNamedOnce x) := by

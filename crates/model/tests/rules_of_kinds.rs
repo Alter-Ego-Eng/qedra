@@ -14,7 +14,7 @@ fn generated_rules_of_abstract_classes_and_kinds_decide() {
         lower,
         upper,
         ordered: false,
-        unique: true,
+        nonunique: false,
         initial: None,
     };
     let parameter = |name: &str| Parameter {
@@ -28,6 +28,7 @@ fn generated_rules_of_abstract_classes_and_kinds_decide() {
         name: "spare".to_string(),
         description: None,
         parameters: names.iter().map(|n| parameter(n)).collect(),
+        result_type: None,
         r#abstract: false,
         body: Vec::new(),
     };

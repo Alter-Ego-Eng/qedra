@@ -14,6 +14,44 @@ abbrev Id := String
 /-- Exact decimal literal, kept as text. -/
 abbrev Decimal := String
 
+/-- How an assignment reads its attribute (step 54b): `name=NAME` the
+  value, `members+=member` the next item of a list, `abstract?="abstract"`
+  a truth value, written when it is true. -/
+inductive AssignOperator where
+  | SetValue
+  | AddItem
+  | SetFlag
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AssignOperator where
+  toJson
+    | .SetValue => .str "SetValue"
+    | .AddItem => .str "AddItem"
+    | .SetFlag => .str "SetFlag"
+
+instance : FromJson AssignOperator where
+  fromJson?
+    | .str "SetValue" => .ok .SetValue
+    | .str "AddItem" => .ok .AddItem
+    | .str "SetFlag" => .ok .SetFlag
+    | _ => .error "expected a AssignOperator"
+
+/-- Every value, in the order of the model. -/
+def AssignOperator.all : _root_.List AssignOperator :=
+  [.SetValue, .AddItem, .SetFlag]
+
+/-- The value's name in the model. -/
+def AssignOperator.name : AssignOperator → _root_.String
+  | .SetValue => "SetValue"
+  | .AddItem => "AddItem"
+  | .SetFlag => "SetFlag"
+
+/-- The value's description in the model (empty if it has none). -/
+def AssignOperator.description : AssignOperator → _root_.String
+  | .SetValue => ""
+  | .AddItem => ""
+  | .SetFlag => ""
+
 /-- One alternative of a rule: its name on the left, the symbols it
   derives on the right, in order; an empty right side derives no word. -/
 structure Production where
@@ -100,6 +138,14 @@ inductive Term where
   | Optional (term : Term)
   /-- Its term, zero or more times (`{ … }`). -/
   | Repetition (term : Term)
+  /-- The term written for an attribute of the object being printed: its
+    value, an item of it, or nothing when a flag is false. A rule it names
+    prints the attribute's value; a class of words, the value itself. -/
+  | Assignment («attribute» : String) (operator : AssignOperator) (term : Term)
+  /-- `#Kind` at the start of an alternative: the alternative prints an
+    object of that kind of an abstract class, or that value of an
+    enumeration. -/
+  | Case (kind : String)
 /-- A list of a Term, defined with it. -/
 inductive TermList where
   | nil
@@ -125,6 +171,8 @@ partial def Term.toJsonImpl : Term → Json
   | .Alternatives options => .obj #[("Alternatives", .obj #[("options", (fun xs => Json.ofArray Term.toJsonImpl (TermList.toArray xs)) options)])]
   | .Optional term => .obj #[("Optional", .obj #[("term", Term.toJsonImpl term)])]
   | .Repetition term => .obj #[("Repetition", .obj #[("term", Term.toJsonImpl term)])]
+  | .Assignment «attribute» operator term => .obj #[("Assignment", .obj #[("attribute", toJson «attribute»), ("operator", toJson operator), ("term", Term.toJsonImpl term)])]
+  | .Case kind => .obj #[("Case", .obj #[("kind", toJson kind)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -138,26 +186,32 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Alternatives" => return .Alternatives (← body.getWith (fun j => TermList.ofArray <$> Json.toArray Term.fromJsonImpl j) "options")
   | "Optional" => return .Optional (← body.getWith Term.fromJsonImpl "term")
   | "Repetition" => return .Repetition (← body.getWith Term.fromJsonImpl "term")
+  | "Assignment" => return .Assignment (← body.getWith fromJson? "attribute") (← body.getWith fromJson? "operator") (← body.getWith Term.fromJsonImpl "term")
+  | "Case" => return .Case (← body.getWith fromJson? "kind")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩
 
-/-- A rule: its name, and the term it stands for. -/
+/-- A rule: its name, the term it stands for and, in a printing grammar,
+  the class or enumeration of the objects it prints (`returns Unit`). -/
 structure GrammarRule where
   name : String
   body : Term
+  returns : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson GrammarRule where
   toJson x := .obj #[
     ("name", toJson x.name),
-    ("body", toJson x.body)]
+    ("body", toJson x.body),
+    ("returns", (Json.ofOption toJson) x.returns)]
 
 instance : FromJson GrammarRule where
   fromJson? j := do
     return {
       name := (← j.getWith fromJson? "name"),
-      body := (← j.getWith fromJson? "body") }
+      body := (← j.getWith fromJson? "body"),
+      returns := (← j.getWith (Json.toOption fromJson?) "returns") }
 
 /-- A grammar as people write it and printers follow it (step 54a), in ISO
   EBNF (ISO/IEC 14977): rules made of words, classes of words,
