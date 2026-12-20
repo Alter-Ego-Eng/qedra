@@ -203,6 +203,42 @@ it turns a property qed hopes for into one it can check:
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our
   own grammar cannot hide a mistake in the output.
+- **54g. Parsers generated from the same grammar, so lifting and printing
+  cannot drift (added on 2026-12-20).** Today a language is written by one
+  piece of code and read by another: `.tuml` is printed by `qed fmt` and
+  read by the hand-written parser, and checked against the exported grammar
+  only by tests (`scripts/check-grammar.py`); generated code is printed by
+  the cartridges, and `qed lift` reads edits back by searching for model
+  changes whose regeneration reproduces them (step 18c). Once a grammar and
+  a mapping print a language (54b), the same pair reads it:
+  - **The parser is generated Rust code, not a grammar interpreted at run
+    time.** The self cartridge writes a recursive-descent parser from the
+    grammar model: one function per rule, choices decided by the LL(1)
+    table of 54f, places that need more lookahead written out as the
+    grammar lists them. Nothing is loaded when qed starts, and it is a
+    fixed point like the rest of `generated/self/`. Speed is the condition,
+    not the goal: today's parser reads qed's largest model in about 1 ms,
+    and the generated one replaces it only if it is as fast (compared by
+    instruction counts, not wall-clock time) and gives the same IR on every
+    model and fixture.
+  - **Diagnostics stay.** The hand-written parser says what it expected
+    and proposes a fix (`insert "of"`). The expected words come from the
+    FIRST sets; the fixes and hints become annotations of the grammar
+    model, so they are data the gate can check, not code beside the
+    parser.
+  - **Lifting as the inverse of printing.** An edited generated file is
+    parsed with the printing grammar into a derivation, and the mapping of
+    54b is read backwards to the model elements and attributes that
+    printed each part. The lift then knows which element an edit changed
+    instead of searching for it, and refuses, with the rule and the
+    element, an edit that no attribute of the model can print. The laws of
+    18c stay checks: printing the lifted model gives the edited file back.
+  - **Order.** qed's own language first, after 54f (the parser follows
+    the LL(1) sublanguages and the two listed exceptions), with the
+    hand-written parser kept back to back until every model and fixture
+    reads the same, as `oracle.rs` is kept for the lowering. Generated
+    code next, target by target as each moves to 54b; the search of 18c
+    remains for targets still printed by hand.
 
 ## Standards and their place
 
@@ -218,7 +254,8 @@ it turns a property qed hopes for into one it can check:
 54a and 54f first: qed's own grammars are already exported and already
 checked by hand through Englib, so checking them on every change protects
 the language before any printer depends on grammars. Then 54b and 54c
-(Alf), 54d, 54e.
+(Alf), 54d, 54e, and 54g, first for qed's own language, then for each
+target printed from a grammar.
 
 ## Open questions
 
