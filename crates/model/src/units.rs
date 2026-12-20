@@ -33,9 +33,22 @@ struct Entry {
     unit: Unit,
 }
 
+std::thread_local! {
+    /// Set while the catalogue itself is parsed: its numbers are not read
+    /// as numbers with units, which would need the catalogue.
+    static LOADING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the catalogue is being read on this thread.
+pub fn loading() -> bool {
+    LOADING.with(std::cell::Cell::get)
+}
+
 static CATALOGUE: LazyLock<Vec<Entry>> = LazyLock::new(|| {
-    let model = crate::tuml::parse(include_str!("../../../model/units/units.tuml"))
-        .expect("the unit catalogue parses");
+    LOADING.with(|l| l.set(true));
+    let model = crate::tuml::parse(include_str!("../../../model/units/units.tuml"));
+    LOADING.with(|l| l.set(false));
+    let model = model.expect("the unit catalogue parses");
     model
         .instances
         .iter()
@@ -307,7 +320,12 @@ pub fn expand(model: &crate::ir::Model) -> crate::ir::Model {
                 if let Some(Value::Object(c)) = o.get("Convert") {
                     let value = c.get("value").cloned().unwrap_or(Value::Null);
                     let factor = c.get("factor").cloned().unwrap_or(Value::Null);
-                    *v = json!({"Binary": {"lhs": value, "op": "Mul", "rhs": {"IntLit": {"value": factor}}}});
+                    // By one (a number written with its unit): the value.
+                    *v = if factor.as_i64() == Some(1) {
+                        value
+                    } else {
+                        json!({"Binary": {"lhs": value, "op": "Mul", "rhs": {"IntLit": {"value": factor}}}})
+                    };
                 }
             }
             _ => {}

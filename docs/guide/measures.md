@@ -85,10 +85,49 @@ The Room Nook has:
   whole number of its resolution: the width above is a count of hundredths
   of a metre, and every number written beside it is scaled (`0.9` is 90).
   Generated code stays in integers (fixed point); no floating point is
-  involved.
+  involved. `qed ir lower MODEL` prints the model in that form, as
+  canonical JSON (`.tuml` or IR JSON in): a tool can read the counts the
+  gate checks instead of placing the decimals itself.
 - The resolution is part of the unit: metres with 2 decimals and metres
   with 3 decimals are the same quantity at different sizes, and the gate
   refuses to compare them, as for millimetres and metres.
+
+## Numbers with units
+
+A number may be written with its unit, `9 square metres`, as a constant
+reads in a rule. It has that unit wherever it stands, so a count times it
+is a measure:
+
+```tuml
+Model School, version 1.
+
+A Classroom has:
+  - pupils: integer from 0 to 40
+  - floor: measure in square metres with 2 decimals from 0 to 500
+
+Rule "room for every pupil" for a Classroom:
+  the floor is at least the pupils times 1.8 square metres.
+> Each pupil needs 1.8 square metres of floor.
+
+Rule "big enough" for a Classroom:
+  the floor is at least 9 square metres.
+```
+
+- The unit is the longest run of words after the number that names one
+  (`2 metres per second`); otherwise the number is a plain number, which
+  takes the unit it is used with, as before.
+- Beside a measure with decimals, the number is placed at its resolution,
+  inside a product too: the rule above is `floor >= pupils * 180` in
+  hundredths of a square metre (`qed ir lower`). One with more decimals
+  than the measure holds is refused (`1.805 square metres has more decimals
+  than the measure it is used with holds`).
+- A number in another unit is refused as any value in another unit is
+  (`compares square metres with 2 decimals with square centimetres: the
+  same quantity in two units`): write it in the measure's unit, or convert
+  the measure.
+- The IR keeps it as a conversion of the number by one (`{"Convert":
+  {"factor": 1, "unit": …, "value": {"DecimalLit": {"value": "1.8"}}}}`);
+  generated code reads the number alone.
 
 ## What the gate checks
 
@@ -100,6 +139,7 @@ every value in rules, conditions, effects and derived values:
 - a number written in the model takes the unit it is used with; one with
   more decimals than a measure holds is refused beside it (`900.5` beside
   millimetres);
+- a number written with its unit (`9 square metres`) has that unit;
 - a product has the product of the units: millimetres times millimetres are
   square millimetres;
 - a sum, a difference, a comparison or a choice between two values of

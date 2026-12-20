@@ -300,11 +300,20 @@ accepted      = "is" "greater" "than" "or" "equal" "to"
 value         = term { ( "plus" | "minus" | "followed" "by" ) term } ;
                                                 (* "followed by": two texts joined *)
 term          = power { "times" factor } ;
-power         = factor [ "to" "the" "power" "of" factor ] ;
+power         = factor [ "to" "the" "power" "of" factor ] [ "in" unit ] ;
+                                                (* "the width in millimetres": a measure
+                                                   converted to a unit as fine or finer *)
+unit          = [ "square" | "cubic" ] LOWER [ "per" [ "square" | "cubic" ] LOWER ] ;
+                                                (* names of the unit catalogue,
+                                                   model/units/units.tuml: plural, and
+                                                   singular after "per" *)
                                                 (* the base is 2: "2 to the power of
                                                    the bits"; an exponent that is not
                                                    one factor is in parentheses *)
-factor        = NUMBER | STRING | "true" | "false"
+factor        = NUMBER [ unit ]                 (* "1.8 square metres": a number with
+                                                   its unit, when the words after it
+                                                   name one (the longest run that does) *)
+              | STRING | "true" | "false"
               | "negative" factor
               | UPPER                           (* an enumeration value, e.g. EUR *)
               | "the" "number" "of" "the" name   (* the number of elements of a list *)

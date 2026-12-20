@@ -588,12 +588,39 @@ impl<'t> Parser<'t> {
         Ok(Expr::Convert(Box::new(value), UnitPhrase { words, pos }))
     }
 
+    /// The unit written after a number (`1.8 square metres`), if the words
+    /// that follow name one: the longest run that does.
+    fn unit_after(&mut self) -> Option<UnitPhrase> {
+        if crate::units::loading() || !matches!(self.peek(), Tok::Word(_)) {
+            return None;
+        }
+        let pos = self.pos();
+        let mut words = Vec::new();
+        let mut k = 0;
+        while let Tok::Word(w) = self.peek_at(k) {
+            if is_upper(w) || words.len() == 8 {
+                break;
+            }
+            words.push(w.clone());
+            k += 1;
+        }
+        let n = crate::units::phrase_len(&words).filter(|n| *n > 0)?;
+        for _ in 0..n {
+            self.bump();
+        }
+        words.truncate(n);
+        Some(UnitPhrase { words, pos })
+    }
+
     pub(super) fn factor(&mut self) -> Result<Expr, Error> {
         let pos = self.pos();
         match self.peek().clone() {
             Tok::Number(n) => {
                 self.bump();
-                Ok(Expr::Number(n, pos))
+                match self.unit_after() {
+                    Some(phrase) => Ok(Expr::Quantity(n, pos, phrase)),
+                    None => Ok(Expr::Number(n, pos)),
+                }
             }
             Tok::Str(s) => {
                 self.bump();

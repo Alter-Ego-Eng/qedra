@@ -538,6 +538,8 @@ pub enum Expr {
     Power(Box<Expr>, Box<Expr>, Pos),
     /// `the width in millimetres`: a measure in another unit.
     Convert(Box<Expr>, UnitPhrase),
+    /// `1.8 square metres`: a number written with its unit (step 49).
+    Quantity(String, Pos, UnitPhrase),
     /// `the parcel that the house stands on`: the object at an end of an
     /// association, named by a declared verb.
     Relative(Name, Rel),

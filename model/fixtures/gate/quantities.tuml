@@ -1,0 +1,18 @@
+Model School, version 1.
+> Numbers written with their units (step 49): a count times a number with
+> its unit is a measure, placed at the resolution of the measure it is
+> compared with.
+
+A Classroom has:
+  - pupils: integer from 0 to 40
+  - floor: measure in square metres with 2 decimals from 0 to 500
+
+Rule "room for every pupil" for a Classroom:
+  the floor is at least the pupils times 1.8 square metres.
+
+Rule "big enough" for a Classroom:
+  the floor is at least 9 square metres.
+
+The Classroom Studio has:
+  - pupils: 40
+  - floor: 72.00

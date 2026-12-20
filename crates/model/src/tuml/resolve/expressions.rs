@@ -8,6 +8,13 @@ impl Resolver {
         use syntax::Expr as S;
         Ok(match e {
             S::Number(n, pos) => number(n, false, *pos)?,
+            // A number with its unit: a conversion of the number, by one,
+            // which the unit gate reads as a value of that unit.
+            S::Quantity(n, pos, phrase) => Expr::Convert {
+                value: Box::new(number(n, false, *pos)?),
+                unit: super::unit(Some(phrase))?.expect("a unit was written"),
+                factor: 1,
+            },
             S::Negative(inner) => match inner.as_ref() {
                 S::Number(n, pos) => number(n, true, *pos)?,
                 other => Expr::Unary {

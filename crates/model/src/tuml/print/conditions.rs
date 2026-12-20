@@ -435,6 +435,16 @@ pub(super) fn value(element: &str, e: &Expr, min: u8) -> Result<String> {
         ),
         // `the width in millimetres`: at the level of a power, around one
         // factor (or a power of two).
+        // `1.8 square metres`: a number written with its unit.
+        Expr::Convert {
+            value: v,
+            unit,
+            factor: 1,
+        } if matches!(**v, Expr::IntLit { value } if value >= 0)
+            || matches!(&**v, Expr::DecimalLit { value } if !value.starts_with('-')) =>
+        {
+            (format!("{} {}", value(element, v, 3)?, unit.name), 3)
+        }
         Expr::Convert { value: v, unit, .. } => {
             let min = if matches!(**v, Expr::PowerOfTwo { .. }) {
                 2

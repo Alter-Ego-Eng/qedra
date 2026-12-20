@@ -73,3 +73,10 @@ shapes are computed by the program that draws them.
   per association (`- the house stands on the parcel`), relative clauses
   in both directions and in quantifiers, with `there is no` for negation
   ([Language](../guide/language.md#associations-read-as-verbs)).
+- 2026-12-20: 4 continued, numbers written with their units (`the floor
+  is at least the pupils times 1.8 square metres`): a conversion of the
+  number by one, of that unit for the gate, placed at the resolution of
+  the measure it is compared with, inside a product too
+  ([Measures](../guide/measures.md#numbers-with-units)); and `qed ir lower`,
+  the model as the gate reads it, so ink reads the lowered values instead
+  of mirroring the lowering.

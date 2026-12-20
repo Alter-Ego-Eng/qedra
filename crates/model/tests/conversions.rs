@@ -108,3 +108,55 @@ fn parameter_values_finer_than_their_resolution_are_refused() {
     let e = tuml::parse(&text).unwrap_err().to_string();
     assert!(e.contains("2 decimals"), "{e}");
 }
+
+const SCHOOL: &str = "Model School, version 1.
+
+A Classroom has:
+  - pupils: integer from 0 to 40
+  - floor: measure in square metres with 2 decimals from 0 to 500
+
+Rule \"room for every pupil\" for a Classroom:
+  the floor is at least the pupils times 1.8 square metres.
+
+Rule \"big enough\" for a Classroom:
+  the floor is at least 9 square metres.
+";
+
+#[test]
+fn a_number_with_its_unit_is_a_conversion_by_one() {
+    let m = tuml::parse(SCHOOL).unwrap();
+    assert_eq!(tuml::print(&m).unwrap(), SCHOOL);
+    let rule = json(&m.classes[0].invariants[0].expr);
+    assert!(
+        rule.contains("\"factor\":1") && rule.contains("{\"DecimalLit\":{\"value\":\"1.8\"}}"),
+        "{rule}"
+    );
+    assert!(rule.contains("\"name\":\"square metres\""), "{rule}");
+}
+
+#[test]
+fn a_number_with_its_unit_is_placed_at_the_resolution() {
+    let m = lowering::for_gate(&tuml::parse(SCHOOL).unwrap());
+    // `the pupils times 1.8 square metres`: 180 hundredths of a square
+    // metre, in a unit of that size, named as written.
+    let rule = json(&m.classes[0].invariants[0].expr);
+    assert!(rule.contains("{\"IntLit\":{\"value\":180}}"), "{rule}");
+    assert!(rule.contains("\"denominator\":100"), "{rule}");
+    assert!(rule.contains("\"name\":\"square metres\""), "{rule}");
+    let big = json(&m.classes[0].invariants[1].expr);
+    assert!(big.contains("{\"IntLit\":{\"value\":900}}"), "{big}");
+    // The generators read the number alone.
+    let lowered = json(&lowering::lower(&tuml::parse(SCHOOL).unwrap()).classes[0].invariants);
+    assert!(!lowered.contains("Convert"), "{lowered}");
+    assert!(!lowered.contains("{\"IntLit\":{\"value\":1}}"), "{lowered}");
+}
+
+#[test]
+fn a_plain_number_after_a_number_is_not_a_unit() {
+    // Words that do not name a unit stay outside the number.
+    let m = tuml::parse(
+        "Model Shelf, version 1.\n\nA Shelf has:\n  - books: integer from 0 to 40\n\nRule \"few\" for a Shelf:\n  the books is at most 3 times 4.\n",
+    )
+    .unwrap();
+    assert!(!json(&m).contains("Convert"));
+}

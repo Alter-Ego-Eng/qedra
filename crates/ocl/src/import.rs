@@ -803,6 +803,15 @@ pub fn import(model_text: &str, ocl: &str) -> Result<Imported, String> {
                         "{name}: a rule's name is lower-case words in camelCase (neverMoreThanProgrammed)"
                     ));
                 }
+                // A rule exported and read back unchanged keeps the model's
+                // wording, which OCL cannot always say (a conversion, a
+                // number with its unit: a product by a factor in OCL).
+                let unchanged = exported
+                    .iter()
+                    .any(|e| e.context == c.context && e.name == c.name && e.expr == c.expr);
+                if unchanged && class.invariants.iter().any(|i| i.name == rule) {
+                    continue;
+                }
                 let scope = Scope {
                     model: &old,
                     class: Some(class),

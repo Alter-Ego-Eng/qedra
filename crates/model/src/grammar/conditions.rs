@@ -238,7 +238,8 @@ pub(super) fn condition_rules() -> Vec<(&'static str, G)> {
         (
             "factor",
             alt(vec![
-                r("NUMBER"),
+                // `1.8 square metres`: a number with its unit (step 49).
+                seq(vec![r("NUMBER"), opt(r("unit"))]),
                 r("STRING"),
                 lit("true"),
                 lit("false"),

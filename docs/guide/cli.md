@@ -33,6 +33,7 @@
 | `qed schema [--platform\|--target\|--view]` | Print the JSON Schema of the IR in one file, or of the platform-specific model, target models or bounded views |
 | `qed schema --dir DIR [--check]` | Write every published schema into `DIR`, the IR in one file per package of the metamodel (`ir.v1.schema.json` and `ir/*.v1.schema.json`); `--check` fails if a committed copy differs |
 | `qed ir fmt FILE` | Rewrite an IR JSON file in canonical form |
+| `qed ir lower FILE` | Print the model (`.tuml` or IR JSON) as the gate, the generators and the interpreter read it, as canonical JSON: measures with decimals in counts of their resolution, derived values, calls, conversions and timed transitions expanded |
 | `qed ir check-fmt FILE…` | Fail if an IR JSON file is not canonical |
 | `qed ir compact FILE` | Print IR JSON compactly with sorted keys |
 | `qed profile NAME` | Print `profiles/NAME.toml` as an instance of its metamodel (`model/self/profile.tuml`), defaults filled in, as canonical JSON: the second input of the lowering transformation (step 34; schema `docs/reference/profile.v1.schema.json`) |

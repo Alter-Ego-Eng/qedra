@@ -91,9 +91,11 @@ inductive HasType : Ctx → Expr → TypeRef → Prop
   | length {Γ : Ctx} {e : Expr} : HasType Γ e textT → HasType Γ (.Length e) intT
   /-- `2 to the power of E`: an integer of an integer (step 28c). -/
   | powerOfTwo {Γ : Ctx} {e : Expr} : HasType Γ e intT → HasType Γ (.PowerOfTwo e) intT
-  /-- `E in UNIT`: an integer of an integer (its unit: `Qed.UnitGate`). -/
-  | convert {Γ : Ctx} {e : Expr} {u : Qed.Types.Unit} {f : Int} :
-      HasType Γ e intT → HasType Γ (.Convert e u f) intT
+  /-- `E in UNIT`: an integer of an integer (its unit: `Qed.UnitGate`); a
+    number written with its unit (`1.8 square metres`) that the lowering
+    could not make a count stays a decimal, which the unit gate refuses. -/
+  | convert {Γ : Ctx} {e : Expr} {u : Qed.Types.Unit} {f : Int} {t : TypeRef} :
+      HasType Γ e t → (t = intT ∨ t = decT) → HasType Γ (.Convert e u f) t
   /-- `TEXT contains PART`. -/
   | contains {Γ : Ctx} {t p : Expr} :
       HasType Γ t textT → HasType Γ p textT → HasType Γ (.Contains t p) boolT
@@ -268,7 +270,10 @@ def infer : Ctx → Expr → Option TypeRef
     | none => none
   | Γ, .Length e => if infer Γ e = some textT then some intT else none
   | Γ, .PowerOfTwo e => if infer Γ e = some intT then some intT else none
-  | Γ, .Convert e _ _ => if infer Γ e = some intT then some intT else none
+  | Γ, .Convert e _ _ =>
+    match infer Γ e with
+    | some t => if t = intT ∨ t = decT then some t else none
+    | none => none
   | Γ, .Contains t p =>
     if infer Γ t = some textT ∧ infer Γ p = some textT then some boolT else none
   | Γ, .TextTest t _ => if infer Γ t = some textT then some boolT else none
@@ -515,7 +520,10 @@ theorem infer_sound (Γ : Ctx) : ∀ (e : Expr) (t : TypeRef), infer Γ e = some
     intro t h
     simp only [infer] at h
     split at h
-    next he => cases h; exact .convert (ih _ _ he)
+    next x hx =>
+      split at h
+      next ht => cases h; exact .convert (ih _ _ hx) ht
+      next => cases h
     next => cases h
   | Contains a b iha ihb =>
     intro t h

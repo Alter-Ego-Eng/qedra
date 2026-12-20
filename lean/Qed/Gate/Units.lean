@@ -14,6 +14,10 @@ an attribute is of the attribute's unit (catalogue entries U.*).
 - U.Mismatch: a sum, a difference, a comparison or a choice between two
   values of different units.
 - U.Set: a value set to an attribute in another unit than the attribute's.
+- A number written with its unit (`1.8 square metres`, a conversion of the
+  number by one) is of that unit; with decimals, the lowering has made it
+  a count of the resolution of the measure it is used with, and of that
+  resolution.
 - U.Convert: a conversion (`the width in millimetres`) of a measure to a
   unit of the same quantity, by the whole number of the new unit that one
   of the old makes (the resolver computes the factor; this checks it).
@@ -178,6 +182,12 @@ def unitOf (Γ : Ctx) : Expr → R
     match Γ.self.bind (Γ.linkList · e) with
     | some k => do let _ ← unitOf (Γ.bindObj v k) b; pure .any
     | none => .ok .any
+  -- A number written with its unit (`1.8 square metres`): of that unit,
+  -- once the lowering has placed it; a decimal left there has more
+  -- decimals than the measure it is used with holds.
+  | .Convert (.IntLit _) u 1 => .ok (.known u)
+  | .Convert (.DecimalLit v) u 1 =>
+    .error ⟨false, s!"{v} {unitText u} has more decimals than the measure it is used with holds"⟩
   | .Convert e u f => do convertOk u f (← unitOf Γ e)
   | _ => .ok .any
 

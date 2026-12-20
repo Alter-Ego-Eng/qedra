@@ -48,6 +48,11 @@ usage:
   qed ir check-fmt FILE...  fail if any IR JSON file is not canonical
   qed ir compact FILE       print an IR JSON file compactly with sorted keys
   qed ir expand FILE        the same with derived values and calls expanded
+  qed ir lower FILE         the model (.tuml or IR JSON) as the gate, the
+                            generators and the interpreter read it: measures
+                            with decimals as counts of their resolution, and
+                            derived values, calls, conversions and timed
+                            transitions expanded
   qed gen PROFILE [--model MODEL] [--out DIR] [--check]
                             generate artifacts for profiles/PROFILE.toml; a
                             deployment profile lowers MODEL (gates included)
@@ -226,6 +231,7 @@ fn main() -> ExitCode {
         ["ir", "check-fmt", files @ ..] if !files.is_empty() => ir_check_fmt(files),
         ["ir", "compact", file] => ir_compact(file),
         ["ir", "expand", file] => ir_expand(file),
+        ["ir", "lower", file] => ir_lower(file),
         ["gen", profile, rest @ ..] => gen_command(profile, rest),
         ["apply", model, patch, flags @ ..] => match parse_flags(flags) {
             Some(f) => apply(model, patch, f),
@@ -382,6 +388,22 @@ fn ir_compact(file: &str) -> Result<()> {
 
 /// The model with derived values and calls expanded, compactly: what
 /// `qed-check --expand` gives (the IR agreement script compares them).
+/// `qed ir lower FILE`: the lowered model ([`qed_model::lowering::lower`]),
+/// as canonical JSON, so that a tool reads the values the gate checks
+/// (step 49: ink) instead of mirroring the lowering.
+fn ir_lower(file: &str) -> Result<()> {
+    let model = if file.ends_with(".tuml") {
+        load_model(file)?
+    } else {
+        canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?
+    };
+    print!(
+        "{}",
+        canonical::to_string(&qed_model::lowering::lower(&model))?
+    );
+    Ok(())
+}
+
 fn ir_expand(file: &str) -> Result<()> {
     let model = canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?;
     let model = qed_model::units::expand(&qed_model::invoke::expand(&qed_model::derived::expand(

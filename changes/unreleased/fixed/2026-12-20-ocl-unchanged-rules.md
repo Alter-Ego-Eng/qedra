@@ -1,0 +1,1 @@
+- Reading OCL back keeps a rule's own wording when its invariant is exactly what the export wrote: a conversion (`the width in millimetres`) or a number with its unit, which OCL writes as a product by a factor, no longer comes back as `times 10`.

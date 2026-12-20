@@ -139,15 +139,27 @@ fn parameter(o: &mut Map<String, Value>) {
     let Some(Value::Object(u)) = o.get_mut("unit") else {
         return;
     };
+    resolution(u, d);
+}
+
+/// The unit `u` made its resolution with `d` decimals: a `10^-d` of it,
+/// named for its decimals.
+fn resolution(u: &mut Map<String, Value>, d: i64) {
+    rescale(u, d);
     let name = u
         .get("name")
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
+    u.insert("name".into(), json!(format!("{name} with {d} decimals")));
+}
+
+/// The size of the unit `u` divided by `10^d`; its name kept (a number
+/// written with its unit is named as written in messages).
+fn rescale(u: &mut Map<String, Value>, d: i64) {
     let num = u.get("numerator").and_then(Value::as_i64).unwrap_or(1);
     let den = u.get("denominator").and_then(Value::as_i64).unwrap_or(1) * 10i64.pow(d as u32);
     let g = gcd(num, den);
-    u.insert("name".into(), json!(format!("{name} with {d} decimals")));
     u.insert("numerator".into(), json!(num / g));
     u.insert("denominator".into(), json!(den / g));
 }
@@ -239,7 +251,10 @@ impl Lowering {
                     .and_then(Value::as_str)
                     .and_then(|n| params.get(n).copied()),
             ),
-            // In the unit converted to, which has no decimals.
+            // A number written with its unit (`1.8 square metres`) is placed
+            // as a number is; a conversion is in the unit converted to,
+            // which has no decimals.
+            "Convert" if is_quantity(body) => Scale::Literal,
             "Convert" => Scale::Known(0),
             "Invoke" => known(
                 body.get("operation")
@@ -264,6 +279,11 @@ impl Lowering {
                     Some("Add" | "Sub") => self.join(l, r),
                     Some("Mul") => match (l, r) {
                         (Scale::Known(a), Scale::Known(b)) => Scale::Known(a + b),
+                        // A count times a number (`the pupils times 1.8
+                        // square metres`): placed through its number.
+                        (Scale::Known(0), Scale::Literal) | (Scale::Literal, Scale::Known(0)) => {
+                            Scale::Literal
+                        }
                         (Scale::Known(a), Scale::Literal) | (Scale::Literal, Scale::Known(a))
                             if !is_decimal(&body["lhs"]) && !is_decimal(&body["rhs"]) =>
                         {
@@ -309,6 +329,47 @@ impl Lowering {
     /// Place the literal `side` next to a value of scale `other`.
     fn place(&self, side: &mut Value, other: Scale) {
         if self.scale(side, &Params::new()) != Scale::Literal {
+            return;
+        }
+        // A product of a count and a number: the number is placed (the
+        // right one of two numbers, so the scale is applied once).
+        if let Some(Value::Object(b)) = side.get_mut("Binary") {
+            let key = if self.scale(&b["rhs"], &Params::new()) == Scale::Literal {
+                "rhs"
+            } else {
+                "lhs"
+            };
+            if let Some(x) = b.get_mut(key) {
+                self.place(x, other);
+            }
+            return;
+        }
+        // A number with its unit: the number is placed, and its unit
+        // becomes the resolution it is counted in.
+        if let Some(Value::Object(c)) = side.get_mut("Convert") {
+            let d = match other {
+                Scale::Known(d) if d > 0 => d,
+                Scale::Unknown { decimals: true } => {
+                    if let Some(v) = c.get("value").and_then(unplaced) {
+                        c.insert("value".into(), v);
+                    }
+                    return;
+                }
+                _ => return,
+            };
+            match c.get("value").and_then(|v| scaled(v, d)) {
+                Some(v) => {
+                    c.insert("value".into(), v);
+                    if let Some(Value::Object(u)) = c.get_mut("unit") {
+                        rescale(u, d as i64);
+                    }
+                }
+                None => {
+                    if let Some(v) = c.get("value").and_then(unplaced) {
+                        c.insert("value".into(), v);
+                    }
+                }
+            }
             return;
         }
         let new = match other {
@@ -439,6 +500,12 @@ impl Lowering {
 
 fn is_decimal(e: &Value) -> bool {
     e.get("DecimalLit").is_some()
+}
+
+/// The body of a `Convert` that is a number written with its unit
+/// (`1.8 square metres`): a literal, by one.
+fn is_quantity(body: &Value) -> bool {
+    body.get("factor").and_then(Value::as_i64) == Some(1) && literal(&body["value"]).is_some()
 }
 
 #[cfg(test)]
