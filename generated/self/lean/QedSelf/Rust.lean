@@ -49,6 +49,70 @@ instance : FromJson Field where
       note := (← j.getWith (Json.toOption fromJson?) "note") }
 
 mutual
+/-- A statement of a function's body. -/
+inductive Statement where
+  /-- A statement already laid out, its lines after the first relative to
+    the statement's indentation (`let mut next = *self;`). -/
+  | Line (text : String)
+  /-- `// …` on a line of its own. -/
+  | Comment (text : String)
+  /-- `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,
+    else the value on the next line, indented. -/
+  | Assignment (target : String) (operator : String) (value : String)
+  /-- `next.readings.push(value)?;`: a value between an opening and a
+    closing, on one line when it fits, else on the next line, indented. -/
+  | Wrapped (opening : String) (value : String) (closing : String)
+  /-- `if a && b { … }`, then its alternatives in order: its conditions on
+    one line when they fit, else one `&&` operand per line and the brace
+    on its own. -/
+  | IfStatement (conditions : Array String) (body : StatementList) (alternatives : StatementList)
+  /-- `else if a { … }`, an alternative of an `if`. -/
+  | ElseIf (conditions : Array String) (body : StatementList)
+  /-- `else { … }`, the last alternative of an `if`. -/
+  | Else (body : StatementList)
+/-- A list of a Statement, defined with it. -/
+inductive StatementList where
+  | nil
+  | cons (head : Statement) (tail : StatementList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for Statement, StatementList
+
+def StatementList.toArray : StatementList → Array Statement
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def StatementList.ofList : List Statement → StatementList
+  | [] => .nil
+  | h :: t => .cons h (StatementList.ofList t)
+
+def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
+
+partial def Statement.toJsonImpl : Statement → Json
+  | .Line text => .obj #[("Line", .obj #[("text", toJson text)])]
+  | .Comment text => .obj #[("Comment", .obj #[("text", toJson text)])]
+  | .Assignment target operator value => .obj #[("Assignment", .obj #[("target", toJson target), ("operator", toJson operator), ("value", toJson value)])]
+  | .Wrapped opening value closing => .obj #[("Wrapped", .obj #[("opening", toJson opening), ("value", toJson value), ("closing", toJson closing)])]
+  | .IfStatement conditions body alternatives => .obj #[("IfStatement", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
+  | .ElseIf conditions body => .obj #[("ElseIf", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+
+instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
+
+partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "Line" => return .Line (← body.getWith fromJson? "text")
+  | "Comment" => return .Comment (← body.getWith fromJson? "text")
+  | "Assignment" => return .Assignment (← body.getWith fromJson? "target") (← body.getWith fromJson? "operator") (← body.getWith fromJson? "value")
+  | "Wrapped" => return .Wrapped (← body.getWith fromJson? "opening") (← body.getWith fromJson? "value") (← body.getWith fromJson? "closing")
+  | "IfStatement" => return .IfStatement (← body.getWith (Json.toArray fromJson?) "conditions") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "alternatives")
+  | "ElseIf" => return .ElseIf (← body.getWith (Json.toArray fromJson?) "conditions") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "Else" => return .Else (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | t => throw s!"unknown Statement variant {t}"
+
+instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
+
+mutual
 /-- An item of a file or of an `impl` block. -/
 inductive Item where
   /-- An empty line between two items. -/
@@ -59,9 +123,10 @@ inductive Item where
   | StructItem (documentation : Option String) (attributes : Array String) (name : String) (fields : Array Field)
   /-- `impl Pump { … }`. -/
   | ImplBlock (target : String) (items : ItemList)
-  /-- A function: its documentation, attributes and signature, then its
-    body, its lines already laid out relative to the body's indentation. -/
-  | Function (documentation : Option String) (attributes : Array String) (signature : String) (body : String)
+  /-- A function: its documentation, attributes and signature (its head,
+    parameters and result: the parameters on one line when the signature
+    fits, else one per line), then its body. -/
+  | Function (documentation : Option String) (attributes : Array String) (head : String) (parameters : Array String) (result : Option String) (body : Array Statement)
   /-- Items already laid out as text, relative to the indentation of their
     place (the parts of slice 4 still to come). -/
   | Verbatim (text : String)
@@ -87,7 +152,7 @@ partial def Item.toJsonImpl : Item → Json
   | .EnumItem documentation attributes name variants => .obj #[("EnumItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("variants", (Json.ofArray toJson) variants)])]
   | .StructItem documentation attributes name fields => .obj #[("StructItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("fields", (Json.ofArray toJson) fields)])]
   | .ImplBlock target items => .obj #[("ImplBlock", .obj #[("target", toJson target), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
-  | .Function documentation attributes signature body => .obj #[("Function", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("signature", toJson signature), ("body", toJson body)])]
+  | .Function documentation attributes head parameters result body => .obj #[("Function", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result), ("body", (Json.ofArray toJson) body)])]
   | .Verbatim text => .obj #[("Verbatim", .obj #[("text", toJson text)])]
 
 instance : ToJson Item := ⟨Item.toJsonImpl⟩
@@ -99,7 +164,7 @@ partial def Item.fromJsonImpl (j : Json) : Except String Item := do
   | "EnumItem" => return .EnumItem (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "variants")
   | "StructItem" => return .StructItem (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "fields")
   | "ImplBlock" => return .ImplBlock (← body.getWith fromJson? "target") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "items")
-  | "Function" => return .Function (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "signature") (← body.getWith fromJson? "body")
+  | "Function" => return .Function (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "head") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "result") (← body.getWith (Json.toArray fromJson?) "body")
   | "Verbatim" => return .Verbatim (← body.getWith fromJson? "text")
   | t => throw s!"unknown Item variant {t}"
 

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-statements/before.tuml",
+  "change": "Give Rust's metamodel the statements of the functions qed writes (step 54d,\nslice 4c'): a function's signature as its head, parameters and result, and\nits body as statements (lines, comments, assignments, calls wrapping a\nvalue, and if chains whose conditions are lists of `&&` operands), so that\nthe printing grammar decides by width where rustfmt breaks them.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nReplace:\n  A Function is a kind of Item and has:\n  > A function: its documentation, attributes and signature (its head,\n  > parameters and result: the parameters on one line when the signature\n  > fits, else one per line), then its body.\n    - documentation: optional text\n    - attributes: list of text\n    - head: text\n      > `pub fn new`, `fn fit<T: TryFrom<i32>>`.\n    - parameters: list of text\n    - result: optional text\n    - body: list of Statement\n\nAdd:\n  A Statement is abstract.\n  > A statement of a function's body.\n\n  A Line is a kind of Statement and has:\n  > A statement already laid out, its lines after the first relative to\n  > the statement's indentation (`let mut next = *self;`).\n    - text: text\n\n  A Comment is a kind of Statement and has:\n  > `// …` on a line of its own.\n    - text: text\n\n  An Assignment is a kind of Statement and has:\n  > `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,\n  > else the value on the next line, indented.\n    - target: text\n    - operator: text\n    - value: text\n\n  A Wrapped is a kind of Statement and has:\n  > `next.readings.push(value)?;`: a value between an opening and a\n  > closing, on one line when it fits, else on the next line, indented.\n    - opening: text\n    - value: text\n    - closing: text\n\n  An IfStatement is a kind of Statement and has:\n  > `if a && b { … }`, then its alternatives in order: its conditions on\n  > one line when they fit, else one `&&` operand per line and the brace\n  > on its own.\n    - conditions: one or more text\n    - body: list of Statement\n    - alternatives: list of Statement\n\n  An ElseIf is a kind of Statement and has:\n  > `else if a { … }`, an alternative of an `if`.\n    - conditions: one or more text\n    - body: list of Statement\n\n  An Else is a kind of Statement and has:\n  > `else { … }`, the last alternative of an `if`.\n    - body: list of Statement\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

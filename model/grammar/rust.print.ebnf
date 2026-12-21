@@ -1,13 +1,16 @@
 (* The Rust qed writes for `no_std` targets (step 54d): the printing grammar
-   of model/self/rust.tuml, a source file and its items. Laid out by marks,
-   blocks indented by four spaces, as rustfmt writes them. The bodies of
-   functions and the items rustfmt lays out by width are words of several
-   lines for now, each line after the first at the margin of its place
-   (roadmap step 54d, slice 4). RUST_COMMENT is `//` before each line,
+   of model/self/rust.tuml, a source file, its items and the statements of
+   its functions. Laid out by marks, blocks indented by four spaces, as
+   rustfmt writes them; where rustfmt decides by width (a signature, an
+   assignment, the conditions of an `if`), the first layout that fits a
+   line of 100 is taken (? fits ?). Expressions, and the items still laid
+   out by `rust_layout.rs`, are words, each line after the first at the
+   margin of its place (roadmap step 54d, slice 4). RUST_COMMENT is `//` before each line,
    RUST_DOC `///` and RUST_INNER_DOC `//!` (alone on an empty line); WORD
    is written as it is. *)
 
 ? indentation 4 ?
+? width 100 ?
 
 source_file returns SourceFile =
     banner=RUST_COMMENT ? newline ?
@@ -26,11 +29,50 @@ item returns Item =
     | #ImplBlock "impl" target=WORD "{" ? newline ? ? indent ? { items+=item } ? dedent ?
         "}" ? newline ?
     | #Function [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
-        signature=WORD "{" ? newline ? ? indent ? body=WORD ? newline ? ? dedent ?
-        "}" ? newline ?
+        head=WORD ? glue ? "(" ? glue ? parameter_list ? glue ? ")" [ "->" result=WORD ] "{"
+        ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ? newline ?
     | #Verbatim text=WORD ? newline ? ;
 
 variant returns Variant =
     [ documentation=RUST_DOC ? newline ? ] name=WORD ? glue ? "," ? newline ? ;
 
 field returns Field = declaration=WORD [ "//" note=WORD ] ? newline ? ;
+
+(* The parameters on the line of the signature when it fits, else one per
+   line. *)
+parameter_list returns Function =
+      ? fits ? [ parameters+=WORD { ? glue ? "," parameters+=WORD } ]
+    | ? indent ? ? newline ? { parameters+=WORD ? glue ? "," ? newline ? } ? dedent ? ;
+
+statement returns Statement =
+      #Line text=WORD ? newline ?
+    | #Comment "//" text=WORD ? newline ?
+    | #Assignment assignment ? newline ?
+    | #Wrapped wrapped ? newline ?
+    | #IfStatement "if" conditions "{" ? newline ? ? indent ? { body+=statement } ? dedent ?
+        "}" { alternatives+=statement } ? newline ?
+    (* The alternatives of an `if`, after its `}`. *)
+    | #ElseIf "else" "if" else_if_conditions "{" ? newline ? ? indent ? { body+=statement } ? dedent ?
+        "}"
+    | #Else "else" "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ;
+
+(* `target = value;`, else the value on the next line, indented. *)
+assignment returns Assignment =
+      ? fits ? target=WORD operator=WORD value=WORD ? glue ? ";"
+    | target=WORD operator=WORD ? indent ? ? newline ? value=WORD ? glue ? ";" ? dedent ? ;
+
+(* `opening value closing`, else the value on the next line, indented. *)
+wrapped returns Wrapped =
+      ? fits ? opening=WORD ? glue ? value=WORD ? glue ? closing=WORD
+    | opening=WORD ? indent ? ? newline ? value=WORD ? glue ? closing=WORD ? dedent ? ;
+
+(* `a && b`, else one operand per line and the brace on a line of its
+   own. *)
+conditions returns IfStatement =
+      ? fits ? conditions+=WORD { "&&" conditions+=WORD }
+    | conditions+=WORD ? indent ? { ? newline ? "&&" conditions+=WORD } ? dedent ? ? newline ? ;
+
+(* The same for an `else if`. *)
+else_if_conditions returns ElseIf =
+      ? fits ? conditions+=WORD { "&&" conditions+=WORD }
+    | conditions+=WORD ? indent ? { ? newline ? "&&" conditions+=WORD } ? dedent ? ? newline ? ;

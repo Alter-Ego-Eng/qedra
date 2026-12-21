@@ -17,11 +17,13 @@ impl<'a> Core<'a> {
             items.push(function(
                 Some("A calculated value in its attribute's type. The gate proved that it fits\n(rule `R.EffectRange`); if it did not, the event would be refused as a\nbroken rule, never panic.".into()),
                 &[],
-                "fn fit<T: TryFrom<i32>>(value: i32) -> Result<T, Refusal>",
-                format!(
+                "fn fit<T: TryFrom<i32>>",
+                vec!["value: i32".into()],
+                Some("Result<T, Refusal>".into()),
+                vec![line(format!(
                     "T::try_from(value).map_err(|_| Refusal::{})",
                     refusal_name(Outcome::RuleBroken)
-                ),
+                ))],
             ));
         }
         items.extend(verbatim(&self.list_type(), 0));

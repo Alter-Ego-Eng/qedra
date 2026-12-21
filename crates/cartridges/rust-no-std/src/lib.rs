@@ -39,7 +39,9 @@ mod items;
 mod queries;
 mod syntax;
 
-use syntax::{DERIVE, Item, enumeration, function, verbatim};
+use syntax::{
+    DERIVE, Item, assign, chain, comment, enumeration, function, line, lines, verbatim, wrapped,
+};
 
 pub struct RustNoStd;
 
@@ -363,9 +365,17 @@ impl<'a> Core<'a> {
                 self.state_literal(c, &m.initial)
             ));
         }
-        body.push_str(&format!(
-            "}};\nif {var}.rules_hold() {{\n    Ok({var})\n}} else {{\n    Err(Refusal::{})\n}}",
-            refusal_name(Outcome::RuleBroken)
+        body.push_str("};");
+        let mut body = vec![line(body)];
+        body.extend(chain(
+            vec![(
+                vec![format!("{var}.rules_hold()")],
+                vec![line(format!("Ok({var})"))],
+            )],
+            Some(vec![line(format!(
+                "Err(Refusal::{})",
+                refusal_name(Outcome::RuleBroken)
+            ))]),
         ));
         members.push(function(
             Some(format!(
@@ -379,7 +389,9 @@ impl<'a> Core<'a> {
                 refusal_name(Outcome::RuleBroken)
             )),
             &[],
-            "pub fn new() -> Result<Self, Refusal>",
+            "pub fn new",
+            Vec::new(),
+            Some("Result<Self, Refusal>".into()),
             body,
         ));
 
@@ -410,15 +422,19 @@ impl<'a> Core<'a> {
                 function(
                     Some(text),
                     &["#[must_use]"],
-                    format!("pub fn {f}(&self) -> &[{}]", rust_type(self.model, &v.kind)),
-                    format!("self.{f}.as_slice()"),
+                    format!("pub fn {f}"),
+                    vec!["&self".into()],
+                    Some(format!("&[{}]", rust_type(self.model, &v.kind))),
+                    vec![line(format!("self.{f}.as_slice()"))],
                 )
             } else {
                 function(
                     Some(text),
                     &["#[must_use]"],
-                    format!("pub fn {f}(&self) -> {}", rust_type(self.model, &v.kind)),
-                    format!("self.{f}"),
+                    format!("pub fn {f}"),
+                    vec!["&self".into()],
+                    Some(rust_type(self.model, &v.kind)),
+                    vec![line(format!("self.{f}"))],
                 )
             });
         }
@@ -431,19 +447,21 @@ impl<'a> Core<'a> {
                     m.name, m.id
                 )),
                 &["#[must_use]"],
-                format!("pub fn {f}(&self) -> {}", state_type(c).unwrap()),
-                format!("self.{f}"),
+                format!("pub fn {f}"),
+                vec!["&self".into()],
+                Some(state_type(c).unwrap()),
+                vec![line(format!("self.{f}"))],
             ));
         }
 
-        members.extend(verbatim(&self.rules_hold(c)?, 4));
+        members.extend(self.rules_hold(c)?);
         let procedures = self
             .machines
             .iter()
             .find(|m| m.class == c.class.id)
             .map_or(&[][..], |m| &m.procedures[..]);
         for (e, p) in c.events.iter().zip(procedures) {
-            members.extend(verbatim(&self.event(c, e, p)?, 4));
+            members.extend(self.event(c, e, p)?);
         }
         for q in self.queries.iter().filter(|q| q.class == c.class.id) {
             members.extend(verbatim(&self.query(c, q)?, 4));
@@ -456,10 +474,18 @@ impl<'a> Core<'a> {
                         .into(),
                 ),
                 &["#[allow(clippy::trivially_copy_pass_by_ref)]"],
-                "fn commit(&mut self, next: &Self) -> Result<(), Refusal>",
-                format!(
-                    "if next.rules_hold() {{\n    *self = *next;\n    Ok(())\n}} else {{\n    Err(Refusal::{})\n}}",
-                    refusal_name(Outcome::RuleBroken)
+                "fn commit",
+                vec!["&mut self".into(), "next: &Self".into()],
+                Some("Result<(), Refusal>".into()),
+                chain(
+                    vec![(
+                        vec!["next.rules_hold()".into()],
+                        vec![line("*self = *next;"), line("Ok(())")],
+                    )],
+                    Some(vec![line(format!(
+                        "Err(Refusal::{})",
+                        refusal_name(Outcome::RuleBroken)
+                    ))]),
                 ),
             ));
         }

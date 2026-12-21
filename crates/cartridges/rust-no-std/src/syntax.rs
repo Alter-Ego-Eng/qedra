@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
-pub(super) use qed_model::rust::{Field, Item, SourceFile, Variant};
+pub(super) use qed_model::rust::{Field, Item, SourceFile, Statement, Variant};
 
 use super::CartridgeError;
 
@@ -32,20 +32,89 @@ pub(super) fn print_file(x: &SourceFile) -> Result<String, CartridgeError> {
         .map_err(|e| CartridgeError::Transformation(format!("rust-no-std: {e}")))
 }
 
-/// A function: its documentation, attributes, signature and body (lines
-/// relative to the body's indentation).
+/// A function: its documentation, attributes, signature (head,
+/// parameters, result) and body.
 pub(super) fn function(
     documentation: Option<String>,
     attributes: &[&str],
-    signature: impl Into<String>,
-    body: impl Into<String>,
+    head: impl Into<String>,
+    parameters: Vec<String>,
+    result: Option<String>,
+    body: Vec<Statement>,
 ) -> Item {
     Item::Function {
         documentation,
         attributes: attributes.iter().map(|a| (*a).to_string()).collect(),
-        signature: signature.into(),
-        body: body.into(),
+        head: head.into(),
+        parameters,
+        result,
+        body,
     }
+}
+
+/// A statement already laid out, lines after the first relative to it.
+pub(super) fn line(text: impl Into<String>) -> Statement {
+    Statement::Line { text: text.into() }
+}
+
+pub(super) fn comment(text: impl Into<String>) -> Statement {
+    Statement::Comment { text: text.into() }
+}
+
+/// `target operator value;`, the value on the next line when the line
+/// would not fit.
+pub(super) fn assign(
+    target: impl Into<String>,
+    operator: impl Into<String>,
+    value: impl Into<String>,
+) -> Statement {
+    Statement::Assignment {
+        target: target.into(),
+        operator: operator.into(),
+        value: value.into(),
+    }
+}
+
+/// `opening value closing` (`next.x.push(value)?;`).
+pub(super) fn wrapped(
+    opening: impl Into<String>,
+    value: impl Into<String>,
+    closing: impl Into<String>,
+) -> Statement {
+    Statement::Wrapped {
+        opening: opening.into(),
+        value: value.into(),
+        closing: closing.into(),
+    }
+}
+
+/// `if … else if … else …`: the branches in order (each with the `&&`
+/// operands of its condition), then the last alternative.
+pub(super) fn chain(
+    branches: Vec<(Vec<String>, Vec<Statement>)>,
+    last: Option<Vec<Statement>>,
+) -> Vec<Statement> {
+    let mut branches = branches.into_iter();
+    let Some((conditions, body)) = branches.next() else {
+        return last.unwrap_or_default();
+    };
+    let mut alternatives: Vec<Statement> = branches
+        .map(|(conditions, body)| Statement::ElseIf { conditions, body })
+        .collect();
+    alternatives.extend(last.map(|body| Statement::Else { body }));
+    vec![Statement::IfStatement {
+        conditions,
+        body,
+        alternatives,
+    }]
+}
+
+/// Statements already laid out at `margin` spaces, one per line.
+pub(super) fn lines(text: &str, margin: usize) -> Vec<Statement> {
+    let pad = " ".repeat(margin);
+    text.lines()
+        .map(|l| line(l.strip_prefix(pad.as_str()).unwrap_or(l)))
+        .collect()
 }
 
 /// A plain enumeration: its documentation, then its values with theirs.
@@ -111,8 +180,13 @@ mod tests {
                         items: vec![function(
                             Some("The count.".into()),
                             &["#[must_use]"],
-                            "pub fn count(&self) -> u8",
-                            "if a {\n    b\n} else {\n    c\n}",
+                            "pub fn count",
+                            vec!["&self".into()],
+                            Some("u8".into()),
+                            chain(
+                                vec![(vec!["a".into()], vec![line("b")])],
+                                Some(vec![line("c")]),
+                            ),
                         )],
                     },
                 ],

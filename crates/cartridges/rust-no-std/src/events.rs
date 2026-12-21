@@ -3,10 +3,21 @@
 use super::*;
 
 impl<'a> Core<'a> {
-    pub(super) fn rules_hold(&self, c: &BoundedClass<'_>) -> Result<String, CartridgeError> {
-        let mut s = String::from(
-            "\n    /// Whether the ranges and rules of the model hold.\n    #[must_use]\n    pub fn rules_hold(&self) -> bool {\n",
-        );
+    /// `rules_hold`: whether the ranges and rules of the model hold.
+    pub(super) fn rules_hold(&self, c: &BoundedClass<'_>) -> Result<Vec<Item>, CartridgeError> {
+        let function = |body| {
+            vec![
+                Item::Blank,
+                function(
+                    Some("Whether the ranges and rules of the model hold.".into()),
+                    &["#[must_use]"],
+                    "pub fn rules_hold",
+                    vec!["&self".into()],
+                    Some("bool".into()),
+                    body,
+                ),
+            ]
+        };
         let mut checks: Vec<(String, String)> = Vec::new();
         for v in &c.values {
             let Kind::IntKind { range: r } = &v.kind else {
@@ -47,8 +58,7 @@ impl<'a> Core<'a> {
             checks.push((text, format!("{}: rule \"{}\"", inv.id, words(&inv.name))));
         }
         if checks.is_empty() {
-            s.push_str("        true\n    }\n");
-            return Ok(s);
+            return Ok(function(vec![line("true")]));
         }
         // Integer values read by the checks.
         let mut exprs: Vec<Value> = Vec::new();
@@ -64,14 +74,14 @@ impl<'a> Core<'a> {
         }
         exprs.extend(c.class.invariants.iter().map(|i| lower(&i.expr)));
         let refs: Vec<&Value> = exprs.iter().collect();
-        s.push_str(&self.bindings(c, &refs, "self"));
-        s.push_str("        let mut holds = true;\n");
+        let mut body = lines(&self.bindings(c, &refs, "self"), 8);
+        body.push(line("let mut holds = true;"));
         for (check, note) in checks {
-            s.push_str(&format!("        // {note}\n"));
-            s.push_str(&statement(8, "holds &= ", &check, ";"));
+            body.push(comment(note));
+            body.push(assign("holds", "&=", check));
         }
-        s.push_str("        holds\n    }\n");
-        Ok(s)
+        body.push(line("holds"));
+        Ok(function(body))
     }
 
     pub(super) fn param_type(&self, k: &Kind) -> String {
@@ -86,7 +96,7 @@ impl<'a> Core<'a> {
         c: &BoundedClass<'_>,
         e: &Event<'_>,
         p: &Procedure,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<Vec<Item>, CartridgeError> {
         let m = c.machine.unwrap();
         let state = format!("self.{}", ident(&snake(&m.name)));
         let mut text = format!("The event `{}`.", words(&e.name));
@@ -143,8 +153,6 @@ impl<'a> Core<'a> {
             "\n- `Refusal::{}` if its result would break a rule.",
             refusal_name(Outcome::RuleBroken)
         ));
-        let mut s = String::from("\n");
-        s.push_str(&doc::rust(&text, "    "));
         let mut params = vec!["&mut self".to_string()];
         for (a, k) in p.arguments.iter().zip(&e.kinds) {
             let name = local(&a.name);
@@ -162,30 +170,33 @@ impl<'a> Core<'a> {
         {
             params.push("library: &impl Library".to_string());
         }
-        s.push_str(&signature(
-            4,
-            &format!("pub fn {}", ident(&snake(&e.name))),
-            &params,
-            " -> Result<(), Refusal>",
-        ));
+        let mut body = Vec::new();
         for a in &p.arguments {
             let Some(r) = &a.range else { continue };
-            s.push_str(&format!(
-                "        if !({}..={}).contains(&{}) {{\n            return Err(Refusal::{});\n        }}\n",
-                int(r.min),
-                int(r.max),
-                local(&a.name),
-                refusal_name(Outcome::OutOfRange)
+            body.extend(chain(
+                vec![(
+                    vec![format!(
+                        "!({}..={}).contains(&{})",
+                        int(r.min),
+                        int(r.max),
+                        local(&a.name)
+                    )],
+                    vec![line(format!(
+                        "return Err(Refusal::{});",
+                        refusal_name(Outcome::OutOfRange)
+                    ))],
+                )],
+                None,
             ));
         }
         let exprs: Vec<&Value> = p.branches.iter().flat_map(procedure::reads).collect();
-        s.push_str(&self.bindings(c, &exprs, "self"));
-        s.push_str("        let mut next = *self;\n");
-        let mut first = true;
+        body.extend(lines(&self.bindings(c, &exprs, "self"), 8));
+        body.push(line("let mut next = *self;"));
+        let mut branches = Vec::new();
         for b in &p.branches {
             let id = &b.transition;
             let in_source = format!("{state} == {}", self.state_literal(c, &b.source));
-            let cond = match (&b.condition, b.guarded) {
+            let conditions = match (&b.condition, b.guarded) {
                 (Some(g), true) => {
                     let (text, gt, prec) = self.expr(c, Some(e), id, g, "self")?;
                     if gt != Ty::Bool {
@@ -196,22 +207,22 @@ impl<'a> Core<'a> {
                     } else {
                         format!("({text})")
                     };
-                    format!("{in_source} && {g}")
+                    let mut parts = vec![in_source];
+                    parts.extend(and_parts(&g).into_iter().map(str::to_string));
+                    parts
                 }
-                _ => in_source,
+                _ => vec![in_source],
             };
-            s.push_str(&branch(first, &cond));
-            first = false;
-            s.push_str(&format!("            // {id}\n"));
+            let mut then = vec![comment(id.clone())];
             // The state first: the effects after it are then the same in
             // transitions that differ only in their target, and the
             // compiler shares them (effects read `self`, never the state
             // of `next`).
-            s.push_str(&format!(
-                "            next.{} = {};\n",
+            then.push(line(format!(
+                "next.{} = {};",
                 ident(&snake(&m.name)),
                 self.state_literal(c, &b.target)
-            ));
+            )));
             for a in &b.writes {
                 let v = c
                     .values
@@ -236,10 +247,10 @@ impl<'a> Core<'a> {
                         }
                     }
                 };
-                s.push_str(&statement(12, &format!("next.{field} = "), &value, ";"));
+                then.push(assign(format!("next.{field}"), "=", value));
             }
             for call in &b.calls {
-                s.push_str(&self.call(c, e, id, call)?);
+                then.extend(lines(&self.call(c, e, id, call)?, 12));
             }
             for u in &b.updates {
                 let v = c
@@ -249,7 +260,7 @@ impl<'a> Core<'a> {
                     .ok_or_else(|| unsupported(id, format!("{} is not a list", u.list)))?;
                 let field = ident(&snake(&v.attr.name));
                 match &u.value {
-                    None => s.push_str(&format!("            next.{field}.clear();\n")),
+                    None => then.push(line(format!("next.{field}.clear();"))),
                     Some(x) => {
                         let value = match (x, &v.kind) {
                             (Value::Constant { value }, Kind::IntKind { .. }) => int(*value),
@@ -268,34 +279,53 @@ impl<'a> Core<'a> {
                                 }
                             }
                         };
-                        s.push_str(&statement(
-                            12,
-                            &format!("next.{field}.push("),
-                            &value,
-                            ")?;",
-                        ));
+                        then.push(wrapped(format!("next.{field}.push("), value, ")?;"));
                     }
                 }
             }
+            branches.push((conditions, then));
         }
         for source in &p.refused {
-            s.push_str(&branch(
-                false,
-                &format!("{state} == {}", self.state_literal(c, source)),
-            ));
-            s.push_str(&format!(
-                "            // {} in {}: no condition holds\n            return Err(Refusal::{});\n",
-                words(&e.name),
-                c.state_name(source),
-                refusal_name(Outcome::Refused)
+            branches.push((
+                vec![format!("{state} == {}", self.state_literal(c, source))],
+                vec![
+                    comment(format!(
+                        "{} in {}: no condition holds",
+                        words(&e.name),
+                        c.state_name(source)
+                    )),
+                    line(format!(
+                        "return Err(Refusal::{});",
+                        refusal_name(Outcome::Refused)
+                    )),
+                ],
             ));
         }
-        s.push_str(&format!(
-            "        }} else {{\n            // {}: {} is not allowed in this state\n            return Err(Refusal::{});\n        }}\n        self.commit(&next)\n    }}\n",
-            m.id,
-            words(&e.name),
-            refusal_name(Outcome::NotAllowed)
+        body.extend(chain(
+            branches,
+            Some(vec![
+                comment(format!(
+                    "{}: {} is not allowed in this state",
+                    m.id,
+                    words(&e.name)
+                )),
+                line(format!(
+                    "return Err(Refusal::{});",
+                    refusal_name(Outcome::NotAllowed)
+                )),
+            ]),
         ));
-        Ok(s)
+        body.push(line("self.commit(&next)"));
+        Ok(vec![
+            Item::Blank,
+            function(
+                Some(text),
+                &[],
+                format!("pub fn {}", ident(&snake(&e.name))),
+                params,
+                Some("Result<(), Refusal>".into()),
+                body,
+            ),
+        ])
     }
 }

@@ -17,6 +17,7 @@ pub const DECLARED: &[&str] = &[
     "Item",
     "Variant",
     "Field",
+    "Statement",
 ];
 
 /// A source file: the comment that says it was generated, its inner
@@ -52,13 +53,16 @@ pub enum Item {
     },
     /// `impl Pump { … }`.
     ImplBlock { target: String, items: Vec<Item> },
-    /// A function: its documentation, attributes and signature, then its
-    /// body, its lines already laid out relative to the body's indentation.
+    /// A function: its documentation, attributes and signature (its head,
+    /// parameters and result: the parameters on one line when the signature
+    /// fits, else one per line), then its body.
     Function {
         documentation: Option<String>,
         attributes: Vec<String>,
-        signature: String,
-        body: String,
+        head: String,
+        parameters: Vec<String>,
+        result: Option<String>,
+        body: Vec<Statement>,
     },
     /// Items already laid out as text, relative to the indentation of their
     /// place (the parts of slice 4 still to come).
@@ -82,6 +86,46 @@ pub struct Field {
     pub note: Option<String>,
 }
 
+/// A statement of a function's body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Statement {
+    /// A statement already laid out, its lines after the first relative to
+    /// the statement's indentation (`let mut next = *self;`).
+    Line { text: String },
+    /// `// …` on a line of its own.
+    Comment { text: String },
+    /// `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,
+    /// else the value on the next line, indented.
+    Assignment {
+        target: String,
+        operator: String,
+        value: String,
+    },
+    /// `next.readings.push(value)?;`: a value between an opening and a
+    /// closing, on one line when it fits, else on the next line, indented.
+    Wrapped {
+        opening: String,
+        value: String,
+        closing: String,
+    },
+    /// `if a && b { … }`, then its alternatives in order: its conditions on
+    /// one line when they fit, else one `&&` operand per line and the brace
+    /// on its own.
+    IfStatement {
+        conditions: Vec<String>,
+        body: Vec<Statement>,
+        alternatives: Vec<Statement>,
+    },
+    /// `else if a { … }`, an alternative of an `if`.
+    ElseIf {
+        conditions: Vec<String>,
+        body: Vec<Statement>,
+    },
+    /// `else { … }`, the last alternative of an `if`.
+    Else { body: Vec<Statement> },
+}
+
 impl Item {
     /// The direct parts of this value that are an Item too, in the order of the model.
     #[rustfmt::skip]
@@ -97,6 +141,30 @@ impl Item {
     pub fn children_mut(&mut self) -> Vec<&mut Item> {
         match self {
             Item::ImplBlock { items, .. } => items.iter_mut().collect(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+impl Statement {
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Statement> {
+        match self {
+            Statement::IfStatement { body, alternatives, .. } => body.iter().chain(alternatives.iter()).collect(),
+            Statement::ElseIf { body, .. } => body.iter().collect(),
+            Statement::Else { body, .. } => body.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Statement> {
+        match self {
+            Statement::IfStatement { body, alternatives, .. } => body.iter_mut().chain(alternatives.iter_mut()).collect(),
+            Statement::ElseIf { body, .. } => body.iter_mut().collect(),
+            Statement::Else { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

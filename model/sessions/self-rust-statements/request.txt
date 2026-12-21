@@ -1,0 +1,5 @@
+Give Rust's metamodel the statements of the functions qed writes (step 54d,
+slice 4c'): a function's signature as its head, parameters and result, and
+its body as statements (lines, comments, assignments, calls wrapping a
+value, and if chains whose conditions are lists of `&&` operands), so that
+the printing grammar decides by width where rustfmt breaks them.

@@ -1,0 +1,65 @@
+Model Rust, version 1.
+> The part of Rust that qed writes for `no_std` targets (step 54d),
+> printed by the printing grammar `model/grammar/rust.print.ebnf`: a
+> source file, its enumerations, structures, `impl` blocks and functions.
+> So far the bodies of functions and the items that rustfmt lays out by
+> width are text, laid out by `cartridge-api/src/rust_layout.rs`; they
+> become statements and expressions with the marks that measure (roadmap
+> step 54d, slice 4).
+
+A SourceFile has:
+> A source file: the comment that says it was generated, its inner
+> documentation and attributes, then its items.
+  - banner: text
+  - documentation: optional text
+  - attributes: list of text
+  - items: list of Item
+
+An Item is abstract.
+> An item of a file or of an `impl` block.
+
+A Blank is a kind of Item.
+> An empty line between two items.
+
+An EnumItem is a kind of Item and has:
+> `pub enum Alarm { … }`, after its documentation and attributes.
+  - documentation: optional text
+  - attributes: list of text
+  - name: text
+  - variants: list of Variant
+
+A Variant has:
+> A value of an enumeration, after its documentation.
+  - documentation: optional text
+  - name: text
+
+A StructItem is a kind of Item and has:
+> `pub struct Pump { … }`, after its documentation and attributes.
+  - documentation: optional text
+  - attributes: list of text
+  - name: text
+  - fields: list of Field
+
+A Field has:
+> A field as declared (`rate: u16,`), padded so that the notes of a
+> structure line up, then its note.
+  - declaration: text
+  - note: optional text
+
+An ImplBlock is a kind of Item and has:
+> `impl Pump { … }`.
+  - target: text
+  - items: list of Item
+
+A Function is a kind of Item and has:
+> A function: its documentation, attributes and signature, then its
+> body, its lines already laid out relative to the body's indentation.
+  - documentation: optional text
+  - attributes: list of text
+  - signature: text
+  - body: text
+
+A Verbatim is a kind of Item and has:
+> Items already laid out as text, relative to the indentation of their
+> place (the parts of slice 4 still to come).
+  - text: text
