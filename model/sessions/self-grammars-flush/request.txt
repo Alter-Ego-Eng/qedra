@@ -1,0 +1,3 @@
+Add a layout mark for lines written at the left margin whatever the
+indentation of their block, as SystemVerilog's compiler directives
+(`ifdef FORMAL) are (step 54d, slice 3b).

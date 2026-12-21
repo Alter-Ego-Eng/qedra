@@ -1,9 +1,65 @@
 (* The SystemVerilog qed writes for hardware targets (step 54d): the
-   printing grammar of model/self/system-verilog.tuml, its expressions so
-   far. Parentheses are nodes of the metamodel, written where qed puts them,
-   so no rule here decides them. Laid out by marks: one space around a
-   binary operator, none inside parentheses, after a unary operator or in a
-   size cast (`13'(x)`). WORD is written as it is. *)
+   printing grammar of model/self/system-verilog.tuml, a package and its
+   modules. Parentheses are nodes of the metamodel, written where qed puts
+   them, so no rule here decides them. Laid out by marks: blocks indented by
+   four spaces, one space around a binary operator, none inside
+   parentheses, after a unary operator or in a size cast (`13'(x)`);
+   compiler directives at the left margin (? flush ?). WORD is written as
+   it is; SV_COMMENT is `//` before each line of the text. *)
+
+? indentation 4 ?
+
+unit returns Unit =
+      #Package banner=SV_COMMENT ? newline ? ? newline ?
+        "package" name=WORD ? glue ? ";" ? newline ? ? indent ?
+        { ? newline ? types+=enum_declaration }
+        ? dedent ? ? newline ? "endpackage" ":" name=WORD ? newline ?
+    | #Module banner=SV_COMMENT ? newline ?
+        "module" name=WORD "(" ? newline ? ? indent ? { ports+=port } ? dedent ?
+        ")" ? glue ? ";" ? newline ? ? indent ? { items+=statement } ? dedent ?
+        ? newline ? "endmodule" ":" name=WORD ? newline ? ;
+
+enum_declaration returns EnumDeclaration =
+    [ comment=SV_COMMENT ? newline ? ]
+    "typedef" "enum" base=WORD "{" ? newline ? ? indent ?
+    { values+=enum_value } ? dedent ? "}" name=WORD ? glue ? ";" ? newline ? ;
+
+enum_value returns EnumValue =
+    name=WORD [ ? glue ? separated?="," ] [ "//" note=WORD ] ? newline ? ;
+
+port returns Port =
+    declaration=WORD [ ? glue ? separated?="," ] [ "//" note=WORD ] ? newline ? ;
+
+statement returns Statement =
+      #CommentLine "//" text=WORD ? newline ?
+    | #BlankLine ? newline ?
+    | #Directive ? flush ? text=WORD ? newline ?
+    | #Declaration typeName=WORD name=WORD ? glue ? ";" ? newline ?
+    | #AlwaysComb "always_comb" "begin" ? newline ? ? indent ? { body+=statement } ? dedent ?
+        "end" ? newline ?
+    | #AlwaysFf "always_ff" trigger=WORD "begin" ? newline ? ? indent ? { body+=statement }
+        ? dedent ? "end" ? newline ?
+    | #InitialStatement "initial" body=statement
+    | #Assignment target=WORD kind=assignment_kind value=expression ? glue ? ";" ? newline ?
+    | #IfStatement "if" "(" ? glue ? condition=expression ? glue ? ")" "begin" ? newline ?
+        ? indent ? { body+=statement } ? dedent ? "end" { alternatives+=statement } ? newline ?
+    (* The alternatives of an `if`, after its `end`. *)
+    | #ElseIf "else" "if" "(" ? glue ? condition=expression ? glue ? ")" "begin" ? newline ?
+        ? indent ? { body+=statement } ? dedent ? "end"
+    | #Else "else" "begin" ? newline ? ? indent ? { body+=statement } ? dedent ? "end"
+    | #Guarded "if" "(" ? glue ? condition=expression ? glue ? ")" statement=statement
+    | #Check kind=check_kind "(" ? glue ? condition=expression ? glue ? ")" ? glue ? ";"
+        [ "//" note=WORD ] ? newline ?
+    | #PropertyAssertion label=WORD ? glue ? ":" "assert" "property" "(" ? glue ?
+        clock=WORD reset=WORD condition=expression ? glue ? ")" ? glue ? ";" ? newline ?
+    | #CaseStatement "case" "(" ? glue ? subject=expression ? glue ? ")" ? newline ? ? indent ?
+        { items+=statement } ? dedent ? "endcase" ? newline ?
+    | #CaseItem label=WORD ? glue ? ":" "begin" ? newline ? ? indent ? { body+=statement }
+        ? dedent ? "end" ? newline ? ;
+
+assignment_kind returns AssignmentKind = #Blocking "=" | #NonBlocking "<=" ;
+
+check_kind returns CheckKind = #Assert "assert" | #Assume "assume" | #Cover "cover" ;
 
 expression returns Expression =
       #Atom text=WORD

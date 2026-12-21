@@ -1,0 +1,16 @@
+Patch for Grammars, version 1.
+
+Replace:
+  A LayoutKind is one of:
+  > What a layout mark does to the printed text (step 54d).
+    - Newline
+      > Ends the line; the next starts at the indentation of its block.
+    - Indent
+      > The lines that follow are indented one step more.
+    - Dedent
+      > The lines that follow are indented one step less.
+    - Glue
+      > No space between the words on either side.
+    - Flush
+      > The next line starts at the left margin, whatever the indentation
+      > of its block (SystemVerilog's compiler directives).

@@ -1,0 +1,132 @@
+Patch for SystemVerilog, version 1.
+> The part of SystemVerilog (IEEE 1800) that qed writes for hardware
+> targets (step 54d), printed by the printing grammar
+> `model/grammar/system-verilog.print.ebnf`: the package of a model and
+> the module of each class. Its parentheses are written nodes, not derived
+> from precedence, as in the C qed writes. Names and literals are already
+> spelled for SystemVerilog (`32'sd1200`, `pump_pkg::PUMP_OK`).
+
+Add:
+  A CheckKind is one of: Assert, Assume, Cover.
+
+  An AssignmentKind is one of: Blocking, NonBlocking.
+
+  A Unit is abstract.
+  > A file of SystemVerilog: a package or a module.
+
+  A Package is a kind of Unit and has:
+  > A package: the comment that says it was generated, then its types.
+    - banner: text
+    - name: text
+    - types: list of EnumDeclaration
+
+  An EnumDeclaration has:
+  > `typedef enum logic [2:0] { … } pump_status_t;`, after its comment.
+    - comment: optional text
+    - base: text
+    - values: one or more EnumValue
+    - name: text
+
+  An EnumValue has:
+  > A value of an enumeration, then a comma when another follows, then
+  > its note.
+    - name: text
+    - separated: boolean
+    - note: optional text
+
+  A Module is a kind of Unit and has:
+  > A module: the comment that says it was generated, its ports, then its
+  > items.
+    - banner: text
+    - name: text
+    - ports: list of Port
+    - items: list of Statement
+
+  A Port has:
+  > A port as declared (`input  logic clk`), then a comma when another
+  > follows, then its note.
+    - declaration: text
+    - separated: boolean
+    - note: optional text
+
+  A Statement is abstract.
+  > An item of a module or a statement of a block, a line or a block of
+  > lines.
+
+  A CommentLine is a kind of Statement and has:
+  > `// …` on a line of its own.
+    - text: text
+
+  A BlankLine is a kind of Statement.
+  > An empty line between two parts.
+
+  A Directive is a kind of Statement and has:
+  > A compiler directive (`` `ifdef FORMAL ``), at the left margin.
+    - text: text
+
+  A Declaration is a kind of Statement and has:
+  > `logic [10:0] rate_d;`.
+    - type name: text
+    - name: text
+
+  An AlwaysComb is a kind of Statement and has:
+  > `always_comb begin … end`.
+    - body: list of Statement
+
+  An AlwaysFf is a kind of Statement and has:
+  > `always_ff @(posedge clk) begin … end`.
+    - trigger: text
+    - body: list of Statement
+
+  An InitialStatement is a kind of Statement and has:
+  > `initial` and its statement (`initial assume (rst);`).
+    - body: Statement
+
+  An Assignment is a kind of Statement and has:
+  > `rate_d = rate;` (blocking) or `rate <= rate_d;` (non-blocking).
+    - target: text
+    - kind: AssignmentKind
+    - value: Expression
+
+  An IfStatement is a kind of Statement and has:
+  > `if (c) begin … end`, then its alternatives in order.
+    - condition: Expression
+    - body: list of Statement
+    - alternatives: list of Statement
+
+  An ElseIf is a kind of Statement and has:
+  > `else if (c) begin … end`, an alternative of an `if`.
+    - condition: Expression
+    - body: list of Statement
+
+  An Else is a kind of Statement and has:
+  > `else begin … end`, the last alternative of an `if`.
+    - body: list of Statement
+
+  A Guarded is a kind of Statement and has:
+  > `if (!rst) assert (…);`: a statement on the line of its condition.
+    - condition: Expression
+    - statement: Statement
+
+  A Check is a kind of Statement and has:
+  > An immediate assertion, assumption or cover, then its note.
+    - kind: CheckKind
+    - condition: Expression
+    - note: optional text
+
+  A PropertyAssertion is a kind of Statement and has:
+  > `rate_in_range: assert property (@(posedge clk) disable iff (rst) …);`.
+    - label: text
+    - clock: text
+    - reset: text
+    - condition: Expression
+
+  A CaseStatement is a kind of Statement and has:
+  > `case (ev) … endcase`, its items in order.
+    - subject: Expression
+    - items: list of Statement
+
+  A CaseItem is a kind of Statement and has:
+  > `pump_pkg::PUMP_EV_START: begin … end`, or `default`.
+    - label: text
+    - body: list of Statement

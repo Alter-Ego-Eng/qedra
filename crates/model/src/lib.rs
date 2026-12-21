@@ -105,8 +105,8 @@ pub mod wit;
 #[path = "../../../generated/self/rust/c.rs"]
 pub mod c;
 
-/// The part of SystemVerilog qed writes for hardware targets (expressions
-/// so far), generated from `model/self/system-verilog.tuml`: what the
+/// The part of SystemVerilog qed writes for hardware targets (packages and
+/// modules), generated from `model/self/system-verilog.tuml`: what the
 /// `verilog` cartridge prints with `model/grammar/system-verilog.print.ebnf`
 /// (54d).
 #[path = "../../../generated/self/rust/systemverilog.rs"]

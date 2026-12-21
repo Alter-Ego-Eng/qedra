@@ -134,6 +134,7 @@ fn term_text(t: &Term, top: bool) -> String {
                 LayoutKind::Indent => "indent",
                 LayoutKind::Dedent => "dedent",
                 LayoutKind::Glue => "glue",
+                LayoutKind::Flush => "flush",
             }
         ),
     }
@@ -401,9 +402,10 @@ impl Parser {
                     "indent" => LayoutKind::Indent,
                     "dedent" => LayoutKind::Dedent,
                     "glue" => LayoutKind::Glue,
+                    "flush" => LayoutKind::Flush,
                     _ => {
                         return Err(format!(
-                            "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ? or ? glue ?"
+                            "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ? or ? flush ?"
                         ));
                     }
                 },
@@ -509,5 +511,19 @@ mod tests {
         assert_eq!(g.indentation, Some(4));
         assert_eq!(parse_ebnf("t", &to_ebnf(&g)).unwrap(), g);
         assert!(parse_ebnf("t", "? indentation 9 ?\na = \"x\" ;").is_err());
+    }
+
+    #[test]
+    fn flush_starts_one_line_at_the_left_margin() {
+        let g = parse_ebnf(
+            "t",
+            "? indentation 4 ?\na = \"begin\" ? newline ? ? indent ? x=WORD ? newline ? ? flush ? \"`ifdef\" ? newline ? y=WORD ? newline ? ? dedent ? \"end\" ;",
+        )
+        .unwrap();
+        assert!(to_ebnf(&g).contains("? flush ? \"`ifdef\""));
+        let text =
+            crate::grammar::unparse::print(&g, "a", &serde_json::json!({ "x": "p;", "y": "q;" }))
+                .unwrap();
+        assert_eq!(text, "begin\n    p;\n`ifdef\n    q;\nend");
     }
 }

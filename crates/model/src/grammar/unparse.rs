@@ -69,6 +69,7 @@ pub fn marked(tokens: &[Token], step: usize) -> String {
     let mut indent = 0usize;
     let mut line_start = true;
     let mut glue = false;
+    let mut flush = false;
     for t in tokens {
         match &t.mark {
             Some(LayoutKind::Newline) => {
@@ -78,9 +79,12 @@ pub fn marked(tokens: &[Token], step: usize) -> String {
             Some(LayoutKind::Indent) => indent += 1,
             Some(LayoutKind::Dedent) => indent = indent.saturating_sub(1),
             Some(LayoutKind::Glue) => glue = true,
+            Some(LayoutKind::Flush) => flush = true,
             None => {
                 let margin = " ".repeat(indent * step);
-                if line_start {
+                if line_start && flush {
+                    flush = false;
+                } else if line_start {
                     out += &margin;
                 } else if !glue {
                     out.push(' ');
@@ -393,6 +397,15 @@ fn word(class: &str, v: &Value) -> Option<String> {
             .map(|l| match l.trim_end() {
                 "" => "///".to_string(),
                 l => format!("/// {l}"),
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        // SystemVerilog comment lines, `//` alone on an empty line.
+        "SV_COMMENT" => text
+            .lines()
+            .map(|l| match l.trim_end() {
+                "" => "//".to_string(),
+                l => format!("// {l}"),
             })
             .collect::<Vec<_>>()
             .join("\n"),

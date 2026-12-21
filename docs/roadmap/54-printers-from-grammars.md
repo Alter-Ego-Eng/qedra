@@ -384,10 +384,15 @@ it turns a property qed hopes for into one it can check:
          `13'(x)`, parentheses as nodes) and
          `model/grammar/system-verilog.print.ebnf`; the 25 SystemVerilog
          outputs of every model, fixture and session are the same bytes.
-       - 3b, the package and the modules: ports, declarations,
-         `always_comb` with `case`, `always_ff`, the formal properties
-         between `` `ifdef FORMAL `` and `` `endif ``, which start at the
-         left margin whatever the indentation (a layout mark of its own).
+       - ~~3b, the package and the modules~~ (done on 2026-12-21): ports,
+         declarations, `always_comb` with `case`, `always_ff`, immediate
+         and concurrent assertions, the formal properties between
+         `` `ifdef FORMAL `` and `` `endif ``, which start at the left
+         margin whatever the indentation (the layout mark `? flush ?`,
+         session `self-grammars-flush`); metamodel extended by the session
+         `self-sv-modules`. The SystemVerilog of every model, fixture and
+         session is the same bytes; no SystemVerilog is written as text
+         any more.
     4. *`no_std` Rust* last: rustfmt breaks lines by width
        (`cartridge-api/src/rust_layout.rs`), which layout marks cannot
        say. It needs width-aware layout in the printer: groups that are

@@ -1,22 +1,43 @@
-//! One module per class: registers, formal properties, queries and events.
+//! One module per class: registers, formal properties, queries and events,
+//! built as SystemVerilog's metamodel has them and printed by the grammar
+//! `model/grammar/system-verilog.print.ebnf` (step 54d).
 
+use super::syntax::{
+    CheckKind, Port, always_comb, any, chain, check, comment_line, declare, directive, guarded,
+    next, set, when,
+};
 use super::*;
+
+/// `@(posedge clk)`: the clock of every register and property.
+const CLOCK: &str = "@(posedge clk)";
+
+fn not(x: Sv) -> Sv {
+    unary(UnaryOperator::Not, x)
+}
+
+fn and(a: Sv, b: Sv) -> Sv {
+    binary(BinaryOperator::And, a, b)
+}
+
+fn eq(a: Sv, b: Sv) -> Sv {
+    binary(BinaryOperator::Equal, a, b)
+}
+
+/// `!rst && accepted && rules_ok`: a transition taken and kept.
+fn kept() -> Sv {
+    and(and(not(atom("rst")), atom("accepted")), atom("rules_ok"))
+}
 
 impl<'a> Gen<'a> {
     pub(super) fn module(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
         let cls = c.b.class;
-        let mut s = self.header_comment();
-        s.push_str("//\n");
-        s.push_str(&comment(
-            &format!(
-                "{}\nModel element `{}`.",
-                cls.description
-                    .clone()
-                    .unwrap_or_else(|| format!("A {}.", cls.name)),
-                cls.id
-            ),
-            "",
-        ));
+        let banner = self.banner(Some(&format!(
+            "{}\nModel element `{}`.",
+            cls.description
+                .clone()
+                .unwrap_or_else(|| format!("A {}.", cls.name)),
+            cls.id
+        )));
 
         // Ports
         let mut ports: Vec<(String, Option<String>)> = vec![
@@ -111,130 +132,152 @@ impl<'a> Gen<'a> {
             format!("output {} status", self.q(self.status_type())),
             Some("the result of the last event".into()),
         ));
-        s.push_str(&format!("module {} (\n", c.prefix));
-        for (i, (decl, note)) in ports.iter().enumerate() {
-            let sep = if i + 1 < ports.len() { "," } else { "" };
-            match note {
-                Some(n) => s.push_str(&format!("    {decl}{sep} // {n}\n")),
-                None => s.push_str(&format!("    {decl}{sep}\n")),
-            }
-        }
-        s.push_str(");\n");
+        let n = ports.len();
+        let ports = ports
+            .into_iter()
+            .enumerate()
+            .map(|(i, (declaration, note))| Port {
+                declaration,
+                separated: i + 1 < n,
+                note,
+            })
+            .collect();
 
         // Next values
-        s.push_str("\n    // Next values: the result of this cycle's event.\n");
+        let mut items = vec![
+            Statement::BlankLine,
+            comment_line("Next values: the result of this cycle's event."),
+        ];
         for r in &c.regs {
-            s.push_str(&format!("    {} {}_d;\n", r.decl, r.name));
+            items.push(declare(r.decl.clone(), format!("{}_d", r.name)));
         }
         if let Some((name, t)) = &c.state {
-            s.push_str(&format!("    {} {name}_d;\n", self.q(t.clone())));
+            items.push(declare(self.q(t.clone()), format!("{name}_d")));
         }
-        s.push_str(&format!(
-            "    {} status_d;\n    logic accepted;\n    logic rules_ok;\n",
-            self.q(self.status_type())
-        ));
+        items.push(declare(self.q(self.status_type()), "status_d"));
+        items.push(declare("logic", "accepted"));
+        items.push(declare("logic", "rules_ok"));
         if c.state.is_some() {
-            s.push_str(&format!(
-                "`ifdef FORMAL\n    // The transition taken in this cycle (0: none), for the covers.\n    logic [{}:0] f_transition;\n`endif\n",
-                c.transition_bits() - 1
+            items.push(directive("`ifdef FORMAL"));
+            items.push(comment_line(
+                "The transition taken in this cycle (0: none), for the covers.",
             ));
+            items.push(declare(
+                format!("logic [{}:0]", c.transition_bits() - 1),
+                "f_transition",
+            ));
+            items.push(directive("`endif"));
         }
 
-        s.push_str("\n    always_comb begin\n");
+        items.push(Statement::BlankLine);
+        let mut body = Vec::new();
         for r in &c.regs {
-            s.push_str(&format!("        {0}_d = {0};\n", r.name));
+            body.push(set(format!("{}_d", r.name), atom(r.name.clone())));
         }
         if let Some((name, _)) = &c.state {
-            s.push_str(&format!("        {name}_d = {name};\n"));
+            body.push(set(format!("{name}_d"), atom(name.clone())));
         }
-        s.push_str("        status_d = status;\n        accepted = 1'b0;\n");
+        body.push(set("status_d", atom("status")));
+        body.push(set("accepted", atom("1'b0")));
         if c.state.is_some() {
-            s.push_str(&format!(
-                "`ifdef FORMAL\n        f_transition = {}'d0;\n`endif\n",
-                c.transition_bits()
+            body.push(directive("`ifdef FORMAL"));
+            body.push(set(
+                "f_transition",
+                atom(format!("{}'d0", c.transition_bits())),
             ));
-            s.push_str(&self.events(c)?);
+            body.push(directive("`endif"));
+            body.push(self.events(c)?);
         }
 
         // Rules on the result
-        s.push_str("        // The ranges and rules of the model must hold on the result.\n");
-        s.push_str("        rules_ok = 1'b1;\n");
+        body.push(comment_line(
+            "The ranges and rules of the model must hold on the result.",
+        ));
+        body.push(set("rules_ok", atom("1'b1")));
         for (check, _, note) in self.range_checks(c, "_d") {
-            s.push_str(&format!(
-                "        // {note}\n        rules_ok = rules_ok && {check};\n"
-            ));
+            body.push(comment_line(note));
+            body.push(set("rules_ok", and(atom("rules_ok"), check)));
         }
         for (check, note) in self.rule_checks(c, "_d")? {
-            s.push_str(&format!(
-                "        // {note}\n        rules_ok = rules_ok && ({check});\n"
-            ));
+            body.push(comment_line(note));
+            body.push(set("rules_ok", and(atom("rules_ok"), paren(check))));
         }
-        s.push_str("        if (accepted && !rules_ok) begin\n");
+        let mut undo = Vec::new();
         for r in &c.regs {
-            s.push_str(&format!("            {0}_d = {0};\n", r.name));
+            undo.push(set(format!("{}_d", r.name), atom(r.name.clone())));
         }
         if let Some((name, _)) = &c.state {
-            s.push_str(&format!("            {name}_d = {name};\n"));
+            undo.push(set(format!("{name}_d"), atom(name.clone())));
         }
-        s.push_str(&format!(
-            "            status_d = {};\n        end\n    end\n",
-            self.qs(Outcome::RuleBroken)
-        ));
+        undo.push(set("status_d", atom(self.qs(Outcome::RuleBroken))));
+        body.push(when(and(atom("accepted"), not(atom("rules_ok"))), undo));
+        items.push(always_comb(body));
 
-        s.push_str(&self.query_logic(c)?);
+        items.extend(self.query_logic(c)?);
 
         // Registers
-        s.push_str("\n    always_ff @(posedge clk) begin\n        if (rst) begin\n");
+        let mut reset = Vec::new();
         for r in &c.regs {
-            s.push_str(&format!(
-                "            {} <= {};\n",
-                r.name,
-                self.initial(c, r)?
-            ));
+            reset.push(next(r.name.clone(), atom(self.initial(c, r)?)));
         }
         if let Some((name, _)) = &c.state {
             let m = c.b.machine.unwrap();
-            s.push_str(&format!(
-                "            {name} <= {};\n",
-                self.qsl(c, &m.initial)
-            ));
+            reset.push(next(name.clone(), atom(self.qsl(c, &m.initial))));
         }
-        s.push_str(&format!(
-            "            status <= {};\n        end else begin\n",
-            self.qs(Outcome::Ok)
-        ));
+        reset.push(next("status", atom(self.qs(Outcome::Ok))));
+        let mut run = Vec::new();
         for r in &c.regs {
-            s.push_str(&format!("            {0} <= {0}_d;\n", r.name));
+            run.push(next(r.name.clone(), atom(format!("{}_d", r.name))));
         }
         if let Some((name, _)) = &c.state {
-            s.push_str(&format!("            {name} <= {name}_d;\n"));
+            run.push(next(name.clone(), atom(format!("{name}_d"))));
         }
-        s.push_str("            status <= status_d;\n        end\n    end\n");
+        run.push(next("status", atom("status_d")));
+        items.push(Statement::BlankLine);
+        items.push(Statement::AlwaysFf {
+            trigger: CLOCK.into(),
+            body: chain(vec![(atom("rst"), reset)], Some(run)),
+        });
 
         // Assertions
         let ranges = self.range_checks(c, "");
         let rules = self.rule_checks(c, "")?;
-        s.push_str(&self.formal(c, &ranges, &rules)?);
+        items.extend(self.formal(c, &ranges, &rules)?);
         if !ranges.is_empty() || !rules.is_empty() {
-            s.push_str(
-                "`else\n`ifndef SYNTHESIS\n    // The ranges and rules hold in every cycle after reset (the gate proves\n    // it for the model; these check the design in simulation).\n",
-            );
+            items.push(directive("`else"));
+            items.push(directive("`ifndef SYNTHESIS"));
+            items.push(comment_line(
+                "The ranges and rules hold in every cycle after reset (the gate proves",
+            ));
+            items.push(comment_line(
+                "it for the model; these check the design in simulation).",
+            ));
+            let property = |label: String, condition: Sv| Statement::PropertyAssertion {
+                label,
+                clock: CLOCK.into(),
+                reset: "disable iff (rst)".into(),
+                condition,
+            };
             for (check, name, note) in &ranges {
-                s.push_str(&format!(
-                    "    // {note}\n    {name}_in_range: assert property (@(posedge clk) disable iff (rst) {check});\n"
-                ));
+                items.push(comment_line(note.clone()));
+                items.push(property(format!("{name}_in_range"), check.clone()));
             }
             for ((check, note), inv) in rules.iter().zip(&cls.invariants) {
-                s.push_str(&format!(
-                    "    // {note}\n    rule_{}: assert property (@(posedge clk) disable iff (rst) ({check}));\n",
-                    snake(&inv.name)
+                items.push(comment_line(note.clone()));
+                items.push(property(
+                    format!("rule_{}", snake(&inv.name)),
+                    paren(check.clone()),
                 ));
             }
-            s.push_str("`endif\n");
+            items.push(directive("`endif"));
         }
-        s.push_str("`endif\n");
-        s.push_str(&format!("\nendmodule : {}\n", c.prefix));
-        Ok(s)
+        items.push(directive("`endif"));
+        print_unit(&Unit::Module {
+            banner,
+            name: c.prefix.clone(),
+            ports,
+            items,
+        })
     }
 
     /// The formal section (`ifdef FORMAL`, read by Yosys for
@@ -246,20 +289,27 @@ impl<'a> Gen<'a> {
     pub(super) fn formal(
         &self,
         c: &ClassGen<'_>,
-        ranges: &[(String, String, String)],
-        rules: &[(String, String)],
-    ) -> Result<String, CartridgeError> {
-        let mut s = String::from(
-            "\n`ifdef FORMAL\n    // Formal verification (scripts/check-formal.sh): every run starts in\n    // reset, then any input may come in any cycle.\n    initial assume (rst);\n",
-        );
+        ranges: &[(Sv, String, String)],
+        rules: &[(Sv, String)],
+    ) -> Result<Vec<Statement>, CartridgeError> {
+        let mut s = vec![
+            Statement::BlankLine,
+            directive("`ifdef FORMAL"),
+            comment_line("Formal verification (scripts/check-formal.sh): every run starts in"),
+            comment_line("reset, then any input may come in any cycle."),
+            Statement::InitialStatement {
+                body: Box::new(check(CheckKind::Assume, atom("rst"), None)),
+            },
+        ];
+        let le = |a: String, b: String| binary(BinaryOperator::LessOrEqual, atom(a), atom(b));
         // Enumerated inputs hold one of their values (their ports are typed).
-        let mut assumes = Vec::new();
+        let mut body = Vec::new();
         for e in &c.b.events {
             for p in e.params {
                 if let qed_model::ir::TypeRef::EnumTypeRef { target } = &p.r#type
                     && let Some(last) = self.last_literal(target)
                 {
-                    assumes.push(format!("{} <= {last}", c.param_port(e, p)));
+                    body.push(check(CheckKind::Assume, le(c.param_port(e, p), last), None));
                 }
             }
         }
@@ -268,56 +318,54 @@ impl<'a> Gen<'a> {
             if let Kind::EnumKind { enumeration } = &r.kind
                 && let Some(last) = self.last_literal(enumeration)
             {
-                valid.push((format!("{} <= {last}", r.name), r.attr.id.clone()));
+                valid.push((le(r.name.clone(), last), r.attr.id.clone()));
             }
         }
         if let (Some((name, _)), Some(m)) = (&c.state, c.b.machine)
             && !m.states.len().is_power_of_two()
         {
             let last = m.states.last().expect("a state machine has states");
-            valid.push((format!("{name} <= {}", self.qsl(c, &last.id)), m.id.clone()));
+            valid.push((le(name.clone(), self.qsl(c, &last.id)), m.id.clone()));
         }
         let statuses = &targets::systemverilog().statuses;
         if !statuses.len().is_power_of_two() {
             let last = statuses.last().expect("the target has statuses");
             valid.push((
-                format!("status <= {}", self.q(self.status_named(&last.name))),
+                le("status".into(), self.q(self.status_named(&last.name))),
                 "the status".to_string(),
             ));
         }
-        s.push_str("    always_comb begin\n");
-        for a in &assumes {
-            s.push_str(&format!("        assume ({a});\n"));
+        let mut asserts = Vec::new();
+        for (x, _, note) in ranges {
+            asserts.push(check(CheckKind::Assert, x.clone(), Some(note.clone())));
         }
-        s.push_str("        if (!rst) begin\n");
-        for (check, _, note) in ranges {
-            s.push_str(&format!("            assert ({check}); // {note}\n"));
+        for (x, note) in rules {
+            asserts.push(check(CheckKind::Assert, x.clone(), Some(note.clone())));
         }
-        for (check, note) in rules {
-            s.push_str(&format!("            assert ({check}); // {note}\n"));
-        }
-        for (check, note) in &valid {
-            s.push_str(&format!(
-                "            assert ({check}); // {note}: a declared value\n"
+        for (x, note) in valid {
+            asserts.push(check(
+                CheckKind::Assert,
+                x,
+                Some(format!("{note}: a declared value")),
             ));
         }
-        s.push_str("        end\n    end\n");
+        body.push(when(not(atom("rst")), asserts));
+        s.push(always_comb(body));
         if c.state.is_some() {
-            s.push_str(
-                "    // Every transition can happen, and is kept (no rule undoes it).\n    always_comb begin\n        if (!rst && accepted && rules_ok) begin\n",
-            );
             let bits = c.transition_bits();
+            let taken = |k: usize| eq(atom("f_transition"), atom(format!("{bits}'d{k}")));
+            s.push(comment_line(
+                "Every transition can happen, and is kept (no rule undoes it).",
+            ));
+            let mut covers = Vec::new();
             let mut k = 0;
             for e in &c.b.events {
                 for t in &e.transitions {
                     k += 1;
-                    s.push_str(&format!(
-                        "            cover (f_transition == {bits}'d{k}); // {}\n",
-                        t.id
-                    ));
+                    covers.push(check(CheckKind::Cover, taken(k), Some(t.id.clone())));
                 }
             }
-            s.push_str("        end\n    end\n");
+            s.push(always_comb(vec![when(kept(), covers)]));
             // Postconditions: when a transition is taken, the next values
             // (`_d`) and the registers (the values before the event) meet
             // its `afterwards …`. The gate proved it of the model.
@@ -332,20 +380,23 @@ impl<'a> Gen<'a> {
                 for b in &p.branches {
                     k += 1;
                     if let Some(post) = &b.afterwards {
-                        let (text, _, _) = self.expr(c, Some(e), &b.transition, post, "_d")?;
-                        posts.push(format!(
-                            "            if (f_transition == {bits}'d{k}) assert ({text}); // {}: afterwards\n",
-                            b.transition
+                        let (x, _, _) = self.sexpr(c, Some(e), &b.transition, post, "_d")?;
+                        posts.push(guarded(
+                            taken(k),
+                            check(
+                                CheckKind::Assert,
+                                x,
+                                Some(format!("{}: afterwards", b.transition)),
+                            ),
                         ));
                     }
                 }
             }
             if !posts.is_empty() {
-                s.push_str(
-                    "    // Postconditions of transitions, on the values they leave.\n    always_comb begin\n        if (!rst && accepted && rules_ok) begin\n",
-                );
-                s.push_str(&posts.concat());
-                s.push_str("        end\n    end\n");
+                s.push(comment_line(
+                    "Postconditions of transitions, on the values they leave.",
+                ));
+                s.push(always_comb(vec![when(kept(), posts)]));
             }
         }
         Ok(s)
@@ -361,7 +412,6 @@ impl<'a> Gen<'a> {
         let last = e.literals.last()?;
         Some(self.q(self.enum_literal(&last.id)?))
     }
-
     pub(super) fn initial(&self, c: &ClassGen<'_>, r: &Reg<'_>) -> Result<String, CartridgeError> {
         let id = &r.attr.id;
         let _ = c;
@@ -396,7 +446,6 @@ impl<'a> Gen<'a> {
             _ => return Err(unsupported(id, "the initial value does not match the type")),
         })
     }
-
     /// The declaration of a parameter's input port.
     pub(super) fn param_decl(&self, p: &Parameter) -> String {
         match &p.r#type {
@@ -407,7 +456,6 @@ impl<'a> Gen<'a> {
             _ => "logic signed [31:0]".to_string(),
         }
     }
-
     /// The queries of a class's lists.
     pub(super) fn class_queries<'q>(
         &'q self,
@@ -420,16 +468,17 @@ impl<'a> Gen<'a> {
     /// Queries, answered from the registers in the same cycle: for each
     /// position of the list, whether it is held and meets the condition
     /// (`model/targets/systemverilog.tuml` unrolls lists).
-    pub(super) fn query_logic(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
-        let mut s = String::new();
+    pub(super) fn query_logic(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let mut s = Vec::new();
         let caps = rewrite::capacities(self.model);
         for q in self.class_queries(c) {
             let name = query_name(q);
-            s.push_str(&format!(
-                "\n    // Query `{}` ({}).\n    always_comb begin\n",
+            s.push(Statement::BlankLine);
+            s.push(comment_line(format!(
+                "Query `{}` ({}).",
                 words(&q.query.name),
                 q.query.id
-            ));
+            )));
             *self.names.borrow_mut() = q
                 .query
                 .params
@@ -437,26 +486,30 @@ impl<'a> Gen<'a> {
                 .zip(&q.kinds)
                 .map(|(p, k)| (p.name.clone(), query_port(q, &p.name), ty(k)))
                 .collect();
+            let mut body = Vec::new();
             let mut checks = Vec::new();
             for p in &q.query.params {
                 let Some(r) = &p.range else { continue };
                 let port = query_port(q, &p.name);
                 if r.min > INT32_MIN {
-                    checks.push(format!("({port} < {})", lit32(r.min).0));
+                    checks.push(paren(binary(
+                        BinaryOperator::Less,
+                        atom(port.clone()),
+                        atom(lit32(r.min).0),
+                    )));
                 }
                 if r.max < INT32_MAX {
-                    checks.push(format!("({port} > {})", lit32(r.max).0));
+                    checks.push(paren(binary(
+                        BinaryOperator::Greater,
+                        atom(port),
+                        atom(lit32(r.max).0),
+                    )));
                 }
             }
-            let guard = if checks.is_empty() {
-                String::new()
-            } else {
-                s.push_str(&format!(
-                    "        {name}_out_of_range = {};\n",
-                    checks.join(" || ")
-                ));
-                format!("!{name}_out_of_range && ")
-            };
+            let guard = any(checks).map(|x| {
+                body.push(set(format!("{name}_out_of_range"), x));
+                not(atom(format!("{name}_out_of_range")))
+            });
             let condition = q.query.condition.as_ref().map(lower);
             let selected = rewrite::selection(
                 &caps,
@@ -465,8 +518,8 @@ impl<'a> Gen<'a> {
                 condition.as_ref(),
             );
             for (i, v) in selected.iter().enumerate() {
-                let printed = self.expr(c, None, &q.query.id, v, "");
-                let (text, t, _) = match printed {
+                let printed = self.sexpr(c, None, &q.query.id, v, "");
+                let (x, t, _) = match printed {
                     Ok(x) => x,
                     Err(e) => {
                         self.names.borrow_mut().clear();
@@ -477,10 +530,14 @@ impl<'a> Gen<'a> {
                     self.names.borrow_mut().clear();
                     return Err(unsupported(&q.query.id, "a condition is true or false"));
                 }
-                s.push_str(&format!("        {name}[{i}] = {guard}({text});\n"));
+                let value = match &guard {
+                    Some(g) => and(g.clone(), paren(x)),
+                    None => paren(x),
+                };
+                body.push(set(format!("{name}[{i}]"), value));
             }
             self.names.borrow_mut().clear();
-            s.push_str("    end\n");
+            s.push(always_comb(body));
         }
         Ok(s)
     }
@@ -495,16 +552,12 @@ impl<'a> Gen<'a> {
         id: &str,
         r: &Reg<'_>,
         v: &Value,
-        indent: &str,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<Vec<Statement>, CartridgeError> {
+        let target = format!("{}_d", r.name);
         if let (Value::Constant { value }, Kind::IntKind { .. }) = (v, &r.kind) {
-            return Ok(format!(
-                "{indent}{}_d = {};\n",
-                r.name,
-                lit_w(*value, r.width, r.signed)
-            ));
+            return Ok(vec![set(target, atom(lit_w(*value, r.width, r.signed)))]);
         }
-        let (text, vt, _) = self.expr(c, Some(e), id, v, "")?;
+        let (x, vt, _) = self.sexpr(c, Some(e), id, v, "")?;
         if vt != ty(&r.kind) {
             return Err(unsupported(
                 id,
@@ -512,22 +565,28 @@ impl<'a> Gen<'a> {
             ));
         }
         if vt != Ty::Int {
-            return Ok(format!("{indent}{}_d = {text};\n", r.name));
+            return Ok(vec![set(target, x)]);
         }
-        Ok(format!(
-            "{indent}{}_d = {}'({text});\n`ifdef FORMAL\n{indent}if (!rst) assert ({} == ({text})); // the value fits {}\n`endif\n",
-            r.name,
-            r.width,
-            read_reg(r, "_d").0,
-            r.name
-        ))
+        Ok(vec![
+            set(target, sized(r.width.to_string(), x.clone())),
+            directive("`ifdef FORMAL"),
+            guarded(
+                not(atom("rst")),
+                check(
+                    CheckKind::Assert,
+                    eq(read_reg_tree(r, "_d").0, paren(x)),
+                    Some(format!("the value fits {}", r.name)),
+                ),
+            ),
+            directive("`endif"),
+        ])
     }
 
     /// The `case` over the events of this cycle.
-    pub(super) fn events(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
+    pub(super) fn events(&self, c: &ClassGen<'_>) -> Result<Statement, CartridgeError> {
         let m = c.b.machine.unwrap();
         let state = &c.state.as_ref().unwrap().0;
-        let mut s = String::from("        case (ev)\n");
+        let mut items = Vec::new();
         let bits = c.transition_bits();
         let mut k = 0;
         let procedures = self
@@ -536,32 +595,28 @@ impl<'a> Gen<'a> {
             .find(|m| m.class == c.b.class.id)
             .map_or(&[][..], |m| &m.procedures[..]);
         for (e, p) in c.b.events.iter().zip(procedures) {
-            s.push_str(&format!("            {}: begin\n", self.qel(c, Some(e))));
-            let mut first = true;
-            let mut open = |s: &mut String, cond: &str| {
-                s.push_str(&format!(
-                    "                {}if ({cond}) begin\n",
-                    if first { "" } else { "end else " }
-                ));
-                first = false;
-            };
+            let mut branches = Vec::new();
             let mut range_checks = Vec::new();
             for (param, a) in e.params.iter().zip(&p.arguments) {
                 let Some(r) = &a.range else { continue };
                 let port = c.param_port(e, param);
                 if r.min > INT32_MIN {
-                    range_checks.push(format!("({port} < {})", lit32(r.min).0));
+                    range_checks.push(paren(binary(
+                        BinaryOperator::Less,
+                        atom(port.clone()),
+                        atom(lit32(r.min).0),
+                    )));
                 }
                 if r.max < INT32_MAX {
-                    range_checks.push(format!("({port} > {})", lit32(r.max).0));
+                    range_checks.push(paren(binary(
+                        BinaryOperator::Greater,
+                        atom(port),
+                        atom(lit32(r.max).0),
+                    )));
                 }
             }
-            if !range_checks.is_empty() {
-                open(&mut s, &range_checks.join(" || "));
-                s.push_str(&format!(
-                    "                    status_d = {};\n",
-                    self.qs(Outcome::OutOfRange)
-                ));
+            if let Some(x) = any(range_checks) {
+                branches.push((x, vec![set("status_d", atom(self.qs(Outcome::OutOfRange)))]));
             }
             for b in &p.branches {
                 let id = &b.transition;
@@ -577,22 +632,21 @@ impl<'a> Gen<'a> {
                         "operations are not supported on hardware targets yet",
                     ));
                 }
-                let in_source = format!("({state} == {})", self.qsl(c, &b.source));
+                let in_source = paren(eq(atom(state.clone()), atom(self.qsl(c, &b.source))));
                 let cond = match (&b.condition, b.guarded) {
                     (Some(g), true) => {
-                        let (text, gt, _) = self.expr(c, Some(e), id, g, "")?;
+                        let (x, gt, _) = self.sexpr(c, Some(e), id, g, "")?;
                         if gt != Ty::Bool {
                             return Err(unsupported(id, "a condition is true or false"));
                         }
-                        format!("{in_source} && ({text})")
+                        and(in_source, paren(x))
                     }
                     _ => in_source,
                 };
-                open(&mut s, &cond);
-                s.push_str(&format!("                    // {id}\n"));
+                let mut body = vec![comment_line(id.clone())];
                 for a in &b.writes {
                     let r = c.reg(&Role::Value, &a.attribute, id)?;
-                    s.push_str(&self.assign(c, e, id, r, &a.value, "                    ")?);
+                    body.extend(self.assign(c, e, id, r, &a.value)?);
                 }
                 // Lists, unrolled: positions, then the count.
                 for st in &b.stores {
@@ -607,56 +661,60 @@ impl<'a> Gen<'a> {
                     };
                     let r = c.reg(&role, &st.list, id)?;
                     match &st.when {
-                        None => s.push_str(&self.assign(
-                            c,
-                            e,
-                            id,
-                            r,
-                            &st.value,
-                            "                    ",
-                        )?),
+                        None => body.extend(self.assign(c, e, id, r, &st.value)?),
                         Some(w) => {
-                            let (text, wt, _) = self.expr(c, Some(e), id, w, "")?;
+                            let (x, wt, _) = self.sexpr(c, Some(e), id, w, "")?;
                             if wt != Ty::Bool {
                                 return Err(unsupported(id, "a condition is true or false"));
                             }
-                            s.push_str(&format!("                    if ({text}) begin\n"));
-                            s.push_str(&self.assign(
-                                c,
-                                e,
-                                id,
-                                r,
-                                &st.value,
-                                "                        ",
-                            )?);
-                            s.push_str("                    end\n");
+                            body.push(when(x, self.assign(c, e, id, r, &st.value)?));
                         }
                     }
                 }
                 k += 1;
-                s.push_str(&format!(
-                    "                    {state}_d = {};\n                    status_d = {};\n                    accepted = 1'b1;\n`ifdef FORMAL\n                    f_transition = {bits}'d{k};\n`endif\n",
-                    self.qsl(c, &b.target),
-                    self.qs(Outcome::Ok)
-                ));
+                body.extend([
+                    set(format!("{state}_d"), atom(self.qsl(c, &b.target))),
+                    set("status_d", atom(self.qs(Outcome::Ok))),
+                    set("accepted", atom("1'b1")),
+                    directive("`ifdef FORMAL"),
+                    set("f_transition", atom(format!("{bits}'d{k}"))),
+                    directive("`endif"),
+                ]);
+                branches.push((cond, body));
             }
             for source in &p.refused {
-                open(&mut s, &format!("{state} == {}", self.qsl(c, source)));
-                s.push_str(&format!(
-                    "                    // {} in {}: no condition holds\n                    status_d = {};\n",
-                    words(&e.name),
-                    c.b.state_name(source),
-                    self.qs(Outcome::Refused)
+                branches.push((
+                    eq(atom(state.clone()), atom(self.qsl(c, source))),
+                    vec![
+                        comment_line(format!(
+                            "{} in {}: no condition holds",
+                            words(&e.name),
+                            c.b.state_name(source)
+                        )),
+                        set("status_d", atom(self.qs(Outcome::Refused))),
+                    ],
                 ));
             }
-            s.push_str(&format!(
-                "                end else begin\n                    // {}: {} is not allowed in this state\n                    status_d = {};\n                end\n            end\n",
-                m.id,
-                words(&e.name),
-                self.qs(Outcome::NotAllowed)
-            ));
+            let otherwise = vec![
+                comment_line(format!(
+                    "{}: {} is not allowed in this state",
+                    m.id,
+                    words(&e.name)
+                )),
+                set("status_d", atom(self.qs(Outcome::NotAllowed))),
+            ];
+            items.push(Statement::CaseItem {
+                label: self.qel(c, Some(e)),
+                body: chain(branches, Some(otherwise)),
+            });
         }
-        s.push_str("            default: begin\n                // No event: nothing changes.\n            end\n        endcase\n");
-        Ok(s)
+        items.push(Statement::CaseItem {
+            label: "default".into(),
+            body: vec![comment_line("No event: nothing changes.")],
+        });
+        Ok(Statement::CaseStatement {
+            subject: atom("ev"),
+            items,
+        })
     }
 }

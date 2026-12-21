@@ -15,7 +15,14 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "UnaryOperator",
     "BinaryOperator",
+    "CheckKind",
+    "AssignmentKind",
     "Expression",
+    "Unit",
+    "EnumDeclaration",
+    "EnumValue",
+    "Port",
+    "Statement",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -116,6 +123,72 @@ impl BinaryOperator {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum CheckKind {
+    Assert,
+    Assume,
+    Cover,
+}
+
+impl CheckKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::Assert,
+        Self::Assume,
+        Self::Cover,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Assert => "Assert",
+            Self::Assume => "Assume",
+            Self::Cover => "Cover",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Assert => "",
+            Self::Assume => "",
+            Self::Cover => "",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum AssignmentKind {
+    Blocking,
+    NonBlocking,
+}
+
+impl AssignmentKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Blocking,
+        Self::NonBlocking,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Blocking => "Blocking",
+            Self::NonBlocking => "NonBlocking",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Blocking => "",
+            Self::NonBlocking => "",
+        }
+    }
+}
+
 /// A SystemVerilog expression.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
@@ -153,6 +226,124 @@ pub enum Expression {
     },
 }
 
+/// A file of SystemVerilog: a package or a module.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Unit {
+    /// A package: the comment that says it was generated, then its types.
+    Package {
+        banner: String,
+        name: String,
+        types: Vec<EnumDeclaration>,
+    },
+    /// A module: the comment that says it was generated, its ports, then its
+    /// items.
+    Module {
+        banner: String,
+        name: String,
+        ports: Vec<Port>,
+        items: Vec<Statement>,
+    },
+}
+
+/// `typedef enum logic [2:0] { … } pump_status_t;`, after its comment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EnumDeclaration {
+    pub comment: Option<String>,
+    pub base: String,
+    pub values: Vec<EnumValue>,
+    pub name: String,
+}
+
+/// A value of an enumeration, then a comma when another follows, then
+/// its note.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EnumValue {
+    pub name: String,
+    pub separated: bool,
+    pub note: Option<String>,
+}
+
+/// A port as declared (`input  logic clk`), then a comma when another
+/// follows, then its note.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Port {
+    pub declaration: String,
+    pub separated: bool,
+    pub note: Option<String>,
+}
+
+/// An item of a module or a statement of a block, a line or a block of
+/// lines.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Statement {
+    /// `// …` on a line of its own.
+    CommentLine { text: String },
+    /// An empty line between two parts.
+    BlankLine,
+    /// A compiler directive (`` `ifdef FORMAL ``), at the left margin.
+    Directive { text: String },
+    /// `logic [10:0] rate_d;`.
+    Declaration { type_name: String, name: String },
+    /// `always_comb begin … end`.
+    AlwaysComb { body: Vec<Statement> },
+    /// `always_ff @(posedge clk) begin … end`.
+    AlwaysFf {
+        trigger: String,
+        body: Vec<Statement>,
+    },
+    /// `initial` and its statement (`initial assume (rst);`).
+    InitialStatement { body: Box<Statement> },
+    /// `rate_d = rate;` (blocking) or `rate <= rate_d;` (non-blocking).
+    Assignment {
+        target: String,
+        kind: AssignmentKind,
+        value: Expression,
+    },
+    /// `if (c) begin … end`, then its alternatives in order.
+    IfStatement {
+        condition: Expression,
+        body: Vec<Statement>,
+        alternatives: Vec<Statement>,
+    },
+    /// `else if (c) begin … end`, an alternative of an `if`.
+    ElseIf {
+        condition: Expression,
+        body: Vec<Statement>,
+    },
+    /// `else begin … end`, the last alternative of an `if`.
+    Else { body: Vec<Statement> },
+    /// `if (!rst) assert (…);`: a statement on the line of its condition.
+    Guarded {
+        condition: Expression,
+        statement: Box<Statement>,
+    },
+    /// An immediate assertion, assumption or cover, then its note.
+    Check {
+        kind: CheckKind,
+        condition: Expression,
+        note: Option<String>,
+    },
+    /// `rate_in_range: assert property (@(posedge clk) disable iff (rst) …);`.
+    PropertyAssertion {
+        label: String,
+        clock: String,
+        reset: String,
+        condition: Expression,
+    },
+    /// `case (ev) … endcase`, its items in order.
+    CaseStatement {
+        subject: Expression,
+        items: Vec<Statement>,
+    },
+    /// `pump_pkg::PUMP_EV_START: begin … end`, or `default`.
+    CaseItem { label: String, body: Vec<Statement> },
+}
+
 impl Expression {
     /// The direct parts of this value that are an Expression too, in the order of the model.
     #[rustfmt::skip]
@@ -178,6 +369,42 @@ impl Expression {
             Expression::Binary { left, right, .. } => vec![&mut **left, &mut **right],
             Expression::Paren { inner, .. } => vec![&mut **inner],
             Expression::Conditional { condition, chosen, other, .. } => vec![&mut **condition, &mut **chosen, &mut **other],
+            _ => Vec::new(),
+        }
+    }
+}
+
+impl Statement {
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Statement> {
+        match self {
+            Statement::AlwaysComb { body, .. } => body.iter().collect(),
+            Statement::AlwaysFf { body, .. } => body.iter().collect(),
+            Statement::InitialStatement { body, .. } => vec![&**body],
+            Statement::IfStatement { body, alternatives, .. } => body.iter().chain(alternatives.iter()).collect(),
+            Statement::ElseIf { body, .. } => body.iter().collect(),
+            Statement::Else { body, .. } => body.iter().collect(),
+            Statement::Guarded { statement, .. } => vec![&**statement],
+            Statement::CaseStatement { items, .. } => items.iter().collect(),
+            Statement::CaseItem { body, .. } => body.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Statement> {
+        match self {
+            Statement::AlwaysComb { body, .. } => body.iter_mut().collect(),
+            Statement::AlwaysFf { body, .. } => body.iter_mut().collect(),
+            Statement::InitialStatement { body, .. } => vec![&mut **body],
+            Statement::IfStatement { body, alternatives, .. } => body.iter_mut().chain(alternatives.iter_mut()).collect(),
+            Statement::ElseIf { body, .. } => body.iter_mut().collect(),
+            Statement::Else { body, .. } => body.iter_mut().collect(),
+            Statement::Guarded { statement, .. } => vec![&mut **statement],
+            Statement::CaseStatement { items, .. } => items.iter_mut().collect(),
+            Statement::CaseItem { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

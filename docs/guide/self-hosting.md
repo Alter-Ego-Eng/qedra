@@ -297,8 +297,9 @@ made before (types, casts, helper calls) and prints it with
 [`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
 
 [`model/self/system-verilog.tuml`](../../model/self/system-verilog.tuml)
-is the part of SystemVerilog qed writes for hardware targets, its
-expressions so far, printed by
+is the part of SystemVerilog qed writes for hardware targets (a package
+and its modules: ports, `always` blocks, `case`, assertions, compiler
+directives, expressions), printed by
 [`model/grammar/system-verilog.print.ebnf`](../../model/grammar/system-verilog.print.ebnf)
 for the `verilog` cartridge.
 

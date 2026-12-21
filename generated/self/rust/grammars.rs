@@ -72,16 +72,20 @@ pub enum LayoutKind {
     Dedent,
     /// No space between the words on either side.
     Glue,
+    /// The next line starts at the left margin, whatever the indentation
+    /// of its block (SystemVerilog's compiler directives).
+    Flush,
 }
 
 impl LayoutKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Newline,
         Self::Indent,
         Self::Dedent,
         Self::Glue,
+        Self::Flush,
     ];
 
     /// The value's name in the model.
@@ -91,6 +95,7 @@ impl LayoutKind {
             Self::Indent => "Indent",
             Self::Dedent => "Dedent",
             Self::Glue => "Glue",
+            Self::Flush => "Flush",
         }
     }
 
@@ -101,6 +106,9 @@ impl LayoutKind {
             Self::Indent => "The lines that follow are indented one step more.",
             Self::Dedent => "The lines that follow are indented one step less.",
             Self::Glue => "No space between the words on either side.",
+            Self::Flush => {
+                "The next line starts at the left margin, whatever the indentation\nof its block (SystemVerilog's compiler directives)."
+            }
         }
     }
 }

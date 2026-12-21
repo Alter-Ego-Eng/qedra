@@ -1,0 +1,50 @@
+Model SystemVerilog, version 1.
+> The part of SystemVerilog (IEEE 1800) that qed writes for hardware
+> targets (step 54d), printed by the printing grammar
+> `model/grammar/system-verilog.print.ebnf`. Its parentheses are written
+> nodes, not derived from precedence, as in the C qed writes. So far its
+> expressions; the package, the modules and their statements follow
+> (roadmap step 54d). Names and literals are already spelled for
+> SystemVerilog (`32'sd1200`, `pump_pkg::PUMP_OK`).
+
+A UnaryOperator is one of: Not, Negate.
+
+A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or.
+
+An Expression is abstract.
+> A SystemVerilog expression.
+
+An Atom is a kind of Expression and has:
+> A name, a literal or a qualified name, written as it is.
+  - text: text
+
+A SizeCast is a kind of Expression and has:
+> `13'(x)`: a value resized to a width.
+  - width: text
+  - operand: Expression
+
+A Call is a kind of Expression and has:
+> `$signed(x)`: a system function applied.
+  - function: text
+  - arguments: list of Expression
+
+A Unary is a kind of Expression and has:
+> `!x`, `-x`.
+  - operator: UnaryOperator
+  - operand: Expression
+
+A Binary is a kind of Expression and has:
+> `a + b`.
+  - operator: BinaryOperator
+  - left: Expression
+  - right: Expression
+
+A Paren is a kind of Expression and has:
+> `(x)`, where qed puts it.
+  - inner: Expression
+
+A Conditional is a kind of Expression and has:
+> `c ? a : b`.
+  - condition: Expression
+  - chosen: Expression
+  - other: Expression

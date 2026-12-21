@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-flush/before.tuml",
+  "change": "Add a layout mark for lines written at the left margin whatever the\nindentation of their block, as SystemVerilog's compiler directives\n(`ifdef FORMAL) are (step 54d, slice 3b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nReplace:\n  A LayoutKind is one of:\n  > What a layout mark does to the printed text (step 54d).\n    - Newline\n      > Ends the line; the next starts at the indentation of its block.\n    - Indent\n      > The lines that follow are indented one step more.\n    - Dedent\n      > The lines that follow are indented one step less.\n    - Glue\n      > No space between the words on either side.\n    - Flush\n      > The next line starts at the left margin, whatever the indentation\n      > of its block (SystemVerilog's compiler directives).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

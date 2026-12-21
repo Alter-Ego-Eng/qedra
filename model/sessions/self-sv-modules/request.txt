@@ -1,0 +1,5 @@
+Give SystemVerilog's metamodel the package and the modules qed writes (step
+54d, slice 3b): enumerations, ports, declarations, always blocks, case, if
+with its alternatives, blocking and non-blocking assignments, immediate
+assertions, assumptions and covers, concurrent assertions, comments and
+compiler directives.

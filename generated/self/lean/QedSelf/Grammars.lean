@@ -62,6 +62,9 @@ inductive LayoutKind where
   | Dedent
   /-- No space between the words on either side. -/
   | Glue
+  /-- The next line starts at the left margin, whatever the indentation
+    of its block (SystemVerilog's compiler directives). -/
+  | Flush
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson LayoutKind where
@@ -70,6 +73,7 @@ instance : ToJson LayoutKind where
     | .Indent => .str "Indent"
     | .Dedent => .str "Dedent"
     | .Glue => .str "Glue"
+    | .Flush => .str "Flush"
 
 instance : FromJson LayoutKind where
   fromJson?
@@ -77,11 +81,12 @@ instance : FromJson LayoutKind where
     | .str "Indent" => .ok .Indent
     | .str "Dedent" => .ok .Dedent
     | .str "Glue" => .ok .Glue
+    | .str "Flush" => .ok .Flush
     | _ => .error "expected a LayoutKind"
 
 /-- Every value, in the order of the model. -/
 def LayoutKind.all : _root_.List LayoutKind :=
-  [.Newline, .Indent, .Dedent, .Glue]
+  [.Newline, .Indent, .Dedent, .Glue, .Flush]
 
 /-- The value's name in the model. -/
 def LayoutKind.name : LayoutKind → _root_.String
@@ -89,6 +94,7 @@ def LayoutKind.name : LayoutKind → _root_.String
   | .Indent => "Indent"
   | .Dedent => "Dedent"
   | .Glue => "Glue"
+  | .Flush => "Flush"
 
 /-- The value's description in the model (empty if it has none). -/
 def LayoutKind.description : LayoutKind → _root_.String
@@ -96,6 +102,7 @@ def LayoutKind.description : LayoutKind → _root_.String
   | .Indent => "The lines that follow are indented one step more."
   | .Dedent => "The lines that follow are indented one step less."
   | .Glue => "No space between the words on either side."
+  | .Flush => "The next line starts at the left margin, whatever the indentation\nof its block (SystemVerilog's compiler directives)."
 
 /-- One alternative of a rule: its name on the left, the symbols it
   derives on the right, in order; an empty right side derives no word. -/

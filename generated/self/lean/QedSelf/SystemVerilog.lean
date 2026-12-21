@@ -118,6 +118,71 @@ def BinaryOperator.description : BinaryOperator → _root_.String
   | .And => ""
   | .Or => ""
 
+inductive CheckKind where
+  | Assert
+  | Assume
+  | Cover
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson CheckKind where
+  toJson
+    | .Assert => .str "Assert"
+    | .Assume => .str "Assume"
+    | .Cover => .str "Cover"
+
+instance : FromJson CheckKind where
+  fromJson?
+    | .str "Assert" => .ok .Assert
+    | .str "Assume" => .ok .Assume
+    | .str "Cover" => .ok .Cover
+    | _ => .error "expected a CheckKind"
+
+/-- Every value, in the order of the model. -/
+def CheckKind.all : _root_.List CheckKind :=
+  [.Assert, .Assume, .Cover]
+
+/-- The value's name in the model. -/
+def CheckKind.name : CheckKind → _root_.String
+  | .Assert => "Assert"
+  | .Assume => "Assume"
+  | .Cover => "Cover"
+
+/-- The value's description in the model (empty if it has none). -/
+def CheckKind.description : CheckKind → _root_.String
+  | .Assert => ""
+  | .Assume => ""
+  | .Cover => ""
+
+inductive AssignmentKind where
+  | Blocking
+  | NonBlocking
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AssignmentKind where
+  toJson
+    | .Blocking => .str "Blocking"
+    | .NonBlocking => .str "NonBlocking"
+
+instance : FromJson AssignmentKind where
+  fromJson?
+    | .str "Blocking" => .ok .Blocking
+    | .str "NonBlocking" => .ok .NonBlocking
+    | _ => .error "expected a AssignmentKind"
+
+/-- Every value, in the order of the model. -/
+def AssignmentKind.all : _root_.List AssignmentKind :=
+  [.Blocking, .NonBlocking]
+
+/-- The value's name in the model. -/
+def AssignmentKind.name : AssignmentKind → _root_.String
+  | .Blocking => "Blocking"
+  | .NonBlocking => "NonBlocking"
+
+/-- The value's description in the model (empty if it has none). -/
+def AssignmentKind.description : AssignmentKind → _root_.String
+  | .Blocking => ""
+  | .NonBlocking => ""
+
 mutual
 /-- A SystemVerilog expression. -/
 inductive Expression where
@@ -176,5 +241,190 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
+
+/-- A value of an enumeration, then a comma when another follows, then
+  its note. -/
+structure EnumValue where
+  name : String
+  separated : Bool
+  note : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson EnumValue where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("separated", toJson x.separated),
+    ("note", (Json.ofOption toJson) x.note)]
+
+instance : FromJson EnumValue where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      separated := (← j.getWith fromJson? "separated"),
+      note := (← j.getWith (Json.toOption fromJson?) "note") }
+
+/-- `typedef enum logic [2:0] { … } pump_status_t;`, after its comment. -/
+structure EnumDeclaration where
+  comment : Option String
+  base : String
+  values : Array EnumValue
+  name : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson EnumDeclaration where
+  toJson x := .obj #[
+    ("comment", (Json.ofOption toJson) x.comment),
+    ("base", toJson x.base),
+    ("values", (Json.ofArray toJson) x.values),
+    ("name", toJson x.name)]
+
+instance : FromJson EnumDeclaration where
+  fromJson? j := do
+    return {
+      comment := (← j.getWith (Json.toOption fromJson?) "comment"),
+      base := (← j.getWith fromJson? "base"),
+      values := (← j.getWith (Json.toArray fromJson?) "values"),
+      name := (← j.getWith fromJson? "name") }
+
+/-- A port as declared (`input  logic clk`), then a comma when another
+  follows, then its note. -/
+structure Port where
+  declaration : String
+  separated : Bool
+  note : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Port where
+  toJson x := .obj #[
+    ("declaration", toJson x.declaration),
+    ("separated", toJson x.separated),
+    ("note", (Json.ofOption toJson) x.note)]
+
+instance : FromJson Port where
+  fromJson? j := do
+    return {
+      declaration := (← j.getWith fromJson? "declaration"),
+      separated := (← j.getWith fromJson? "separated"),
+      note := (← j.getWith (Json.toOption fromJson?) "note") }
+
+mutual
+/-- An item of a module or a statement of a block, a line or a block of
+  lines. -/
+inductive Statement where
+  /-- `// …` on a line of its own. -/
+  | CommentLine (text : String)
+  /-- An empty line between two parts. -/
+  | BlankLine
+  /-- A compiler directive (`` `ifdef FORMAL ``), at the left margin. -/
+  | Directive (text : String)
+  /-- `logic [10:0] rate_d;`. -/
+  | Declaration (typeName : String) (name : String)
+  /-- `always_comb begin … end`. -/
+  | AlwaysComb (body : StatementList)
+  /-- `always_ff @(posedge clk) begin … end`. -/
+  | AlwaysFf (trigger : String) (body : StatementList)
+  /-- `initial` and its statement (`initial assume (rst);`). -/
+  | InitialStatement (body : Statement)
+  /-- `rate_d = rate;` (blocking) or `rate <= rate_d;` (non-blocking). -/
+  | Assignment (target : String) (kind : AssignmentKind) (value : Expression)
+  /-- `if (c) begin … end`, then its alternatives in order. -/
+  | IfStatement (condition : Expression) (body : StatementList) (alternatives : StatementList)
+  /-- `else if (c) begin … end`, an alternative of an `if`. -/
+  | ElseIf (condition : Expression) (body : StatementList)
+  /-- `else begin … end`, the last alternative of an `if`. -/
+  | Else (body : StatementList)
+  /-- `if (!rst) assert (…);`: a statement on the line of its condition. -/
+  | Guarded (condition : Expression) (statement : Statement)
+  /-- An immediate assertion, assumption or cover, then its note. -/
+  | Check (kind : CheckKind) (condition : Expression) (note : Option String)
+  /-- `rate_in_range: assert property (@(posedge clk) disable iff (rst) …);`. -/
+  | PropertyAssertion (label : String) (clock : String) (reset : String) (condition : Expression)
+  /-- `case (ev) … endcase`, its items in order. -/
+  | CaseStatement (subject : Expression) (items : StatementList)
+  /-- `pump_pkg::PUMP_EV_START: begin … end`, or `default`. -/
+  | CaseItem (label : String) (body : StatementList)
+/-- A list of a Statement, defined with it. -/
+inductive StatementList where
+  | nil
+  | cons (head : Statement) (tail : StatementList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for Statement, StatementList
+
+def StatementList.toArray : StatementList → Array Statement
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def StatementList.ofList : List Statement → StatementList
+  | [] => .nil
+  | h :: t => .cons h (StatementList.ofList t)
+
+def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
+
+partial def Statement.toJsonImpl : Statement → Json
+  | .CommentLine text => .obj #[("CommentLine", .obj #[("text", toJson text)])]
+  | .BlankLine => .str "BlankLine"
+  | .Directive text => .obj #[("Directive", .obj #[("text", toJson text)])]
+  | .Declaration typeName name => .obj #[("Declaration", .obj #[("typeName", toJson typeName), ("name", toJson name)])]
+  | .AlwaysComb body => .obj #[("AlwaysComb", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .AlwaysFf trigger body => .obj #[("AlwaysFf", .obj #[("trigger", toJson trigger), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .InitialStatement body => .obj #[("InitialStatement", .obj #[("body", Statement.toJsonImpl body)])]
+  | .Assignment target kind value => .obj #[("Assignment", .obj #[("target", toJson target), ("kind", toJson kind), ("value", toJson value)])]
+  | .IfStatement condition body alternatives => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
+  | .ElseIf condition body => .obj #[("ElseIf", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Guarded condition statement => .obj #[("Guarded", .obj #[("condition", toJson condition), ("statement", Statement.toJsonImpl statement)])]
+  | .Check kind condition note => .obj #[("Check", .obj #[("kind", toJson kind), ("condition", toJson condition), ("note", (Json.ofOption toJson) note)])]
+  | .PropertyAssertion label clock reset condition => .obj #[("PropertyAssertion", .obj #[("label", toJson label), ("clock", toJson clock), ("reset", toJson reset), ("condition", toJson condition)])]
+  | .CaseStatement subject items => .obj #[("CaseStatement", .obj #[("subject", toJson subject), ("items", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) items)])]
+  | .CaseItem label body => .obj #[("CaseItem", .obj #[("label", toJson label), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+
+instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
+
+partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "CommentLine" => return .CommentLine (← body.getWith fromJson? "text")
+  | "BlankLine" => return .BlankLine
+  | "Directive" => return .Directive (← body.getWith fromJson? "text")
+  | "Declaration" => return .Declaration (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "name")
+  | "AlwaysComb" => return .AlwaysComb (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "AlwaysFf" => return .AlwaysFf (← body.getWith fromJson? "trigger") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "InitialStatement" => return .InitialStatement (← body.getWith Statement.fromJsonImpl "body")
+  | "Assignment" => return .Assignment (← body.getWith fromJson? "target") (← body.getWith fromJson? "kind") (← body.getWith fromJson? "value")
+  | "IfStatement" => return .IfStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "alternatives")
+  | "ElseIf" => return .ElseIf (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "Else" => return .Else (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "Guarded" => return .Guarded (← body.getWith fromJson? "condition") (← body.getWith Statement.fromJsonImpl "statement")
+  | "Check" => return .Check (← body.getWith fromJson? "kind") (← body.getWith fromJson? "condition") (← body.getWith (Json.toOption fromJson?) "note")
+  | "PropertyAssertion" => return .PropertyAssertion (← body.getWith fromJson? "label") (← body.getWith fromJson? "clock") (← body.getWith fromJson? "reset") (← body.getWith fromJson? "condition")
+  | "CaseStatement" => return .CaseStatement (← body.getWith fromJson? "subject") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "items")
+  | "CaseItem" => return .CaseItem (← body.getWith fromJson? "label") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | t => throw s!"unknown Statement variant {t}"
+
+instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
+
+/-- A file of SystemVerilog: a package or a module. -/
+inductive Unit where
+  /-- A package: the comment that says it was generated, then its types. -/
+  | Package (banner : String) (name : String) (types : Array EnumDeclaration)
+  /-- A module: the comment that says it was generated, its ports, then its
+    items. -/
+  | Module (banner : String) (name : String) (ports : Array Port) (items : Array Statement)
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+partial def Unit.toJsonImpl : Unit → Json
+  | .Package banner name types => .obj #[("Package", .obj #[("banner", toJson banner), ("name", toJson name), ("types", (Json.ofArray toJson) types)])]
+  | .Module banner name ports items => .obj #[("Module", .obj #[("banner", toJson banner), ("name", toJson name), ("ports", (Json.ofArray toJson) ports), ("items", (Json.ofArray toJson) items)])]
+
+instance : ToJson Unit := ⟨Unit.toJsonImpl⟩
+
+partial def Unit.fromJsonImpl (j : Json) : Except String Unit := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "Package" => return .Package (← body.getWith fromJson? "banner") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "types")
+  | "Module" => return .Module (← body.getWith fromJson? "banner") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "ports") (← body.getWith (Json.toArray fromJson?) "items")
+  | t => throw s!"unknown Unit variant {t}"
+
+instance : FromJson Unit := ⟨Unit.fromJsonImpl⟩
 
 end Qed.SystemVerilog

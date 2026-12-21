@@ -25,6 +25,9 @@ A LayoutKind is one of:
     > The lines that follow are indented one step less.
   - Glue
     > No space between the words on either side.
+  - Flush
+    > The next line starts at the left margin, whatever the indentation
+    > of its block (SystemVerilog's compiler directives).
 
 A BnfGrammar has:
 > A context-free grammar: its start rule, its terminals and its

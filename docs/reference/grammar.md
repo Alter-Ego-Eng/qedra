@@ -89,8 +89,10 @@ the rules of an enumeration print together.
 layout with ISO EBNF's special sequences, which mean nothing to a parser
 and are left out of the grammar's checking form: `? newline ?` ends a
 line (two leave an empty one), `? indent ?` and `? dedent ?` move the
-lines after by two spaces, and `? glue ?` writes the words on either side
-with no space between them. A grammar with any mark is laid out by its
+lines after by two spaces, `? glue ?` writes the words on either side
+with no space between them, and `? flush ?` starts the next line at the
+left margin whatever its indentation (SystemVerilog's `` `ifdef FORMAL ``
+inside an indented block). A grammar with any mark is laid out by its
 marks alone: one space between two words of a line unless they are
 glued, never a space at the end of a line. The step of an indentation is
 two spaces, or as many as `? indentation 4 ?` before the first rule says
@@ -115,7 +117,8 @@ backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `WIT_DOC` as
 documentation comment (`/**`, ` * ` before each line, ` */`; a `*/` in the
 text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
-inside doubled), `SQL_COMMENT` as `--` lines; any other class (`WORD`,
+inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` as `//` before
+each line (alone on an empty line); any other class (`WORD`,
 `NATURAL`) writes the value as it is.
 
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
