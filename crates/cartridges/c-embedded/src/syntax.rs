@@ -5,8 +5,8 @@
 use std::sync::LazyLock;
 
 pub(super) use qed_model::c::{
-    Annotation, AssignmentOperator, BinaryOperator, Expression as C, Function, Statement,
-    UnaryOperator,
+    Annotation, AssignmentOperator, BinaryOperator, EnumMember, Expression as C, File, Function,
+    Member, Statement, TopLevel, UnaryOperator,
 };
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
@@ -57,6 +57,22 @@ pub(super) fn call(function: String, arguments: Vec<C>) -> C {
     C::Call {
         function,
         arguments,
+    }
+}
+
+/// A file as text.
+pub(super) fn print_file(f: &File) -> Result<String, CartridgeError> {
+    let value = serde_json::to_value(f)
+        .map_err(|e| CartridgeError::Transformation(format!("c-embedded: {e}")))?;
+    qed_model::grammar::unparse::print(&GRAMMAR, "file", &value)
+        .map_err(|e| CartridgeError::Transformation(format!("c-embedded: {e}")))
+}
+
+/// A function on its own, without notes.
+pub(super) fn definition(function: Function) -> TopLevel {
+    TopLevel::Definition {
+        notes: Vec::new(),
+        function,
     }
 }
 

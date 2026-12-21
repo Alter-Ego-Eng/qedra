@@ -20,6 +20,10 @@ pub const DECLARED: &[&str] = &[
     "Annotation",
     "Function",
     "Statement",
+    "File",
+    "TopLevel",
+    "EnumMember",
+    "Member",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -282,6 +286,83 @@ pub enum Statement {
     Else { body: Vec<Statement> },
     /// `(void)amount;`, `next.levels_count++;`.
     ExpressionStatement { expression: Expression },
+}
+
+/// A C file, header or source: the comment that says it was generated,
+/// its include guard, its first includes, then its declarations and
+/// definitions, an empty line before each.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct File {
+    pub banner: String,
+    pub guard: Option<String>,
+    pub includes: Vec<String>,
+    pub items: Vec<TopLevel>,
+}
+
+/// A declaration or a definition at the top of a file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum TopLevel {
+    /// `#include <stddef.h>`, after an empty line; the header is written
+    /// with its delimiters.
+    Include { header: String },
+    /// A documentation comment on its own: the model's description at the
+    /// top of a header.
+    DocumentationBlock { text: String },
+    /// `typedef enum { … } pump_therapy_t;`, after its documentation or a
+    /// summary on one line.
+    EnumType {
+        documentation: Option<String>,
+        summary: Option<String>,
+        members: Vec<EnumMember>,
+        name: String,
+    },
+    /// `typedef struct { … } pump_t;`, after its documentation.
+    StructType {
+        documentation: Option<String>,
+        members: Vec<Member>,
+        name: String,
+    },
+    /// The declaration of a function, with its documentation and contract.
+    Prototype {
+        documentation: Option<String>,
+        contract: Option<Annotation>,
+        return_type: String,
+        name: String,
+        parameters: Vec<String>,
+    },
+    /// A function, after the comments that say what its contract leaves out.
+    Definition {
+        notes: Vec<String>,
+        function: Function,
+    },
+    /// An ACSL predicate, after the comments that say what it leaves out.
+    /// Its body is text so far, its lines written as they are (slice 2c).
+    Predicate {
+        notes: Vec<String>,
+        name: String,
+        parameter: String,
+        body: String,
+    },
+}
+
+/// A value of an enumeration, with a note after it (`/**< … */`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EnumMember {
+    pub name: String,
+    pub note: Option<String>,
+}
+
+/// A member of a structure, an array when it has a length.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Member {
+    pub documentation: Option<String>,
+    pub type_name: String,
+    pub name: String,
+    pub length: Option<i64>,
 }
 
 impl Expression {

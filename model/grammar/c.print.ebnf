@@ -6,9 +6,43 @@
    operator; blocks indented by four spaces, a function's brace on a line
    of its own, a statement's on the line of the statement. WORD is written
    as it is; C_DOC is a documentation comment, `/**`, ` * ` before each
-   line, ` */` (a `*/` in the text broken up). *)
+   line, ` */` (a `*/` in the text broken up); C_COMMENT the same with
+   `/*`. *)
 
 ? indentation 4 ?
+
+(* A file: its banner, its guard, its includes, then each item after an
+   empty line, and the guard's end. *)
+file returns File =
+    banner=C_COMMENT ? newline ?
+    [ "#ifndef" guard=WORD ? newline ? "#define" guard=WORD ? newline ? ]
+    ? newline ? { "#include" includes+=WORD ? newline ? }
+    { ? newline ? items+=top_level }
+    [ ? newline ? "#endif" "/*" guard=WORD "*/" ? newline ? ] ;
+
+top_level returns TopLevel =
+      #Include "#include" header=WORD ? newline ?
+    | #DocumentationBlock text=C_DOC ? newline ?
+    | #EnumType [ documentation=C_DOC ? newline ? ] [ "/**" summary=WORD "*/" ? newline ? ]
+        "typedef" "enum" "{" ? newline ? ? indent ? { members+=enum_member } ? dedent ?
+        "}" name=WORD ? glue ? ";" ? newline ?
+    | #StructType [ documentation=C_DOC ? newline ? ]
+        "typedef" "struct" "{" ? newline ? ? indent ? { members+=member } ? dedent ?
+        "}" name=WORD ? glue ? ";" ? newline ?
+    | #Prototype [ documentation=C_DOC ? newline ? ] [ contract=annotation ? newline ? ]
+        returnType=WORD name=WORD ? glue ? "(" ? glue ?
+        [ parameters+=WORD { ? glue ? "," parameters+=WORD } ] ? glue ? ")" ? glue ? ";" ? newline ?
+    | #Definition { "/*" notes+=WORD "*/" ? newline ? } function=function
+    | #Predicate { "/*" notes+=WORD "*/" ? newline ? }
+        "/*@" "predicate" name=WORD ? glue ? "(" ? glue ? parameter=WORD ? glue ? ")" "=" ? newline ?
+        body=WORD ? glue ? ";" "*/" ? newline ? ;
+
+enum_member returns EnumMember =
+    name=WORD ? glue ? "," [ "/**<" note=WORD "*/" ] ? newline ? ;
+
+member returns Member =
+    [ documentation=C_DOC ? newline ? ]
+    typeName=WORD name=WORD [ ? glue ? "[" ? glue ? length=NATURAL ? glue ? "]" ] ? glue ? ";" ? newline ? ;
 
 function returns Function =
     [ documentation=C_DOC ? newline ? ]

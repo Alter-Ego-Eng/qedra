@@ -5,59 +5,58 @@ use super::*;
 
 impl<'a> Gen<'a> {
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
-        let guard = format!("{}_H", self.prefix.to_ascii_uppercase());
-        let mut s = self.header_comment();
-        s.push_str(&format!(
-            "#ifndef {guard}\n#define {guard}\n\n#include <stdbool.h>\n#include <stdint.h>\n"
-        ));
+        let mut items = Vec::new();
         if let Some(d) = &self.model.description {
-            s.push('\n');
-            s.push_str(&comment(d, ""));
+            items.push(TopLevel::DocumentationBlock { text: d.clone() });
         }
-
         // Status codes
-        s.push_str("\n/** The result of an operation. */\ntypedef enum {\n");
-        for st in &targets::c().statuses {
-            s.push_str(&format!(
-                "    {}_{}, /**< {} */\n",
-                self.prefix.to_ascii_uppercase(),
-                st.name,
-                st.description
-            ));
-        }
-        s.push_str(&format!("}} {};\n", self.status_type()));
-
+        items.push(TopLevel::EnumType {
+            documentation: None,
+            summary: Some("The result of an operation.".into()),
+            members: targets::c()
+                .statuses
+                .iter()
+                .map(|st| EnumMember {
+                    name: format!("{}_{}", self.prefix.to_ascii_uppercase(), st.name),
+                    note: Some(st.description.clone()),
+                })
+                .collect(),
+            name: self.status_type(),
+        });
         // Enumerations
         for e in &self.model.enums {
-            s.push('\n');
-            s.push_str(&comment(
-                &format!(
-                    "{}{}",
+            items.push(TopLevel::EnumType {
+                documentation: Some(format!(
+                    "{}\n\nModel element `{}`.",
                     e.description.as_deref().unwrap_or(&e.name),
-                    format_args!("\n\nModel element `{}`.", e.id)
-                ),
-                "",
-            ));
-            s.push_str("typedef enum {\n");
-            for l in &e.literals {
-                s.push_str(&format!(
-                    "    {},\n",
-                    self.enum_literal(&l.id).unwrap_or_default()
-                ));
-            }
-            s.push_str(&format!("}} {};\n", self.enum_type(&e.id)));
+                    e.id
+                )),
+                summary: None,
+                members: e
+                    .literals
+                    .iter()
+                    .map(|l| EnumMember {
+                        name: self.enum_literal(&l.id).unwrap_or_default(),
+                        note: None,
+                    })
+                    .collect(),
+                name: self.enum_type(&e.id),
+            });
         }
-
         // Library operations are generated in the source; bridges are
         // declared for the integrator.
         for b in self.bridges.iter().filter(|b| b.op.cases.is_empty()) {
-            s.push_str(&self.bridge_header(b));
+            items.push(self.bridge_header(b));
         }
         for c in &self.classes {
-            s.push_str(&self.class_header(c)?);
+            items.extend(self.class_header(c)?);
         }
-        s.push_str(&format!("\n#endif /* {guard} */\n"));
-        Ok(s)
+        print_file(&File {
+            banner: self.banner(),
+            guard: Some(format!("{}_H", self.prefix.to_ascii_uppercase())),
+            includes: vec!["<stdbool.h>".into(), "<stdint.h>".into()],
+            items,
+        })
     }
 
     /// `probe_median`: the function of an operation, which the integrator
@@ -90,17 +89,6 @@ impl<'a> Gen<'a> {
             params.push(format!("{} *result", self.bridge_c_type(&b.result)));
         }
         params
-    }
-
-    /// The ACSL contract of an operation's function: its parameters'
-    /// ranges and arrays, what it writes, and (`proved`) its result range.
-    pub(super) fn bridge_acsl(&self, b: &bounded::Bridge<'_>, proved: bool) -> String {
-        let lines: Vec<String> = self
-            .bridge_clauses(b, proved)
-            .into_iter()
-            .map(|l| format!("{l};"))
-            .collect();
-        format!("/*@ {} */\n", lines.join("\n    "))
     }
 
     /// The clauses of [`Gen::bridge_acsl`], without their semicolons.
@@ -142,7 +130,7 @@ impl<'a> Gen<'a> {
     }
 
     /// The declaration of an operation's function, with its contract.
-    pub(super) fn bridge_header(&self, b: &bounded::Bridge<'_>) -> String {
+    pub(super) fn bridge_header(&self, b: &bounded::Bridge<'_>) -> TopLevel {
         let mut text =
             b.op.description
                 .clone()
@@ -190,55 +178,46 @@ impl<'a> Gen<'a> {
         } else {
             self.bridge_c_type(&b.result)
         };
-        format!(
-            "\n{}{}{ret} {}({});\n",
-            comment(&text, ""),
-            self.bridge_acsl(b, false),
-            self.bridge_function(b),
-            self.bridge_params(b).join(", ")
-        )
+        TopLevel::Prototype {
+            documentation: Some(text),
+            contract: Some(Annotation {
+                clauses: self.bridge_clauses(b, false),
+            }),
+            return_type: ret,
+            name: self.bridge_function(b),
+            parameters: self.bridge_params(b),
+        }
     }
 
-    pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
-        let mut s = String::new();
+    pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
+        let mut items = Vec::new();
         if let Some(m) = c.machine {
-            s.push('\n');
-            s.push_str(&comment(
-                &format!(
+            items.push(TopLevel::EnumType {
+                documentation: Some(format!(
                     "{}\n\nModel element `{}`.",
                     m.description
                         .clone()
                         .unwrap_or_else(|| format!("The states of {} {}.", m.name, c.class.name)),
                     m.id
-                ),
-                "",
-            ));
-            s.push_str("typedef enum {\n");
-            for st in &m.states {
-                s.push_str(&format!("    {},\n", c.state_literal(&st.id)));
-            }
-            s.push_str(&format!("}} {};\n", c.state_type));
+                )),
+                summary: None,
+                members: m
+                    .states
+                    .iter()
+                    .map(|st| EnumMember {
+                        name: c.state_literal(&st.id),
+                        note: None,
+                    })
+                    .collect(),
+                name: c.state_type.clone(),
+            });
         }
-        s.push('\n');
-        s.push_str(&comment(
-            &format!(
-                "{}\n\nModel element `{}`.",
-                c.class
-                    .description
-                    .clone()
-                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
-                c.class.id
-            ),
-            "",
-        ));
-        s.push_str("typedef struct {\n");
         // Members by alignment, widest first, so the struct has no padding
         // between them; model order within a width. Enumerations last:
         // their size is the target's (1 byte with the short enums of the
         // Arm embedded ABI, 4 on most hosts).
-        let mut members: Vec<(u8, String)> = Vec::new();
+        let mut members: Vec<(u8, Member)> = Vec::new();
         for f in &c.fields {
-            let mut s = String::new();
             let mut text = f.attr.description.clone().unwrap_or_default();
             let bounds = match (&f.range, f.capacity) {
                 (Some(r), None) => format!("From {} to {}.", words_num(r.min), words_num(r.max)),
@@ -259,77 +238,100 @@ impl<'a> Gen<'a> {
                 }
                 text.push_str(&bounds);
             }
-            if !text.is_empty() {
-                s.push_str(&comment(&text, "    "));
-            }
+            let member = |length| Member {
+                documentation: (!text.is_empty()).then(|| text.clone()),
+                type_name: f.c_type.clone(),
+                name: f.ident.clone(),
+                length,
+            };
             match f.capacity {
                 Some((n, count_type)) => {
-                    s.push_str(&format!("    {} {}[{n}];\n", f.c_type, f.ident));
-                    members.push((width_rank(&f.c_type), s));
+                    members.push((width_rank(&f.c_type), member(Some(n))));
                     members.push((
                         width_rank(count_type),
-                        format!("    {count_type} {};\n", f.count()),
+                        Member {
+                            documentation: None,
+                            type_name: count_type.into(),
+                            name: f.count(),
+                            length: None,
+                        },
                     ));
                 }
-                None => {
-                    s.push_str(&format!("    {} {};\n", f.c_type, f.ident));
-                    members.push((width_rank(&f.c_type), s));
-                }
+                None => members.push((width_rank(&f.c_type), member(None))),
             }
         }
         if c.machine.is_some() {
-            members.push((3, format!("    {} {};\n", c.state_type, c.state_field)));
+            members.push((
+                3,
+                Member {
+                    documentation: None,
+                    type_name: c.state_type.clone(),
+                    name: c.state_field.clone(),
+                    length: None,
+                },
+            ));
         }
         members.sort_by_key(|m| m.0);
-        for (_, m) in members {
-            s.push_str(&m);
-        }
-        s.push_str(&format!("}} {}_t;\n", c.prefix));
-
+        items.push(TopLevel::StructType {
+            documentation: Some(format!(
+                "{}\n\nModel element `{}`.",
+                c.class
+                    .description
+                    .clone()
+                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
+                c.class.id
+            )),
+            members: members.into_iter().map(|(_, m)| m).collect(),
+            name: format!("{}_t", c.prefix),
+        });
         let t = format!("{}_t", c.prefix);
-        s.push_str(&format!(
-            "\n/**\n * Set every value of a {} to its initial value{}.\n *\n * @retval {} the rules of the model hold for the initial values\n * @retval {} they do not\n * @retval {} `self` is NULL\n */\n{} {}_init({t} *self);\n",
-            c.class.name,
-            if c.machine.is_some() {
-                ", in the initial state"
-            } else {
-                ""
-            },
-            self.status(Outcome::Ok),
-            self.status(Outcome::RuleBroken),
-            self.status(Outcome::InvalidArgument),
-            self.status_type(),
-            c.prefix
-        ));
-        s.push_str(&format!(
-            "\n/**\n * Whether the ranges and rules of the model hold for a {}.\n */\nbool {}_rules_hold(const {t} *self);\n",
-            c.class.name, c.prefix
-        ));
+        items.push(TopLevel::Prototype {
+            documentation: Some(format!(
+                "Set every value of a {} to its initial value{}.\n\n@retval {} the rules of the model hold for the initial values\n@retval {} they do not\n@retval {} `self` is NULL",
+                c.class.name,
+                if c.machine.is_some() {
+                    ", in the initial state"
+                } else {
+                    ""
+                },
+                self.status(Outcome::Ok),
+                self.status(Outcome::RuleBroken),
+                self.status(Outcome::InvalidArgument),
+            )),
+            contract: None,
+            return_type: self.status_type(),
+            name: format!("{}_init", c.prefix),
+            parameters: vec![format!("{t} *self")],
+        });
+        items.push(TopLevel::Prototype {
+            documentation: Some(format!(
+                "Whether the ranges and rules of the model hold for a {}.",
+                c.class.name
+            )),
+            contract: None,
+            return_type: "bool".into(),
+            name: format!("{}_rules_hold", c.prefix),
+            parameters: vec![format!("const {t} *self")],
+        });
         for e in &c.events {
-            s.push('\n');
-            s.push_str(&self.event_doc(c.machine.unwrap(), e, self.procedure(c, e)?));
-            s.push_str(&format!("{};\n", self.event_signature(c, e)));
+            items.push(TopLevel::Prototype {
+                documentation: Some(self.event_doc(c.machine.unwrap(), e, self.procedure(c, e)?)),
+                contract: None,
+                return_type: self.status_type(),
+                name: e.function.clone(),
+                parameters: self.event_parameters(c, e),
+            });
         }
         for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-            s.push_str(&self.query_doc(c, q)?);
-            s.push_str(&format!("{};\n", self.query_signature(c, q)?));
+            items.push(TopLevel::Prototype {
+                documentation: Some(self.query_doc(c, q)?),
+                contract: None,
+                return_type: self.status_type(),
+                name: self.query_function(c, q),
+                parameters: self.query_parameters(c, q)?,
+            });
         }
-        Ok(s)
-    }
-
-    /// A query's C function: `const T *self`, its parameters, then the
-    /// array the values found are written to and their number.
-    pub(super) fn query_signature(
-        &self,
-        c: &ClassGen<'_>,
-        bq: &bounded::BoundedQuery<'_>,
-    ) -> Result<String, CartridgeError> {
-        Ok(format!(
-            "{} {}({})",
-            self.status_type(),
-            self.query_function(c, bq),
-            self.query_parameters(c, bq)?.join(", ")
-        ))
+        Ok(items)
     }
 
     /// `pump_high_readings`.
@@ -357,6 +359,7 @@ impl<'a> Gen<'a> {
         Ok(params)
     }
 
+    /// A query's documentation.
     pub(super) fn query_doc(
         &self,
         c: &ClassGen<'_>,
@@ -365,19 +368,18 @@ impl<'a> Gen<'a> {
         let q = bq.query;
         let f = list_field(c, &q.id, bq.list)?;
         let mut s = format!(
-            "\n/**\n * {}\n *\n * Model element `{}`: writes the {} that meet its condition to\n * `found_values`, in their order, and their number to `found_count`.\n",
+            "{}\n\nModel element `{}`: writes the {} that meet its condition to\n`found_values`, in their order, and their number to `found_count`.",
             q.description
                 .clone()
-                .unwrap_or_else(|| format!("The query `{}`.", tuml_words(&q.name)))
-                .replace('\n', "\n * "),
+                .unwrap_or_else(|| format!("The query `{}`.", tuml_words(&q.name))),
             q.id,
             tuml_words(&f.attr.name)
         );
         if !q.params.is_empty() {
-            s.push_str(" *\n");
+            s.push('\n');
         }
         for p in &q.params {
-            s.push_str(&format!(" * @param {}", self.param_ident(p)));
+            s.push_str(&format!("\n@param {}", self.param_ident(p)));
             if let Some(r) = &p.range {
                 s.push_str(&format!(
                     " from {} to {}",
@@ -385,20 +387,19 @@ impl<'a> Gen<'a> {
                     words_num(r.max)
                 ));
             }
-            s.push('\n');
         }
         s.push_str(&format!(
-            " *\n * @retval {} the values are written\n",
+            "\n\n@retval {} the values are written",
             self.status(Outcome::Ok)
         ));
         if q.params.iter().any(|p| p.range.is_some()) {
             s.push_str(&format!(
-                " * @retval {} a parameter is outside its range\n",
+                "\n@retval {} a parameter is outside its range",
                 self.status(Outcome::OutOfRange)
             ));
         }
         s.push_str(&format!(
-            " * @retval {} a pointer is NULL\n */\n",
+            "\n@retval {} a pointer is NULL",
             self.status(Outcome::InvalidArgument)
         ));
         Ok(s)
@@ -410,7 +411,7 @@ impl<'a> Gen<'a> {
         &self,
         c: &ClassGen<'_>,
         bq: &bounded::BoundedQuery<'_>,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<TopLevel, CartridgeError> {
         let q = bq.query;
         let f = list_field(c, &q.id, bq.list)?;
         let (n, count_type) = f.capacity.expect("a list field");
@@ -555,7 +556,7 @@ impl<'a> Gen<'a> {
             alternatives,
         ));
         body.push(ret("status"));
-        print_function(&Function {
+        Ok(definition(Function {
             documentation: None,
             comment: None,
             contract: Some(Annotation { clauses: contract }),
@@ -564,7 +565,7 @@ impl<'a> Gen<'a> {
             name: self.query_function(c, bq),
             parameters: self.query_parameters(c, bq)?,
             body,
-        })
+        }))
     }
 
     pub(super) fn event_doc(&self, m: &StateMachine, e: &EventView<'_>, p: &Procedure) -> String {
@@ -619,7 +620,7 @@ impl<'a> Gen<'a> {
         for (outcome, why) in results {
             text.push_str(&format!("\n@retval {} {why}", self.status(outcome)));
         }
-        comment(&text, "")
+        text
     }
 
     pub(super) fn param_ident(&self, p: &Parameter) -> String {
@@ -651,14 +652,5 @@ impl<'a> Gen<'a> {
             params.push(format!("{} {}", self.param_c_type(p), self.param_ident(p)));
         }
         params
-    }
-
-    pub(super) fn event_signature(&self, c: &ClassGen<'_>, e: &EventView<'_>) -> String {
-        format!(
-            "{} {}({})",
-            self.status_type(),
-            e.function,
-            self.event_parameters(c, e).join(", ")
-        )
     }
 }

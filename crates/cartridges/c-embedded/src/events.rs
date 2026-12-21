@@ -4,7 +4,7 @@ use super::syntax::*;
 use super::*;
 
 impl<'a> Gen<'a> {
-    pub(super) fn rules_hold(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
+    pub(super) fn rules_hold(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         // The predicate's conjuncts, in ACSL, as the checks are written.
         let mut acc: Vec<String> = Vec::new();
         let mut left_out: Vec<String> = Vec::new();
@@ -111,23 +111,25 @@ impl<'a> Gen<'a> {
         }
         self.complete.set(left_out.is_empty());
         let name = format!("{}_valid", c.prefix);
-        let mut head = String::new();
+        let mut notes = Vec::new();
         if !left_out.is_empty() {
-            head.push_str(&format!(
-                "\n/* ACSL: {name} leaves out {}, which call a function; {}_rules_hold checks them. */",
+            notes.push(format!(
+                "ACSL: {name} leaves out {}, which call a function; {}_rules_hold checks them.",
                 left_out.join(", "),
                 c.prefix
             ));
         }
-        let predicate = if acc.is_empty() {
+        let body = if acc.is_empty() {
             "\\true".to_string()
         } else {
             acc.join("\n      && ")
         };
-        head.push_str(&format!(
-            "\n/*@ predicate {name}({}_t *self) =\n      {predicate}; */\n",
-            c.prefix
-        ));
+        let predicate = TopLevel::Predicate {
+            notes,
+            name: name.clone(),
+            parameter: format!("{}_t *self", c.prefix),
+            body: format!("      {body}"),
+        };
         let mut contract = vec![
             "requires self == \\null || \\valid_read(self)".to_string(),
             "assigns \\nothing".into(),
@@ -156,10 +158,10 @@ impl<'a> Gen<'a> {
                 ret("holds"),
             ],
         };
-        Ok(format!("{head}{}", print_function(&function)?))
+        Ok(vec![predicate, definition(function)])
     }
 
-    pub(super) fn init(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
+    pub(super) fn init(&self, c: &ClassGen<'_>) -> Result<TopLevel, CartridgeError> {
         let status = |o| atom(self.status(o));
         let mut contract = vec![
             "requires self == \\null || \\valid(self)".to_string(),
@@ -262,7 +264,7 @@ impl<'a> Gen<'a> {
                 ret("status"),
             ],
         };
-        print_function(&function)
+        Ok(definition(function))
     }
 
     /// The postconditions (`afterwards …`) of an event's transitions, as
@@ -279,9 +281,9 @@ impl<'a> Gen<'a> {
         c: &ClassGen<'_>,
         e: &EventView<'_>,
         p: &Procedure,
-    ) -> Result<(Vec<String>, String), CartridgeError> {
+    ) -> Result<(Vec<String>, Vec<String>), CartridgeError> {
         let mut out = Vec::new();
-        let mut notes = String::new();
+        let mut notes = Vec::new();
         let old = |x: &str| format!("\\old({x})");
         for (k, b) in p.branches.iter().enumerate() {
             let Some(post) = &b.afterwards else { continue };
@@ -297,8 +299,8 @@ impl<'a> Gen<'a> {
                     .iter()
                     .any(|o| o.condition.as_ref().is_some_and(reads_lists))
             {
-                notes.push_str(&format!(
-                    "\n/* {id}: its postcondition reads a list; the derived tests check it. */"
+                notes.push(format!(
+                    "{id}: its postcondition reads a list; the derived tests check it."
                 ));
                 continue;
             }
@@ -336,7 +338,7 @@ impl<'a> Gen<'a> {
         c: &ClassGen<'_>,
         e: &EventView<'_>,
         p: &Procedure,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<TopLevel, CartridgeError> {
         let status = |o| atom(self.status(o));
         let (posts, notes) = self.postconditions(c, e, p)?;
         let mut contract = vec![
@@ -570,7 +572,7 @@ impl<'a> Gen<'a> {
             parameters: self.event_parameters(c, e),
             body,
         };
-        Ok(format!("{notes}{}", print_function(&function)?))
+        Ok(TopLevel::Definition { notes, function })
     }
 }
 

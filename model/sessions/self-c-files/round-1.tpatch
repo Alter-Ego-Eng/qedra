@@ -1,0 +1,71 @@
+Patch for C, version 1.
+
+Add:
+  A File has:
+  > A C file, header or source: the comment that says it was generated,
+  > its include guard, its first includes, then its declarations and
+  > definitions, an empty line before each.
+    - banner: text
+    - guard: optional text
+    - includes: list of text
+    - items: list of TopLevel
+
+  A TopLevel is abstract.
+  > A declaration or a definition at the top of a file.
+
+  An Include is a kind of TopLevel and has:
+  > `#include <stddef.h>`, after an empty line; the header is written
+  > with its delimiters.
+    - header: text
+
+  A DocumentationBlock is a kind of TopLevel and has:
+  > A documentation comment on its own: the model's description at the
+  > top of a header.
+    - text: text
+
+  An EnumType is a kind of TopLevel and has:
+  > `typedef enum { … } pump_therapy_t;`, after its documentation or a
+  > summary on one line.
+    - documentation: optional text
+    - summary: optional text
+    - members: one or more EnumMember
+    - name: text
+
+  An EnumMember has:
+  > A value of an enumeration, with a note after it (`/**< … */`).
+    - name: text
+    - note: optional text
+
+  A StructType is a kind of TopLevel and has:
+  > `typedef struct { … } pump_t;`, after its documentation.
+    - documentation: optional text
+    - members: list of Member
+    - name: text
+
+  A Member has:
+  > A member of a structure, an array when it has a length.
+    - documentation: optional text
+    - type name: text
+    - name: text
+    - length: optional integer
+
+  A Prototype is a kind of TopLevel and has:
+  > The declaration of a function, with its documentation and contract.
+    - documentation: optional text
+    - contract: optional Annotation
+    - return type: text
+    - name: text
+    - parameters: list of text
+
+  A Definition is a kind of TopLevel and has:
+  > A function, after the comments that say what its contract leaves out.
+    - notes: list of text
+    - function: Function
+
+  A Predicate is a kind of TopLevel and has:
+  > An ACSL predicate, after the comments that say what it leaves out.
+  > Its body is text so far, its lines written as they are (slice 2c).
+    - notes: list of text
+    - name: text
+    - parameter: text
+    - body: text

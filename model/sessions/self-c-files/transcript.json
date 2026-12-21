@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-files/before.tuml",
+  "change": "Give C's metamodel whole files (step 54d, slice 2b''): a header or source\nfile with its generated banner, its include guard and includes, then its\ntop-level declarations and definitions: includes, documentation blocks,\nenumerations, structures, prototypes, function definitions after their\nnotes, and ACSL predicates (whose body stays text until slice 2c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n\nAdd:\n  A File has:\n  > A C file, header or source: the comment that says it was generated,\n  > its include guard, its first includes, then its declarations and\n  > definitions, an empty line before each.\n    - banner: text\n    - guard: optional text\n    - includes: list of text\n    - items: list of TopLevel\n\n  A TopLevel is abstract.\n  > A declaration or a definition at the top of a file.\n\n  An Include is a kind of TopLevel and has:\n  > `#include <stddef.h>`, after an empty line; the header is written\n  > with its delimiters.\n    - header: text\n\n  A DocumentationBlock is a kind of TopLevel and has:\n  > A documentation comment on its own: the model's description at the\n  > top of a header.\n    - text: text\n\n  An EnumType is a kind of TopLevel and has:\n  > `typedef enum { … } pump_therapy_t;`, after its documentation or a\n  > summary on one line.\n    - documentation: optional text\n    - summary: optional text\n    - members: one or more EnumMember\n    - name: text\n\n  An EnumMember has:\n  > A value of an enumeration, with a note after it (`/**< … */`).\n    - name: text\n    - note: optional text\n\n  A StructType is a kind of TopLevel and has:\n  > `typedef struct { … } pump_t;`, after its documentation.\n    - documentation: optional text\n    - members: list of Member\n    - name: text\n\n  A Member has:\n  > A member of a structure, an array when it has a length.\n    - documentation: optional text\n    - type name: text\n    - name: text\n    - length: optional integer\n\n  A Prototype is a kind of TopLevel and has:\n  > The declaration of a function, with its documentation and contract.\n    - documentation: optional text\n    - contract: optional Annotation\n    - return type: text\n    - name: text\n    - parameters: list of text\n\n  A Definition is a kind of TopLevel and has:\n  > A function, after the comments that say what its contract leaves out.\n    - notes: list of text\n    - function: Function\n\n  A Predicate is a kind of TopLevel and has:\n  > An ACSL predicate, after the comments that say what it leaves out.\n  > Its body is text so far, its lines written as they are (slice 2c).\n    - notes: list of text\n    - name: text\n    - parameter: text\n    - body: text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

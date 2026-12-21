@@ -354,4 +354,116 @@ instance : FromJson Function where
       parameters := (← j.getWith (Json.toArray fromJson?) "parameters"),
       body := (← j.getWith (Json.toArray fromJson?) "body") }
 
+/-- A value of an enumeration, with a note after it (`/**< … */`). -/
+structure EnumMember where
+  name : String
+  note : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson EnumMember where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("note", (Json.ofOption toJson) x.note)]
+
+instance : FromJson EnumMember where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      note := (← j.getWith (Json.toOption fromJson?) "note") }
+
+/-- A member of a structure, an array when it has a length. -/
+structure Member where
+  documentation : Option String
+  typeName : String
+  name : String
+  length : Option Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Member where
+  toJson x := .obj #[
+    ("documentation", (Json.ofOption toJson) x.documentation),
+    ("typeName", toJson x.typeName),
+    ("name", toJson x.name),
+    ("length", (Json.ofOption toJson) x.length)]
+
+instance : FromJson Member where
+  fromJson? j := do
+    return {
+      documentation := (← j.getWith (Json.toOption fromJson?) "documentation"),
+      typeName := (← j.getWith fromJson? "typeName"),
+      name := (← j.getWith fromJson? "name"),
+      length := (← j.getWith (Json.toOption fromJson?) "length") }
+
+/-- A declaration or a definition at the top of a file. -/
+inductive TopLevel where
+  /-- `#include <stddef.h>`, after an empty line; the header is written
+    with its delimiters. -/
+  | Include (header : String)
+  /-- A documentation comment on its own: the model's description at the
+    top of a header. -/
+  | DocumentationBlock (text : String)
+  /-- `typedef enum { … } pump_therapy_t;`, after its documentation or a
+    summary on one line. -/
+  | EnumType (documentation : Option String) (summary : Option String) (members : Array EnumMember) (name : String)
+  /-- `typedef struct { … } pump_t;`, after its documentation. -/
+  | StructType (documentation : Option String) (members : Array Member) (name : String)
+  /-- The declaration of a function, with its documentation and contract. -/
+  | Prototype (documentation : Option String) (contract : Option Annotation) (returnType : String) (name : String) (parameters : Array String)
+  /-- A function, after the comments that say what its contract leaves out. -/
+  | Definition (notes : Array String) (function : Function)
+  /-- An ACSL predicate, after the comments that say what it leaves out.
+    Its body is text so far, its lines written as they are (slice 2c). -/
+  | Predicate (notes : Array String) (name : String) (parameter : String) (body : String)
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+partial def TopLevel.toJsonImpl : TopLevel → Json
+  | .Include header => .obj #[("Include", .obj #[("header", toJson header)])]
+  | .DocumentationBlock text => .obj #[("DocumentationBlock", .obj #[("text", toJson text)])]
+  | .EnumType documentation summary members name => .obj #[("EnumType", .obj #[("documentation", (Json.ofOption toJson) documentation), ("summary", (Json.ofOption toJson) summary), ("members", (Json.ofArray toJson) members), ("name", toJson name)])]
+  | .StructType documentation members name => .obj #[("StructType", .obj #[("documentation", (Json.ofOption toJson) documentation), ("members", (Json.ofArray toJson) members), ("name", toJson name)])]
+  | .Prototype documentation contract returnType name parameters => .obj #[("Prototype", .obj #[("documentation", (Json.ofOption toJson) documentation), ("contract", (Json.ofOption toJson) contract), ("returnType", toJson returnType), ("name", toJson name), ("parameters", (Json.ofArray toJson) parameters)])]
+  | .Definition notes function => .obj #[("Definition", .obj #[("notes", (Json.ofArray toJson) notes), ("function", toJson function)])]
+  | .Predicate notes name parameter body => .obj #[("Predicate", .obj #[("notes", (Json.ofArray toJson) notes), ("name", toJson name), ("parameter", toJson parameter), ("body", toJson body)])]
+
+instance : ToJson TopLevel := ⟨TopLevel.toJsonImpl⟩
+
+partial def TopLevel.fromJsonImpl (j : Json) : Except String TopLevel := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "Include" => return .Include (← body.getWith fromJson? "header")
+  | "DocumentationBlock" => return .DocumentationBlock (← body.getWith fromJson? "text")
+  | "EnumType" => return .EnumType (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toOption fromJson?) "summary") (← body.getWith (Json.toArray fromJson?) "members") (← body.getWith fromJson? "name")
+  | "StructType" => return .StructType (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "members") (← body.getWith fromJson? "name")
+  | "Prototype" => return .Prototype (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toOption fromJson?) "contract") (← body.getWith fromJson? "returnType") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters")
+  | "Definition" => return .Definition (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith fromJson? "function")
+  | "Predicate" => return .Predicate (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith fromJson? "name") (← body.getWith fromJson? "parameter") (← body.getWith fromJson? "body")
+  | t => throw s!"unknown TopLevel variant {t}"
+
+instance : FromJson TopLevel := ⟨TopLevel.fromJsonImpl⟩
+
+/-- A C file, header or source: the comment that says it was generated,
+  its include guard, its first includes, then its declarations and
+  definitions, an empty line before each. -/
+structure File where
+  banner : String
+  guard : Option String
+  includes : Array String
+  items : Array TopLevel
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson File where
+  toJson x := .obj #[
+    ("banner", toJson x.banner),
+    ("guard", (Json.ofOption toJson) x.guard),
+    ("includes", (Json.ofArray toJson) x.includes),
+    ("items", (Json.ofArray toJson) x.items)]
+
+instance : FromJson File where
+  fromJson? j := do
+    return {
+      banner := (← j.getWith fromJson? "banner"),
+      guard := (← j.getWith (Json.toOption fromJson?) "guard"),
+      includes := (← j.getWith (Json.toArray fromJson?) "includes"),
+      items := (← j.getWith (Json.toArray fromJson?) "items") }
+
 end Qed.C

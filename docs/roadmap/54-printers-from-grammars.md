@@ -360,8 +360,15 @@ it turns a property qed hopes for into one it can check:
          of each class. Same bytes on the 58 outputs; a refusing library
          operation, an unused parameter and a `*/` in a description
          checked on a model made for them.
-       - 2b'', the header: types, structures, prototypes with their
-         documentation and the bridges' contracts, include guards.
+       - ~~2b'', the files~~ (done on 2026-12-21): a C file is a tree
+         (session `self-c-files`): its banner (word class `C_COMMENT`),
+         include guard and includes, then enumerations, structures,
+         prototypes, definitions after their notes and ACSL predicates.
+         Both the header and the source are printed whole by the grammar;
+         the helpers are kept as trees until the file is printed. Same
+         bytes on the 58 outputs and on the three models made for
+         slices 2a to 2b'. Left as text: each ACSL clause and the body of
+         each predicate (2c).
        - 2c, ACSL's clauses as expressions (`\forall`, `==>`, chained
          comparisons) instead of text.
     3. *SystemVerilog*, the same way; its layout is plain (no width).

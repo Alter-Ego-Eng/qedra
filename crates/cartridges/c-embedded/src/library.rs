@@ -9,7 +9,7 @@ impl<'a> Gen<'a> {
     pub(super) fn library_function(
         &self,
         b: &bounded::Bridge<'_>,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<TopLevel, CartridgeError> {
         let class = bounded::body_class(b.op);
         let scope = ClassGen {
             class: &class,
@@ -106,7 +106,7 @@ impl<'a> Gen<'a> {
             body.push(if_then(g, then, alternatives));
         }
         body.push(ret(if b.op.refuses { "gives" } else { "result" }));
-        print_function(&Function {
+        Ok(definition(Function {
             documentation: Some(text),
             comment: None,
             contract: Some(Annotation {
@@ -117,7 +117,7 @@ impl<'a> Gen<'a> {
             name: self.bridge_function(b),
             parameters: sig,
             body,
-        })
+        }))
     }
 
     /// A call of an operation's function, after the transition's other

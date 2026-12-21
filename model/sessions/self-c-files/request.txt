@@ -1,0 +1,5 @@
+Give C's metamodel whole files (step 54d, slice 2b''): a header or source
+file with its generated banner, its include guard and includes, then its
+top-level declarations and definitions: includes, documentation blocks,
+enumerations, structures, prototypes, function definitions after their
+notes, and ACSL predicates (whose body stays text until slice 2c).

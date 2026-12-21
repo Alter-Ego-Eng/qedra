@@ -16,16 +16,18 @@ impl<'a> Gen<'a> {
         rewrite::value_in(self.model, targets::c(), v, &names, scope)
     }
 
-    pub(super) fn helper(&self, name: &str, text: String) -> String {
+    pub(super) fn helper(&self, name: &str, mut f: Function) -> Result<String, CartridgeError> {
+        let text = print_function(&f)?;
         let mut helpers = self.helpers.borrow_mut();
-        if let Some((n, _)) = helpers
+        if let Some((n, _, _)) = helpers
             .iter()
-            .find(|(n, t)| *n == name || *t == text.replace("{NAME}", n))
+            .find(|(n, t, _)| *n == name || *t == text.replace("{NAME}", n))
         {
-            return n.clone();
+            return Ok(n.clone());
         }
-        helpers.push((name.to_string(), text.replace("{NAME}", name)));
-        name.to_string()
+        f.name = name.to_string();
+        helpers.push((name.to_string(), text.replace("{NAME}", name), f));
+        Ok(name.to_string())
     }
 
     /// The C type of a value of this type in a calculation.
@@ -282,7 +284,7 @@ impl<'a> Gen<'a> {
                 );
                 let name = self.helper(
                     &name,
-                    print_function(&helper_function(
+                    helper_function(
                         format!(
                             "{}: the sum of its values, which the gate proved fits (rule R.Aggregate).",
                             f.attr.id
@@ -319,8 +321,8 @@ impl<'a> Gen<'a> {
                             ),
                             ret("sum"),
                         ],
-                    ))?,
-                );
+                    ),
+                )?;
                 (call(name, vec![atom(pointer(obj))]), CTy::Int, true)
             }
             Value::Loop {
@@ -348,7 +350,7 @@ impl<'a> Gen<'a> {
                 );
                 let name = self.helper(
                     &name,
-                    print_function(&helper_function(
+                    helper_function(
                         format!(
                             "{}: the {op} of its values, {empty} when it has none.",
                             f.attr.id
@@ -400,8 +402,8 @@ impl<'a> Gen<'a> {
                             ),
                             ret("best"),
                         ],
-                    ))?,
-                );
+                    ),
+                )?;
                 (call(name, vec![atom(pointer(obj))]), CTy::Int, true)
             }
             Value::Choice {
@@ -450,7 +452,7 @@ impl<'a> Gen<'a> {
                     self.helpers
                         .borrow()
                         .iter()
-                        .filter(|(n, _)| n.contains("_exists_") || n.contains("_for_each_"))
+                        .filter(|(n, _, _)| n.contains("_exists_") || n.contains("_for_each_"))
                         .count()
                         + 1
                 );
@@ -517,7 +519,7 @@ impl<'a> Gen<'a> {
                 };
                 let name = self.helper(
                     &name,
-                    print_function(&helper_function(
+                    helper_function(
                         format!("{what}."),
                         vec![
                             "requires \\valid_read(self)".into(),
@@ -542,8 +544,8 @@ impl<'a> Gen<'a> {
                             ),
                             ret(flag),
                         ],
-                    ))?,
-                );
+                    ),
+                )?;
                 let mut arguments = vec![atom(pointer(obj))];
                 arguments.extend(args.into_iter().map(atom));
                 (call(name, arguments), CTy::Bool, true)

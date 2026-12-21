@@ -177,19 +177,19 @@ impl<'a> Gen<'a> {
             .helpers
             .borrow()
             .iter()
-            .filter(|(n, _)| n.contains("_rounds_"))
+            .filter(|(n, _, _)| n.contains("_rounds_"))
             .count()
             + 1;
         let name = self.helper(
             &format!("{}_rounds_{n}", c.prefix),
-            print_function(&helper_function(
+            helper_function(
                 format!("{element}: a value computed in at most {rounds} rounds."),
                 contract,
                 "int32_t",
                 decls,
                 body,
-            ))?,
-        );
+            ),
+        )?;
         let mut call = if fields {
             vec![pointer(obj)]
         } else {
@@ -327,12 +327,12 @@ impl<'a> Gen<'a> {
             .helpers
             .borrow()
             .iter()
-            .filter(|(h, _)| h.contains("_sum_of_"))
+            .filter(|(h, _, _)| h.contains("_sum_of_"))
             .count()
             + 1;
         let name = self.helper(
             &format!("{}_sum_of_{k}", c.prefix),
-            print_function(&helper_function(
+            helper_function(
                 format!("{element}: a sum over {}.", f.attr.id),
                 contract,
                 "int32_t",
@@ -350,8 +350,8 @@ impl<'a> Gen<'a> {
                     ),
                     ret("sum"),
                 ],
-            ))?,
-        );
+            ),
+        )?;
         let mut call = vec![pointer(obj)];
         call.extend(args);
         Ok((format!("{name}({})", call.join(", ")), CTy::Int, true))

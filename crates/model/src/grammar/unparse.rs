@@ -396,9 +396,11 @@ fn word(class: &str, v: &Value) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
-        // A C documentation comment; `*/` in the text cannot end it early.
-        "C_DOC" => {
-            let mut out = vec!["/**".to_string()];
+        // A C comment or documentation comment; `*/` in the text cannot
+        // end it early.
+        "C_DOC" | "C_COMMENT" => {
+            let open = if class == "C_DOC" { "/**" } else { "/*" };
+            let mut out = vec![open.to_string()];
             for l in text.lines() {
                 out.push(match l.trim_end() {
                     "" => " *".to_string(),
