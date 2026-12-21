@@ -319,6 +319,32 @@ it turns a property qed hopes for into one it can check:
     is the oracle of `src/by_hand.rs`: the same bytes on the 5 models the
     component accepts, every construct compared. Left in Rust: the
     `wit-bindgen` wrapper (`src/lib.rs` of the component), Rust code.
+  - *The procedure printers* (C, SystemVerilog, `no_std` Rust; measured
+    on 2026-12-21: about 6,500 lines of Rust). Unlike SQL and WIT, they
+    print code, not a document: types and casts, local scopes, helper
+    functions written on the side with their ACSL contracts, explicit
+    parentheses (MISRA C). Planned in slices, each back to back with the
+    printer it replaces, kept as the oracle until the slice is whole:
+    1. *C expressions.* A C metamodel of expressions whose parentheses
+       are written nodes (the output keeps MISRA's explicit ones), built
+       by the decisions `expressions.rs` makes today, printed by a
+       grammar; callers still receive text.
+    2. *C statements and functions*, then the helpers (loops with their
+       ACSL invariants) and the header: ACSL as a part of the C
+       metamodel (`/*@ … */`), not as text.
+    3. *SystemVerilog*, the same way; its layout is plain (no width).
+    4. *`no_std` Rust* last: rustfmt breaks lines by width
+       (`cartridge-api/src/rust_layout.rs`), which layout marks cannot
+       say. It needs width-aware layout in the printer: groups that are
+       written on one line when they fit, else broken (Oppen, Wadler),
+       with rustfmt's widths, checked against rustfmt in CI as today.
+    5. *From `procedure.tuml` by transformations.* Once each language
+       prints from its metamodel, the Rust that builds each instance
+       becomes a transformation from the procedure model, one per
+       language: what the step promised (one mapping per language for
+       every model). The decisions that need computation (the type
+       holding a range, helper names made once) are derived attributes
+       or stay in Rust behind a contract (step 56).
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
