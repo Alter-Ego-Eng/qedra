@@ -37,6 +37,9 @@ mod events;
 mod expressions;
 mod items;
 mod queries;
+mod syntax;
+
+use syntax::{DERIVE, Item, enumeration, function, verbatim};
 
 pub struct RustNoStd;
 
@@ -277,43 +280,27 @@ impl<'a> Core<'a> {
         format!("{}::{}", state_type(c).unwrap(), pascal(c.state_name(id)))
     }
 
-    fn class(&self, c: &BoundedClass<'_>) -> Result<String, CartridgeError> {
+    /// The items of a class: its states, its structure and its `impl`.
+    fn class(&self, c: &BoundedClass<'_>) -> Result<Vec<Item>, CartridgeError> {
         let name = pascal(&c.class.name);
-        let mut s = String::from("\n");
+        let mut items = vec![Item::Blank];
         if let Some(m) = c.machine {
-            s.push_str(&doc::rust(
-                &format!(
+            items.push(enumeration(
+                format!(
                     "{}\n\nModel element `{}`.",
                     m.description
                         .clone()
                         .unwrap_or_else(|| format!("The states of {} {}.", m.name, c.class.name)),
                     m.id
                 ),
-                "",
+                state_type(c).unwrap(),
+                m.states
+                    .iter()
+                    .map(|st| (st.description.clone(), pascal(&st.name)))
+                    .collect(),
             ));
-            s.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n");
-            s.push_str(&format!("pub enum {} {{\n", state_type(c).unwrap()));
-            for st in &m.states {
-                if let Some(d) = &st.description {
-                    s.push_str(&doc::rust(d, "    "));
-                }
-                s.push_str(&format!("    {},\n", pascal(&st.name)));
-            }
-            s.push_str("}\n\n");
+            items.push(Item::Blank);
         }
-        s.push_str(&doc::rust(
-            &format!(
-                "{}\n\nModel element `{}`. Its values change only through its events.",
-                c.class
-                    .description
-                    .clone()
-                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
-                c.class.id
-            ),
-            "",
-        ));
-        s.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n");
-        s.push_str(&format!("pub struct {name} {{\n"));
         // Each field with its model element, for `qed trace`; the
         // comments aligned, as rustfmt does.
         let mut fields: Vec<(String, &str)> = c
@@ -322,7 +309,7 @@ impl<'a> Core<'a> {
             .map(|v| {
                 (
                     format!(
-                        "    {}: {},",
+                        "{}: {},",
                         ident(&snake(&v.attr.name)),
                         value_type(self.model, v)
                     ),
@@ -332,52 +319,68 @@ impl<'a> Core<'a> {
             .collect();
         if let Some(m) = c.machine {
             fields.push((
-                format!(
-                    "    {}: {},",
-                    ident(&snake(&m.name)),
-                    state_type(c).unwrap()
-                ),
+                format!("{}: {},", ident(&snake(&m.name)), state_type(c).unwrap()),
                 m.id.as_str(),
             ));
         }
         let width = fields.iter().map(|(f, _)| f.len()).max().unwrap_or(0);
-        for (f, id) in &fields {
-            s.push_str(&format!("{f:width$} // {id}\n"));
-        }
-        s.push_str("}\n");
+        items.push(Item::StructItem {
+            documentation: Some(format!(
+                "{}\n\nModel element `{}`. Its values change only through its events.",
+                c.class
+                    .description
+                    .clone()
+                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
+                c.class.id
+            )),
+            attributes: vec![DERIVE.into()],
+            name: name.clone(),
+            fields: fields
+                .into_iter()
+                .map(|(f, id)| syntax::Field {
+                    declaration: format!("{f:width$}"),
+                    note: Some(id.to_string()),
+                })
+                .collect(),
+        });
+        items.push(Item::Blank);
 
-        s.push_str(&format!("\nimpl {name} {{\n"));
+        let mut members = Vec::new();
         // new
-        s.push_str(&format!(
-            "    /// A new {} with its initial values{}.\n    ///\n    /// # Errors\n    ///\n    /// `Refusal::{}` if the initial values break a rule.\n",
-            c.class.name,
-            if c.machine.is_some() {
-                ", in its initial state"
-            } else {
-                ""
-            },
-            refusal_name(Outcome::RuleBroken)
-        ));
-        s.push_str("    pub fn new() -> Result<Self, Refusal> {\n");
         let var = local(&c.class.name);
-        s.push_str(&format!("        let {var} = {name} {{\n"));
+        let mut body = format!("let {var} = {name} {{\n");
         for v in &c.values {
-            s.push_str(&format!(
-                "            {}: {},\n",
+            body.push_str(&format!(
+                "    {}: {},\n",
                 ident(&snake(&v.attr.name)),
                 self.initial(v)?
             ));
         }
         if let Some(m) = c.machine {
-            s.push_str(&format!(
-                "            {}: {},\n",
+            body.push_str(&format!(
+                "    {}: {},\n",
                 ident(&snake(&m.name)),
                 self.state_literal(c, &m.initial)
             ));
         }
-        s.push_str(&format!(
-            "        }};\n        if {var}.rules_hold() {{\n            Ok({var})\n        }} else {{\n            Err(Refusal::{})\n        }}\n    }}\n",
+        body.push_str(&format!(
+            "}};\nif {var}.rules_hold() {{\n    Ok({var})\n}} else {{\n    Err(Refusal::{})\n}}",
             refusal_name(Outcome::RuleBroken)
+        ));
+        members.push(function(
+            Some(format!(
+                "A new {} with its initial values{}.\n\n# Errors\n\n`Refusal::{}` if the initial values break a rule.",
+                c.class.name,
+                if c.machine.is_some() {
+                    ", in its initial state"
+                } else {
+                    ""
+                },
+                refusal_name(Outcome::RuleBroken)
+            )),
+            &[],
+            "pub fn new() -> Result<Self, Refusal>",
+            body,
         ));
 
         // getters
@@ -401,51 +404,70 @@ impl<'a> Core<'a> {
                 _ => {}
             }
             text.push_str(&format!("\n\nModel element `{}`.", v.attr.id));
-            s.push('\n');
-            s.push_str(&doc::rust(&text, "    "));
             let f = ident(&snake(&v.attr.name));
-            if v.capacity.is_some() {
-                s.push_str(&format!(
-                    "    #[must_use]\n    pub fn {f}(&self) -> &[{}] {{\n        self.{f}.as_slice()\n    }}\n",
-                    rust_type(self.model, &v.kind)
-                ));
+            members.push(Item::Blank);
+            members.push(if v.capacity.is_some() {
+                function(
+                    Some(text),
+                    &["#[must_use]"],
+                    format!("pub fn {f}(&self) -> &[{}]", rust_type(self.model, &v.kind)),
+                    format!("self.{f}.as_slice()"),
+                )
             } else {
-                s.push_str(&format!(
-                    "    #[must_use]\n    pub fn {f}(&self) -> {} {{\n        self.{f}\n    }}\n",
-                    rust_type(self.model, &v.kind)
-                ));
-            }
+                function(
+                    Some(text),
+                    &["#[must_use]"],
+                    format!("pub fn {f}(&self) -> {}", rust_type(self.model, &v.kind)),
+                    format!("self.{f}"),
+                )
+            });
         }
         if let Some(m) = c.machine {
             let f = ident(&snake(&m.name));
-            s.push_str(&format!(
-                "\n    /// The current state of `{}`.\n    ///\n    /// Model element `{}`.\n    #[must_use]\n    pub fn {f}(&self) -> {} {{\n        self.{f}\n    }}\n",
-                m.name,
-                m.id,
-                state_type(c).unwrap()
+            members.push(Item::Blank);
+            members.push(function(
+                Some(format!(
+                    "The current state of `{}`.\n\nModel element `{}`.",
+                    m.name, m.id
+                )),
+                &["#[must_use]"],
+                format!("pub fn {f}(&self) -> {}", state_type(c).unwrap()),
+                format!("self.{f}"),
             ));
         }
 
-        s.push_str(&self.rules_hold(c)?);
+        members.extend(verbatim(&self.rules_hold(c)?, 4));
         let procedures = self
             .machines
             .iter()
             .find(|m| m.class == c.class.id)
             .map_or(&[][..], |m| &m.procedures[..]);
         for (e, p) in c.events.iter().zip(procedures) {
-            s.push_str(&self.event(c, e, p)?);
+            members.extend(verbatim(&self.event(c, e, p)?, 4));
         }
         for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-            s.push_str(&self.query(c, q)?);
+            members.extend(verbatim(&self.query(c, q)?, 4));
         }
         if !c.events.is_empty() {
-            s.push_str(&format!(
-                "\n    /// Keep the result of an event if the ranges and rules hold on it.\n    /// By reference whatever the state's size: a state with lists is too\n    /// large to copy, one of a few bytes would be passed by value.\n    #[allow(clippy::trivially_copy_pass_by_ref)]\n    fn commit(&mut self, next: &Self) -> Result<(), Refusal> {{\n        if next.rules_hold() {{\n            *self = *next;\n            Ok(())\n        }} else {{\n            Err(Refusal::{})\n        }}\n    }}\n",
-                refusal_name(Outcome::RuleBroken)
+            members.push(Item::Blank);
+            members.push(function(
+                Some(
+                    "Keep the result of an event if the ranges and rules hold on it.\nBy reference whatever the state's size: a state with lists is too\nlarge to copy, one of a few bytes would be passed by value."
+                        .into(),
+                ),
+                &["#[allow(clippy::trivially_copy_pass_by_ref)]"],
+                "fn commit(&mut self, next: &Self) -> Result<(), Refusal>",
+                format!(
+                    "if next.rules_hold() {{\n    *self = *next;\n    Ok(())\n}} else {{\n    Err(Refusal::{})\n}}",
+                    refusal_name(Outcome::RuleBroken)
+                ),
             ));
         }
-        s.push_str("}\n");
-        Ok(s)
+        items.push(Item::ImplBlock {
+            target: name,
+            items: members,
+        });
+        Ok(items)
     }
 
     fn initial(&self, v: &bounded::Value<'_>) -> Result<String, CartridgeError> {
@@ -668,16 +690,15 @@ pub fn refusals() -> Vec<&'static Status> {
 }
 
 /// `enum Refusal`, from the statuses of `model/targets/rust.tuml`.
-fn refusal() -> String {
-    let mut s = String::from(
-        "\n/// Why an event did not happen. The object is then unchanged.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum Refusal {\n",
-    );
-    for st in refusals() {
-        s.push_str(&doc::rust(&st.description, "    "));
-        s.push_str(&format!("    {},\n", st.name));
-    }
-    s.push_str("}\n");
-    s
+fn refusal() -> Item {
+    enumeration(
+        "Why an event did not happen. The object is then unchanged.".into(),
+        "Refusal",
+        refusals()
+            .into_iter()
+            .map(|st| (Some(st.description.clone()), st.name.clone()))
+            .collect(),
+    )
 }
 
 /// The name of a refusal (`OutOfRange`).

@@ -89,7 +89,17 @@ pub fn marked(tokens: &[Token], step: usize) -> String {
                 } else if !glue {
                     out.push(' ');
                 }
-                out += &t.text.replace('\n', &format!("\n{margin}"));
+                // The lines of a word after its first take the margin,
+                // empty lines none.
+                for (i, line) in t.text.split('\n').enumerate() {
+                    if i > 0 {
+                        out.push('\n');
+                        if !line.is_empty() {
+                            out += &margin;
+                        }
+                    }
+                    out += line;
+                }
                 line_start = false;
                 glue = false;
             }
@@ -392,7 +402,7 @@ fn word(class: &str, v: &Value) -> Option<String> {
             .join("\n"),
         // A documentation comment of WIT (and Rust): `///` before each
         // line, alone on an empty one.
-        "WIT_DOC" => text
+        "WIT_DOC" | "RUST_DOC" => text
             .lines()
             .map(|l| match l.trim_end() {
                 "" => "///".to_string(),
@@ -400,8 +410,17 @@ fn word(class: &str, v: &Value) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        // Rust inner documentation, `//!` alone on an empty line.
+        "RUST_INNER_DOC" => text
+            .lines()
+            .map(|l| match l.trim_end() {
+                "" => "//!".to_string(),
+                l => format!("//! {l}"),
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
         // SystemVerilog comment lines, `//` alone on an empty line.
-        "SV_COMMENT" => text
+        "SV_COMMENT" | "RUST_COMMENT" => text
             .lines()
             .map(|l| match l.trim_end() {
                 "" => "//".to_string(),

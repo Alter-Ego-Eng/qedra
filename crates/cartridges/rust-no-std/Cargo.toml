@@ -17,3 +17,4 @@ name = "qed_cartridge_rust_no_std"
 [dependencies]
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
+serde_json.workspace = true

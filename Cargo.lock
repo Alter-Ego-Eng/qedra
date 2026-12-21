@@ -502,6 +502,7 @@ name = "qedra-cartridge-rust-no-std"
 version = "0.1.0"
 dependencies = [
  "qedra-cartridge-api",
+ "serde_json",
  "tuml",
 ]
 

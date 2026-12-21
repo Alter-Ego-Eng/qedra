@@ -303,6 +303,12 @@ directives, expressions), printed by
 [`model/grammar/system-verilog.print.ebnf`](../../model/grammar/system-verilog.print.ebnf)
 for the `verilog` cartridge.
 
+[`model/self/rust.tuml`](../../model/self/rust.tuml) is the part of Rust
+qed writes for `no_std` targets, a source file and its items so far,
+printed by [`model/grammar/rust.print.ebnf`](../../model/grammar/rust.print.ebnf)
+for the `rust-no-std` cartridge; the bodies of functions are still laid
+out by `cartridge-api/src/rust_layout.rs` (roadmap step 54d, slice 4).
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

@@ -798,3 +798,18 @@ indentation step (two spaces; WIT's is four) and text wrapped to a width
 (WIT's documentation comments) are not marks yet. Experiment idea: count
 the lines of each hand-written printer replaced against the lines of its
 grammar and transformation.
+
+**2026-12-21 — Width as two marks (step 54d, slice 4).** C and
+SystemVerilog print from their grammars with fixed layout marks alone
+(SystemVerilog needed one more, `? flush ?`, for compiler directives at
+the left margin; the whole package and modules matched the Rust printer
+on the first run that compiled). Rust is different: rustfmt decides by
+width, with a width per construct (60 for call arguments and chains, 50
+for `if … else` on one line) and by trying layouts in order (the last
+argument overflowing, then one per line). Decision: two marks, a group
+with its own width (Oppen's and Wadler's group, capped) and an ordered
+choice of layouts (the first that fits, as in Bernardy's pretty printer),
+rather than rustfmt's algorithm in code. Reason: both are data a grammar
+can state, and the existing port (`rust_layout.rs`) is the oracle to
+compare against before rustfmt itself. Experiment idea: how many of
+rustfmt's rules the two marks express, counted against the port.

@@ -398,6 +398,32 @@ it turns a property qed hopes for into one it can check:
        say. It needs width-aware layout in the printer: groups that are
        written on one line when they fit, else broken (Oppen, Wadler),
        with rustfmt's widths, checked against rustfmt in CI as today.
+       Design (2026-12-21), in three slices:
+       - ~~4a, the items, whose layout is fixed~~ (done on 2026-12-21):
+         the source file with its banner, inner documentation and
+         attributes, `enum` and `struct` with their attributes and
+         documentation, `impl` blocks and the functions whose signatures
+         fit (`new`, the getters, `commit`, `fit`). A Rust metamodel
+         (`model/self/rust.tuml`) and `model/grammar/rust.print.ebnf`;
+         bodies, events, queries, rules and the list type stay text from
+         `rust_layout.rs`, carried as words of several lines (the item
+         `Verbatim`), as C carried them before slice 1. The 33 `no_std`
+         outputs are the same bytes.
+       - 4b, the marks that measure. rustfmt's decisions are of two
+         kinds, and each becomes a mark: *a group fits or breaks*
+         (`? group W ?` … `? end ?`, with `? line ?` a space when the
+         group is on one line and a new indented line when it breaks;
+         `W` is the construct's own width: 60 for call arguments and
+         chains, 50 for `if … else` on one line, 100 for the line) and
+         *the first layout that fits* (`? first ?` … `? or ?` …
+         `? end ?`, the alternatives tried in order: the last argument of
+         a call overflowing its parentheses, then one argument per line).
+         A group measures what follows it to the end of its line, as
+         rustfmt's shapes do. Checked first against `rust_layout.rs` on
+         every expression the cartridges write, then against rustfmt.
+       - 4c, statements and expressions of `no_std` Rust as instances of
+         the metamodel, printed with these marks; `rust_layout.rs` is
+         removed when the outputs are the same bytes.
     5. *From `procedure.tuml` by transformations.* Once each language
        prints from its metamodel, the Rust that builds each instance
        becomes a transformation from the procedure model, one per

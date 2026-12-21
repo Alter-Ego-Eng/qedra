@@ -1,0 +1,36 @@
+(* The Rust qed writes for `no_std` targets (step 54d): the printing grammar
+   of model/self/rust.tuml, a source file and its items. Laid out by marks,
+   blocks indented by four spaces, as rustfmt writes them. The bodies of
+   functions and the items rustfmt lays out by width are words of several
+   lines for now, each line after the first at the margin of its place
+   (roadmap step 54d, slice 4). RUST_COMMENT is `//` before each line,
+   RUST_DOC `///` and RUST_INNER_DOC `//!` (alone on an empty line); WORD
+   is written as it is. *)
+
+? indentation 4 ?
+
+source_file returns SourceFile =
+    banner=RUST_COMMENT ? newline ?
+    [ documentation=RUST_INNER_DOC ? newline ? ]
+    { attributes+=WORD ? newline ? }
+    { items+=item } ;
+
+item returns Item =
+      #Blank ? newline ?
+    | #EnumItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
+        "pub" "enum" name=WORD "{" ? newline ? ? indent ? { variants+=variant } ? dedent ?
+        "}" ? newline ?
+    | #StructItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
+        "pub" "struct" name=WORD "{" ? newline ? ? indent ? { fields+=field } ? dedent ?
+        "}" ? newline ?
+    | #ImplBlock "impl" target=WORD "{" ? newline ? ? indent ? { items+=item } ? dedent ?
+        "}" ? newline ?
+    | #Function [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
+        signature=WORD "{" ? newline ? ? indent ? body=WORD ? newline ? ? dedent ?
+        "}" ? newline ?
+    | #Verbatim text=WORD ? newline ? ;
+
+variant returns Variant =
+    [ documentation=RUST_DOC ? newline ? ] name=WORD ? glue ? "," ? newline ? ;
+
+field returns Field = declaration=WORD [ "//" note=WORD ] ? newline ? ;

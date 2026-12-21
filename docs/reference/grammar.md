@@ -94,7 +94,8 @@ with no space between them, and `? flush ?` starts the next line at the
 left margin whatever its indentation (SystemVerilog's `` `ifdef FORMAL ``
 inside an indented block). A grammar with any mark is laid out by its
 marks alone: one space between two words of a line unless they are
-glued, never a space at the end of a line. The step of an indentation is
+glued, never a space at the end of a line; a word of several lines writes
+each line after the first at the margin, an empty line without one. The step of an indentation is
 two spaces, or as many as `? indentation 4 ?` before the first rule says
 (WIT's grammar, `model/grammar/wit.print.ebnf`, indents by four). A grammar without marks, such
 as `alf.print.ebnf`, keeps the printer's default rules (a line after `{`,
@@ -117,8 +118,9 @@ backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `WIT_DOC` as
 documentation comment (`/**`, ` * ` before each line, ` */`; a `*/` in the
 text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
-inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` as `//` before
-each line (alone on an empty line); any other class (`WORD`,
+inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
+`//` before each line (alone on an empty line), `RUST_DOC` as `///` and
+`RUST_INNER_DOC` as `//!` the same way; any other class (`WORD`,
 `NATURAL`) writes the value as it is.
 
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
