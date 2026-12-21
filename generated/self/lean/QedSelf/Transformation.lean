@@ -66,12 +66,14 @@ def Relation.description : Relation → _root_.String
 /-- The naming conventions of the platform (`docs/guide/lowering.md`):
   `itemCount` in snake case is `item_count`, in kebab case `item-count`;
   the plural of `order_line` is `order_lines`; `Progress` in camel case is
-  `progress`, as attributes are named. -/
+  `progress`, as attributes are named; `itemCount` in constant case is
+  `ITEM_COUNT`, as C names the values of its enumerations. -/
 inductive Naming where
   | SnakeCase
   | KebabCase
   | Plural
   | CamelCase
+  | ConstantCase
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -80,6 +82,7 @@ instance : ToJson Naming where
     | .KebabCase => .str "KebabCase"
     | .Plural => .str "Plural"
     | .CamelCase => .str "CamelCase"
+    | .ConstantCase => .str "ConstantCase"
 
 instance : FromJson Naming where
   fromJson?
@@ -87,11 +90,12 @@ instance : FromJson Naming where
     | .str "KebabCase" => .ok .KebabCase
     | .str "Plural" => .ok .Plural
     | .str "CamelCase" => .ok .CamelCase
+    | .str "ConstantCase" => .ok .ConstantCase
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -99,6 +103,7 @@ def Naming.name : Naming → _root_.String
   | .KebabCase => "KebabCase"
   | .Plural => "Plural"
   | .CamelCase => "CamelCase"
+  | .ConstantCase => "ConstantCase"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -106,6 +111,7 @@ def Naming.description : Naming → _root_.String
   | .KebabCase => ""
   | .Plural => ""
   | .CamelCase => ""
+  | .ConstantCase => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a
@@ -166,6 +172,9 @@ inductive Term where
   | ForEach («variable» : String) (list : Term) (condition : Option Term) (body : Term)
   /-- `negative the value of the int lit`: an integer negated. -/
   | Opposite (part : Term)
+  /-- `the texts "<stdbool.h>" and "<stdint.h>"`: a list of texts written in
+    place, in order (texts joined by `followed by` make one text). -/
+  | TextsTerm (values : Array String)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -193,6 +202,7 @@ partial def Term.toJsonImpl : Term → Json
   | .IsA object «class» => .obj #[("IsA", .obj #[("object", Term.toJsonImpl object), ("class", toJson «class»)])]
   | .ForEach «variable» list condition body => .obj #[("ForEach", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("body", Term.toJsonImpl body)])]
   | .Opposite part => .obj #[("Opposite", .obj #[("part", Term.toJsonImpl part)])]
+  | .TextsTerm values => .obj #[("TextsTerm", .obj #[("values", (Json.ofArray toJson) values)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -223,6 +233,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "IsA" => return .IsA (← body.getWith Term.fromJsonImpl "object") (← body.getWith fromJson? "class")
   | "ForEach" => return .ForEach (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith Term.fromJsonImpl "body")
   | "Opposite" => return .Opposite (← body.getWith Term.fromJsonImpl "part")
+  | "TextsTerm" => return .TextsTerm (← body.getWith (Json.toArray fromJson?) "values")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

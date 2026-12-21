@@ -15,7 +15,12 @@ Two more are run by qed: the lowering of a domain model to its platform
 ([`lowering.tuml`](../../model/transformations/lowering.tuml)), and the data
 structures of qed's own metamodels, which the self cartridge prints in Rust
 and Lean
-([`structure.tuml`](../../model/transformations/structure.tuml)).
+([`structure.tuml`](../../model/transformations/structure.tuml)). Two
+make the code of cartridges, printed by printing grammars: the PostgreSQL
+schema of a service
+([`sql.tuml`](../../model/transformations/sql.tuml)) and the start of the
+embedded C header, its guard and its enumerations
+([`c-header.tuml`](../../model/transformations/c-header.tuml)).
 
 ## A first look
 
@@ -73,8 +78,10 @@ Make a Branch from a Transition:
 | `12`, `negative 3`, `"text"`, `true`, `false` | literals |
 | `negative the min of the range` | an integer negated |
 | `nothing` | no value, for an optional attribute; no element, for a list |
+| `a new line`, `a blank line` | the texts of one and of two line breaks, which a quoted text cannot hold: `the description followed by a blank line followed by "Model element ..."` |
+| `the texts "<stdbool.h>" and "<stdint.h>"` | a list of texts written in place, in order (texts joined by `followed by` make one text) |
 | `"/api/" followed by the plural of the table` | texts joined into one text (a number among texts is written in digits); otherwise a list of the parts, where a list adds its elements and nothing adds none |
-| `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress` ([lowering](lowering.md)) |
+| `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...`, `the constant case of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress`; `itemCount` in constant case is `ITEM_COUNT`, as C names enumeration values ([lowering](lowering.md)) |
 | `("large" if the size of the kind is greater than 10, otherwise "small")` | the value of the first case whose condition holds, otherwise the last; as in models |
 | `(a Secret, the url, from the settings followed by ...)` | a value in parentheses, where a single value is read |
 | `each kind of the kinds of the shapes sorted by the name of the kind` | the elements in the order of a value of each (texts or numbers); equal ones stay in the list's order |

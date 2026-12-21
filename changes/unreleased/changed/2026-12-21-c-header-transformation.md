@@ -1,0 +1,1 @@
+- The embedded C header's banner, include guard, status codes and enumerations are made by a transformation written in qed (`model/transformations/c-header.tuml`) and printed by the C printing grammar (step 54d, slice 5); the generated C is unchanged, byte for byte.

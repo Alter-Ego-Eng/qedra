@@ -550,6 +550,19 @@ impl Parser {
                     self.next();
                     self.condition()
                 }
+                // `a new line` and `a blank line`: the texts of one and
+                // two line breaks, which a quoted text cannot hold.
+                "a" if self.is_word_at(2, "line")
+                    && (self.is_word_at(1, "new") || self.is_word_at(1, "blank")) =>
+                {
+                    self.next();
+                    let blank = self.is_word("blank");
+                    self.next();
+                    self.word("line")?;
+                    Ok(Term::TextTerm {
+                        value: if blank { "\n\n" } else { "\n" }.to_string(),
+                    })
+                }
                 "a" | "an" => {
                     self.next();
                     let made = self.upper()?;
@@ -623,6 +636,24 @@ impl Parser {
                 }
                 "the" => {
                     self.next();
+                    // `the texts "a", "b" and "c"`: a list of texts.
+                    if self.is_word("texts") && matches!(self.peek_at(1), Tok::Str(_)) {
+                        self.next();
+                        // Each text after a comma or `and`; a comma or `and`
+                        // before anything else ends the list.
+                        let mut values = Vec::new();
+                        while let Tok::Str(s) = self.peek().clone() {
+                            self.next();
+                            values.push(s);
+                            let more = (*self.peek() == Tok::Comma || self.is_word("and"))
+                                && matches!(self.peek_at(1), Tok::Str(_));
+                            if !more {
+                                break;
+                            }
+                            self.next();
+                        }
+                        return Ok(Term::TextsTerm { values });
+                    }
                     if self.is_word("first") {
                         self.next();
                         self.word("of")?;
@@ -647,6 +678,7 @@ impl Parser {
                         ("kebab case of", Naming::KebabCase),
                         ("plural of", Naming::Plural),
                         ("camel case of", Naming::CamelCase),
+                        ("constant case of", Naming::ConstantCase),
                     ] {
                         let ws: Vec<&str> = phrase.split(' ').collect();
                         if ws.iter().enumerate().all(|(k, w)| self.is_word_at(k, w)) {

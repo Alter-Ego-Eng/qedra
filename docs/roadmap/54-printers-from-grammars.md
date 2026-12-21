@@ -464,6 +464,21 @@ it turns a property qed hopes for into one it can check:
        every model). The decisions that need computation (the type
        holding a range, helper names made once) are derived attributes
        or stay in Rust behind a contract (step 56).
+       - 5a, the C header's enumerations (started on 2026-12-21):
+         `model/transformations/c-header.tuml`, from the bounded view, the
+         model and the C target to C's metamodel, makes the banner, the
+         include guard, the model's description, the status codes, the
+         model's enumerations and the states of each state machine; the
+         cartridge adds each class's structure and prototypes after its
+         states. The transformation language gained what this needed:
+         the constant case (`ITEM_COUNT`, session
+         `self-transformation-constant-case`; written in Rust until the
+         operation language has `the uppercase of`), `a new line` and `a
+         blank line`, and lists of texts (`the texts "a" and "b"`,
+         session `self-transformation-texts`). The 33 embedded outputs
+         are the same bytes. Next: the structures (members ordered by
+         alignment, which needs the storage types as derived attributes
+         of the view), then the prototypes and the source.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

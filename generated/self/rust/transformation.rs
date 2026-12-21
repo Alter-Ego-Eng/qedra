@@ -74,23 +74,26 @@ impl Relation {
 /// The naming conventions of the platform (`docs/guide/lowering.md`):
 /// `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 /// the plural of `order_line` is `order_lines`; `Progress` in camel case is
-/// `progress`, as attributes are named.
+/// `progress`, as attributes are named; `itemCount` in constant case is
+/// `ITEM_COUNT`, as C names the values of its enumerations.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Naming {
     SnakeCase,
     KebabCase,
     Plural,
     CamelCase,
+    ConstantCase,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
         Self::CamelCase,
+        Self::ConstantCase,
     ];
 
     /// The value's name in the model.
@@ -100,6 +103,7 @@ impl Naming {
             Self::KebabCase => "KebabCase",
             Self::Plural => "Plural",
             Self::CamelCase => "CamelCase",
+            Self::ConstantCase => "ConstantCase",
         }
     }
 
@@ -110,6 +114,7 @@ impl Naming {
             Self::KebabCase => "",
             Self::Plural => "",
             Self::CamelCase => "",
+            Self::ConstantCase => "",
         }
     }
 }
@@ -317,6 +322,11 @@ pub enum Term {
     /// `negative the value of the int lit`: an integer negated.
     Opposite {
         part: Box<Term>,
+    },
+    /// `the texts "<stdbool.h>" and "<stdint.h>"`: a list of texts written in
+    /// place, in order (texts joined by `followed by` make one text).
+    TextsTerm {
+        values: Vec<String>,
     },
 }
 

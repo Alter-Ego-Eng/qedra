@@ -1,0 +1,3 @@
+Give the transformation language the constant case (step 54d, slice 5):
+`itemCount` in constant case is `ITEM_COUNT`, as C names its enumeration
+values and include guards.

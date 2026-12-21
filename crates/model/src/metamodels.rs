@@ -102,6 +102,27 @@ pub fn psm() -> &'static Model {
     &PSM
 }
 
+static C: LazyLock<Model> =
+    LazyLock::new(|| parse("c", include_str!("../../../model/self/c.tuml"), &[]));
+
+/// The part of C qed writes for embedded targets (`c.tuml`, step 54d).
+pub fn c() -> &'static Model {
+    &C
+}
+
+static TARGET: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "target",
+        include_str!("../../../model/self/target.tuml"),
+        &[],
+    )
+});
+
+/// The conventions of a target language (`target.tuml`).
+pub fn target() -> &'static Model {
+    &TARGET
+}
+
 static SQL: LazyLock<Model> =
     LazyLock::new(|| parse("sql", include_str!("../../../model/self/sql.tuml"), &[]));
 

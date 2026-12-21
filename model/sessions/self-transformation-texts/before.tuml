@@ -1,0 +1,230 @@
+Model Transformation, version 1.
+> A model transformation, in controlled natural language
+> (`model/transformations/*.tuml`, step 21): how instances of the target
+> metamodel are made from instances of the source metamodels. The parser
+> (`qed_transform::parse`) gives this structure; the interpreter
+> (`qed_transform::run`) reads the inputs as canonical JSON, guided by their
+> metamodels, and writes the output the same way. Deterministic: the same
+> transformation and inputs always give the same output, byte for byte.
+
+A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
+
+A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase.
+> The naming conventions of the platform (`docs/guide/lowering.md`):
+> `itemCount` in snake case is `item_count`, in kebab case `item-count`;
+> the plural of `order_line` is `order_lines`; `Progress` in camel case is
+> `progress`, as attributes are named; `itemCount` in constant case is
+> `ITEM_COUNT`, as C names the values of its enumerations.
+
+A Transformation has:
+  - name: text
+  - version: integer
+  - sources: list of text
+    > The source metamodels, by model name, in order: a class name is looked
+    > up in the first that defines it.
+  - target: text
+    > The target metamodel, by model name.
+  - description: optional text
+  - derived: list of Derived
+  - mappings: list of Mapping
+    > The first is the entry: it makes the output from the first input,
+    > or from every input when it has a source for each.
+  - refusals: list of Refusal
+    > What the target cannot hold, checked on the inputs before the output
+    > is made and on the output after: every refusal that applies is
+    > reported, none is an output.
+
+A Derived has:
+> An attribute the transformation adds to a source class:
+> `The moves of an Event are ...`.
+  - name: text
+  - class: text
+  - many: boolean
+    > Written `are`: the value is a list.
+  - value: Term
+  - description: optional text
+
+A Mapping has:
+> `Make a Branch from a Transition:` with one item per attribute of the
+> made class.
+  - made: text
+  - label: optional text
+    > `Make a Column, the key, from a Class:`: a name that tells this
+    > mapping from the others that make the same class, chosen by a Make
+    > with the same label.
+  - sources: list of Source
+  - condition: optional Term
+    > `Make a Unary from an IntLit and a Model when the value of the int
+    > lit is less than 0:`: the mapping applies only when this holds of
+    > its sources; among those that apply, the closest is chosen.
+  - items: list of Item
+  - description: optional text
+
+A Source has:
+  - class: text
+  - variable: text
+    > The class's name in words (`BoundedClass` is `the bounded class`),
+    > or the name written after it (`a Class (the owner)`), which two
+    > sources of one class need.
+  - model: optional text
+    > The source metamodel of the class when another, named earlier,
+    > defines a class of the same name: `a Range of Qed`.
+
+An Item has:
+  - field: text
+  - value: Term
+  - description: optional text
+
+A Term is abstract.
+> A value: an object, a list, a number, a text or a truth value. Conditions
+> are terms whose value is a truth value (`whether ...` writes one where a
+> value is expected).
+
+A Var is a kind of Term and has:
+> `the event`: a source of the mapping, or an element of a list.
+  - name: text
+
+A Nav is a kind of Term and has:
+> `the source of the move`; over a list, the attribute of each element;
+> `the distinct ...` keeps the first of equal values.
+  - name: text
+  - object: Term
+  - distinct: boolean
+
+A First is a kind of Term and has:
+> `the first of ...`
+  - list: Term
+
+A Lookup is a kind of Term and has:
+> `the Transition identified by ...`: the object of that class whose id is
+> the value; `each Transition identified by ...` for a list of ids.
+  - class: text
+  - ids: Term
+  - each: boolean
+
+An Each is a kind of Term and has:
+> `each move of the moves of the event such that ...`, in the order of
+> the list or `sorted by` a value of each element.
+  - variable: text
+  - list: Term
+  - condition: optional Term
+  - key: optional Term
+    > `sorted by the name of the secret`: elements in the order of this
+    > value (texts or numbers), equal ones as they were.
+
+A Make is a kind of Term and has:
+> `a Branch from ...`: the mapping that makes that class from those
+> sources; over a list as first source, one object per element.
+  - made: text
+  - label: optional text
+    > `a Column, the key, from the class`: the mapping with this label.
+  - sources: list of Term
+
+An IntTerm is a kind of Term and has:
+  - value: integer
+
+A TextTerm is a kind of Term and has:
+  - value: text
+
+A TruthTerm is a kind of Term and has:
+  - value: boolean
+
+An All is a kind of Term and has:
+  - parts: list of Term
+
+An Any is a kind of Term and has:
+  - parts: list of Term
+
+A Negation is a kind of Term and has:
+  - part: Term
+
+A Has is a kind of Term and has:
+> `the move has a guard`, `the other has no guard`: an optional value is
+> present, or a list has an element.
+  - object: Term
+  - name: text
+  - present: boolean
+
+A Compare is a kind of Term and has:
+  - lhs: Term
+  - relation: Relation
+  - rhs: Term
+
+An Exists is a kind of Term and has:
+> `there is an other of the moves of the event such that ...`, or, with a
+> class, `there is a Call within ... such that ...`: any object of that class
+> contained, at any depth, in the value.
+  - variable: text
+  - class: optional text
+  - list: Term
+  - condition: Term
+
+A Nothing is a kind of Term.
+> `nothing`: no value, for an optional attribute, or no element, for a
+> list.
+
+A Join is a kind of Term and has:
+> `"/api/" followed by the plural of the table`: texts joined into one
+> text; otherwise a list of the parts, where a list adds its elements and
+> nothing adds none.
+  - parts: list of Term
+
+A Named is a kind of Term and has:
+> `the snake case of the name of the class`: a text by a naming
+> convention.
+  - naming: Naming
+  - text: Term
+
+A Cases is a kind of Term and has:
+> `(A if C, B if D, otherwise E)`: the value of the first case whose
+> condition holds, otherwise the last.
+  - values: list of Term
+    > The value of each case, in order.
+  - conditions: list of Term
+    > The condition of each case, in the same order.
+  - other: Term
+    > The value when no condition holds.
+
+A Last is a kind of Term and has:
+> `the last of the ends of the association`: the last element, or nothing.
+  - list: Term
+
+A Count is a kind of Term and has:
+> `the number of the ends of the association`: how many elements a list has.
+  - list: Term
+
+An IsA is a kind of Term and has:
+> `the type of the attribute is a ClassTypeRef`: whether an object is of
+> that class or one of its kinds.
+  - object: Term
+  - class: text
+
+A ForEach is a kind of Term and has:
+> `for each machine of the machines of the class, an Operation from ...`:
+> the value for each element, with the element named, as one list.
+  - variable: text
+  - list: Term
+  - condition: optional Term
+  - body: Term
+
+A Refusal has:
+> `Refuse an Attribute if ...: "message".`: an object of a source class,
+> or of the target class (`of Psm`), that the transformation refuses, with
+> the reason. The inputs are named by their class everywhere (`the
+> model`), and so is the output in a refusal of a target class (`the
+> platform`).
+  - class: text
+  - model: optional text
+    > The metamodel of the class, when another defines a class of the same
+    > name: `a Operation of Psm`.
+  - element: optional Term
+    > `at the source of the column`: the element the refusal names;
+    > otherwise the object's id, or its class in words and its name
+    > (`profile local`).
+  - condition: Term
+  - message: Term
+  - description: optional text
+
+An Opposite is a kind of Term and has:
+> `negative the value of the int lit`: an integer negated.
+  - part: Term

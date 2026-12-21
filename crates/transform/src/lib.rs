@@ -680,6 +680,7 @@ impl<'a> Run<'a> {
                     Naming::SnakeCase => naming::snake(&t),
                     Naming::KebabCase => naming::kebab(&t),
                     Naming::CamelCase => naming::camel(&t),
+                    Naming::ConstantCase => naming::constant(&t),
                     Naming::Plural => naming::plural(&t),
                 }),
                 V::Null => V::Null,
@@ -713,6 +714,9 @@ impl<'a> Run<'a> {
                 }
             },
             Term::TextTerm { value } => V::Text(value.clone()),
+            Term::TextsTerm { values } => {
+                V::List(values.iter().map(|v| V::Text(v.clone())).collect())
+            }
             Term::TruthTerm { value } => V::Bool(*value),
             Term::All { .. }
             | Term::Any { .. }

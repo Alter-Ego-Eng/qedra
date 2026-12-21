@@ -29,6 +29,14 @@ pub fn camel(name: &str) -> String {
     crate::conventions::camel(name)
 }
 
+/// `itemCount` to `ITEM_COUNT`: the snake case in capital letters, as C
+/// names the values of its enumerations. Written here rather than in
+/// `model/self/naming.tuml` until the operation language has `the
+/// uppercase of` (step 54d).
+pub fn constant(name: &str) -> String {
+    snake(name).to_ascii_uppercase()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -195,3 +195,42 @@ fn labelled_mappings_print_as_written() {
     let t = tuml::transformation::parse(LABELLED).unwrap();
     assert_eq!(tuml::transformation::print(&t), LABELLED);
 }
+
+const SPELLED: &str = "Model Spelled, version 1.
+
+A Spelled has:
+  - constant: text
+  - doc: text
+  - includes: list of text
+";
+
+const SPELLING: &str = "Transformation Spelling, version 1, from Shapes to Spelled.
+
+Make a Spelled from a Shapes:
+  - constant: the constant case of the name of the first of the kinds of the shapes followed by \"_H\"
+  - doc: \"First.\" followed by a blank line followed by \"Second.\" followed by a new line followed by \"Third.\"
+  - includes: the texts \"<stdbool.h>\", \"<stddef.h>\" and \"<stdint.h>\"
+";
+
+/// The constant case, line breaks and lists of texts (step 54d, slice 5),
+/// read, run and printed back as they were written.
+#[test]
+fn constant_case_line_breaks_and_lists_of_texts() {
+    let t = tuml::transformation::parse(SPELLING).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), SPELLING);
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(SPELLED).unwrap();
+    let out = qed_transform::run(
+        &t,
+        &[&source],
+        &target,
+        &[serde_json::json!({"kinds": [kind("K.a", "flowRate", None, 1)]})],
+    )
+    .unwrap();
+    assert_eq!(out["constant"], "FLOW_RATE_H");
+    assert_eq!(out["doc"], "First.\n\nSecond.\nThird.");
+    assert_eq!(
+        out["includes"],
+        serde_json::json!(["<stdbool.h>", "<stddef.h>", "<stdint.h>"])
+    );
+}

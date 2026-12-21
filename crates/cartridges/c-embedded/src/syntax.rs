@@ -5,8 +5,8 @@
 use std::sync::LazyLock;
 
 pub(super) use qed_model::c::{
-    Annotation, AssignmentOperator, BinaryOperator, Clause, ClauseKind, EnumMember,
-    Expression as C, File, Function, Member, Statement, TopLevel, UnaryOperator,
+    Annotation, AssignmentOperator, BinaryOperator, Clause, ClauseKind, Expression as C, File,
+    Function, Member, Statement, TopLevel, UnaryOperator,
 };
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;

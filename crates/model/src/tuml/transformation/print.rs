@@ -160,7 +160,18 @@ fn term(t: &Term) -> String {
         Term::IntTerm { value } if *value < 0 => format!("negative {}", -value),
         Term::Opposite { part } => format!("negative {}", operand(part)),
         Term::IntTerm { value } => value.to_string(),
+        Term::TextTerm { value } if value == "\n" => "a new line".to_string(),
+        Term::TextTerm { value } if value == "\n\n" => "a blank line".to_string(),
         Term::TextTerm { value } => format!("\"{value}\""),
+        Term::TextsTerm { values } => {
+            let quoted: Vec<String> = values.iter().map(|v| format!("\"{v}\"")).collect();
+            match quoted.split_last() {
+                Some((last, rest)) if !rest.is_empty() => {
+                    format!("the texts {} and {last}", rest.join(", "))
+                }
+                _ => format!("the texts {}", quoted.join("")),
+            }
+        }
         Term::TruthTerm { value } => value.to_string(),
         Term::Nothing => "nothing".to_string(),
         Term::Join { parts } => parts
@@ -177,6 +188,7 @@ fn term(t: &Term) -> String {
                 Naming::SnakeCase => "snake case",
                 Naming::KebabCase => "kebab case",
                 Naming::CamelCase => "camel case",
+                Naming::ConstantCase => "constant case",
                 Naming::Plural => "plural",
             },
             primary(text)

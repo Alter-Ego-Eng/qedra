@@ -4,59 +4,62 @@ use super::syntax::*;
 use super::*;
 
 impl<'a> Gen<'a> {
+    /// The header: the transformation `model/transformations/c-header.tuml`
+    /// makes its banner, guard, includes and enumerations (step 54d, slice
+    /// 5); the declarations whose types need computing are added here,
+    /// each class's after its states.
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
-        let mut items = Vec::new();
-        if let Some(d) = &self.model.description {
-            items.push(TopLevel::DocumentationBlock { text: d.clone() });
-        }
-        // Status codes
-        items.push(TopLevel::EnumType {
-            documentation: None,
-            summary: Some("The result of an operation.".into()),
-            members: targets::c()
-                .statuses
-                .iter()
-                .map(|st| EnumMember {
-                    name: format!("{}_{}", self.prefix.to_ascii_uppercase(), st.name),
-                    note: Some(st.description.clone()),
-                })
-                .collect(),
-            name: self.status_type(),
-        });
-        // Enumerations
-        for e in &self.model.enums {
-            items.push(TopLevel::EnumType {
-                documentation: Some(format!(
-                    "{}\n\nModel element `{}`.",
-                    e.description.as_deref().unwrap_or(&e.name),
-                    e.id
-                )),
-                summary: None,
-                members: e
-                    .literals
-                    .iter()
-                    .map(|l| EnumMember {
-                        name: self.enum_literal(&l.id).unwrap_or_default(),
-                        note: None,
-                    })
-                    .collect(),
-                name: self.enum_type(&e.id),
-            });
-        }
+        let made = self.header_file()?;
+        // The enumerations of the states, one per class with a state
+        // machine, come last; each goes before its class's declarations.
+        let states = self.classes.iter().filter(|c| c.machine.is_some()).count();
+        let mut items = made.items;
+        let mut states = items.split_off(items.len() - states).into_iter();
         // Library operations are generated in the source; bridges are
         // declared for the integrator.
         for b in self.bridges.iter().filter(|b| b.op.cases.is_empty()) {
             items.push(self.bridge_header(b));
         }
         for c in &self.classes {
+            if c.machine.is_some() {
+                items.extend(states.next());
+            }
             items.extend(self.class_header(c)?);
         }
-        print_file(&File {
-            banner: self.banner(),
-            guard: Some(format!("{}_H", self.prefix.to_ascii_uppercase())),
-            includes: vec!["<stdbool.h>".into(), "<stdint.h>".into()],
-            items,
-        })
+        print_file(&File { items, ..made })
+    }
+
+    /// The header as the transformation makes it.
+    fn header_file(&self) -> Result<File, CartridgeError> {
+        static TRANSFORMATION: std::sync::LazyLock<qed_model::transformation::Transformation> =
+            std::sync::LazyLock::new(|| {
+                qed_model::tuml::transformation::parse(include_str!(
+                    "../../../../model/transformations/c-header.tuml"
+                ))
+                .unwrap_or_else(|e| panic!("model/transformations/c-header.tuml: {e}"))
+            });
+        use qed_model::metamodels;
+        let fail = |e: String| CartridgeError::Transformation(format!("c-embedded: {e}"));
+        let json = |v: serde_json::Result<serde_json::Value>| v.map_err(|e| fail(e.to_string()));
+        let out = qed_transform::run(
+            &TRANSFORMATION,
+            &[
+                metamodels::bounded(),
+                metamodels::qed(),
+                metamodels::target(),
+            ],
+            metamodels::c(),
+            &[
+                json(serde_json::to_value(bounded::view(
+                    self.model,
+                    targets::c(),
+                )?))?,
+                json(serde_json::to_value(self.model))?,
+                json(serde_json::to_value(targets::c()))?,
+            ],
+        )
+        .map_err(fail)?;
+        serde_json::from_value(out).map_err(|e| fail(e.to_string()))
     }
 
     /// `probe_median`: the function of an operation, which the integrator
@@ -198,27 +201,6 @@ impl<'a> Gen<'a> {
 
     pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         let mut items = Vec::new();
-        if let Some(m) = c.machine {
-            items.push(TopLevel::EnumType {
-                documentation: Some(format!(
-                    "{}\n\nModel element `{}`.",
-                    m.description
-                        .clone()
-                        .unwrap_or_else(|| format!("The states of {} {}.", m.name, c.class.name)),
-                    m.id
-                )),
-                summary: None,
-                members: m
-                    .states
-                    .iter()
-                    .map(|st| EnumMember {
-                        name: c.state_literal(&st.id),
-                        note: None,
-                    })
-                    .collect(),
-                name: c.state_type.clone(),
-            });
-        }
         // Members by alignment, widest first, so the struct has no padding
         // between them; model order within a width. Enumerations last:
         // their size is the target's (1 byte with the short enums of the

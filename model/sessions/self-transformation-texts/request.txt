@@ -1,0 +1,3 @@
+Give the transformation language a list of texts written in place (step
+54d, slice 5): `the texts "<stdbool.h>" and "<stdint.h>"`, since texts
+joined by `followed by` make one text.

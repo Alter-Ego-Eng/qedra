@@ -1,0 +1,1 @@
+- Transformations can write names in constant case (`the constant case of`, `flowRate` to `FLOW_RATE`), line breaks (`a new line`, `a blank line`) and lists of texts (`the texts "<stdbool.h>" and "<stdint.h>"`).

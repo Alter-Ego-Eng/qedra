@@ -267,6 +267,16 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                 lit("true"),
                 lit("false"),
                 lit("nothing"),
+                // Line breaks, which a quoted text cannot hold.
+                phrase("a new line"),
+                phrase("a blank line"),
+                // `the texts "a", "b" and "c"`: a list of texts.
+                seq(vec![
+                    phrase("the texts"),
+                    r("STRING"),
+                    star(seq(vec![lit(","), r("STRING")])),
+                    opt(seq(vec![lit("and"), r("STRING")])),
+                ]),
                 seq(vec![lit("whether"), r("tcondition")]),
                 seq(vec![
                     article(),
@@ -310,6 +320,8 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                             alt(vec![
                                 phrase("snake case"),
                                 phrase("kebab case"),
+                                phrase("camel case"),
+                                phrase("constant case"),
                                 lit("plural"),
                             ]),
                             lit("of"),
