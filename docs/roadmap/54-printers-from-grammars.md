@@ -230,7 +230,7 @@ it turns a property qed hopes for into one it can check:
     `Parts`, the other association counts and conversions. Map them one at
     a time, with a model that uses each; `crates/harness/tests/alf_export.rs`
     counts the domain models and fixtures that export (all 7 and 11 of 16
-    on 2026-12-20), a ratchet.
+    on 2026-12-20; 9 once queries were exported), a ratchet.
   - *State machines.* Done (see `docs/reference/fuml-alf.md`). Left:
     timed transitions (`after`); several calls that may refuse in one
     transition (the guard needs a conjunction over a list, which the
@@ -246,9 +246,29 @@ it turns a property qed hopes for into one it can check:
     (order.largeOrdersCondition(minimum))`), its condition an operation of
     the selected class, since qed's condition names that object's
     attributes as `this` does; a projection is `->collect`, and answers
-    given once are gathered by a `for` into a local sequence. Left:
-    sorted queries (Alf's sequences have no sort without a library) and
-    queries reachable through an end (a closure: a worklist loop).
+    given once are gathered by a `for` into a local sequence. Gaps left,
+    each refused with its reason, and the fixtures they hold back:
+    - *sorted queries* (`ordered by the stock, highest first`): Alf's
+      sequences have no sort without a library. Either a `for` inserting
+      each answer in place (stable, as qed's order is: equal keys keep
+      their order), or a call of a library activity declared as a stub.
+      `bom`.
+    - *queries reachable through an end* (`each Part reachable through the
+      components`): a closure, each object once even round a circle. A
+      worklist: a local sequence of objects to visit and one of objects
+      seen, a `while` over the first (the metamodel's `while` is today only
+      the loop of an active class's behaviour). `bom`.
+    - *sums over an association in a condition* (`the sum, for each
+      delivery of the deliveries, of the weight of the delivery`, a
+      LinkedSum): `this.deliveries.weight` reduced by `'+'`, as sums over
+      a list are. `deliveries`.
+    - *a finder's variable* is the class name in lower case (`order`), and
+      a list query's the model's element name: a parameter of the same
+      name would hide it. The transformation should choose another name
+      then (`order2`), or the gate should refuse the clash.
+    The ratchet of `crates/harness/tests/alf_export.rs` was lowered to 9
+    fixtures on 2026-12-21: these queries were left out before, not
+    exported.
   - ~~*Readability.*~~ Done on 2026-12-20: the printing grammar has
     Alf's precedence layers, each choosing its operators, so a binary is
     in parentheses only where it stands in a tighter layer (`&&` and `||`
