@@ -344,6 +344,9 @@ pub fn layout(tokens: &[Token]) -> String {
     let mut indent = 0usize;
     let mut line_start = true;
     let mut prev: Option<&Token> = None;
+    // Whether `prev` is a `-` that negates (`= -18`), not one that
+    // subtracts (`a - b`): it follows no value.
+    let mut negates = false;
     for t in tokens {
         let s = t.text.as_str();
         if s == "}" {
@@ -369,7 +372,8 @@ pub fn layout(tokens: &[Token]) -> String {
                 // (`Integer[0..1]`).
                 || ((matches!(s, "(" | "[") || s.starts_with('['))
                     && prev.is_some_and(|p| !p.keyword || p.text == "]"))
-                || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!");
+                || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!")
+                || negates;
             if !no_space_before {
                 out.push(' ');
             }
@@ -386,6 +390,9 @@ pub fn layout(tokens: &[Token]) -> String {
             out.push('\n');
             line_start = true;
         }
+        negates = s == "-"
+            && t.keyword
+            && prev.is_none_or(|p| p.keyword && !matches!(p.text.as_str(), ")" | "]" | "this"));
         prev = Some(t);
     }
     if !line_start {

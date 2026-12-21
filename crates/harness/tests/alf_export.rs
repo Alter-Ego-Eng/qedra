@@ -183,18 +183,23 @@ fn initial_values_are_alf_literals() {
 }
 
 #[test]
-fn a_negative_initial_value_is_refused_with_its_element() {
+fn negative_values_are_negations() {
+    // Alf has no negative literals: `-18` is a negation, and a range or
+    // the value of an empty list below 0 is written the same way.
     let file = model_file(
         "cold",
-        "Model Cold, version 1.\n\nA Freezer has:\n  - temperature: integer from negative 40 to 10, initially negative 18\n",
+        "Model Cold, version 1.\n\nA Freezer has:\n  - target: integer from negative 40 to 10, initially negative 18\n  - readings: list of at most 8 integer from negative 50 to 50\n\nOperation margin with t (integer from negative 40 to 10) gives integer from negative 50 to 50:\n  - negative 1 if the t is less than negative 30\n  - the t minus 2 otherwise\n\nState machine Cooling for a Freezer:\n  - states: Idle (initial), On\n  - on adjust with value (integer from negative 40 to 10), Idle becomes On, then set the target to the value\n  - on check, On becomes Idle if the smallest of the readings is less than the target\n",
     );
-    let out = run(&file);
-    assert!(!out.status.success());
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        err.contains("Freezer.temperature: a negative initial value"),
-        "{err}"
-    );
+    let alf = export(&file);
+    for text in [
+        "    public target : Integer[1..1] = -18;",
+        "        if (value < -40 || value > 10) {",
+        "    if (t < -30) {\n      return -1;\n    } else {\n      return t - 2;\n    }",
+        "(this.readings->isEmpty() ? 50 : this.readings->reduce IntegerFunctions::Min)",
+    ] {
+        assert!(alf.contains(text), "{text:?} not in\n{alf}");
+    }
+    recognize(&alf_language(), "namespace", &alf).unwrap();
 }
 
 #[test]

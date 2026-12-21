@@ -57,11 +57,15 @@ pub fn print(t: &Transformation) -> String {
             })
             .collect();
         s.push_str(&format!(
-            "\nMake {} {}{} from {}{}\n",
+            "\nMake {} {}{} from {}{}{}\n",
             article(&m.made),
             m.made,
             label_text(&m.label),
             sources.join(" and "),
+            m.condition
+                .as_ref()
+                .map(|c| format!(" when {}", condition_text(c)))
+                .unwrap_or_default(),
             if m.items.is_empty() { "." } else { ":" }
         ));
         desc(&mut s, &m.description, "");
@@ -154,6 +158,7 @@ fn term(t: &Term) -> String {
             )
         }
         Term::IntTerm { value } if *value < 0 => format!("negative {}", -value),
+        Term::Opposite { part } => format!("negative {}", operand(part)),
         Term::IntTerm { value } => value.to_string(),
         Term::TextTerm { value } => format!("\"{value}\""),
         Term::TruthTerm { value } => value.to_string(),

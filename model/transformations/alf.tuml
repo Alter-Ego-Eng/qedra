@@ -23,19 +23,11 @@ The alf type of an Attribute is ("Boolean" if the type of the attribute is a Pri
 
 The alf type of a Parameter is ("Boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int" and the parameter has a decimals, "Integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "String" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter).
 
-Refuse an Attribute if the attribute has an initial and the initial of the attribute is an IntLit and the value of the initial of the attribute is less than 0: "a negative initial value, which Alf writes as a negation (-18) and this export does not make yet".
-
-Refuse an IntLit if the value of the int lit is less than 0: "a negative number, which Alf writes as a negation (-18) and this export does not make yet".
-
 Refuse a Transition if the transition has an after: "a timed transition (after), which this export does not make yet".
 
 Refuse a Transition if the number of (each call of the calls of the transition such that the refuse of the call is equal to true) is greater than 1: "a transition with several calls that may refuse the event, which this export does not make yet".
 
-Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the min of the range of the parameter is less than 0: "an event parameter whose range starts below 0, which Alf checks with a negation and this export does not make yet".
-
 Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the parameter has a decimals: "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
-
-Refuse an Extreme if the empty of the extreme is less than 0: "the largest or smallest of a list whose elements may be below 0, which Alf writes with a negation for an empty list and this export does not make yet".
 
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
@@ -138,8 +130,16 @@ Make a ReturnStatement from a Case and a Model:
 Make a BooleanLiteral from a BoolLit and a Model:
   - value: the value of the bool lit
 
-Make a NaturalLiteral from an IntLit and a Model:
+Make a NaturalLiteral from an IntLit and a Model when the value of the int lit is at least 0:
   - value: the value of the int lit
+
+Make a Unary from an IntLit and a Model when the value of the int lit is less than 0:
+> Alf has no negative literals: `-18` is a negation of 18.
+  - operator: "Negate"
+  - operand: a NaturalLiteral, the magnitude, from the int lit
+
+Make a NaturalLiteral, the magnitude, from an IntLit:
+  - value: negative the value of the int lit
 
 Make a RealLiteral from a DecimalLit and a Model:
   - value: the value of the decimal lit
@@ -276,21 +276,35 @@ Make a Binary, the outside, from a Parameter:
 Make a Binary, the below, from a Parameter:
   - operator: "Less"
   - left: a NameExpression, the parameter, from the parameter
-  - right: a NaturalLiteral, the minimum, from the range of the parameter
+  - right: an Expression, the minimum, from the range of the parameter
 
 Make a Binary, the above, from a Parameter:
   - operator: "Greater"
   - left: a NameExpression, the parameter, from the parameter
-  - right: a NaturalLiteral, the maximum, from the range of the parameter
+  - right: an Expression, the maximum, from the range of the parameter
 
 Make a NameExpression, the parameter, from a Parameter:
   - name: the name of the parameter
 
-Make a NaturalLiteral, the minimum, from a Range:
+Make a NaturalLiteral, the minimum, from a Range when the min of the range is at least 0:
   - value: the min of the range
 
-Make a NaturalLiteral, the maximum, from a Range:
+Make a Unary, the minimum, from a Range when the min of the range is less than 0:
+  - operator: "Negate"
+  - operand: a NaturalLiteral, the negated minimum, from the range
+
+Make a NaturalLiteral, the negated minimum, from a Range:
+  - value: negative the min of the range
+
+Make a NaturalLiteral, the maximum, from a Range when the max of the range is at least 0:
   - value: the max of the range
+
+Make a Unary, the maximum, from a Range when the max of the range is less than 0:
+  - operator: "Negate"
+  - operand: a NaturalLiteral, the negated maximum, from the range
+
+Make a NaturalLiteral, the negated maximum, from a Range:
+  - value: negative the max of the range
 
 Make an ExpressionStatement, the invalid, from a Parameter:
   - expression: an Assignment, the invalid, from the parameter
@@ -505,11 +519,18 @@ Make a Conditional from an Extreme and a Model:
 > this.readings->reduce IntegerFunctions::Max)`, the value qed gives an
 > empty list otherwise.
   - condition: a SequenceCall, the empty, from the Attribute identified by the list of the extreme
-  - consequent: a NaturalLiteral, the empty, from the extreme
+  - consequent: an Expression, the empty, from the extreme
   - alternative: a SequenceReduction, the extreme, from the extreme
 
-Make a NaturalLiteral, the empty, from an Extreme:
+Make a NaturalLiteral, the empty, from an Extreme when the empty of the extreme is at least 0:
   - value: the empty of the extreme
+
+Make a Unary, the empty, from an Extreme when the empty of the extreme is less than 0:
+  - operator: "Negate"
+  - operand: a NaturalLiteral, the negated empty, from the extreme
+
+Make a NaturalLiteral, the negated empty, from an Extreme:
+  - value: negative the empty of the extreme
 
 Make a SequenceReduction, the extreme, from an Extreme:
   - primary: a PropertyAccess, the attribute, from the Attribute identified by the list of the extreme

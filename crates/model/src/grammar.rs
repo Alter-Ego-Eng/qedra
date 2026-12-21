@@ -210,6 +210,8 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                 lit("from"),
                 r("source"),
                 star(seq(vec![lit("and"), r("source")])),
+                // `when CONDITION`: the mapping applies only if it holds.
+                opt(seq(vec![lit("when"), r("tcondition")])),
                 // `.` for a class with no attributes.
                 alt(vec![
                     seq(vec![lit(":"), d(), plus(r("item"))]),
@@ -259,7 +261,8 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
             alt(vec![
                 r("tcases"),
                 r("NUMBER"),
-                seq(vec![lit("negative"), r("NUMBER")]),
+                // `negative 18`, or `negative the value of …`: negated.
+                seq(vec![lit("negative"), r("primary")]),
                 r("STRING"),
                 lit("true"),
                 lit("false"),

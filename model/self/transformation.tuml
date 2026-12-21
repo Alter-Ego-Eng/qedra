@@ -1,11 +1,9 @@
 Model Transformation, version 1.
-> A model transformation, in controlled natural language
-> (`model/transformations/*.tuml`, step 21): how instances of the target
-> metamodel are made from instances of the source metamodels. The parser
-> (`qed_transform::parse`) gives this structure; the interpreter
-> (`qed_transform::run`) reads the inputs as canonical JSON, guided by their
-> metamodels, and writes the output the same way. Deterministic: the same
-> transformation and inputs always give the same output, byte for byte.
+> Mappings with conditions and negated integers (step 54c): a mapping
+> applies only when its condition holds, as ATL's filters and QVT's `when`
+> clauses do, so a source of one class may be made into different target
+> classes by its values; and `negative X` negates an integer read from a
+> source.
 
 A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
 
@@ -52,6 +50,10 @@ A Mapping has:
     > mapping from the others that make the same class, chosen by a Make
     > with the same label.
   - sources: list of Source
+  - condition: optional Term
+    > `Make a Unary from an IntLit and a Model when the value of the int
+    > lit is less than 0:`: the mapping applies only when this holds of
+    > its sources; among those that apply, the closest is chosen.
   - items: list of Item
   - description: optional text
 
@@ -219,3 +221,7 @@ A Refusal has:
   - condition: Term
   - message: Term
   - description: optional text
+
+An Opposite is a kind of Term and has:
+> `negative the value of the int lit`: an integer negated.
+  - part: Term

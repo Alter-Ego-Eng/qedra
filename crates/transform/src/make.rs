@@ -4,12 +4,12 @@
 use super::*;
 
 impl<'a> Run<'a> {
-    /// The mapping that makes `made` from these values: its first source
-    /// is the class of the first value or one it is a kind of.
-    /// The mapping that makes a `made` from these sources. When `made` is
-    /// abstract, the mappings that make one of its kinds compete: the one
-    /// whose first source is closest to the first object's class wins, and
-    /// two at the same distance are an error.
+    /// The mapping that makes a `made` from these sources: its first source
+    /// is the class of the first value or one it is a kind of, and its
+    /// condition, if any, holds of them. When `made` is abstract, the
+    /// mappings that make one of its kinds compete: the one whose first
+    /// source is closest to the first object's class wins, and two at the
+    /// same distance are an error.
     pub(crate) fn mapping(
         &self,
         made: &str,
@@ -36,6 +36,20 @@ impl<'a> Run<'a> {
             let Some(d) = (sk == *k).then(|| self.distance(*k, c, sc)).flatten() else {
                 continue;
             };
+            // `… when CONDITION`: only if it holds of these sources.
+            if let Some(cond) = &m.condition {
+                let scope: Scope<'a> = m
+                    .sources
+                    .iter()
+                    .zip(args)
+                    .map(|(s, a)| (s.variable.clone(), a.clone()))
+                    .collect();
+                if !self.truth(cond, &scope).map_err(|e| {
+                    format!("Make {} from {}, when: {e}", m.made, m.sources[0].class)
+                })? {
+                    continue;
+                }
+            }
             match best {
                 Some((b, _)) if b < d => {}
                 Some((b, _)) if b == d => tie = true,

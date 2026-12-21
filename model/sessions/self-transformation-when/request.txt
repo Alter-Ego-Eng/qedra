@@ -1,0 +1,1 @@
+Add conditions to mappings and negation to the transformation language (roadmap step 54c): a mapping applies only when a condition holds of its sources, as ATL's filters and QVT's `when` clauses, so a source may become different target classes by its values; and `negative X` negates an integer read from a source. The Alf export needs both to write negative numbers as negations.

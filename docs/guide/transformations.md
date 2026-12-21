@@ -70,6 +70,7 @@ Make a Branch from a Transition:
 | `a Value from the guard of the transition` | when `Value` is abstract, the mapping that makes one of its kinds from an object of this kind (below) |
 | `whether ...` | a condition as a truth value |
 | `12`, `negative 3`, `"text"`, `true`, `false` | literals |
+| `negative the min of the range` | an integer negated |
 | `nothing` | no value, for an optional attribute; no element, for a list |
 | `"/api/" followed by the plural of the table` | texts joined into one text (a number among texts is written in digits); otherwise a list of the parts, where a list adds its elements and nothing adds none |
 | `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress` ([lowering](lowering.md)) |
@@ -132,6 +133,29 @@ Make a Binary from a Binary:
 
 Two mappings equally close to an object are an error, and so is an object
 of a kind no mapping makes.
+
+A mapping may hold only for some objects of its class: `when` and a
+condition after its sources, as ATL's filters and QVT's `when` clauses
+do. Mappings whose condition does not hold are left out before the
+closest is chosen, so one class of the source may make different classes
+of the target by its values. The Alf export writes a negative number as
+a negation, Alf having no negative literals:
+
+```text
+Make a NaturalLiteral from an IntLit and a Model when the value of the int lit is at least 0:
+  - value: the value of the int lit
+
+Make a Unary from an IntLit and a Model when the value of the int lit is less than 0:
+  - operator: "Negate"
+  - operand: a NaturalLiteral, the magnitude, from the int lit
+
+Make a NaturalLiteral, the magnitude, from an IntLit:
+  - value: negative the value of the int lit
+```
+
+Labelled mappings are chosen the same way: `an Expression, the minimum,
+from the range` picks, among the mappings labelled `the minimum` that
+make a kind of `Expression`, the one whose condition holds.
 
 ## Conditions
 

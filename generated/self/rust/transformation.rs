@@ -159,6 +159,10 @@ pub struct Mapping {
     /// with the same label.
     pub label: Option<String>,
     pub sources: Vec<Source>,
+    /// `Make a Unary from an IntLit and a Model when the value of the int
+    /// lit is less than 0:`: the mapping applies only when this holds of
+    /// its sources; among those that apply, the closest is chosen.
+    pub condition: Option<Term>,
     pub items: Vec<Item>,
     pub description: Option<String>,
 }
@@ -310,6 +314,10 @@ pub enum Term {
         condition: Option<Box<Term>>,
         body: Box<Term>,
     },
+    /// `negative the value of the int lit`: an integer negated.
+    Opposite {
+        part: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -356,6 +364,7 @@ impl Term {
             Term::Count { list, .. } => vec![&**list],
             Term::IsA { object, .. } => vec![&**object],
             Term::ForEach { list, condition, body, .. } => std::iter::once(&**list).chain(condition.as_deref()).chain(std::iter::once(&**body)).collect(),
+            Term::Opposite { part, .. } => vec![&**part],
             _ => Vec::new(),
         }
     }
@@ -382,6 +391,7 @@ impl Term {
             Term::Count { list, .. } => vec![&mut **list],
             Term::IsA { object, .. } => vec![&mut **object],
             Term::ForEach { list, condition, body, .. } => std::iter::once(&mut **list).chain(condition.as_deref_mut()).chain(std::iter::once(&mut **body)).collect(),
+            Term::Opposite { part, .. } => vec![&mut **part],
             _ => Vec::new(),
         }
     }

@@ -383,6 +383,14 @@ impl Parser {
                 break;
             }
         }
+        // `… when the value of the int lit is less than 0`: the mapping
+        // applies only when this holds.
+        let condition = if self.is_word("when") {
+            self.next();
+            Some(self.condition()?)
+        } else {
+            None
+        };
         // `Make a ThisExpression from an AttrRef.`: a class with no
         // attributes is made with no items.
         if *self.peek() == Tok::Period {
@@ -391,6 +399,7 @@ impl Parser {
                 made,
                 label,
                 sources,
+                condition,
                 items: Vec::new(),
                 description: self.description(),
             });
@@ -420,6 +429,7 @@ impl Parser {
             made,
             label,
             sources,
+            condition,
             items,
             description,
         })
@@ -522,11 +532,19 @@ impl Parser {
                     self.next();
                     Ok(Term::TruthTerm { value: w == "true" })
                 }
+                // `negative 18`: a number; `negative the value of …`: an
+                // integer negated.
                 "negative" => {
                     self.next();
-                    Ok(Term::IntTerm {
-                        value: -self.number()?,
-                    })
+                    if matches!(self.peek(), Tok::Number(_)) {
+                        Ok(Term::IntTerm {
+                            value: -self.number()?,
+                        })
+                    } else {
+                        Ok(Term::Opposite {
+                            part: Box::new(self.primary()?),
+                        })
+                    }
                 }
                 "whether" => {
                     self.next();

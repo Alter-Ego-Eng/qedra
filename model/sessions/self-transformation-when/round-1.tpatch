@@ -1,0 +1,28 @@
+Patch for Transformation, version 1.
+> Mappings with conditions and negated integers (step 54c): a mapping
+> applies only when its condition holds, as ATL's filters and QVT's `when`
+> clauses do, so a source of one class may be made into different target
+> classes by its values; and `negative X` negates an integer read from a
+> source.
+
+Replace:
+  A Mapping has:
+  > `Make a Branch from a Transition:` with one item per attribute of the
+  > made class.
+    - made: text
+    - label: optional text
+      > `Make a Column, the key, from a Class:`: a name that tells this
+      > mapping from the others that make the same class, chosen by a Make
+      > with the same label.
+    - sources: list of Source
+    - condition: optional Term
+      > `Make a Unary from an IntLit and a Model when the value of the int
+      > lit is less than 0:`: the mapping applies only when this holds of
+      > its sources; among those that apply, the closest is chosen.
+    - items: list of Item
+    - description: optional text
+
+Add:
+  An Opposite is a kind of Term and has:
+  > `negative the value of the int lit`: an integer negated.
+    - part: Term

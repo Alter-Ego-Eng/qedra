@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-when/before.tuml",
+  "change": "Add conditions to mappings and negation to the transformation language (roadmap step 54c): a mapping applies only when a condition holds of its sources, as ATL's filters and QVT's `when` clauses, so a source may become different target classes by its values; and `negative X` negates an integer read from a source. The Alf export needs both to write negative numbers as negations.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n> Mappings with conditions and negated integers (step 54c): a mapping\n> applies only when its condition holds, as ATL's filters and QVT's `when`\n> clauses do, so a source of one class may be made into different target\n> classes by its values; and `negative X` negates an integer read from a\n> source.\n\nReplace:\n  A Mapping has:\n  > `Make a Branch from a Transition:` with one item per attribute of the\n  > made class.\n    - made: text\n    - label: optional text\n      > `Make a Column, the key, from a Class:`: a name that tells this\n      > mapping from the others that make the same class, chosen by a Make\n      > with the same label.\n    - sources: list of Source\n    - condition: optional Term\n      > `Make a Unary from an IntLit and a Model when the value of the int\n      > lit is less than 0:`: the mapping applies only when this holds of\n      > its sources; among those that apply, the closest is chosen.\n    - items: list of Item\n    - description: optional text\n\nAdd:\n  An Opposite is a kind of Term and has:\n  > `negative the value of the int lit`: an integer negated.\n    - part: Term\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

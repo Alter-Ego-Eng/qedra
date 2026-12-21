@@ -103,8 +103,11 @@ several values, then written (directly when it writes one), with
   not written: the gate has proved it, so it never refuses an event, and
   OCL carries it (`qed export --ocl`).
 
+Alf has no negative literals: a negative number, initial value or bound
+is a negation (`= -18`, `value < -40`).
+
 What the export cannot write yet is refused with its element, and roadmap
-step 54c lists these gaps: negative numbers, decimal ranges of event
+step 54c lists these gaps: decimal ranges of event
 parameters, timed transitions, several calls that may refuse in one
 transition, cases that refuse, and a few expressions (texts, `Repeat`,
 `Accumulate`, `Parts`). Lists and associations are Alf's sequences and

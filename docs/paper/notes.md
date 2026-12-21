@@ -764,3 +764,18 @@ qed's metamodel to Alf's, and a printing grammar. Decisions:
   conjunction of conditions, a nesting) is the one thing several gaps
   need; mapping with no items (`Make a ThisExpression from an AttrRef.`)
   was the one addition made for Alf so far.
+
+## 2026-12-21: mappings with conditions, from ATL and QVT
+
+- **A value may choose the target class.** Alf has no negative literals,
+  so the same qed `IntLit` becomes a natural literal or a negation
+  depending on its value. Choosing a mapping by the source's class alone
+  could not say that. We added a condition to mappings (`… when the value
+  of the int lit is less than 0:`), as ATL's rule filters and QVT
+  Relations' `when` clauses do, rather than a case expression that makes
+  different classes. A mapping stays one class made from one shape of
+  source, and the condition only narrows which objects it applies to.
+  Mappings whose condition fails are left out before the closest is
+  chosen, so a tie between two mappings that both hold is still an error.
+  Negation (`negative X`) is the first arithmetic in the transformation
+  language; a fold is still the next gap.

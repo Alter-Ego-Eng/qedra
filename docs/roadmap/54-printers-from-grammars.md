@@ -185,8 +185,8 @@ it turns a property qed hopes for into one it can check:
   `model/transformations/alf.tuml` and printed by
   `model/grammar/alf.print.ebnf`; every domain model's Alf reads back with
   `model/grammar/alf.ebnf`. Initial values too (Alf's real literals were
-  added to its metamodel and grammars; a negative value is refused until
-  the transformation language can negate). Operations of the library
+  added to its metamodel and grammars; a negative value is a negation,
+  `-18`). Operations of the library
   too: activities whose body returns the value of the first case that
   holds, bridges as stubs (`activity median(…) : Integer[0..1];`). Next: then the behaviour of active classes (open question: qed's state
   machines as `accept` statements in a loop that Alf writes and qed's
@@ -199,19 +199,21 @@ it turns a property qed hopes for into one it can check:
 
   **Gaps to fill before 54c is done** (kept up to date as they are found;
   each is refused today with the element it is on, never written wrong):
-  - *Negative values.* Alf has no negative literals (`-18` is a negation
-    of 18); the transformation language has no arithmetic to make the
-    magnitude. Add negation (or "the magnitude of") to the transformation
-    language, its metamodel and engine, then export `Unary(Negate, 18)`
-    and drop the refusal.
+  - ~~*Negative values.*~~ Done on 2026-12-21: Alf has no negative
+    literals, so `-18` is a negation of 18. The transformation language
+    gained `negative X` and mappings with a condition (`Make a Unary from
+    an IntLit and a Model when the value of the int lit is less than 0:`,
+    as ATL's filters and QVT's `when`); initial values, numbers in bodies,
+    the bounds of event parameters and the value of an empty list below 0
+    are all written so, and their four refusals are gone.
   - *Units.* Alf has no units: a measure exports as `Integer` or `Real`
     and its unit is lost. Keep it, at least as a documentation comment, or
     as a stereotype if the export gains profiles.
   - *Ranges and rules.* Attribute ranges, rules and preferences have no
     Alf form; OCL already carries them (`qed export --ocl`). Write them as
     Alf constraints or point to the OCL export.
-  - *Negative numbers in expressions.* The same as negative values,
-    anywhere a body writes one.
+  - ~~*Negative numbers in expressions.*~~ Done on 2026-12-21, with
+    negative values.
   - ~~*Operations of a class.*~~ Done on 2026-12-20: a mapping with no
     items (`Make a ThisExpression from an AttrRef.`) makes Alf's `this`;
     they are members of their class, reading `this.rate`.

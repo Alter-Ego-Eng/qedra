@@ -703,6 +703,15 @@ impl<'a> Run<'a> {
                 self.eval(other, scope)?
             }
             Term::IntTerm { value } => V::Int(*value),
+            Term::Opposite { part } => match self.eval(part, scope)? {
+                V::Int(n) => V::Int(-n),
+                other => {
+                    return Err(format!(
+                        "\"negative\" needs an integer, found {}",
+                        shape(&other)
+                    ));
+                }
+            },
             Term::TextTerm { value } => V::Text(value.clone()),
             Term::TruthTerm { value } => V::Bool(*value),
             Term::All { .. }

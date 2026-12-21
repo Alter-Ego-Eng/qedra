@@ -164,6 +164,8 @@ inductive Term where
   /-- `for each machine of the machines of the class, an Operation from ...`:
     the value for each element, with the element named, as one list. -/
   | ForEach («variable» : String) (list : Term) (condition : Option Term) (body : Term)
+  /-- `negative the value of the int lit`: an integer negated. -/
+  | Opposite (part : Term)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -190,6 +192,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Count list => .obj #[("Count", .obj #[("list", Term.toJsonImpl list)])]
   | .IsA object «class» => .obj #[("IsA", .obj #[("object", Term.toJsonImpl object), ("class", toJson «class»)])]
   | .ForEach «variable» list condition body => .obj #[("ForEach", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("body", Term.toJsonImpl body)])]
+  | .Opposite part => .obj #[("Opposite", .obj #[("part", Term.toJsonImpl part)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -219,6 +222,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Count" => return .Count (← body.getWith Term.fromJsonImpl "list")
   | "IsA" => return .IsA (← body.getWith Term.fromJsonImpl "object") (← body.getWith fromJson? "class")
   | "ForEach" => return .ForEach (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith Term.fromJsonImpl "body")
+  | "Opposite" => return .Opposite (← body.getWith Term.fromJsonImpl "part")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩
@@ -303,6 +307,10 @@ structure Mapping where
     with the same label. -/
   label : Option String
   sources : Array Source
+  /-- `Make a Unary from an IntLit and a Model when the value of the int
+    lit is less than 0:`: the mapping applies only when this holds of
+    its sources; among those that apply, the closest is chosen. -/
+  condition : Option Term
   items : Array Item
   description : Option String
   deriving Repr, BEq, Inhabited
@@ -312,6 +320,7 @@ instance : ToJson Mapping where
     ("made", toJson x.made),
     ("label", (Json.ofOption toJson) x.label),
     ("sources", (Json.ofArray toJson) x.sources),
+    ("condition", (Json.ofOption toJson) x.condition),
     ("items", (Json.ofArray toJson) x.items),
     ("description", (Json.ofOption toJson) x.description)]
 
@@ -321,6 +330,7 @@ instance : FromJson Mapping where
       made := (← j.getWith fromJson? "made"),
       label := (← j.getWith (Json.toOption fromJson?) "label"),
       sources := (← j.getWith (Json.toArray fromJson?) "sources"),
+      condition := (← j.getWith (Json.toOption fromJson?) "condition"),
       items := (← j.getWith (Json.toArray fromJson?) "items"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
