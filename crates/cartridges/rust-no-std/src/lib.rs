@@ -160,6 +160,8 @@ pub struct Core<'a> {
     helpers: RefCell<Vec<(String, Item)>>,
     /// What each event does (`model/transformations/procedures.tuml`).
     machines: Vec<Machine>,
+    /// The classes' rules as values.
+    rules: Vec<procedure::Rule>,
     /// The queries of the model (step 24): methods giving iterators.
     queries: Vec<bounded::BoundedQuery<'a>>,
 }
@@ -168,7 +170,9 @@ impl<'a> Core<'a> {
     pub fn new(model: &'a Model) -> Result<Core<'a>, CartridgeError> {
         let classes = bounded::classes(model, targets::rust())?;
         let bridges = bounded::bridges(model, targets::rust())?;
-        let machines = procedure::procedures(model, targets::rust())?.machines;
+        let procedure::Procedures {
+            machines, rules, ..
+        } = procedure::procedures(model, targets::rust())?;
         let queries = bounded::queries(model, targets::rust())?;
         let core = Core {
             model,
@@ -177,6 +181,7 @@ impl<'a> Core<'a> {
             scope: RefCell::new(Vec::new()),
             helpers: RefCell::new(Vec::new()),
             machines,
+            rules,
             queries,
         };
         core.check_unique()?;
@@ -185,6 +190,11 @@ impl<'a> Core<'a> {
 
     pub fn classes(&self) -> &[BoundedClass<'a>] {
         &self.classes
+    }
+
+    /// The rules of a class, as values.
+    fn rules(&self, c: &BoundedClass<'_>) -> impl Iterator<Item = &procedure::Rule> {
+        self.rules.iter().filter(move |r| r.class == c.class.id)
     }
 
     /// Every branch of the procedures of a class's events.

@@ -1,0 +1,5 @@
+Give the procedures of a model its classes' rules as values, rewritten
+for the target like the branches, so that the C, `no_std` Rust and
+SystemVerilog cartridges and qed transformations read them from the
+procedures rather than lowering the model's rules each (step 54d,
+slice 5b).

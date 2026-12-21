@@ -1,0 +1,1 @@
+- The procedures of a model (`qed view MODEL --target T --procedures`) carry each class's rules as values, rewritten for the target like the branches; the C, SystemVerilog and `no_std` Rust cartridges read them there instead of lowering the rules each (step 54d, slice 5b). The generated code is unchanged.

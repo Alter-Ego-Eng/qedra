@@ -226,6 +226,8 @@ struct Gen<'a> {
     complete: std::cell::Cell<bool>,
     /// What each event does (`model/transformations/procedures.tuml`).
     machines: Vec<Machine>,
+    /// The classes' rules as values, rewritten for C.
+    rules: Vec<procedure::Rule>,
     /// The queries of the model (step 24).
     queries: Vec<bounded::BoundedQuery<'a>>,
 }
@@ -241,9 +243,13 @@ impl<'a> Gen<'a> {
             helpers: RefCell::new(Vec::new()),
             scope: RefCell::new(Vec::new()),
             complete: std::cell::Cell::new(true),
-            machines: procedure::procedures(model, targets::c())?.machines,
+            machines: Vec::new(),
+            rules: Vec::new(),
             queries: bounded::queries(model, targets::c())?,
         };
+        let procedures = procedure::procedures(model, targets::c())?;
+        g.machines = procedures.machines;
+        g.rules = procedures.rules;
         for b in bounded {
             let cg = g.class(b)?;
             g.classes.push(cg);

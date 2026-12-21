@@ -225,8 +225,7 @@ impl<'a> Core<'a> {
         }
         let uses = RefCell::new(BTreeSet::new());
         for c in &self.classes {
-            let rules: Vec<Value> = c.class.invariants.iter().map(|i| lower(&i.expr)).collect();
-            let mut values: Vec<&Value> = rules.iter().collect();
+            let mut values: Vec<&Value> = self.rules(c).map(|r| &r.value).collect();
             for b in self.branches(c) {
                 values.extend(procedure::reads(b));
                 for u in &b.updates {

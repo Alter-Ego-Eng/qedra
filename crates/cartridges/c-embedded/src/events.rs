@@ -102,22 +102,21 @@ impl<'a> Gen<'a> {
                 checked.push(holds_and(check));
             }
         }
-        for inv in &c.class.invariants {
-            let v = rewrite::value(self.model, targets::c(), &lower(&inv.expr));
-            let (x, ty, _) = self.cexpr(c, &[], &inv.id, &v, "self->")?;
+        for inv in self.rules.iter().filter(|r| r.class == c.class.id) {
+            let (x, ty, _) = self.cexpr(c, &[], &inv.rule, &inv.value, "self->")?;
             if ty != CTy::Bool {
-                return Err(unsupported(&inv.id, "a rule is a true/false condition"));
+                return Err(unsupported(&inv.rule, "a rule is a true/false condition"));
             }
             let calls = calls_function(&print_c(&x)?);
             let conjunct = paren(x.clone());
             checked.push(comment_line(format!(
                 "{}: rule \"{}\"",
-                inv.id,
+                inv.rule,
                 tuml_words(&inv.name)
             )));
             checked.push(holds_and(paren(x)));
             if calls {
-                left_out.push(inv.id.clone());
+                left_out.push(inv.rule.clone());
             } else {
                 acc.push(conjunct);
             }

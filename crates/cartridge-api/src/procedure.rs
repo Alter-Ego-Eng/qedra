@@ -30,8 +30,8 @@ use qed_model::transformation::Transformation;
 use qed_model::tuml;
 
 pub use qed_model::procedure::{
-    Argument, Bounds, Branch, Fold, Invocation, Machine, Operator, Procedure, Procedures, Update,
-    Value, Write,
+    Argument, Bounds, Branch, Fold, Invocation, Machine, Operator, Procedure, Procedures, Rule,
+    Update, Value, Write,
 };
 
 use crate::CartridgeError;
@@ -371,7 +371,7 @@ pub mod oracle {
     use std::collections::BTreeSet;
 
     use super::{
-        Argument, Bounds, Branch, Invocation, Machine, Procedure, Procedures, Update, Write,
+        Argument, Bounds, Branch, Invocation, Machine, Procedure, Procedures, Rule, Update, Write,
         lower as value,
     };
 
@@ -478,6 +478,17 @@ pub mod oracle {
             model: model.name.clone(),
             target: target.name.clone(),
             machines: classes.iter().filter_map(machine).collect(),
+            rules: classes
+                .iter()
+                .flat_map(|c| {
+                    c.class.invariants.iter().map(|i| Rule {
+                        class: c.class.id.clone(),
+                        rule: i.id.clone(),
+                        name: i.name.clone(),
+                        value: value(&i.expr),
+                    })
+                })
+                .collect(),
         })
     }
 }

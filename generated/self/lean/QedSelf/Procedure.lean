@@ -496,24 +496,53 @@ instance : FromJson Machine where
       machine := (← j.getWith fromJson? "machine"),
       procedures := (← j.getWith (Json.toArray fromJson?) "procedures") }
 
+/-- A rule of a class as a value: true when the object keeps it. Rewritten
+  for the target like the branches' values. -/
+structure Rule where
+  «class» : Id
+  rule : Id
+  name : String
+  value : Value
+  deriving Repr, BEq, Inhabited
+
+instance : ToJson Rule where
+  toJson x := .obj #[
+    ("class", toJson x.«class»),
+    ("rule", toJson x.rule),
+    ("name", toJson x.name),
+    ("value", toJson x.value)]
+
+instance : FromJson Rule where
+  fromJson? j := do
+    return {
+      «class» := (← j.getWith fromJson? "class"),
+      rule := (← j.getWith fromJson? "rule"),
+      name := (← j.getWith fromJson? "name"),
+      value := (← j.getWith fromJson? "value") }
+
 /-- The procedures of one model for one target. -/
 structure Procedures where
   model : String
   target : String
   machines : Array Machine
+  /-- The rules of every class, with or without a state machine, in the
+    order of the classes, then of their rules. -/
+  rules : Array Rule
   deriving Repr, BEq, Inhabited
 
 instance : ToJson Procedures where
   toJson x := .obj #[
     ("model", toJson x.model),
     ("target", toJson x.target),
-    ("machines", (Json.ofArray toJson) x.machines)]
+    ("machines", (Json.ofArray toJson) x.machines),
+    ("rules", (Json.ofArray toJson) x.rules)]
 
 instance : FromJson Procedures where
   fromJson? j := do
     return {
       model := (← j.getWith fromJson? "model"),
       target := (← j.getWith fromJson? "target"),
-      machines := (← j.getWith (Json.toArray fromJson?) "machines") }
+      machines := (← j.getWith (Json.toArray fromJson?) "machines"),
+      rules := (← j.getWith (Json.toArray fromJson?) "rules") }
 
 end Qed.Procedure

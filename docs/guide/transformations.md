@@ -8,8 +8,8 @@ models: a deterministic parser reads it, and an interpreter written in Rust
 and `qed fmt` prints the one canonical form.
 
 The first transformation written this way is the one every fixed-size
-cartridge relies on: what each event of a state machine does, from the
-bounded view of a model
+cartridge relies on: what each event of a state machine does, and each
+class's rules as values, from the bounded view of a model
 ([`model/transformations/procedures.tuml`](../../model/transformations/procedures.tuml)).
 Two more are run by qed: the lowering of a domain model to its platform
 ([`lowering.tuml`](../../model/transformations/lowering.tuml)), and the data

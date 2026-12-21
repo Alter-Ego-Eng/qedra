@@ -50,12 +50,12 @@ impl<'a> Core<'a> {
                 ),
             ));
         }
-        for inv in &c.class.invariants {
-            let (text, t, _) = self.expr(c, None, &inv.id, &lower(&inv.expr), "self")?;
+        for inv in self.rules(c) {
+            let (text, t, _) = self.expr(c, None, &inv.rule, &inv.value, "self")?;
             if t != Ty::Bool {
-                return Err(unsupported(&inv.id, "a rule is a true/false condition"));
+                return Err(unsupported(&inv.rule, "a rule is a true/false condition"));
             }
-            checks.push((text, format!("{}: rule \"{}\"", inv.id, words(&inv.name))));
+            checks.push((text, format!("{}: rule \"{}\"", inv.rule, words(&inv.name))));
         }
         if checks.is_empty() {
             return Ok(function(vec![line("true")]));
@@ -72,7 +72,7 @@ impl<'a> Core<'a> {
                 }
             }
         }
-        exprs.extend(c.class.invariants.iter().map(|i| lower(&i.expr)));
+        exprs.extend(self.rules(c).map(|r| r.value.clone()));
         let refs: Vec<&Value> = exprs.iter().collect();
         let mut body = lines(&self.bindings(c, &refs, "self"), 8);
         body.push(line("let mut holds = true;"));

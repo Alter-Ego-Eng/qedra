@@ -166,12 +166,21 @@ def machine (m : Model) (c : Qed.Bounded.BoundedClass) (id : Id) : Machine where
   machine := id
   procedures := c.events.map (procedure m)
 
+/-- The rules of a bounded class as values, lowered like its transitions'
+conditions. -/
+def rules (m : Model) (c : Qed.Bounded.BoundedClass) : List Qed.Procedure.Rule :=
+  match m.classes.find? (·.id == c.«class») with
+  | some k => k.invariants.toList.map fun i =>
+      { «class» := c.«class», rule := i.id, name := i.name, value := lower i.expr }
+  | none => []
+
 /-- The transformation: the procedures of a model for a target, from its
 bounded view. -/
 def ofView (v : Qed.Bounded.View) (m : Model) : Procedures where
   model := v.model
   target := v.target
   machines := (v.classes.toList.filterMap fun c => c.machine.map (machine m c)).toArray
+  rules := (v.classes.toList.flatMap (rules m)).toArray
 
 /-! ## The gate -/
 
@@ -229,8 +238,17 @@ def differences (v : Qed.Bounded.View) (p want : Procedures) : List Diagnostic :
     [err v.model ProcedureRule.PRefines
       s!"{p.machines.size} machines instead of {want.machines.size}"
       "regenerate the procedures from the model"]
-  else (p.machines.toList.zip want.machines.toList).flatMap fun (g, w) =>
-    machineDiagnostics g w
+  else ((p.machines.toList.zip want.machines.toList).flatMap fun (g, w) =>
+    machineDiagnostics g w) ++
+  if p.rules.size != want.rules.size then
+    [err v.model ProcedureRule.PRefines
+      s!"{p.rules.size} rules instead of {want.rules.size}"
+      "regenerate the procedures from the model"]
+  else (p.rules.toList.zip want.rules.toList).filterMap fun (g, w) =>
+    if g == w then none
+    else some (err w.rule ProcedureRule.PRefines
+      s!"the rule {w.name} disagrees with the model"
+      "the transformation from the bounded view to procedures disagrees with the model")
 
 def check (v : Qed.Bounded.View) (m : Model) (p : Procedures) : List Diagnostic :=
   if p == ofView v m then [] else orWhole v.model (differences v p (ofView v m))

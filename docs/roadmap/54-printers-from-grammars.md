@@ -502,6 +502,12 @@ it turns a property qed hopes for into one it can check:
          integer). Next, 5b: the source, whose bodies need the procedures'
          values as C expressions (casts to storage types, MISRA
          parentheses), then SystemVerilog and `no_std` Rust.
+         5b starts with the rules: the procedures carry each class's rules
+         as values, rewritten for the target like the branches (session
+         `self-procedure-rules`), and the C, SystemVerilog and `no_std`
+         Rust cartridges read them there instead of lowering the model's
+         rules each; the same bytes on every output of the three. The Lean
+         procedure gate makes the rules too, and refuses a wrong one.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

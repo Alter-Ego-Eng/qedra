@@ -1,0 +1,20 @@
+Patch for Procedure, version 1.
+
+Replace:
+  A Procedures has:
+  > The procedures of one model for one target.
+    - model: text
+    - target: text
+    - machines: list of Machine
+    - rules: list of Rule
+      > The rules of every class, with or without a state machine, in the
+      > order of the classes, then of their rules.
+
+Add:
+  A Rule has:
+  > A rule of a class as a value: true when the object keeps it. Rewritten
+  > for the target like the branches' values.
+    - class: identifier
+    - rule: identifier
+    - name: text
+    - value: Value

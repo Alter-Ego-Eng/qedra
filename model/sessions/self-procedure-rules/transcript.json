@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-procedure-rules/before.tuml",
+  "change": "Give the procedures of a model its classes' rules as values, rewritten\nfor the target like the branches, so that the C, `no_std` Rust and\nSystemVerilog cartridges and qed transformations read them from the\nprocedures rather than lowering the model's rules each (step 54d,\nslice 5b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Procedure, version 1.\n\nReplace:\n  A Procedures has:\n  > The procedures of one model for one target.\n    - model: text\n    - target: text\n    - machines: list of Machine\n    - rules: list of Rule\n      > The rules of every class, with or without a state machine, in the\n      > order of the classes, then of their rules.\n\nAdd:\n  A Rule has:\n  > A rule of a class as a value: true when the object keeps it. Rewritten\n  > for the target like the branches' values.\n    - class: identifier\n    - rule: identifier\n    - name: text\n    - value: Value\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

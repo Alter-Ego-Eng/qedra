@@ -26,6 +26,7 @@ pub const DECLARED: &[&str] = &[
     "Invocation",
     "Value",
     "Store",
+    "Rule",
 ];
 
 /// The operators of values: the model's own, by the same names.
@@ -157,6 +158,9 @@ pub struct Procedures {
     pub model: String,
     pub target: String,
     pub machines: Vec<Machine>,
+    /// The rules of every class, with or without a state machine, in the
+    /// order of the classes, then of their rules.
+    pub rules: Vec<Rule>,
 }
 
 /// The procedures of one class with a state machine, one per event.
@@ -407,6 +411,17 @@ pub struct Store {
     pub position: Option<i64>,
     /// The store happens only when it holds.
     pub when: Option<Value>,
+    pub value: Value,
+}
+
+/// A rule of a class as a value: true when the object keeps it. Rewritten
+/// for the target like the branches' values.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Rule {
+    pub class: Id,
+    pub rule: Id,
+    pub name: String,
     pub value: Value,
 }
 

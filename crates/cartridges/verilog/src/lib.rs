@@ -300,6 +300,8 @@ struct Gen<'a> {
     classes: Vec<ClassGen<'a>>,
     /// What each event does (`model/transformations/procedures.tuml`).
     machines: Vec<Machine>,
+    /// The classes' rules as values, rewritten for SystemVerilog.
+    rules: Vec<procedure::Rule>,
     /// The queries of the classes' lists (step 24).
     queries: Vec<BoundedQuery<'a>>,
     /// Names in scope besides an event's parameters: a query's, with their
@@ -313,11 +315,13 @@ impl<'a> Gen<'a> {
         bounded: &'a [BoundedClass<'a>],
         queries: Vec<BoundedQuery<'a>>,
     ) -> Result<Gen<'a>, CartridgeError> {
+        let procedures = procedure::procedures(model, targets::systemverilog())?;
         let mut g = Gen {
             model,
             prefix: snake(&model.name),
             classes: Vec::new(),
-            machines: procedure::procedures(model, targets::systemverilog())?.machines,
+            machines: procedures.machines,
+            rules: procedures.rules,
             queries,
             names: RefCell::new(Vec::new()),
         };
@@ -832,13 +836,12 @@ impl<'a> Gen<'a> {
         suffix: &str,
     ) -> Result<Vec<(Sv, String)>, CartridgeError> {
         let mut out = Vec::new();
-        for inv in &c.b.class.invariants {
-            let v = rewrite::value(self.model, targets::systemverilog(), &lower(&inv.expr));
-            let (text, t, _) = self.sexpr(c, None, &inv.id, &v, suffix)?;
+        for inv in self.rules.iter().filter(|r| r.class == c.b.class.id) {
+            let (text, t, _) = self.sexpr(c, None, &inv.rule, &inv.value, suffix)?;
             if t != Ty::Bool {
-                return Err(unsupported(&inv.id, "a rule is a true/false condition"));
+                return Err(unsupported(&inv.rule, "a rule is a true/false condition"));
             }
-            out.push((text, format!("{}: rule \"{}\"", inv.id, words(&inv.name))));
+            out.push((text, format!("{}: rule \"{}\"", inv.rule, words(&inv.name))));
         }
         Ok(out)
     }

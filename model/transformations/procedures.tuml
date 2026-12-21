@@ -7,10 +7,20 @@ Transformation Procedures, version 1, from Bounded and Qed to Procedure.
 The moves of an Event are each Transition identified by the transitions of the event.
 > The transitions on the event, in the order of the state machine.
 
+The model class of a BoundedClass is the Class identified by the class of the bounded class.
+
 Make a Procedures from a View:
   - model: the model of the view
   - target: the target of the view
   - machines: a Machine from each bounded class of the classes of the view such that the bounded class has a machine
+  - rules: for each bounded class of the classes of the view, a Rule from each invariant of the invariants of the model class of the bounded class, and the bounded class
+
+Make a Rule from an Invariant and a BoundedClass:
+> A rule of a class, lowered like the conditions of its transitions.
+  - class: the class of the bounded class
+  - rule: the id of the invariant
+  - name: the name of the invariant
+  - value: a Value from the expr of the invariant
 
 Make a Machine from a BoundedClass:
   - class: the class of the bounded class

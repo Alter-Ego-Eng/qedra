@@ -96,6 +96,10 @@ pub fn procedures(
             }
         }
     }
+    // A rule reads no argument: rewritten as one value.
+    for r in &mut p.rules {
+        r.value = value(model, target, &r.value);
+    }
     Ok(p)
 }
 

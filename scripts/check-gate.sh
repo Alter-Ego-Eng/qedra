@@ -139,7 +139,7 @@ else echo "FAIL: only $agree models and targets checked by the procedure gate"; 
 "$qed" parse model/domain/sampler.tuml >"$work/m.json"
 "$qed" view model/domain/sampler.tuml --target c >"$work/v.json"
 "$qed" view model/domain/sampler.tuml --target c --procedures --transformed >"$work/p.json"
-for mutation in refused order guarded write range; do
+for mutation in refused order guarded write range rule; do
   python3 - "$work/p.json" "$mutation" >"$work/wrong.json" <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))
@@ -159,6 +159,8 @@ elif m == "write":
 elif m == "range":
     for q in ps:
         for a in q["arguments"]: a["range"] = None
+elif m == "rule":
+    for r in p["rules"]: r["value"] = {"Truth": {"value": True}}
 print(json.dumps(p))
 PY
   if "$gate" --procedures "$work/v.json" "$work/m.json" "$work/wrong.json" >"$work/d.json"; then
