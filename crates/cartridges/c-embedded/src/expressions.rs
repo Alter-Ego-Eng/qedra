@@ -1,6 +1,66 @@
-//! C expressions from model values, with the target's rewrites.
+//! C expressions from model values, with the target's rewrites: built as
+//! C's metamodel (`model/self/c.tuml`) has them and printed by the printing
+//! grammar `model/grammar/c.print.ebnf` (step 54d).
+
+use std::sync::LazyLock;
+
+use qed_model::c::{BinaryOperator, Expression as C, UnaryOperator};
+use qed_model::grammar::printing::parse_ebnf;
+use qed_model::grammars::PrintingGrammar;
 
 use super::*;
+
+static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
+    parse_ebnf(
+        "c.print",
+        include_str!("../../../../model/grammar/c.print.ebnf"),
+    )
+    .unwrap_or_else(|e| panic!("model/grammar/c.print.ebnf: {e}"))
+});
+
+/// An expression as C text.
+fn print_c(x: &C) -> Result<String, CartridgeError> {
+    let value = serde_json::to_value(x)
+        .map_err(|e| CartridgeError::Transformation(format!("c-embedded: {e}")))?;
+    qed_model::grammar::unparse::print(&GRAMMAR, "expression", &value)
+        .map_err(|e| CartridgeError::Transformation(format!("c-embedded: {e}")))
+}
+
+fn atom(text: impl Into<String>) -> C {
+    C::Atom { text: text.into() }
+}
+
+fn paren(x: C) -> C {
+    C::Paren { inner: Box::new(x) }
+}
+
+/// `(int32_t)x`: a stored value read for a calculation.
+fn int32(x: C) -> C {
+    C::Cast {
+        type_name: "int32_t".into(),
+        operand: Box::new(x),
+    }
+}
+
+fn binary(operator: BinaryOperator, left: C, right: C) -> C {
+    C::Binary {
+        operator,
+        left: Box::new(left),
+        right: Box::new(right),
+    }
+}
+
+fn call(function: String, arguments: Vec<C>) -> C {
+    C::Call {
+        function,
+        arguments,
+    }
+}
+
+/// A call already written as text (a helper of slice 2 of step 54d).
+fn text((t, ty, atomic): (String, CTy, bool)) -> (C, CTy, bool) {
+    (atom(t), ty, atomic)
+}
 
 impl<'a> Gen<'a> {
     /// Add a static function, once: `text` writes its name as `{NAME}`. A
@@ -34,8 +94,10 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// An expression: its text, its type, and whether it is a single operand
-    /// (a name, a literal or a cast) that needs no parentheses.
+    /// An expression: its text, printed by the grammar
+    /// `model/grammar/c.print.ebnf` (step 54d), its type, and whether it is
+    /// a single operand (a name, a literal or a cast) that needs no
+    /// parentheses.
     pub(super) fn expr(
         &self,
         c: &ClassGen<'_>,
@@ -44,21 +106,33 @@ impl<'a> Gen<'a> {
         e: &Value,
         obj: &str,
     ) -> Result<(String, CTy, bool), CartridgeError> {
-        let operand = |x: (String, CTy, bool)| {
-            if x.2 { x.0 } else { format!("({})", x.0) }
-        };
+        let (x, ty, atomic) = self.cexpr(c, params, element, e, obj)?;
+        Ok((print_c(&x)?, ty, atomic))
+    }
+
+    /// An expression as C's metamodel has it (`model/self/c.tuml`): every
+    /// parenthesis a node, where MISRA C wants one.
+    fn cexpr(
+        &self,
+        c: &ClassGen<'_>,
+        params: &[Parameter],
+        element: &str,
+        e: &Value,
+        obj: &str,
+    ) -> Result<(C, CTy, bool), CartridgeError> {
+        let operand = |x: (C, CTy, bool)| if x.2 { x.0 } else { paren(x.0) };
         Ok(match e {
             Value::Constant { value } => {
                 let (t, atomic) = int_lit(*value);
-                (t, CTy::Int, atomic)
+                (atom(t), CTy::Int, atomic)
             }
-            Value::Truth { value } => (value.to_string(), CTy::Bool, true),
+            Value::Truth { value } => (atom(value.to_string()), CTy::Bool, true),
             Value::Literal { literal } => {
                 let l = self
                     .enum_literal(literal)
                     .ok_or_else(|| unsupported(element, format!("unknown value {literal}")))?;
                 let owner = literal.rsplit_once('.').map_or("", |x| x.0).to_string();
-                (l, CTy::Enum(owner), true)
+                (atom(l), CTy::Enum(owner), true)
             }
             Value::Field { attribute: attr } => {
                 let f = c
@@ -67,13 +141,13 @@ impl<'a> Gen<'a> {
                     .find(|f| f.attr.id == *attr)
                     .ok_or_else(|| unsupported(element, format!("{attr} is not stored")))?;
                 match f.ty {
-                    CTy::Int => (format!("(int32_t){obj}{}", f.ident), CTy::Int, true),
-                    _ => (format!("{obj}{}", f.ident), f.ty.clone(), true),
+                    CTy::Int => (int32(atom(format!("{obj}{}", f.ident))), CTy::Int, true),
+                    _ => (atom(format!("{obj}{}", f.ident)), f.ty.clone(), true),
                 }
             }
             // Only in postconditions, which appear in ACSL contracts only.
             Value::Earlier { attribute } => {
-                let (now, ty, _) = self.expr(
+                let (now, ty, _) = self.cexpr(
                     c,
                     params,
                     element,
@@ -82,12 +156,18 @@ impl<'a> Gen<'a> {
                     },
                     obj,
                 )?;
-                (format!("\\old({now})"), ty, true)
+                (
+                    C::Old {
+                        inner: Box::new(now),
+                    },
+                    ty,
+                    true,
+                )
             }
             Value::Name { name } if self.scope.borrow().iter().any(|(v, _, _)| v == name) => {
                 let scope = self.scope.borrow();
                 let (_, local, ty) = scope.iter().rev().find(|(v, _, _)| v == name).unwrap();
-                (local.clone(), ty.clone(), true)
+                (atom(local.clone()), ty.clone(), true)
             }
             Value::Name { name } => {
                 let p = params
@@ -104,17 +184,21 @@ impl<'a> Gen<'a> {
                     TypeRef::EnumTypeRef { target } => CTy::Enum(target.clone()),
                     _ => return Err(unsupported(element, "unsupported parameter type")),
                 };
-                (self.param_ident(p), ty, true)
+                (atom(self.param_ident(p)), ty, true)
             }
             Value::Unary {
                 operator: op,
                 operand: x,
             } => {
-                let inner = self.expr(c, params, element, x, obj)?;
+                let inner = self.cexpr(c, params, element, x, obj)?;
                 let ty = inner.1.clone();
+                let unary = |operator, x| C::Unary {
+                    operator,
+                    operand: Box::new(x),
+                };
                 match op {
-                    Operator::Not => (format!("!{}", operand(inner)), CTy::Bool, false),
-                    Operator::Neg => (format!("-{}", operand(inner)), ty, false),
+                    Operator::Not => (unary(UnaryOperator::Not, operand(inner)), CTy::Bool, false),
+                    Operator::Neg => (unary(UnaryOperator::Negate, operand(inner)), ty, false),
                     _ => return Err(unsupported(element, format!("{op:?} on one value"))),
                 }
             }
@@ -126,43 +210,44 @@ impl<'a> Gen<'a> {
                 left: lhs,
                 right: rhs,
             } if matches!(rhs.as_ref(), Value::Constant { value: 0 }) => {
-                self.expr(c, params, element, lhs, obj)?
+                self.cexpr(c, params, element, lhs, obj)?
             }
             Value::Binary {
                 operator: Operator::Mul,
                 left: lhs,
                 right: rhs,
             } if matches!(rhs.as_ref(), Value::Constant { value: 1 }) => {
-                self.expr(c, params, element, lhs, obj)?
+                self.cexpr(c, params, element, lhs, obj)?
             }
             Value::Binary {
                 operator: op,
                 left: lhs,
                 right: rhs,
             } => {
-                let l = self.expr(c, params, element, lhs, obj)?;
-                let r = self.expr(c, params, element, rhs, obj)?;
+                let l = self.cexpr(c, params, element, lhs, obj)?;
+                let r = self.cexpr(c, params, element, rhs, obj)?;
+                use BinaryOperator as B;
                 let (sym, ty) = match op {
-                    Operator::Add => ("+", CTy::Int),
-                    Operator::Sub => ("-", CTy::Int),
-                    Operator::Mul => ("*", CTy::Int),
-                    Operator::Eq => ("==", CTy::Bool),
-                    Operator::Ne => ("!=", CTy::Bool),
-                    Operator::Lt => ("<", CTy::Bool),
-                    Operator::Le => ("<=", CTy::Bool),
-                    Operator::Gt => (">", CTy::Bool),
-                    Operator::Ge => (">=", CTy::Bool),
-                    Operator::And => ("&&", CTy::Bool),
-                    Operator::Or => ("||", CTy::Bool),
+                    Operator::Add => (B::Add, CTy::Int),
+                    Operator::Sub => (B::Sub, CTy::Int),
+                    Operator::Mul => (B::Mul, CTy::Int),
+                    Operator::Eq => (B::Equal, CTy::Bool),
+                    Operator::Ne => (B::NotEqual, CTy::Bool),
+                    Operator::Lt => (B::Less, CTy::Bool),
+                    Operator::Le => (B::LessOrEqual, CTy::Bool),
+                    Operator::Gt => (B::Greater, CTy::Bool),
+                    Operator::Ge => (B::GreaterOrEqual, CTy::Bool),
+                    Operator::And => (B::And, CTy::Bool),
+                    Operator::Or => (B::Or, CTy::Bool),
                     Operator::Not | Operator::Neg => {
                         return Err(unsupported(element, format!("{op:?} on two values")));
                     }
                 };
-                (format!("{} {sym} {}", operand(l), operand(r)), ty, false)
+                (binary(sym, operand(l), operand(r)), ty, false)
             }
             Value::Count { list } => {
                 let f = list_field(c, element, list)?;
-                (format!("(int32_t){obj}{}", f.count()), CTy::Int, true)
+                (int32(atom(format!("{obj}{}", f.count()))), CTy::Int, true)
             }
             // The first or last value, which the gate proved exists (rule
             // R.ListEnd); an empty list still gives the range's lowest value
@@ -176,18 +261,31 @@ impl<'a> Gen<'a> {
                         "the first or last value of a list that is not of integers",
                     ));
                 };
-                let count = format!("{obj}{}", f.count());
+                let count = || atom(format!("{obj}{}", f.count()));
                 let at = if *last {
-                    format!("{count} - 1U")
+                    binary(BinaryOperator::Sub, count(), atom("1U"))
                 } else {
-                    "0U".to_string()
+                    atom("0U")
                 };
+                let inside = binary(
+                    BinaryOperator::And,
+                    paren(binary(BinaryOperator::Less, atom("0U"), count())),
+                    paren(binary(
+                        BinaryOperator::LessOrEqual,
+                        count(),
+                        atom(format!("{n}U")),
+                    )),
+                );
+                let item = int32(C::Index {
+                    array: Box::new(atom(format!("{obj}{}", f.ident))),
+                    position: Box::new(at),
+                });
                 (
-                    format!(
-                        "(((0U < {count}) && ({count} <= {n}U)) ? (int32_t){obj}{}[{at}] : {})",
-                        f.ident,
-                        int_lit(r.min).0
-                    ),
+                    paren(C::Conditional {
+                        condition: Box::new(paren(inside)),
+                        chosen: Box::new(item),
+                        other: Box::new(atom(int_lit(r.min).0)),
+                    }),
                     CTy::Int,
                     true,
                 )
@@ -198,14 +296,14 @@ impl<'a> Gen<'a> {
                 variable,
                 list,
                 value,
-            } => self.accumulate(c, params, element, obj, (variable, list, value))?,
+            } => text(self.accumulate(c, params, element, obj, (variable, list, value))?),
             Value::Repeat {
                 var,
                 start,
                 step,
                 stop,
                 rounds,
-            } => self.rounds(c, params, element, obj, (var, start, step, stop, *rounds))?,
+            } => text(self.rounds(c, params, element, obj, (var, start, step, stop, *rounds))?),
             Value::Apply { operation, .. } => {
                 return Err(unsupported(
                     element,
@@ -251,7 +349,7 @@ impl<'a> Gen<'a> {
                         ),
                     ),
                 );
-                (format!("{name}({})", pointer(obj)), CTy::Int, true)
+                (call(name, vec![atom(pointer(obj))]), CTy::Int, true)
             }
             Value::Loop {
                 fold: fold @ (Fold::Largest | Fold::Smallest),
@@ -289,22 +387,26 @@ impl<'a> Gen<'a> {
                         ),
                     ),
                 );
-                (format!("{name}({})", pointer(obj)), CTy::Int, true)
+                (call(name, vec![atom(pointer(obj))]), CTy::Int, true)
             }
             Value::Choice {
                 condition,
                 chosen,
                 other,
             } => {
-                let k = self.expr(c, params, element, condition, obj)?;
-                let a = self.expr(c, params, element, chosen, obj)?;
-                let b = self.expr(c, params, element, other, obj)?;
+                let k = self.cexpr(c, params, element, condition, obj)?;
+                let a = self.cexpr(c, params, element, chosen, obj)?;
+                let b = self.cexpr(c, params, element, other, obj)?;
                 if a.1 != b.1 {
                     return Err(unsupported(element, "a choice between values of two types"));
                 }
                 let ty = a.1.clone();
                 (
-                    format!("({} ? {} : {})", operand(k), operand(a), operand(b)),
+                    paren(C::Conditional {
+                        condition: Box::new(operand(k)),
+                        chosen: Box::new(operand(a)),
+                        other: Box::new(operand(b)),
+                    }),
                     ty,
                     true,
                 )
@@ -399,9 +501,9 @@ impl<'a> Gen<'a> {
                         f.count(),
                     ),
                 );
-                let mut call = vec![pointer(obj)];
-                call.extend(args);
-                (format!("{name}({})", call.join(", ")), CTy::Bool, true)
+                let mut arguments = vec![atom(pointer(obj))];
+                arguments.extend(args.into_iter().map(atom));
+                (call(name, arguments), CTy::Bool, true)
             }
             Value::Length { .. } | Value::Contains { .. } => {
                 return Err(unsupported(

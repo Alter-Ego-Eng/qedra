@@ -325,10 +325,15 @@ it turns a property qed hopes for into one it can check:
     functions written on the side with their ACSL contracts, explicit
     parentheses (MISRA C). Planned in slices, each back to back with the
     printer it replaces, kept as the oracle until the slice is whole:
-    1. *C expressions.* A C metamodel of expressions whose parentheses
-       are written nodes (the output keeps MISRA's explicit ones), built
-       by the decisions `expressions.rs` makes today, printed by a
-       grammar; callers still receive text.
+    1. ~~*C expressions.*~~ Done on 2026-12-21: `model/self/c.tuml`
+       (expressions, parentheses as nodes), `model/grammar/c.print.ebnf`;
+       `expressions.rs` builds the tree (`cexpr`) with the decisions it
+       made, and `expr` prints it, so callers still receive text. The
+       generated C and SystemVerilog of every model that generates (11
+       outputs) are the same bytes as the pinned binary's before the
+       change, and the committed `pump` output is the lasting check.
+       The helper calls of `rounds` and `accumulate` are atoms of text
+       until slice 2.
     2. *C statements and functions*, then the helpers (loops with their
        ACSL invariants) and the header: ACSL as a part of the C
        metamodel (`/*@ … */`), not as text.

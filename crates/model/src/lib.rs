@@ -99,6 +99,12 @@ pub mod transformation;
 #[path = "../../../generated/self/rust/wit.rs"]
 pub mod wit;
 
+/// The part of C qed writes for embedded targets (expressions so far),
+/// generated from `model/self/c.tuml`: what the `c-embedded` cartridge
+/// prints with the printing grammar `model/grammar/c.print.ebnf` (54d).
+#[path = "../../../generated/self/rust/c.rs"]
+pub mod c;
+
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].
 #[path = "../../../generated/self/rust/diagnostics.rs"]

@@ -285,6 +285,13 @@ model), and prints it with
 [`model/grammar/wit.print.ebnf`](../../model/grammar/wit.print.ebnf); the
 printer it replaced is kept as the test's oracle, as SQL's is.
 
+[`model/self/c.tuml`](../../model/self/c.tuml) is the part of C qed writes
+for embedded targets, its expressions so far, with every parenthesis a
+node: the C keeps MISRA C's explicit ones. The `c-embedded` cartridge
+builds each expression with the decisions it made before (types, casts,
+helper calls) and prints it with
+[`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

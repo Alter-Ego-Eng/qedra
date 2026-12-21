@@ -1,0 +1,1 @@
+- The `c-embedded` cartridge prints its expressions from a printing grammar (step 54d, slice 1): each is built as an instance of C's metamodel (`model/self/c.tuml`, new: expressions, parentheses as nodes, as MISRA C wants them) and printed by `model/grammar/c.print.ebnf`; the generated C of every model is unchanged, byte for byte. CI checks the C grammar and its mapping.
