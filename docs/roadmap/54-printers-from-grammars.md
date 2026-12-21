@@ -334,9 +334,18 @@ it turns a property qed hopes for into one it can check:
        change, and the committed `pump` output is the lasting check.
        The helper calls of `rounds` and `accumulate` are atoms of text
        until slice 2.
-    2. *C statements and functions*, then the helpers (loops with their
-       ACSL invariants) and the header: ACSL as a part of the C
-       metamodel (`/*@ … */`), not as text.
+    2. *C statements and functions*, in three parts:
+       - ~~2a, the helper functions~~ (done on 2026-12-21: the sum, the
+         largest and smallest values, `exists` and `for each`, values
+         computed in rounds, sums over a list). `c.tuml` gains functions,
+         statements and ACSL annotations (session `self-c-functions`);
+         each helper is a tree printed by the grammar, and the 58 C and
+         SystemVerilog outputs of every model, fixture and session are
+         the same bytes as before, every kind of helper among them (the
+         rounds helper that reads a field checked on a model made for it).
+       - 2b, the event functions, the rules, `init` and the header.
+       - 2c, ACSL's clauses as expressions (`\forall`, `==>`, chained
+         comparisons) instead of text.
     3. *SystemVerilog*, the same way; its layout is plain (no width).
     4. *`no_std` Rust* last: rustfmt breaks lines by width
        (`cartridge-api/src/rust_layout.rs`), which layout marks cannot

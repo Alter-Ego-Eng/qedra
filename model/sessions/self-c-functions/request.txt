@@ -1,0 +1,5 @@
+Give C's metamodel the functions qed writes beside its expressions (step 54d,
+slice 2): a function with its comment, its ACSL contract, its parameters and
+its body; statements (declarations, assignments, `if`, bounded `for` loops
+with their ACSL annotations, `break`, `return`, comments); and the postfix
+increment of a loop counter. The ACSL clauses stay text until slice 2c.

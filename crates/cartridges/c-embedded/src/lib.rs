@@ -60,6 +60,10 @@ mod library;
 
 mod expressions;
 
+mod folds;
+
+mod syntax;
+
 pub struct CEmbedded;
 
 impl Cartridge for CEmbedded {

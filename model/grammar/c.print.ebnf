@@ -1,9 +1,41 @@
 (* The C qed writes for embedded targets (step 54d): the printing grammar
-   of model/self/c.tuml, its expressions so far. Parentheses are nodes of
-   the metamodel, written where qed puts them (MISRA C's explicit ones), so
-   no rule here decides them. Laid out by marks: one space around a binary
-   operator, none inside parentheses, after a cast or a unary operator.
-   WORD is written as it is. *)
+   of model/self/c.tuml, its functions and expressions. Parentheses are
+   nodes of the metamodel, written where qed puts them (MISRA C's explicit
+   ones), so no rule here decides them. Laid out by marks: one space around
+   a binary operator, none inside parentheses, after a cast or a unary
+   operator; blocks indented by four spaces, a function's brace on a line
+   of its own, a statement's on the line of the statement. WORD is written
+   as it is. *)
+
+? indentation 4 ?
+
+function returns Function =
+    [ "/*" comment=WORD "*/" ? newline ? ]
+    [ contract=annotation ? newline ? ]
+    [ static?="static" ] returnType=WORD name=WORD ? glue ? "(" ? glue ?
+    [ parameters+=WORD { ? glue ? "," parameters+=WORD } ] ? glue ? ")" ? newline ?
+    "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ? newline ? ;
+
+(* One clause a line, the next ones under the first. *)
+annotation returns Annotation =
+    "/*@" clauses+=WORD ? glue ? ";" ? indent ?
+    { ? newline ? clauses+=WORD ? glue ? ";" } ? dedent ? "*/" ;
+
+statement returns Statement =
+      #Declaration [ constant?="const" ] typeName=WORD name=WORD "=" initial=expression
+        ? glue ? ";" ? newline ?
+    | #Assignment target=WORD operator=assignment_operator value=expression ? glue ? ";" ? newline ?
+    | #IfStatement "if" "(" ? glue ? condition=expression ? glue ? ")" "{" ? newline ? ? indent ?
+        { body+=statement } ? dedent ? "}" ? newline ?
+    | #ForStatement [ annotation=annotation ? newline ? ]
+        "for" "(" ? glue ? counterType=WORD counter=WORD "=" start=expression ? glue ? ";"
+        condition=expression ? glue ? ";" step=expression ? glue ? ")" "{" ? newline ? ? indent ?
+        { body+=statement } ? dedent ? "}" ? newline ?
+    | #BreakStatement "break" ? glue ? ";" ? newline ?
+    | #ReturnStatement "return" value=expression ? glue ? ";" ? newline ?
+    | #CommentStatement "/*" text=WORD "*/" ? newline ? ;
+
+assignment_operator returns AssignmentOperator = #Set "=" | #AddTo "+=" ;
 
 expression returns Expression =
       #Atom text=WORD
@@ -15,7 +47,8 @@ expression returns Expression =
     | #Call function=WORD ? glue ? "(" ? glue ?
         [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")"
     | #Index array=expression ? glue ? "[" ? glue ? position=expression ? glue ? "]"
-    | #Old "\\old" ? glue ? "(" ? glue ? inner=expression ? glue ? ")" ;
+    | #Old "\\old" ? glue ? "(" ? glue ? inner=expression ? glue ? ")"
+    | #Increment operand=expression ? glue ? "++" ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 

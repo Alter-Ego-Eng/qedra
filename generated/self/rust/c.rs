@@ -15,7 +15,11 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "UnaryOperator",
     "BinaryOperator",
+    "AssignmentOperator",
     "Expression",
+    "Annotation",
+    "Function",
+    "Statement",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -116,6 +120,37 @@ impl BinaryOperator {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum AssignmentOperator {
+    Set,
+    AddTo,
+}
+
+impl AssignmentOperator {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Set,
+        Self::AddTo,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Set => "Set",
+            Self::AddTo => "AddTo",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Set => "",
+            Self::AddTo => "",
+        }
+    }
+}
+
 /// A C expression.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
@@ -159,6 +194,72 @@ pub enum Expression {
     },
     /// ACSL's `\old(x)`: the value before the function, in a postcondition.
     Old { inner: Box<Expression> },
+    /// `position++`: the step of a loop counter.
+    Increment { operand: Box<Expression> },
+}
+
+/// An ACSL annotation, `/*@ … */`: a contract before a function, or the
+/// invariants, assigned locations and variant before a loop. Each clause
+/// is text so far (`requires \valid_read(self)`), written with its
+/// semicolon, one clause a line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Annotation {
+    pub clauses: Vec<String>,
+}
+
+/// A C function: its comment, its contract, its signature and its body.
+/// The parameters are written as declared (`const pump_t *self`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Function {
+    pub comment: Option<String>,
+    pub contract: Option<Annotation>,
+    pub r#static: bool,
+    pub return_type: String,
+    pub name: String,
+    pub parameters: Vec<String>,
+    pub body: Vec<Statement>,
+}
+
+/// A statement in the body of a function.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Statement {
+    /// `const int32_t level = (int32_t)self->levels[position];`.
+    Declaration {
+        constant: bool,
+        type_name: String,
+        name: String,
+        initial: Expression,
+    },
+    /// `sum += level;`.
+    Assignment {
+        target: String,
+        operator: AssignmentOperator,
+        value: Expression,
+    },
+    /// `if (c) { … }`, without `else`.
+    IfStatement {
+        condition: Expression,
+        body: Vec<Statement>,
+    },
+    /// A bounded loop over a counter declared in it, after its annotation.
+    ForStatement {
+        annotation: Option<Annotation>,
+        counter_type: String,
+        counter: String,
+        start: Expression,
+        condition: Expression,
+        step: Expression,
+        body: Vec<Statement>,
+    },
+    /// `break;`.
+    BreakStatement,
+    /// `return sum;`.
+    ReturnStatement { value: Expression },
+    /// `/* … */` on a line of its own.
+    CommentStatement { text: String },
 }
 
 impl Expression {
@@ -174,6 +275,7 @@ impl Expression {
             Expression::Call { arguments, .. } => arguments.iter().collect(),
             Expression::Index { array, position, .. } => vec![&**array, &**position],
             Expression::Old { inner, .. } => vec![&**inner],
+            Expression::Increment { operand, .. } => vec![&**operand],
             _ => Vec::new(),
         }
     }
@@ -190,6 +292,29 @@ impl Expression {
             Expression::Call { arguments, .. } => arguments.iter_mut().collect(),
             Expression::Index { array, position, .. } => vec![&mut **array, &mut **position],
             Expression::Old { inner, .. } => vec![&mut **inner],
+            Expression::Increment { operand, .. } => vec![&mut **operand],
+            _ => Vec::new(),
+        }
+    }
+}
+
+impl Statement {
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Statement> {
+        match self {
+            Statement::IfStatement { body, .. } => body.iter().collect(),
+            Statement::ForStatement { body, .. } => body.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are a Statement too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Statement> {
+        match self {
+            Statement::IfStatement { body, .. } => body.iter_mut().collect(),
+            Statement::ForStatement { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

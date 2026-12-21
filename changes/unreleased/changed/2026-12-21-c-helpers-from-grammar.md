@@ -1,0 +1,1 @@
+- The `c-embedded` cartridge prints its helper functions (sums, largest and smallest values, `exists` and `for each`, values computed in rounds) from the C printing grammar (step 54d, slice 2a): C's metamodel gains functions, statements and ACSL annotations (session `self-c-functions`); the generated C of every model, fixture and session is unchanged, byte for byte.

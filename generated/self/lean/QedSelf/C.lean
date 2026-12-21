@@ -118,6 +118,36 @@ def BinaryOperator.description : BinaryOperator → _root_.String
   | .And => ""
   | .Or => ""
 
+inductive AssignmentOperator where
+  | Set
+  | AddTo
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AssignmentOperator where
+  toJson
+    | .Set => .str "Set"
+    | .AddTo => .str "AddTo"
+
+instance : FromJson AssignmentOperator where
+  fromJson?
+    | .str "Set" => .ok .Set
+    | .str "AddTo" => .ok .AddTo
+    | _ => .error "expected a AssignmentOperator"
+
+/-- Every value, in the order of the model. -/
+def AssignmentOperator.all : _root_.List AssignmentOperator :=
+  [.Set, .AddTo]
+
+/-- The value's name in the model. -/
+def AssignmentOperator.name : AssignmentOperator → _root_.String
+  | .Set => "Set"
+  | .AddTo => "AddTo"
+
+/-- The value's description in the model (empty if it has none). -/
+def AssignmentOperator.description : AssignmentOperator → _root_.String
+  | .Set => ""
+  | .AddTo => ""
+
 mutual
 /-- A C expression. -/
 inductive Expression where
@@ -140,6 +170,8 @@ inductive Expression where
   | Index (array : Expression) (position : Expression)
   /-- ACSL's `\old(x)`: the value before the function, in a postcondition. -/
   | Old (inner : Expression)
+  /-- `position++`: the step of a loop counter. -/
+  | Increment (operand : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -167,6 +199,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Call function arguments => .obj #[("Call", .obj #[("function", toJson function), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
   | .Index array position => .obj #[("Index", .obj #[("array", Expression.toJsonImpl array), ("position", Expression.toJsonImpl position)])]
   | .Old inner => .obj #[("Old", .obj #[("inner", Expression.toJsonImpl inner)])]
+  | .Increment operand => .obj #[("Increment", .obj #[("operand", Expression.toJsonImpl operand)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -182,8 +215,118 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Call" => return .Call (← body.getWith fromJson? "function") (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "arguments")
   | "Index" => return .Index (← body.getWith Expression.fromJsonImpl "array") (← body.getWith Expression.fromJsonImpl "position")
   | "Old" => return .Old (← body.getWith Expression.fromJsonImpl "inner")
+  | "Increment" => return .Increment (← body.getWith Expression.fromJsonImpl "operand")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
+
+/-- An ACSL annotation, `/*@ … */`: a contract before a function, or the
+  invariants, assigned locations and variant before a loop. Each clause
+  is text so far (`requires \valid_read(self)`), written with its
+  semicolon, one clause a line. -/
+structure Annotation where
+  clauses : Array String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Annotation where
+  toJson x := .obj #[
+    ("clauses", (Json.ofArray toJson) x.clauses)]
+
+instance : FromJson Annotation where
+  fromJson? j := do
+    return {
+      clauses := (← j.getWith (Json.toArray fromJson?) "clauses") }
+
+mutual
+/-- A statement in the body of a function. -/
+inductive Statement where
+  /-- `const int32_t level = (int32_t)self->levels[position];`. -/
+  | Declaration (constant : Bool) (typeName : String) (name : String) (initial : Expression)
+  /-- `sum += level;`. -/
+  | Assignment (target : String) (operator : AssignmentOperator) (value : Expression)
+  /-- `if (c) { … }`, without `else`. -/
+  | IfStatement (condition : Expression) (body : StatementList)
+  /-- A bounded loop over a counter declared in it, after its annotation. -/
+  | ForStatement (annotation : Option Annotation) (counterType : String) (counter : String) (start : Expression) (condition : Expression) (step : Expression) (body : StatementList)
+  /-- `break;`. -/
+  | BreakStatement
+  /-- `return sum;`. -/
+  | ReturnStatement (value : Expression)
+  /-- `/* … */` on a line of its own. -/
+  | CommentStatement (text : String)
+/-- A list of a Statement, defined with it. -/
+inductive StatementList where
+  | nil
+  | cons (head : Statement) (tail : StatementList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for Statement, StatementList
+
+def StatementList.toArray : StatementList → Array Statement
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def StatementList.ofList : List Statement → StatementList
+  | [] => .nil
+  | h :: t => .cons h (StatementList.ofList t)
+
+def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
+
+partial def Statement.toJsonImpl : Statement → Json
+  | .Declaration constant typeName name initial => .obj #[("Declaration", .obj #[("constant", toJson constant), ("typeName", toJson typeName), ("name", toJson name), ("initial", toJson initial)])]
+  | .Assignment target operator value => .obj #[("Assignment", .obj #[("target", toJson target), ("operator", toJson operator), ("value", toJson value)])]
+  | .IfStatement condition body => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .ForStatement annotation counterType counter start condition step body => .obj #[("ForStatement", .obj #[("annotation", (Json.ofOption toJson) annotation), ("counterType", toJson counterType), ("counter", toJson counter), ("start", toJson start), ("condition", toJson condition), ("step", toJson step), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .BreakStatement => .str "BreakStatement"
+  | .ReturnStatement value => .obj #[("ReturnStatement", .obj #[("value", toJson value)])]
+  | .CommentStatement text => .obj #[("CommentStatement", .obj #[("text", toJson text)])]
+
+instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
+
+partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "Declaration" => return .Declaration (← body.getWith fromJson? "constant") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "name") (← body.getWith fromJson? "initial")
+  | "Assignment" => return .Assignment (← body.getWith fromJson? "target") (← body.getWith fromJson? "operator") (← body.getWith fromJson? "value")
+  | "IfStatement" => return .IfStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "ForStatement" => return .ForStatement (← body.getWith (Json.toOption fromJson?) "annotation") (← body.getWith fromJson? "counterType") (← body.getWith fromJson? "counter") (← body.getWith fromJson? "start") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "step") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "BreakStatement" => return .BreakStatement
+  | "ReturnStatement" => return .ReturnStatement (← body.getWith fromJson? "value")
+  | "CommentStatement" => return .CommentStatement (← body.getWith fromJson? "text")
+  | t => throw s!"unknown Statement variant {t}"
+
+instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
+
+/-- A C function: its comment, its contract, its signature and its body.
+  The parameters are written as declared (`const pump_t *self`). -/
+structure Function where
+  comment : Option String
+  contract : Option Annotation
+  static : Bool
+  returnType : String
+  name : String
+  parameters : Array String
+  body : Array Statement
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Function where
+  toJson x := .obj #[
+    ("comment", (Json.ofOption toJson) x.comment),
+    ("contract", (Json.ofOption toJson) x.contract),
+    ("static", toJson x.static),
+    ("returnType", toJson x.returnType),
+    ("name", toJson x.name),
+    ("parameters", (Json.ofArray toJson) x.parameters),
+    ("body", (Json.ofArray toJson) x.body)]
+
+instance : FromJson Function where
+  fromJson? j := do
+    return {
+      comment := (← j.getWith (Json.toOption fromJson?) "comment"),
+      contract := (← j.getWith (Json.toOption fromJson?) "contract"),
+      static := (← j.getWith fromJson? "static"),
+      returnType := (← j.getWith fromJson? "returnType"),
+      name := (← j.getWith fromJson? "name"),
+      parameters := (← j.getWith (Json.toArray fromJson?) "parameters"),
+      body := (← j.getWith (Json.toArray fromJson?) "body") }
 
 end Qed.C
