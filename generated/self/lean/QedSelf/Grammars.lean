@@ -275,20 +275,26 @@ structure PrintingGrammar where
   /-- The first rule. -/
   start : String
   rules : Array GrammarRule
+  /-- The spaces each `? indent ?` adds to the lines after it (step
+    54d), written before the first rule as `? indentation 4 ?`; two
+    when absent. -/
+  indentation : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
   toJson x := .obj #[
     ("name", toJson x.name),
     ("start", toJson x.start),
-    ("rules", (Json.ofArray toJson) x.rules)]
+    ("rules", (Json.ofArray toJson) x.rules),
+    ("indentation", (Json.ofOption toJson) x.indentation)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
     return {
       name := (← j.getWith fromJson? "name"),
       start := (← j.getWith fromJson? "start"),
-      rules := (← j.getWith (Json.toArray fromJson?) "rules") }
+      rules := (← j.getWith (Json.toArray fromJson?) "rules"),
+      indentation := (← j.getWith (Json.toOption fromJson?) "indentation") }
 
 /-! ## Rules -/
 

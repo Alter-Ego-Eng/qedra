@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-indentation/before.tuml",
+  "change": "Let a printing grammar say how far its blocks are indented (roadmap step 54d): WIT's interfaces and resources are indented by four spaces where SQL's tables are by two, so the step of `? indent ?` belongs to the grammar, written before its first rule as `? indentation 4 ?`.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nReplace:\n  A PrintingGrammar has:\n  > A grammar as people write it and printers follow it (step 54a), in ISO\n  > EBNF (ISO/IEC 14977): rules made of words, classes of words,\n  > references to rules, sequences, choices, optional parts and\n  > repetitions. `qed grammar` reads it from EBNF text and writes it back;\n  > its checking form, a BnfGrammar, is what the grammar gate checks.\n    - name: text\n    - start: text\n      > The first rule.\n    - rules: one or more GrammarRule\n    - indentation: optional integer from 1 to 8\n      > The spaces each `? indent ?` adds to the lines after it (step\n      > 54d), written before the first rule as `? indentation 4 ?`; two\n      > when absent.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

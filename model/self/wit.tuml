@@ -1,0 +1,63 @@
+Model Wit, version 1.
+> The part of the WebAssembly Interface Type language (WIT) that qed
+> writes (step 54d): the interface of a component, its package, one
+> interface of enumerations and resources, and the world that exports it.
+> The `wasm-component` cartridge makes it from the bounded view of a model
+> (the types, names and refusals were chosen there) and the printing
+> grammar `model/grammar/wit.print.ebnf` spells it. Names are already
+> spelled for WIT (`alarm-count`, `%flags`) and types already written
+> (`result<list<u16>, refusal>`).
+
+A Document has:
+> A `.wit` file.
+  - model: text
+    > The model it is generated from, named in the comment at the top.
+  - version: integer
+    > The model's version, named there too.
+  - package: text
+    > `qed:sampler@1.0.0`.
+  - interface: Interface
+  - world: World
+
+An Interface has:
+> `interface model { … }`: its enumerations and resources, in order.
+  - documentation: text
+  - name: text
+  - items: list of Item
+
+An Item is abstract and has:
+> A declaration of an interface.
+  - documentation: optional text
+  - name: text
+
+An EnumItem is a kind of Item and has:
+> `enum level { normal, alarm, }`.
+  - cases: one or more EnumCase
+
+An EnumCase has:
+  - documentation: optional text
+  - name: text
+
+A ResourceItem is a kind of Item and has:
+> `resource sampler { … }`: a class, its functions in order.
+  - functions: list of Function
+
+A Function has:
+> `sample: func(value: s32) -> result<_, refusal>;`, or a constructor
+> written `static`.
+  - documentation: optional text
+  - name: text
+  - static: boolean
+  - params: list of Param
+  - result: optional text
+    > The type returned, absent when nothing is.
+
+A Param has:
+  - name: text
+  - type: text
+
+A World has:
+> `world sampler-component { export model; }`.
+  - documentation: optional text
+  - name: text
+  - exports: list of text

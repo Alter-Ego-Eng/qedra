@@ -47,6 +47,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
     PrintingGrammar {
         name: name.to_string(),
         start: rules.first().map(|r| r.0.to_string()).unwrap_or_default(),
+        indentation: None,
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -77,13 +78,18 @@ fn sequence(items: Vec<Term>) -> Term {
 
 /// The grammar in EBNF, one rule per line, as `qed grammar` writes it.
 pub fn to_ebnf(g: &PrintingGrammar) -> String {
-    g.rules
+    let rules: String = g
+        .rules
         .iter()
         .map(|r| match &r.returns {
             Some(c) => format!("{} returns {c} = {} ;\n", r.name, term_text(&r.body, true)),
             None => format!("{} = {} ;\n", r.name, term_text(&r.body, true)),
         })
-        .collect()
+        .collect();
+    match g.indentation {
+        Some(n) => format!("? indentation {n} ?\n{rules}"),
+        None => rules,
+    }
 }
 
 /// A term in EBNF; a choice inside another term is put in parentheses.
@@ -139,6 +145,20 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     let tokens = lex(text)?;
     let mut p = Parser { tokens, at: 0 };
     let mut rules: Vec<GrammarRule> = Vec::new();
+    // `? indentation 4 ?` before the first rule: the step of `? indent ?`.
+    let mut indentation = None;
+    if let Some(Tok::Special(text)) = p.peek().cloned() {
+        let line = p.line();
+        let n = text
+            .strip_prefix("indentation ")
+            .and_then(|n| n.trim().parse::<i64>().ok())
+            .filter(|n| (1..=8).contains(n))
+            .ok_or(format!(
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8"
+            ))?;
+        indentation = Some(n);
+        p.at += 1;
+    }
     while p.peek().is_some() {
         let line = p.line();
         let rule = match p.next() {
@@ -174,6 +194,7 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         name: name.to_string(),
         start,
         rules,
+        indentation,
     })
 }
 
@@ -483,5 +504,10 @@ mod tests {
                 .unwrap_err()
                 .contains("no layout mark")
         );
+        // The step of `? indent ?`, before the first rule.
+        let g = parse_ebnf("t", "? indentation 4 ?\na = \"x\" ;").unwrap();
+        assert_eq!(g.indentation, Some(4));
+        assert_eq!(parse_ebnf("t", &to_ebnf(&g)).unwrap(), g);
+        assert!(parse_ebnf("t", "? indentation 9 ?\na = \"x\" ;").is_err());
     }
 }

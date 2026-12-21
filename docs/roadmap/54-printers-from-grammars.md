@@ -307,12 +307,18 @@ it turns a property qed hopes for into one it can check:
     `SQL_COMMENT`) are named in the printer for now; they belong with the
     target models (`model/targets/`), where reserved words and quoting
     already are.
-  - *WIT* next. Its documentation comments are wrapped to a width
-    (`doc::rust`), which marks cannot say yet: either the transformation
-    breaks the text into lines (a function of the target, as naming
-    conventions are) or a word class wraps. Its blocks are indented by
-    four spaces, the marks' step is two: the step should be a property of
-    the grammar.
+  - ~~*WIT.*~~ Done on 2026-12-21. `model/self/wit.tuml` is the part of
+    WIT qed writes, `model/grammar/wit.print.ebnf` prints it (blocks
+    indented by four: `? indentation 4 ?`, a property of the printing
+    grammar, session `self-grammars-indentation`; documentation comments
+    as the word class `WIT_DOC`, the description's own lines, which were
+    never wrapped). The interface is built in Rust
+    (`crates/cartridges/wasm-component/src/interface.rs`): its decisions
+    come from the bounded view the component shares with the `no_std`
+    core, which no transformation computes yet. The printer it replaced
+    is the oracle of `src/by_hand.rs`: the same bytes on the 5 models the
+    component accepts, every construct compared. Left in Rust: the
+    `wit-bindgen` wrapper (`src/lib.rs` of the component), Rust code.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

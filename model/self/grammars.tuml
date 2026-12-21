@@ -87,6 +87,10 @@ A PrintingGrammar has:
   - start: text
     > The first rule.
   - rules: one or more GrammarRule
+  - indentation: optional integer from 1 to 8
+    > The spaces each `? indent ?` adds to the lines after it (step
+    > 54d), written before the first rule as `? indentation 4 ?`; two
+    > when absent.
 
 Rule "grammar rules are named once" for a PrintingGrammar:
   no two rules have the same name.

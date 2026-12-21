@@ -84,6 +84,7 @@ pub mod grammars;
 /// printing grammar `model/grammar/sql.print.ebnf` (step 54d).
 #[path = "../../../generated/self/rust/sql.rs"]
 pub mod sql;
+
 /// Where each part of the generated files of a model comes from, generated
 /// from `model/self/trace.tuml`; computed by `qed trace MODEL --dir DIR`.
 #[path = "../../../generated/self/rust/trace.rs"]
@@ -92,6 +93,11 @@ pub mod trace;
 /// `model/self/transformation.tuml`; parsed and run by `qed_transform`.
 #[path = "../../../generated/self/rust/transformation.rs"]
 pub mod transformation;
+/// The part of WIT qed writes (a component's interface), generated from
+/// `model/self/wit.tuml`: what the `wasm-component` cartridge prints with
+/// the printing grammar `model/grammar/wit.print.ebnf` (step 54d).
+#[path = "../../../generated/self/rust/wit.rs"]
+pub mod wit;
 
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].

@@ -1,0 +1,17 @@
+Patch for Grammars, version 1.
+
+Replace:
+  A PrintingGrammar has:
+  > A grammar as people write it and printers follow it (step 54a), in ISO
+  > EBNF (ISO/IEC 14977): rules made of words, classes of words,
+  > references to rules, sequences, choices, optional parts and
+  > repetitions. `qed grammar` reads it from EBNF text and writes it back;
+  > its checking form, a BnfGrammar, is what the grammar gate checks.
+    - name: text
+    - start: text
+      > The first rule.
+    - rules: one or more GrammarRule
+    - indentation: optional integer from 1 to 8
+      > The spaces each `? indent ?` adds to the lines after it (step
+      > 54d), written before the first rule as `? indentation 4 ?`; two
+      > when absent.

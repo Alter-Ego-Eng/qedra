@@ -18,3 +18,4 @@ name = "qed_cartridge_wasm_component"
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
 qed-cartridge-rust-no-std.workspace = true
+serde_json.workspace = true

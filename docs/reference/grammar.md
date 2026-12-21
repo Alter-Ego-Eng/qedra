@@ -92,7 +92,9 @@ line (two leave an empty one), `? indent ?` and `? dedent ?` move the
 lines after by two spaces, and `? glue ?` writes the words on either side
 with no space between them. A grammar with any mark is laid out by its
 marks alone: one space between two words of a line unless they are
-glued, never a space at the end of a line. A grammar without marks, such
+glued, never a space at the end of a line. The step of an indentation is
+two spaces, or as many as `? indentation 4 ?` before the first rule says
+(WIT's grammar, `model/grammar/wit.print.ebnf`, indents by four). A grammar without marks, such
 as `alf.print.ebnf`, keeps the printer's default rules (a line after `{`,
 `;` and `}`, blocks indented). `model/grammar/sql.print.ebnf` prints
 SQL's metamodel (`model/self/sql.tuml`) for the `sql-postgres`
@@ -108,7 +110,8 @@ create_table returns CreateTable =
 
 Classes of words say how a value is spelled: `NAME` as Alf writes names
 (quoted when not a plain identifier), `STRING` in double quotes with
-backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `SQL_NAME` and
+backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `WIT_DOC` as `///` before each
+line (alone on an empty line), `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
 inside doubled), `SQL_COMMENT` as `--` lines; any other class (`WORD`,
 `NATURAL`) writes the value as it is.

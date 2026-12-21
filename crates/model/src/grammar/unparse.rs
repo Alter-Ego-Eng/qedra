@@ -39,7 +39,7 @@ pub struct Token {
 pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
     let tokens = tokens(g, rule, value)?;
     Ok(if g.rules.iter().any(|r| has_marks(&r.body)) {
-        marked(&tokens)
+        marked(&tokens, g.indentation.unwrap_or(2) as usize)
     } else {
         layout(&tokens)
     })
@@ -62,8 +62,9 @@ fn has_marks(t: &Term) -> bool {
 /// Tokens joined by the grammar's layout marks alone: one space between
 /// words on a line unless `? glue ?` is between them; `? newline ?` ends
 /// the line (two make an empty one); `? indent ?` and `? dedent ?` move the
-/// indentation of the lines after by two spaces. No line ends in a space.
-pub fn marked(tokens: &[Token]) -> String {
+/// indentation of the lines after by `step` spaces (the grammar's
+/// `? indentation N ?`, two by default). No line ends in a space.
+pub fn marked(tokens: &[Token], step: usize) -> String {
     let mut out = String::new();
     let mut indent = 0usize;
     let mut line_start = true;
@@ -78,12 +79,13 @@ pub fn marked(tokens: &[Token]) -> String {
             Some(LayoutKind::Dedent) => indent = indent.saturating_sub(1),
             Some(LayoutKind::Glue) => glue = true,
             None => {
+                let margin = " ".repeat(indent * step);
                 if line_start {
-                    out += &"  ".repeat(indent);
+                    out += &margin;
                 } else if !glue {
                     out.push(' ');
                 }
-                out += &t.text.replace('\n', &format!("\n{}", "  ".repeat(indent)));
+                out += &t.text.replace('\n', &format!("\n{margin}"));
                 line_start = false;
                 glue = false;
             }
@@ -382,6 +384,16 @@ fn word(class: &str, v: &Value) -> Option<String> {
         "SQL_COMMENT" => text
             .lines()
             .map(|l| format!("-- {l}").trim_end().to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        // A documentation comment of WIT (and Rust): `///` before each
+        // line, alone on an empty one.
+        "WIT_DOC" => text
+            .lines()
+            .map(|l| match l.trim_end() {
+                "" => "///".to_string(),
+                l => format!("/// {l}"),
+            })
             .collect::<Vec<_>>()
             .join("\n"),
         // A name that is not a plain identifier is quoted, as Alf's

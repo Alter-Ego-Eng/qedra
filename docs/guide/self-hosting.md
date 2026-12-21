@@ -276,6 +276,15 @@ whose layout is written in the grammar. It replaced a printer written in
 Rust; a test keeps that printer as an oracle and compares the two, byte
 for byte, on every model that lowers.
 
+[`model/self/wit.tuml`](../../model/self/wit.tuml) is the part of WIT qed
+writes: a component's package, interface of enumerations and resources,
+and world. The `wasm-component` cartridge builds it in Rust, from the
+decisions of the bounded view it shares with the `no_std` core (the type
+holding each range, the names WIT allows, the refusals of the WIT target
+model), and prints it with
+[`model/grammar/wit.print.ebnf`](../../model/grammar/wit.print.ebnf); the
+printer it replaced is kept as the test's oracle, as SQL's is.
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

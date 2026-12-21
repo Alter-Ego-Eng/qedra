@@ -153,6 +153,10 @@ pub struct PrintingGrammar {
     /// The first rule.
     pub start: String,
     pub rules: Vec<GrammarRule>,
+    /// The spaces each `? indent ?` adds to the lines after it (step
+    /// 54d), written before the first rule as `? indentation 4 ?`; two
+    /// when absent.
+    pub indentation: Option<i64>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,
