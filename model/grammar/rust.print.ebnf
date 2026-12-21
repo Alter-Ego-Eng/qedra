@@ -49,6 +49,10 @@ statement returns Statement =
     | #Comment "//" text=WORD ? newline ?
     | #Assignment assignment ? newline ?
     | #Wrapped wrapped ? newline ?
+    (* A chain: on one line within 60 columns, else one link per line. *)
+    | #Chain [ opening=WORD ? glue ? ] ? group 60 ? root=WORD ? indent ?
+        { ? line ? ? glue ? "." ? glue ? links+=WORD } ? dedent ? ? end ?
+        [ ? glue ? closing=WORD ] ? newline ?
     | #IfStatement "if" conditions "{" ? newline ? ? indent ? { body+=statement } ? dedent ?
         "}" { alternatives+=statement } ? newline ?
     (* The alternatives of an `if`, after its `}`. *)

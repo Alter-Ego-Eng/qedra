@@ -9,7 +9,7 @@ impl<'a> Core<'a> {
         &self,
         c: &BoundedClass<'_>,
         bq: &bounded::BoundedQuery<'_>,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<Vec<Item>, CartridgeError> {
         let q = bq.query;
         let list = self.list(c, &q.id, bq.list)?;
         let int = matches!(list.kind, Kind::IntKind { .. });
@@ -66,64 +66,56 @@ impl<'a> Core<'a> {
                 refusal_name(Outcome::OutOfRange)
             ));
         }
-        let mut s = String::from("\n");
-        s.push_str(&doc::rust(&text, "    "));
-        s.push_str(&signature(
-            4,
-            &format!("pub fn {}", ident(&snake(&q.name))),
-            &params,
-            &if ranged.is_empty() {
-                format!(" -> impl Iterator<Item = {item}> + '_")
-            } else {
-                format!(" -> Result<impl Iterator<Item = {item}> + '_, Refusal>")
-            },
-        ));
+        let mut body = Vec::new();
         for (name, min, max) in &ranged {
-            s.push_str(&format!(
-                "        if !({}..={}).contains(&{name}) {{\n            return Err(Refusal::{});\n        }}\n",
-                qed_cartridge_api::rust::int(*min),
-                qed_cartridge_api::rust::int(*max),
-                refusal_name(Outcome::OutOfRange)
+            body.extend(chain(
+                vec![(
+                    vec![format!(
+                        "!({}..={}).contains(&{name})",
+                        qed_cartridge_api::rust::int(*min),
+                        qed_cartridge_api::rust::int(*max)
+                    )],
+                    vec![line(format!(
+                        "return Err(Refusal::{});",
+                        refusal_name(Outcome::OutOfRange)
+                    ))],
+                )],
+                None,
             ));
         }
-        let mut chain = vec![
-            format!("self.{}", ident(&snake(&list.attr.name))),
-            format!("{elements}()"),
-        ];
+        let field = ident(&snake(&list.attr.name));
+        let mut links = vec![format!("{elements}()")];
         if let (Some(f), Some(v)) = (filter, &condition) {
             let (text, t, _) = f?;
             if t != Ty::Bool {
                 return Err(unsupported(&q.id, "a condition is true or false"));
             }
-            s.push_str(&self.bindings(c, &[v], "self"));
-            chain.push(format!("filter(move |&{}| {text})", local(&element)));
+            body.extend(lines(&self.bindings(c, &[v], "self"), 8));
+            links.push(format!("filter(move |&{}| {text})", local(&element)));
         }
-        // As rustfmt lays out a chain: on one line up to 60 characters,
-        // otherwise one call per line.
-        let one = chain.join(".");
-        if ranged.is_empty() {
-            if one.len() <= 60 {
-                s.push_str(&format!("        {one}\n"));
-            } else {
-                s.push_str(&format!("        {}\n", chain[0]));
-                for link in &chain[1..] {
-                    s.push_str(&format!("            .{link}\n"));
-                }
-            }
-        } else if one.len() <= 60 {
-            s.push_str(&format!("        Ok({one})\n"));
+        // As rustfmt lays out a chain: at the start of a line the short
+        // root `self` takes its field; inside `Ok(…)` it does not.
+        body.push(if ranged.is_empty() {
+            method_chain(None, format!("self.{field}"), links, None)
         } else {
-            // Inside `Ok(…)` the root breaks from its field.
-            let (root, field) = chain[0].split_once('.').expect("self.list");
-            s.push_str(&format!("        Ok({root}\n            .{field}\n"));
-            let last = chain.len() - 1;
-            for (i, link) in chain[1..].iter().enumerate() {
-                let end = if i + 1 == last { ")" } else { "" };
-                s.push_str(&format!("            .{link}{end}\n"));
-            }
-        }
-        s.push_str("    }\n");
-        Ok(s)
+            links.insert(0, field);
+            method_chain(Some("Ok("), "self", links, Some(")"))
+        });
+        Ok(vec![
+            Item::Blank,
+            function(
+                Some(text),
+                &[],
+                format!("pub fn {}", ident(&snake(&q.name))),
+                params,
+                Some(if ranged.is_empty() {
+                    format!("impl Iterator<Item = {item}> + '_")
+                } else {
+                    format!("Result<impl Iterator<Item = {item}> + '_, Refusal>")
+                }),
+                body,
+            ),
+        ])
     }
 
     /// A call of an operation of `Library`, setting an attribute of `next`:

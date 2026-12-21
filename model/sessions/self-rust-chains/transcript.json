@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-chains/before.tuml",
+  "change": "Give Rust's metamodel the method chains a function ends with (step 54d,\nslice 4c'): on one line up to rustfmt's chain width of 60, else one link\nper line, possibly inside `Ok(…)`.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nAdd:\n  A Chain is a kind of Statement and has:\n  > `self.readings.ints().filter(…)`, the value a function ends with,\n  > possibly between an opening and a closing (`Ok(` and `)`): on one line\n  > when it fits rustfmt's chain width (60), else one link per line.\n    - opening: optional text\n    - root: text\n    - links: one or more text\n    - closing: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

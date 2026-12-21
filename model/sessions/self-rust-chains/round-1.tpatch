@@ -1,0 +1,11 @@
+Patch for Rust, version 1.
+
+Add:
+  A Chain is a kind of Statement and has:
+  > `self.readings.ints().filter(…)`, the value a function ends with,
+  > possibly between an opening and a closing (`Ok(` and `)`): on one line
+  > when it fits rustfmt's chain width (60), else one link per line.
+    - opening: optional text
+    - root: text
+    - links: one or more text
+    - closing: optional text

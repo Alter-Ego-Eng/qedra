@@ -1,0 +1,112 @@
+Model Rust, version 1.
+> The part of Rust that qed writes for `no_std` targets (step 54d),
+> printed by the printing grammar `model/grammar/rust.print.ebnf`: a
+> source file, its enumerations, structures, `impl` blocks and functions.
+> So far the bodies of functions and the items that rustfmt lays out by
+> width are text, laid out by `cartridge-api/src/rust_layout.rs`; they
+> become statements and expressions with the marks that measure (roadmap
+> step 54d, slice 4).
+
+A SourceFile has:
+> A source file: the comment that says it was generated, its inner
+> documentation and attributes, then its items.
+  - banner: text
+  - documentation: optional text
+  - attributes: list of text
+  - items: list of Item
+
+An Item is abstract.
+> An item of a file or of an `impl` block.
+
+A Blank is a kind of Item.
+> An empty line between two items.
+
+An EnumItem is a kind of Item and has:
+> `pub enum Alarm { … }`, after its documentation and attributes.
+  - documentation: optional text
+  - attributes: list of text
+  - name: text
+  - variants: list of Variant
+
+A Variant has:
+> A value of an enumeration, after its documentation.
+  - documentation: optional text
+  - name: text
+
+A StructItem is a kind of Item and has:
+> `pub struct Pump { … }`, after its documentation and attributes.
+  - documentation: optional text
+  - attributes: list of text
+  - name: text
+  - fields: list of Field
+
+A Field has:
+> A field as declared (`rate: u16,`), padded so that the notes of a
+> structure line up, then its note.
+  - declaration: text
+  - note: optional text
+
+An ImplBlock is a kind of Item and has:
+> `impl Pump { … }`.
+  - target: text
+  - items: list of Item
+
+A Function is a kind of Item and has:
+> A function: its documentation, attributes and signature (its head,
+> parameters and result: the parameters on one line when the signature
+> fits, else one per line), then its body.
+  - documentation: optional text
+  - attributes: list of text
+  - head: text
+    > `pub fn new`, `fn fit<T: TryFrom<i32>>`.
+  - parameters: list of text
+  - result: optional text
+  - body: list of Statement
+
+A Verbatim is a kind of Item and has:
+> Items already laid out as text, relative to the indentation of their
+> place (the parts of slice 4 still to come).
+  - text: text
+
+A Statement is abstract.
+> A statement of a function's body.
+
+A Line is a kind of Statement and has:
+> A statement already laid out, its lines after the first relative to
+> the statement's indentation (`let mut next = *self;`).
+  - text: text
+
+A Comment is a kind of Statement and has:
+> `// …` on a line of its own.
+  - text: text
+
+An Assignment is a kind of Statement and has:
+> `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,
+> else the value on the next line, indented.
+  - target: text
+  - operator: text
+  - value: text
+
+A Wrapped is a kind of Statement and has:
+> `next.readings.push(value)?;`: a value between an opening and a
+> closing, on one line when it fits, else on the next line, indented.
+  - opening: text
+  - value: text
+  - closing: text
+
+An IfStatement is a kind of Statement and has:
+> `if a && b { … }`, then its alternatives in order: its conditions on
+> one line when they fit, else one `&&` operand per line and the brace
+> on its own.
+  - conditions: one or more text
+  - body: list of Statement
+  - alternatives: list of Statement
+
+An ElseIf is a kind of Statement and has:
+> `else if a { … }`, an alternative of an `if`.
+  - conditions: one or more text
+  - body: list of Statement
+
+An Else is a kind of Statement and has:
+> `else { … }`, the last alternative of an `if`.
+  - body: list of Statement

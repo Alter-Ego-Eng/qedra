@@ -433,11 +433,12 @@ it turns a property qed hopes for into one it can check:
          line to avoid an orphan, a lone argument broken exactly once
          placed whole, a short root taking the next links of a chain, and
          one-line pairs refused after a prefix wider than a tab. Split:
-         ~~4c'~~ (events and `rules_hold` done on 2026-12-21, session
-         `self-rust-statements`: signatures, assignments, `push` and `if`
-         conditions laid out by `? fits ?`, the 33 outputs and a variant
-         with long names the same bytes; queries, the library and the
-         helpers still to follow), the statements (`let`, `if` chains, `match`, `return`,
+         ~~4c'~~ (events, `rules_hold` and queries done on 2026-12-21,
+         sessions `self-rust-statements` and `self-rust-chains`:
+         signatures, assignments, `push` and `if` conditions laid out by
+         `? fits ?`, method chains by `? group 60 ?`; the 33 outputs and
+         variants with long names the same bytes; the library, the list
+         type and the helpers still to follow), the statements (`let`, `if` chains, `match`, `return`,
          blocks) from the grammar, with expressions still laid out by
          `rust_layout.rs` at the column the statement gives them; 4c'',
          the four rules as marks or as derived attributes, decided by how

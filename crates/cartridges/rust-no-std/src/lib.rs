@@ -40,7 +40,8 @@ mod queries;
 mod syntax;
 
 use syntax::{
-    DERIVE, Item, assign, chain, comment, enumeration, function, line, lines, verbatim, wrapped,
+    DERIVE, Item, assign, chain, comment, enumeration, function, line, lines, method_chain,
+    verbatim, wrapped,
 };
 
 pub struct RustNoStd;
@@ -464,7 +465,7 @@ impl<'a> Core<'a> {
             members.extend(self.event(c, e, p)?);
         }
         for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-            members.extend(verbatim(&self.query(c, q)?, 4));
+            members.extend(self.query(c, q)?);
         }
         if !c.events.is_empty() {
             members.push(Item::Blank);

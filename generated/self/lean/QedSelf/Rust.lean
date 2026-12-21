@@ -70,6 +70,10 @@ inductive Statement where
   | ElseIf (conditions : Array String) (body : StatementList)
   /-- `else { … }`, the last alternative of an `if`. -/
   | Else (body : StatementList)
+  /-- `self.readings.ints().filter(…)`, the value a function ends with,
+    possibly between an opening and a closing (`Ok(` and `)`): on one line
+    when it fits rustfmt's chain width (60), else one link per line. -/
+  | Chain (opening : Option String) (root : String) (links : Array String) (closing : Option String)
 /-- A list of a Statement, defined with it. -/
 inductive StatementList where
   | nil
@@ -95,6 +99,7 @@ partial def Statement.toJsonImpl : Statement → Json
   | .IfStatement conditions body alternatives => .obj #[("IfStatement", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
   | .ElseIf conditions body => .obj #[("ElseIf", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
   | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Chain opening root links closing => .obj #[("Chain", .obj #[("opening", (Json.ofOption toJson) opening), ("root", toJson root), ("links", (Json.ofArray toJson) links), ("closing", (Json.ofOption toJson) closing)])]
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -108,6 +113,7 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   | "IfStatement" => return .IfStatement (← body.getWith (Json.toArray fromJson?) "conditions") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "alternatives")
   | "ElseIf" => return .ElseIf (← body.getWith (Json.toArray fromJson?) "conditions") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
   | "Else" => return .Else (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "Chain" => return .Chain (← body.getWith (Json.toOption fromJson?) "opening") (← body.getWith fromJson? "root") (← body.getWith (Json.toArray fromJson?) "links") (← body.getWith (Json.toOption fromJson?) "closing")
   | t => throw s!"unknown Statement variant {t}"
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩

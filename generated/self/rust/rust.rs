@@ -124,6 +124,15 @@ pub enum Statement {
     },
     /// `else { … }`, the last alternative of an `if`.
     Else { body: Vec<Statement> },
+    /// `self.readings.ints().filter(…)`, the value a function ends with,
+    /// possibly between an opening and a closing (`Ok(` and `)`): on one line
+    /// when it fits rustfmt's chain width (60), else one link per line.
+    Chain {
+        opening: Option<String>,
+        root: String,
+        links: Vec<String>,
+        closing: Option<String>,
+    },
 }
 
 impl Item {

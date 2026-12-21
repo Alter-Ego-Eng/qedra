@@ -109,6 +109,22 @@ pub(super) fn chain(
     }]
 }
 
+/// `root.link.link…`, between `opening` and `closing` when given: on one
+/// line within rustfmt's chain width, else one link per line.
+pub(super) fn method_chain(
+    opening: Option<&str>,
+    root: impl Into<String>,
+    links: Vec<String>,
+    closing: Option<&str>,
+) -> Statement {
+    Statement::Chain {
+        opening: opening.map(str::to_string),
+        root: root.into(),
+        links,
+        closing: closing.map(str::to_string),
+    }
+}
+
 /// Statements already laid out at `margin` spaces, one per line.
 pub(super) fn lines(text: &str, margin: usize) -> Vec<Statement> {
     let pad = " ".repeat(margin);

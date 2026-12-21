@@ -1,0 +1,3 @@
+Give Rust's metamodel the method chains a function ends with (step 54d,
+slice 4c'): on one line up to rustfmt's chain width of 60, else one link
+per line, possibly inside `Ok(…)`.
