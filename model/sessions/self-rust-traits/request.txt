@@ -1,0 +1,3 @@
+Give Rust's metamodel the trait qed writes for the operations a model
+calls (step 54d, slice 4c'): a public trait whose functions are declared
+by their signatures alone.

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-generics/before.tuml",
+  "change": "Give the `impl` blocks of Rust's metamodel their generic parameters, the\ntrait they implement and their `where` bounds (step 54d, slice 4c'), for\nthe bounded list type qed writes for `no_std` targets.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nReplace:\n  An ImplBlock is a kind of Item and has:\n  > `impl Pump { … }`, `impl<T: Copy, const N: usize> PartialEq for\n  > List<T, N> { … }`: its generic parameters, the trait it implements,\n  > its target, its `where` bounds (one per line), then its items (`{}`\n  > when it has none).\n    - generics: optional text\n      > `<T: Copy, const N: usize>`.\n    - trait name: optional text\n    - target: text\n    - bounds: list of text\n      > `i32: From<T>`.\n    - items: list of Item\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

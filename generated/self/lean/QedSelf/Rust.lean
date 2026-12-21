@@ -127,8 +127,11 @@ inductive Item where
   | EnumItem (documentation : Option String) (attributes : Array String) (name : String) (variants : Array Variant)
   /-- `pub struct Pump { … }`, after its documentation and attributes. -/
   | StructItem (documentation : Option String) (attributes : Array String) (name : String) (fields : Array Field)
-  /-- `impl Pump { … }`. -/
-  | ImplBlock (target : String) (items : ItemList)
+  /-- `impl Pump { … }`, `impl<T: Copy, const N: usize> PartialEq for
+    List<T, N> { … }`: its generic parameters, the trait it implements,
+    its target, its `where` bounds (one per line), then its items (`{}`
+    when it has none). -/
+  | ImplBlock (generics : Option String) (traitName : Option String) (target : String) (bounds : Array String) (items : ItemList)
   /-- A function: its documentation, attributes and signature (its head,
     parameters and result: the parameters on one line when the signature
     fits, else one per line), then its body. -/
@@ -136,6 +139,11 @@ inductive Item where
   /-- Items already laid out as text, relative to the indentation of their
     place (the parts of slice 4 still to come). -/
   | Verbatim (text : String)
+  /-- `pub trait Library { … }`, after its documentation. -/
+  | Trait (documentation : Option String) (name : String) (items : ItemList)
+  /-- A function declared by its signature alone, ended by `;` (in a trait):
+    its parameters on one line when the signature fits, else one per line. -/
+  | FunctionDeclaration (documentation : Option String) (head : String) (parameters : Array String) (result : Option String)
 /-- A list of an Item, defined with it. -/
 inductive ItemList where
   | nil
@@ -157,9 +165,11 @@ partial def Item.toJsonImpl : Item → Json
   | .Blank => .str "Blank"
   | .EnumItem documentation attributes name variants => .obj #[("EnumItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("variants", (Json.ofArray toJson) variants)])]
   | .StructItem documentation attributes name fields => .obj #[("StructItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("fields", (Json.ofArray toJson) fields)])]
-  | .ImplBlock target items => .obj #[("ImplBlock", .obj #[("target", toJson target), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
+  | .ImplBlock generics traitName target bounds items => .obj #[("ImplBlock", .obj #[("generics", (Json.ofOption toJson) generics), ("traitName", (Json.ofOption toJson) traitName), ("target", toJson target), ("bounds", (Json.ofArray toJson) bounds), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
   | .Function documentation attributes head parameters result body => .obj #[("Function", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result), ("body", (Json.ofArray toJson) body)])]
   | .Verbatim text => .obj #[("Verbatim", .obj #[("text", toJson text)])]
+  | .Trait documentation name items => .obj #[("Trait", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
+  | .FunctionDeclaration documentation head parameters result => .obj #[("FunctionDeclaration", .obj #[("documentation", (Json.ofOption toJson) documentation), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result)])]
 
 instance : ToJson Item := ⟨Item.toJsonImpl⟩
 
@@ -169,9 +179,11 @@ partial def Item.fromJsonImpl (j : Json) : Except String Item := do
   | "Blank" => return .Blank
   | "EnumItem" => return .EnumItem (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "variants")
   | "StructItem" => return .StructItem (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "fields")
-  | "ImplBlock" => return .ImplBlock (← body.getWith fromJson? "target") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "items")
+  | "ImplBlock" => return .ImplBlock (← body.getWith (Json.toOption fromJson?) "generics") (← body.getWith (Json.toOption fromJson?) "traitName") (← body.getWith fromJson? "target") (← body.getWith (Json.toArray fromJson?) "bounds") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "items")
   | "Function" => return .Function (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "head") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "result") (← body.getWith (Json.toArray fromJson?) "body")
   | "Verbatim" => return .Verbatim (← body.getWith fromJson? "text")
+  | "Trait" => return .Trait (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith fromJson? "name") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "items")
+  | "FunctionDeclaration" => return .FunctionDeclaration (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith fromJson? "head") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "result")
   | t => throw s!"unknown Item variant {t}"
 
 instance : FromJson Item := ⟨Item.fromJsonImpl⟩

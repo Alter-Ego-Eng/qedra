@@ -1,0 +1,15 @@
+Patch for Rust, version 1.
+
+Replace:
+  An ImplBlock is a kind of Item and has:
+  > `impl Pump { … }`, `impl<T: Copy, const N: usize> PartialEq for
+  > List<T, N> { … }`: its generic parameters, the trait it implements,
+  > its target, its `where` bounds (one per line), then its items (`{}`
+  > when it has none).
+    - generics: optional text
+      > `<T: Copy, const N: usize>`.
+    - trait name: optional text
+    - target: text
+    - bounds: list of text
+      > `i32: From<T>`.
+    - items: list of Item

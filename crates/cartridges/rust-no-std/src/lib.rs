@@ -491,7 +491,10 @@ impl<'a> Core<'a> {
             ));
         }
         items.push(Item::ImplBlock {
+            generics: None,
+            trait_name: None,
             target: name,
+            bounds: Vec::new(),
             items: members,
         });
         Ok(items)

@@ -26,11 +26,18 @@ item returns Item =
     | #StructItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
         "pub" "struct" name=WORD "{" ? newline ? ? indent ? { fields+=field } ? dedent ?
         "}" ? newline ?
-    | #ImplBlock "impl" target=WORD "{" ? newline ? ? indent ? { items+=item } ? dedent ?
-        "}" ? newline ?
+    | #ImplBlock "impl" [ ? glue ? generics=WORD ] [ traitName=WORD "for" ] target=WORD
+        [ ? newline ? "where" ? newline ? ? indent ? bounds+=WORD ? glue ? ","
+          { ? newline ? bounds+=WORD ? glue ? "," } ? dedent ? ? newline ? ]
+        impl_body
     | #Function [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
         head=WORD ? glue ? "(" ? glue ? parameter_list ? glue ? ")" [ "->" result=WORD ] "{"
         ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ? newline ?
+    | #Trait [ documentation=RUST_DOC ? newline ? ] "pub" "trait" name=WORD "{" ? newline ?
+        ? indent ? { items+=item } ? dedent ? "}" ? newline ?
+    | #FunctionDeclaration [ documentation=RUST_DOC ? newline ? ]
+        head=WORD ? glue ? "(" ? glue ? declared_parameters ? glue ? ")" [ "->" result=WORD ]
+        ? glue ? ";" ? newline ?
     | #Verbatim text=WORD ? newline ? ;
 
 variant returns Variant =
@@ -38,9 +45,19 @@ variant returns Variant =
 
 field returns Field = declaration=WORD [ "//" note=WORD ] ? newline ? ;
 
+(* The items of an `impl` block, `{}` when it has none. *)
+impl_body returns ImplBlock =
+      "{" ? newline ? ? indent ? items+=item { items+=item } ? dedent ? "}" ? newline ?
+    | "{" ? glue ? "}" ? newline ? ;
+
 (* The parameters on the line of the signature when it fits, else one per
    line. *)
 parameter_list returns Function =
+      ? fits ? [ parameters+=WORD { ? glue ? "," parameters+=WORD } ]
+    | ? indent ? ? newline ? { parameters+=WORD ? glue ? "," ? newline ? } ? dedent ? ;
+
+(* The same for a function declared by its signature alone. *)
+declared_parameters returns FunctionDeclaration =
       ? fits ? [ parameters+=WORD { ? glue ? "," parameters+=WORD } ]
     | ? indent ? ? newline ? { parameters+=WORD ? glue ? "," ? newline ? } ? dedent ? ;
 

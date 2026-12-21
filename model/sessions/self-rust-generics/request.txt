@@ -1,0 +1,3 @@
+Give the `impl` blocks of Rust's metamodel their generic parameters, the
+trait they implement and their `where` bounds (step 54d, slice 4c'), for
+the bounded list type qed writes for `no_std` targets.

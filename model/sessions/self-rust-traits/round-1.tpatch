@@ -1,0 +1,16 @@
+Patch for Rust, version 1.
+
+Add:
+  A Trait is a kind of Item and has:
+  > `pub trait Library { … }`, after its documentation.
+    - documentation: optional text
+    - name: text
+    - items: list of Item
+
+  A FunctionDeclaration is a kind of Item and has:
+  > A function declared by its signature alone, ended by `;` (in a trait):
+  > its parameters on one line when the signature fits, else one per line.
+    - documentation: optional text
+    - head: text
+    - parameters: list of text
+    - result: optional text

@@ -51,8 +51,17 @@ pub enum Item {
         name: String,
         fields: Vec<Field>,
     },
-    /// `impl Pump { … }`.
-    ImplBlock { target: String, items: Vec<Item> },
+    /// `impl Pump { … }`, `impl<T: Copy, const N: usize> PartialEq for
+    /// List<T, N> { … }`: its generic parameters, the trait it implements,
+    /// its target, its `where` bounds (one per line), then its items (`{}`
+    /// when it has none).
+    ImplBlock {
+        generics: Option<String>,
+        trait_name: Option<String>,
+        target: String,
+        bounds: Vec<String>,
+        items: Vec<Item>,
+    },
     /// A function: its documentation, attributes and signature (its head,
     /// parameters and result: the parameters on one line when the signature
     /// fits, else one per line), then its body.
@@ -67,6 +76,20 @@ pub enum Item {
     /// Items already laid out as text, relative to the indentation of their
     /// place (the parts of slice 4 still to come).
     Verbatim { text: String },
+    /// `pub trait Library { … }`, after its documentation.
+    Trait {
+        documentation: Option<String>,
+        name: String,
+        items: Vec<Item>,
+    },
+    /// A function declared by its signature alone, ended by `;` (in a trait):
+    /// its parameters on one line when the signature fits, else one per line.
+    FunctionDeclaration {
+        documentation: Option<String>,
+        head: String,
+        parameters: Vec<String>,
+        result: Option<String>,
+    },
 }
 
 /// A value of an enumeration, after its documentation.
@@ -141,6 +164,7 @@ impl Item {
     pub fn children(&self) -> Vec<&Item> {
         match self {
             Item::ImplBlock { items, .. } => items.iter().collect(),
+            Item::Trait { items, .. } => items.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -150,6 +174,7 @@ impl Item {
     pub fn children_mut(&mut self) -> Vec<&mut Item> {
         match self {
             Item::ImplBlock { items, .. } => items.iter_mut().collect(),
+            Item::Trait { items, .. } => items.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

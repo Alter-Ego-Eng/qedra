@@ -26,7 +26,7 @@ impl<'a> Core<'a> {
                 ))],
             ));
         }
-        items.extend(verbatim(&self.list_type(), 0));
+        items.extend(self.list_type());
         for e in &self.model.enums {
             items.push(Item::Blank);
             items.push(enumeration(
@@ -42,7 +42,7 @@ impl<'a> Core<'a> {
                     .collect(),
             ));
         }
-        items.extend(verbatim(&self.library(), 0));
+        items.extend(self.library());
         for b in &self.bridges {
             if !b.op.cases.is_empty() && bounded::is_called(self.model, &b.op.id) {
                 items.extend(verbatim(&self.library_function(b)?, 0));
@@ -75,16 +75,13 @@ impl<'a> Core<'a> {
 
     /// `Library`: the operations of the model, one method each, documented
     /// with their contracts; the integrator implements it with libraries.
-    pub(super) fn library(&self) -> String {
+    /// The trait `Library`: the operations the model calls, by their
+    /// contracts.
+    pub(super) fn library(&self) -> Vec<Item> {
         if self.bridges.iter().all(|b| !b.op.cases.is_empty()) {
-            return String::new();
+            return Vec::new();
         }
-        let mut s = String::from(
-            "\n/// The operations the model calls, known by their contracts: implement them\n\
-             /// with the libraries of the target. Integers are passed as `i32`, within the\n\
-             /// stated ranges; a result outside its contract breaks a rule, and the event\n\
-             /// is refused.\npub trait Library {\n",
-        );
+        let mut items = Vec::new();
         for (i, b) in self
             .bridges
             .iter()
@@ -92,7 +89,7 @@ impl<'a> Core<'a> {
             .enumerate()
         {
             if i > 0 {
-                s.push('\n');
+                items.push(Item::Blank);
             }
             let mut text =
                 b.op.description
@@ -143,22 +140,31 @@ impl<'a> Core<'a> {
             } else {
                 text.push_str(&format!("\n\nGives {gives}."));
             }
-            s.push_str(&doc::rust(&text, "    "));
-            let ret = if b.op.refuses {
-                format!(" -> {}", qed_cartridge_api::rust::optional(&result))
-            } else {
-                format!(" -> {result}")
-            };
-            s.push_str(&signature_end(
-                4,
-                &format!("fn {}", ident(&snake(&b.op.name))),
-                &params,
-                &ret,
-                ";",
-            ));
+            items.push(Item::FunctionDeclaration {
+                documentation: Some(text),
+                head: format!("fn {}", ident(&snake(&b.op.name))),
+                parameters: params,
+                result: Some(if b.op.refuses {
+                    qed_cartridge_api::rust::optional(&result)
+                } else {
+                    result
+                }),
+            });
         }
-        s.push_str("}\n");
-        s
+        vec![
+            Item::Blank,
+            Item::Trait {
+                documentation: Some(
+                    "The operations the model calls, known by their contracts: implement them\n\
+                     with the libraries of the target. Integers are passed as `i32`, within the\n\
+                     stated ranges; a result outside its contract breaks a rule, and the event\n\
+                     is refused."
+                        .into(),
+                ),
+                name: "Library".into(),
+                items,
+            },
+        ]
     }
 
     /// Whether any effect converts a calculation back to a stored type.
@@ -206,13 +212,14 @@ impl<'a> Core<'a> {
 
     /// `List<T, N>`, with only the operations the model uses (so none is
     /// dead code), or nothing if the model has no list.
-    pub(super) fn list_type(&self) -> String {
+    /// The bounded list type and the methods the model uses.
+    pub(super) fn list_type(&self) -> Vec<Item> {
         let lists = self
             .classes
             .iter()
             .any(|c| c.values.iter().any(|v| v.capacity.is_some()));
         if !lists {
-            return String::new();
+            return Vec::new();
         }
         let uses = RefCell::new(BTreeSet::new());
         for c in &self.classes {
@@ -344,127 +351,286 @@ impl<'a> Core<'a> {
         let slot = if len == "usize" {
             "self.items.get_mut(self.len)".to_string()
         } else {
-            "self\n            .items\n            .get_mut(usize::from(self.len))\n            "
-                .to_string()
+            "self\n    .items\n    .get_mut(usize::from(self.len))\n    ".to_string()
         };
-        let mut s = format!(
-            "\n/// A list of at most `N` values, oldest first: the first `len` elements of\n\
-             /// `items`. No heap; the gate proves that adding never exceeds the maximum\n\
-             /// (rule `R.ListFull`).\n\
-             #[derive(Debug, Clone, Copy)]\n\
-             pub struct List<T: Copy, const N: usize> {{\n    items: [T; N],\n    len: {len},\n}}\n\
-             \n\
-             impl<T: Copy, const N: usize> List<T, N> {{\n\
-             \x20   const fn new(fill: T) -> Self {{\n\
-             \x20       List {{\n            items: [fill; N],\n            len: 0,\n        }}\n    }}\n\
-             \n\
-             \x20   /// The values, oldest first.\n\
-             \x20   #[must_use]\n\
-             \x20   pub fn as_slice(&self) -> &[T] {{\n\
-             \x20       self.items.get(..{at}).unwrap_or(&[])\n    }}\n",
-        );
-        let ops: [(&str, String); 6] = [
-            (
-                "any",
-                "\n    /// Whether some value meets `f` (`there is`).\n    #[inline]\n    fn any(&self, f: impl Fn(T) -> bool) -> bool {\n        for &x in self.as_slice() {\n            if f(x) {\n                return true;\n            }\n        }\n        false\n    }\n".to_string(),
+        let generics = "<T: Copy, const N: usize>";
+        let doc = |text: &str| Some(text.to_string());
+        let method = |documentation: Option<String>,
+                      attributes: &[&str],
+                      head: &str,
+                      parameters: &[&str],
+                      result: Option<&str>,
+                      body: Vec<syntax::Statement>| {
+            function(
+                documentation,
+                attributes,
+                head,
+                parameters.iter().map(|p| (*p).to_string()).collect(),
+                result.map(str::to_string),
+                body,
+            )
+        };
+        // Whether some value or every value meets `f`, on the values or
+        // on them as integers.
+        let quantifier = |name: &str, int: bool, every: bool| {
+            let arg = if int { "i32::from(x)" } else { "x" };
+            let (test, found, otherwise) = if every {
+                (format!("!f({arg})"), "false", "true")
+            } else {
+                (format!("f({arg})"), "true", "false")
+            };
+            method(
+                doc(if every {
+                    "Whether every value meets `f` (`for each`)."
+                } else {
+                    "Whether some value meets `f` (`there is`)."
+                }),
+                &["#[inline]"],
+                &format!("fn {name}"),
+                &[
+                    "&self",
+                    if int {
+                        "f: impl Fn(i32) -> bool"
+                    } else {
+                        "f: impl Fn(T) -> bool"
+                    },
+                ],
+                Some("bool"),
+                vec![
+                    line(format!(
+                        "for &x in self.as_slice() {{\n    if {test} {{\n        return {found};\n    }}\n}}"
+                    )),
+                    line(otherwise),
+                ],
+            )
+        };
+        let mut members = vec![
+            method(
+                None,
+                &[],
+                "const fn new",
+                &["fill: T"],
+                Some("Self"),
+                vec![line("List {\n    items: [fill; N],\n    len: 0,\n}")],
             ),
-            (
-                "all",
-                "\n    /// Whether every value meets `f` (`for each`).\n    #[inline]\n    fn all(&self, f: impl Fn(T) -> bool) -> bool {\n        for &x in self.as_slice() {\n            if !f(x) {\n                return false;\n            }\n        }\n        true\n    }\n".to_string(),
+            Item::Blank,
+            method(
+                doc("The values, oldest first."),
+                &["#[must_use]"],
+                "pub fn as_slice",
+                &["&self"],
+                Some("&[T]"),
+                vec![line(format!("self.items.get(..{at}).unwrap_or(&[])"))],
             ),
+        ];
+        let ops: [(&str, Item); 6] = [
+            ("any", quantifier("any", false, false)),
+            ("all", quantifier("all", false, true)),
             (
                 "items",
-                "\n    fn items(&self) -> impl Iterator<Item = T> + '_ {\n        self.as_slice().iter().copied()\n    }\n".to_string(),
+                method(
+                    None,
+                    &[],
+                    "fn items",
+                    &["&self"],
+                    Some("impl Iterator<Item = T> + '_"),
+                    vec![line("self.as_slice().iter().copied()")],
+                ),
             ),
             (
                 "count",
-                format!(
-                    "\n    fn count(&self) -> i32 {{\n        {}\n    }}\n",
-                    if len == "usize" {
+                method(
+                    None,
+                    &[],
+                    "fn count",
+                    &["&self"],
+                    Some("i32"),
+                    vec![line(if len == "usize" {
                         "i32::try_from(self.len).unwrap_or(i32::MAX)"
                     } else {
                         "i32::from(self.len)"
-                    }
+                    })],
                 ),
             ),
             (
                 "push",
-                format!(
-                    "\n    /// Add a value; refused if the list is full, which the gate proved\n    /// cannot happen.\n    fn push(&mut self, value: T) -> Result<(), Refusal> {{\n        let slot = {slot}.ok_or(Refusal::{})?;\n        *slot = value;\n        self.len += 1;\n        Ok(())\n    }}\n",
-                    refusal_name(Outcome::RuleBroken)
+                method(
+                    doc(
+                        "Add a value; refused if the list is full, which the gate proved\ncannot happen.",
+                    ),
+                    &[],
+                    "fn push",
+                    &["&mut self", "value: T"],
+                    Some("Result<(), Refusal>"),
+                    vec![
+                        line(format!(
+                            "let slot = {slot}.ok_or(Refusal::{})?;",
+                            refusal_name(Outcome::RuleBroken)
+                        )),
+                        line("*slot = value;"),
+                        line("self.len += 1;"),
+                        line("Ok(())"),
+                    ],
                 ),
             ),
             (
                 "clear",
-                "\n    fn clear(&mut self) {\n        self.len = 0;\n    }\n".to_string(),
+                method(
+                    None,
+                    &[],
+                    "fn clear",
+                    &["&mut self"],
+                    None,
+                    vec![line("self.len = 0;")],
+                ),
             ),
         ];
-        for (op, text) in &ops {
+        for (op, item) in ops {
             if uses.contains(op) {
-                s.push_str(text);
+                members.push(Item::Blank);
+                members.push(item);
             }
         }
-        s.push_str("}\n");
-        let int_ops = [
-            "ints", "sum", "largest", "smallest", "first", "last", "any_int", "all_int",
+        let mut items = vec![
+            Item::Blank,
+            Item::StructItem {
+                documentation: doc(
+                    "A list of at most `N` values, oldest first: the first `len` elements of\n`items`. No heap; the gate proves that adding never exceeds the maximum\n(rule `R.ListFull`).",
+                ),
+                attributes: vec!["#[derive(Debug, Clone, Copy)]".into()],
+                name: format!("List{generics}"),
+                fields: vec![
+                    syntax::Field {
+                        declaration: "items: [T; N],".into(),
+                        note: None,
+                    },
+                    syntax::Field {
+                        declaration: format!("len: {len},"),
+                        note: None,
+                    },
+                ],
+            },
+            Item::Blank,
+            Item::ImplBlock {
+                generics: Some(generics.into()),
+                trait_name: None,
+                target: "List<T, N>".into(),
+                bounds: Vec::new(),
+                items: members,
+            },
         ];
-        if int_ops.iter().any(|o| uses.contains(o)) {
-            s.push_str("\nimpl<T: Copy, const N: usize> List<T, N>\nwhere\n    i32: From<T>,\n{");
-            // After `{` a newline; each text ends with one, so between two
-            // the newline makes a blank line.
-            let put = |s: &mut String, text: &str| {
-                s.push('\n');
-                s.push_str(text);
-            };
-            if uses.contains("ints") {
-                put(
-                    &mut s,
-                    "    fn ints(&self) -> impl Iterator<Item = i32> + '_ {\n        self.as_slice().iter().copied().map(i32::from)\n    }\n",
-                );
-            }
-            if uses.contains("sum") {
-                put(
-                    &mut s,
-                    "    /// The sum, which the gate proved fits (rule `R.Aggregate`).\n    #[inline]\n    fn sum(&self) -> i32 {\n        let mut total = 0;\n        for &x in self.as_slice() {\n            total += i32::from(x);\n        }\n        total\n    }\n",
-                );
-            }
-            for (op, keep) in [("largest", ">"), ("smallest", "<")] {
-                if uses.contains(op) {
-                    put(
-                        &mut s,
-                        &format!(
-                            "    /// The {op} value, or `empty` when there is none.\n    #[inline]\n    /// Every value lies within the range whose end is `empty`.\n    fn {op}(&self, empty: i32) -> i32 {{\n        let mut best = empty;\n        for &x in self.as_slice() {{\n            let x = i32::from(x);\n            if x {keep} best {{\n                best = x;\n            }}\n        }}\n        best\n    }}\n"
-                        ),
-                    );
-                }
-            }
-            for (op, end) in [("first", "first"), ("last", "last")] {
-                if uses.contains(op) {
-                    put(
-                        &mut s,
-                        &format!(
-                            "    /// The {op} value, which the gate proved exists (rule `R.ListEnd`),\n    /// or `empty` when there is none.\n    #[inline]\n    fn {op}(&self, empty: i32) -> i32 {{\n        match self.as_slice().{end}() {{\n            Some(&x) => i32::from(x),\n            None => empty,\n        }}\n    }}\n"
-                        ),
-                    );
-                }
-            }
-            if uses.contains("any_int") {
-                put(
-                    &mut s,
-                    "    /// Whether some value meets `f` (`there is`).\n    #[inline]\n    fn any_int(&self, f: impl Fn(i32) -> bool) -> bool {\n        for &x in self.as_slice() {\n            if f(i32::from(x)) {\n                return true;\n            }\n        }\n        false\n    }\n",
-                );
-            }
-            if uses.contains("all_int") {
-                put(
-                    &mut s,
-                    "    /// Whether every value meets `f` (`for each`).\n    #[inline]\n    fn all_int(&self, f: impl Fn(i32) -> bool) -> bool {\n        for &x in self.as_slice() {\n            if !f(i32::from(x)) {\n                return false;\n            }\n        }\n        true\n    }\n",
-                );
-            }
-            s.push_str("}\n");
+        let mut ints = Vec::new();
+        if uses.contains("ints") {
+            ints.push(method(
+                None,
+                &[],
+                "fn ints",
+                &["&self"],
+                Some("impl Iterator<Item = i32> + '_"),
+                vec![line("self.as_slice().iter().copied().map(i32::from)")],
+            ));
         }
-        s.push_str(
-            "\nimpl<T: Copy + PartialEq, const N: usize> PartialEq for List<T, N> {\n    fn eq(&self, other: &Self) -> bool {\n        self.as_slice() == other.as_slice()\n    }\n}\n\nimpl<T: Copy + Eq, const N: usize> Eq for List<T, N> {}\n",
-        );
-        s
+        if uses.contains("sum") {
+            ints.push(method(
+                doc("The sum, which the gate proved fits (rule `R.Aggregate`)."),
+                &["#[inline]"],
+                "fn sum",
+                &["&self"],
+                Some("i32"),
+                vec![
+                    line("let mut total = 0;"),
+                    line("for &x in self.as_slice() {\n    total += i32::from(x);\n}"),
+                    line("total"),
+                ],
+            ));
+        }
+        for (op, keep) in [("largest", ">"), ("smallest", "<")] {
+            if uses.contains(op) {
+                ints.push(method(
+                    doc(&format!("The {op} value, or `empty` when there is none.")),
+                    // The second paragraph comes after the attribute, as it
+                    // always has.
+                    &[
+                        "#[inline]",
+                        "/// Every value lies within the range whose end is `empty`.",
+                    ],
+                    &format!("fn {op}"),
+                    &["&self", "empty: i32"],
+                    Some("i32"),
+                    vec![
+                        line("let mut best = empty;"),
+                        line(format!(
+                            "for &x in self.as_slice() {{\n    let x = i32::from(x);\n    if x {keep} best {{\n        best = x;\n    }}\n}}"
+                        )),
+                        line("best"),
+                    ],
+                ));
+            }
+        }
+        for op in ["first", "last"] {
+            if uses.contains(op) {
+                ints.push(method(
+                    doc(&format!(
+                        "The {op} value, which the gate proved exists (rule `R.ListEnd`),\nor `empty` when there is none."
+                    )),
+                    &["#[inline]"],
+                    &format!("fn {op}"),
+                    &["&self", "empty: i32"],
+                    Some("i32"),
+                    vec![line(format!(
+                        "match self.as_slice().{op}() {{\n    Some(&x) => i32::from(x),\n    None => empty,\n}}"
+                    ))],
+                ));
+            }
+        }
+        if uses.contains("any_int") {
+            ints.push(quantifier("any_int", true, false));
+        }
+        if uses.contains("all_int") {
+            ints.push(quantifier("all_int", true, true));
+        }
+        if !ints.is_empty() {
+            let mut members = Vec::new();
+            for (i, item) in ints.into_iter().enumerate() {
+                if i > 0 {
+                    members.push(Item::Blank);
+                }
+                members.push(item);
+            }
+            items.push(Item::Blank);
+            items.push(Item::ImplBlock {
+                generics: Some(generics.into()),
+                trait_name: None,
+                target: "List<T, N>".into(),
+                bounds: vec!["i32: From<T>".into()],
+                items: members,
+            });
+        }
+        items.extend([
+            Item::Blank,
+            Item::ImplBlock {
+                generics: Some("<T: Copy + PartialEq, const N: usize>".into()),
+                trait_name: Some("PartialEq".into()),
+                target: "List<T, N>".into(),
+                bounds: Vec::new(),
+                items: vec![method(
+                    None,
+                    &[],
+                    "fn eq",
+                    &["&self", "other: &Self"],
+                    Some("bool"),
+                    vec![line("self.as_slice() == other.as_slice()")],
+                )],
+            },
+            Item::Blank,
+            Item::ImplBlock {
+                generics: Some("<T: Copy + Eq, const N: usize>".into()),
+                trait_name: Some("Eq".into()),
+                target: "List<T, N>".into(),
+                bounds: Vec::new(),
+                items: Vec::new(),
+            },
+        ]);
+        items
     }
 }

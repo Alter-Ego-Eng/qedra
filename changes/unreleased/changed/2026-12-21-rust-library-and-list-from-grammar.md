@@ -1,0 +1,1 @@
+- The `rust-no-std` cartridge prints the trait `Library` and the bounded `List` type (its methods, generic `impl` blocks with `where` bounds, `PartialEq` and `Eq`) from the grammar, as instances of Rust's metamodel (step 54d, slice 4c'). The generated Rust is unchanged, byte for byte.

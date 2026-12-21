@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-traits/before.tuml",
+  "change": "Give Rust's metamodel the trait qed writes for the operations a model\ncalls (step 54d, slice 4c'): a public trait whose functions are declared\nby their signatures alone.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nAdd:\n  A Trait is a kind of Item and has:\n  > `pub trait Library { … }`, after its documentation.\n    - documentation: optional text\n    - name: text\n    - items: list of Item\n\n  A FunctionDeclaration is a kind of Item and has:\n  > A function declared by its signature alone, ended by `;` (in a trait):\n  > its parameters on one line when the signature fits, else one per line.\n    - documentation: optional text\n    - head: text\n    - parameters: list of text\n    - result: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -437,8 +437,10 @@ it turns a property qed hopes for into one it can check:
          sessions `self-rust-statements` and `self-rust-chains`:
          signatures, assignments, `push` and `if` conditions laid out by
          `? fits ?`, method chains by `? group 60 ?`; the 33 outputs and
-         variants with long names the same bytes; the library, the list
-         type and the helpers still to follow), the statements (`let`, `if` chains, `match`, `return`,
+         variants with long names the same bytes; the trait `Library` and
+         the bounded `List` type with its generic `impl` blocks followed,
+         sessions `self-rust-traits` and `self-rust-generics`; the
+         helpers still to follow), the statements (`let`, `if` chains, `match`, `return`,
          blocks) from the grammar, with expressions still laid out by
          `rust_layout.rs` at the column the statement gives them; 4c'',
          the four rules as marks or as derived attributes, decided by how

@@ -192,7 +192,10 @@ mod tests {
                 vec![
                     Item::Blank,
                     Item::ImplBlock {
+                        generics: None,
+                        trait_name: None,
                         target: "Counter".into(),
+                        bounds: Vec::new(),
                         items: vec![function(
                             Some("The count.".into()),
                             &["#[must_use]"],

@@ -47,8 +47,16 @@ A Field has:
   - note: optional text
 
 An ImplBlock is a kind of Item and has:
-> `impl Pump { … }`.
+> `impl Pump { … }`, `impl<T: Copy, const N: usize> PartialEq for
+> List<T, N> { … }`: its generic parameters, the trait it implements,
+> its target, its `where` bounds (one per line), then its items (`{}`
+> when it has none).
+  - generics: optional text
+    > `<T: Copy, const N: usize>`.
+  - trait name: optional text
   - target: text
+  - bounds: list of text
+    > `i32: From<T>`.
   - items: list of Item
 
 A Function is a kind of Item and has:
@@ -119,3 +127,17 @@ A Chain is a kind of Statement and has:
   - root: text
   - links: one or more text
   - closing: optional text
+
+A Trait is a kind of Item and has:
+> `pub trait Library { … }`, after its documentation.
+  - documentation: optional text
+  - name: text
+  - items: list of Item
+
+A FunctionDeclaration is a kind of Item and has:
+> A function declared by its signature alone, ended by `;` (in a trait):
+> its parameters on one line when the signature fits, else one per line.
+  - documentation: optional text
+  - head: text
+  - parameters: list of text
+  - result: optional text
