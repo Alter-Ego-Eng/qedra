@@ -343,6 +343,9 @@ fn condition_text(t: &Term) -> String {
             list,
             condition,
         } => match class {
+            Some(c) if matches!(**condition, Term::TruthTerm { value: true }) => {
+                format!("there is {} {c} within {}", article(c), term(list))
+            }
             Some(c) => format!(
                 "there is {} {c} within {} such that {}",
                 article(c),

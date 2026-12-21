@@ -5,7 +5,7 @@ use super::*;
 
 impl<'a> Gen<'a> {
     /// The header, made by the transformation
-    /// `model/transformations/c-header.tuml` (step 54d, slice 5) and printed
+    /// `model/transformations/c-embedded.tuml` (step 54d, slice 5) and printed
     /// by the C printing grammar.
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
         print_file(&self.header_file()?)
@@ -13,18 +13,25 @@ impl<'a> Gen<'a> {
 
     /// The header as the transformation makes it.
     fn header_file(&self) -> Result<File, CartridgeError> {
+        self.made(None)
+    }
+
+    /// The file the transformation `model/transformations/c-embedded.tuml`
+    /// makes from its entry labelled `entry` (`source`), or from its first.
+    pub(super) fn made(&self, entry: Option<&str>) -> Result<File, CartridgeError> {
         static TRANSFORMATION: std::sync::LazyLock<qed_model::transformation::Transformation> =
             std::sync::LazyLock::new(|| {
                 qed_model::tuml::transformation::parse(include_str!(
-                    "../../../../model/transformations/c-header.tuml"
+                    "../../../../model/transformations/c-embedded.tuml"
                 ))
-                .unwrap_or_else(|e| panic!("model/transformations/c-header.tuml: {e}"))
+                .unwrap_or_else(|e| panic!("model/transformations/c-embedded.tuml: {e}"))
             });
         use qed_model::metamodels;
         let fail = |e: String| CartridgeError::Transformation(format!("c-embedded: {e}"));
         let json = |v: serde_json::Result<serde_json::Value>| v.map_err(|e| fail(e.to_string()));
-        let out = qed_transform::run(
+        let out = qed_transform::run_entry(
             &TRANSFORMATION,
+            entry,
             &[
                 metamodels::bounded(),
                 metamodels::qed(),

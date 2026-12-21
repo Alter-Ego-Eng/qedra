@@ -513,6 +513,20 @@ it turns a property qed hopes for into one it can check:
          in place, so the C source's many fixed ACSL and C nodes need no
          labelled mapping each; the bridges' contracts went from 19
          mappings to one, the same bytes.
+         Then the source joins the header in one transformation, renamed
+         `model/transformations/c-embedded.tuml`: a run may start from a
+         labelled mapping (`Make a File, the source, from …`; `qed
+         transform --entry source`), so header and source share their
+         derived attributes. The source's banner, includes and every
+         class's `init` (contract, lists emptied by bounded loops, initial
+         values, the initial state, the rules checked) are made there; a
+         class test needs no condition (`there is a Loop within the value
+         of the rule`), and reads a class in each object's own metamodel
+         (`Repeat` is both qed's and the procedures'). Same bytes on every
+         model and variant (negative and smallest initial values, lists of
+         booleans and of enumeration values). Next: `rules_hold`, then the
+         events, the queries and the library functions, which need values
+         as C expressions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

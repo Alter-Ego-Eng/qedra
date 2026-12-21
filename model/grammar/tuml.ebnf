@@ -485,8 +485,8 @@ primary        = NUMBER | "negative" NUMBER | STRING | "true" | "false" | "nothi
 tcondition     = tclause ( { "and" tclause } | { "or" tclause } ) ;
 tclause        = "not" "(" tcondition ")"
                | "(" tcondition ")"                  (* when no "otherwise" is inside *)
-               | "there" "is" article ( UPPER "within" term | name "of" term )
-                 "such" "that" tcondition
+               | "there" "is" article ( UPPER "within" term [ "such" "that" tcondition ]
+                                      | name "of" term "such" "that" tcondition )
                | term "has" ( article | "no" ) name
                | term "is" article UPPER                 (* of that class, or a kind of it *)
                | term "is" relation term ;

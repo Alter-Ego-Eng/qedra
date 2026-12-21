@@ -385,11 +385,20 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                     lit("is"),
                     article(),
                     alt(vec![
-                        seq(vec![r("UPPER"), lit("within"), r("term")]),
-                        seq(vec![r("name"), lit("of"), r("term")]),
+                        seq(vec![
+                            r("UPPER"),
+                            lit("within"),
+                            r("term"),
+                            opt(seq(vec![phrase("such that"), r("tcondition")])),
+                        ]),
+                        seq(vec![
+                            r("name"),
+                            lit("of"),
+                            r("term"),
+                            phrase("such that"),
+                            r("tcondition"),
+                        ]),
                     ]),
-                    phrase("such that"),
-                    r("tcondition"),
                 ]),
                 seq(vec![
                     r("term"),

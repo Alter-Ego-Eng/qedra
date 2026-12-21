@@ -147,6 +147,20 @@ pub fn run(
     target: &Model,
     inputs: &[Value],
 ) -> Result<Value, String> {
+    run_entry(t, None, sources, target, inputs)
+}
+
+/// [`run`] from the mapping labelled `entry` (`Make a File, the source,
+/// from …`), the first of that label: one transformation can make several
+/// outputs from the same inputs, sharing its derived attributes. With no
+/// label, the first mapping.
+pub fn run_entry(
+    t: &Transformation,
+    entry: Option<&str>,
+    sources: &[&Model],
+    target: &Model,
+    inputs: &[Value],
+) -> Result<Value, String> {
     // Evaluation recurses with the terms and the derived attributes: on a
     // thread of its own with a stack that holds [`DEPTH`] levels with room
     // to spare, whatever thread calls (test threads have 2 MiB).
@@ -154,7 +168,7 @@ pub fn run(
         std::thread::Builder::new()
             .name("qed-transform".into())
             .stack_size(STACK)
-            .spawn_scoped(s, || run_here(t, sources, target, inputs))
+            .spawn_scoped(s, || run_here(t, entry, sources, target, inputs))
             .map_err(|e| format!("cannot start the transformation: {e}"))?
             .join()
             .unwrap_or_else(|p| std::panic::resume_unwind(p))
@@ -166,6 +180,7 @@ const STACK: usize = 64 << 20;
 
 fn run_here(
     t: &Transformation,
+    entry: Option<&str>,
     sources: &[&Model],
     target: &Model,
     inputs: &[Value],
@@ -199,10 +214,17 @@ fn run_here(
             Refused::Target => on_output.push(f),
         }
     }
-    let entry = t
-        .mappings
-        .first()
-        .ok_or_else(|| format!("{} has no mapping", t.name))?;
+    let entry = match entry {
+        None => t
+            .mappings
+            .first()
+            .ok_or_else(|| format!("{} has no mapping", t.name))?,
+        Some(l) => t
+            .mappings
+            .iter()
+            .find(|m| m.label.as_deref() == Some(l))
+            .ok_or_else(|| format!("{} has no mapping labelled \"the {}\"", t.name, words(l)))?,
+    };
     // The entry makes the output from the first input, or from every input
     // when it names a source for each (`Make a Platform from a Model and a
     // Profile:`).
@@ -873,14 +895,17 @@ impl<'a> Run<'a> {
             } => {
                 let v = self.eval(list, scope)?;
                 let candidates = match class {
+                    // An object of that class in its own metamodel: two
+                    // sources may each have a `Repeat`.
                     Some(c) => {
-                        let (k, c) = self.source_class(c)?;
+                        self.source_class(c)?;
                         let mut all = Vec::new();
                         self.within(&v, &mut all)?;
                         all.into_iter()
-                            .filter(
-                                |o| matches!(o, V::Obj(m, oc, _) if *m == k && self.is_a(k, oc, c)),
-                            )
+                            .filter(|o| {
+                                matches!(o, V::Obj(m, oc, _)
+                                    if self.class(*m, c).is_some() && self.is_a(*m, oc, c))
+                            })
                             .collect()
                     }
                     None => match v {

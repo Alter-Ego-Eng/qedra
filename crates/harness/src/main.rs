@@ -153,10 +153,11 @@ usage:
                             lift edits of code generated into DIR back into
                             a patch of MODEL, checked by regeneration and the
                             gate; or refuse each edit, with its model element
-  qed transform FILE.tuml --input JSON...
+  qed transform FILE.tuml --input JSON... [--entry LABEL]
                             run a model transformation written in qed
                             (model/transformations/) on canonical JSON
-                            instances of its source metamodels
+                            instances of its source metamodels; --entry
+                            starts from the mapping labelled LABEL
   qed export --alf FILE.tuml
                             the model in OMG's Alf, made by the transformation
                             model/transformations/alf.tuml and printed by the

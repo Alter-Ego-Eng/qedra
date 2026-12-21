@@ -72,10 +72,16 @@ pub fn check(file: &str) -> Result<()> {
 
 pub fn run(file: &str, args: &[&str]) -> Result<()> {
     let mut inputs = Vec::new();
+    let mut entry = None;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match *a {
             "--input" => inputs.push(*it.next().ok_or("--input needs a file")?),
+            "--entry" => {
+                let words = it.next().ok_or("--entry needs a label")?;
+                let w: Vec<String> = words.split_whitespace().map(str::to_string).collect();
+                entry = Some(qed_model::tuml::names::camel(&w));
+            }
             other => return Err(format!("qed transform: unexpected argument {other:?}").into()),
         }
     }
@@ -87,8 +93,8 @@ pub fn run(file: &str, args: &[&str]) -> Result<()> {
         })
         .collect::<Result<Vec<_>>>()?;
     let refs: Vec<&Model> = sources.iter().collect();
-    let out =
-        qed_transform::run(&t, &refs, &target, &values).map_err(|e| format!("{file}: {e}"))?;
+    let out = qed_transform::run_entry(&t, entry.as_deref(), &refs, &target, &values)
+        .map_err(|e| format!("{file}: {e}"))?;
     print!("{}", canonical::to_string(&out)?);
     Ok(())
 }

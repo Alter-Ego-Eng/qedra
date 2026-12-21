@@ -1,13 +1,17 @@
-Transformation CHeader, version 1, from Bounded and Qed and Target and Procedure to C.
-> The header of the embedded C of a model (step 54d, slice 5), made for the
-> `c-embedded` cartridge and printed by the printing grammar
-> `model/grammar/c.print.ebnf`: the comment that says it was generated, the
-> include guard, the model's description, the status codes of the target,
+Transformation CEmbedded, version 1, from Bounded and Qed and Target and Procedure to C.
+> The header and the source of the embedded C of a model (step 54d, slice
+> 5), made for the `c-embedded` cartridge and printed by the printing
+> grammar `model/grammar/c.print.ebnf`. The header: the comment that says
+> it was generated, the include guard, the model's description, the status codes of the target,
 > the model's enumerations, the operations the integrator provides with
 > their ACSL contracts, then for each class the states of its state
 > machine, its structure and the prototypes of its `init` and
 > `rules_hold` functions, of its events and of its queries. The procedures
 > say which results each event can have.
+>
+> From `the source` (`Make a File, the source, from …`), the source of the
+> same C: its banner, its includes and each class's `init` function; the
+> cartridge adds the other functions in their places while they move here.
 
 The code of a Status is the constant case of the name of the model followed by "_" followed by the name of the status.
 > `PUMP_RULE_BROKEN`: a status code of the model's functions.
@@ -53,6 +57,33 @@ The literal low of a Parameter is ("(-2147483647 - 1)" if the min of the range o
 The literal high of a Parameter is ("(-2147483647 - 1)" if the max of the range of the parameter is equal to negative 2147483648, "-" followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise the max of the range of the parameter).
 
 The bounds of a Parameter is (" from " followed by the low of the parameter followed by " to " followed by the high of the parameter if the parameter has a range, otherwise "").
+
+The model class of a BoundedClass is the Class identified by the class of the bounded class.
+
+The external of a BoundedClass is (whether there is an Invocation within the machine procedures of the bounded class such that the number of the cases of the Operation identified by the operation of the invocation is equal to 0 if the bounded class has a machine, otherwise false).
+> Whether an event of the class calls a function of the integrator.
+
+The complete of a BoundedClass is whether not (there is a rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class and (there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule)) and the external of the bounded class is equal to false.
+> Whether the ACSL predicate of the class states every rule (a rule on a
+> list calls a function, which ACSL cannot) and no event calls a function
+> of the integrator, whose result is checked at run time: then `init` and
+> the events can be proved never to fail their check.
+
+The model attribute of a Value is the Attribute identified by the attribute of the value.
+
+The unsigned of a Value is whether the value has a storage and the min of the storage of the value is at least 0.
+
+The zero of a Value is ("0U" if the unsigned of the value is equal to true, otherwise "0").
+
+The c literal of an EnumLiteral is the constant case of the name of the first of (each enum of the enums of the model such that there is an item of the literals of the enum such that the id of the item is equal to the id of the enum literal) followed by "_" followed by the constant case of the name of the enum literal.
+> A value of an enumeration as C names it.
+
+The initial text of a Value is (the value of the initial of the model attribute of the value followed by "U" if the initial of the model attribute of the value is an IntLit and the unsigned of the value is equal to true, "(-2147483647 - 1)" if the initial of the model attribute of the value is an IntLit and the value of the initial of the model attribute of the value is equal to negative 2147483648, "-" followed by negative the value of the initial of the model attribute of the value if the initial of the model attribute of the value is an IntLit and the value of the initial of the model attribute of the value is less than 0, "" followed by the value of the initial of the model attribute of the value if the initial of the model attribute of the value is an IntLit, "true" if the initial of the model attribute of the value is a BoolLit and the value of the initial of the model attribute of the value is equal to true, "false" if the initial of the model attribute of the value is a BoolLit, otherwise the c literal of the EnumLiteral identified by the literal of the initial of the model attribute of the value).
+> The initial value of a stored attribute as C writes it: unsigned
+> integers with `U`, the smallest 32-bit integer as an expression.
+
+The fill of a Value is (the zero of the value if the kind of the value is an IntKind, "false" if the kind of the value is a BoolKind, otherwise the c literal of the first of the literals of the Enum identified by the enumeration of the kind of the value).
+> What the unused elements of a list hold: a value of its type.
 
 The storage of a Value is (the first of (each storage type of the types of the target such that the min of the storage type is at most the min of the range of the kind of the value and the max of the storage type is at least the max of the range of the kind of the value) if the kind of the value is an IntKind, otherwise nothing).
 > The first type of the target that holds the value's range.
@@ -197,3 +228,56 @@ Make an Annotation from an Operation:
 > What the integrator's function may assume and must do: lists readable,
 > integers within their ranges; it writes only its result.
   - clauses: (for each parameter of the params of the operation, (a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (a Binary with operator "Add", left (an Atom with text the c name of the parameter) and right (a Paren with inner (a Range with low (an Atom with text "0") and high (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the parameter)) and right (an Atom with text "1")))))) if the parameter has a capacity, a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the literal low of the parameter)) and right (an Atom with text the c name of the parameter)) and right (an Atom with text ("" followed by the literal high of the parameter))) if the parameter has a range and the type of the parameter is a PrimTypeRef, otherwise nothing)) followed by ((a Clause with kind "Requires" and terms (a Call with function "\\valid" and arguments (an Atom with text "result"))) followed by a Clause with kind "Assigns" and terms (an Atom with text "*result") if the refuses of the operation is equal to true, otherwise a Clause with kind "Assigns" and terms (an Atom with text "\\nothing"))
+
+Make a File, the source, from a View and a Model and a Target:
+> The source of the embedded C of a model: `init` for each class; the
+> other functions are added by the cartridge, in their places, while they
+> move here (step 54d, slice 5b).
+  - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
+  - guard: nothing
+  - includes: "\"" followed by the snake case of the name of the model followed by ".h\""
+  - items: (an Include with header "<stddef.h>") followed by a Definition, the init, from each bounded class of the classes of the view
+
+Make a Definition, the init, from a BoundedClass:
+> Every value to its initial value, a list empty, the state machine in its
+> initial state; then the rules checked.
+  - notes: nothing
+  - function: a Function, the init, from the bounded class
+
+Make a Function, the init, from a BoundedClass:
+  - documentation: nothing
+  - comment: nothing
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Binary with operator "Or", left (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Call with function "\\valid" and arguments (an Atom with text "self")))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "*self")) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Binary with operator "Equal", left (an Atom with text "\\result") and right (an Atom with text the invalid argument of the target)))) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Binary with operator "Equal", left (an Atom with text "\\result") and right (an Atom with text the ok of the target)) and right (a Call with function (the snake case of the name of the model class of the bounded class followed by "_valid") and arguments (an Atom with text "self")))) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Binary with operator "NotEqual", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Binary with operator "Equal", left (an Atom with text "\\result") and right (an Atom with text the ok of the target))) if the complete of the bounded class is equal to true, otherwise nothing))
+  - static: false
+  - return type: the snake case of the name of the model followed by "_status_t"
+  - name: the snake case of the name of the model class of the bounded class followed by "_init"
+  - parameters: the snake case of the name of the model class of the bounded class followed by "_t *self"
+  - body: (a Declaration with constant false, type name (the snake case of the name of the model followed by "_status_t"), name "status" and initial (an Atom with text the ok of the target)) followed by (an IfStatement with condition (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "NULL")), body (an Assignment with target "status", operator "Set" and value (an Atom with text the invalid argument of the target)) and alternatives (an Else with body ((for each value of the values of the bounded class, (a Statement, the emptied, from the value followed by a Statement, the counted, from the value if the value has a capacity, otherwise a Statement, the initial, from the value)) followed by (a Statement, the state, from the model class of the bounded class if the bounded class has a machine, otherwise nothing) followed by an IfStatement with condition (a Unary with operator "Not" and operand (a Call with function (the snake case of the name of the model class of the bounded class followed by "_rules_hold") and arguments (an Atom with text "self"))), body (an Assignment with target "status", operator "Set" and value (an Atom with text the rule broken of the target)) and alternatives (an Else with body (a CommentStatement with text "The initial values keep the rules."))))) followed by a ReturnStatement with value (an Atom with text "status")
+
+Make a ForStatement, the emptied, from a Value:
+> `for (…) { self->levels[position] = 0; }`: every element of a list to a
+> value of its type.
+  - annotation: an Annotation with clauses ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "position")) and right (an Atom with text ("" followed by the capacity of the value)))) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Index with array (an Atom with text ("self->" followed by the identifier of the value)) and position (a Range with low (an Atom with text "0") and high (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the value)) and right (an Atom with text "1"))))) followed by a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the value)) and right (an Atom with text "position")))
+  - counter type: the name of the count storage of the value
+  - counter: "position"
+  - start: an Atom with text "0U"
+  - condition: a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text (the capacity of the value followed by "U"))
+  - step: an Increment with operand (an Atom with text "position")
+  - body: an Assignment with target ("self->" followed by the identifier of the value followed by "[position]"), operator "Set" and value (an Atom with text the fill of the value)
+
+Make an Assignment, the counted, from a Value:
+> A list starts empty.
+  - target: "self->" followed by the identifier of the value followed by "_count"
+  - operator: "Set"
+  - value: an Atom with text "0U"
+
+Make an Assignment, the initial, from a Value:
+  - target: "self->" followed by the identifier of the value
+  - operator: "Set"
+  - value: an Atom with text the initial text of the value
+
+Make an Assignment, the state, from a Class:
+> The state machine in its initial state.
+  - target: "self->" followed by (the escape prefix of the target followed by the snake case of the name of the statemachine of the class followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the statemachine of the class, otherwise the snake case of the name of the statemachine of the class)
+  - operator: "Set"
+  - value: an Atom with text (the constant case of the name of the class followed by "_" followed by the constant case of the name of the statemachine of the class followed by "_" followed by the constant case of the name of the State identified by the initial of the statemachine of the class)

@@ -843,7 +843,18 @@ impl Parser {
                 let class = self.upper()?;
                 self.word("within")?;
                 let variable = variable(&class);
-                (variable, Some(class), self.term()?)
+                let list = self.term()?;
+                // `there is a Loop within the value`: any object of the
+                // class, whatever it holds.
+                if !self.is_word("such") {
+                    return Ok(Term::Exists {
+                        variable,
+                        class: Some(class),
+                        list: Box::new(list),
+                        condition: Box::new(Term::TruthTerm { value: true }),
+                    });
+                }
+                (variable, Some(class), list)
             } else {
                 let variable = self.name()?;
                 self.word("of")?;

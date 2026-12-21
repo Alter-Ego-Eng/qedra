@@ -20,8 +20,9 @@ make the code of cartridges, printed by printing grammars: the PostgreSQL
 schema of a service
 ([`sql.tuml`](../../model/transformations/sql.tuml)) and the start of the
 embedded C header, from the bounded view, the model, the C target and
-the procedures: enumerations, structures, prototypes and ACSL contracts
-([`c-header.tuml`](../../model/transformations/c-header.tuml)).
+the procedures: enumerations, structures, prototypes and ACSL contracts,
+and the source's `init` functions
+([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml)).
 
 ## A first look
 
@@ -202,7 +203,10 @@ Three forms belong to transformations:
 - `the type of the attribute is a ClassTypeRef`: an object is of that class
   or of one of its kinds;
 - `there is a Call within ... such that ...`: any object of that class
-  contained in the value, at any depth.
+  contained in the value, at any depth, the value itself included; without
+  `such that`, any object of that class (`there is a Loop within the value
+  of the rule`). The class is read in each object's own metamodel, so two
+  sources may each have a class of that name.
 
 ## Refusals
 
@@ -265,6 +269,13 @@ qed transform model/transformations/procedures.tuml --input view.json --input pu
 Inputs and output are canonical JSON, so the output is the same, byte for
 byte, as the output of `qed view MODEL --target c --procedures`, which runs
 the same transformation inside qed.
+
+A transformation starts from its first mapping. One transformation can
+make several outputs from the same inputs, sharing its derived attributes:
+`--entry LABEL` starts from the first mapping labelled `the LABEL`.
+[`c-embedded.tuml`](../../model/transformations/c-embedded.tuml) makes the
+C header from its first mapping and the source from `Make a File, the
+source, from …` (`--entry source`).
 
 ## How a transformation is trusted
 

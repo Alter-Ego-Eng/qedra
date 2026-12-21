@@ -385,3 +385,67 @@ fn instances_are_checked_before_running() {
         assert!(e.contains(error), "{entry}: {e}");
     }
 }
+
+/// `there is a Kind within …` with no condition, and a run from the mapping
+/// labelled `the small` instead of the first.
+#[test]
+fn class_tests_without_conditions_and_labelled_entries() {
+    let text = "Transformation Entries, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: an Entry with path \"/\", table \"all\", chain nothing, label \"\" and big (whether there is a Kind within the kinds of the shapes)
+
+Make a Names, the small, from a Shapes:
+  - entries: an Entry with path \"/small\", table \"none\", chain nothing, label \"\" and big false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    let input = serde_json::json!({"kinds": [kind("K.a", "Pump", None, 1)]});
+    let first = qed_transform::run(&t, &[&source], &target, std::slice::from_ref(&input)).unwrap();
+    assert_eq!(first["entries"][0]["big"], true);
+    let empty =
+        qed_transform::run(&t, &[&source], &target, &[serde_json::json!({"kinds": []})]).unwrap();
+    assert_eq!(empty["entries"][0]["big"], false);
+    let small = qed_transform::run_entry(
+        &t,
+        Some("small"),
+        &[&source],
+        &target,
+        std::slice::from_ref(&input),
+    )
+    .unwrap();
+    assert_eq!(small["entries"][0]["path"], "/small");
+    let none = qed_transform::run_entry(&t, Some("large"), &[&source], &target, &[input]);
+    assert!(
+        none.unwrap_err()
+            .contains("no mapping labelled \"the large\"")
+    );
+}
+
+/// Two sources may each have a class of the same name: `there is a Kind
+/// within …` finds objects of that class in their own metamodel.
+#[test]
+fn class_tests_read_each_object_in_its_own_model() {
+    let tags = tuml::parse("Model Tags, version 1.\n\nA Tags has:\n  - kinds: list of Kind\n\nA Kind has:\n  - word: text\n").unwrap();
+    let text = "Transformation Both, version 1, from Shapes and Tags to Names.
+
+Make a Names from a Shapes:
+  - entries: an Entry with path \"/\", table \"t\", chain nothing, label \"\" and big (whether there is a Kind within the kinds of the tags)
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    let out = qed_transform::run(
+        &t,
+        &[&source, &tags],
+        &target,
+        &[
+            serde_json::json!({"kinds": []}),
+            serde_json::json!({"kinds": [{"word": "hot"}]}),
+        ],
+    )
+    .unwrap();
+    assert_eq!(out["entries"][0]["big"], true);
+}
