@@ -1,0 +1,68 @@
+Transformation SqlSchema, version 1, from Psm to Sql.
+> The PostgreSQL schema of a platform model (step 54d), made for the
+> `sql-postgres` cartridge and printed by the printing grammar
+> `model/grammar/sql.print.ebnf`. The lowering made every decision; this
+> only states it in SQL's terms: a table per table, with its columns and
+> its primary key; a reference per foreign key, with an index on the
+> referring column unless it is the table's key; a comment per described
+> table and column, each table's before its columns'.
+
+Make a Script from a Platform:
+  - service: the name of the platform
+  - profile: the profile of the platform
+  - tables: a CreateTable from each table of the tables of the database of the platform
+  - references: for each table of the tables of the database of the platform, a Reference from each foreign key of the foreign keys of the table, and the table
+  - comments: for each table of the tables of the database of the platform, ((a Comment, the table, from the table followed by nothing if the table has a comment, otherwise nothing) followed by a Comment from each column of the columns of the table such that the column has a comment, and the table)
+    > Each table's comment, then its columns'.
+
+Make a CreateTable from a Table:
+  - name: the name of the table
+  - columns: a ColumnDefinition from each column of the columns of the table
+  - key: a PrimaryKey from the table
+
+Make a ColumnDefinition from a Column:
+  - name: the name of the column
+  - type name: ("uuid" if the type of the column is equal to "Uuid", "varchar" if the type of the column is equal to "Text" and the column has a max length, "text" if the type of the column is equal to "Text", "bigint" if the type of the column is equal to "BigInt", "numeric" if the type of the column is equal to "Numeric", otherwise "boolean")
+  - length: (the max length of the column if the type of the column is equal to "Text" and the column has a max length, otherwise nothing)
+  - array: whether the column has a max elements
+    > A bounded list: an array of at most so many values.
+  - required: whether the nullable of the column is equal to false
+  - default: the initial value of the column
+  - checks: (a CardinalityCheck from the column followed by nothing if the column has a max elements, otherwise nothing) followed by (a ValuesCheck from the column followed by nothing if the number of the allowed of the column is greater than 0 and the column has no max elements, otherwise nothing) followed by (an ArrayValuesCheck from the column followed by nothing if the number of the allowed of the column is greater than 0 and the column has a max elements, otherwise nothing)
+
+Make a CardinalityCheck from a Column:
+  - column: the name of the column
+  - limit: the max elements of the column
+
+Make a ValuesCheck from a Column:
+  - column: the name of the column
+  - values: the allowed of the column
+
+Make an ArrayValuesCheck from a Column:
+  - column: the name of the column
+  - values: the allowed of the column
+
+Make a PrimaryKey from a Table:
+  - name: the name of the table followed by "_pkey"
+  - columns: the name of (each column of the columns of the table such that the primary key of the column is equal to true)
+
+Make a Reference from a ForeignKey and a Table:
+  - table: the name of the table
+  - name: the name of the table followed by "_" followed by the column of the foreign key followed by "_fkey"
+  - column: the column of the foreign key
+  - target: the target of the foreign key
+  - target column: "id"
+  - cascade: the cascade of the foreign key
+  - index: (nothing if there is a column of the columns of the table such that the name of the column is equal to the column of the foreign key and the primary key of the column is equal to true, otherwise the name of the table followed by "_" followed by the column of the foreign key followed by "_idx")
+    > Joins and lookups by the referring column stay fast; a key has an
+    > index already.
+
+Make a Comment, the table, from a Table:
+  - table: the name of the table
+  - column: nothing
+  - text: the comment of the table
+
+Make a Comment from a Column and a Table:
+  - table: the name of the table
+  - column: the name of the column
+  - text: the comment of the column

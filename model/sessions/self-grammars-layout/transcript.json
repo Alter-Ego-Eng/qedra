@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-layout/before.tuml",
+  "change": "Let a printing grammar say its layout (roadmap step 54d): where a line ends, where a block is indented and where two words are written together. Printers of languages laid out otherwise than Alf (SQL's columns, one per line inside parentheses) are then data, written in ISO EBNF's special sequences (`? newline ?`, `? indent ?`, `? dedent ?`, `? glue ?`), which mean nothing to a parser.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nAdd:\n  A LayoutKind is one of:\n  > What a layout mark does to the printed text (step 54d).\n    - Newline\n      > Ends the line; the next starts at the indentation of its block.\n    - Indent\n      > The lines that follow are indented one step more.\n    - Dedent\n      > The lines that follow are indented one step less.\n    - Glue\n      > No space between the words on either side.\n\n  A Layout is a kind of Term and has:\n  > A layout mark of a printing grammar, an ISO EBNF special sequence (`?\n  > newline ?`): where the printer ends a line, indents or writes two words\n  > together. It derives no text, so the grammar's checking form leaves it\n  > out; a grammar with no mark is laid out by the printer's default rules.\n    - kind: LayoutKind\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+Patch for Grammars, version 1.
+
+Add:
+  A LayoutKind is one of:
+  > What a layout mark does to the printed text (step 54d).
+    - Newline
+      > Ends the line; the next starts at the indentation of its block.
+    - Indent
+      > The lines that follow are indented one step more.
+    - Dedent
+      > The lines that follow are indented one step less.
+    - Glue
+      > No space between the words on either side.
+
+  A Layout is a kind of Term and has:
+  > A layout mark of a printing grammar, an ISO EBNF special sequence (`?
+  > newline ?`): where the printer ends a line, indents or writes two words
+  > together. It derives no text, so the grammar's checking form leaves it
+  > out; a grammar with no mark is laid out by the printer's default rules.
+    - kind: LayoutKind

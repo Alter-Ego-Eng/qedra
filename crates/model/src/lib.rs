@@ -78,6 +78,12 @@ pub mod alf;
 /// and the Lean grammar gate checks.
 #[path = "../../../generated/self/rust/grammars.rs"]
 pub mod grammars;
+
+/// The part of SQL qed writes (a PostgreSQL schema), generated from
+/// `model/self/sql.tuml`: what the `sql-postgres` cartridge prints with the
+/// printing grammar `model/grammar/sql.print.ebnf` (step 54d).
+#[path = "../../../generated/self/rust/sql.rs"]
+pub mod sql;
 /// Where each part of the generated files of a model comes from, generated
 /// from `model/self/trace.tuml`; computed by `qed trace MODEL --dir DIR`.
 #[path = "../../../generated/self/rust/trace.rs"]

@@ -17,3 +17,8 @@ name = "qed_cartridge_sql_postgres"
 [dependencies]
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
+qed-transform.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+qed-mda.workspace = true

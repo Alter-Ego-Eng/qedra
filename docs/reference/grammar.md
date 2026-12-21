@@ -85,6 +85,34 @@ a layer's operators; the printer checks such a choice before printing
 the rest of an alternative, and the mapping check counts the values all
 the rules of an enumeration print together.
 
+**Layout as data (step 54d).** A printing grammar may say its own
+layout with ISO EBNF's special sequences, which mean nothing to a parser
+and are left out of the grammar's checking form: `? newline ?` ends a
+line (two leave an empty one), `? indent ?` and `? dedent ?` move the
+lines after by two spaces, and `? glue ?` writes the words on either side
+with no space between them. A grammar with any mark is laid out by its
+marks alone: one space between two words of a line unless they are
+glued, never a space at the end of a line. A grammar without marks, such
+as `alf.print.ebnf`, keeps the printer's default rules (a line after `{`,
+`;` and `}`, blocks indented). `model/grammar/sql.print.ebnf` prints
+SQL's metamodel (`model/self/sql.tuml`) for the `sql-postgres`
+cartridge, a column per line inside its table's parentheses:
+
+```text
+create_table returns CreateTable =
+    "CREATE" "TABLE" name=SQL_NAME "(" ? newline ? ? indent ?
+    { columns+=column_definition ? glue ? "," ? newline ? }
+    key=primary_key ? newline ? ? dedent ?
+    ")" ? glue ? ";" ? newline ? ;
+```
+
+Classes of words say how a value is spelled: `NAME` as Alf writes names
+(quoted when not a plain identifier), `STRING` in double quotes with
+backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `SQL_NAME` and
+`SQL_STRING` as SQL's delimited identifiers and string literals (a quote
+inside doubled), `SQL_COMMENT` as `--` lines; any other class (`WORD`,
+`NATURAL`) writes the value as it is.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

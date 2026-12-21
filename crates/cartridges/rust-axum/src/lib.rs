@@ -78,7 +78,7 @@ impl Cartridge for RustAxum {
         out.emit("Dockerfile", dockerfile(platform))?;
         out.emit(".dockerignore", "target\n")?;
         out.emit(".gitignore", "/target\nCargo.lock\n")?;
-        out.emit("schema.sql", qed_cartridge_sql_postgres::schema(platform))?;
+        out.emit("schema.sql", qed_cartridge_sql_postgres::schema(platform)?)?;
         out.emit(
             "src/main.rs",
             format!("{header}{}", fill(include_str!("../templates/main.rs"))),

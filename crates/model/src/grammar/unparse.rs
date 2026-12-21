@@ -22,19 +22,74 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::grammars::{AssignOperator, PrintingGrammar, Term};
+use crate::grammars::{AssignOperator, LayoutKind, PrintingGrammar, Term};
 
 /// A token of the output, and whether it is a word of the grammar (a
-/// keyword or punctuation) rather than a value.
+/// keyword or punctuation) rather than a value; or a layout mark of the
+/// grammar (`? newline ?`), with no text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
     pub text: String,
     pub keyword: bool,
+    pub mark: Option<LayoutKind>,
 }
 
-/// The text of `value` printed by the rule `rule` of `g`.
+/// The text of `value` printed by the rule `rule` of `g`: laid out by the
+/// grammar's marks when it has any (step 54d), else by [`layout`].
 pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
-    Ok(layout(&tokens(g, rule, value)?))
+    let tokens = tokens(g, rule, value)?;
+    Ok(if g.rules.iter().any(|r| has_marks(&r.body)) {
+        marked(&tokens)
+    } else {
+        layout(&tokens)
+    })
+}
+
+fn has_marks(t: &Term) -> bool {
+    match t {
+        Term::Layout { .. } => true,
+        Term::Sequence { items } => items.iter().any(has_marks),
+        Term::Alternatives { options } => options.iter().any(has_marks),
+        Term::Optional { term } | Term::Repetition { term } | Term::Assignment { term, .. } => {
+            has_marks(term)
+        }
+        Term::Literal { .. } | Term::Lexeme { .. } | Term::RuleRef { .. } | Term::Case { .. } => {
+            false
+        }
+    }
+}
+
+/// Tokens joined by the grammar's layout marks alone: one space between
+/// words on a line unless `? glue ?` is between them; `? newline ?` ends
+/// the line (two make an empty one); `? indent ?` and `? dedent ?` move the
+/// indentation of the lines after by two spaces. No line ends in a space.
+pub fn marked(tokens: &[Token]) -> String {
+    let mut out = String::new();
+    let mut indent = 0usize;
+    let mut line_start = true;
+    let mut glue = false;
+    for t in tokens {
+        match &t.mark {
+            Some(LayoutKind::Newline) => {
+                out.push('\n');
+                line_start = true;
+            }
+            Some(LayoutKind::Indent) => indent += 1,
+            Some(LayoutKind::Dedent) => indent = indent.saturating_sub(1),
+            Some(LayoutKind::Glue) => glue = true,
+            None => {
+                if line_start {
+                    out += &"  ".repeat(indent);
+                } else if !glue {
+                    out.push(' ');
+                }
+                out += &t.text.replace('\n', &format!("\n{}", "  ".repeat(indent)));
+                line_start = false;
+                glue = false;
+            }
+        }
+    }
+    out
 }
 
 /// The tokens of `value` printed by the rule `rule` of `g`.
@@ -144,6 +199,7 @@ impl<'a> Printer<'a> {
                 out.push(Token {
                     text: text.clone(),
                     keyword: true,
+                    mark: None,
                 });
                 true
             }
@@ -152,12 +208,21 @@ impl<'a> Printer<'a> {
                     out.push(Token {
                         text,
                         keyword: false,
+                        mark: None,
                     });
                     true
                 }
                 None => false,
             },
             Term::Case { kind } => kind_of(v) == Some(kind.as_str()),
+            Term::Layout { kind } => {
+                out.push(Token {
+                    text: String::new(),
+                    keyword: true,
+                    mark: Some(kind.clone()),
+                });
+                true
+            }
             Term::RuleRef { rule } => match self.rules.get(rule.as_str()) {
                 Some(body) => self.emit(body, v, cursors, out, depth + 1),
                 None => false,
@@ -276,7 +341,7 @@ fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
         Term::Sequence { items } => items.iter().any(|x| reads_object(x, reads)),
         Term::Alternatives { options } => options.iter().any(|x| reads_object(x, reads)),
         Term::Optional { term } | Term::Repetition { term } => reads_object(term, reads),
-        Term::Literal { .. } | Term::Lexeme { .. } => false,
+        Term::Literal { .. } | Term::Lexeme { .. } | Term::Layout { .. } => false,
     }
 }
 
@@ -309,6 +374,16 @@ fn word(class: &str, v: &Value) -> Option<String> {
                 }
             }
         }
+        // SQL's words (step 54d): a delimited identifier (`"order"`, a
+        // reserved word), a string literal, a comment line by line; a quote
+        // inside is doubled.
+        "SQL_NAME" => format!("\"{}\"", text.replace('"', "\"\"")),
+        "SQL_STRING" => format!("'{}'", text.replace('\'', "''")),
+        "SQL_COMMENT" => text
+            .lines()
+            .map(|l| format!("-- {l}").trim_end().to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
         // A name that is not a plain identifier is quoted, as Alf's
         // unrestricted names are (`'+'`).
         // A qualified name (`Alarm::None`) is quoted part by part.

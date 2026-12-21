@@ -14,9 +14,11 @@
 //! `members+=member` (the next item of a list) and `abstract?="abstract"`
 //! (written when true), and `#Kind` at the start of an alternative for the
 //! kind of an abstract class, or the value of an enumeration, it prints.
+//! Its layout marks (step 54d) are ISO's special sequences: `? newline ?`,
+//! `? indent ?`, `? dedent ?` and `? glue ?`.
 
 use super::{G, TERMINALS, quote};
-use crate::grammars::{AssignOperator, GrammarRule, PrintingGrammar, Term};
+use crate::grammars::{AssignOperator, GrammarRule, LayoutKind, PrintingGrammar, Term};
 
 /// qed's own grammar rules (as `grammar::rules` gives them) in the
 /// printing form; the first rule is the start.
@@ -119,6 +121,15 @@ fn term_text(t: &Term, top: bool) -> String {
             format!("{attribute}{op}{}", term_text(term, false))
         }
         Term::Case { kind } => format!("#{kind}"),
+        Term::Layout { kind } => format!(
+            "? {} ?",
+            match kind {
+                LayoutKind::Newline => "newline",
+                LayoutKind::Indent => "indent",
+                LayoutKind::Dedent => "dedent",
+                LayoutKind::Glue => "glue",
+            }
+        ),
     }
 }
 
@@ -175,6 +186,8 @@ enum Tok {
     Assign(String, AssignOperator),
     /// `#Kind`.
     Case(String),
+    /// `? newline ?`: a special sequence, the text between the marks.
+    Special(String),
 }
 
 fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
@@ -241,6 +254,19 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
                 }
                 None => out.push((Tok::Name(name), line)),
             }
+        } else if c == '?' {
+            // An ISO EBNF special sequence, `? newline ?`: a layout mark.
+            let from = i + 1;
+            i += 1;
+            while chars.get(i).is_some_and(|&ch| ch != '?' && ch != '\n') {
+                i += 1;
+            }
+            if chars.get(i) != Some(&'?') {
+                return Err(format!("line {line}: a special sequence is not closed"));
+            }
+            let text: String = chars[from..i].iter().collect();
+            i += 1;
+            out.push((Tok::Special(text.trim().to_string()), line));
         } else if c == '#' {
             let from = i + 1;
             i += 1;
@@ -285,6 +311,7 @@ impl Parser {
             Some(Tok::Sym(c)) => c.to_string(),
             Some(Tok::Assign(n, _)) => format!("{n}="),
             Some(Tok::Case(k)) => format!("#{k}"),
+            Some(Tok::Special(t)) => format!("? {t} ?"),
             None => "the end".into(),
         };
         format!("line {line}: expected {expected}, found {found}")
@@ -321,6 +348,7 @@ impl Parser {
                     | Tok::Word(_)
                     | Tok::Assign(..)
                     | Tok::Case(_)
+                    | Tok::Special(_)
                     | Tok::Sym('[' | '{' | '('),
                 ) => {}
                 _ => break,
@@ -346,6 +374,19 @@ impl Parser {
             }
             Some(Tok::Name(rule)) => Term::RuleRef { rule },
             Some(Tok::Case(kind)) => Term::Case { kind },
+            Some(Tok::Special(text)) => Term::Layout {
+                kind: match text.as_str() {
+                    "newline" => LayoutKind::Newline,
+                    "indent" => LayoutKind::Indent,
+                    "dedent" => LayoutKind::Dedent,
+                    "glue" => LayoutKind::Glue,
+                    _ => {
+                        return Err(format!(
+                            "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ? or ? glue ?"
+                        ));
+                    }
+                },
+            },
             Some(Tok::Assign(attribute, operator)) => Term::Assignment {
                 attribute,
                 operator,
@@ -413,5 +454,34 @@ mod tests {
                 .contains("defined twice")
         );
         assert!(parse_ebnf("t", "a = ;").unwrap_err().contains("line 1"));
+    }
+
+    #[test]
+    fn layout_marks_are_special_sequences() {
+        let g = parse_ebnf(
+            "t",
+            "a = \"(\" ? glue ? b ? newline ? ? indent ? ;\nb = \"x\" ;",
+        )
+        .unwrap();
+        let Term::Sequence { items } = &g.rules[0].body else {
+            panic!("{:?}", g.rules[0].body)
+        };
+        assert_eq!(
+            items[1],
+            Term::Layout {
+                kind: LayoutKind::Glue
+            }
+        );
+        let text = to_ebnf(&g);
+        assert!(
+            text.contains("\"(\" ? glue ? b ? newline ? ? indent ?"),
+            "{text}"
+        );
+        assert_eq!(parse_ebnf("t", &text).unwrap(), g);
+        assert!(
+            parse_ebnf("t", "a = ? space ? ;")
+                .unwrap_err()
+                .contains("no layout mark")
+        );
     }
 }

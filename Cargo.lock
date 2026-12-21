@@ -519,6 +519,9 @@ name = "qedra-cartridge-sql-postgres"
 version = "0.1.0"
 dependencies = [
  "qedra-cartridge-api",
+ "qedra-mda",
+ "qedra-transform",
+ "serde_json",
  "tuml",
 ]
 

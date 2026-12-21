@@ -265,6 +265,17 @@ method of its union, true of the other kinds. The export of a model as Alf will 
 transformation into it; [fUML and Alf](../reference/fuml-alf.md) states
 what qed covers, construct by construct.
 
+[`model/self/sql.tuml`](../../model/self/sql.tuml) is the part of SQL
+qed writes (step 54d): a PostgreSQL schema as its statements, generated in
+Rust (`tuml::sql`) and Lean (`QedSelf.Sql`). The `sql-postgres` cartridge
+makes it from the platform model with a transformation written in qed,
+[`model/transformations/sql.tuml`](../../model/transformations/sql.tuml),
+and prints it with the printing grammar
+[`model/grammar/sql.print.ebnf`](../../model/grammar/sql.print.ebnf),
+whose layout is written in the grammar. It replaced a printer written in
+Rust; a test keeps that printer as an oracle and compares the two, byte
+for byte, on every model that lowers.
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

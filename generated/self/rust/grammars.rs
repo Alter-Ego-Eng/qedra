@@ -14,6 +14,7 @@ pub type Decimal = String;
 #[rustfmt::skip]
 pub const DECLARED: &[&str] = &[
     "AssignOperator",
+    "LayoutKind",
     "BnfGrammar",
     "Production",
     "RuleUse",
@@ -56,6 +57,50 @@ impl AssignOperator {
             Self::SetValue => "",
             Self::AddItem => "",
             Self::SetFlag => "",
+        }
+    }
+}
+
+/// What a layout mark does to the printed text (step 54d).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum LayoutKind {
+    /// Ends the line; the next starts at the indentation of its block.
+    Newline,
+    /// The lines that follow are indented one step more.
+    Indent,
+    /// The lines that follow are indented one step less.
+    Dedent,
+    /// No space between the words on either side.
+    Glue,
+}
+
+impl LayoutKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 4] = [
+        Self::Newline,
+        Self::Indent,
+        Self::Dedent,
+        Self::Glue,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Newline => "Newline",
+            Self::Indent => "Indent",
+            Self::Dedent => "Dedent",
+            Self::Glue => "Glue",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Newline => "Ends the line; the next starts at the indentation of its block.",
+            Self::Indent => "The lines that follow are indented one step more.",
+            Self::Dedent => "The lines that follow are indented one step less.",
+            Self::Glue => "No space between the words on either side.",
         }
     }
 }
@@ -150,6 +195,11 @@ pub enum Term {
     /// object of that kind of an abstract class, or that value of an
     /// enumeration.
     Case { kind: String },
+    /// A layout mark of a printing grammar, an ISO EBNF special sequence (`?
+    /// newline ?`): where the printer ends a line, indents or writes two words
+    /// together. It derives no text, so the grammar's checking form leaves it
+    /// out; a grammar with no mark is laid out by the printer's default rules.
+    Layout { kind: LayoutKind },
 }
 
 impl Term {

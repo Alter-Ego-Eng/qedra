@@ -101,3 +101,11 @@ pub fn profile() -> &'static Model {
 pub fn psm() -> &'static Model {
     &PSM
 }
+
+static SQL: LazyLock<Model> =
+    LazyLock::new(|| parse("sql", include_str!("../../../model/self/sql.tuml"), &[]));
+
+/// The part of SQL qed writes (`sql.tuml`, step 54d).
+pub fn sql() -> &'static Model {
+    &SQL
+}

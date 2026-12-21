@@ -779,3 +779,22 @@ qed's metamodel to Alf's, and a printing grammar. Decisions:
   chosen, so a tie between two mappings that both hold is still an error.
   Negation (`negative X`) is the first arithmetic in the transformation
   language; a fold is still the next gap.
+
+### 2026-12-21: layout in the printing grammar, as ISO EBNF special sequences
+
+Decision: a printing grammar states its layout with ISO 14977's special
+sequences (`? newline ?`, `? indent ?`, `? dedent ?`, `? glue ?`), a kind
+of term of the grammar metamodel, rather than with layout rules in the
+printer or a separate formatter description. Reasons: the printer's
+default rules were Alf's (a line after `{`, `;` and `}`, no space before
+`(` after a value) and printed SQL wrongly (`REFERENCES "customer"
+("id")` needs that space); special sequences are standard EBNF, mean
+nothing to a parser, so the checking form simply leaves them out and the
+grammar gate is unchanged; and the layout sits next to the syntax it lays
+out, as Xtext's formatter does not (it is code). First use: the
+`sql-postgres` cartridge, whose grammar wrote the same bytes as the Rust
+printer on all 40 schemas on the first run that type-checked. Open: the
+indentation step (two spaces; WIT's is four) and text wrapped to a width
+(WIT's documentation comments) are not marks yet. Experiment idea: count
+the lines of each hand-written printer replaced against the lines of its
+grammar and transformation.

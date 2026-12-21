@@ -15,6 +15,17 @@ An AssignOperator is one of: SetValue, AddItem, SetFlag.
 > value, `members+=member` the next item of a list, `abstract?="abstract"`
 > a truth value, written when it is true.
 
+A LayoutKind is one of:
+> What a layout mark does to the printed text (step 54d).
+  - Newline
+    > Ends the line; the next starts at the indentation of its block.
+  - Indent
+    > The lines that follow are indented one step more.
+  - Dedent
+    > The lines that follow are indented one step less.
+  - Glue
+    > No space between the words on either side.
+
 A BnfGrammar has:
 > A context-free grammar: its start rule, its terminals and its
 > productions. A rule is defined by the productions whose left side it
@@ -141,3 +152,10 @@ A Case is a kind of Term and has:
 > object of that kind of an abstract class, or that value of an
 > enumeration.
   - kind: text
+
+A Layout is a kind of Term and has:
+> A layout mark of a printing grammar, an ISO EBNF special sequence (`?
+> newline ?`): where the printer ends a line, indents or writes two words
+> together. It derives no text, so the grammar's checking form leaves it
+> out; a grammar with no mark is laid out by the printer's default rules.
+  - kind: LayoutKind

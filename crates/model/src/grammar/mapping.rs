@@ -138,7 +138,7 @@ impl Checker<'_> {
     /// before it in a sequence chose).
     fn walk(&self, rule: &str, t: &Term, class: &str, out: &mut Vec<Finding>) {
         match t {
-            Term::Literal { .. } | Term::Lexeme { .. } => {}
+            Term::Literal { .. } | Term::Lexeme { .. } | Term::Layout { .. } => {}
             Term::Case { kind } => {
                 if !self.cases(class).contains(kind) {
                     out.push(self.error(rule, &format!("#{kind} is no kind or value of {class}")));

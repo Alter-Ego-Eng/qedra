@@ -287,6 +287,32 @@ it turns a property qed hopes for into one it can check:
   bytes on every fixture before the Rust printer is removed. Then the
   procedure printers (C, `no_std` Rust, SystemVerilog), which share
   `procedure.tuml`, so one mapping per language serves every model.
+  - ~~*SQL.*~~ Done on 2026-12-21. `model/self/sql.tuml` is the part of
+    SQL qed writes; `model/transformations/sql.tuml` makes it from the
+    platform model, and `model/grammar/sql.print.ebnf` prints it. The
+    cartridge's Rust printer is gone. The test
+    `crates/cartridges/sql-postgres/tests/back_to_back.rs` keeps it as an
+    oracle: the same bytes on all 40 schemas of the domain models and
+    fixtures that lower (local and cloud), and on a list of enumeration
+    values, with every construct of the grammar compared at least once.
+    Left in Rust: `condition()`, the `WHERE` clause of a finder, which the
+    `rust-axum` cartridge embeds in its queries; it prints expressions,
+    so it waits for an expression metamodel of SQL.
+  - ~~*Layout as data.*~~ Done on 2026-12-21: layout marks in the
+    printing grammar, ISO EBNF's special sequences (`? newline ?`, `?
+    indent ?`, `? dedent ?`, `? glue ?`), a kind of term of
+    `model/self/grammars.tuml` (session `self-grammars-layout`). A
+    grammar with marks is laid out by them alone; Alf's keeps the
+    default rules. Classes of words for SQL (`SQL_NAME`, `SQL_STRING`,
+    `SQL_COMMENT`) are named in the printer for now; they belong with the
+    target models (`model/targets/`), where reserved words and quoting
+    already are.
+  - *WIT* next. Its documentation comments are wrapped to a width
+    (`doc::rust`), which marks cannot say yet: either the transformation
+    breaks the text into lines (a function of the target, as naming
+    conventions are) or a word class wraps. Its blocks are indented by
+    four spaces, the marks' step is two: the step should be a property of
+    the grammar.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

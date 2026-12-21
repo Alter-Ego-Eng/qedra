@@ -52,6 +52,51 @@ def AssignOperator.description : AssignOperator → _root_.String
   | .AddItem => ""
   | .SetFlag => ""
 
+/-- What a layout mark does to the printed text (step 54d). -/
+inductive LayoutKind where
+  /-- Ends the line; the next starts at the indentation of its block. -/
+  | Newline
+  /-- The lines that follow are indented one step more. -/
+  | Indent
+  /-- The lines that follow are indented one step less. -/
+  | Dedent
+  /-- No space between the words on either side. -/
+  | Glue
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson LayoutKind where
+  toJson
+    | .Newline => .str "Newline"
+    | .Indent => .str "Indent"
+    | .Dedent => .str "Dedent"
+    | .Glue => .str "Glue"
+
+instance : FromJson LayoutKind where
+  fromJson?
+    | .str "Newline" => .ok .Newline
+    | .str "Indent" => .ok .Indent
+    | .str "Dedent" => .ok .Dedent
+    | .str "Glue" => .ok .Glue
+    | _ => .error "expected a LayoutKind"
+
+/-- Every value, in the order of the model. -/
+def LayoutKind.all : _root_.List LayoutKind :=
+  [.Newline, .Indent, .Dedent, .Glue]
+
+/-- The value's name in the model. -/
+def LayoutKind.name : LayoutKind → _root_.String
+  | .Newline => "Newline"
+  | .Indent => "Indent"
+  | .Dedent => "Dedent"
+  | .Glue => "Glue"
+
+/-- The value's description in the model (empty if it has none). -/
+def LayoutKind.description : LayoutKind → _root_.String
+  | .Newline => "Ends the line; the next starts at the indentation of its block."
+  | .Indent => "The lines that follow are indented one step more."
+  | .Dedent => "The lines that follow are indented one step less."
+  | .Glue => "No space between the words on either side."
+
 /-- One alternative of a rule: its name on the left, the symbols it
   derives on the right, in order; an empty right side derives no word. -/
 structure Production where
@@ -146,6 +191,11 @@ inductive Term where
     object of that kind of an abstract class, or that value of an
     enumeration. -/
   | Case (kind : String)
+  /-- A layout mark of a printing grammar, an ISO EBNF special sequence (`?
+    newline ?`): where the printer ends a line, indents or writes two words
+    together. It derives no text, so the grammar's checking form leaves it
+    out; a grammar with no mark is laid out by the printer's default rules. -/
+  | Layout (kind : LayoutKind)
 /-- A list of a Term, defined with it. -/
 inductive TermList where
   | nil
@@ -173,6 +223,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Repetition term => .obj #[("Repetition", .obj #[("term", Term.toJsonImpl term)])]
   | .Assignment «attribute» operator term => .obj #[("Assignment", .obj #[("attribute", toJson «attribute»), ("operator", toJson operator), ("term", Term.toJsonImpl term)])]
   | .Case kind => .obj #[("Case", .obj #[("kind", toJson kind)])]
+  | .Layout kind => .obj #[("Layout", .obj #[("kind", toJson kind)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -188,6 +239,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Repetition" => return .Repetition (← body.getWith Term.fromJsonImpl "term")
   | "Assignment" => return .Assignment (← body.getWith fromJson? "attribute") (← body.getWith fromJson? "operator") (← body.getWith Term.fromJsonImpl "term")
   | "Case" => return .Case (← body.getWith fromJson? "kind")
+  | "Layout" => return .Layout (← body.getWith fromJson? "kind")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩
