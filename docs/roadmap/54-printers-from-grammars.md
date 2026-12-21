@@ -446,7 +446,17 @@ it turns a property qed hopes for into one it can check:
          blocks) from the grammar, with expressions still laid out by
          `rust_layout.rs` at the column the statement gives them; 4c'',
          the four rules as marks or as derived attributes, decided by how
-         often each changes an output (counted on the 33 outputs first).
+         often each changes an output. Counted on 2026-12-21 by switching
+         each off in turn over the 86 embedded and local outputs (377
+         Rust files): the snuggled operand and the lone argument broken
+         once change nothing; the short root taking its field changes 2
+         lines and the one-line pairs after a wide prefix 9 places in 6
+         files, all in `rust-axum` and none in `rust-no-std`. So the
+         order is: one-line pairs (a mark testing the column, `? within
+         N ?`), then the short root (a chain starting at the margin), and
+         the other two stay in the port, tested against rustfmt by
+         `crates/cartridge-api/tests/rust_layout.rs`, until a model
+         reaches them.
     5. *From `procedure.tuml` by transformations.* Once each language
        prints from its metamodel, the Rust that builds each instance
        becomes a transformation from the procedure model, one per

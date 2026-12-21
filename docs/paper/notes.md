@@ -832,3 +832,16 @@ solver. Open: the `highs` crate builds the C++ library (slower builds), so
 a separate process or a feature flag; single thread and a pinned version
 for reproducible advice. Experiment idea: cost of the deployments chosen
 by HiGHS against those written by hand, on the same service levels.
+
+**2026-12-21 — Which of rustfmt's context rules matter, measured.** The
+port of rustfmt (`rust_layout.rs`) has four rules that depend on what is
+already written, not only on width. Switching each off in turn over the 86
+embedded and local outputs (377 Rust files): two change nothing (an
+operand snuggled onto the previous line, a lone argument broken once), the
+short root taking its field changes 2 lines, one-line pairs after a prefix
+wider than a tab 9 places in 6 files, all in the `rust-axum` service and
+none in the `no_std` crate. Decision: the printing grammars express the
+two that occur, and the other two stay in the port, tested against rustfmt
+on random expressions, until a model reaches them. Experiment idea: the
+same count on larger models (the benchmark suite) to see whether the
+unreached rules ever matter.
