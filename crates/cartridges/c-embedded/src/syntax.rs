@@ -5,8 +5,8 @@
 use std::sync::LazyLock;
 
 pub(super) use qed_model::c::{
-    Annotation, AssignmentOperator, BinaryOperator, EnumMember, Expression as C, File, Function,
-    Member, Statement, TopLevel, UnaryOperator,
+    Annotation, AssignmentOperator, BinaryOperator, Clause, ClauseKind, EnumMember,
+    Expression as C, File, Function, Member, Statement, TopLevel, UnaryOperator,
 };
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
@@ -60,6 +60,141 @@ pub(super) fn call(function: String, arguments: Vec<C>) -> C {
     }
 }
 
+/// A number as C writes it (`-5`).
+pub(super) fn num(v: i64) -> C {
+    atom(v.to_string())
+}
+
+pub(super) fn le(a: C, b: C) -> C {
+    binary(BinaryOperator::LessOrEqual, a, b)
+}
+
+pub(super) fn lt(a: C, b: C) -> C {
+    binary(BinaryOperator::Less, a, b)
+}
+
+pub(super) fn eq(a: C, b: C) -> C {
+    binary(BinaryOperator::Equal, a, b)
+}
+
+pub(super) fn ne(a: C, b: C) -> C {
+    binary(BinaryOperator::NotEqual, a, b)
+}
+
+pub(super) fn both(a: C, b: C) -> C {
+    binary(BinaryOperator::And, a, b)
+}
+
+pub(super) fn either(a: C, b: C) -> C {
+    binary(BinaryOperator::Or, a, b)
+}
+
+pub(super) fn implies(a: C, b: C) -> C {
+    binary(BinaryOperator::Implies, a, b)
+}
+
+pub(super) fn iff(a: C, b: C) -> C {
+    binary(BinaryOperator::Equivalent, a, b)
+}
+
+pub(super) fn times(a: C, b: C) -> C {
+    binary(BinaryOperator::Mul, a, b)
+}
+
+pub(super) fn minus(a: C, b: C) -> C {
+    binary(BinaryOperator::Sub, a, b)
+}
+
+pub(super) fn plus(a: C, b: C) -> C {
+    binary(BinaryOperator::Add, a, b)
+}
+
+/// `lo <= x <= hi`: ACSL chains comparisons.
+pub(super) fn between(lo: C, x: C, hi: C) -> C {
+    le(le(lo, x), hi)
+}
+
+/// `\forall integer i; body`.
+pub(super) fn forall(body: C) -> C {
+    C::Forall {
+        binder: "integer i".into(),
+        body: Box::new(body),
+    }
+}
+
+/// `low .. high`.
+pub(super) fn range(low: C, high: C) -> C {
+    C::Range {
+        low: Box::new(low),
+        high: Box::new(high),
+    }
+}
+
+/// An ACSL built-in applied (`\valid_read(self)`).
+pub(super) fn builtin(name: &str, arguments: Vec<C>) -> C {
+    call(name.into(), arguments)
+}
+
+pub(super) fn requires(term: C) -> Clause {
+    clause(ClauseKind::Requires, vec![term])
+}
+
+pub(super) fn ensures(term: C) -> Clause {
+    clause(ClauseKind::Ensures, vec![term])
+}
+
+pub(super) fn assigns(terms: Vec<C>) -> Clause {
+    clause(ClauseKind::Assigns, terms)
+}
+
+pub(super) fn invariant(term: C) -> Clause {
+    clause(ClauseKind::LoopInvariant, vec![term])
+}
+
+pub(super) fn loop_assigns(terms: Vec<C>) -> Clause {
+    clause(ClauseKind::LoopAssigns, terms)
+}
+
+pub(super) fn variant(term: C) -> Clause {
+    clause(ClauseKind::LoopVariant, vec![term])
+}
+
+pub(super) fn clause(kind: ClauseKind, terms: Vec<C>) -> Clause {
+    Clause { kind, terms }
+}
+
+/// `requires \valid_read(self)`.
+pub(super) fn readable_self() -> Clause {
+    requires(builtin("\\valid_read", vec![atom("self")]))
+}
+
+/// `assigns \nothing`.
+pub(super) fn assigns_nothing() -> Clause {
+    assigns(vec![atom("\\nothing")])
+}
+
+/// `0 <= position <= n` and `n - position`, the invariant and the
+/// variant of a loop over at most `n` positions.
+pub(super) fn position_bounds(counter: &str, n: i64) -> (Clause, Clause) {
+    (
+        invariant(between(num(0), atom(counter), num(n))),
+        variant(minus(num(n), atom(counter))),
+    )
+}
+
+/// `self->c <= n && \forall integer i; 0 <= i < self->c ==> min <=
+/// self->a[i] <= max`: the list holds at most `n` values, each in range.
+pub(super) fn all_within(count: &str, n: i64, array: &str, min: i64, max: i64) -> C {
+    let c = || atom(format!("self->{count}"));
+    both(
+        le(c(), num(n)),
+        forall(implies(
+            lt(le(num(0), atom("i")), c()),
+            between(num(min), atom(format!("self->{array}[i]")), num(max)),
+        )),
+    )
+}
+
 /// A file as text.
 pub(super) fn print_file(f: &File) -> Result<String, CartridgeError> {
     let value = serde_json::to_value(f)
@@ -88,7 +223,7 @@ pub(super) fn print_function(f: &Function) -> Result<String, CartridgeError> {
 /// A static helper, `{NAME}` until [`Gen::helper`] names it.
 pub(super) fn helper_function(
     comment: String,
-    contract: Vec<String>,
+    contract: Vec<Clause>,
     return_type: &str,
     parameters: Vec<String>,
     body: Vec<Statement>,
@@ -222,7 +357,7 @@ pub(super) fn within(count: &str, capacity: i64) -> C {
 
 /// A loop over the positions of a list, after its annotation.
 pub(super) fn counted(
-    annotation: Vec<String>,
+    annotation: Vec<Clause>,
     counter_type: &str,
     condition: C,
     body: Vec<Statement>,

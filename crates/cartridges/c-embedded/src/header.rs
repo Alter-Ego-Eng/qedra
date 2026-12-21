@@ -92,20 +92,24 @@ impl<'a> Gen<'a> {
     }
 
     /// The clauses of [`Gen::bridge_acsl`], without their semicolons.
-    pub(super) fn bridge_clauses(&self, b: &bounded::Bridge<'_>, proved: bool) -> Vec<String> {
+    pub(super) fn bridge_clauses(&self, b: &bounded::Bridge<'_>, proved: bool) -> Vec<Clause> {
         let mut lines = Vec::new();
         for p in &b.op.params {
             let name = c_ident(&snake(&p.name));
             match (p.capacity, &p.range) {
-                (Some(n), _) => {
-                    lines.push(format!("requires \\valid_read({name} + (0 .. {n} - 1))"))
-                }
+                (Some(n), _) => lines.push(requires(builtin(
+                    "\\valid_read",
+                    vec![plus(
+                        atom(name),
+                        paren(range(num(0), minus(num(n), num(1)))),
+                    )],
+                ))),
                 (None, Some(r)) if matches!(p.r#type, TypeRef::PrimTypeRef { .. }) => {
-                    lines.push(format!(
-                        "requires {} <= {name} <= {}",
-                        int_lit(r.min).0,
-                        int_lit(r.max).0
-                    ))
+                    lines.push(requires(between(
+                        atom(int_lit(r.min).0),
+                        atom(name),
+                        atom(int_lit(r.max).0),
+                    )))
                 }
                 _ => {}
             }
@@ -115,15 +119,18 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         if b.op.refuses {
-            lines.push("requires \\valid(result)".to_string());
-            lines.push("assigns *result".to_string());
+            lines.push(requires(builtin("\\valid", vec![atom("result")])));
+            lines.push(assigns(vec![atom("*result")]));
             if let (true, Some((lo, hi))) = (proved, &range) {
-                lines.push(format!("ensures \\result ==> {lo} <= *result <= {hi}"));
+                lines.push(ensures(implies(
+                    atom("\\result"),
+                    between(atom(lo), atom("*result"), atom(hi)),
+                )));
             }
         } else {
-            lines.push("assigns \\nothing".to_string());
+            lines.push(assigns_nothing());
             if let (true, Some((lo, hi))) = (proved, &range) {
-                lines.push(format!("ensures {lo} <= \\result <= {hi}"));
+                lines.push(ensures(between(atom(lo), atom("\\result"), atom(hi))));
             }
         }
         lines
@@ -456,21 +463,52 @@ impl<'a> Gen<'a> {
         let last = n - 1;
         let invalid = self.status(Outcome::InvalidArgument);
         let ok = self.status(Outcome::Ok);
+        let null = || atom("\\null");
+        let values = || plus(atom("found_values"), paren(range(num(0), num(last))));
         let contract = vec![
-            format!(
-                "requires self == \\null || (\\valid_read(self) && {}_valid(self))",
-                c.prefix
-            ),
-            format!("requires found_values == \\null || \\valid(found_values + (0 .. {last}))"),
-            "requires found_count == \\null || \\valid(found_count)".into(),
-            format!(
-                "requires (self != \\null && found_values != \\null && found_count != \\null) ==> \\separated(found_values + (0 .. {last}), found_count, self)"
-            ),
-            format!("assigns found_values[0 .. {last}], *found_count"),
-            format!(
-                "ensures (self == \\null || found_values == \\null || found_count == \\null) ==> \\result == {invalid}"
-            ),
-            format!("ensures \\result == {ok} ==> *found_count <= {n}"),
+            requires(either(
+                eq(atom("self"), null()),
+                paren(both(
+                    builtin("\\valid_read", vec![atom("self")]),
+                    call(format!("{}_valid", c.prefix), vec![atom("self")]),
+                )),
+            )),
+            requires(either(
+                eq(atom("found_values"), null()),
+                builtin("\\valid", vec![values()]),
+            )),
+            requires(either(
+                eq(atom("found_count"), null()),
+                builtin("\\valid", vec![atom("found_count")]),
+            )),
+            requires(implies(
+                paren(both(
+                    both(ne(atom("self"), null()), ne(atom("found_values"), null())),
+                    ne(atom("found_count"), null()),
+                )),
+                builtin(
+                    "\\separated",
+                    vec![values(), atom("found_count"), atom("self")],
+                ),
+            )),
+            assigns(vec![
+                C::Index {
+                    array: Box::new(atom("found_values")),
+                    position: Box::new(range(num(0), num(last))),
+                },
+                atom("*found_count"),
+            ]),
+            ensures(implies(
+                paren(either(
+                    either(eq(atom("self"), null()), eq(atom("found_values"), null())),
+                    eq(atom("found_count"), null()),
+                )),
+                eq(atom("\\result"), atom(&invalid)),
+            )),
+            ensures(implies(
+                eq(atom("\\result"), atom(&ok)),
+                le(atom("*found_count"), num(n)),
+            )),
         ];
         let mut body = vec![declare(false, &self.status_type(), "status", atom(&ok))];
         for p in &q.params {
@@ -529,12 +567,22 @@ impl<'a> Gen<'a> {
             declare(false, count_type, "found", atom("0U")),
             Statement::ForStatement {
                 annotation: Some(Annotation {
-                    clauses: vec![
-                        format!("loop invariant 0 <= position <= {n}"),
-                        "loop invariant 0 <= found <= position".into(),
-                        format!("loop assigns position, found, found_values[0 .. {last}]"),
-                        format!("loop variant {n} - position"),
-                    ],
+                    clauses: {
+                        let (first, last_clause) = position_bounds("position", n);
+                        vec![
+                            first,
+                            invariant(between(num(0), atom("found"), atom("position"))),
+                            loop_assigns(vec![
+                                atom("position"),
+                                atom("found"),
+                                C::Index {
+                                    array: Box::new(atom("found_values")),
+                                    position: Box::new(range(num(0), num(last))),
+                                },
+                            ]),
+                            last_clause,
+                        ]
+                    },
                 }),
                 counter_type: count_type.into(),
                 counter: "position".into(),

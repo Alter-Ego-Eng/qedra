@@ -103,19 +103,21 @@ impl<'a> Gen<'a> {
             .and_then(|s0| intervals::rounds(var, s0, step, stop, rounds, &leaf).map(|r| (s0, r)));
         let mut contract = Vec::new();
         if fields {
-            contract.push("requires \\valid_read(self)".to_string());
+            contract.push(readable_self());
         }
-        let mut annotation = vec![format!("loop invariant 0 <= round_index <= {rounds}")];
+        let (first, last) = position_bounds("round_index", rounds);
+        let mut annotation = vec![first];
         if let Some((s0, r)) = ivs {
-            contract.push(format!("requires {} <= start <= {}", s0.lo, s0.hi));
-            annotation.push(format!(
-                "loop invariant {} <= {local} <= {}",
-                r.variable.lo, r.variable.hi
-            ));
+            contract.push(requires(between(num(s0.lo), atom("start"), num(s0.hi))));
+            annotation.push(invariant(between(
+                num(r.variable.lo),
+                atom(&local),
+                num(r.variable.hi),
+            )));
         }
-        contract.push("assigns \\nothing".into());
-        annotation.push(format!("loop assigns round_index, {local}"));
-        annotation.push(format!("loop variant {rounds} - round_index"));
+        contract.push(assigns_nothing());
+        annotation.push(loop_assigns(vec![atom("round_index"), atom(&local)]));
+        annotation.push(last);
         let mut body = vec![
             declare(false, "int32_t", &local, atom("start")),
             Statement::ForStatement {
@@ -148,10 +150,11 @@ impl<'a> Gen<'a> {
             && r.ends
             && !r.at_stop.empty()
         {
-            contract.push(format!(
-                "ensures {} <= \\result <= {}",
-                r.at_stop.lo, r.at_stop.hi
-            ));
+            contract.push(ensures(between(
+                num(r.at_stop.lo),
+                atom("\\result"),
+                num(r.at_stop.hi),
+            )));
             body.push(Statement::IfStatement {
                 alternatives: Vec::new(),
                 condition: C::Unary {
@@ -227,18 +230,19 @@ impl<'a> Gen<'a> {
         let mut decls = vec![format!("const {}_t *self", c.prefix)];
         // What the caller knows and the loop needs: the count, the range of
         // the elements, and those of the parameters and fields read.
-        let mut requires = vec![
-            "\\valid_read(self)".to_string(),
-            format!("self->{} <= {n}", f.count()),
+        let mut needs = vec![
+            readable_self(),
+            requires(le(atom(format!("self->{}", f.count())), num(n))),
         ];
         if let Some(r) = &f.range {
-            requires.push(format!(
-                "\\forall integer i; 0 <= i < self->{} ==> {} <= (int32_t)self->{}[i] <= {}",
-                f.count(),
-                r.min,
-                f.ident,
-                r.max
-            ));
+            needs.push(requires(forall(implies(
+                lt(le(num(0), atom("i")), atom(format!("self->{}", f.count()))),
+                between(
+                    num(r.min),
+                    int32(atom(format!("self->{}[i]", f.ident))),
+                    num(r.max),
+                ),
+            ))));
         }
         for x in &names {
             let scope = self.scope.borrow();
@@ -253,7 +257,11 @@ impl<'a> Gen<'a> {
                 args.push(self.param_ident(p));
                 decls.push(format!("{} {}", self.param_c_type(p), self.param_ident(p)));
                 if let Some(r) = &p.range {
-                    requires.push(format!("{} <= {} <= {}", r.min, self.param_ident(p), r.max));
+                    needs.push(requires(between(
+                        num(r.min),
+                        atom(self.param_ident(p)),
+                        num(r.max),
+                    )));
                 }
             }
         }
@@ -263,10 +271,11 @@ impl<'a> Gen<'a> {
             if let Some(g) = c.fields.iter().find(|g| g.attr.id == id)
                 && let Some(r) = &g.range
             {
-                requires.push(format!(
-                    "{} <= (int32_t)self->{} <= {}",
-                    r.min, g.ident, r.max
-                ));
+                needs.push(requires(between(
+                    num(r.min),
+                    int32(atom(format!("self->{}", g.ident))),
+                    num(r.max),
+                )));
             }
         }
         let mut local = c_ident(&snake(var));
@@ -306,23 +315,24 @@ impl<'a> Gen<'a> {
             Some(intervals::Iv { lo: r.0, hi: r.1 })
         };
         let e = intervals::bound(value, &leaf);
-        let mut contract: Vec<String> = requires.iter().map(|r| format!("requires {r}")).collect();
-        contract.push("assigns \\nothing".into());
-        let mut annotation = vec![format!("loop invariant 0 <= position <= {n}")];
+        let mut contract = needs;
+        contract.push(assigns_nothing());
+        let (first, last) = position_bounds("position", n);
+        let mut annotation = vec![first];
         if let Some(e) = e {
-            annotation.push(format!(
-                "loop invariant position * ({}) <= sum <= position * ({})",
-                e.lo.min(0),
-                e.hi.max(0)
-            ));
-            contract.push(format!(
-                "ensures {} <= \\result <= {}",
-                n * e.lo.min(0),
-                n * e.hi.max(0)
-            ));
+            annotation.push(invariant(between(
+                times(atom("position"), paren(num(e.lo.min(0)))),
+                atom("sum"),
+                times(atom("position"), paren(num(e.hi.max(0)))),
+            )));
+            contract.push(ensures(between(
+                num(n * e.lo.min(0)),
+                atom("\\result"),
+                num(n * e.hi.max(0)),
+            )));
         }
-        annotation.push("loop assigns position, sum".into());
-        annotation.push(format!("loop variant {n} - position"));
+        annotation.push(loop_assigns(vec![atom("position"), atom("sum")]));
+        annotation.push(last);
         let k = self
             .helpers
             .borrow()

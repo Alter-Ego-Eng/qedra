@@ -16,6 +16,7 @@ pub const DECLARED: &[&str] = &[
     "UnaryOperator",
     "BinaryOperator",
     "AssignmentOperator",
+    "ClauseKind",
     "Expression",
     "Annotation",
     "Function",
@@ -24,6 +25,7 @@ pub const DECLARED: &[&str] = &[
     "TopLevel",
     "EnumMember",
     "Member",
+    "Clause",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -70,12 +72,14 @@ pub enum BinaryOperator {
     GreaterOrEqual,
     And,
     Or,
+    Implies,
+    Equivalent,
 }
 
 impl BinaryOperator {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::Add,
         Self::Sub,
         Self::Mul,
@@ -87,6 +91,8 @@ impl BinaryOperator {
         Self::GreaterOrEqual,
         Self::And,
         Self::Or,
+        Self::Implies,
+        Self::Equivalent,
     ];
 
     /// The value's name in the model.
@@ -103,6 +109,8 @@ impl BinaryOperator {
             Self::GreaterOrEqual => "GreaterOrEqual",
             Self::And => "And",
             Self::Or => "Or",
+            Self::Implies => "Implies",
+            Self::Equivalent => "Equivalent",
         }
     }
 
@@ -120,6 +128,8 @@ impl BinaryOperator {
             Self::GreaterOrEqual => "",
             Self::And => "",
             Self::Or => "",
+            Self::Implies => "",
+            Self::Equivalent => "",
         }
     }
 }
@@ -151,6 +161,53 @@ impl AssignmentOperator {
         match self {
             Self::Set => "",
             Self::AddTo => "",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ClauseKind {
+    Requires,
+    Assigns,
+    Ensures,
+    LoopInvariant,
+    LoopAssigns,
+    LoopVariant,
+}
+
+impl ClauseKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 6] = [
+        Self::Requires,
+        Self::Assigns,
+        Self::Ensures,
+        Self::LoopInvariant,
+        Self::LoopAssigns,
+        Self::LoopVariant,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Requires => "Requires",
+            Self::Assigns => "Assigns",
+            Self::Ensures => "Ensures",
+            Self::LoopInvariant => "LoopInvariant",
+            Self::LoopAssigns => "LoopAssigns",
+            Self::LoopVariant => "LoopVariant",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Requires => "",
+            Self::Assigns => "",
+            Self::Ensures => "",
+            Self::LoopInvariant => "",
+            Self::LoopAssigns => "",
+            Self::LoopVariant => "",
         }
     }
 }
@@ -206,16 +263,25 @@ pub enum Expression {
         left: Box<Expression>,
         right: Box<Expression>,
     },
+    /// ACSL's `\forall integer i; body`.
+    Forall {
+        binder: String,
+        body: Box<Expression>,
+    },
+    /// ACSL's `low .. high`, in a set of locations.
+    Range {
+        low: Box<Expression>,
+        high: Box<Expression>,
+    },
 }
 
 /// An ACSL annotation, `/*@ … */`: a contract before a function, or the
-/// invariants, assigned locations and variant before a loop. Each clause
-/// is text so far (`requires \valid_read(self)`), written with its
-/// semicolon, one clause a line.
+/// invariants, assigned locations and variant before a loop, one clause
+/// a line.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Annotation {
-    pub clauses: Vec<String>,
+    pub clauses: Vec<Clause>,
 }
 
 /// A C function: its documentation or its comment, its contract, its
@@ -365,6 +431,15 @@ pub struct Member {
     pub length: Option<i64>,
 }
 
+/// An ACSL clause: its kind, then its terms (the locations an `assigns`
+/// lists, otherwise one term).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Clause {
+    pub kind: ClauseKind,
+    pub terms: Vec<Expression>,
+}
+
 impl Expression {
     /// The direct parts of this value that are an Expression too, in the order of the model.
     #[rustfmt::skip]
@@ -380,6 +455,8 @@ impl Expression {
             Expression::Old { inner, .. } => vec![&**inner],
             Expression::Increment { operand, .. } => vec![&**operand],
             Expression::Continued { left, right, .. } => vec![&**left, &**right],
+            Expression::Forall { body, .. } => vec![&**body],
+            Expression::Range { low, high, .. } => vec![&**low, &**high],
             _ => Vec::new(),
         }
     }
@@ -398,6 +475,8 @@ impl Expression {
             Expression::Old { inner, .. } => vec![&mut **inner],
             Expression::Increment { operand, .. } => vec![&mut **operand],
             Expression::Continued { left, right, .. } => vec![&mut **left, &mut **right],
+            Expression::Forall { body, .. } => vec![&mut **body],
+            Expression::Range { low, high, .. } => vec![&mut **low, &mut **high],
             _ => Vec::new(),
         }
     }

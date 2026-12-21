@@ -1,0 +1,1 @@
+- The ACSL contracts and loop annotations of the `c-embedded` cartridge are built as expressions of C's metamodel, no longer as text (step 54d, slice 2c): a clause is its kind and its terms, with ACSL's `==>`, `<==>`, `\forall` and ranges (session `self-c-acsl`); the generated C of every model, fixture and session is unchanged, byte for byte.

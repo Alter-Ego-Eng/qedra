@@ -100,33 +100,27 @@ fn upper(name: &str) -> String {
 }
 
 /// ACSL: every field of the object as it was before the call.
-fn unchanged(c: &ClassGen<'_>) -> Vec<String> {
+fn unchanged(c: &ClassGen<'_>) -> Vec<syntax::C> {
+    use syntax::{atom, eq, forall, implies, le, lt, num, paren};
+    let old = |x: syntax::C| syntax::C::Old { inner: Box::new(x) };
+    let same = |x: String| eq(atom(x.clone()), old(atom(x)));
     let mut out = Vec::new();
     for f in &c.fields {
         match f.capacity {
             Some((n, _)) => {
-                out.push(format!("self->{0} == \\old(self->{0})", f.count()));
-                out.push(format!(
-                    "(\\forall integer i; 0 <= i < {n} ==> self->{0}[i] == \\old(self->{0}[i]))",
-                    f.ident
-                ));
+                out.push(same(format!("self->{}", f.count())));
+                out.push(paren(forall(implies(
+                    lt(le(num(0), atom("i")), num(n)),
+                    same(format!("self->{}[i]", f.ident)),
+                ))));
             }
-            None => out.push(format!("self->{0} == \\old(self->{0})", f.ident)),
+            None => out.push(same(format!("self->{}", f.ident))),
         }
     }
     if c.machine.is_some() {
-        out.push(format!("self->{0} == \\old(self->{0})", c.state_field));
+        out.push(same(format!("self->{}", c.state_field)));
     }
     out
-}
-
-/// ACSL conjunction of terms, `\true` for none.
-fn acsl_and(terms: &[String]) -> String {
-    if terms.is_empty() {
-        "\\true".to_string()
-    } else {
-        terms.join(" && ")
-    }
 }
 
 /// Whether a C expression calls a function (`name(`), which an ACSL

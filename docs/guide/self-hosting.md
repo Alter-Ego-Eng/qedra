@@ -290,8 +290,9 @@ for embedded targets, with every parenthesis a node: the C keeps MISRA C's
 explicit ones. Both files the cartridge writes are trees of it: the
 header's types, structures and prototypes, and the source's functions
 (the rules, `init`, the events, the queries, the library operations and
-the helpers beside them, bounded loops with their ACSL annotations). The
-ACSL clauses are still text. The `c-embedded` cartridge builds each with the decisions it
+the helpers beside them, bounded loops with their ACSL annotations). ACSL's
+clauses are its expressions too, with ACSL's own operators (`==>`,
+`<==>`, `\forall`, ranges). The `c-embedded` cartridge builds each with the decisions it
 made before (types, casts, helper calls) and prints it with
 [`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
 

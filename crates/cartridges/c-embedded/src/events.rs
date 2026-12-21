@@ -6,7 +6,7 @@ use super::*;
 impl<'a> Gen<'a> {
     pub(super) fn rules_hold(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         // The predicate's conjuncts, in ACSL, as the checks are written.
-        let mut acc: Vec<String> = Vec::new();
+        let mut acc: Vec<C> = Vec::new();
         let mut left_out: Vec<String> = Vec::new();
         let holds_and = |x: C| set("holds", binary(BinaryOperator::And, atom("holds"), x));
         let mut checked = vec![set("holds", atom("true"))];
@@ -18,59 +18,71 @@ impl<'a> Gen<'a> {
                     atom(format!("self->{}", f.count())),
                     atom(format!("{n}U")),
                 ))));
-                acc.push(format!("self->{} <= {n}", f.count()));
+                acc.push(le(atom(format!("self->{}", f.count())), num(n)));
             }
             let Some(r) = &f.range else { continue };
             let (_, lo, hi) = storage(r);
-            let element = match f.capacity {
-                Some(_) => format!("self->{}[position]", f.ident),
-                None => format!("self->{}", f.ident),
+            // The checks of a value, or of the element at `at` of a list.
+            let bounds = |at: &str| {
+                let element = match f.capacity {
+                    Some(_) => format!("self->{}[{at}]", f.ident),
+                    None => format!("self->{}", f.ident),
+                };
+                let bound = |operator, v: i64| {
+                    paren(binary(
+                        operator,
+                        int32(atom(element.clone())),
+                        atom(int_lit(v).0),
+                    ))
+                };
+                let mut checks = Vec::new();
+                if r.min > lo {
+                    checks.push(bound(BinaryOperator::GreaterOrEqual, r.min));
+                }
+                if r.max < hi {
+                    checks.push(bound(BinaryOperator::LessOrEqual, r.max));
+                }
+                checks
             };
-            let bound = |operator, v: i64| {
-                paren(binary(
-                    operator,
-                    int32(atom(element.clone())),
-                    atom(int_lit(v).0),
-                ))
-            };
-            let mut checks = Vec::new();
-            if r.min > lo {
-                checks.push(bound(BinaryOperator::GreaterOrEqual, r.min));
-            }
-            if r.max < hi {
-                checks.push(bound(BinaryOperator::LessOrEqual, r.max));
-            }
+            let checks = bounds("position");
             if checks.is_empty() {
                 continue;
             }
             if let Some((n, count_type)) = f.capacity {
-                let mut each = Vec::new();
-                for check in &checks {
-                    each.push(print_c(check)?.replace("[position]", "[i]"));
-                }
+                let each = || bounds("i").into_iter().reduce(both).expect("a check");
                 // In parentheses: a quantifier reaches as far right as it can.
-                let all = format!(
-                    "(\\forall integer i; 0 <= i < self->{} ==> ({}))",
-                    f.count(),
-                    each.join(" && ")
-                );
-                let before = acsl_and(&acc);
+                let all = paren(forall(implies(
+                    lt(le(num(0), atom("i")), atom(format!("self->{}", f.count()))),
+                    paren(each()),
+                )));
+                let before = acc
+                    .iter()
+                    .cloned()
+                    .reduce(both)
+                    .unwrap_or_else(|| atom("\\true"));
                 checked.push(comment_line(format!(
                     "{}: each from {} to {}",
                     f.attr.id,
                     words_num(r.min),
                     words_num(r.max)
                 )));
+                let (first, last) = position_bounds("position", n);
                 checked.push(counted(
                     vec![
-                        format!("loop invariant 0 <= position <= {n}"),
-                        format!(
-                            "loop invariant holds <==> ({before} && (\\forall integer i; 0 <= i < position ==> ({})))",
-                            each.join(" && ")
-                        ),
-                        format!("loop invariant position <= self->{}", f.count()),
-                        "loop assigns position, holds".into(),
-                        format!("loop variant {n} - position"),
+                        first,
+                        invariant(iff(
+                            atom("holds"),
+                            paren(both(
+                                before,
+                                paren(forall(implies(
+                                    lt(le(num(0), atom("i")), atom("position")),
+                                    paren(each()),
+                                ))),
+                            )),
+                        )),
+                        invariant(le(atom("position"), atom(format!("self->{}", f.count())))),
+                        loop_assigns(vec![atom("position"), atom("holds")]),
+                        last,
                     ],
                     count_type,
                     within(&f.count(), n),
@@ -86,7 +98,7 @@ impl<'a> Gen<'a> {
                 words_num(r.max)
             )));
             for check in checks {
-                acc.push(print_c(&check)?);
+                acc.push(check.clone());
                 checked.push(holds_and(check));
             }
         }
@@ -96,17 +108,18 @@ impl<'a> Gen<'a> {
             if ty != CTy::Bool {
                 return Err(unsupported(&inv.id, "a rule is a true/false condition"));
             }
-            let text = print_c(&x)?;
+            let calls = calls_function(&print_c(&x)?);
+            let conjunct = paren(x.clone());
             checked.push(comment_line(format!(
                 "{}: rule \"{}\"",
                 inv.id,
                 tuml_words(&inv.name)
             )));
             checked.push(holds_and(paren(x)));
-            if calls_function(&text) {
+            if calls {
                 left_out.push(inv.id.clone());
             } else {
-                acc.push(format!("({text})"));
+                acc.push(conjunct);
             }
         }
         self.complete.set(left_out.is_empty());
@@ -119,10 +132,15 @@ impl<'a> Gen<'a> {
                 c.prefix
             ));
         }
+        // One conjunct a line, under the first: the predicate's layout.
         let body = if acc.is_empty() {
             "\\true".to_string()
         } else {
-            acc.join("\n      && ")
+            let mut lines = Vec::new();
+            for x in &acc {
+                lines.push(print_c(x)?);
+            }
+            lines.join("\n      && ")
         };
         let predicate = TopLevel::Predicate {
             notes,
@@ -130,15 +148,22 @@ impl<'a> Gen<'a> {
             parameter: format!("{}_t *self", c.prefix),
             body: format!("      {body}"),
         };
+        let valid = || {
+            paren(both(
+                ne(atom("self"), atom("\\null")),
+                call(name.clone(), vec![atom("self")]),
+            ))
+        };
         let mut contract = vec![
-            "requires self == \\null || \\valid_read(self)".to_string(),
-            "assigns \\nothing".into(),
-            format!("ensures \\result ==> (self != \\null && {name}(self))"),
+            requires(either(
+                eq(atom("self"), atom("\\null")),
+                builtin("\\valid_read", vec![atom("self")]),
+            )),
+            assigns_nothing(),
+            ensures(implies(atom("\\result"), valid())),
         ];
         if self.complete.get() {
-            contract.push(format!(
-                "ensures (self != \\null && {name}(self)) ==> \\result"
-            ));
+            contract.push(ensures(implies(valid(), atom("\\result"))));
         }
         let function = Function {
             documentation: None,
@@ -163,24 +188,28 @@ impl<'a> Gen<'a> {
 
     pub(super) fn init(&self, c: &ClassGen<'_>) -> Result<TopLevel, CartridgeError> {
         let status = |o| atom(self.status(o));
+        let null = || atom("\\null");
+        let result = || atom("\\result");
         let mut contract = vec![
-            "requires self == \\null || \\valid(self)".to_string(),
-            "assigns *self".into(),
-            format!(
-                "ensures self == \\null ==> \\result == {}",
-                self.status(Outcome::InvalidArgument)
-            ),
-            format!(
-                "ensures \\result == {} ==> {}_valid(self)",
-                self.status(Outcome::Ok),
-                c.prefix
-            ),
+            requires(either(
+                eq(atom("self"), null()),
+                builtin("\\valid", vec![atom("self")]),
+            )),
+            assigns(vec![atom("*self")]),
+            ensures(implies(
+                eq(atom("self"), null()),
+                eq(result(), status(Outcome::InvalidArgument)),
+            )),
+            ensures(implies(
+                eq(result(), status(Outcome::Ok)),
+                call(format!("{}_valid", c.prefix), vec![atom("self")]),
+            )),
         ];
         if self.complete.get() {
-            contract.push(format!(
-                "ensures self != \\null ==> \\result == {}",
-                self.status(Outcome::Ok)
-            ));
+            contract.push(ensures(implies(
+                ne(atom("self"), null()),
+                eq(result(), status(Outcome::Ok)),
+            )));
         }
         let mut set_up = Vec::new();
         for f in &c.fields {
@@ -198,11 +227,18 @@ impl<'a> Gen<'a> {
                         .and_then(|l| self.enum_literal(&l.id))
                         .ok_or_else(|| unsupported(&f.attr.id, "an enumeration without values"))?,
                 };
+                let (first, last) = position_bounds("position", n);
                 set_up.push(counted(
                     vec![
-                        format!("loop invariant 0 <= position <= {n}"),
-                        format!("loop assigns position, self->{}[0 .. {n} - 1]", f.ident),
-                        format!("loop variant {n} - position"),
+                        first,
+                        loop_assigns(vec![
+                            atom("position"),
+                            C::Index {
+                                array: Box::new(atom(format!("self->{}", f.ident))),
+                                position: Box::new(range(num(0), minus(num(n), num(1)))),
+                            },
+                        ]),
+                        last,
                     ],
                     count_type,
                     binary(
@@ -281,10 +317,10 @@ impl<'a> Gen<'a> {
         c: &ClassGen<'_>,
         e: &EventView<'_>,
         p: &Procedure,
-    ) -> Result<(Vec<String>, Vec<String>), CartridgeError> {
+    ) -> Result<(Vec<Clause>, Vec<String>), CartridgeError> {
         let mut out = Vec::new();
         let mut notes = Vec::new();
-        let old = |x: &str| format!("\\old({x})");
+        let old = |x: C| C::Old { inner: Box::new(x) };
         for (k, b) in p.branches.iter().enumerate() {
             let Some(post) = &b.afterwards else { continue };
             let id = &b.transition;
@@ -305,30 +341,26 @@ impl<'a> Gen<'a> {
                 continue;
             }
             let mut cond = vec![
-                "self != \\null".to_string(),
-                format!("\\result == {}", self.status(Outcome::Ok)),
-                old(&format!(
-                    "self->{} == {}",
-                    c.state_field,
-                    c.state_literal(&b.source)
+                ne(atom("self"), atom("\\null")),
+                eq(atom("\\result"), atom(self.status(Outcome::Ok))),
+                old(eq(
+                    atom(format!("self->{}", c.state_field)),
+                    atom(c.state_literal(&b.source)),
                 )),
             ];
             if let Some(g) = &b.condition {
-                cond.push(old(&self.expr(c, e.params, id, g, "self->")?.0));
+                cond.push(old(self.cexpr(c, e.params, id, g, "self->")?.0));
             }
             for o in earlier {
                 if let Some(g) = &o.condition {
-                    cond.push(format!(
-                        "!{}",
-                        old(&self.expr(c, e.params, id, g, "self->")?.0)
-                    ));
+                    cond.push(not(old(self.cexpr(c, e.params, id, g, "self->")?.0)));
                 }
             }
-            out.push(format!(
-                "ensures ({}) ==> ({})",
-                cond.join(" && "),
-                self.expr(c, e.params, id, post, "self->")?.0
-            ));
+            let cond = cond.into_iter().reduce(both).expect("three conditions");
+            out.push(ensures(implies(
+                paren(cond),
+                paren(self.cexpr(c, e.params, id, post, "self->")?.0),
+            )));
         }
         Ok((out, notes))
     }
@@ -341,30 +373,38 @@ impl<'a> Gen<'a> {
     ) -> Result<TopLevel, CartridgeError> {
         let status = |o| atom(self.status(o));
         let (posts, notes) = self.postconditions(c, e, p)?;
+        let null = || atom("\\null");
+        let result = || atom("\\result");
+        let valid = || call(format!("{}_valid", c.prefix), vec![atom("self")]);
+        // Every field as it was, a term a line.
+        let same = unchanged(c)
+            .into_iter()
+            .reduce(|a, b| C::Continued {
+                left: Box::new(a),
+                right: Box::new(b),
+            })
+            .expect("the state at least");
         let mut contract = vec![
-            format!(
-                "requires self == \\null || (\\valid(self) && {}_valid(self))",
-                c.prefix
-            ),
-            "assigns *self".into(),
-            format!(
-                "ensures self == \\null ==> \\result == {}",
-                self.status(Outcome::InvalidArgument)
-            ),
-            format!("ensures self != \\null ==> {}_valid(self)", c.prefix),
-            // Continued one step further in than the clause (`\n` takes the
-            // clause's margin).
-            format!(
-                "ensures (self != \\null && \\result != {}) ==> ({})",
-                self.status(Outcome::Ok),
-                unchanged(c).join("\n    && ")
-            ),
+            requires(either(
+                eq(atom("self"), null()),
+                paren(both(builtin("\\valid", vec![atom("self")]), valid())),
+            )),
+            assigns(vec![atom("*self")]),
+            ensures(implies(
+                eq(atom("self"), null()),
+                eq(result(), status(Outcome::InvalidArgument)),
+            )),
+            ensures(implies(ne(atom("self"), null()), valid())),
+            ensures(implies(
+                paren(both(
+                    ne(atom("self"), null()),
+                    ne(result(), status(Outcome::Ok)),
+                )),
+                paren(same),
+            )),
         ];
         if self.complete.get() {
-            contract.push(format!(
-                "ensures \\result != {}",
-                self.status(Outcome::RuleBroken)
-            ));
+            contract.push(ensures(ne(result(), status(Outcome::RuleBroken))));
         }
         contract.extend(posts);
         let mut body = vec![declare(

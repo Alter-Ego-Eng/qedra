@@ -1,0 +1,3 @@
+Make the ACSL clauses of C's metamodel expressions instead of text (step
+54d, slice 2c): a clause is a kind and its terms; ACSL's implication,
+equivalence, `\forall` and ranges join C's expressions.

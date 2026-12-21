@@ -203,11 +203,20 @@ impl<'a> Gen<'a> {
                 s.push(declare_only(&ty, &format!("{local}[{n}]")));
                 s.push(Statement::ForStatement {
                     annotation: Some(Annotation {
-                        clauses: vec![
-                            format!("loop invariant 0 <= position <= {n}"),
-                            format!("loop assigns position, {local}[0 .. {n} - 1]"),
-                            format!("loop variant {n} - position"),
-                        ],
+                        clauses: {
+                            let (first, last) = position_bounds("position", n);
+                            vec![
+                                first,
+                                loop_assigns(vec![
+                                    atom("position"),
+                                    C::Index {
+                                        array: Box::new(atom(local.clone())),
+                                        position: Box::new(range(num(0), minus(num(n), num(1)))),
+                                    },
+                                ]),
+                                last,
+                            ]
+                        },
                     }),
                     counter_type: "uint32_t".into(),
                     counter: "position".into(),

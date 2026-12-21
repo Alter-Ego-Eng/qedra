@@ -1,0 +1,37 @@
+Patch for C, version 1.
+> The part of C (C99, with ACSL annotations) that qed writes for embedded
+> targets (step 54d), printed by the printing grammar
+> `model/grammar/c.print.ebnf`: whole header and source files. Its
+> parentheses are written nodes, not derived from precedence: the C qed
+> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its
+> expressions, with ACSL's own operators; the body of a predicate is still
+> text. Names and literals are already spelled for C (`self->remaining`,
+> `0U`).
+
+Replace:
+  A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or, Implies, Equivalent.
+
+  An Annotation has:
+  > An ACSL annotation, `/*@ … */`: a contract before a function, or the
+  > invariants, assigned locations and variant before a loop, one clause
+  > a line.
+    - clauses: one or more Clause
+
+Add:
+  A ClauseKind is one of: Requires, Assigns, Ensures, LoopInvariant, LoopAssigns, LoopVariant.
+
+  A Clause has:
+  > An ACSL clause: its kind, then its terms (the locations an `assigns`
+  > lists, otherwise one term).
+    - kind: ClauseKind
+    - terms: one or more Expression
+
+  A Forall is a kind of Expression and has:
+  > ACSL's `\forall integer i; body`.
+    - binder: text
+    - body: Expression
+
+  A Range is a kind of Expression and has:
+  > ACSL's `low .. high`, in a set of locations.
+    - low: Expression
+    - high: Expression

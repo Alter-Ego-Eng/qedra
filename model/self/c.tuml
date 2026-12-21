@@ -1,18 +1,20 @@
 Model C, version 1.
 > The part of C (C99, with ACSL annotations) that qed writes for embedded
 > targets (step 54d), printed by the printing grammar
-> `model/grammar/c.print.ebnf`. Its parentheses are written nodes, not
-> derived from precedence: the C qed writes keeps MISRA C's explicit ones
-> (rule 12.1). So far its expressions and the helper functions beside
-> them; ACSL's clauses are text, and the event functions and the header
-> follow (roadmap step 54d). Names and literals are already spelled for C
-> (`self->remaining`, `0U`).
+> `model/grammar/c.print.ebnf`: whole header and source files. Its
+> parentheses are written nodes, not derived from precedence: the C qed
+> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its
+> expressions, with ACSL's own operators; the body of a predicate is still
+> text. Names and literals are already spelled for C (`self->remaining`,
+> `0U`).
 
 A UnaryOperator is one of: Not, Negate.
 
-A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or.
+A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or, Implies, Equivalent.
 
 An AssignmentOperator is one of: Set, AddTo.
+
+A ClauseKind is one of: Requires, Assigns, Ensures, LoopInvariant, LoopAssigns, LoopVariant.
 
 An Expression is abstract.
 > A C expression.
@@ -68,10 +70,9 @@ An Increment is a kind of Expression and has:
 
 An Annotation has:
 > An ACSL annotation, `/*@ … */`: a contract before a function, or the
-> invariants, assigned locations and variant before a loop. Each clause
-> is text so far (`requires \valid_read(self)`), written with its
-> semicolon, one clause a line.
-  - clauses: one or more text
+> invariants, assigned locations and variant before a loop, one clause
+> a line.
+  - clauses: one or more Clause
 
 A Function has:
 > A C function: its documentation or its comment, its contract, its
@@ -220,3 +221,19 @@ A Predicate is a kind of TopLevel and has:
   - name: text
   - parameter: text
   - body: text
+
+A Clause has:
+> An ACSL clause: its kind, then its terms (the locations an `assigns`
+> lists, otherwise one term).
+  - kind: ClauseKind
+  - terms: one or more Expression
+
+A Forall is a kind of Expression and has:
+> ACSL's `\forall integer i; body`.
+  - binder: text
+  - body: Expression
+
+A Range is a kind of Expression and has:
+> ACSL's `low .. high`, in a set of locations.
+  - low: Expression
+  - high: Expression

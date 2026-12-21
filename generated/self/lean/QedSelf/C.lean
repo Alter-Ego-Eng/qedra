@@ -55,6 +55,8 @@ inductive BinaryOperator where
   | GreaterOrEqual
   | And
   | Or
+  | Implies
+  | Equivalent
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson BinaryOperator where
@@ -70,6 +72,8 @@ instance : ToJson BinaryOperator where
     | .GreaterOrEqual => .str "GreaterOrEqual"
     | .And => .str "And"
     | .Or => .str "Or"
+    | .Implies => .str "Implies"
+    | .Equivalent => .str "Equivalent"
 
 instance : FromJson BinaryOperator where
   fromJson?
@@ -84,11 +88,13 @@ instance : FromJson BinaryOperator where
     | .str "GreaterOrEqual" => .ok .GreaterOrEqual
     | .str "And" => .ok .And
     | .str "Or" => .ok .Or
+    | .str "Implies" => .ok .Implies
+    | .str "Equivalent" => .ok .Equivalent
     | _ => .error "expected a BinaryOperator"
 
 /-- Every value, in the order of the model. -/
 def BinaryOperator.all : _root_.List BinaryOperator :=
-  [.Add, .Sub, .Mul, .Equal, .NotEqual, .Less, .LessOrEqual, .Greater, .GreaterOrEqual, .And, .Or]
+  [.Add, .Sub, .Mul, .Equal, .NotEqual, .Less, .LessOrEqual, .Greater, .GreaterOrEqual, .And, .Or, .Implies, .Equivalent]
 
 /-- The value's name in the model. -/
 def BinaryOperator.name : BinaryOperator → _root_.String
@@ -103,6 +109,8 @@ def BinaryOperator.name : BinaryOperator → _root_.String
   | .GreaterOrEqual => "GreaterOrEqual"
   | .And => "And"
   | .Or => "Or"
+  | .Implies => "Implies"
+  | .Equivalent => "Equivalent"
 
 /-- The value's description in the model (empty if it has none). -/
 def BinaryOperator.description : BinaryOperator → _root_.String
@@ -117,6 +125,8 @@ def BinaryOperator.description : BinaryOperator → _root_.String
   | .GreaterOrEqual => ""
   | .And => ""
   | .Or => ""
+  | .Implies => ""
+  | .Equivalent => ""
 
 inductive AssignmentOperator where
   | Set
@@ -148,6 +158,56 @@ def AssignmentOperator.description : AssignmentOperator → _root_.String
   | .Set => ""
   | .AddTo => ""
 
+inductive ClauseKind where
+  | Requires
+  | Assigns
+  | Ensures
+  | LoopInvariant
+  | LoopAssigns
+  | LoopVariant
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ClauseKind where
+  toJson
+    | .Requires => .str "Requires"
+    | .Assigns => .str "Assigns"
+    | .Ensures => .str "Ensures"
+    | .LoopInvariant => .str "LoopInvariant"
+    | .LoopAssigns => .str "LoopAssigns"
+    | .LoopVariant => .str "LoopVariant"
+
+instance : FromJson ClauseKind where
+  fromJson?
+    | .str "Requires" => .ok .Requires
+    | .str "Assigns" => .ok .Assigns
+    | .str "Ensures" => .ok .Ensures
+    | .str "LoopInvariant" => .ok .LoopInvariant
+    | .str "LoopAssigns" => .ok .LoopAssigns
+    | .str "LoopVariant" => .ok .LoopVariant
+    | _ => .error "expected a ClauseKind"
+
+/-- Every value, in the order of the model. -/
+def ClauseKind.all : _root_.List ClauseKind :=
+  [.Requires, .Assigns, .Ensures, .LoopInvariant, .LoopAssigns, .LoopVariant]
+
+/-- The value's name in the model. -/
+def ClauseKind.name : ClauseKind → _root_.String
+  | .Requires => "Requires"
+  | .Assigns => "Assigns"
+  | .Ensures => "Ensures"
+  | .LoopInvariant => "LoopInvariant"
+  | .LoopAssigns => "LoopAssigns"
+  | .LoopVariant => "LoopVariant"
+
+/-- The value's description in the model (empty if it has none). -/
+def ClauseKind.description : ClauseKind → _root_.String
+  | .Requires => ""
+  | .Assigns => ""
+  | .Ensures => ""
+  | .LoopInvariant => ""
+  | .LoopAssigns => ""
+  | .LoopVariant => ""
+
 mutual
 /-- A C expression. -/
 inductive Expression where
@@ -175,6 +235,10 @@ inductive Expression where
   /-- `a && b` with `&& b` on a line of its own, one step further in: a
     condition too long for its line. -/
   | Continued (left : Expression) (right : Expression)
+  /-- ACSL's `\forall integer i; body`. -/
+  | Forall (binder : String) (body : Expression)
+  /-- ACSL's `low .. high`, in a set of locations. -/
+  | Range (low : Expression) (high : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -204,6 +268,8 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Old inner => .obj #[("Old", .obj #[("inner", Expression.toJsonImpl inner)])]
   | .Increment operand => .obj #[("Increment", .obj #[("operand", Expression.toJsonImpl operand)])]
   | .Continued left right => .obj #[("Continued", .obj #[("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
+  | .Forall binder body => .obj #[("Forall", .obj #[("binder", toJson binder), ("body", Expression.toJsonImpl body)])]
+  | .Range low high => .obj #[("Range", .obj #[("low", Expression.toJsonImpl low), ("high", Expression.toJsonImpl high)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -221,16 +287,35 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Old" => return .Old (← body.getWith Expression.fromJsonImpl "inner")
   | "Increment" => return .Increment (← body.getWith Expression.fromJsonImpl "operand")
   | "Continued" => return .Continued (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
+  | "Forall" => return .Forall (← body.getWith fromJson? "binder") (← body.getWith Expression.fromJsonImpl "body")
+  | "Range" => return .Range (← body.getWith Expression.fromJsonImpl "low") (← body.getWith Expression.fromJsonImpl "high")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
 
+/-- An ACSL clause: its kind, then its terms (the locations an `assigns`
+  lists, otherwise one term). -/
+structure Clause where
+  kind : ClauseKind
+  terms : Array Expression
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Clause where
+  toJson x := .obj #[
+    ("kind", toJson x.kind),
+    ("terms", (Json.ofArray toJson) x.terms)]
+
+instance : FromJson Clause where
+  fromJson? j := do
+    return {
+      kind := (← j.getWith fromJson? "kind"),
+      terms := (← j.getWith (Json.toArray fromJson?) "terms") }
+
 /-- An ACSL annotation, `/*@ … */`: a contract before a function, or the
-  invariants, assigned locations and variant before a loop. Each clause
-  is text so far (`requires \valid_read(self)`), written with its
-  semicolon, one clause a line. -/
+  invariants, assigned locations and variant before a loop, one clause
+  a line. -/
 structure Annotation where
-  clauses : Array String
+  clauses : Array Clause
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Annotation where

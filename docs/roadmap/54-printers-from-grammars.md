@@ -369,8 +369,15 @@ it turns a property qed hopes for into one it can check:
          bytes on the 58 outputs and on the three models made for
          slices 2a to 2b'. Left as text: each ACSL clause and the body of
          each predicate (2c).
-       - 2c, ACSL's clauses as expressions (`\forall`, `==>`, chained
-         comparisons) instead of text.
+       - ~~2c, ACSL's clauses as expressions~~ (done on 2026-12-21):
+         a clause is its kind and its terms, ACSL's `==>`, `<==>`,
+         `\forall` and ranges join C's expressions, and chained
+         comparisons need no node of their own, parentheses being written
+         nodes (session `self-c-acsl`). The conjuncts of each class's
+         predicate are trees too; only the predicate's layout (one
+         conjunct a line, six spaces in) is still joined in Rust. Same
+         bytes on the 58 outputs and the three models made for the
+         slices.
     3. *SystemVerilog*, the same way; its layout is plain (no width).
     4. *`no_std` Rust* last: rustfmt breaks lines by width
        (`cartridge-api/src/rust_layout.rs`), which layout marks cannot

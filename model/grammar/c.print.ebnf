@@ -54,8 +54,15 @@ function returns Function =
 
 (* One clause a line, the next ones under the first. *)
 annotation returns Annotation =
-    "/*@" clauses+=WORD ? glue ? ";" ? indent ?
-    { ? newline ? clauses+=WORD ? glue ? ";" } ? dedent ? "*/" ;
+    "/*@" clauses+=clause ? indent ? { ? newline ? clauses+=clause } ? dedent ? "*/" ;
+
+clause returns Clause =
+    kind=clause_kind terms+=expression { ? glue ? "," terms+=expression } ? glue ? ";" ;
+
+clause_kind returns ClauseKind =
+      #Requires "requires" | #Assigns "assigns" | #Ensures "ensures"
+    | #LoopInvariant "loop" "invariant" | #LoopAssigns "loop" "assigns"
+    | #LoopVariant "loop" "variant" ;
 
 statement returns Statement =
       #Declaration [ constant?="const" ] typeName=WORD name=WORD [ "=" initial=expression ]
@@ -90,11 +97,13 @@ expression returns Expression =
     | #Index array=expression ? glue ? "[" ? glue ? position=expression ? glue ? "]"
     | #Old "\\old" ? glue ? "(" ? glue ? inner=expression ? glue ? ")"
     | #Increment operand=expression ? glue ? "++"
-    | #Continued left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ? ;
+    | #Continued left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ?
+    | #Forall "\\forall" binder=WORD ? glue ? ";" body=expression
+    | #Range low=expression ".." high=expression ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 
 binary_operator returns BinaryOperator =
       #Add "+" | #Sub "-" | #Mul "*"
     | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<=" | #Greater ">" | #GreaterOrEqual ">="
-    | #And "&&" | #Or "||" ;
+    | #And "&&" | #Or "||" | #Implies "==>" | #Equivalent "<==>" ;

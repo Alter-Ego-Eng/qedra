@@ -278,10 +278,8 @@ impl<'a> Gen<'a> {
                     .as_ref()
                     .map_or((0, 0), |r| (storage(r).1, storage(r).2));
                 let count = f.count();
-                let inside = format!(
-                    "self->{count} <= {n} && \\forall integer i; 0 <= i < self->{count} ==> {min} <= self->{}[i] <= {max}",
-                    f.ident
-                );
+                let inside = || paren(all_within(&count, n, &f.ident, min, max));
+                let (first, last) = position_bounds("position", n);
                 let name = self.helper(
                     &name,
                     helper_function(
@@ -290,11 +288,16 @@ impl<'a> Gen<'a> {
                             f.attr.id
                         ),
                         vec![
-                            "requires \\valid_read(self)".into(),
-                            "assigns \\nothing".into(),
-                            format!(
-                                "ensures ({inside}) ==> self->{count} * {min} <= \\result <= self->{count} * {max}"
-                            ),
+                            readable_self(),
+                            assigns_nothing(),
+                            ensures(implies(
+                                inside(),
+                                between(
+                                    times(atom(format!("self->{count}")), num(min)),
+                                    atom("\\result"),
+                                    times(atom(format!("self->{count}")), num(max)),
+                                ),
+                            )),
                         ],
                         "int32_t",
                         vec![format!("const {}_t *self", c.prefix)],
@@ -302,14 +305,23 @@ impl<'a> Gen<'a> {
                             declare(false, "int32_t", "sum", atom("0")),
                             counted(
                                 vec![
-                                    format!("loop invariant 0 <= position <= {n}"),
-                                    format!("loop invariant position <= self->{count}"),
-                                    format!("loop invariant position * {lo} <= sum <= position * {hi}"),
-                                    format!(
-                                        "loop invariant ({inside}) ==> position * {min} <= sum <= position * {max}"
-                                    ),
-                                    "loop assigns position, sum".into(),
-                                    format!("loop variant {n} - position"),
+                                    first,
+                                    invariant(le(atom("position"), atom(format!("self->{count}")))),
+                                    invariant(between(
+                                        times(atom("position"), num(lo)),
+                                        atom("sum"),
+                                        times(atom("position"), num(hi)),
+                                    )),
+                                    invariant(implies(
+                                        inside(),
+                                        between(
+                                            times(atom("position"), num(min)),
+                                            atom("sum"),
+                                            times(atom("position"), num(max)),
+                                        ),
+                                    )),
+                                    loop_assigns(vec![atom("position"), atom("sum")]),
+                                    last,
                                 ],
                                 count_type,
                                 within(&count, n),
@@ -344,10 +356,8 @@ impl<'a> Gen<'a> {
                     .as_ref()
                     .map_or((0, 0), |r| (storage(r).1, storage(r).2));
                 let count = f.count();
-                let inside = format!(
-                    "self->{count} <= {n} && \\forall integer i; 0 <= i < self->{count} ==> {min} <= self->{}[i] <= {max}",
-                    f.ident
-                );
+                let inside = || paren(all_within(&count, n, &f.ident, min, max));
+                let (first, last) = position_bounds("position", n);
                 let name = self.helper(
                     &name,
                     helper_function(
@@ -356,9 +366,12 @@ impl<'a> Gen<'a> {
                             f.attr.id
                         ),
                         vec![
-                            "requires \\valid_read(self)".into(),
-                            "assigns \\nothing".into(),
-                            format!("ensures ({inside}) ==> {min} <= \\result <= {max}"),
+                            readable_self(),
+                            assigns_nothing(),
+                            ensures(implies(
+                                inside(),
+                                between(num(min), atom("\\result"), num(max)),
+                            )),
                         ],
                         "int32_t",
                         vec![format!("const {}_t *self", c.prefix)],
@@ -366,16 +379,19 @@ impl<'a> Gen<'a> {
                             declare(false, "int32_t", "best", atom(empty.to_string())),
                             counted(
                                 vec![
-                                    format!("loop invariant 0 <= position <= {n}"),
-                                    format!("loop invariant position <= self->{count}"),
-                                    format!(
-                                        "loop invariant {} <= best <= {}",
-                                        lo.min(empty),
-                                        hi.max(empty)
-                                    ),
-                                    format!("loop invariant ({inside}) ==> {min} <= best <= {max}"),
-                                    "loop assigns position, best".into(),
-                                    format!("loop variant {n} - position"),
+                                    first,
+                                    invariant(le(atom("position"), atom(format!("self->{count}")))),
+                                    invariant(between(
+                                        num(lo.min(empty)),
+                                        atom("best"),
+                                        num(hi.max(empty)),
+                                    )),
+                                    invariant(implies(
+                                        inside(),
+                                        between(num(min), atom("best"), num(max)),
+                                    )),
+                                    loop_assigns(vec![atom("position"), atom("best")]),
+                                    last,
                                 ],
                                 count_type,
                                 within(&count, n),
@@ -521,20 +537,20 @@ impl<'a> Gen<'a> {
                     &name,
                     helper_function(
                         format!("{what}."),
-                        vec![
-                            "requires \\valid_read(self)".into(),
-                            "assigns \\nothing".into(),
-                        ],
+                        vec![readable_self(), assigns_nothing()],
                         "bool",
                         decls,
                         vec![
                             declare(false, "bool", flag, atom(start)),
                             counted(
-                                vec![
-                                    format!("loop invariant 0 <= position <= {n}"),
-                                    format!("loop assigns position, {flag}"),
-                                    format!("loop variant {n} - position"),
-                                ],
+                                {
+                                    let (first, last) = position_bounds("position", n);
+                                    vec![
+                                        first,
+                                        loop_assigns(vec![atom("position"), atom(flag)]),
+                                        last,
+                                    ]
+                                },
                                 count_type,
                                 binary(BinaryOperator::And, within(&f.count(), n), cond),
                                 vec![
