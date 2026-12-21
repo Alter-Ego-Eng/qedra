@@ -5,11 +5,13 @@
    a binary operator, none inside parentheses, after a cast or a unary
    operator; blocks indented by four spaces, a function's brace on a line
    of its own, a statement's on the line of the statement. WORD is written
-   as it is. *)
+   as it is; C_DOC is a documentation comment, `/**`, ` * ` before each
+   line, ` */` (a `*/` in the text broken up). *)
 
 ? indentation 4 ?
 
 function returns Function =
+    [ documentation=C_DOC ? newline ? ]
     [ "/*" comment=WORD "*/" ? newline ? ]
     [ contract=annotation ? newline ? ]
     [ static?="static" ] returnType=WORD name=WORD ? glue ? "(" ? glue ?

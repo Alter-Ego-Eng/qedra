@@ -1,0 +1,1 @@
+- The `c-embedded` cartridge prints its library operations and queries from the C printing grammar (step 54d, slice 2b'): C functions gain their documentation comment, written by the new word class `C_DOC` (session `self-c-documentation`); the generated C of every model, fixture and session is unchanged, byte for byte.

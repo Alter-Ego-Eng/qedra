@@ -317,9 +317,11 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
 
-/-- A C function: its comment, its contract, its signature and its body.
-  The parameters are written as declared (`const pump_t *self`). -/
+/-- A C function: its documentation or its comment, its contract, its
+  signature and its body. The parameters are written as declared
+  (`const pump_t *self`). -/
 structure Function where
+  documentation : Option String
   comment : Option String
   contract : Option Annotation
   static : Bool
@@ -331,6 +333,7 @@ structure Function where
 
 instance : ToJson Function where
   toJson x := .obj #[
+    ("documentation", (Json.ofOption toJson) x.documentation),
     ("comment", (Json.ofOption toJson) x.comment),
     ("contract", (Json.ofOption toJson) x.contract),
     ("static", toJson x.static),
@@ -342,6 +345,7 @@ instance : ToJson Function where
 instance : FromJson Function where
   fromJson? j := do
     return {
+      documentation := (← j.getWith (Json.toOption fromJson?) "documentation"),
       comment := (← j.getWith (Json.toOption fromJson?) "comment"),
       contract := (← j.getWith (Json.toOption fromJson?) "contract"),
       static := (← j.getWith fromJson? "static"),

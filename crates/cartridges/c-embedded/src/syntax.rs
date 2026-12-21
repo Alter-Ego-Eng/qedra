@@ -78,6 +78,7 @@ pub(super) fn helper_function(
     body: Vec<Statement>,
 ) -> Function {
     Function {
+        documentation: None,
         comment: Some(comment),
         contract: Some(Annotation { clauses: contract }),
         r#static: true,

@@ -1,5 +1,6 @@
 //! The header: types, bridges, classes, queries and event signatures, with ACSL contracts.
 
+use super::syntax::*;
 use super::*;
 
 impl<'a> Gen<'a> {
@@ -94,16 +95,26 @@ impl<'a> Gen<'a> {
     /// The ACSL contract of an operation's function: its parameters'
     /// ranges and arrays, what it writes, and (`proved`) its result range.
     pub(super) fn bridge_acsl(&self, b: &bounded::Bridge<'_>, proved: bool) -> String {
+        let lines: Vec<String> = self
+            .bridge_clauses(b, proved)
+            .into_iter()
+            .map(|l| format!("{l};"))
+            .collect();
+        format!("/*@ {} */\n", lines.join("\n    "))
+    }
+
+    /// The clauses of [`Gen::bridge_acsl`], without their semicolons.
+    pub(super) fn bridge_clauses(&self, b: &bounded::Bridge<'_>, proved: bool) -> Vec<String> {
         let mut lines = Vec::new();
         for p in &b.op.params {
             let name = c_ident(&snake(&p.name));
             match (p.capacity, &p.range) {
                 (Some(n), _) => {
-                    lines.push(format!("requires \\valid_read({name} + (0 .. {n} - 1));"))
+                    lines.push(format!("requires \\valid_read({name} + (0 .. {n} - 1))"))
                 }
                 (None, Some(r)) if matches!(p.r#type, TypeRef::PrimTypeRef { .. }) => {
                     lines.push(format!(
-                        "requires {} <= {name} <= {};",
+                        "requires {} <= {name} <= {}",
                         int_lit(r.min).0,
                         int_lit(r.max).0
                     ))
@@ -116,18 +127,18 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         if b.op.refuses {
-            lines.push("requires \\valid(result);".to_string());
-            lines.push("assigns *result;".to_string());
+            lines.push("requires \\valid(result)".to_string());
+            lines.push("assigns *result".to_string());
             if let (true, Some((lo, hi))) = (proved, &range) {
-                lines.push(format!("ensures \\result ==> {lo} <= *result <= {hi};"));
+                lines.push(format!("ensures \\result ==> {lo} <= *result <= {hi}"));
             }
         } else {
-            lines.push("assigns \\nothing;".to_string());
+            lines.push("assigns \\nothing".to_string());
             if let (true, Some((lo, hi))) = (proved, &range) {
-                lines.push(format!("ensures {lo} <= \\result <= {hi};"));
+                lines.push(format!("ensures {lo} <= \\result <= {hi}"));
             }
         }
-        format!("/*@ {} */\n", lines.join("\n    "))
+        lines
     }
 
     /// The declaration of an operation's function, with its contract.
@@ -313,6 +324,28 @@ impl<'a> Gen<'a> {
         c: &ClassGen<'_>,
         bq: &bounded::BoundedQuery<'_>,
     ) -> Result<String, CartridgeError> {
+        Ok(format!(
+            "{} {}({})",
+            self.status_type(),
+            self.query_function(c, bq),
+            self.query_parameters(c, bq)?.join(", ")
+        ))
+    }
+
+    /// `pump_high_readings`.
+    pub(super) fn query_function(
+        &self,
+        c: &ClassGen<'_>,
+        bq: &bounded::BoundedQuery<'_>,
+    ) -> String {
+        format!("{}_{}", c.prefix, c_ident(&snake(&bq.query.name)))
+    }
+
+    pub(super) fn query_parameters(
+        &self,
+        c: &ClassGen<'_>,
+        bq: &bounded::BoundedQuery<'_>,
+    ) -> Result<Vec<String>, CartridgeError> {
         let f = list_field(c, &bq.query.id, bq.list)?;
         let (n, count_type) = f.capacity.expect("a list field");
         let mut params = vec![format!("const {}_t *self", c.prefix)];
@@ -321,13 +354,7 @@ impl<'a> Gen<'a> {
         }
         params.push(format!("{} found_values[{n}]", f.c_type));
         params.push(format!("{count_type} *found_count"));
-        Ok(format!(
-            "{} {}_{}({})",
-            self.status_type(),
-            c.prefix,
-            c_ident(&snake(&bq.query.name)),
-            params.join(", ")
-        ))
+        Ok(params)
     }
 
     pub(super) fn query_doc(
@@ -392,15 +419,19 @@ impl<'a> Gen<'a> {
         if LOCALS.contains(&local.as_str()) {
             local.push_str("_value");
         }
+        let item = C::Index {
+            array: Box::new(atom(format!("self->{}", f.ident))),
+            position: Box::new(atom("position")),
+        };
         let (elem, elem_ty) = match &f.ty {
             CTy::Int => (
-                format!("(int32_t)self->{}[position]", f.ident),
+                C::Cast {
+                    type_name: "int32_t".into(),
+                    operand: Box::new(item.clone()),
+                },
                 "int32_t".to_string(),
             ),
-            other => (
-                format!("self->{}[position]", f.ident),
-                self.scalar_c_type(other),
-            ),
+            other => (item.clone(), self.scalar_c_type(other)),
         };
         let condition = q
             .condition
@@ -411,78 +442,129 @@ impl<'a> Gen<'a> {
                 self.scope
                     .borrow_mut()
                     .push((var.clone(), local.clone(), f.ty.clone()));
-                let r = self.expr(c, &q.params, &q.id, v, "self->");
+                let r = self.cexpr(c, &q.params, &q.id, v, "self->");
                 self.scope.borrow_mut().pop();
-                let (text, ty, _) = r?;
+                let (x, ty, _) = r?;
                 if ty != CTy::Bool {
                     return Err(unsupported(&q.id, "a condition is true or false"));
                 }
-                Some(text)
+                Some(x)
             }
             None => None,
         };
-        let mut s = format!(
-            "\n/*@ requires self == \\null || (\\valid_read(self) && {p}_valid(self));\n    requires found_values == \\null || \\valid(found_values + (0 .. {last}));\n    requires found_count == \\null || \\valid(found_count);\n    requires (self != \\null && found_values != \\null && found_count != \\null) ==> \\separated(found_values + (0 .. {last}), found_count, self);\n    assigns found_values[0 .. {last}], *found_count;\n    ensures (self == \\null || found_values == \\null || found_count == \\null) ==> \\result == {invalid};\n    ensures \\result == {ok} ==> *found_count <= {n}; */\n{}\n{{\n    {} status = {ok};\n",
-            self.query_signature(c, bq)?,
-            self.status_type(),
-            p = c.prefix,
-            last = n - 1,
-            invalid = self.status(Outcome::InvalidArgument),
-            ok = self.status(Outcome::Ok),
-        );
+        let last = n - 1;
+        let invalid = self.status(Outcome::InvalidArgument);
+        let ok = self.status(Outcome::Ok);
+        let contract = vec![
+            format!(
+                "requires self == \\null || (\\valid_read(self) && {}_valid(self))",
+                c.prefix
+            ),
+            format!("requires found_values == \\null || \\valid(found_values + (0 .. {last}))"),
+            "requires found_count == \\null || \\valid(found_count)".into(),
+            format!(
+                "requires (self != \\null && found_values != \\null && found_count != \\null) ==> \\separated(found_values + (0 .. {last}), found_count, self)"
+            ),
+            format!("assigns found_values[0 .. {last}], *found_count"),
+            format!(
+                "ensures (self == \\null || found_values == \\null || found_count == \\null) ==> \\result == {invalid}"
+            ),
+            format!("ensures \\result == {ok} ==> *found_count <= {n}"),
+        ];
+        let mut body = vec![declare(false, &self.status_type(), "status", atom(&ok))];
         for p in &q.params {
             if !condition
                 .as_ref()
                 .is_some_and(|v| procedure::uses_name(v, &p.name))
                 && p.range.is_none()
             {
-                s.push_str(&format!("    (void){};\n", self.param_ident(p)));
+                body.push(expression(C::Cast {
+                    type_name: "void".into(),
+                    operand: Box::new(atom(self.param_ident(p))),
+                }));
             }
         }
-        s.push_str(&format!(
-            "    if ((self == NULL) || (found_values == NULL) || (found_count == NULL)) {{\n        status = {};\n",
-            self.status(Outcome::InvalidArgument)
-        ));
+        let is_null = |x: &str| paren(binary(BinaryOperator::Equal, atom(x), atom("NULL")));
         let mut range_checks = Vec::new();
         for p in &q.params {
             let Some(r) = &p.range else { continue };
             let name = self.param_ident(p);
             if r.min > INT32_MIN {
-                range_checks.push(format!("({name} < {})", int_lit(r.min).0));
+                range_checks.push(paren(binary(
+                    BinaryOperator::Less,
+                    atom(name.clone()),
+                    atom(int_lit(r.min).0),
+                )));
             }
             if r.max < INT32_MAX {
-                range_checks.push(format!("({name} > {})", int_lit(r.max).0));
+                range_checks.push(paren(binary(
+                    BinaryOperator::Greater,
+                    atom(name),
+                    atom(int_lit(r.max).0),
+                )));
             }
         }
-        if !range_checks.is_empty() {
-            s.push_str(&format!(
-                "    }} else if ({}) {{\n        status = {};\n",
-                range_checks.join(" || "),
-                self.status(Outcome::OutOfRange)
+        let mut alternatives = Vec::new();
+        if let Some(out_of_range) = any_of(range_checks) {
+            alternatives.push(else_if(
+                out_of_range,
+                vec![set("status", atom(self.status(Outcome::OutOfRange)))],
             ));
         }
-        s.push_str(&format!(
-            "    }} else {{\n        {count_type} found = 0U;\n        /*@ loop invariant 0 <= position <= {n};\n            loop invariant 0 <= found <= position;\n            loop assigns position, found, found_values[0 .. {last}];\n            loop variant {n} - position; */\n        for ({count_type} position = 0U; (position < self->{}) && (position < {n}U); position++) {{\n",
-            f.count(),
-            last = n - 1
-        ));
-        let keep = format!(
-            "found_values[found] = self->{}[position];\n{pad}found++;\n",
-            f.ident,
-            pad = if test.is_some() {
-                "                "
-            } else {
-                "            "
-            }
-        );
-        match &test {
-            Some(t) => s.push_str(&format!(
-                "            const {elem_ty} {local} = {elem};\n            if ({t}) {{\n                {keep}            }}\n"
-            )),
-            None => s.push_str(&format!("            {keep}")),
+        let mut keep = vec![
+            set(
+                "found_values[found]",
+                atom(format!("self->{}[position]", f.ident)),
+            ),
+            expression(increment("found")),
+        ];
+        if let Some(t) = test {
+            keep = vec![
+                declare(true, &elem_ty, &local, elem),
+                if_then(t, keep, Vec::new()),
+            ];
         }
-        s.push_str("        }\n        *found_count = found;\n    }\n    return status;\n}\n");
-        Ok(s)
+        alternatives.push(otherwise(vec![
+            declare(false, count_type, "found", atom("0U")),
+            Statement::ForStatement {
+                annotation: Some(Annotation {
+                    clauses: vec![
+                        format!("loop invariant 0 <= position <= {n}"),
+                        "loop invariant 0 <= found <= position".into(),
+                        format!("loop assigns position, found, found_values[0 .. {last}]"),
+                        format!("loop variant {n} - position"),
+                    ],
+                }),
+                counter_type: count_type.into(),
+                counter: "position".into(),
+                start: atom("0U"),
+                condition: within(&f.count(), n),
+                step: increment("position"),
+                body: keep,
+            },
+            set("*found_count", atom("found")),
+        ]));
+        body.push(if_then(
+            any_of(vec![
+                is_null("self"),
+                is_null("found_values"),
+                is_null("found_count"),
+            ])
+            .expect("three checks"),
+            vec![set("status", atom(&invalid))],
+            alternatives,
+        ));
+        body.push(ret("status"));
+        print_function(&Function {
+            documentation: None,
+            comment: None,
+            contract: Some(Annotation { clauses: contract }),
+            r#static: false,
+            return_type: self.status_type(),
+            name: self.query_function(c, bq),
+            parameters: self.query_parameters(c, bq)?,
+            body,
+        })
     }
 
     pub(super) fn event_doc(&self, m: &StateMachine, e: &EventView<'_>, p: &Procedure) -> String {

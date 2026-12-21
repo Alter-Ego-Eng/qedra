@@ -353,8 +353,15 @@ it turns a property qed hopes for into one it can check:
          `self-c-statements`). Again the same bytes on the 58 outputs,
          every construct among them (a list passed to a larger parameter
          checked on a model made for it).
-       - 2b', the library functions and the header: prototypes, their
-         documentation comments and the bridges' contracts.
+       - ~~2b', the library functions and the queries~~ (done on
+         2026-12-21): functions gain their documentation comment, written
+         by the word class `C_DOC` (session `self-c-documentation`). The
+         source file is now printed from trees, except the ACSL predicate
+         of each class. Same bytes on the 58 outputs; a refusing library
+         operation, an unused parameter and a `*/` in a description
+         checked on a model made for them.
+       - 2b'', the header: types, structures, prototypes with their
+         documentation and the bridges' contracts, include guards.
        - 2c, ACSL's clauses as expressions (`\forall`, `==>`, chained
          comparisons) instead of text.
     3. *SystemVerilog*, the same way; its layout is plain (no width).

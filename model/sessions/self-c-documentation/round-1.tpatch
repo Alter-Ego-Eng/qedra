@@ -1,0 +1,15 @@
+Patch for C, version 1.
+
+Replace:
+  A Function has:
+  > A C function: its documentation or its comment, its contract, its
+  > signature and its body. The parameters are written as declared
+  > (`const pump_t *self`).
+    - documentation: optional text
+    - comment: optional text
+    - contract: optional Annotation
+    - static: boolean
+    - return type: text
+    - name: text
+    - parameters: list of text
+    - body: list of Statement

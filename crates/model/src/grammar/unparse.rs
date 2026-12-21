@@ -396,6 +396,18 @@ fn word(class: &str, v: &Value) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        // A C documentation comment; `*/` in the text cannot end it early.
+        "C_DOC" => {
+            let mut out = vec!["/**".to_string()];
+            for l in text.lines() {
+                out.push(match l.trim_end() {
+                    "" => " *".to_string(),
+                    l => format!(" * {}", l.replace("*/", "*\\/")),
+                });
+            }
+            out.push(" */".to_string());
+            out.join("\n")
+        }
         // A name that is not a plain identifier is quoted, as Alf's
         // unrestricted names are (`'+'`).
         // A qualified name (`Alarm::None`) is quoted part by part.

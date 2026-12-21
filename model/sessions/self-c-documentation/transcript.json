@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-documentation/before.tuml",
+  "change": "Give C functions their documentation comment (`/** … */`, written with the\nword class C_DOC), for the library and query functions (step 54d, slice 2b').",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n\nReplace:\n  A Function has:\n  > A C function: its documentation or its comment, its contract, its\n  > signature and its body. The parameters are written as declared\n  > (`const pump_t *self`).\n    - documentation: optional text\n    - comment: optional text\n    - contract: optional Annotation\n    - static: boolean\n    - return type: text\n    - name: text\n    - parameters: list of text\n    - body: list of Statement\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

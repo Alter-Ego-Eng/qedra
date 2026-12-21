@@ -139,6 +139,7 @@ impl<'a> Gen<'a> {
             ));
         }
         let function = Function {
+            documentation: None,
             comment: None,
             contract: Some(Annotation { clauses: contract }),
             r#static: false,
@@ -244,6 +245,7 @@ impl<'a> Gen<'a> {
             )])],
         ));
         let function = Function {
+            documentation: None,
             comment: None,
             contract: Some(Annotation { clauses: contract }),
             r#static: false,
@@ -559,6 +561,7 @@ impl<'a> Gen<'a> {
         ));
         body.push(ret("status"));
         let function = Function {
+            documentation: None,
             comment: None,
             contract: Some(Annotation { clauses: contract }),
             r#static: false,

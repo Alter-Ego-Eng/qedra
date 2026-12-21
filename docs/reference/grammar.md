@@ -110,8 +110,10 @@ create_table returns CreateTable =
 
 Classes of words say how a value is spelled: `NAME` as Alf writes names
 (quoted when not a plain identifier), `STRING` in double quotes with
-backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `WIT_DOC` as `///` before each
-line (alone on an empty line), `SQL_NAME` and
+backslash escapes, `DOCUMENTATION` as a `/** … */` comment, `WIT_DOC` as
+`///` before each line (alone on an empty line), `C_DOC` as C's
+documentation comment (`/**`, ` * ` before each line, ` */`; a `*/` in the
+text written `*\/`), `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
 inside doubled), `SQL_COMMENT` as `--` lines; any other class (`WORD`,
 `NATURAL`) writes the value as it is.

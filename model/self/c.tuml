@@ -74,8 +74,10 @@ An Annotation has:
   - clauses: one or more text
 
 A Function has:
-> A C function: its comment, its contract, its signature and its body.
-> The parameters are written as declared (`const pump_t *self`).
+> A C function: its documentation or its comment, its contract, its
+> signature and its body. The parameters are written as declared
+> (`const pump_t *self`).
+  - documentation: optional text
   - comment: optional text
   - contract: optional Annotation
   - static: boolean

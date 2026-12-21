@@ -35,7 +35,7 @@ impl<'a> Gen<'a> {
         for (p, k) in params.iter().zip(&b.kinds) {
             sig.push(format!("{} {}", self.bridge_c_type(k), self.param_ident(p)));
         }
-        let (ret, out) = if b.op.refuses {
+        let (ret_type, out) = if b.op.refuses {
             sig.push(format!("{rty} *result"));
             ("bool".to_string(), "*result")
         } else {
@@ -44,24 +44,21 @@ impl<'a> Gen<'a> {
         if sig.is_empty() {
             sig.push("void".to_string());
         }
-        let mut s = format!(
-            "\n{}{}static {ret} {}({})\n{{\n",
-            comment(&text, ""),
-            self.bridge_acsl(b, true),
-            self.bridge_function(b),
-            sig.join(", ")
-        );
+        let mut body = Vec::new();
         for p in params {
             let used = b.op.cases.iter().any(|c| {
                 c.condition.as_ref().is_some_and(|g| uses_param(g, &p.name))
                     || c.result.as_ref().is_some_and(|v| uses_param(v, &p.name))
             });
             if !used {
-                s.push_str(&format!("    (void){};\n", self.param_ident(p)));
+                body.push(expression(C::Cast {
+                    type_name: "void".into(),
+                    operand: Box::new(atom(self.param_ident(p))),
+                }));
             }
         }
         if b.op.refuses {
-            s.push_str("    bool gives = true;\n");
+            body.push(declare(false, "bool", "gives", atom("true")));
         } else {
             let zero = match &b.result {
                 Kind::IntKind { .. } => "0".to_string(),
@@ -75,38 +72,52 @@ impl<'a> Gen<'a> {
                     .and_then(|l| self.enum_literal(&l.id))
                     .unwrap_or_default(),
             };
-            s.push_str(&format!("    {rty} result = {zero};\n"));
+            body.push(declare(false, &rty, "result", atom(zero)));
         }
-        let last = b.op.cases.len() - 1;
-        for (i, case) in b.op.cases.iter().enumerate() {
+        // The cases in order: `if`, `else if`, then `else` for a case
+        // without a condition; a first case without one is the only one.
+        let mut chain: Option<(C, Vec<Statement>, Vec<Statement>)> = None;
+        for case in &b.op.cases {
             let stmt = match &case.result {
-                None => "gives = false;".to_string(),
+                None => set("gives", atom("false")),
                 Some(v) => {
                     let v = self.rewritten(params, &[], &lower(v));
-                    let (t, ty, _) = self.expr(&scope, params, element, &v, "")?;
+                    let (t, ty, _) = self.cexpr(&scope, params, element, &v, "")?;
                     if ty != cty(&b.result) {
                         return Err(unsupported(element, "a case gives a value of another type"));
                     }
-                    format!("{out} = {t};")
+                    set(out, t)
                 }
             };
-            match &case.condition {
-                Some(g) => {
+            match (&case.condition, &mut chain) {
+                (Some(g), chain) => {
                     let g = self.rewritten(params, &[], &lower(g));
-                    let (gt, _, _) = self.expr(&scope, params, element, &g, "")?;
-                    let open = if i == 0 { "if" } else { "} else if" };
-                    s.push_str(&format!("    {open} ({gt}) {{\n        {stmt}\n"));
+                    let (g, _, _) = self.cexpr(&scope, params, element, &g, "")?;
+                    match chain {
+                        None => *chain = Some((g, vec![stmt], Vec::new())),
+                        Some((_, _, alternatives)) => alternatives.push(else_if(g, vec![stmt])),
+                    }
                 }
-                None if i == 0 => s.push_str(&format!("    {stmt}\n")),
-                None => s.push_str(&format!("    }} else {{\n        {stmt}\n    }}\n")),
-            }
-            if i == last && case.condition.is_some() {
-                s.push_str("    }\n");
+                (None, None) => body.push(stmt),
+                (None, Some((_, _, alternatives))) => alternatives.push(otherwise(vec![stmt])),
             }
         }
-        let gives = if b.op.refuses { "gives" } else { "result" };
-        s.push_str(&format!("    return {gives};\n}}\n"));
-        Ok(s)
+        if let Some((g, then, alternatives)) = chain {
+            body.push(if_then(g, then, alternatives));
+        }
+        body.push(ret(if b.op.refuses { "gives" } else { "result" }));
+        print_function(&Function {
+            documentation: Some(text),
+            comment: None,
+            contract: Some(Annotation {
+                clauses: self.bridge_clauses(b, true),
+            }),
+            r#static: true,
+            return_type: ret_type,
+            name: self.bridge_function(b),
+            parameters: sig,
+            body,
+        })
     }
 
     /// A call of an operation's function, after the transition's other

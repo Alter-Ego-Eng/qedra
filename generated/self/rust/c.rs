@@ -214,11 +214,13 @@ pub struct Annotation {
     pub clauses: Vec<String>,
 }
 
-/// A C function: its comment, its contract, its signature and its body.
-/// The parameters are written as declared (`const pump_t *self`).
+/// A C function: its documentation or its comment, its contract, its
+/// signature and its body. The parameters are written as declared
+/// (`const pump_t *self`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Function {
+    pub documentation: Option<String>,
     pub comment: Option<String>,
     pub contract: Option<Annotation>,
     pub r#static: bool,

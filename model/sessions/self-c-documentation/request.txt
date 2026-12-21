@@ -1,0 +1,2 @@
+Give C functions their documentation comment (`/** … */`, written with the
+word class C_DOC), for the library and query functions (step 54d, slice 2b').
