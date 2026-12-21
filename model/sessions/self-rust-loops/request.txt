@@ -1,0 +1,3 @@
+Give Rust's metamodel the bounded loops of the helper functions qed writes
+(step 54d, slice 4c'): `for _ in 0..8 { … }` and `for &value in … { … }`,
+with statements in their body.

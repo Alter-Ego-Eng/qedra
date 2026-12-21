@@ -45,14 +45,16 @@ impl<'a> Core<'a> {
         items.extend(self.library());
         for b in &self.bridges {
             if !b.op.cases.is_empty() && bounded::is_called(self.model, &b.op.id) {
-                items.extend(verbatim(&self.library_function(b)?, 0));
+                items.push(Item::Blank);
+                items.push(self.library_function(b)?);
             }
         }
         for c in &self.classes {
             items.extend(self.class(c)?);
         }
-        for (_, text) in self.helpers.borrow().iter() {
-            items.extend(verbatim(text, 0));
+        for (_, item) in self.helpers.borrow().iter() {
+            items.push(Item::Blank);
+            items.push(item.clone());
         }
         syntax::print_file(&syntax::SourceFile {
             banner: format!(

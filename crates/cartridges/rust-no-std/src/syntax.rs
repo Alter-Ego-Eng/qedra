@@ -153,30 +153,6 @@ pub(super) fn enumeration(
     }
 }
 
-/// Items already laid out as text at `margin` spaces: an empty item for
-/// each empty line before them, then the text relative to the margin.
-pub(super) fn verbatim(text: &str, margin: usize) -> Vec<Item> {
-    let mut items = Vec::new();
-    let mut rest = text;
-    while let Some(r) = rest.strip_prefix('\n') {
-        items.push(Item::Blank);
-        rest = r;
-    }
-    if rest.is_empty() {
-        return items;
-    }
-    let rest = rest.strip_suffix('\n').unwrap_or(rest);
-    let pad = " ".repeat(margin);
-    let lines: Vec<&str> = rest
-        .split('\n')
-        .map(|l| l.strip_prefix(pad.as_str()).unwrap_or(l))
-        .collect();
-    items.push(Item::Verbatim {
-        text: lines.join("\n"),
-    });
-    items
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,7 +164,12 @@ mod tests {
             documentation: Some("A counter.\n\nNo heap.".into()),
             attributes: vec!["#![no_std]".into()],
             items: [
-                verbatim("\n/// Old text.\nfn old() {\n\n    x();\n}\n", 0),
+                vec![
+                    Item::Blank,
+                    Item::Verbatim {
+                        text: "/// Old text.\nfn old() {\n\n    x();\n}".into(),
+                    },
+                ],
                 vec![
                     Item::Blank,
                     Item::ImplBlock {

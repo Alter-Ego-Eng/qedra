@@ -141,3 +141,9 @@ A FunctionDeclaration is a kind of Item and has:
   - head: text
   - parameters: list of text
   - result: optional text
+
+A Loop is a kind of Statement and has:
+> `for _ in 0..8 { … }`: a loop over a bounded range or a list, its
+> head as written after `for`, then its body.
+  - head: text
+  - body: list of Statement

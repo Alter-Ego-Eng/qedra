@@ -66,6 +66,8 @@ statement returns Statement =
     | #Comment "//" text=WORD ? newline ?
     | #Assignment assignment ? newline ?
     | #Wrapped wrapped ? newline ?
+    | #Loop "for" head=WORD "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}"
+        ? newline ?
     (* A chain: on one line within 60 columns, else one link per line. *)
     | #Chain [ opening=WORD ? glue ? ] ? group 60 ? root=WORD ? indent ?
         { ? line ? ? glue ? "." ? glue ? links+=WORD } ? dedent ? ? end ?

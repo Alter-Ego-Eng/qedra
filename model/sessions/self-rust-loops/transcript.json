@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-loops/before.tuml",
+  "change": "Give Rust's metamodel the bounded loops of the helper functions qed writes\n(step 54d, slice 4c'): `for _ in 0..8 { … }` and `for &value in … { … }`,\nwith statements in their body.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nAdd:\n  A Loop is a kind of Statement and has:\n  > `for _ in 0..8 { … }`: a loop over a bounded range or a list, its\n  > head as written after `for`, then its body.\n    - head: text\n    - body: list of Statement\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

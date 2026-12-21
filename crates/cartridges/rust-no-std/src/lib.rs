@@ -40,8 +40,8 @@ mod queries;
 mod syntax;
 
 use syntax::{
-    DERIVE, Item, assign, chain, comment, enumeration, function, line, lines, method_chain,
-    verbatim, wrapped,
+    DERIVE, Item, Statement, assign, chain, comment, enumeration, function, line, lines,
+    method_chain, wrapped,
 };
 
 pub struct RustNoStd;
@@ -64,9 +64,6 @@ impl Cartridge for RustNoStd {
         Ok(())
     }
 }
-
-/// Longest line rustfmt allows by default.
-const WIDTH: usize = 100;
 
 /// Names the generated code declares itself.
 const LOCALS: &[&str] = &["next", "self"];
@@ -160,7 +157,7 @@ pub struct Core<'a> {
     /// The elements of the quantifiers being written, innermost last.
     scope: RefCell<Vec<(String, Ty)>>,
     /// Functions of values computed in rounds, by name, in order.
-    helpers: RefCell<Vec<(String, String)>>,
+    helpers: RefCell<Vec<(String, Item)>>,
     /// What each event does (`model/transformations/procedures.tuml`).
     machines: Vec<Machine>,
     /// The queries of the model (step 24): methods giving iterators.
@@ -588,27 +585,6 @@ fn and_parts(cond: &str) -> Vec<&str> {
     parts
 }
 
-/// `if cond {` / `} else if cond {`, as rustfmt lays it out: on one line if
-/// it fits, otherwise one `&&` operand per line and the brace on its own.
-fn branch(first: bool, cond: &str) -> String {
-    let open = if first {
-        "        if "
-    } else {
-        "        } else if "
-    };
-    let one = format!("{open}{cond} {{\n");
-    if one.len() - 1 <= WIDTH {
-        return one;
-    }
-    let parts = and_parts(cond);
-    let mut s = format!("{open}{}\n", parts[0]);
-    for p in &parts[1..] {
-        s.push_str(&format!("            && {p}\n"));
-    }
-    s.push_str("        {\n");
-    s
-}
-
 /// `prefix value suffix` at `indent`, breaking after `=` as rustfmt does
 /// when the line is too long.
 /// A comparison of a value with a number, as an inclusive bound: `(true,
@@ -676,38 +652,6 @@ fn range_test<'e>(
         }
         _ => None,
     }
-}
-
-fn statement(indent: usize, prefix: &str, value: &str, suffix: &str) -> String {
-    let pad = " ".repeat(indent);
-    let one = format!("{pad}{prefix}{value}{suffix}");
-    // A value laid out on several lines (a chain) starts on the first.
-    if one.lines().next().is_some_and(|l| l.len() <= WIDTH) && value.contains('\n')
-        || one.len() <= WIDTH
-    {
-        return format!("{one}\n");
-    }
-    format!("{pad}{}\n{pad}    {value}{suffix}\n", prefix.trim_end())
-}
-
-/// A function signature, one parameter per line when it does not fit.
-fn signature(indent: usize, head: &str, params: &[String], ret: &str) -> String {
-    signature_end(indent, head, params, ret, " {")
-}
-
-/// A signature ending with `end`: ` {` for a body, `;` for a declaration.
-fn signature_end(indent: usize, head: &str, params: &[String], ret: &str, end: &str) -> String {
-    let pad = " ".repeat(indent);
-    let one = format!("{pad}{head}({}){ret}{end}", params.join(", "));
-    if one.len() <= WIDTH {
-        return format!("{one}\n");
-    }
-    let mut s = format!("{pad}{head}(\n");
-    for p in params {
-        s.push_str(&format!("{pad}    {p},\n"));
-    }
-    s.push_str(&format!("{pad}){ret}{end}\n"));
-    s
 }
 
 /// The outcomes an event can be refused with, in the order of the target.

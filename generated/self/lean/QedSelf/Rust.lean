@@ -74,6 +74,9 @@ inductive Statement where
     possibly between an opening and a closing (`Ok(` and `)`): on one line
     when it fits rustfmt's chain width (60), else one link per line. -/
   | Chain (opening : Option String) (root : String) (links : Array String) (closing : Option String)
+  /-- `for _ in 0..8 { … }`: a loop over a bounded range or a list, its
+    head as written after `for`, then its body. -/
+  | Loop (head : String) (body : StatementList)
 /-- A list of a Statement, defined with it. -/
 inductive StatementList where
   | nil
@@ -100,6 +103,7 @@ partial def Statement.toJsonImpl : Statement → Json
   | .ElseIf conditions body => .obj #[("ElseIf", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
   | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
   | .Chain opening root links closing => .obj #[("Chain", .obj #[("opening", (Json.ofOption toJson) opening), ("root", toJson root), ("links", (Json.ofArray toJson) links), ("closing", (Json.ofOption toJson) closing)])]
+  | .Loop head body => .obj #[("Loop", .obj #[("head", toJson head), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -114,6 +118,7 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   | "ElseIf" => return .ElseIf (← body.getWith (Json.toArray fromJson?) "conditions") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
   | "Else" => return .Else (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
   | "Chain" => return .Chain (← body.getWith (Json.toOption fromJson?) "opening") (← body.getWith fromJson? "root") (← body.getWith (Json.toArray fromJson?) "links") (← body.getWith (Json.toOption fromJson?) "closing")
+  | "Loop" => return .Loop (← body.getWith fromJson? "head") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
   | t => throw s!"unknown Statement variant {t}"
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩

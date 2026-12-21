@@ -1,0 +1,1 @@
+- The `rust-no-std` cartridge prints its helper functions (values computed in rounds, chosen by conditions, summed over a list), its library functions and its calls of operations from the grammar too, with bounded `for` loops in Rust's metamodel: only expressions are still laid out as text. The generated Rust is unchanged, byte for byte.

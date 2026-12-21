@@ -330,11 +330,24 @@ impl<'a> Core<'a> {
             .map(|(n, t)| format!("{n}: {}", if *t == Ty::Int { "i32" } else { "bool" }))
             .collect();
         params.push("start: i32".to_string());
-        let body = format!(
-            "\n/// A value computed in at most {rounds} rounds.\n{}    let mut {x} = start;\n    for _ in 0..{rounds} {{\n{}            break;\n        }}\n        let next = {};\n        {x} = next;\n    }}\n    {x}\n}}\n",
-            signature(0, "fn {NAME}", &params, " -> i32"),
-            branch(true, &u.0),
-            t.0
+        let parts = and_parts(&u.0).into_iter().map(str::to_string).collect();
+        let mut each = chain(vec![(parts, vec![line("break;")])], None);
+        each.push(line(format!("let next = {};", t.0)));
+        each.push(line(format!("{x} = next;")));
+        let body = function(
+            Some(format!("A value computed in at most {rounds} rounds.")),
+            &[],
+            "fn {NAME}",
+            params,
+            Some("i32".into()),
+            vec![
+                line(format!("let mut {x} = start;")),
+                Statement::Loop {
+                    head: format!("_ in 0..{rounds}"),
+                    body: each,
+                },
+                line(x),
+            ],
         );
         let name = self.helper("rounds", body);
         let mut args: Vec<String> = leaves.into_iter().map(|(n, _)| n).collect();
@@ -342,21 +355,25 @@ impl<'a> Core<'a> {
         Ok((format!("{name}({})", args.join(", ")), Ty::Int, ATOM))
     }
 
-    /// A function of the crate, once: `text` names it `{NAME}`; the name to
-    /// call is returned (`rounds_1`, `sum_2`).
-    fn helper(&self, kind: &str, text: String) -> String {
+    /// A function of the crate, once: `item` is named `fn {NAME}`; the
+    /// name to call is returned (`rounds_1`, `sum_2`).
+    fn helper(&self, kind: &str, item: Item) -> String {
+        let named = |n: &str| {
+            let mut item = item.clone();
+            if let Item::Function { head, .. } = &mut item {
+                *head = head.replace("{NAME}", n);
+            }
+            item
+        };
         let mut helpers = self.helpers.borrow_mut();
-        if let Some((n, _)) = helpers
-            .iter()
-            .find(|(n, t)| *t == text.replace("{NAME}", n))
-        {
+        if let Some((n, _)) = helpers.iter().find(|(n, t)| *t == named(n)) {
             return n.clone();
         }
         let n = format!(
             "{kind}_{}",
             helpers.iter().filter(|(n, _)| n.starts_with(kind)).count() + 1
         );
-        helpers.push((n.clone(), text.replace("{NAME}", &n)));
+        helpers.push((n.clone(), named(&n)));
         n
     }
 
@@ -406,29 +423,27 @@ impl<'a> Core<'a> {
                 lists.push((field, value_type(self.model, l)));
             }
         }
-        let mut body = String::new();
+        // The lists are read through the arguments.
+        let local_lists = |text: String| {
+            lists.iter().fold(text, |t, (field, _)| {
+                t.replace(&format!("{obj}.{field}."), &format!("{field}."))
+            })
+        };
+        let mut branches = Vec::new();
         let mut v = x;
-        let mut first = true;
         while let Value::Choice {
             condition,
             chosen,
             other,
         } = v
         {
-            let k = self.expr(c, e, element, condition, obj)?.0;
-            let a = self.expr(c, e, element, chosen, obj)?.0;
-            body.push_str(&format!(
-                "{}if {k} {{\n        {a}\n",
-                if first { "    " } else { "    } else " }
-            ));
-            first = false;
+            let k = local_lists(self.expr(c, e, element, condition, obj)?.0);
+            let a = local_lists(self.expr(c, e, element, chosen, obj)?.0);
+            branches.push((vec![k], vec![line(a)]));
             v = other;
         }
-        let b = self.expr(c, e, element, v, obj)?.0;
-        body.push_str(&format!("    }} else {{\n        {b}\n    }}\n"));
-        for (field, _) in &lists {
-            body = body.replace(&format!("{obj}.{field}."), &format!("{field}."));
-        }
+        let b = local_lists(self.expr(c, e, element, v, obj)?.0);
+        let body = chain(branches, Some(vec![line(b)]));
         // Each argument: its parameter, then what the call passes; the
         // lists first.
         let mut args: Vec<(String, String)> = lists
@@ -442,9 +457,13 @@ impl<'a> Core<'a> {
             )
         }));
         let params: Vec<String> = args.iter().map(|(p, _)| p.clone()).collect();
-        let text = format!(
-            "\n/// A value chosen by conditions.\n{}{body}}}\n",
-            signature(0, "fn {NAME}", &params, " -> i32"),
+        let text = function(
+            Some("A value chosen by conditions.".into()),
+            &[],
+            "fn {NAME}",
+            params,
+            Some("i32".into()),
+            body,
         );
         let name = self.helper("choice", text);
         let args: Vec<String> = args.into_iter().map(|(_, a)| a).collect();
@@ -478,10 +497,23 @@ impl<'a> Core<'a> {
                 .iter()
                 .map(|(n, t)| format!("{n}: {}", if *t == Ty::Int { "i32" } else { "bool" })),
         );
-        let body = format!(
-            "\n/// A sum over a list, which the gate proved fits.\n{}    let mut total = 0;\n    for &value in values.as_slice() {{\n        let {x} = i32::from(value);\n        total += {};\n    }}\n    total\n}}\n",
-            signature(0, "fn {NAME}", &params, " -> i32"),
-            b.0
+        let body = function(
+            Some("A sum over a list, which the gate proved fits.".into()),
+            &[],
+            "fn {NAME}",
+            params,
+            Some("i32".into()),
+            vec![
+                line("let mut total = 0;"),
+                Statement::Loop {
+                    head: "&value in values.as_slice()".into(),
+                    body: vec![
+                        line(format!("let {x} = i32::from(value);")),
+                        line(format!("total += {};", b.0)),
+                    ],
+                },
+                line("total"),
+            ],
         );
         let name = self.helper("sum", body);
         let mut args = vec![format!("&{obj}.{}", ident(&snake(&v.attr.name)))];

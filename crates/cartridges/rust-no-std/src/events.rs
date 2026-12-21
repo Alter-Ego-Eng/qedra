@@ -250,7 +250,7 @@ impl<'a> Core<'a> {
                 then.push(assign(format!("next.{field}"), "=", value));
             }
             for call in &b.calls {
-                then.extend(lines(&self.call(c, e, id, call)?, 12));
+                then.extend(self.call(c, e, id, call)?);
             }
             for u in &b.updates {
                 let v = c

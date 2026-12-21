@@ -127,7 +127,7 @@ impl<'a> Core<'a> {
         e: &Event<'_>,
         element: &str,
         call: &Invocation,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<Vec<Statement>, CartridgeError> {
         let b = self
             .bridges
             .iter()
@@ -173,9 +173,9 @@ impl<'a> Core<'a> {
             // As rustfmt does: a chain longer than 60 characters, one call per line.
             if format!("{receiver}{call}.{refused};").len() > 60 {
                 if proved {
-                    format!("{call}\n                .{refused}")
+                    format!("{call}\n    .{refused}")
                 } else {
-                    format!("library\n                .{call}\n                .{refused}")
+                    format!("library\n    .{call}\n    .{refused}")
                 }
             } else {
                 format!("{receiver}{call}.{refused}")
@@ -184,39 +184,47 @@ impl<'a> Core<'a> {
             format!("{receiver}{call}")
         };
         let field = ident(&snake(&target.attr.name));
-        let mut s = String::new();
-        match (&b.result, &b.op.result.range) {
-            (Kind::IntKind { .. }, Some(_)) if proved => {
-                // The gate proved the result within the contract (L.Meets).
-                let local = format!("{}_result", snake(&b.op.name));
-                s.push_str(&statement(12, &format!("let {local} = "), &value, ";"));
-                s.push_str(&format!("            next.{field} = fit({local})?;\n"));
-            }
+        let local = format!("{}_result", snake(&b.op.name));
+        Ok(match (&b.result, &b.op.result.range) {
+            // The gate proved the result within the contract (L.Meets).
+            (Kind::IntKind { .. }, Some(_)) if proved => vec![
+                assign(format!("let {local}"), "=", value),
+                line(format!("next.{field} = fit({local})?;")),
+            ],
             (Kind::IntKind { .. }, Some(r)) => {
-                let local = format!("{}_result", snake(&b.op.name));
-                s.push_str(&statement(12, &format!("let {local} = "), &value, ";"));
-                s.push_str(&format!(
-                    "            // The contract of {}: from {} to {}.\n            if !({}..={}).contains(&{local}) {{\n                return Err(Refusal::{});\n            }}\n",
-                    words(&b.op.name),
-                    words_num(r.min),
-                    words_num(r.max),
-                    int(r.min),
-                    int(r.max),
-                    refusal_name(Outcome::RuleBroken)
+                let mut checked = vec![
+                    assign(format!("let {local}"), "=", value),
+                    comment(format!(
+                        "The contract of {}: from {} to {}.",
+                        words(&b.op.name),
+                        words_num(r.min),
+                        words_num(r.max)
+                    )),
+                ];
+                checked.extend(chain(
+                    vec![(
+                        vec![format!(
+                            "!({}..={}).contains(&{local})",
+                            int(r.min),
+                            int(r.max)
+                        )],
+                        vec![line(format!(
+                            "return Err(Refusal::{});",
+                            refusal_name(Outcome::RuleBroken)
+                        ))],
+                    )],
+                    None,
                 ));
-                s.push_str(&format!("            next.{field} = fit({local})?;\n"));
+                checked.push(line(format!("next.{field} = fit({local})?;")));
+                checked
             }
-            _ => s.push_str(&statement(12, &format!("next.{field} = "), &value, ";")),
-        }
-        Ok(s)
+            _ => vec![assign(format!("next.{field}"), "=", value)],
+        })
     }
 
     /// A library operation: a function whose body the gate proved to meet the
     /// contract (L.Meets).
-    pub(super) fn library_function(
-        &self,
-        b: &bounded::Bridge<'_>,
-    ) -> Result<String, CartridgeError> {
+    pub(super) fn library_function(&self, b: &bounded::Bridge<'_>) -> Result<Item, CartridgeError> {
         let class = bounded::body_class(b.op);
         let scope = BoundedClass {
             class: &class,
@@ -253,21 +261,11 @@ impl<'a> Core<'a> {
         }
         let result = self.bridge_type(&b.result);
         let ret = if b.op.refuses {
-            format!(" -> {}", qed_cartridge_api::rust::optional(&result))
+            qed_cartridge_api::rust::optional(&result)
         } else {
-            format!(" -> {result}")
+            result
         };
-        let mut s = String::from("\n");
-        s.push_str(&doc::rust(&text, ""));
-        s.push_str(&signature_end(
-            0,
-            &format!("fn {}", ident(&snake(&b.op.name))),
-            &params,
-            &ret,
-            " {",
-        ));
-        let body = (|| -> Result<String, CartridgeError> {
-            let mut s = String::new();
+        let body = (|| -> Result<Vec<Statement>, CartridgeError> {
             // As clippy asks: `if !c { a } else { b }` is `if c { b } else { a }`.
             // Each case as (condition, result).
             let mut cases: Vec<(Option<Value>, Option<Value>)> =
@@ -325,8 +323,9 @@ impl<'a> Core<'a> {
                     first.0 = Some(p);
                 }
             }
-            let last = cases.len() - 1;
-            for (i, case) in cases.iter().enumerate() {
+            let mut branches = Vec::new();
+            let mut otherwise = None;
+            for case in &cases {
                 let value = match &case.1 {
                     None => "None".to_string(),
                     Some(v) => {
@@ -347,17 +346,15 @@ impl<'a> Core<'a> {
                 match &case.0 {
                     Some(g) => {
                         let (gt, _, _) = self.expr(&scope, None, element, g, "")?;
-                        let open = if i == 0 { "if" } else { "} else if" };
-                        s.push_str(&format!("    {open} {gt} {{\n        {value}\n"));
+                        branches.push((vec![gt], vec![line(value)]));
                     }
-                    None if i == 0 => s.push_str(&format!("    {value}\n")),
-                    None => s.push_str(&format!("    }} else {{\n        {value}\n    }}\n")),
-                }
-                if i == last && case.0.is_some() {
-                    s.push_str("    }\n");
+                    None => {
+                        otherwise = Some(vec![line(value)]);
+                        break;
+                    }
                 }
             }
-            Ok(s)
+            Ok(chain(branches, otherwise))
         })();
         let n = b.op.params.len();
         {
@@ -365,8 +362,13 @@ impl<'a> Core<'a> {
             let keep = sc.len() - n;
             sc.truncate(keep);
         }
-        s.push_str(&body?);
-        s.push_str("}\n");
-        Ok(s)
+        Ok(function(
+            Some(text),
+            &[],
+            format!("fn {}", ident(&snake(&b.op.name))),
+            params,
+            Some(ret),
+            body?,
+        ))
     }
 }

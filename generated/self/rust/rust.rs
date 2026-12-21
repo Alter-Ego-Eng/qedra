@@ -156,6 +156,9 @@ pub enum Statement {
         links: Vec<String>,
         closing: Option<String>,
     },
+    /// `for _ in 0..8 { … }`: a loop over a bounded range or a list, its
+    /// head as written after `for`, then its body.
+    Loop { head: String, body: Vec<Statement> },
 }
 
 impl Item {
@@ -188,6 +191,7 @@ impl Statement {
             Statement::IfStatement { body, alternatives, .. } => body.iter().chain(alternatives.iter()).collect(),
             Statement::ElseIf { body, .. } => body.iter().collect(),
             Statement::Else { body, .. } => body.iter().collect(),
+            Statement::Loop { body, .. } => body.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -199,6 +203,7 @@ impl Statement {
             Statement::IfStatement { body, alternatives, .. } => body.iter_mut().chain(alternatives.iter_mut()).collect(),
             Statement::ElseIf { body, .. } => body.iter_mut().collect(),
             Statement::Else { body, .. } => body.iter_mut().collect(),
+            Statement::Loop { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

@@ -439,8 +439,10 @@ it turns a property qed hopes for into one it can check:
          `? fits ?`, method chains by `? group 60 ?`; the 33 outputs and
          variants with long names the same bytes; the trait `Library` and
          the bounded `List` type with its generic `impl` blocks followed,
-         sessions `self-rust-traits` and `self-rust-generics`; the
-         helpers still to follow), the statements (`let`, `if` chains, `match`, `return`,
+         sessions `self-rust-traits` and `self-rust-generics`; then the
+         helper functions, the library functions and the calls of
+         operations, session `self-rust-loops`: nothing in the cartridge
+         is written as text any more but expressions), the statements (`let`, `if` chains, `match`, `return`,
          blocks) from the grammar, with expressions still laid out by
          `rust_layout.rs` at the column the statement gives them; 4c'',
          the four rules as marks or as derived attributes, decided by how
