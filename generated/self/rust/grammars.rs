@@ -75,17 +75,35 @@ pub enum LayoutKind {
     /// The next line starts at the left margin, whatever the indentation
     /// of its block (SystemVerilog's compiler directives).
     Flush,
+    /// Starts a group, ended by `? end ?`: written on one line when it
+    /// fits its width and what follows it on its line fits the grammar's
+    /// longest line, else broken at each of its own `? line ?` marks
+    /// (Oppen, Wadler).
+    Group,
+    /// Ends the group that the last unended `? group ?` started.
+    End,
+    /// A space when its group is written on one line, else the end of
+    /// the line.
+    Line,
+    /// At the start of an alternative: the alternative is taken only
+    /// when its layout fits the grammar's longest line, else the next
+    /// one that can print the value (the first layout that fits).
+    Fits,
 }
 
 impl LayoutKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 9] = [
         Self::Newline,
         Self::Indent,
         Self::Dedent,
         Self::Glue,
         Self::Flush,
+        Self::Group,
+        Self::End,
+        Self::Line,
+        Self::Fits,
     ];
 
     /// The value's name in the model.
@@ -96,6 +114,10 @@ impl LayoutKind {
             Self::Dedent => "Dedent",
             Self::Glue => "Glue",
             Self::Flush => "Flush",
+            Self::Group => "Group",
+            Self::End => "End",
+            Self::Line => "Line",
+            Self::Fits => "Fits",
         }
     }
 
@@ -108,6 +130,16 @@ impl LayoutKind {
             Self::Glue => "No space between the words on either side.",
             Self::Flush => {
                 "The next line starts at the left margin, whatever the indentation\nof its block (SystemVerilog's compiler directives)."
+            }
+            Self::Group => {
+                "Starts a group, ended by `? end ?`: written on one line when it\nfits its width and what follows it on its line fits the grammar's\nlongest line, else broken at each of its own `? line ?` marks\n(Oppen, Wadler)."
+            }
+            Self::End => "Ends the group that the last unended `? group ?` started.",
+            Self::Line => {
+                "A space when its group is written on one line, else the end of\nthe line."
+            }
+            Self::Fits => {
+                "At the start of an alternative: the alternative is taken only\nwhen its layout fits the grammar's longest line, else the next\none that can print the value (the first layout that fits)."
             }
         }
     }
@@ -165,6 +197,10 @@ pub struct PrintingGrammar {
     /// 54d), written before the first rule as `? indentation 4 ?`; two
     /// when absent.
     pub indentation: Option<i64>,
+    /// The longest line, which groups and alternatives that must fit
+    /// measure against (step 54d), written before the first rule as `?
+    /// width 100 ?`; 100 when absent.
+    pub width: Option<i64>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,
@@ -211,7 +247,10 @@ pub enum Term {
     /// newline ?`): where the printer ends a line, indents or writes two words
     /// together. It derives no text, so the grammar's checking form leaves it
     /// out; a grammar with no mark is laid out by the printer's default rules.
-    Layout { kind: LayoutKind },
+    Layout {
+        kind: LayoutKind,
+        width: Option<i64>,
+    },
 }
 
 impl Term {

@@ -65,6 +65,20 @@ inductive LayoutKind where
   /-- The next line starts at the left margin, whatever the indentation
     of its block (SystemVerilog's compiler directives). -/
   | Flush
+  /-- Starts a group, ended by `? end ?`: written on one line when it
+    fits its width and what follows it on its line fits the grammar's
+    longest line, else broken at each of its own `? line ?` marks
+    (Oppen, Wadler). -/
+  | Group
+  /-- Ends the group that the last unended `? group ?` started. -/
+  | End
+  /-- A space when its group is written on one line, else the end of
+    the line. -/
+  | Line
+  /-- At the start of an alternative: the alternative is taken only
+    when its layout fits the grammar's longest line, else the next
+    one that can print the value (the first layout that fits). -/
+  | Fits
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson LayoutKind where
@@ -74,6 +88,10 @@ instance : ToJson LayoutKind where
     | .Dedent => .str "Dedent"
     | .Glue => .str "Glue"
     | .Flush => .str "Flush"
+    | .Group => .str "Group"
+    | .End => .str "End"
+    | .Line => .str "Line"
+    | .Fits => .str "Fits"
 
 instance : FromJson LayoutKind where
   fromJson?
@@ -82,11 +100,15 @@ instance : FromJson LayoutKind where
     | .str "Dedent" => .ok .Dedent
     | .str "Glue" => .ok .Glue
     | .str "Flush" => .ok .Flush
+    | .str "Group" => .ok .Group
+    | .str "End" => .ok .End
+    | .str "Line" => .ok .Line
+    | .str "Fits" => .ok .Fits
     | _ => .error "expected a LayoutKind"
 
 /-- Every value, in the order of the model. -/
 def LayoutKind.all : _root_.List LayoutKind :=
-  [.Newline, .Indent, .Dedent, .Glue, .Flush]
+  [.Newline, .Indent, .Dedent, .Glue, .Flush, .Group, .End, .Line, .Fits]
 
 /-- The value's name in the model. -/
 def LayoutKind.name : LayoutKind → _root_.String
@@ -95,6 +117,10 @@ def LayoutKind.name : LayoutKind → _root_.String
   | .Dedent => "Dedent"
   | .Glue => "Glue"
   | .Flush => "Flush"
+  | .Group => "Group"
+  | .End => "End"
+  | .Line => "Line"
+  | .Fits => "Fits"
 
 /-- The value's description in the model (empty if it has none). -/
 def LayoutKind.description : LayoutKind → _root_.String
@@ -103,6 +129,10 @@ def LayoutKind.description : LayoutKind → _root_.String
   | .Dedent => "The lines that follow are indented one step less."
   | .Glue => "No space between the words on either side."
   | .Flush => "The next line starts at the left margin, whatever the indentation\nof its block (SystemVerilog's compiler directives)."
+  | .Group => "Starts a group, ended by `? end ?`: written on one line when it\nfits its width and what follows it on its line fits the grammar's\nlongest line, else broken at each of its own `? line ?` marks\n(Oppen, Wadler)."
+  | .End => "Ends the group that the last unended `? group ?` started."
+  | .Line => "A space when its group is written on one line, else the end of\nthe line."
+  | .Fits => "At the start of an alternative: the alternative is taken only\nwhen its layout fits the grammar's longest line, else the next\none that can print the value (the first layout that fits)."
 
 /-- One alternative of a rule: its name on the left, the symbols it
   derives on the right, in order; an empty right side derives no word. -/
@@ -202,7 +232,7 @@ inductive Term where
     newline ?`): where the printer ends a line, indents or writes two words
     together. It derives no text, so the grammar's checking form leaves it
     out; a grammar with no mark is laid out by the printer's default rules. -/
-  | Layout (kind : LayoutKind)
+  | Layout (kind : LayoutKind) (width : Option Int)
 /-- A list of a Term, defined with it. -/
 inductive TermList where
   | nil
@@ -230,7 +260,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Repetition term => .obj #[("Repetition", .obj #[("term", Term.toJsonImpl term)])]
   | .Assignment «attribute» operator term => .obj #[("Assignment", .obj #[("attribute", toJson «attribute»), ("operator", toJson operator), ("term", Term.toJsonImpl term)])]
   | .Case kind => .obj #[("Case", .obj #[("kind", toJson kind)])]
-  | .Layout kind => .obj #[("Layout", .obj #[("kind", toJson kind)])]
+  | .Layout kind width => .obj #[("Layout", .obj #[("kind", toJson kind), ("width", (Json.ofOption toJson) width)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -246,7 +276,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Repetition" => return .Repetition (← body.getWith Term.fromJsonImpl "term")
   | "Assignment" => return .Assignment (← body.getWith fromJson? "attribute") (← body.getWith fromJson? "operator") (← body.getWith Term.fromJsonImpl "term")
   | "Case" => return .Case (← body.getWith fromJson? "kind")
-  | "Layout" => return .Layout (← body.getWith fromJson? "kind")
+  | "Layout" => return .Layout (← body.getWith fromJson? "kind") (← body.getWith (Json.toOption fromJson?) "width")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩
@@ -286,6 +316,10 @@ structure PrintingGrammar where
     54d), written before the first rule as `? indentation 4 ?`; two
     when absent. -/
   indentation : Option Int
+  /-- The longest line, which groups and alternatives that must fit
+    measure against (step 54d), written before the first rule as `?
+    width 100 ?`; 100 when absent. -/
+  width : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
@@ -293,7 +327,8 @@ instance : ToJson PrintingGrammar where
     ("name", toJson x.name),
     ("start", toJson x.start),
     ("rules", (Json.ofArray toJson) x.rules),
-    ("indentation", (Json.ofOption toJson) x.indentation)]
+    ("indentation", (Json.ofOption toJson) x.indentation),
+    ("width", (Json.ofOption toJson) x.width)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
@@ -301,7 +336,8 @@ instance : FromJson PrintingGrammar where
       name := (← j.getWith fromJson? "name"),
       start := (← j.getWith fromJson? "start"),
       rules := (← j.getWith (Json.toArray fromJson?) "rules"),
-      indentation := (← j.getWith (Json.toOption fromJson?) "indentation") }
+      indentation := (← j.getWith (Json.toOption fromJson?) "indentation"),
+      width := (← j.getWith (Json.toOption fromJson?) "width") }
 
 /-! ## Rules -/
 

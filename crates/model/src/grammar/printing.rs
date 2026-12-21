@@ -48,6 +48,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
         name: name.to_string(),
         start: rules.first().map(|r| r.0.to_string()).unwrap_or_default(),
         indentation: None,
+        width: None,
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -86,10 +87,14 @@ pub fn to_ebnf(g: &PrintingGrammar) -> String {
             None => format!("{} = {} ;\n", r.name, term_text(&r.body, true)),
         })
         .collect();
-    match g.indentation {
-        Some(n) => format!("? indentation {n} ?\n{rules}"),
-        None => rules,
+    let mut head = String::new();
+    if let Some(n) = g.indentation {
+        head.push_str(&format!("? indentation {n} ?\n"));
     }
+    if let Some(n) = g.width {
+        head.push_str(&format!("? width {n} ?\n"));
+    }
+    head + &rules
 }
 
 /// A term in EBNF; a choice inside another term is put in parentheses.
@@ -127,16 +132,23 @@ fn term_text(t: &Term, top: bool) -> String {
             format!("{attribute}{op}{}", term_text(term, false))
         }
         Term::Case { kind } => format!("#{kind}"),
-        Term::Layout { kind } => format!(
-            "? {} ?",
-            match kind {
+        Term::Layout { kind, width } => {
+            let word = match kind {
                 LayoutKind::Newline => "newline",
                 LayoutKind::Indent => "indent",
                 LayoutKind::Dedent => "dedent",
                 LayoutKind::Glue => "glue",
                 LayoutKind::Flush => "flush",
+                LayoutKind::Group => "group",
+                LayoutKind::End => "end",
+                LayoutKind::Line => "line",
+                LayoutKind::Fits => "fits",
+            };
+            match width {
+                Some(n) => format!("? {word} {n} ?"),
+                None => format!("? {word} ?"),
             }
-        ),
+        }
     }
 }
 
@@ -146,18 +158,26 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     let tokens = lex(text)?;
     let mut p = Parser { tokens, at: 0 };
     let mut rules: Vec<GrammarRule> = Vec::new();
-    // `? indentation 4 ?` before the first rule: the step of `? indent ?`.
+    // `? indentation 4 ?` before the first rule: the step of `? indent ?`;
+    // `? width 100 ?`: the longest line.
     let mut indentation = None;
-    if let Some(Tok::Special(text)) = p.peek().cloned() {
+    let mut width = None;
+    while let Some(Tok::Special(text)) = p.peek().cloned() {
         let line = p.line();
-        let n = text
-            .strip_prefix("indentation ")
-            .and_then(|n| n.trim().parse::<i64>().ok())
-            .filter(|n| (1..=8).contains(n))
-            .ok_or(format!(
-                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8"
-            ))?;
-        indentation = Some(n);
+        let number = |word: &str, low: i64, high: i64| {
+            text.strip_prefix(word)
+                .and_then(|n| n.trim().parse::<i64>().ok())
+                .filter(|n| (low..=high).contains(n))
+        };
+        if let Some(n) = number("indentation ", 1, 8) {
+            indentation = Some(n);
+        } else if let Some(n) = number("width ", 20, 200) {
+            width = Some(n);
+        } else {
+            return Err(format!(
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8 or ? width N ? with N from 20 to 200"
+            ));
+        }
         p.at += 1;
     }
     while p.peek().is_some() {
@@ -196,6 +216,7 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         start,
         rules,
         indentation,
+        width,
     })
 }
 
@@ -396,20 +417,42 @@ impl Parser {
             }
             Some(Tok::Name(rule)) => Term::RuleRef { rule },
             Some(Tok::Case(kind)) => Term::Case { kind },
-            Some(Tok::Special(text)) => Term::Layout {
-                kind: match text.as_str() {
-                    "newline" => LayoutKind::Newline,
-                    "indent" => LayoutKind::Indent,
-                    "dedent" => LayoutKind::Dedent,
-                    "glue" => LayoutKind::Glue,
-                    "flush" => LayoutKind::Flush,
-                    _ => {
-                        return Err(format!(
-                            "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ? or ? flush ?"
-                        ));
-                    }
-                },
-            },
+            Some(Tok::Special(text)) => {
+                let (word, width) = match text.split_once(' ') {
+                    Some(("group", n)) => (
+                        "group",
+                        Some(
+                            n.trim()
+                                .parse::<i64>()
+                                .ok()
+                                .filter(|n| (1..=200).contains(n))
+                                .ok_or(format!(
+                                    "line {line}: write ? group N ? with N from 1 to 200"
+                                ))?,
+                        ),
+                    ),
+                    _ => (text.as_str(), None),
+                };
+                Term::Layout {
+                    kind: match word {
+                        "newline" => LayoutKind::Newline,
+                        "indent" => LayoutKind::Indent,
+                        "dedent" => LayoutKind::Dedent,
+                        "glue" => LayoutKind::Glue,
+                        "flush" => LayoutKind::Flush,
+                        "group" => LayoutKind::Group,
+                        "end" => LayoutKind::End,
+                        "line" => LayoutKind::Line,
+                        "fits" => LayoutKind::Fits,
+                        _ => {
+                            return Err(format!(
+                                "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ?, ? flush ?, ? group ? (or ? group N ?), ? end ?, ? line ? or ? fits ?"
+                            ));
+                        }
+                    },
+                    width,
+                }
+            }
             Some(Tok::Assign(attribute, operator)) => Term::Assignment {
                 attribute,
                 operator,
@@ -492,7 +535,8 @@ mod tests {
         assert_eq!(
             items[1],
             Term::Layout {
-                kind: LayoutKind::Glue
+                kind: LayoutKind::Glue,
+                width: None
             }
         );
         let text = to_ebnf(&g);
@@ -511,6 +555,55 @@ mod tests {
         assert_eq!(g.indentation, Some(4));
         assert_eq!(parse_ebnf("t", &to_ebnf(&g)).unwrap(), g);
         assert!(parse_ebnf("t", "? indentation 9 ?\na = \"x\" ;").is_err());
+    }
+
+    #[test]
+    fn groups_and_alternatives_measure() {
+        // As rustfmt writes a call: the arguments on one line when they fit
+        // 20 columns and the line 40, else one per line.
+        let g = parse_ebnf(
+            "t",
+            "? indentation 4 ?\n? width 40 ?\n\
+             call = \"let\" name=WORD \"=\" f=WORD ? glue ? \"(\" ? glue ? args ? glue ? \")\" ? glue ? \";\" ;\n\
+             args = ? fits ? ? group 20 ? [ a+=WORD { ? glue ? \",\" a+=WORD } ] ? end ?\n\
+             | ? indent ? ? newline ? { a+=WORD ? glue ? \",\" ? newline ? } ? dedent ? ;",
+        )
+        .unwrap();
+        assert_eq!(parse_ebnf("t", &to_ebnf(&g)).unwrap(), g);
+        let call = |name: &str, args: &[&str]| {
+            crate::grammar::unparse::print(
+                &g,
+                "call",
+                &serde_json::json!({ "name": name, "f": "f", "a": args }),
+            )
+            .unwrap()
+        };
+        assert_eq!(call("x", &["a", "b"]), "let x = f(a, b);");
+        // Wider than the group's 20 columns.
+        assert_eq!(
+            call("x", &["alpha", "beta", "gamma", "delta"]),
+            "let x = f(\n    alpha,\n    beta,\n    gamma,\n    delta,\n);"
+        );
+        // Within 20 columns, but the line would pass 40.
+        assert_eq!(
+            call("a_rather_long_name_here", &["alpha", "beta"]),
+            "let a_rather_long_name_here = f(\n    alpha,\n    beta,\n);"
+        );
+        // A group with line marks: on one line, or broken at them.
+        let g = parse_ebnf(
+            "t",
+            "? width 20 ?\na = ? group ? x=WORD ? line ? \"&&\" y=WORD ? end ? ? glue ? \";\" ;",
+        )
+        .unwrap();
+        let both = |x: &str, y: &str| {
+            crate::grammar::unparse::print(&g, "a", &serde_json::json!({ "x": x, "y": y })).unwrap()
+        };
+        assert_eq!(both("p", "q"), "p && q;");
+        assert_eq!(
+            both("a_long_condition", "another"),
+            "a_long_condition\n&& another;"
+        );
+        assert!(parse_ebnf("t", "a = ? group 0 ? \"x\" ? end ? ;").is_err());
     }
 
     #[test]

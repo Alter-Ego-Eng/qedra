@@ -409,7 +409,9 @@ it turns a property qed hopes for into one it can check:
          `rust_layout.rs`, carried as words of several lines (the item
          `Verbatim`), as C carried them before slice 1. The 33 `no_std`
          outputs are the same bytes.
-       - 4b, the marks that measure. rustfmt's decisions are of two
+       - ~~4b, the marks that measure~~ (done on 2026-12-21; session
+         `self-grammars-width`; tested on calls and conditions, used by no
+         grammar yet). rustfmt's decisions are of two
          kinds, and each becomes a mark: *a group fits or breaks*
          (`? group W ?` … `? end ?`, with `? line ?` a space when the
          group is on one line and a new indented line when it breaks;

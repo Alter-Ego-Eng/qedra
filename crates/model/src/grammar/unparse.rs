@@ -32,6 +32,11 @@ pub struct Token {
     pub text: String,
     pub keyword: bool,
     pub mark: Option<LayoutKind>,
+    /// The width of a group (`? group 60 ?`).
+    pub width: Option<usize>,
+    /// The layouts of an alternative that must fit (`? fits ?`), in
+    /// order: the first that fits is written, else the last.
+    pub choices: Vec<Vec<Token>>,
 }
 
 /// The text of `value` printed by the rule `rule` of `g`: laid out by the
@@ -39,7 +44,11 @@ pub struct Token {
 pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
     let tokens = tokens(g, rule, value)?;
     Ok(if g.rules.iter().any(|r| has_marks(&r.body)) {
-        marked(&tokens, g.indentation.unwrap_or(2) as usize)
+        marked(
+            &tokens,
+            g.indentation.unwrap_or(2) as usize,
+            g.width.unwrap_or(100) as usize,
+        )
     } else {
         layout(&tokens)
     })
@@ -63,49 +72,226 @@ fn has_marks(t: &Term) -> bool {
 /// words on a line unless `? glue ?` is between them; `? newline ?` ends
 /// the line (two make an empty one); `? indent ?` and `? dedent ?` move the
 /// indentation of the lines after by `step` spaces (the grammar's
-/// `? indentation N ?`, two by default). No line ends in a space.
-pub fn marked(tokens: &[Token], step: usize) -> String {
-    let mut out = String::new();
-    let mut indent = 0usize;
-    let mut line_start = true;
-    let mut glue = false;
-    let mut flush = false;
-    for t in tokens {
-        match &t.mark {
-            Some(LayoutKind::Newline) => {
-                out.push('\n');
-                line_start = true;
+/// `? indentation N ?`, two by default); `? flush ?` starts the next line
+/// at the left margin. A group (`? group N ?` … `? end ?`) is written on
+/// one line when it fits its width `N` and what follows it on its line
+/// fits `max` (`? width N ?`, 100 by default), else broken at its
+/// `? line ?` marks; of the layouts of an alternative that must fit
+/// (`? fits ?`), the first whose lines fit is written, else the last. No
+/// line ends in a space.
+pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
+    let mut st = Layout {
+        out: String::new(),
+        indent: 0,
+        line_start: true,
+        glue: false,
+        flush: false,
+        broken: false,
+    };
+    st.render(tokens, false, step, max);
+    st.out
+}
+
+/// The state of [`marked`] as it writes.
+#[derive(Clone)]
+struct Layout {
+    out: String,
+    indent: usize,
+    line_start: bool,
+    glue: bool,
+    flush: bool,
+    /// Whether a group was broken: an alternative that must fit then does
+    /// not.
+    broken: bool,
+}
+
+impl Layout {
+    /// The column the next character is written at.
+    fn column(&self) -> usize {
+        let line = self.out.rsplit('\n').next().unwrap_or_default();
+        line.chars().count()
+    }
+
+    /// Whether every line written since `from` (a byte offset) fits `max`.
+    fn fits_since(&self, from: usize, max: usize) -> bool {
+        let start = self.out[..from].rfind('\n').map_or(0, |i| i + 1);
+        self.out[start..]
+            .split('\n')
+            .all(|l| l.chars().count() <= max)
+    }
+
+    fn word(&mut self, text: &str, step: usize) {
+        let margin = " ".repeat(self.indent * step);
+        if self.line_start && self.flush {
+            self.flush = false;
+        } else if self.line_start {
+            self.out += &margin;
+        } else if !self.glue {
+            self.out.push(' ');
+        }
+        // The lines of a word after its first take the margin, empty lines
+        // none.
+        for (i, line) in text.split('\n').enumerate() {
+            if i > 0 {
+                self.out.push('\n');
+                if !line.is_empty() {
+                    self.out += &margin;
+                }
             }
-            Some(LayoutKind::Indent) => indent += 1,
-            Some(LayoutKind::Dedent) => indent = indent.saturating_sub(1),
-            Some(LayoutKind::Glue) => glue = true,
-            Some(LayoutKind::Flush) => flush = true,
-            None => {
-                let margin = " ".repeat(indent * step);
-                if line_start && flush {
-                    flush = false;
-                } else if line_start {
-                    out += &margin;
-                } else if !glue {
-                    out.push(' ');
-                }
-                // The lines of a word after its first take the margin,
-                // empty lines none.
-                for (i, line) in t.text.split('\n').enumerate() {
-                    if i > 0 {
-                        out.push('\n');
-                        if !line.is_empty() {
-                            out += &margin;
-                        }
+            self.out += line;
+        }
+        self.line_start = false;
+        self.glue = false;
+    }
+
+    fn newline(&mut self) {
+        self.out.push('\n');
+        self.line_start = true;
+    }
+
+    /// Writes `tokens`; in a group written on one line, `flat`.
+    fn render(&mut self, tokens: &[Token], flat: bool, step: usize, max: usize) {
+        let mut i = 0;
+        while i < tokens.len() {
+            let t = &tokens[i];
+            if !t.choices.is_empty() {
+                self.choose(&t.choices, &tokens[i + 1..], flat, step, max);
+                i += 1;
+                continue;
+            }
+            match &t.mark {
+                Some(LayoutKind::Newline) => self.newline(),
+                Some(LayoutKind::Indent) => self.indent += 1,
+                Some(LayoutKind::Dedent) => self.indent = self.indent.saturating_sub(1),
+                Some(LayoutKind::Glue) => self.glue = true,
+                Some(LayoutKind::Flush) => self.flush = true,
+                Some(LayoutKind::Line) => {
+                    if !flat {
+                        self.newline();
                     }
-                    out += line;
                 }
-                line_start = false;
+                Some(LayoutKind::Fits | LayoutKind::End) => {}
+                Some(LayoutKind::Group) => {
+                    let end = group_end(tokens, i);
+                    let inner = &tokens[i + 1..end];
+                    let mut one = self.clone();
+                    let before = one.column();
+                    let lines = one.out.matches('\n').count();
+                    one.render(inner, true, step, max);
+                    let width = one.column().saturating_sub(before);
+                    let fits = one.out.matches('\n').count() == lines
+                        && t.width.is_none_or(|w| width <= w)
+                        && one.column() + rest(&tokens[end + 1..], one.glue) <= max;
+                    if flat || fits {
+                        *self = one;
+                    } else {
+                        self.render(inner, false, step, max);
+                        self.broken = true;
+                    }
+                    i = end;
+                }
+                None => self.word(&t.text, step),
+            }
+            i += 1;
+        }
+    }
+
+    /// Writes the first of `choices` whose lines fit `max`, with what
+    /// follows it on its line, and whose groups are all on one line; else
+    /// the last.
+    fn choose(
+        &mut self,
+        choices: &[Vec<Token>],
+        after: &[Token],
+        flat: bool,
+        step: usize,
+        max: usize,
+    ) {
+        let from = self.out.len();
+        let broken = self.broken;
+        for (k, c) in choices.iter().enumerate() {
+            let mut one = self.clone();
+            one.broken = false;
+            one.render(c, flat, step, max);
+            let last = k + 1 == choices.len();
+            if last
+                || (!one.broken
+                    && one.fits_since(from, max)
+                    && one.column() + rest(after, one.glue) <= max)
+            {
+                one.broken |= broken;
+                *self = one;
+                return;
+            }
+        }
+    }
+}
+
+/// Whether an alternative is taken only when its layout fits: it starts
+/// with `? fits ?`.
+fn must_fit(t: &Term) -> bool {
+    match t {
+        Term::Layout {
+            kind: LayoutKind::Fits,
+            ..
+        } => true,
+        Term::Sequence { items } => items.first().is_some_and(must_fit),
+        _ => false,
+    }
+}
+
+/// The index of the `? end ?` of the group that starts at `at`.
+fn group_end(tokens: &[Token], at: usize) -> usize {
+    let mut depth = 0;
+    for (i, t) in tokens.iter().enumerate().skip(at) {
+        match t.mark {
+            Some(LayoutKind::Group) => depth += 1,
+            Some(LayoutKind::End) => {
+                depth -= 1;
+                if depth == 0 {
+                    return i;
+                }
+            }
+            _ => {}
+        }
+    }
+    tokens.len().saturating_sub(1)
+}
+
+/// The width of what follows on its line, up to the first place it may
+/// end: a new line or a `? line ?`; groups and choices measured on one
+/// line (their first layout).
+fn rest(tokens: &[Token], glued: bool) -> usize {
+    let mut width = 0;
+    let mut glue = glued;
+    for t in tokens {
+        if let Some(c) = t.choices.first() {
+            width += rest(c, glue);
+            continue;
+        }
+        match t.mark {
+            Some(LayoutKind::Newline | LayoutKind::Line) => break,
+            Some(LayoutKind::Glue) => glue = true,
+            Some(_) => {}
+            None => {
+                if !glue {
+                    width += 1;
+                }
+                width += t
+                    .text
+                    .split('\n')
+                    .next()
+                    .unwrap_or_default()
+                    .chars()
+                    .count();
+                if t.text.contains('\n') {
+                    break;
+                }
                 glue = false;
             }
         }
     }
-    out
+    width
 }
 
 /// The tokens of `value` printed by the rule `rule` of `g`.
@@ -216,6 +402,8 @@ impl<'a> Printer<'a> {
                     text: text.clone(),
                     keyword: true,
                     mark: None,
+                    width: None,
+                    choices: Vec::new(),
                 });
                 true
             }
@@ -225,17 +413,21 @@ impl<'a> Printer<'a> {
                         text,
                         keyword: false,
                         mark: None,
+                        width: None,
+                        choices: Vec::new(),
                     });
                     true
                 }
                 None => false,
             },
             Term::Case { kind } => kind_of(v) == Some(kind.as_str()),
-            Term::Layout { kind } => {
+            Term::Layout { kind, width } => {
                 out.push(Token {
                     text: String::new(),
                     keyword: true,
                     mark: Some(kind.clone()),
+                    width: width.map(|w| w as usize),
+                    choices: Vec::new(),
                 });
                 true
             }
@@ -253,6 +445,40 @@ impl<'a> Printer<'a> {
                 items
                     .iter()
                     .all(|x| self.emit(x, v, cursors, out, depth + 1))
+            }
+            // Alternatives that must fit (`? fits ?`): every layout that can
+            // print the value, up to the first that need not fit, for
+            // `marked` to choose from.
+            Term::Alternatives { options } if options.iter().any(must_fit) => {
+                let mut choices = Vec::new();
+                let mut after = None;
+                for x in options {
+                    let mut c = cursors.clone();
+                    let mut o = Vec::new();
+                    if self.emit(x, v, &mut c, &mut o, depth + 1) {
+                        choices.push(o);
+                        after.get_or_insert(c);
+                        if !must_fit(x) {
+                            break;
+                        }
+                    }
+                }
+                let Some(after) = after else {
+                    return false;
+                };
+                *cursors = after;
+                if choices.len() == 1 {
+                    out.extend(choices.pop().unwrap_or_default());
+                } else {
+                    out.push(Token {
+                        text: String::new(),
+                        keyword: true,
+                        mark: None,
+                        width: None,
+                        choices,
+                    });
+                }
+                true
             }
             Term::Alternatives { options } => options
                 .iter()

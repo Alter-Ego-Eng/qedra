@@ -1,0 +1,4 @@
+Give printing grammars the marks that measure (step 54d, slice 4b): a
+group written on one line when it fits its own width and the line, else
+broken at its line marks; an alternative taken only when its layout fits;
+and the longest line of a grammar.

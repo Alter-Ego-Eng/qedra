@@ -97,7 +97,24 @@ marks alone: one space between two words of a line unless they are
 glued, never a space at the end of a line; a word of several lines writes
 each line after the first at the margin, an empty line without one. The step of an indentation is
 two spaces, or as many as `? indentation 4 ?` before the first rule says
-(WIT's grammar, `model/grammar/wit.print.ebnf`, indents by four). A grammar without marks, such
+(WIT's grammar, `model/grammar/wit.print.ebnf`, indents by four).
+
+Two kinds of marks measure, against the longest line (`? width 100 ?`
+before the first rule; 100 when absent). A *group*, `? group ?` … `? end ?`
+or `? group 60 ?` … `? end ?`, is written on one line when it fits its own
+width (60 here) and what follows it on its line fits the longest line;
+else it is broken at its own `? line ?` marks, each a new line where it
+would have been a space (Oppen's and Wadler's groups). An alternative that
+starts with `? fits ?` is taken only when its layout fits: every line
+within the longest, and every group in it on one line; else the printer
+tries the next alternative that can print the value, the last taken
+whatever its width. Together they say rustfmt's decisions (call
+arguments on one line within 60 columns, else one per line):
+
+```text
+args = ? fits ? ? group 60 ? [ a+=expression { ? glue ? "," a+=expression } ] ? end ?
+     | ? indent ? ? newline ? { a+=expression ? glue ? "," ? newline ? } ? dedent ? ;
+``` A grammar without marks, such
 as `alf.print.ebnf`, keeps the printer's default rules (a line after `{`,
 `;` and `}`, blocks indented). `model/grammar/sql.print.ebnf` prints
 SQL's metamodel (`model/self/sql.tuml`) for the `sql-postgres`

@@ -1,0 +1,59 @@
+Patch for Grammars, version 1.
+
+Replace:
+  A LayoutKind is one of:
+  > What a layout mark does to the printed text (step 54d).
+    - Newline
+      > Ends the line; the next starts at the indentation of its block.
+    - Indent
+      > The lines that follow are indented one step more.
+    - Dedent
+      > The lines that follow are indented one step less.
+    - Glue
+      > No space between the words on either side.
+    - Flush
+      > The next line starts at the left margin, whatever the indentation
+      > of its block (SystemVerilog's compiler directives).
+    - Group
+      > Starts a group, ended by `? end ?`: written on one line when it
+      > fits its width and what follows it on its line fits the grammar's
+      > longest line, else broken at each of its own `? line ?` marks
+      > (Oppen, Wadler).
+    - End
+      > Ends the group that the last unended `? group ?` started.
+    - Line
+      > A space when its group is written on one line, else the end of
+      > the line.
+    - Fits
+      > At the start of an alternative: the alternative is taken only
+      > when its layout fits the grammar's longest line, else the next
+      > one that can print the value (the first layout that fits).
+
+  A Layout is a kind of Term and has:
+  > A layout mark of a printing grammar, an ISO EBNF special sequence (`?
+  > newline ?`): where the printer ends a line, indents or writes two words
+  > together. It derives no text, so the grammar's checking form leaves it
+  > out; a grammar with no mark is laid out by the printer's default rules.
+    - kind: LayoutKind
+    - width: optional integer from 1 to 200
+      > The width of a group (`? group 60 ?`): the most characters it may
+      > take on one line, whatever room the line has left.
+
+  A PrintingGrammar has:
+  > A grammar as people write it and printers follow it (step 54a), in ISO
+  > EBNF (ISO/IEC 14977): rules made of words, classes of words,
+  > references to rules, sequences, choices, optional parts and
+  > repetitions. `qed grammar` reads it from EBNF text and writes it back;
+  > its checking form, a BnfGrammar, is what the grammar gate checks.
+    - name: text
+    - start: text
+      > The first rule.
+    - rules: one or more GrammarRule
+    - indentation: optional integer from 1 to 8
+      > The spaces each `? indent ?` adds to the lines after it (step
+      > 54d), written before the first rule as `? indentation 4 ?`; two
+      > when absent.
+    - width: optional integer from 20 to 200
+      > The longest line, which groups and alternatives that must fit
+      > measure against (step 54d), written before the first rule as `?
+      > width 100 ?`; 100 when absent.

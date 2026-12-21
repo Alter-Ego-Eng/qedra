@@ -28,6 +28,20 @@ A LayoutKind is one of:
   - Flush
     > The next line starts at the left margin, whatever the indentation
     > of its block (SystemVerilog's compiler directives).
+  - Group
+    > Starts a group, ended by `? end ?`: written on one line when it
+    > fits its width and what follows it on its line fits the grammar's
+    > longest line, else broken at each of its own `? line ?` marks
+    > (Oppen, Wadler).
+  - End
+    > Ends the group that the last unended `? group ?` started.
+  - Line
+    > A space when its group is written on one line, else the end of
+    > the line.
+  - Fits
+    > At the start of an alternative: the alternative is taken only
+    > when its layout fits the grammar's longest line, else the next
+    > one that can print the value (the first layout that fits).
 
 A BnfGrammar has:
 > A context-free grammar: its start rule, its terminals and its
@@ -94,6 +108,10 @@ A PrintingGrammar has:
     > The spaces each `? indent ?` adds to the lines after it (step
     > 54d), written before the first rule as `? indentation 4 ?`; two
     > when absent.
+  - width: optional integer from 20 to 200
+    > The longest line, which groups and alternatives that must fit
+    > measure against (step 54d), written before the first rule as `?
+    > width 100 ?`; 100 when absent.
 
 Rule "grammar rules are named once" for a PrintingGrammar:
   no two rules have the same name.
@@ -166,3 +184,6 @@ A Layout is a kind of Term and has:
 > together. It derives no text, so the grammar's checking form leaves it
 > out; a grammar with no mark is laid out by the printer's default rules.
   - kind: LayoutKind
+  - width: optional integer from 1 to 200
+    > The width of a group (`? group 60 ?`): the most characters it may
+    > take on one line, whatever room the line has left.
