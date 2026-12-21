@@ -113,14 +113,20 @@ jobs:
         run: scripts/check-frama-c.sh
       - name: Generated SystemVerilog lints cleanly, simulates as modelled, and synthesises
         run: |
-          sudo apt-get install -y --no-install-recommends verilator yosys z3
+          sudo apt-get install -y --no-install-recommends verilator yosys
           scripts/check-hardware.sh
       - name: Resources of the generated code (job summary)
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
           { echo "## Resources of the generated code"; echo; bash -x scripts/measure-resources.sh 2>"$RUNNER_TEMP/trace" || { tail -40 "$RUNNER_TEMP/trace" >&2; exit 1; }; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: z3, a pinned release (never Ubuntu's 4.8, which is slow and runs out of memory)
+        run: |
+          scripts/install-z3.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Generated SystemVerilog is proved (k-induction, covers, self-test)
-        run: scripts/check-formal.sh
+        run: |
+          z3 --version
+          scripts/check-formal.sh
       - name: Published IR, platform and target schemas are up to date
         run: |
           target/debug/qed schema --dir docs/reference --check

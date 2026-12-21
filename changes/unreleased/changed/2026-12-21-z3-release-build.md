@@ -1,0 +1,1 @@
+- The SystemVerilog proofs use a pinned z3 release build (5.4.1, checked by SHA-256, installed by the new `scripts/install-z3.sh` in CI and by `scripts/install-tools.sh`), never Ubuntu's z3 4.8, which was slow and ran out of memory on the base case.

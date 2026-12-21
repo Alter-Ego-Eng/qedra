@@ -4,8 +4,8 @@
 #   - Rust (rustup, stable) with rustfmt, clippy, and the bare-metal and
 #     WebAssembly targets; wasm-tools;
 #   - Lean through elan (the toolchain of lean/lean-toolchain is fetched by lake);
-#   - cppcheck (MISRA C), Verilator, Yosys, z3 (4.13 or later, from the
-#     release builds when the system's is older), the Arm GNU compiler;
+#   - cppcheck (MISRA C), Verilator, Yosys, the Arm GNU compiler; z3, a
+#     pinned release build (scripts/install-z3.sh), never Ubuntu's package;
 #   - the Frama-C image for scripts/check-frama-c.sh (with Docker), or
 #     nothing when frama-c is already on PATH.
 # Rust and Lean go into the user's home; system packages need sudo.
@@ -16,30 +16,13 @@ if command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
   sudo apt-get update -q
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential pkg-config curl git ca-certificates python3 python3-pip \
-    cppcheck verilator yosys z3 gcc-arm-none-eabi libnewlib-arm-none-eabi
+    cppcheck verilator yosys gcc-arm-none-eabi libnewlib-arm-none-eabi
 else
-  echo "no sudo: system packages (cppcheck, verilator, yosys, z3, gcc-arm-none-eabi) skipped"
+  echo "no sudo: system packages (cppcheck, verilator, yosys, gcc-arm-none-eabi) skipped"
 fi
 
-# z3 4.8 (Ubuntu 24.04's package) runs out of memory on the base case of
-# scripts/check-formal.sh, which z3 4.13 (CI's runner) proves in a second:
-# below 4.13, install a release build into ~/.local (first on PATH).
-z3_release=4.15.8
-z3_ok() {
-  "${1:-z3}" --version 2>/dev/null |
-    awk '{split($3, v, "."); exit !(v[1] > 4 || (v[1] == 4 && v[2] >= 13))}'
-}
-if ! z3_ok && ! z3_ok "$HOME/.local/bin/z3"; then
-  z3_dir=z3-$z3_release-x64-glibc-2.39
-  tmp=$(mktemp -d)
-  curl -sSfL "https://github.com/Z3Prover/z3/releases/download/z3-$z3_release/$z3_dir.zip" -o "$tmp/z3.zip"
-  mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
-  python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$tmp/z3.zip" "$HOME/.local/opt"
-  chmod +x "$HOME/.local/opt/$z3_dir/bin/z3"
-  ln -sf "$HOME/.local/opt/$z3_dir/bin/z3" "$HOME/.local/bin/z3"
-  rm -rf "$tmp"
-  echo "z3 $z3_release installed in ~/.local/bin (put it first on PATH)"
-fi
+# z3: a pinned release build, never Ubuntu's package (scripts/install-z3.sh).
+"$(dirname "$0")/install-z3.sh"
 
 if ! command -v rustup >/dev/null && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
   curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable

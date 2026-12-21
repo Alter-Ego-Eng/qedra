@@ -8,8 +8,9 @@
 #   - cover: every transition can happen and is kept (no rule undoes it).
 # Then a self-test: a weakened condition must make the proof fail, so the
 # proof cannot pass vacuously.
-# QED_SMT_SOLVER (default z3, 4.13 or later: 4.8 runs out of memory on the
-# base case; scripts/install-tools.sh installs one), QED_FORMAL_DEPTH (8),
+# QED_SMT_SOLVER (default z3, 5.1 or later, a release build that
+# scripts/install-z3.sh installs: Ubuntu's 4.8 runs out of memory on the
+# base case), QED_FORMAL_DEPTH (8),
 # QED_FORMAL_COVER_DEPTH (40).
 set -euo pipefail
 cd "$(dirname "$0")/.."

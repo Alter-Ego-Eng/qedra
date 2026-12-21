@@ -813,3 +813,22 @@ rather than rustfmt's algorithm in code. Reason: both are data a grammar
 can state, and the existing port (`rust_layout.rs`) is the oracle to
 compare against before rustfmt itself. Experiment idea: how many of
 rustfmt's rules the two marks express, counted against the port.
+
+**2026-12-21 — Solvers: z3 releases for proofs, HiGHS only as an adviser.**
+The SystemVerilog proofs (`scripts/check-formal.sh`) use a pinned z3
+release build (5.4.1, `scripts/install-z3.sh`), never Ubuntu's 4.8, which
+took 20 to 30 minutes in CI and once lost the runner (out of memory). HiGHS
+(LP and MIP) was considered. It cannot replace an SMT solver: yosys-smtbmc
+speaks SMT-LIB to z3, Yices, Boolector or Bitwuzla, and a floating-point
+optimum is no proof, so the Lean gate and the SMT proofs stay the trust
+anchors. It is pertinent where qed must *choose* rather than *prove*: the
+cheapest deployment that meets the budget and service levels from price
+tables (step 30: instance types, replica counts), the structure of each
+list and key under the budgets of step 47, and fixed-point formats sharing
+an error budget across a computation (step 48). There it would advise:
+its choice is written into the model as a patch, which the gate checks and
+generation then reads, so generation stays deterministic and free of the
+solver. Open: the `highs` crate builds the C++ library (slower builds), so
+a separate process or a feature flag; single thread and a pinned version
+for reproducible advice. Experiment idea: cost of the deployments chosen
+by HiGHS against those written by hand, on the same service levels.

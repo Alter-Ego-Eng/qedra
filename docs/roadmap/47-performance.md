@@ -80,3 +80,10 @@ review page (step 12), with the costs shown.
    rewrites.
 4. Generated benchmarks on an infrastructure, compared with the costs.
 5. The catalogue of proved algorithm rewrites; budgets in the gate.
+
+**Solvers (2026-12-21).** Where a choice must be optimal rather than
+merely proved (the structure of each list and key under the budgets, and,
+with step 30, the cheapest deployment that meets the service levels), a
+MIP solver such as HiGHS may advise: its choice becomes a patch, checked
+by the gate, so generation never depends on the solver (paper notes,
+2026-12-21).

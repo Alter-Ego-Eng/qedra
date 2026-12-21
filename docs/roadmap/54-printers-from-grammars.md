@@ -425,7 +425,19 @@ it turns a property qed hopes for into one it can check:
          every expression the cartridges write, then against rustfmt.
        - 4c, statements and expressions of `no_std` Rust as instances of
          the metamodel, printed with these marks; `rust_layout.rs` is
-         removed when the outputs are the same bytes.
+         removed when the outputs are the same bytes. Finding
+         (2026-12-21): groups and `? fits ?` say rustfmt's width rules
+         (calls, chains, `if … else` on one line, one operand per line),
+         but four rules of the port depend on the text already written
+         and not only on its width: an operand snuggled onto the previous
+         line to avoid an orphan, a lone argument broken exactly once
+         placed whole, a short root taking the next links of a chain, and
+         one-line pairs refused after a prefix wider than a tab. Split:
+         4c', the statements (`let`, `if` chains, `match`, `return`,
+         blocks) from the grammar, with expressions still laid out by
+         `rust_layout.rs` at the column the statement gives them; 4c'',
+         the four rules as marks or as derived attributes, decided by how
+         often each changes an output (counted on the 33 outputs first).
     5. *From `procedure.tuml` by transformations.* Once each language
        prints from its metamodel, the Rust that builds each instance
        becomes a transformation from the procedure model, one per
