@@ -651,16 +651,7 @@ pub fn uses_param(e: &Expr, name: &str) -> bool {
 
 /// IR name back to model words: `alarmCount` becomes `alarm count`.
 pub fn words(name: &str) -> String {
-    let mut s = String::new();
-    for c in name.chars() {
-        if c.is_uppercase() {
-            s.push(' ');
-            s.extend(c.to_lowercase());
-        } else {
-            s.push(c);
-        }
-    }
-    s
+    qed_model::naming::words(name)
 }
 
 /// A number as the model writes it: `negative 40`.

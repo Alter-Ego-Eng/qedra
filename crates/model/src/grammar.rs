@@ -239,8 +239,15 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
         (
             "term",
             seq(vec![
+                r("part"),
+                star(seq(vec![phrase("followed by"), r("part")])),
+            ]),
+        ),
+        (
+            "part",
+            seq(vec![
                 r("primary"),
-                star(seq(vec![phrase("followed by"), r("primary")])),
+                opt(seq(vec![phrase("indented by"), r("NUMBER")])),
             ]),
         ),
         (
@@ -312,7 +319,12 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                     lit("the"),
                     alt(vec![
                         seq(vec![
-                            alt(vec![lit("first"), lit("last"), lit("number")]),
+                            alt(vec![
+                                lit("first"),
+                                lit("last"),
+                                lit("number"),
+                                lit("concatenation"),
+                            ]),
                             lit("of"),
                             r("primary"),
                         ]),
@@ -322,6 +334,7 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                                 phrase("kebab case"),
                                 phrase("camel case"),
                                 phrase("constant case"),
+                                lit("words"),
                                 lit("plural"),
                             ]),
                             lit("of"),

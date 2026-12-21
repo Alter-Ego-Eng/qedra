@@ -681,6 +681,7 @@ impl<'a> Run<'a> {
                     Naming::KebabCase => naming::kebab(&t),
                     Naming::CamelCase => naming::camel(&t),
                     Naming::ConstantCase => naming::constant(&t),
+                    Naming::Words => naming::words(&t),
                     Naming::Plural => naming::plural(&t),
                 }),
                 V::Null => V::Null,
@@ -714,6 +715,50 @@ impl<'a> Run<'a> {
                 }
             },
             Term::TextTerm { value } => V::Text(value.clone()),
+            Term::Concatenation { list } => match self.eval(list, scope)? {
+                V::List(items) => {
+                    let mut out = String::new();
+                    for i in items {
+                        match i {
+                            V::Text(t) => out.push_str(&t),
+                            V::Int(n) => out.push_str(&n.to_string()),
+                            V::Null => {}
+                            other => {
+                                return Err(format!(
+                                    "\"the concatenation of\" joins texts, found {}",
+                                    shape(&other)
+                                ));
+                            }
+                        }
+                    }
+                    V::Text(out)
+                }
+                V::Null => V::Text(String::new()),
+                V::Text(t) => V::Text(t),
+                other => {
+                    return Err(format!(
+                        "\"the concatenation of\" needs a list of texts, found {}",
+                        shape(&other)
+                    ));
+                }
+            },
+            Term::Indented { text, by } => match self.eval(text, scope)? {
+                V::Text(t) => {
+                    let pad = " ".repeat(usize::try_from(*by).unwrap_or(0));
+                    let lines: Vec<String> = t
+                        .lines()
+                        .map(|l| format!("{pad}{}", l.trim_end()))
+                        .collect();
+                    V::Text(lines.join("\n"))
+                }
+                V::Null => V::Null,
+                other => {
+                    return Err(format!(
+                        "\"indented by\" needs a text, found {}",
+                        shape(&other)
+                    ));
+                }
+            },
             Term::TextsTerm { values } => {
                 V::List(values.iter().map(|v| V::Text(v.clone())).collect())
             }

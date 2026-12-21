@@ -260,12 +260,16 @@ impl<'a> Run<'a> {
 }
 
 /// `A followed by B`: texts (and numbers among texts) joined into one text;
-/// otherwise a list, where a list adds its elements and nothing adds none.
+/// otherwise a list, where a list adds its elements, nothing adds none, and
+/// adjacent texts among lists are one element.
 pub(crate) fn join(parts: Vec<V<'_>>) -> Result<V<'_>, String> {
+    // Texts joined make one text; with a list among them, each text is an
+    // element of the list.
     let texts = parts.iter().any(|p| matches!(p, V::Text(_)))
         && parts
             .iter()
             .all(|p| matches!(p, V::Text(_) | V::Int(_) | V::Null));
+    let list = parts.iter().any(|p| matches!(p, V::List(_)));
     if texts {
         let mut out = String::new();
         for p in parts {
@@ -278,9 +282,14 @@ pub(crate) fn join(parts: Vec<V<'_>>) -> Result<V<'_>, String> {
         return Ok(V::Text(out));
     }
     let mut out = Vec::new();
+    // Adjacent texts among lists: one element, written as they are joined.
+    let mut text: Option<String> = None;
     for p in parts {
         match p {
-            V::List(xs) => out.extend(xs),
+            V::Text(t) if list => text.get_or_insert_with(String::new).push_str(&t),
+            V::Int(n) if list => text
+                .get_or_insert_with(String::new)
+                .push_str(&n.to_string()),
             V::Null => {}
             V::Text(_) | V::Int(_) | V::Bool(_) => {
                 return Err(format!(
@@ -288,8 +297,15 @@ pub(crate) fn join(parts: Vec<V<'_>>) -> Result<V<'_>, String> {
                     shape(&p)
                 ));
             }
-            x => out.push(x),
+            x => {
+                out.extend(text.take().map(V::Text));
+                match x {
+                    V::List(xs) => out.extend(xs),
+                    x => out.push(x),
+                }
+            }
         }
     }
+    out.extend(text.map(V::Text));
     Ok(V::List(out))
 }

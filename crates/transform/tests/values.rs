@@ -253,3 +253,46 @@ Make a Names from a Shapes:
     let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
     assert_eq!(tuml::transformation::print(&t), text);
 }
+
+const DOCUMENTED: &str = "Model Documented, version 1.
+
+A Documented has:
+  - doc: text
+  - parameters: list of text
+";
+
+const DOCUMENTING: &str = "Transformation Documenting, version 1, from Shapes to Documented.
+
+Make a Documented from a Shapes:
+  - doc: \"The event `\" followed by the words of the name of the first of the kinds of the shapes followed by \"`:\" followed by a new line followed by \"one\" followed by a new line followed by \"two  \" indented by 2 followed by the concatenation of (for each kind of the kinds of the shapes, (\" \" followed by the size of the kind)) followed by the concatenation of nothing
+  - parameters: \"shapes_t *\" followed by \"self\" followed by (for each kind of the kinds of the shapes, (\"int32_t \" followed by the snake case of the name of the kind))
+";
+
+/// The words of a name, a text indented line by line, the concatenation of
+/// a list of texts, and texts among lists (step 54d, slice 5).
+#[test]
+fn words_indentation_concatenation_and_texts_among_lists() {
+    let t = tuml::transformation::parse(DOCUMENTING).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), DOCUMENTING);
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(DOCUMENTED).unwrap();
+    let out = qed_transform::run(
+        &t,
+        &[&source],
+        &target,
+        &[serde_json::json!({"kinds": [
+            kind("K.a", "startInfusion", None, 3),
+            kind("K.b", "newRate", None, 12),
+        ]})],
+    )
+    .unwrap();
+    assert_eq!(out["doc"], "The event `start infusion`:\none\n  two 3 12");
+    assert_eq!(
+        out["parameters"],
+        serde_json::json!([
+            "shapes_t *self",
+            "int32_t start_infusion",
+            "int32_t new_rate"
+        ])
+    );
+}

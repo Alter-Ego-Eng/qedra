@@ -67,13 +67,15 @@ def Relation.description : Relation → _root_.String
   `itemCount` in snake case is `item_count`, in kebab case `item-count`;
   the plural of `order_line` is `order_lines`; `Progress` in camel case is
   `progress`, as attributes are named; `itemCount` in constant case is
-  `ITEM_COUNT`, as C names the values of its enumerations. -/
+  `ITEM_COUNT`, as C names the values of its enumerations; the words of
+  `startInfusion` are `start infusion`, as models write it. -/
 inductive Naming where
   | SnakeCase
   | KebabCase
   | Plural
   | CamelCase
   | ConstantCase
+  | Words
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -83,6 +85,7 @@ instance : ToJson Naming where
     | .Plural => .str "Plural"
     | .CamelCase => .str "CamelCase"
     | .ConstantCase => .str "ConstantCase"
+    | .Words => .str "Words"
 
 instance : FromJson Naming where
   fromJson?
@@ -91,11 +94,12 @@ instance : FromJson Naming where
     | .str "Plural" => .ok .Plural
     | .str "CamelCase" => .ok .CamelCase
     | .str "ConstantCase" => .ok .ConstantCase
+    | .str "Words" => .ok .Words
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -104,6 +108,7 @@ def Naming.name : Naming → _root_.String
   | .Plural => "Plural"
   | .CamelCase => "CamelCase"
   | .ConstantCase => "ConstantCase"
+  | .Words => "Words"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -112,6 +117,7 @@ def Naming.description : Naming → _root_.String
   | .Plural => ""
   | .CamelCase => ""
   | .ConstantCase => ""
+  | .Words => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a
@@ -175,6 +181,14 @@ inductive Term where
   /-- `the texts "<stdbool.h>" and "<stdint.h>"`: a list of texts written in
     place, in order (texts joined by `followed by` make one text). -/
   | TextsTerm (values : Array String)
+  /-- `the description of the transition indented by 2`: each line of a
+    text after so many spaces, trailing spaces removed, as a description
+    under a bullet. -/
+  | Indented (text : Term) («by» : Int)
+  /-- `the concatenation of (for each move of the moves of the event, …)`:
+    the texts of a list joined into one text, in order; a number is written
+    in digits, nothing adds nothing. -/
+  | Concatenation (list : Term)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -203,6 +217,8 @@ partial def Term.toJsonImpl : Term → Json
   | .ForEach «variable» list condition body => .obj #[("ForEach", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("body", Term.toJsonImpl body)])]
   | .Opposite part => .obj #[("Opposite", .obj #[("part", Term.toJsonImpl part)])]
   | .TextsTerm values => .obj #[("TextsTerm", .obj #[("values", (Json.ofArray toJson) values)])]
+  | .Indented text «by» => .obj #[("Indented", .obj #[("text", Term.toJsonImpl text), ("by", toJson «by»)])]
+  | .Concatenation list => .obj #[("Concatenation", .obj #[("list", Term.toJsonImpl list)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -234,6 +250,8 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "ForEach" => return .ForEach (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith Term.fromJsonImpl "body")
   | "Opposite" => return .Opposite (← body.getWith Term.fromJsonImpl "part")
   | "TextsTerm" => return .TextsTerm (← body.getWith (Json.toArray fromJson?) "values")
+  | "Indented" => return .Indented (← body.getWith Term.fromJsonImpl "text") (← body.getWith fromJson? "by")
+  | "Concatenation" => return .Concatenation (← body.getWith Term.fromJsonImpl "list")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

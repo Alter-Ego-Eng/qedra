@@ -45,6 +45,7 @@ pub const STOP: &[&str] = &[
     "has",
     "identified",
     "if",
+    "indented",
     "is",
     "least",
     "less",
@@ -450,16 +451,29 @@ impl Parser {
 
     /// A value: primaries joined by `followed by` (step 34b).
     fn term(&mut self) -> Result<Term, Error> {
-        let first = self.primary()?;
+        let first = self.part()?;
         if !self.is_word("followed") {
             return Ok(first);
         }
         let mut parts = vec![first];
         while self.is_word("followed") {
             self.words("followed by")?;
-            parts.push(self.primary()?);
+            parts.push(self.part()?);
         }
         Ok(Term::Join { parts })
+    }
+
+    /// A part of a value: a primary, possibly `indented by N`.
+    fn part(&mut self) -> Result<Term, Error> {
+        let text = self.primary()?;
+        if !(self.is_word("indented") && self.is_word_at(1, "by")) {
+            return Ok(text);
+        }
+        self.words("indented by")?;
+        Ok(Term::Indented {
+            text: Box::new(text),
+            by: self.number()?,
+        })
     }
 
     /// `(A if C, B if D, otherwise E)`, after its `(`.
@@ -661,6 +675,12 @@ impl Parser {
                             list: Box::new(self.primary()?),
                         });
                     }
+                    if self.is_word("concatenation") && self.is_word_at(1, "of") {
+                        self.words("concatenation of")?;
+                        return Ok(Term::Concatenation {
+                            list: Box::new(self.primary()?),
+                        });
+                    }
                     if self.is_word("last") && self.is_word_at(1, "of") {
                         self.words("last of")?;
                         return Ok(Term::Last {
@@ -679,6 +699,7 @@ impl Parser {
                         ("plural of", Naming::Plural),
                         ("camel case of", Naming::CamelCase),
                         ("constant case of", Naming::ConstantCase),
+                        ("words of", Naming::Words),
                     ] {
                         let ws: Vec<&str> = phrase.split(' ').collect();
                         if ws.iter().enumerate().all(|(k, w)| self.is_word_at(k, w)) {

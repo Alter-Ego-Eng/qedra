@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-concatenation/before.tuml",
+  "change": "Give the transformation language the concatenation of a list of texts\n(step 54d, slice 5): `the concatenation of (for each move of the moves\nof the event, …)` is one text, as documentation needs, where `followed\nby` would refuse to join a list with texts.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nAdd:\n  A Concatenation is a kind of Term and has:\n  > `the concatenation of (for each move of the moves of the event, …)`:\n  > the texts of a list joined into one text, in order; a number is written\n  > in digits, nothing adds nothing.\n    - list: Term\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -12,7 +12,8 @@ impl<'a> Gen<'a> {
         let made = self.header_file()?;
         // Each class's states (with a state machine) and structure come
         // last, class by class.
-        let made_by_class = |c: &ClassGen<'_>| 3 + usize::from(c.machine.is_some());
+        let made_by_class =
+            |c: &ClassGen<'_>| 3 + usize::from(c.machine.is_some()) + c.events.len();
         let tail: usize = self.classes.iter().map(made_by_class).sum();
         let mut items = made.items;
         let mut by_class = items.split_off(items.len() - tail).into_iter();
@@ -46,6 +47,7 @@ impl<'a> Gen<'a> {
                 metamodels::bounded(),
                 metamodels::qed(),
                 metamodels::target(),
+                metamodels::procedure(),
             ],
             metamodels::c(),
             &[
@@ -55,6 +57,10 @@ impl<'a> Gen<'a> {
                 )?))?,
                 json(serde_json::to_value(self.model))?,
                 json(serde_json::to_value(targets::c()))?,
+                json(serde_json::to_value(procedure::procedures(
+                    self.model,
+                    targets::c(),
+                )?))?,
             ],
         )
         .map_err(fail)?;
@@ -200,15 +206,6 @@ impl<'a> Gen<'a> {
 
     pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         let mut items = Vec::new();
-        for e in &c.events {
-            items.push(TopLevel::Prototype {
-                documentation: Some(self.event_doc(c.machine.unwrap(), e, self.procedure(c, e)?)),
-                contract: None,
-                return_type: self.status_type(),
-                name: e.function.clone(),
-                parameters: self.event_parameters(c, e),
-            });
-        }
         for q in self.queries.iter().filter(|q| q.class == c.class.id) {
             items.push(TopLevel::Prototype {
                 documentation: Some(self.query_doc(c, q)?),
@@ -494,61 +491,6 @@ impl<'a> Gen<'a> {
             parameters: self.query_parameters(c, bq)?,
             body,
         }))
-    }
-
-    pub(super) fn event_doc(&self, m: &StateMachine, e: &EventView<'_>, p: &Procedure) -> String {
-        let mut text = format!("The event `{}`.", tuml_words(&e.name));
-        for t in &e.transitions {
-            text.push_str(&format!("\n\n- `{}`", t.id));
-            if let Some(d) = &t.description {
-                // The description keeps its own line breaks, under the bullet.
-                text.push(':');
-                for line in doc::lines(d) {
-                    text.push_str(&format!("\n  {line}"));
-                }
-            }
-        }
-        if !e.params.is_empty() {
-            text.push('\n');
-            for p in e.params {
-                text.push_str(&format!("\n@param {}", self.param_ident(p)));
-                if let Some(r) = &p.range {
-                    text.push_str(&format!(
-                        " from {} to {}",
-                        words_num(r.min),
-                        words_num(r.max)
-                    ));
-                }
-            }
-        }
-        // Only the results this event can have.
-        let mut results = vec![(
-            Outcome::Ok,
-            "the event happened; otherwise the object is unchanged",
-        )];
-        if e.params.iter().any(|p| p.range.is_some()) {
-            results.push((Outcome::OutOfRange, "a parameter is outside its range"));
-        }
-        let sources: BTreeSet<&str> = p.branches.iter().map(|b| b.source.as_str()).collect();
-        if m.states.len() > sources.len() {
-            results.push((
-                Outcome::NotAllowed,
-                "the current state has no transition on this event",
-            ));
-        }
-        if procedure::refusable(p) {
-            results.push((Outcome::Refused, "no condition holds"));
-        }
-        results.push((
-            Outcome::RuleBroken,
-            "the result would break a range or a rule",
-        ));
-        results.push((Outcome::InvalidArgument, "`self` is NULL"));
-        text.push('\n');
-        for (outcome, why) in results {
-            text.push_str(&format!("\n@retval {} {why}", self.status(outcome)));
-        }
-        text
     }
 
     pub(super) fn param_ident(&self, p: &Parameter) -> String {

@@ -110,6 +110,7 @@ fn term(t: &Term) -> String {
         ),
         Term::First { list } => format!("the first of {}", operand(list)),
         Term::Last { list } => format!("the last of {}", operand(list)),
+        Term::Concatenation { list } => format!("the concatenation of {}", operand(list)),
         Term::Count { list } => format!("the number of {}", operand(list)),
         Term::ForEach {
             variable,
@@ -173,6 +174,7 @@ fn term(t: &Term) -> String {
             }
         }
         Term::TruthTerm { value } => value.to_string(),
+        Term::Indented { text, by } => format!("{} indented by {by}", operand(text)),
         Term::Nothing => "nothing".to_string(),
         Term::Join { parts } => parts
             .iter()
@@ -193,6 +195,7 @@ fn term(t: &Term) -> String {
                 Naming::KebabCase => "kebab case",
                 Naming::CamelCase => "camel case",
                 Naming::ConstantCase => "constant case",
+                Naming::Words => "words",
                 Naming::Plural => "plural",
             },
             primary(text)

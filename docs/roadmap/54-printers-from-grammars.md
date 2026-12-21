@@ -485,9 +485,15 @@ it turns a property qed hopes for into one it can check:
          of enumeration values and a list of 70000 values. Then the
          prototypes of `init` and `rules_hold`, with the status codes as
          derived attributes (a single value where a list is made is now
-         a list of one). Next: the prototypes of events and queries, which
-         need the procedures as an input and a way to indent the lines of
-         a description, then the source.
+         a list of one). Then the prototypes of events, with the procedures
+         as a fourth input (the results an event can have: out of range,
+         not allowed, refused) and new terms: the words of a name, a text
+         indented line by line, the concatenation of a list of texts
+         (sessions `self-transformation-words` and
+         `self-transformation-concatenation`); texts among lists joined by
+         `followed by` are one element. The same bytes, also with
+         parameters named like a local (`status_arg`) or a C keyword
+         (`register_`). Next: the prototypes of queries, then the source.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-words/before.tuml",
+  "change": "Give the transformation language what event documentation needs (step\n54d, slice 5): the words of a name (`startInfusion` is `start infusion`,\nas models write it) and a text indented line by line (`the description\nof the transition indented by 2`, under a bullet).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nReplace:\n  A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words.\n  > The naming conventions of the platform (`docs/guide/lowering.md`):\n  > `itemCount` in snake case is `item_count`, in kebab case `item-count`;\n  > the plural of `order_line` is `order_lines`; `Progress` in camel case is\n  > `progress`, as attributes are named; `itemCount` in constant case is\n  > `ITEM_COUNT`, as C names the values of its enumerations; the words of\n  > `startInfusion` are `start infusion`, as models write it.\n\nAdd:\n  An Indented is a kind of Term and has:\n  > `the description of the transition indented by 2`: each line of a\n  > text after so many spaces, trailing spaces removed, as a description\n  > under a bullet.\n    - text: Term\n    - by: integer from 0 to 40\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

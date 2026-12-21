@@ -48,7 +48,7 @@ use qed_cartridge_api::procedure::{
 };
 use qed_cartridge_api::rust::snake;
 use qed_cartridge_api::targets::{self, Outcome};
-use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, doc};
+use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_cartridge_api::{intervals, rewrite};
 use qed_model::ir::{Attribute, Class, Expr, Model, Parameter, PrimType, StateMachine, TypeRef};
 

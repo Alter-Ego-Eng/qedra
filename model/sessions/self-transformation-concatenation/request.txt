@@ -1,0 +1,4 @@
+Give the transformation language the concatenation of a list of texts
+(step 54d, slice 5): `the concatenation of (for each move of the moves
+of the event, …)` is one text, as documentation needs, where `followed
+by` would refuse to join a list with texts.

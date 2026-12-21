@@ -37,6 +37,21 @@ pub fn constant(name: &str) -> String {
     snake(name).to_ascii_uppercase()
 }
 
+/// `startInfusion` to `start infusion`: a name as models write it, each
+/// capital letter a new word in lowercase.
+pub fn words(name: &str) -> String {
+    let mut s = String::new();
+    for c in name.chars() {
+        if c.is_uppercase() {
+            s.push(' ');
+            s.extend(c.to_lowercase());
+        } else {
+            s.push(c);
+        }
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

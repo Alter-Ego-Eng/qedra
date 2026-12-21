@@ -75,7 +75,8 @@ impl Relation {
 /// `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 /// the plural of `order_line` is `order_lines`; `Progress` in camel case is
 /// `progress`, as attributes are named; `itemCount` in constant case is
-/// `ITEM_COUNT`, as C names the values of its enumerations.
+/// `ITEM_COUNT`, as C names the values of its enumerations; the words of
+/// `startInfusion` are `start infusion`, as models write it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Naming {
     SnakeCase,
@@ -83,17 +84,19 @@ pub enum Naming {
     Plural,
     CamelCase,
     ConstantCase,
+    Words,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
         Self::CamelCase,
         Self::ConstantCase,
+        Self::Words,
     ];
 
     /// The value's name in the model.
@@ -104,6 +107,7 @@ impl Naming {
             Self::Plural => "Plural",
             Self::CamelCase => "CamelCase",
             Self::ConstantCase => "ConstantCase",
+            Self::Words => "Words",
         }
     }
 
@@ -115,6 +119,7 @@ impl Naming {
             Self::Plural => "",
             Self::CamelCase => "",
             Self::ConstantCase => "",
+            Self::Words => "",
         }
     }
 }
@@ -328,6 +333,19 @@ pub enum Term {
     TextsTerm {
         values: Vec<String>,
     },
+    /// `the description of the transition indented by 2`: each line of a
+    /// text after so many spaces, trailing spaces removed, as a description
+    /// under a bullet.
+    Indented {
+        text: Box<Term>,
+        by: i64,
+    },
+    /// `the concatenation of (for each move of the moves of the event, …)`:
+    /// the texts of a list joined into one text, in order; a number is written
+    /// in digits, nothing adds nothing.
+    Concatenation {
+        list: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -375,6 +393,8 @@ impl Term {
             Term::IsA { object, .. } => vec![&**object],
             Term::ForEach { list, condition, body, .. } => std::iter::once(&**list).chain(condition.as_deref()).chain(std::iter::once(&**body)).collect(),
             Term::Opposite { part, .. } => vec![&**part],
+            Term::Indented { text, .. } => vec![&**text],
+            Term::Concatenation { list, .. } => vec![&**list],
             _ => Vec::new(),
         }
     }
@@ -402,6 +422,8 @@ impl Term {
             Term::IsA { object, .. } => vec![&mut **object],
             Term::ForEach { list, condition, body, .. } => std::iter::once(&mut **list).chain(condition.as_deref_mut()).chain(std::iter::once(&mut **body)).collect(),
             Term::Opposite { part, .. } => vec![&mut **part],
+            Term::Indented { text, .. } => vec![&mut **text],
+            Term::Concatenation { list, .. } => vec![&mut **list],
             _ => Vec::new(),
         }
     }

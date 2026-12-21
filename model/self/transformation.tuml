@@ -9,12 +9,13 @@ Model Transformation, version 1.
 
 A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
 
-A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase.
+A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words.
 > The naming conventions of the platform (`docs/guide/lowering.md`):
 > `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 > the plural of `order_line` is `order_lines`; `Progress` in camel case is
 > `progress`, as attributes are named; `itemCount` in constant case is
-> `ITEM_COUNT`, as C names the values of its enumerations.
+> `ITEM_COUNT`, as C names the values of its enumerations; the words of
+> `startInfusion` are `start infusion`, as models write it.
 
 A Transformation has:
   - name: text
@@ -233,3 +234,16 @@ A TextsTerm is a kind of Term and has:
 > `the texts "<stdbool.h>" and "<stdint.h>"`: a list of texts written in
 > place, in order (texts joined by `followed by` make one text).
   - values: one or more text
+
+An Indented is a kind of Term and has:
+> `the description of the transition indented by 2`: each line of a
+> text after so many spaces, trailing spaces removed, as a description
+> under a bullet.
+  - text: Term
+  - by: integer from 0 to 40
+
+A Concatenation is a kind of Term and has:
+> `the concatenation of (for each move of the moves of the event, …)`:
+> the texts of a list joined into one text, in order; a number is written
+> in digits, nothing adds nothing.
+  - list: Term

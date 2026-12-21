@@ -1,0 +1,4 @@
+Give the transformation language what event documentation needs (step
+54d, slice 5): the words of a name (`startInfusion` is `start infusion`,
+as models write it) and a text indented line by line (`the description
+of the transition indented by 2`, under a bullet).

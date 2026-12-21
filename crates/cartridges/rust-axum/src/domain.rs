@@ -542,17 +542,9 @@ pub(crate) fn range_message(name: &str, r: &Range) -> String {
     )
 }
 
+/// IR name back to model words: `alarmCount` becomes `alarm count`.
 pub(crate) fn tuml_words(name: &str) -> String {
-    let mut s = String::new();
-    for c in name.chars() {
-        if c.is_uppercase() {
-            s.push(' ');
-            s.extend(c.to_lowercase());
-        } else {
-            s.push(c);
-        }
-    }
-    s
+    qed_model::naming::words(name)
 }
 
 /// The initial value of a field, as Rust, and whether building it calls a
