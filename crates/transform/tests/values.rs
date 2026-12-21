@@ -202,6 +202,7 @@ A Spelled has:
   - constant: text
   - doc: text
   - includes: list of text
+  - single: list of text
 ";
 
 const SPELLING: &str = "Transformation Spelling, version 1, from Shapes to Spelled.
@@ -210,9 +211,11 @@ Make a Spelled from a Shapes:
   - constant: the constant case of the name of the first of the kinds of the shapes followed by \"_H\"
   - doc: \"First.\" followed by a blank line followed by \"Second.\" followed by a new line followed by \"Third.\"
   - includes: the texts \"<stdbool.h>\", \"<stddef.h>\" and \"<stdint.h>\"
+  - single: the name of the first of the kinds of the shapes followed by \" *self\"
 ";
 
-/// The constant case, line breaks and lists of texts (step 54d, slice 5),
+/// The constant case, line breaks, lists of texts and a single value as a
+/// list of one (step 54d, slice 5),
 /// read, run and printed back as they were written.
 #[test]
 fn constant_case_line_breaks_and_lists_of_texts() {
@@ -233,6 +236,8 @@ fn constant_case_line_breaks_and_lists_of_texts() {
         out["includes"],
         serde_json::json!(["<stdbool.h>", "<stddef.h>", "<stdint.h>"])
     );
+    // A single value where a list is made: a list of one.
+    assert_eq!(out["single"], serde_json::json!(["flowRate *self"]));
 }
 
 /// A list chosen by a condition keeps its parentheses when more values

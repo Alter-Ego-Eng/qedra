@@ -12,7 +12,7 @@ impl<'a> Gen<'a> {
         let made = self.header_file()?;
         // Each class's states (with a state machine) and structure come
         // last, class by class.
-        let made_by_class = |c: &ClassGen<'_>| 1 + usize::from(c.machine.is_some());
+        let made_by_class = |c: &ClassGen<'_>| 3 + usize::from(c.machine.is_some());
         let tail: usize = self.classes.iter().map(made_by_class).sum();
         let mut items = made.items;
         let mut by_class = items.split_off(items.len() - tail).into_iter();
@@ -200,35 +200,6 @@ impl<'a> Gen<'a> {
 
     pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         let mut items = Vec::new();
-        let t = format!("{}_t", c.prefix);
-        items.push(TopLevel::Prototype {
-            documentation: Some(format!(
-                "Set every value of a {} to its initial value{}.\n\n@retval {} the rules of the model hold for the initial values\n@retval {} they do not\n@retval {} `self` is NULL",
-                c.class.name,
-                if c.machine.is_some() {
-                    ", in the initial state"
-                } else {
-                    ""
-                },
-                self.status(Outcome::Ok),
-                self.status(Outcome::RuleBroken),
-                self.status(Outcome::InvalidArgument),
-            )),
-            contract: None,
-            return_type: self.status_type(),
-            name: format!("{}_init", c.prefix),
-            parameters: vec![format!("{t} *self")],
-        });
-        items.push(TopLevel::Prototype {
-            documentation: Some(format!(
-                "Whether the ranges and rules of the model hold for a {}.",
-                c.class.name
-            )),
-            contract: None,
-            return_type: "bool".into(),
-            name: format!("{}_rules_hold", c.prefix),
-            parameters: vec![format!("const {t} *self")],
-        });
         for e in &c.events {
             items.push(TopLevel::Prototype {
                 documentation: Some(self.event_doc(c.machine.unwrap(), e, self.procedure(c, e)?)),

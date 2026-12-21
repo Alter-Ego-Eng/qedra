@@ -77,7 +77,7 @@ Make a Branch from a Transition:
 | `whether ...` | a condition as a truth value |
 | `12`, `negative 3`, `"text"`, `true`, `false` | literals |
 | `negative the min of the range` | an integer negated |
-| `nothing` | no value, for an optional attribute; no element, for a list |
+| `nothing` | no value, for an optional attribute; no element, for a list (where a list is made, a single value is a list of one) |
 | `a new line`, `a blank line` | the texts of one and of two line breaks, which a quoted text cannot hold: `the description followed by a blank line followed by "Model element ..."` |
 | `the texts "<stdbool.h>" and "<stdint.h>"` | a list of texts written in place, in order (texts joined by `followed by` make one text) |
 | `"/api/" followed by the plural of the table` | texts joined into one text (a number among texts is written in digits); otherwise a list of the parts, where a list adds its elements and nothing adds none |

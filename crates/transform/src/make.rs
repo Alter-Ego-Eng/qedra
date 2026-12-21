@@ -251,7 +251,9 @@ impl<'a> Run<'a> {
                 V::List(items) => Ok(Value::Array(
                     items.into_iter().map(one).collect::<Result<_, _>>()?,
                 )),
-                other => Err(format!("expected a list, found {}", shape(&other))),
+                // A single value is a list of one, as in a derived
+                // attribute written with `are`.
+                other => Ok(Value::Array(vec![one(other)?])),
             }
         }
     }

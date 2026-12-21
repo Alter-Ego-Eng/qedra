@@ -482,8 +482,12 @@ it turns a property qed hopes for into one it can check:
          view's `Value`, read from the C target; members are ordered by
          rank, model order within a rank, the state last. The same bytes
          again, also on variants with a reserved word as a name, a list
-         of enumeration values and a list of 70000 values. Next: the
-         prototypes, then the source.
+         of enumeration values and a list of 70000 values. Then the
+         prototypes of `init` and `rules_hold`, with the status codes as
+         derived attributes (a single value where a list is made is now
+         a list of one). Next: the prototypes of events and queries, which
+         need the procedures as an input and a way to indent the lines of
+         a description, then the source.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
