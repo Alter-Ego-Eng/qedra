@@ -346,6 +346,14 @@ pub enum Term {
     Concatenation {
         list: Box<Term>,
     },
+    /// `an Atom with text "self"`: an object of the target made in place, its
+    /// attributes given in its class's order, each once. A value that is not a
+    /// single word, a text, a number or `the …` is put in parentheses.
+    Instance {
+        made: String,
+        fields: Vec<String>,
+        values: Vec<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -395,6 +403,7 @@ impl Term {
             Term::Opposite { part, .. } => vec![&**part],
             Term::Indented { text, .. } => vec![&**text],
             Term::Concatenation { list, .. } => vec![&**list],
+            Term::Instance { values, .. } => values.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -424,6 +433,7 @@ impl Term {
             Term::Opposite { part, .. } => vec![&mut **part],
             Term::Indented { text, .. } => vec![&mut **text],
             Term::Concatenation { list, .. } => vec![&mut **list],
+            Term::Instance { values, .. } => values.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

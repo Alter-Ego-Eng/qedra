@@ -158,6 +158,24 @@ fn term(t: &Term) -> String {
                 s.join(", and ")
             )
         }
+        Term::Instance {
+            made,
+            fields,
+            values,
+        } => {
+            let settings: Vec<String> = fields
+                .iter()
+                .zip(values)
+                .map(|(f, v)| format!("{} {}", words(f), setting(v)))
+                .collect();
+            let text = match settings.split_last() {
+                Some((last, rest)) if !rest.is_empty() => {
+                    format!("{} and {last}", rest.join(", "))
+                }
+                _ => settings.join(""),
+            };
+            format!("{} {made} with {text}", article(made))
+        }
         Term::IntTerm { value } if *value < 0 => format!("negative {}", -value),
         Term::Opposite { part } => format!("negative {}", operand(part)),
         Term::IntTerm { value } => value.to_string(),
@@ -227,6 +245,9 @@ fn runs_on(t: &Term) -> bool {
     match t {
         Term::Each { condition, key, .. } => condition.is_some() || key.is_some(),
         Term::Make { sources, .. } => sources.last().is_some_and(runs_on),
+        // Its last field would seem to take the next words: `and big true
+        // followed by …`.
+        Term::Instance { .. } => true,
         _ => false,
     }
 }
@@ -240,6 +261,25 @@ fn operand(t: &Term) -> String {
         }
         Term::ForEach { .. } => format!("({})", term(t)),
         _ => primary(t),
+    }
+}
+
+/// The value of a field of an instance: in parentheses unless it is a single
+/// word, a text, a number or `the …`, which end where the next field
+/// begins.
+fn setting(t: &Term) -> String {
+    match t {
+        Term::Var { .. }
+        | Term::Nav { .. }
+        | Term::Named { .. }
+        | Term::First { .. }
+        | Term::Last { .. }
+        | Term::Count { .. }
+        | Term::IntTerm { .. }
+        | Term::TruthTerm { .. }
+        | Term::Nothing => term(t),
+        Term::TextTerm { value } if value != "\n" && value != "\n\n" => term(t),
+        _ => format!("({})", term(t)),
     }
 }
 

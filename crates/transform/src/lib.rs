@@ -22,9 +22,11 @@ use qed_model::tuml::names::words;
 use qed_model::tuml::transformation::variable;
 use serde_json::{Map, Value};
 
+mod check;
 mod make;
 mod refuse;
 
+use check::check_names;
 use make::join;
 use refuse::{Refused, check_output};
 
@@ -223,56 +225,6 @@ fn run_here(
     } else {
         Err(refused.join("\n"))
     }
-}
-
-/// The names a transformation uses exist, and every mapping sets every
-/// attribute of the class it makes, once.
-fn check_names(r: &Run<'_>) -> Result<(), String> {
-    let target = r.models.len() - 1;
-    for d in &r.t.derived {
-        r.source_class(&d.class)?;
-    }
-    for f in &r.t.refusals {
-        r.refused_class(f)?;
-    }
-    for m in &r.t.mappings {
-        let class = r
-            .class(target, &m.made)
-            .ok_or_else(|| format!("{} defines no class {}", r.t.target, m.made))?;
-        for s in &m.sources {
-            r.source_class_in(&s.class, s.model.as_deref())?;
-        }
-        let attrs = r.attrs(target, class);
-        for i in &m.items {
-            if !attrs.iter().any(|a| a.name == i.field) {
-                return Err(format!(
-                    "Make {} from {}: {} has no attribute \"{}\"",
-                    m.made,
-                    m.sources[0].class,
-                    m.made,
-                    words(&i.field)
-                ));
-            }
-            if m.items.iter().filter(|j| j.field == i.field).count() > 1 {
-                return Err(format!(
-                    "Make {}: \"{}\" is set twice",
-                    m.made,
-                    words(&i.field)
-                ));
-            }
-        }
-        for a in attrs {
-            if !m.items.iter().any(|i| i.field == a.name) {
-                return Err(format!(
-                    "Make {} from {}: \"{}\" is not set",
-                    m.made,
-                    m.sources[0].class,
-                    words(&a.name)
-                ));
-            }
-        }
-    }
-    Ok(())
 }
 
 impl<'a> Run<'a> {
@@ -666,6 +618,27 @@ impl<'a> Run<'a> {
                     }
                     _ => self.make(self.mapping(made, label.as_deref(), &args)?, &args)?,
                 }
+            }
+            Term::Instance {
+                made,
+                fields,
+                values,
+            } => {
+                let target = self.models.len() - 1;
+                let class = self.class(target, made).expect("checked");
+                let mut out = Map::new();
+                for (a, (f, v)) in self
+                    .attrs(target, class)
+                    .into_iter()
+                    .zip(fields.iter().zip(values))
+                {
+                    let v = self.eval(v, scope)?;
+                    let json = self
+                        .output(target, a, v)
+                        .map_err(|e| format!("{made} with {}: {e}", words(f)))?;
+                    out.insert(a.name.clone(), json);
+                }
+                V::Made(class.name.as_str(), Value::Object(out))
             }
             Term::Nothing => V::Null,
             Term::Join { parts } => {

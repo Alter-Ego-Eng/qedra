@@ -1,0 +1,1 @@
+- Transformations make a small object of the target in place, its fields in its class's order: `a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")`, instead of a labelled mapping for each fixed node; `qed check` says which fields are missing or out of order (step 54d, slice 5b).

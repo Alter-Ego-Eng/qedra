@@ -508,6 +508,11 @@ it turns a property qed hopes for into one it can check:
          Rust cartridges read them there instead of lowering the model's
          rules each; the same bytes on every output of the three. The Lean
          procedure gate makes the rules too, and refuses a wrong one.
+         Then instances (`an Atom with text "self"`, session
+         `self-transformation-instances`): a fixed node of the target written
+         in place, so the C source's many fixed ACSL and C nodes need no
+         labelled mapping each; the bridges' contracts went from 19
+         mappings to one, the same bytes.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

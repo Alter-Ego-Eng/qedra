@@ -333,3 +333,55 @@ fn run_with(
     let target = tuml::parse(TARGET).unwrap();
     qed_transform::run(t, &[&source], &target, &[input]).unwrap()
 }
+
+/// `an Entry with path …, table … and big …`: an object of the target made
+/// in place, its fields in its class's order; printed back the same.
+#[test]
+fn instances_make_objects_in_place() {
+    let text = "Transformation Inline, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: (an Entry with path \"/\", table the name of the first of the kinds of the shapes, chain (\"a\" followed by \"b\"), label (the snake case of \"BigKind\" followed by \"!\") and big true) followed by (for each kind of the kinds of the shapes, an Entry with path \"/k\", table the name of the kind, chain nothing, label \"\" and big (whether the size of the kind is greater than 10))
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let out = run_with(
+        &t,
+        serde_json::json!({"kinds": [kind("K.a", "Pump", None, 12), kind("K.b", "Tank", None, 3)]}),
+    );
+    let e = out["entries"].as_array().unwrap();
+    assert_eq!(e.len(), 3);
+    assert_eq!(e[0]["table"], "Pump");
+    assert_eq!(e[0]["chain"], serde_json::json!(["ab"]));
+    assert_eq!(e[0]["label"], "big_kind!");
+    assert_eq!(e[1]["big"], true);
+    assert_eq!(e[2]["table"], "Tank");
+    assert_eq!(e[2]["big"], false);
+}
+
+/// An instance gives every field of its class once, in its class's order,
+/// and names a class of the target.
+#[test]
+fn instances_are_checked_before_running() {
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    for (entry, error) in [
+        (
+            "an Entry with table \"t\", path \"/\", chain nothing, label \"\" and big true",
+            "give path, table, chain, label, big, in this order",
+        ),
+        (
+            "an Entry with path \"/\", table \"t\", chain nothing and label \"\"",
+            "give path, table, chain, label, big, in this order",
+        ),
+        ("a Shelf with path \"/\"", "defines no class Shelf"),
+    ] {
+        let text = format!(
+            "Transformation Inline, version 1, from Shapes to Names.\n\nMake a Names from a Shapes:\n  - entries: {entry}\n"
+        );
+        let t = tuml::transformation::parse(&text).unwrap_or_else(|e| panic!("{e:?}"));
+        let e = qed_transform::run(&t, &[&source], &target, &[serde_json::json!({"kinds": []})])
+            .unwrap_err();
+        assert!(e.contains(error), "{entry}: {e}");
+    }
+}

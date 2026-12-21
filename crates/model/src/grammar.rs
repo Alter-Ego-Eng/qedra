@@ -293,6 +293,17 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                     r("primary"),
                     star(seq(vec![lit(","), lit("and"), r("primary")])),
                 ]),
+                // `an Atom with text "self"`: an instance, its fields in
+                // order, `and` before the last.
+                seq(vec![
+                    article(),
+                    r("UPPER"),
+                    lit("with"),
+                    r("name"),
+                    r("primary"),
+                    star(seq(vec![lit(","), r("name"), r("primary")])),
+                    opt(seq(vec![lit("and"), r("name"), r("primary")])),
+                ]),
                 seq(vec![
                     phrase("for each"),
                     r("name"),

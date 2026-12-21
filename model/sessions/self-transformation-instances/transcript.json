@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-instances/before.tuml",
+  "change": "Let a transformation make a small object of the target in place, every\nattribute given (`a Binary with operator \"Equal\", left (an Atom with\ntext \"self\") and right (an Atom with text \"\\\\null\")`), instead of a\nlabelled mapping for each fixed node: the C source is mostly such nodes\n(step 54d, slice 5b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nAdd:\n  An Instance is a kind of Term and has:\n  > `an Atom with text \"self\"`: an object of the target made in place, its\n  > attributes given in its class's order, each once. A value that is not a\n  > single word, a text, a number or `the …` is put in parentheses.\n    - made: text\n    - fields: one or more text\n    - values: one or more Term\n      > The value of each field, in order.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

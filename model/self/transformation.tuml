@@ -247,3 +247,12 @@ A Concatenation is a kind of Term and has:
 > the texts of a list joined into one text, in order; a number is written
 > in digits, nothing adds nothing.
   - list: Term
+
+An Instance is a kind of Term and has:
+> `an Atom with text "self"`: an object of the target made in place, its
+> attributes given in its class's order, each once. A value that is not a
+> single word, a text, a number or `the …` is put in parentheses.
+  - made: text
+  - fields: one or more text
+  - values: one or more Term
+    > The value of each field, in order.

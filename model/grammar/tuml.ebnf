@@ -459,20 +459,26 @@ source         = article UPPER [ "of" UPPER ] [ "(" "the" name ")" ] ;
                                                     earlier one has a class of that name;
                                                     "(the owner)": the source's name *)
 item           = "-" name ":" term [ description ] ;
-term           = primary { "followed" "by" primary } ;  (* texts joined, or lists *)
+term           = part { "followed" "by" part } ;  (* texts joined, or lists *)
+part           = primary [ "indented" "by" NUMBER ] ;   (* every line after the first *)
 primary        = NUMBER | "negative" NUMBER | STRING | "true" | "false" | "nothing"
+               | "a" ( "new" | "blank" ) "line"           (* one or two line breaks *)
+               | "the" "texts" STRING { "," STRING } [ "and" STRING ]
                | "whether" tcondition
                | "(" term "if" tcondition "," { term "if" tcondition "," }
                  "otherwise" term ")"                   (* a value chosen by conditions *)
                | "(" term ")"
                | article UPPER [ label ] "from" primary { "," "and" primary }
+               | article UPPER "with" name primary { "," name primary }
+                 [ "and" name primary ]       (* an instance: every field, in order *)
                | "for" "each" name "of" primary [ "such" "that" tcondition ] "," primary
                                                 (* the values for each element, as one list *)
                | "each" ( UPPER "identified" "by" primary
                         | name "of" primary [ "such" "that" tcondition ]
                           [ "sorted" "by" primary ] )
-               | "the" ( ( "first" | "last" | "number" ) "of" primary
-                       | ( "snake" "case" | "kebab" "case" | "plural" ) "of" primary
+               | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary
+                       | ( "snake" "case" | "kebab" "case" | "camel" "case"
+                         | "constant" "case" | "words" | "plural" ) "of" primary
                        | UPPER "identified" "by" primary
                        | [ "distinct" ] name "of" primary
                        | name ) ;                  (* a source, or an element of a list *)

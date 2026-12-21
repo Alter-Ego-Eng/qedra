@@ -168,6 +168,24 @@ Labelled mappings are chosen the same way: `an Expression, the minimum,
 from the range` picks, among the mappings labelled `the minimum` that
 make a kind of `Expression`, the one whose condition holds.
 
+## Instances
+
+A small object whose shape is fixed is written where it is used, its
+fields given in its class's order, each once, with commas between them and
+`and` before the last:
+
+```text
+Make a Clause, the readable, from a Parameter:
+  - kind: "Requires"
+  - terms: a Call with function "\\valid_read" and arguments (a Binary with operator "Add", left (an Atom with text the c name of the parameter) and right (an Atom with text "1"))
+```
+
+The C contract `requires \valid_read(values + 1);` needs no labelled mapping
+for each of its nodes. A field's value is put in parentheses unless it is a
+single word, a text, a number or `the …`, and so is an instance followed by
+more words. The class must be one of the target's and not abstract; `qed
+check` and every run say which fields are missing or out of order.
+
 ## Conditions
 
 These forms are the model language's own:

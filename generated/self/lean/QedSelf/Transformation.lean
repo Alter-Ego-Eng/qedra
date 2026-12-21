@@ -189,6 +189,10 @@ inductive Term where
     the texts of a list joined into one text, in order; a number is written
     in digits, nothing adds nothing. -/
   | Concatenation (list : Term)
+  /-- `an Atom with text "self"`: an object of the target made in place, its
+    attributes given in its class's order, each once. A value that is not a
+    single word, a text, a number or `the …` is put in parentheses. -/
+  | Instance (made : String) (fields : Array String) (values : Array Term)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -219,6 +223,7 @@ partial def Term.toJsonImpl : Term → Json
   | .TextsTerm values => .obj #[("TextsTerm", .obj #[("values", (Json.ofArray toJson) values)])]
   | .Indented text «by» => .obj #[("Indented", .obj #[("text", Term.toJsonImpl text), ("by", toJson «by»)])]
   | .Concatenation list => .obj #[("Concatenation", .obj #[("list", Term.toJsonImpl list)])]
+  | .Instance made fields values => .obj #[("Instance", .obj #[("made", toJson made), ("fields", (Json.ofArray toJson) fields), ("values", (Json.ofArray Term.toJsonImpl) values)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -252,6 +257,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "TextsTerm" => return .TextsTerm (← body.getWith (Json.toArray fromJson?) "values")
   | "Indented" => return .Indented (← body.getWith Term.fromJsonImpl "text") (← body.getWith fromJson? "by")
   | "Concatenation" => return .Concatenation (← body.getWith Term.fromJsonImpl "list")
+  | "Instance" => return .Instance (← body.getWith fromJson? "made") (← body.getWith (Json.toArray fromJson?) "fields") (← body.getWith (Json.toArray Term.fromJsonImpl) "values")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

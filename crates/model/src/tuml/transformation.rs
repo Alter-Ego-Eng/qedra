@@ -195,6 +195,36 @@ impl Parser {
         }
     }
 
+    /// `with operator "Equal", left (…) and right (…)`: the fields of an
+    /// instance, after its class; commas between them, `and` before the
+    /// last.
+    fn instance(&mut self, made: String) -> Result<Term, Error> {
+        self.word("with")?;
+        let mut fields = Vec::new();
+        let mut values = Vec::new();
+        loop {
+            fields.push(self.name()?);
+            values.push(self.primary()?);
+            let next_is_name = matches!(self.peek_at(1), Tok::Word(w)
+                if w.starts_with(|c: char| c.is_ascii_lowercase()) && !STOP.contains(&w.as_str()));
+            if *self.peek() == Tok::Comma && next_is_name {
+                self.next();
+            } else if self.is_word("and") && next_is_name {
+                self.next();
+                fields.push(self.name()?);
+                values.push(self.primary()?);
+                break;
+            } else {
+                break;
+            }
+        }
+        Ok(Term::Instance {
+            made,
+            fields,
+            values,
+        })
+    }
+
     fn is_name_word(&self) -> bool {
         matches!(self.peek(), Tok::Word(w)
             if w.starts_with(|c: char| c.is_ascii_lowercase()) && !STOP.contains(&w.as_str()))
@@ -581,6 +611,9 @@ impl Parser {
                     self.next();
                     let made = self.upper()?;
                     let label = self.label()?;
+                    if label.is_none() && self.is_word("with") {
+                        return self.instance(made);
+                    }
                     self.word("from")?;
                     let mut sources = vec![self.primary()?];
                     while *self.peek() == Tok::Comma && self.is_word_at(1, "and") {

@@ -1,0 +1,5 @@
+Let a transformation make a small object of the target in place, every
+attribute given (`a Binary with operator "Equal", left (an Atom with
+text "self") and right (an Atom with text "\\null")`), instead of a
+labelled mapping for each fixed node: the C source is mostly such nodes
+(step 54d, slice 5b).

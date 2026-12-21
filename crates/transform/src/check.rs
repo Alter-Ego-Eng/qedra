@@ -1,0 +1,102 @@
+//! What a transformation is checked for before it runs: the names it uses
+//! exist, every mapping sets every attribute once, and every instance gives
+//! its class's fields in order.
+
+use qed_model::transformation::Term;
+use qed_model::tuml::names::words;
+
+use crate::Run;
+
+/// The names a transformation uses exist, and every mapping sets every
+/// attribute of the class it makes, once.
+pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
+    let target = r.models.len() - 1;
+    for d in &r.t.derived {
+        r.source_class(&d.class)?;
+    }
+    for f in &r.t.refusals {
+        r.refused_class(f)?;
+    }
+    for m in &r.t.mappings {
+        let class = r
+            .class(target, &m.made)
+            .ok_or_else(|| format!("{} defines no class {}", r.t.target, m.made))?;
+        for s in &m.sources {
+            r.source_class_in(&s.class, s.model.as_deref())?;
+        }
+        let attrs = r.attrs(target, class);
+        for i in &m.items {
+            if !attrs.iter().any(|a| a.name == i.field) {
+                return Err(format!(
+                    "Make {} from {}: {} has no attribute \"{}\"",
+                    m.made,
+                    m.sources[0].class,
+                    m.made,
+                    words(&i.field)
+                ));
+            }
+            if m.items.iter().filter(|j| j.field == i.field).count() > 1 {
+                return Err(format!(
+                    "Make {}: \"{}\" is set twice",
+                    m.made,
+                    words(&i.field)
+                ));
+            }
+        }
+        for a in attrs {
+            if !m.items.iter().any(|i| i.field == a.name) {
+                return Err(format!(
+                    "Make {} from {}: \"{}\" is not set",
+                    m.made,
+                    m.sources[0].class,
+                    words(&a.name)
+                ));
+            }
+        }
+    }
+    let mut terms: Vec<&Term> = r.t.derived.iter().map(|d| &d.value).collect();
+    terms.extend(
+        r.t.mappings
+            .iter()
+            .flat_map(|m| m.items.iter().map(|i| &i.value)),
+    );
+    terms.extend(r.t.mappings.iter().filter_map(|m| m.condition.as_ref()));
+    while let Some(t) = terms.pop() {
+        if let Term::Instance { made, fields, .. } = t {
+            check_instance(r, made, fields)?;
+        }
+        terms.extend(t.children());
+    }
+    Ok(())
+}
+
+/// An instance names a class of the target that is not abstract, and gives
+/// each of its attributes once, in the class's order.
+fn check_instance(r: &Run<'_>, made: &str, fields: &[String]) -> Result<(), String> {
+    let target = r.models.len() - 1;
+    let class = r
+        .class(target, made)
+        .ok_or_else(|| format!("{} defines no class {made}", r.t.target))?;
+    if class.r#abstract {
+        return Err(format!("{made} is abstract: name one of its kinds"));
+    }
+    let want: Vec<&str> = r
+        .attrs(target, class)
+        .iter()
+        .map(|a| a.name.as_str())
+        .collect();
+    let got: Vec<&str> = fields.iter().map(String::as_str).collect();
+    if got != want {
+        let w: Vec<String> = want.iter().map(|f| words(f)).collect();
+        return Err(format!(
+            "{} {made} with …: give {}, in this order",
+            if made.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                "an"
+            } else {
+                "a"
+            },
+            w.join(", ")
+        ));
+    }
+    Ok(())
+}
