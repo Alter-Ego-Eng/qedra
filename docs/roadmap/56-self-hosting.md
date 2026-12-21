@@ -1,0 +1,127 @@
+# Self-hosting completed (step 56)
+
+Asked by the maintainer on 2026-12-21: what is needed for qed to build
+qed. The aim, stated on 2026-12-07, is that each version of qed is built
+from its models by the previous version, and that the result is a fixed
+point.
+
+## Where it stands (2026-12-21)
+
+Measured in lines, by `find … | wc -l`:
+
+| What | Lines | Made how |
+| --- | ---: | --- |
+| `generated/self/` (IR types, Rust and Lean) | 16,900 | generated from `model/self/*.tuml` (3,600 lines), a fixed point (step 4) |
+| `model/transformations/` (procedures, lowering, structure, self, Alf) | 1,400 | qed's own behaviour, written in qed and run by `qed-transform` |
+| Hand-written Rust (`crates/*/src`) | 85,600 | |
+| Hand-written Lean (`lean/Qed`, `Main.lean`) | 11,900 | |
+
+So qed's data is self-hosted, and so are several of its transformations:
+- the procedures (step 21);
+- the lowering to platforms (step 34);
+- the structure of the self cartridge (8e);
+- the Alf export (54c).
+
+Its catalogues are models too:
+- rules (`diagnostics.tuml`);
+- words of the language (`language.tuml`);
+- targets, units and verbs;
+- the change loop (`process.tuml`).
+
+Most of its *behaviour* is still hand-written Rust. The largest parts:
+
+| Part | Lines | Path to the model |
+| --- | ---: | --- |
+| Parser, resolver, printer, patches of `.tuml` (`crates/model/src/tuml`) | 17,900 | 56a, 56b |
+| Lifting and translation (`crates/lift`, `crates/translate`) | 15,900 | 56c |
+| Cartridge printers (`crates/cartridges/*`, `cartridge-api`) | 21,300 | step 54, then 56c |
+| Command line, MCP, LSP (`crates/harness`) | 7,400 | 56d |
+| Interpreters (`crates/sim`, `crates/transform`) | 4,800 | 56e |
+| The Lean gate | 11,900 | 56f (its kernel stays hand-written) |
+
+## What "self-hosted" means here
+
+The end state is not "no hand-written code". qed's action language
+deliberately has no general loops, mutable variables or unbounded
+recursion (step 35), and that boundedness is what makes models checkable.
+Parsers, interpreters and the Lean kernel need more than that. So:
+
+1. **Every component is either generated from a model or a port with a
+   model contract** (step 18b). A port is hand-written code behind a typed
+   interface whose operations the model states by what they take, give and
+   refuse. It is checked at the port and by back-to-back tests.
+2. **The trusted base shrinks and is named.** It is the Lean kernel and
+   checkers (the trust anchor; generated proofs are checked by it, never
+   trusted), the transformation engine, and the printers' runtime. It is
+   listed in a model, with its size tracked.
+3. **Bootstrapped by the previous version.** Stage N-1 (the pinned `qed`
+   of the last release) generates stage N's generated code from stage N's
+   models. Stage N regenerates the same bytes from the same models, as
+   compilers check stage 2 against stage 3.
+
+## Steps
+
+- **56a. qed's languages printed from grammars.** The model, patch and
+  transformation languages printed by grammar mappings (54b) from their
+  metamodels, back to back with the hand-written printers until they agree
+  byte for byte on every model, patch, session and docs example. Then the
+  hand-written printers go. This needs the printing grammar to keep
+  written spans (no reliance on canonical wording) where tools edit by
+  source position.
+- **56b. Parsers from the same grammars.** Rust parsers generated from the
+  grammar models (step 54, "the same grammar parses"), qed's own language
+  first. They are kept back to back with the hand-written parser on every
+  file and on error positions and messages, and adopted only if they are as
+  fast and give the same diagnostics. Name resolution follows as a
+  transformation from the syntax metamodel to the IR, as lowering did in
+  step 34, with the Rust resolver as the oracle.
+- **56c. Cartridges as transformations and grammars.** Step 54 moves the
+  printers' syntax into grammars. What remains in Rust (choosing what to
+  print) moves into transformations to platform models, as procedures did
+  in step 21. The same is done for the lifters, read through the inverse
+  of the printing mappings (step 54, lifting).
+- **56d. Commands as a model.** The commands, their arguments, help texts,
+  MCP tools and their schemas generated from a model of the command line
+  (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and
+  `mcp.rs` each restate them by hand.
+- **56e. Interpreters as ports.** The simulator, the transformation engine
+  and the procedure interpreter stay hand-written. Their semantics are
+  stated in the model and proved in Lean (`Qed.Refinement`), and each runs
+  back to back with the Lean evaluator. They become declared ports with
+  contracts, so the hand-written part is explicit and small.
+- **56f. More of the gate generated.** Structural rules are already
+  generated from `diagnostics.tuml` (step 27). Extend that to the range,
+  unit and list rules where a rule can be stated in the model language;
+  the kernel and the soundness proofs stay hand-written.
+- **56g. The bootstrap in CI.** A job that builds stage N with the pinned
+  stage N-1 and checks:
+  - `qed gen self` and every self transformation reproduce `generated/`
+    byte for byte with both stages;
+  - the two stages give identical outputs on every domain model and
+    profile.
+  
+  It also reports the self-hosting measure: generated lines against
+  hand-written lines per crate, and the trusted base's size. Releases
+  publish both numbers.
+- **56h. qed's architecture as a model.** qed's own crates lifted at the
+  structure level (already possible: `qed lift --tuml` reads qed's Rust in
+  0.1 s), kept as `model/self/architecture.tuml`. Each crate is marked as
+  generated, a port, or the trusted base, and CI checks the code against
+  the model, so the measure of 56g comes from the model.
+
+## Order and dependencies
+
+- 56g and 56h come first: they are cheap, and they make progress visible.
+- 56d is small and removes a real duplication.
+- 56a and 56b follow the Alf plan (54c, 54d), since they need printing
+  grammars that keep written spans.
+- 56c follows step 54.
+- 56e and 56f run alongside.
+
+## Open questions
+
+- Is a port with a contract and a back-to-back test enough to count as
+  self-hosted, or should the measure count only generated code?
+- Does the transformation engine need to be written in qed, through a
+  stage-0 interpreter, or does it stay in the trusted base like the Lean
+  kernel?
