@@ -163,9 +163,9 @@ fn term(t: &Term) -> String {
         Term::IntTerm { value } => value.to_string(),
         Term::TextTerm { value } if value == "\n" => "a new line".to_string(),
         Term::TextTerm { value } if value == "\n\n" => "a blank line".to_string(),
-        Term::TextTerm { value } => format!("\"{value}\""),
+        Term::TextTerm { value } => quoted(value),
         Term::TextsTerm { values } => {
-            let quoted: Vec<String> = values.iter().map(|v| format!("\"{v}\"")).collect();
+            let quoted: Vec<String> = values.iter().map(String::as_str).map(quoted).collect();
             match quoted.split_last() {
                 Some((last, rest)) if !rest.is_empty() => {
                     format!("the texts {} and {last}", rest.join(", "))
@@ -214,6 +214,11 @@ fn term(t: &Term) -> String {
         }
         other => format!("whether {}", condition_text(other)),
     }
+}
+
+/// A text in quotes, a backslash or a quote within escaped.
+fn quoted(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 /// Whether a value ends with a condition or an order (`… such that …`,

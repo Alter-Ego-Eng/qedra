@@ -4,35 +4,11 @@ use super::syntax::*;
 use super::*;
 
 impl<'a> Gen<'a> {
-    /// The header: the transformation `model/transformations/c-header.tuml`
-    /// makes it (step 54d, slice 5) but for the declarations of the bridges,
-    /// whose contracts are added here, before the classes.
+    /// The header, made by the transformation
+    /// `model/transformations/c-header.tuml` (step 54d, slice 5) and printed
+    /// by the C printing grammar.
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
-        let made = self.header_file()?;
-        // Each class's states (with a state machine), structure and
-        // prototypes come last.
-        let tail: usize = self
-            .classes
-            .iter()
-            .map(|c| {
-                3 + usize::from(c.machine.is_some())
-                    + c.events.len()
-                    + self
-                        .queries
-                        .iter()
-                        .filter(|q| q.class == c.class.id)
-                        .count()
-            })
-            .sum();
-        let mut items = made.items;
-        let classes = items.split_off(items.len() - tail);
-        // Library operations are generated in the source; bridges are
-        // declared for the integrator.
-        for b in self.bridges.iter().filter(|b| b.op.cases.is_empty()) {
-            items.push(self.bridge_header(b));
-        }
-        items.extend(classes);
-        print_file(&File { items, ..made })
+        print_file(&self.header_file()?)
     }
 
     /// The header as the transformation makes it.
@@ -87,24 +63,6 @@ impl<'a> Gen<'a> {
         }
     }
 
-    pub(super) fn bridge_params(&self, b: &bounded::Bridge<'_>) -> Vec<String> {
-        let mut params = Vec::new();
-        for (p, k) in b.op.params.iter().zip(&b.kinds) {
-            let name = c_ident(&snake(&p.name));
-            let ty = self.bridge_c_type(k);
-            if p.capacity.is_some() {
-                params.push(format!("const {ty} {name}[]"));
-                params.push(format!("uint32_t {name}_count"));
-            } else {
-                params.push(format!("{ty} {name}"));
-            }
-        }
-        if b.op.refuses {
-            params.push(format!("{} *result", self.bridge_c_type(&b.result)));
-        }
-        params
-    }
-
     /// The clauses of [`Gen::bridge_acsl`], without their semicolons.
     pub(super) fn bridge_clauses(&self, b: &bounded::Bridge<'_>, proved: bool) -> Vec<Clause> {
         let mut lines = Vec::new();
@@ -148,66 +106,6 @@ impl<'a> Gen<'a> {
             }
         }
         lines
-    }
-
-    /// The declaration of an operation's function, with its contract.
-    pub(super) fn bridge_header(&self, b: &bounded::Bridge<'_>) -> TopLevel {
-        let mut text =
-            b.op.description
-                .clone()
-                .unwrap_or_else(|| format!("The operation `{}`.", tuml_words(&b.op.name)));
-        text.push_str(&format!(
-            "\n\nModel element `{}`. Provided by the integrator, with a library of the\ntarget; the generated code checks its result against the contract.",
-            b.op.id
-        ));
-        let bounds = |r: &Option<qed_model::ir::Range>| match r {
-            Some(r) => format!(" from {} to {}", words_num(r.min), words_num(r.max)),
-            None => String::new(),
-        };
-        let mut lines = Vec::new();
-        for p in &b.op.params {
-            let name = c_ident(&snake(&p.name));
-            if let Some(n) = p.capacity {
-                let each = match &p.range {
-                    Some(_) => format!(", each{}", bounds(&p.range)),
-                    None => String::new(),
-                };
-                lines.push(format!("@param {name} at most {n} values{each}"));
-                lines.push(format!("@param {name}_count how many values {name} holds"));
-            } else {
-                lines.push(format!("@param {name}{}", bounds(&p.range)));
-            }
-        }
-        if b.op.refuses {
-            lines.push(format!(
-                "@param result the result{}",
-                bounds(&b.op.result.range)
-            ));
-            lines.push(
-                "@return true with a result; false when it refuses (the event is then refused)"
-                    .to_string(),
-            );
-        } else {
-            lines.push(format!("@return the result{}", bounds(&b.op.result.range)));
-        }
-        text.push('\n');
-        for l in lines {
-            text.push_str(&format!("\n{l}"));
-        }
-        let ret = if b.op.refuses {
-            "bool".to_string()
-        } else {
-            self.bridge_c_type(&b.result)
-        };
-        TopLevel::Prototype {
-            documentation: Some(text),
-            contract: Some(Annotation {
-                clauses: self.bridge_clauses(b, false),
-            }),
-            return_type: ret,
-            name: self.bridge_function(b),
-            parameters: self.bridge_params(b),
-        }
     }
 
     /// `pump_high_readings`.

@@ -298,3 +298,38 @@ fn words_indentation_concatenation_and_texts_among_lists() {
         ])
     );
 }
+
+/// A backslash or a quote in a text is printed escaped, so the printed
+/// transformation reads back the same (`"\\valid"` is ACSL's `\valid`).
+#[test]
+fn texts_with_backslashes_and_quotes_print_escaped() {
+    let text = "Transformation Escaped, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: an Entry from each kind of the kinds of the shapes
+
+Make an Entry from a Kind:
+  - path: \"\\\\valid(\" followed by the name of the kind followed by \")\"
+  - table: \"say \\\"hi\\\"\"
+  - chain: nothing
+  - label: \"\"
+  - big: false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let out = run_with(
+        &t,
+        serde_json::json!({"kinds": [kind("K.a", "x", None, 1)]}),
+    );
+    assert_eq!(out["entries"][0]["path"], "\\valid(x)");
+    assert_eq!(out["entries"][0]["table"], "say \"hi\"");
+}
+
+fn run_with(
+    t: &qed_model::transformation::Transformation,
+    input: serde_json::Value,
+) -> serde_json::Value {
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    qed_transform::run(t, &[&source], &target, &[input]).unwrap()
+}

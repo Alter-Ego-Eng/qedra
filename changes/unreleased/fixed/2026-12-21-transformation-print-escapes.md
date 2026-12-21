@@ -1,0 +1,1 @@
+- `qed fmt` writes a backslash or a quote in a transformation's text escaped (`"\\valid"`); it wrote them bare, and the formatted file no longer read.

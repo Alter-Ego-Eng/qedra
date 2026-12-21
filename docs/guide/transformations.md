@@ -19,7 +19,8 @@ and Lean
 make the code of cartridges, printed by printing grammars: the PostgreSQL
 schema of a service
 ([`sql.tuml`](../../model/transformations/sql.tuml)) and the start of the
-embedded C header, its guard, its enumerations and its structures
+embedded C header, from the bounded view, the model, the C target and
+the procedures: enumerations, structures, prototypes and ACSL contracts
 ([`c-header.tuml`](../../model/transformations/c-header.tuml)).
 
 ## A first look

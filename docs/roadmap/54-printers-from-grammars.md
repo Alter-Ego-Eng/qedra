@@ -494,10 +494,14 @@ it turns a property qed hopes for into one it can check:
          `followed by` are one element. The same bytes, also with
          parameters named like a local (`status_arg`) or a C keyword
          (`register_`). Then the prototypes of queries (a join in
-         parentheses is one element of a list). The header is now made by
-         the transformation but for the declarations of the bridges, whose
-         ACSL contracts come from expressions. Next: the bridges' contracts
-         (expressions from the procedures' values), then the source.
+         parentheses is one element of a list). Then the declarations of
+         the bridges with their ACSL contracts (`\valid_read`, bounds,
+         `assigns`), made by labelled mappings to C's expressions: the
+         whole header is now made by the transformation, the same bytes
+         on every model and variant (also a bound at the smallest 32-bit
+         integer). Next, 5b: the source, whose bodies need the procedures'
+         values as C expressions (casts to storage types, MISRA
+         parentheses), then SystemVerilog and `no_std` Rust.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
