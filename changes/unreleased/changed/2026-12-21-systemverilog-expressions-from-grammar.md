@@ -1,0 +1,1 @@
+- The `verilog` cartridge prints its expressions from a printing grammar (step 54d, slice 3a): each is built as an instance of SystemVerilog's metamodel (`model/self/system-verilog.tuml`, new) and printed by `model/grammar/system-verilog.print.ebnf`; the generated SystemVerilog of every model, fixture and session is unchanged, byte for byte. CI checks the grammar and its mapping.

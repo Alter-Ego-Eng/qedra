@@ -33,6 +33,11 @@ use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, doc};
 use qed_model::ir::{Attribute, Expr, Model, Parameter};
 
 mod modules;
+mod syntax;
+
+use syntax::{
+    BinaryOperator, Sv, UnaryOperator, atom, binary, paren, print_sv, signed, sized, unary,
+};
 
 pub struct Verilog;
 
@@ -252,11 +257,17 @@ fn capacity(c: &ClassGen<'_>, list: &str) -> i64 {
 
 /// A register read as a value: integers in 32-bit signed arithmetic.
 fn read_reg(r: &Reg<'_>, suffix: &str) -> (String, Ty, bool) {
+    let (x, t, atomic) = read_reg_tree(r, suffix);
+    (print_sv(&x).expect("a register prints"), t, atomic)
+}
+
+/// [`read_reg`] as SystemVerilog's metamodel has it.
+fn read_reg_tree(r: &Reg<'_>, suffix: &str) -> (Sv, Ty, bool) {
     let name = format!("{}{suffix}", r.name);
     match &r.kind {
-        Kind::IntKind { .. } if r.signed => (format!("32'({name})"), Ty::Int, true),
-        Kind::IntKind { .. } => (format!("$signed(32'({name}))"), Ty::Int, true),
-        k => (name, ty(k), true),
+        Kind::IntKind { .. } if r.signed => (sized("32", atom(name)), Ty::Int, true),
+        Kind::IntKind { .. } => (signed(sized("32", atom(name))), Ty::Int, true),
+        k => (atom(name), ty(k), true),
     }
 }
 
@@ -595,6 +606,9 @@ impl<'a> Gen<'a> {
     /// An expression in 32-bit signed arithmetic: its text, its type, and
     /// whether it is a single operand. `suffix` selects the registers (``)
     /// or the next values (`_d`).
+    /// An expression: its text, printed by the grammar
+    /// `model/grammar/system-verilog.print.ebnf` (step 54d), its type, and
+    /// whether it is a single operand.
     fn expr(
         &self,
         c: &ClassGen<'_>,
@@ -603,37 +617,45 @@ impl<'a> Gen<'a> {
         x: &Value,
         suffix: &str,
     ) -> Result<(String, Ty, bool), CartridgeError> {
-        let operand = |r: (String, Ty, bool)| {
-            if r.2 { r.0 } else { format!("({})", r.0) }
-        };
+        let (x, t, atomic) = self.sexpr(c, e, element, x, suffix)?;
+        Ok((print_sv(&x)?, t, atomic))
+    }
+
+    /// An expression as SystemVerilog's metamodel has it: every
+    /// parenthesis a node.
+    fn sexpr(
+        &self,
+        c: &ClassGen<'_>,
+        e: Option<&Event<'_>>,
+        element: &str,
+        x: &Value,
+        suffix: &str,
+    ) -> Result<(Sv, Ty, bool), CartridgeError> {
+        let operand = |r: (Sv, Ty, bool)| if r.2 { r.0 } else { paren(r.0) };
         Ok(match x {
             Value::Constant { value } => {
                 let (t, atomic) = lit32(*value);
-                (t, Ty::Int, atomic)
+                (atom(t), Ty::Int, atomic)
             }
-            Value::Truth { value } => (
-                if *value { "1'b1" } else { "1'b0" }.to_string(),
-                Ty::Bool,
-                true,
-            ),
+            Value::Truth { value } => (atom(if *value { "1'b1" } else { "1'b0" }), Ty::Bool, true),
             Value::Literal { literal } => {
                 let l = self
                     .enum_literal(literal)
                     .map(|l| self.q(l))
                     .ok_or_else(|| unsupported(element, format!("unknown value {literal}")))?;
                 let owner = literal.rsplit_once('.').map_or("", |p| p.0).to_string();
-                (l, Ty::Enum(owner), true)
+                (atom(l), Ty::Enum(owner), true)
             }
             Value::Field { attribute: attr } => {
-                read_reg(c.reg(&Role::Value, attr, element)?, suffix)
+                read_reg_tree(c.reg(&Role::Value, attr, element)?, suffix)
             }
             // Lists are unrolled (`model/targets/systemverilog.tuml`): a
             // count register and one register per position.
-            Value::Count { list } => read_reg(
+            Value::Count { list } => read_reg_tree(
                 c.reg(&Role::Count { list: list.clone() }, list, element)?,
                 suffix,
             ),
-            Value::Element { list, position } => read_reg(
+            Value::Element { list, position } => read_reg_tree(
                 c.reg(
                     &Role::Slot {
                         list: list.clone(),
@@ -649,21 +671,26 @@ impl<'a> Gen<'a> {
                 chosen,
                 other,
             } => {
-                let k = self.expr(c, e, element, condition, suffix)?;
-                let a = self.expr(c, e, element, chosen, suffix)?;
-                let b = self.expr(c, e, element, other, suffix)?;
+                let k = self.sexpr(c, e, element, condition, suffix)?;
+                let a = self.sexpr(c, e, element, chosen, suffix)?;
+                let b = self.sexpr(c, e, element, other, suffix)?;
                 if k.1 != Ty::Bool || a.1 != b.1 {
                     return Err(unsupported(element, "a choice between values of two types"));
                 }
+                let t = a.1.clone();
                 (
-                    format!("({} ? {} : {})", operand(k), operand(a.clone()), operand(b)),
-                    a.1,
+                    paren(Sv::Conditional {
+                        condition: Box::new(operand(k)),
+                        chosen: Box::new(operand(a)),
+                        other: Box::new(operand(b)),
+                    }),
+                    t,
                     true,
                 )
             }
             // In a postcondition, printed on the next values (`_d`): the
             // value before the event is the register.
-            Value::Earlier { attribute } => self.expr(
+            Value::Earlier { attribute } => self.sexpr(
                 c,
                 e,
                 element,
@@ -675,7 +702,7 @@ impl<'a> Gen<'a> {
             Value::Name { name } if self.names.borrow().iter().any(|(n, _, _)| n == name) => {
                 let names = self.names.borrow();
                 let (_, port, t) = names.iter().find(|(n, _, _)| n == name).unwrap();
-                (port.clone(), t.clone(), true)
+                (atom(port.clone()), t.clone(), true)
             }
             Value::Name { name } => {
                 let e = e.ok_or_else(|| unsupported(element, "a parameter outside an event"))?;
@@ -685,17 +712,17 @@ impl<'a> Gen<'a> {
                     .enumerate()
                     .find(|(_, p)| p.name == *name)
                     .ok_or_else(|| unsupported(element, format!("unknown parameter {name}")))?;
-                (c.param_port(e, p), ty(&e.kinds[i]), true)
+                (atom(c.param_port(e, p)), ty(&e.kinds[i]), true)
             }
             Value::Unary {
                 operator: op,
                 operand: inner,
             } => {
-                let r = self.expr(c, e, element, inner, suffix)?;
+                let r = self.sexpr(c, e, element, inner, suffix)?;
                 let t = r.1.clone();
                 match op {
-                    Operator::Not => (format!("!{}", operand(r)), Ty::Bool, false),
-                    Operator::Neg => (format!("-{}", operand(r)), t, false),
+                    Operator::Not => (unary(UnaryOperator::Not, operand(r)), Ty::Bool, false),
+                    Operator::Neg => (unary(UnaryOperator::Negate, operand(r)), t, false),
                     _ => return Err(unsupported(element, format!("{op:?} on one value"))),
                 }
             }
@@ -704,25 +731,26 @@ impl<'a> Gen<'a> {
                 left: lhs,
                 right: rhs,
             } => {
-                let l = self.expr(c, e, element, lhs, suffix)?;
-                let r = self.expr(c, e, element, rhs, suffix)?;
+                let l = self.sexpr(c, e, element, lhs, suffix)?;
+                let r = self.sexpr(c, e, element, rhs, suffix)?;
+                use BinaryOperator as B;
                 let (sym, t) = match op {
-                    Operator::Add => ("+", Ty::Int),
-                    Operator::Sub => ("-", Ty::Int),
-                    Operator::Mul => ("*", Ty::Int),
-                    Operator::Eq => ("==", Ty::Bool),
-                    Operator::Ne => ("!=", Ty::Bool),
-                    Operator::Lt => ("<", Ty::Bool),
-                    Operator::Le => ("<=", Ty::Bool),
-                    Operator::Gt => (">", Ty::Bool),
-                    Operator::Ge => (">=", Ty::Bool),
-                    Operator::And => ("&&", Ty::Bool),
-                    Operator::Or => ("||", Ty::Bool),
+                    Operator::Add => (B::Add, Ty::Int),
+                    Operator::Sub => (B::Sub, Ty::Int),
+                    Operator::Mul => (B::Mul, Ty::Int),
+                    Operator::Eq => (B::Equal, Ty::Bool),
+                    Operator::Ne => (B::NotEqual, Ty::Bool),
+                    Operator::Lt => (B::Less, Ty::Bool),
+                    Operator::Le => (B::LessOrEqual, Ty::Bool),
+                    Operator::Gt => (B::Greater, Ty::Bool),
+                    Operator::Ge => (B::GreaterOrEqual, Ty::Bool),
+                    Operator::And => (B::And, Ty::Bool),
+                    Operator::Or => (B::Or, Ty::Bool),
                     Operator::Not | Operator::Neg => {
                         return Err(unsupported(element, format!("{op:?} on two values")));
                     }
                 };
-                (format!("{} {sym} {}", operand(l), operand(r)), t, false)
+                (binary(sym, operand(l), operand(r)), t, false)
             }
             // `bounded::recursion` refuses operations that call themselves
             // before anything is lowered.

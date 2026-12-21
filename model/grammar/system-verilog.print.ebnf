@@ -1,0 +1,23 @@
+(* The SystemVerilog qed writes for hardware targets (step 54d): the
+   printing grammar of model/self/system-verilog.tuml, its expressions so
+   far. Parentheses are nodes of the metamodel, written where qed puts them,
+   so no rule here decides them. Laid out by marks: one space around a
+   binary operator, none inside parentheses, after a unary operator or in a
+   size cast (`13'(x)`). WORD is written as it is. *)
+
+expression returns Expression =
+      #Atom text=WORD
+    | #SizeCast width=WORD ? glue ? "'" ? glue ? "(" ? glue ? operand=expression ? glue ? ")"
+    | #Call function=WORD ? glue ? "(" ? glue ?
+        [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")"
+    | #Unary operator=unary_operator ? glue ? operand=expression
+    | #Binary left=expression operator=binary_operator right=expression
+    | #Paren "(" ? glue ? inner=expression ? glue ? ")"
+    | #Conditional condition=expression "?" chosen=expression ":" other=expression ;
+
+unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
+
+binary_operator returns BinaryOperator =
+      #Add "+" | #Sub "-" | #Mul "*"
+    | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<=" | #Greater ">" | #GreaterOrEqual ">="
+    | #And "&&" | #Or "||" ;

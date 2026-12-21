@@ -296,6 +296,12 @@ clauses are its expressions too, with ACSL's own operators (`==>`,
 made before (types, casts, helper calls) and prints it with
 [`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
 
+[`model/self/system-verilog.tuml`](../../model/self/system-verilog.tuml)
+is the part of SystemVerilog qed writes for hardware targets, its
+expressions so far, printed by
+[`model/grammar/system-verilog.print.ebnf`](../../model/grammar/system-verilog.print.ebnf)
+for the `verilog` cartridge.
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are
