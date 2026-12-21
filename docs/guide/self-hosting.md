@@ -287,9 +287,9 @@ printer it replaced is kept as the test's oracle, as SQL's is.
 
 [`model/self/c.tuml`](../../model/self/c.tuml) is the part of C qed writes
 for embedded targets, with every parenthesis a node: the C keeps MISRA C's
-explicit ones. So far its expressions and the helper functions written
-beside them (bounded loops with their ACSL annotations; the clauses are
-still text). The `c-embedded` cartridge builds each with the decisions it
+explicit ones. So far its expressions and the functions of the source
+file: the rules, `init`, the events and the helpers beside them (bounded
+loops with their ACSL annotations; the clauses are still text). The `c-embedded` cartridge builds each with the decisions it
 made before (types, casts, helper calls) and prints it with
 [`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
 

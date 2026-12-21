@@ -1,0 +1,39 @@
+Patch for C, version 1.
+
+Replace:
+  An IfStatement is a kind of Statement and has:
+  > `if (c) { … }`, then its alternatives in order: the `else if`
+  > branches, then the final `else`.
+    - condition: Expression
+    - body: list of Statement
+    - alternatives: list of Statement
+
+  A Declaration is a kind of Statement and has:
+  > `const int32_t level = (int32_t)self->levels[position];`, or
+  > `pump_t next;` without an initial value.
+    - constant: boolean
+    - type name: text
+    - name: text
+    - initial: optional Expression
+
+Add:
+  An ElseIf is a kind of Statement and has:
+  > `else if (c) { … }`: an alternative of an `if`, done when its
+  > condition holds and no earlier one does.
+    - condition: Expression
+    - body: list of Statement
+
+  An Else is a kind of Statement and has:
+  > `else { … }`: the last alternative of an `if`, done when no
+  > condition holds.
+    - body: list of Statement
+
+  An ExpressionStatement is a kind of Statement and has:
+  > `(void)amount;`, `next.levels_count++;`.
+    - expression: Expression
+
+  A Continued is a kind of Expression and has:
+  > `a && b` with `&& b` on a line of its own, one step further in: a
+  > condition too long for its line.
+    - left: Expression
+    - right: Expression

@@ -196,6 +196,12 @@ pub enum Expression {
     Old { inner: Box<Expression> },
     /// `position++`: the step of a loop counter.
     Increment { operand: Box<Expression> },
+    /// `a && b` with `&& b` on a line of its own, one step further in: a
+    /// condition too long for its line.
+    Continued {
+        left: Box<Expression>,
+        right: Box<Expression>,
+    },
 }
 
 /// An ACSL annotation, `/*@ … */`: a contract before a function, or the
@@ -226,12 +232,13 @@ pub struct Function {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
 pub enum Statement {
-    /// `const int32_t level = (int32_t)self->levels[position];`.
+    /// `const int32_t level = (int32_t)self->levels[position];`, or
+    /// `pump_t next;` without an initial value.
     Declaration {
         constant: bool,
         type_name: String,
         name: String,
-        initial: Expression,
+        initial: Option<Expression>,
     },
     /// `sum += level;`.
     Assignment {
@@ -239,10 +246,12 @@ pub enum Statement {
         operator: AssignmentOperator,
         value: Expression,
     },
-    /// `if (c) { … }`, without `else`.
+    /// `if (c) { … }`, then its alternatives in order: the `else if`
+    /// branches, then the final `else`.
     IfStatement {
         condition: Expression,
         body: Vec<Statement>,
+        alternatives: Vec<Statement>,
     },
     /// A bounded loop over a counter declared in it, after its annotation.
     ForStatement {
@@ -260,6 +269,17 @@ pub enum Statement {
     ReturnStatement { value: Expression },
     /// `/* … */` on a line of its own.
     CommentStatement { text: String },
+    /// `else if (c) { … }`: an alternative of an `if`, done when its
+    /// condition holds and no earlier one does.
+    ElseIf {
+        condition: Expression,
+        body: Vec<Statement>,
+    },
+    /// `else { … }`: the last alternative of an `if`, done when no
+    /// condition holds.
+    Else { body: Vec<Statement> },
+    /// `(void)amount;`, `next.levels_count++;`.
+    ExpressionStatement { expression: Expression },
 }
 
 impl Expression {
@@ -276,6 +296,7 @@ impl Expression {
             Expression::Index { array, position, .. } => vec![&**array, &**position],
             Expression::Old { inner, .. } => vec![&**inner],
             Expression::Increment { operand, .. } => vec![&**operand],
+            Expression::Continued { left, right, .. } => vec![&**left, &**right],
             _ => Vec::new(),
         }
     }
@@ -293,6 +314,7 @@ impl Expression {
             Expression::Index { array, position, .. } => vec![&mut **array, &mut **position],
             Expression::Old { inner, .. } => vec![&mut **inner],
             Expression::Increment { operand, .. } => vec![&mut **operand],
+            Expression::Continued { left, right, .. } => vec![&mut **left, &mut **right],
             _ => Vec::new(),
         }
     }
@@ -303,8 +325,10 @@ impl Statement {
     #[rustfmt::skip]
     pub fn children(&self) -> Vec<&Statement> {
         match self {
-            Statement::IfStatement { body, .. } => body.iter().collect(),
+            Statement::IfStatement { body, alternatives, .. } => body.iter().chain(alternatives.iter()).collect(),
             Statement::ForStatement { body, .. } => body.iter().collect(),
+            Statement::ElseIf { body, .. } => body.iter().collect(),
+            Statement::Else { body, .. } => body.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -313,8 +337,10 @@ impl Statement {
     #[rustfmt::skip]
     pub fn children_mut(&mut self) -> Vec<&mut Statement> {
         match self {
-            Statement::IfStatement { body, .. } => body.iter_mut().collect(),
+            Statement::IfStatement { body, alternatives, .. } => body.iter_mut().chain(alternatives.iter_mut()).collect(),
             Statement::ForStatement { body, .. } => body.iter_mut().collect(),
+            Statement::ElseIf { body, .. } => body.iter_mut().collect(),
+            Statement::Else { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

@@ -60,7 +60,7 @@ pub(super) fn call(function: String, arguments: Vec<C>) -> C {
     }
 }
 
-/// A helper function as text, an empty line before it.
+/// A function as text, an empty line before it.
 pub(super) fn print_function(f: &Function) -> Result<String, CartridgeError> {
     let value = serde_json::to_value(f)
         .map_err(|e| CartridgeError::Transformation(format!("c-embedded: {e}")))?;
@@ -93,7 +93,69 @@ pub(super) fn declare(constant: bool, type_name: &str, name: &str, initial: C) -
         constant,
         type_name: type_name.into(),
         name: name.into(),
-        initial,
+        initial: Some(initial),
+    }
+}
+
+/// `pump_t next;`.
+pub(super) fn declare_only(type_name: &str, name: &str) -> Statement {
+    Statement::Declaration {
+        constant: false,
+        type_name: type_name.into(),
+        name: name.into(),
+        initial: None,
+    }
+}
+
+/// `if (c) { … }`, then its alternatives (`else if`, `else`).
+pub(super) fn if_then(
+    condition: C,
+    body: Vec<Statement>,
+    alternatives: Vec<Statement>,
+) -> Statement {
+    Statement::IfStatement {
+        condition,
+        body,
+        alternatives,
+    }
+}
+
+pub(super) fn else_if(condition: C, body: Vec<Statement>) -> Statement {
+    Statement::ElseIf { condition, body }
+}
+
+pub(super) fn otherwise(body: Vec<Statement>) -> Statement {
+    Statement::Else { body }
+}
+
+pub(super) fn comment_line(text: impl Into<String>) -> Statement {
+    Statement::CommentStatement { text: text.into() }
+}
+
+pub(super) fn expression(x: C) -> Statement {
+    Statement::ExpressionStatement { expression: x }
+}
+
+/// `status = STATUS_OK;`.
+pub(super) fn set(target: impl Into<String>, value: C) -> Statement {
+    Statement::Assignment {
+        target: target.into(),
+        operator: AssignmentOperator::Set,
+        value,
+    }
+}
+
+/// `a || b || c`, left to right.
+pub(super) fn any_of(terms: Vec<C>) -> Option<C> {
+    terms
+        .into_iter()
+        .reduce(|a, b| binary(BinaryOperator::Or, a, b))
+}
+
+pub(super) fn not(x: C) -> C {
+    C::Unary {
+        operator: UnaryOperator::Not,
+        operand: Box::new(x),
     }
 }
 

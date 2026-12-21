@@ -22,18 +22,23 @@ annotation returns Annotation =
     { ? newline ? clauses+=WORD ? glue ? ";" } ? dedent ? "*/" ;
 
 statement returns Statement =
-      #Declaration [ constant?="const" ] typeName=WORD name=WORD "=" initial=expression
+      #Declaration [ constant?="const" ] typeName=WORD name=WORD [ "=" initial=expression ]
         ? glue ? ";" ? newline ?
     | #Assignment target=WORD operator=assignment_operator value=expression ? glue ? ";" ? newline ?
     | #IfStatement "if" "(" ? glue ? condition=expression ? glue ? ")" "{" ? newline ? ? indent ?
-        { body+=statement } ? dedent ? "}" ? newline ?
+        { body+=statement } ? dedent ? "}" { alternatives+=statement } ? newline ?
+    (* The alternatives of an `if`, after its closing brace. *)
+    | #ElseIf "else" "if" "(" ? glue ? condition=expression ? glue ? ")" "{" ? newline ? ? indent ?
+        { body+=statement } ? dedent ? "}"
+    | #Else "else" "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}"
     | #ForStatement [ annotation=annotation ? newline ? ]
         "for" "(" ? glue ? counterType=WORD counter=WORD "=" start=expression ? glue ? ";"
         condition=expression ? glue ? ";" step=expression ? glue ? ")" "{" ? newline ? ? indent ?
         { body+=statement } ? dedent ? "}" ? newline ?
     | #BreakStatement "break" ? glue ? ";" ? newline ?
     | #ReturnStatement "return" value=expression ? glue ? ";" ? newline ?
-    | #CommentStatement "/*" text=WORD "*/" ? newline ? ;
+    | #CommentStatement "/*" text=WORD "*/" ? newline ?
+    | #ExpressionStatement expression=expression ? glue ? ";" ? newline ? ;
 
 assignment_operator returns AssignmentOperator = #Set "=" | #AddTo "+=" ;
 
@@ -48,7 +53,8 @@ expression returns Expression =
         [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")"
     | #Index array=expression ? glue ? "[" ? glue ? position=expression ? glue ? "]"
     | #Old "\\old" ? glue ? "(" ? glue ? inner=expression ? glue ? ")"
-    | #Increment operand=expression ? glue ? "++" ;
+    | #Increment operand=expression ? glue ? "++"
+    | #Continued left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ? ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 

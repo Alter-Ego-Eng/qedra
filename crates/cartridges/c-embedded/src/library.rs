@@ -1,5 +1,6 @@
 //! Library functions and calls to bridges and library operations.
 
+use super::syntax::{call as call_of, *};
 use super::*;
 
 impl<'a> Gen<'a> {
@@ -117,7 +118,7 @@ impl<'a> Gen<'a> {
         e: &EventView<'_>,
         element: &str,
         call: &Invocation,
-    ) -> Result<String, CartridgeError> {
+    ) -> Result<Vec<Statement>, CartridgeError> {
         let b = self
             .bridges
             .iter()
@@ -129,8 +130,12 @@ impl<'a> Gen<'a> {
             .find(|f| f.attr.id == call.attribute && f.capacity.is_none())
             .ok_or_else(|| unsupported(element, format!("{} is not stored", call.attribute)))?;
         let op = c_ident(&snake(&b.op.name));
-        let mut s = String::new();
+        let mut s = Vec::new();
         let mut args = Vec::new();
+        let uint32 = |x: C| C::Cast {
+            type_name: "uint32_t".into(),
+            operand: Box::new(x),
+        };
         for ((p, k), a) in b.op.params.iter().zip(&b.kinds).zip(&call.arguments) {
             let name = c_ident(&snake(&p.name));
             if let Some(n) = p.capacity {
@@ -141,10 +146,17 @@ impl<'a> Gen<'a> {
                 // The values, in the parameter's type; the rest is zero.
                 let local = format!("{op}_{name}");
                 let ty = self.bridge_c_type(k);
+                let item = C::Index {
+                    array: Box::new(atom(format!("self->{}", f.ident))),
+                    position: Box::new(atom("position")),
+                };
                 let value = if matches!(k, Kind::IntKind { .. }) {
-                    format!("({ty})self->{}[position]", f.ident)
+                    C::Cast {
+                        type_name: ty.clone(),
+                        operand: Box::new(item),
+                    }
                 } else {
-                    format!("self->{}[position]", f.ident)
+                    item
                 };
                 let (cap, _) = f.capacity.expect("a list field");
                 let zero = if matches!(k, Kind::IntKind { .. }) {
@@ -159,28 +171,62 @@ impl<'a> Gen<'a> {
                     ));
                 }
                 // Within the list's array too, when it is smaller.
+                let in_list = binary(
+                    BinaryOperator::Less,
+                    atom("position"),
+                    uint32(atom(format!("self->{}", f.count()))),
+                );
                 let within = if cap < n {
-                    format!(
-                        "(position < (uint32_t)self->{}) && (position < {cap}U)",
-                        f.count()
+                    binary(
+                        BinaryOperator::And,
+                        paren(in_list),
+                        paren(binary(
+                            BinaryOperator::Less,
+                            atom("position"),
+                            atom(format!("{cap}U")),
+                        )),
                     )
                 } else {
-                    format!("position < (uint32_t)self->{}", f.count())
+                    in_list
                 };
-                s.push_str(&format!(
-                    "            {ty} {local}[{n}];\n            /*@ loop invariant 0 <= position <= {n};\n                loop assigns position, {local}[0 .. {n} - 1];\n                loop variant {n} - position; */\n            for (uint32_t position = 0U; position < {n}U; position++) {{\n                {local}[position] = ({within}) ? {value} : {zero};\n            }}\n"
-                ));
-                args.push(local);
-                args.push(format!("(uint32_t)self->{}", f.count()));
+                s.push(declare_only(&ty, &format!("{local}[{n}]")));
+                s.push(Statement::ForStatement {
+                    annotation: Some(Annotation {
+                        clauses: vec![
+                            format!("loop invariant 0 <= position <= {n}"),
+                            format!("loop assigns position, {local}[0 .. {n} - 1]"),
+                            format!("loop variant {n} - position"),
+                        ],
+                    }),
+                    counter_type: "uint32_t".into(),
+                    counter: "position".into(),
+                    start: atom("0U"),
+                    condition: binary(
+                        BinaryOperator::Less,
+                        atom("position"),
+                        atom(format!("{n}U")),
+                    ),
+                    step: increment("position"),
+                    body: vec![set(
+                        format!("{local}[position]"),
+                        C::Conditional {
+                            condition: Box::new(paren(within)),
+                            chosen: Box::new(value),
+                            other: Box::new(atom(zero)),
+                        },
+                    )],
+                });
+                args.push(atom(local));
+                args.push(uint32(atom(format!("self->{}", f.count()))));
             } else {
-                let (text, ty, _) = self.expr(c, e.params, element, a, "self->")?;
+                let (x, ty, _) = self.cexpr(c, e.params, element, a, "self->")?;
                 if ty != cty(k) {
                     return Err(unsupported(
                         element,
                         "the value does not have the parameter's type",
                     ));
                 }
-                args.push(text);
+                args.push(x);
             }
         }
         let function = self.bridge_function(b);
@@ -192,19 +238,30 @@ impl<'a> Gen<'a> {
             (Kind::IntKind { .. }, Some(r)) => {
                 let mut checks = Vec::new();
                 if r.min > INT32_MIN {
-                    checks.push(format!("({result} < {})", int_lit(r.min).0));
+                    checks.push(paren(binary(
+                        BinaryOperator::Less,
+                        atom(result.clone()),
+                        atom(int_lit(r.min).0),
+                    )));
                 }
                 if r.max < INT32_MAX {
-                    checks.push(format!("({result} > {})", int_lit(r.max).0));
+                    checks.push(paren(binary(
+                        BinaryOperator::Greater,
+                        atom(result.clone()),
+                        atom(int_lit(r.max).0),
+                    )));
                 }
-                (!checks.is_empty()).then(|| checks.join(" || "))
+                any_of(checks)
             }
             _ => None,
         };
         let store = if target.ty == CTy::Int {
-            format!("({}){result}", target.c_type)
+            C::Cast {
+                type_name: target.c_type.clone(),
+                operand: Box::new(atom(result.clone())),
+            }
         } else {
-            result.clone()
+            atom(result.clone())
         };
         let zero = match &b.result {
             Kind::IntKind { .. } => "0".to_string(),
@@ -220,45 +277,43 @@ impl<'a> Gen<'a> {
         };
         let mut branches = Vec::new();
         if b.op.refuses {
-            args.push(format!("&{result}"));
-            s.push_str(&format!("            {rty} {result} = {zero};\n"));
+            args.push(atom(format!("&{result}")));
+            s.push(declare(false, &rty, &result, atom(zero)));
             branches.push((
-                format!("!{function}({})", args.join(", ")),
-                format!(
-                    "/* {} refuses: so does the event. */\n                status = {};",
-                    tuml_words(&b.op.name),
-                    self.status(Outcome::Refused)
-                ),
+                not(call_of(function, args)),
+                vec![
+                    comment_line(format!(
+                        "{} refuses: so does the event.",
+                        tuml_words(&b.op.name)
+                    )),
+                    set("status", atom(self.status(Outcome::Refused))),
+                ],
             ));
         } else {
-            s.push_str(&format!(
-                "            const {rty} {result} = {function}({});\n",
-                args.join(", ")
-            ));
+            s.push(declare(true, &rty, &result, call_of(function, args)));
         }
         if let Some(check) = contract {
             branches.push((
                 check,
-                format!(
-                    "/* The library broke the contract of {}. */\n                status = {};",
-                    tuml_words(&b.op.name),
-                    self.status(Outcome::RuleBroken)
-                ),
+                vec![
+                    comment_line(format!(
+                        "The library broke the contract of {}.",
+                        tuml_words(&b.op.name)
+                    )),
+                    set("status", atom(self.status(Outcome::RuleBroken))),
+                ],
             ));
         }
-        let assign = format!("next.{} = {store};", target.ident);
-        if branches.is_empty() {
-            s.push_str(&format!("            {assign}\n"));
-        } else {
-            for (i, (cond, body)) in branches.iter().enumerate() {
-                let open = if i == 0 { "if" } else { "} else if" };
-                s.push_str(&format!(
-                    "            {open} ({cond}) {{\n                {body}\n"
-                ));
+        let assign = set(format!("next.{}", target.ident), store);
+        let mut branches = branches.into_iter();
+        match branches.next() {
+            None => s.push(assign),
+            Some((cond, then)) => {
+                let mut alternatives: Vec<Statement> =
+                    branches.map(|(cond, then)| else_if(cond, then)).collect();
+                alternatives.push(otherwise(vec![assign]));
+                s.push(if_then(cond, then, alternatives));
             }
-            s.push_str(&format!(
-                "            }} else {{\n                {assign}\n            }}\n"
-            ));
         }
         Ok(s)
     }

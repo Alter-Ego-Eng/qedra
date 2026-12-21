@@ -343,7 +343,18 @@ it turns a property qed hopes for into one it can check:
          SystemVerilog outputs of every model, fixture and session are
          the same bytes as before, every kind of helper among them (the
          rounds helper that reads a field checked on a model made for it).
-       - 2b, the event functions, the rules, `init` and the header.
+       - ~~2b, the event functions, the rules and `init`~~ (done on
+         2026-12-21, with the calls of library operations and bridges):
+         `if` with its `else if` and `else` alternatives (statements
+         themselves: the self cartridge refuses classes that contain each
+         other), declarations without a value, expression statements, and
+         a condition broken before its `&&` when the line would pass 100
+         characters, the one decision of width C makes (session
+         `self-c-statements`). Again the same bytes on the 58 outputs,
+         every construct among them (a list passed to a larger parameter
+         checked on a model made for it).
+       - 2b', the library functions and the header: prototypes, their
+         documentation comments and the bridges' contracts.
        - 2c, ACSL's clauses as expressions (`\forall`, `==>`, chained
          comparisons) instead of text.
     3. *SystemVerilog*, the same way; its layout is plain (no width).

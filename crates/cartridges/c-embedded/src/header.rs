@@ -562,16 +562,21 @@ impl<'a> Gen<'a> {
         }
     }
 
-    pub(super) fn event_signature(&self, c: &ClassGen<'_>, e: &EventView<'_>) -> String {
+    /// An event function's parameters: the object, then the event's.
+    pub(super) fn event_parameters(&self, c: &ClassGen<'_>, e: &EventView<'_>) -> Vec<String> {
         let mut params = vec![format!("{}_t *self", c.prefix)];
         for p in e.params {
             params.push(format!("{} {}", self.param_c_type(p), self.param_ident(p)));
         }
+        params
+    }
+
+    pub(super) fn event_signature(&self, c: &ClassGen<'_>, e: &EventView<'_>) -> String {
         format!(
             "{} {}({})",
             self.status_type(),
             e.function,
-            params.join(", ")
+            self.event_parameters(c, e).join(", ")
         )
     }
 }

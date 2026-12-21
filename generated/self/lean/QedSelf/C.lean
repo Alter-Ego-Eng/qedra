@@ -172,6 +172,9 @@ inductive Expression where
   | Old (inner : Expression)
   /-- `position++`: the step of a loop counter. -/
   | Increment (operand : Expression)
+  /-- `a && b` with `&& b` on a line of its own, one step further in: a
+    condition too long for its line. -/
+  | Continued (left : Expression) (right : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -200,6 +203,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Index array position => .obj #[("Index", .obj #[("array", Expression.toJsonImpl array), ("position", Expression.toJsonImpl position)])]
   | .Old inner => .obj #[("Old", .obj #[("inner", Expression.toJsonImpl inner)])]
   | .Increment operand => .obj #[("Increment", .obj #[("operand", Expression.toJsonImpl operand)])]
+  | .Continued left right => .obj #[("Continued", .obj #[("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -216,6 +220,7 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Index" => return .Index (← body.getWith Expression.fromJsonImpl "array") (← body.getWith Expression.fromJsonImpl "position")
   | "Old" => return .Old (← body.getWith Expression.fromJsonImpl "inner")
   | "Increment" => return .Increment (← body.getWith Expression.fromJsonImpl "operand")
+  | "Continued" => return .Continued (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -240,12 +245,14 @@ instance : FromJson Annotation where
 mutual
 /-- A statement in the body of a function. -/
 inductive Statement where
-  /-- `const int32_t level = (int32_t)self->levels[position];`. -/
-  | Declaration (constant : Bool) (typeName : String) (name : String) (initial : Expression)
+  /-- `const int32_t level = (int32_t)self->levels[position];`, or
+    `pump_t next;` without an initial value. -/
+  | Declaration (constant : Bool) (typeName : String) (name : String) (initial : Option Expression)
   /-- `sum += level;`. -/
   | Assignment (target : String) (operator : AssignmentOperator) (value : Expression)
-  /-- `if (c) { … }`, without `else`. -/
-  | IfStatement (condition : Expression) (body : StatementList)
+  /-- `if (c) { … }`, then its alternatives in order: the `else if`
+    branches, then the final `else`. -/
+  | IfStatement (condition : Expression) (body : StatementList) (alternatives : StatementList)
   /-- A bounded loop over a counter declared in it, after its annotation. -/
   | ForStatement (annotation : Option Annotation) (counterType : String) (counter : String) (start : Expression) (condition : Expression) (step : Expression) (body : StatementList)
   /-- `break;`. -/
@@ -254,6 +261,14 @@ inductive Statement where
   | ReturnStatement (value : Expression)
   /-- `/* … */` on a line of its own. -/
   | CommentStatement (text : String)
+  /-- `else if (c) { … }`: an alternative of an `if`, done when its
+    condition holds and no earlier one does. -/
+  | ElseIf (condition : Expression) (body : StatementList)
+  /-- `else { … }`: the last alternative of an `if`, done when no
+    condition holds. -/
+  | Else (body : StatementList)
+  /-- `(void)amount;`, `next.levels_count++;`. -/
+  | ExpressionStatement (expression : Expression)
 /-- A list of a Statement, defined with it. -/
 inductive StatementList where
   | nil
@@ -272,26 +287,32 @@ def StatementList.ofList : List Statement → StatementList
 def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
 
 partial def Statement.toJsonImpl : Statement → Json
-  | .Declaration constant typeName name initial => .obj #[("Declaration", .obj #[("constant", toJson constant), ("typeName", toJson typeName), ("name", toJson name), ("initial", toJson initial)])]
+  | .Declaration constant typeName name initial => .obj #[("Declaration", .obj #[("constant", toJson constant), ("typeName", toJson typeName), ("name", toJson name), ("initial", (Json.ofOption toJson) initial)])]
   | .Assignment target operator value => .obj #[("Assignment", .obj #[("target", toJson target), ("operator", toJson operator), ("value", toJson value)])]
-  | .IfStatement condition body => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .IfStatement condition body alternatives => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
   | .ForStatement annotation counterType counter start condition step body => .obj #[("ForStatement", .obj #[("annotation", (Json.ofOption toJson) annotation), ("counterType", toJson counterType), ("counter", toJson counter), ("start", toJson start), ("condition", toJson condition), ("step", toJson step), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
   | .BreakStatement => .str "BreakStatement"
   | .ReturnStatement value => .obj #[("ReturnStatement", .obj #[("value", toJson value)])]
   | .CommentStatement text => .obj #[("CommentStatement", .obj #[("text", toJson text)])]
+  | .ElseIf condition body => .obj #[("ElseIf", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .ExpressionStatement expression => .obj #[("ExpressionStatement", .obj #[("expression", toJson expression)])]
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
 partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   let (tag, body) ← j.variant
   match tag with
-  | "Declaration" => return .Declaration (← body.getWith fromJson? "constant") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "name") (← body.getWith fromJson? "initial")
+  | "Declaration" => return .Declaration (← body.getWith fromJson? "constant") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "initial")
   | "Assignment" => return .Assignment (← body.getWith fromJson? "target") (← body.getWith fromJson? "operator") (← body.getWith fromJson? "value")
-  | "IfStatement" => return .IfStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "IfStatement" => return .IfStatement (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "alternatives")
   | "ForStatement" => return .ForStatement (← body.getWith (Json.toOption fromJson?) "annotation") (← body.getWith fromJson? "counterType") (← body.getWith fromJson? "counter") (← body.getWith fromJson? "start") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "step") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
   | "BreakStatement" => return .BreakStatement
   | "ReturnStatement" => return .ReturnStatement (← body.getWith fromJson? "value")
   | "CommentStatement" => return .CommentStatement (← body.getWith fromJson? "text")
+  | "ElseIf" => return .ElseIf (← body.getWith fromJson? "condition") (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "Else" => return .Else (← body.getWith (fun j => StatementList.ofArray <$> Json.toArray Statement.fromJsonImpl j) "body")
+  | "ExpressionStatement" => return .ExpressionStatement (← body.getWith fromJson? "expression")
   | t => throw s!"unknown Statement variant {t}"
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩

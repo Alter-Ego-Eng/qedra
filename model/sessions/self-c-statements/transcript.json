@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-statements/before.tuml",
+  "change": "Give C's metamodel what the event functions need (step 54d, slice 2b):\n`if` with `else if` alternatives and a final `else` (statements themselves: the self cartridge refuses classes that contain each other), declarations without an\ninitial value, expression statements (`(void)amount;`), and a condition\nbroken before its `&&` when it is too long for its line.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n\nReplace:\n  An IfStatement is a kind of Statement and has:\n  > `if (c) { … }`, then its alternatives in order: the `else if`\n  > branches, then the final `else`.\n    - condition: Expression\n    - body: list of Statement\n    - alternatives: list of Statement\n\n  A Declaration is a kind of Statement and has:\n  > `const int32_t level = (int32_t)self->levels[position];`, or\n  > `pump_t next;` without an initial value.\n    - constant: boolean\n    - type name: text\n    - name: text\n    - initial: optional Expression\n\nAdd:\n  An ElseIf is a kind of Statement and has:\n  > `else if (c) { … }`: an alternative of an `if`, done when its\n  > condition holds and no earlier one does.\n    - condition: Expression\n    - body: list of Statement\n\n  An Else is a kind of Statement and has:\n  > `else { … }`: the last alternative of an `if`, done when no\n  > condition holds.\n    - body: list of Statement\n\n  An ExpressionStatement is a kind of Statement and has:\n  > `(void)amount;`, `next.levels_count++;`.\n    - expression: Expression\n\n  A Continued is a kind of Expression and has:\n  > `a && b` with `&& b` on a line of its own, one step further in: a\n  > condition too long for its line.\n    - left: Expression\n    - right: Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

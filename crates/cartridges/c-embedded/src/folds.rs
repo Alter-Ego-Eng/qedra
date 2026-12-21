@@ -133,6 +133,7 @@ impl<'a> Gen<'a> {
                 step: increment("round_index"),
                 body: vec![
                     Statement::IfStatement {
+                        alternatives: Vec::new(),
                         condition: u.clone(),
                         body: vec![Statement::BreakStatement],
                     },
@@ -152,6 +153,7 @@ impl<'a> Gen<'a> {
                 r.at_stop.lo, r.at_stop.hi
             ));
             body.push(Statement::IfStatement {
+                alternatives: Vec::new(),
                 condition: C::Unary {
                     operator: UnaryOperator::Not,
                     operand: Box::new(paren(u)),

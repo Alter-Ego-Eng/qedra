@@ -380,6 +380,7 @@ impl<'a> Gen<'a> {
                                 vec![
                                     declare(false, "int32_t", "value", element_at(&f.ident)),
                                     Statement::IfStatement {
+                                        alternatives: Vec::new(),
                                         condition: binary(
                                             if largest {
                                                 BinaryOperator::Greater

@@ -1,0 +1,4 @@
+Give C's metamodel what the event functions need (step 54d, slice 2b):
+`if` with `else if` alternatives and a final `else` (statements themselves: the self cartridge refuses classes that contain each other), declarations without an
+initial value, expression statements (`(void)amount;`), and a condition
+broken before its `&&` when it is too long for its line.
