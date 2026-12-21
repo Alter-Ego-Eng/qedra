@@ -265,7 +265,7 @@ const DOCUMENTING: &str = "Transformation Documenting, version 1, from Shapes to
 
 Make a Documented from a Shapes:
   - doc: \"The event `\" followed by the words of the name of the first of the kinds of the shapes followed by \"`:\" followed by a new line followed by \"one\" followed by a new line followed by \"two  \" indented by 2 followed by the concatenation of (for each kind of the kinds of the shapes, (\" \" followed by the size of the kind)) followed by the concatenation of nothing
-  - parameters: \"shapes_t *\" followed by \"self\" followed by (for each kind of the kinds of the shapes, (\"int32_t \" followed by the snake case of the name of the kind))
+  - parameters: \"shapes_t *\" followed by \"self\" followed by (for each kind of the kinds of the shapes, (\"int32_t \" followed by the snake case of the name of the kind)) followed by (\"int32_t\" followed by \" found\") followed by (\"int32_t\" followed by \" *count\")
 ";
 
 /// The words of a name, a text indented line by line, the concatenation of
@@ -292,7 +292,9 @@ fn words_indentation_concatenation_and_texts_among_lists() {
         serde_json::json!([
             "shapes_t *self",
             "int32_t start_infusion",
-            "int32_t new_rate"
+            "int32_t new_rate",
+            "int32_t found",
+            "int32_t *count"
         ])
     );
 }

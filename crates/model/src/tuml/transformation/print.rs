@@ -180,7 +180,7 @@ fn term(t: &Term) -> String {
             .iter()
             .enumerate()
             .map(|(i, p)| match p {
-                Term::ForEach { .. } => format!("({})", term(p)),
+                Term::ForEach { .. } | Term::Join { .. } => format!("({})", term(p)),
                 // A condition at its end would take the next part as its
                 // own: `such that the rank is equal to 3 followed by …`.
                 _ if i + 1 < parts.len() && runs_on(p) => format!("({})", term(p)),

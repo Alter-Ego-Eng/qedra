@@ -669,10 +669,20 @@ impl<'a> Run<'a> {
             }
             Term::Nothing => V::Null,
             Term::Join { parts } => {
-                let vs: Vec<V<'a>> = parts
+                let mut vs: Vec<V<'a>> = parts
                     .iter()
                     .map(|p| self.eval(p, scope))
                     .collect::<Result<_, _>>()?;
+                // Among lists, a text joined in parentheses is one element:
+                // `(the type name followed by " found_values") followed by
+                // (the count type followed by " *found_count")`.
+                if vs.iter().any(|v| matches!(v, V::List(_))) {
+                    for (p, v) in parts.iter().zip(vs.iter_mut()) {
+                        if matches!(p, Term::Join { .. }) && matches!(v, V::Text(_)) {
+                            *v = V::List(vec![std::mem::replace(v, V::Null)]);
+                        }
+                    }
+                }
                 join(vs)?
             }
             Term::Named { naming, text } => match self.eval(text, scope)? {

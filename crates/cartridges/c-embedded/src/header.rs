@@ -5,27 +5,33 @@ use super::*;
 
 impl<'a> Gen<'a> {
     /// The header: the transformation `model/transformations/c-header.tuml`
-    /// makes its banner, guard, includes and enumerations (step 54d, slice
-    /// 5), with each class's states and structure; the prototypes are
-    /// added here, each class's after its structure.
+    /// makes it (step 54d, slice 5) but for the declarations of the bridges,
+    /// whose contracts are added here, before the classes.
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
         let made = self.header_file()?;
-        // Each class's states (with a state machine) and structure come
-        // last, class by class.
-        let made_by_class =
-            |c: &ClassGen<'_>| 3 + usize::from(c.machine.is_some()) + c.events.len();
-        let tail: usize = self.classes.iter().map(made_by_class).sum();
+        // Each class's states (with a state machine), structure and
+        // prototypes come last.
+        let tail: usize = self
+            .classes
+            .iter()
+            .map(|c| {
+                3 + usize::from(c.machine.is_some())
+                    + c.events.len()
+                    + self
+                        .queries
+                        .iter()
+                        .filter(|q| q.class == c.class.id)
+                        .count()
+            })
+            .sum();
         let mut items = made.items;
-        let mut by_class = items.split_off(items.len() - tail).into_iter();
+        let classes = items.split_off(items.len() - tail);
         // Library operations are generated in the source; bridges are
         // declared for the integrator.
         for b in self.bridges.iter().filter(|b| b.op.cases.is_empty()) {
             items.push(self.bridge_header(b));
         }
-        for c in &self.classes {
-            items.extend(by_class.by_ref().take(made_by_class(c)));
-            items.extend(self.class_header(c)?);
-        }
+        items.extend(classes);
         print_file(&File { items, ..made })
     }
 
@@ -204,20 +210,6 @@ impl<'a> Gen<'a> {
         }
     }
 
-    pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
-        let mut items = Vec::new();
-        for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-            items.push(TopLevel::Prototype {
-                documentation: Some(self.query_doc(c, q)?),
-                contract: None,
-                return_type: self.status_type(),
-                name: self.query_function(c, q),
-                parameters: self.query_parameters(c, q)?,
-            });
-        }
-        Ok(items)
-    }
-
     /// `pump_high_readings`.
     pub(super) fn query_function(
         &self,
@@ -241,52 +233,6 @@ impl<'a> Gen<'a> {
         params.push(format!("{} found_values[{n}]", f.c_type));
         params.push(format!("{count_type} *found_count"));
         Ok(params)
-    }
-
-    /// A query's documentation.
-    pub(super) fn query_doc(
-        &self,
-        c: &ClassGen<'_>,
-        bq: &bounded::BoundedQuery<'_>,
-    ) -> Result<String, CartridgeError> {
-        let q = bq.query;
-        let f = list_field(c, &q.id, bq.list)?;
-        let mut s = format!(
-            "{}\n\nModel element `{}`: writes the {} that meet its condition to\n`found_values`, in their order, and their number to `found_count`.",
-            q.description
-                .clone()
-                .unwrap_or_else(|| format!("The query `{}`.", tuml_words(&q.name))),
-            q.id,
-            tuml_words(&f.attr.name)
-        );
-        if !q.params.is_empty() {
-            s.push('\n');
-        }
-        for p in &q.params {
-            s.push_str(&format!("\n@param {}", self.param_ident(p)));
-            if let Some(r) = &p.range {
-                s.push_str(&format!(
-                    " from {} to {}",
-                    words_num(r.min),
-                    words_num(r.max)
-                ));
-            }
-        }
-        s.push_str(&format!(
-            "\n\n@retval {} the values are written",
-            self.status(Outcome::Ok)
-        ));
-        if q.params.iter().any(|p| p.range.is_some()) {
-            s.push_str(&format!(
-                "\n@retval {} a parameter is outside its range",
-                self.status(Outcome::OutOfRange)
-            ));
-        }
-        s.push_str(&format!(
-            "\n@retval {} a pointer is NULL",
-            self.status(Outcome::InvalidArgument)
-        ));
-        Ok(s)
     }
 
     /// A query (step 24): the values of a list that meet a condition, in

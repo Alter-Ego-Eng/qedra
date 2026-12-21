@@ -493,7 +493,11 @@ it turns a property qed hopes for into one it can check:
          `self-transformation-concatenation`); texts among lists joined by
          `followed by` are one element. The same bytes, also with
          parameters named like a local (`status_arg`) or a C keyword
-         (`register_`). Next: the prototypes of queries, then the source.
+         (`register_`). Then the prototypes of queries (a join in
+         parentheses is one element of a list). The header is now made by
+         the transformation but for the declarations of the bridges, whose
+         ACSL contracts come from expressions. Next: the bridges' contracts
+         (expressions from the procedures' values), then the source.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
