@@ -6,24 +6,23 @@ use super::*;
 impl<'a> Gen<'a> {
     /// The header: the transformation `model/transformations/c-header.tuml`
     /// makes its banner, guard, includes and enumerations (step 54d, slice
-    /// 5); the declarations whose types need computing are added here,
-    /// each class's after its states.
+    /// 5), with each class's states and structure; the prototypes are
+    /// added here, each class's after its structure.
     pub(super) fn header(&self) -> Result<String, CartridgeError> {
         let made = self.header_file()?;
-        // The enumerations of the states, one per class with a state
-        // machine, come last; each goes before its class's declarations.
-        let states = self.classes.iter().filter(|c| c.machine.is_some()).count();
+        // Each class's states (with a state machine) and structure come
+        // last, class by class.
+        let made_by_class = |c: &ClassGen<'_>| 1 + usize::from(c.machine.is_some());
+        let tail: usize = self.classes.iter().map(made_by_class).sum();
         let mut items = made.items;
-        let mut states = items.split_off(items.len() - states).into_iter();
+        let mut by_class = items.split_off(items.len() - tail).into_iter();
         // Library operations are generated in the source; bridges are
         // declared for the integrator.
         for b in self.bridges.iter().filter(|b| b.op.cases.is_empty()) {
             items.push(self.bridge_header(b));
         }
         for c in &self.classes {
-            if c.machine.is_some() {
-                items.extend(states.next());
-            }
+            items.extend(by_class.by_ref().take(made_by_class(c)));
             items.extend(self.class_header(c)?);
         }
         print_file(&File { items, ..made })
@@ -201,78 +200,6 @@ impl<'a> Gen<'a> {
 
     pub(super) fn class_header(&self, c: &ClassGen<'_>) -> Result<Vec<TopLevel>, CartridgeError> {
         let mut items = Vec::new();
-        // Members by alignment, widest first, so the struct has no padding
-        // between them; model order within a width. Enumerations last:
-        // their size is the target's (1 byte with the short enums of the
-        // Arm embedded ABI, 4 on most hosts).
-        let mut members: Vec<(u8, Member)> = Vec::new();
-        for f in &c.fields {
-            let mut text = f.attr.description.clone().unwrap_or_default();
-            let bounds = match (&f.range, f.capacity) {
-                (Some(r), None) => format!("From {} to {}.", words_num(r.min), words_num(r.max)),
-                (Some(r), Some((n, _))) => format!(
-                    "At most {n} values, each from {} to {}: the first `{}` elements.",
-                    words_num(r.min),
-                    words_num(r.max),
-                    f.count()
-                ),
-                (None, Some((n, _))) => {
-                    format!("At most {n} values: the first `{}` elements.", f.count())
-                }
-                (None, None) => String::new(),
-            };
-            if !bounds.is_empty() {
-                if !text.is_empty() {
-                    text.push_str("\n\n");
-                }
-                text.push_str(&bounds);
-            }
-            let member = |length| Member {
-                documentation: (!text.is_empty()).then(|| text.clone()),
-                type_name: f.c_type.clone(),
-                name: f.ident.clone(),
-                length,
-            };
-            match f.capacity {
-                Some((n, count_type)) => {
-                    members.push((width_rank(&f.c_type), member(Some(n))));
-                    members.push((
-                        width_rank(count_type),
-                        Member {
-                            documentation: None,
-                            type_name: count_type.into(),
-                            name: f.count(),
-                            length: None,
-                        },
-                    ));
-                }
-                None => members.push((width_rank(&f.c_type), member(None))),
-            }
-        }
-        if c.machine.is_some() {
-            members.push((
-                3,
-                Member {
-                    documentation: None,
-                    type_name: c.state_type.clone(),
-                    name: c.state_field.clone(),
-                    length: None,
-                },
-            ));
-        }
-        members.sort_by_key(|m| m.0);
-        items.push(TopLevel::StructType {
-            documentation: Some(format!(
-                "{}\n\nModel element `{}`.",
-                c.class
-                    .description
-                    .clone()
-                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
-                c.class.id
-            )),
-            members: members.into_iter().map(|(_, m)| m).collect(),
-            name: format!("{}_t", c.prefix),
-        });
         let t = format!("{}_t", c.prefix);
         items.push(TopLevel::Prototype {
             documentation: Some(format!(

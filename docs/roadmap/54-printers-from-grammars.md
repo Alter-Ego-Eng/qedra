@@ -476,9 +476,14 @@ it turns a property qed hopes for into one it can check:
          operation language has `the uppercase of`), `a new line` and `a
          blank line`, and lists of texts (`the texts "a" and "b"`,
          session `self-transformation-texts`). The 33 embedded outputs
-         are the same bytes. Next: the structures (members ordered by
-         alignment, which needs the storage types as derived attributes
-         of the view), then the prototypes and the source.
+         are the same bytes. Then the structures: the storage type of
+         each value, its alignment rank, its escaped name and the
+         documentation of its range are derived attributes of the bounded
+         view's `Value`, read from the C target; members are ordered by
+         rank, model order within a rank, the state last. The same bytes
+         again, also on variants with a reserved word as a name, a list
+         of enumeration values and a list of 70000 values. Next: the
+         prototypes, then the source.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

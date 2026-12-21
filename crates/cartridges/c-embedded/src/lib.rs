@@ -144,17 +144,6 @@ fn int_lit(v: i64) -> (String, bool) {
 /// The type that stores a range, and its own bounds: the first type of
 /// `model/targets/c.tuml` that holds it. The bounded view keeps ranges within
 /// 32 bits, and the target gate proves there is then always one.
-/// The order of a member by alignment: 4-byte integers, 2-byte, 1-byte,
-/// then the rest (enumerations, whose size depends on the target).
-fn width_rank(c_type: &str) -> u8 {
-    match c_type {
-        "int32_t" | "uint32_t" | "int64_t" | "uint64_t" => 0,
-        "int16_t" | "uint16_t" => 1,
-        "int8_t" | "uint8_t" | "bool" | "char" => 2,
-        _ => 3,
-    }
-}
-
 fn storage(r: &Range) -> (&'static str, i64, i64) {
     let t = targets::choose(targets::c(), r).expect("the C target holds every 32-bit range");
     (&t.name, t.min, t.max)

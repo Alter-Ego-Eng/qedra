@@ -41,7 +41,7 @@ Refuse a Query if the query has a follows: "a query that follows an association 
 
 Make a Namespace from a Model:
   - name: the name of the model
-  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the states, from each class of the classes of the model such that the class has a statemachine followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model followed by a Unit, the finder, from each query of the queries of the model such that the query has a selects, and the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by (a Unit, the states, from each class of the classes of the model such that the class has a statemachine) followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model followed by a Unit, the finder, from each query of the queries of the model such that the query has a selects, and the model
 
 Make a Unit, the enumeration, from an Enum:
   - name: the name of the enum

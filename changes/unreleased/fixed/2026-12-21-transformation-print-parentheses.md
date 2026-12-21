@@ -1,0 +1,1 @@
+- `qed fmt` keeps the parentheses around a list chosen by a condition when more values follow it in a transformation (`(a Member from each value … such that the rank of the value is equal to 3) followed by …`); without them the condition read the next value as its own.

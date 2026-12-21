@@ -234,3 +234,17 @@ fn constant_case_line_breaks_and_lists_of_texts() {
         serde_json::json!(["<stdbool.h>", "<stddef.h>", "<stdint.h>"])
     );
 }
+
+/// A list chosen by a condition keeps its parentheses when more values
+/// follow it: without them, the condition would read the next value as its
+/// own (`such that the size of the kind is equal to 3 followed by …`).
+#[test]
+fn a_condition_does_not_run_on_after_printing() {
+    let text = "Transformation Ranked, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: (an Entry from each kind of the kinds of the shapes such that the size of the kind is equal to 3) followed by an Entry from each kind of the kinds of the shapes such that the size of the kind is equal to 1
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+}

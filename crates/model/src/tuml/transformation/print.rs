@@ -176,8 +176,12 @@ fn term(t: &Term) -> String {
         Term::Nothing => "nothing".to_string(),
         Term::Join { parts } => parts
             .iter()
-            .map(|p| match p {
+            .enumerate()
+            .map(|(i, p)| match p {
                 Term::ForEach { .. } => format!("({})", term(p)),
+                // A condition at its end would take the next part as its
+                // own: `such that the rank is equal to 3 followed by …`.
+                _ if i + 1 < parts.len() && runs_on(p) => format!("({})", term(p)),
                 _ => term(p),
             })
             .collect::<Vec<_>>()
@@ -206,6 +210,16 @@ fn term(t: &Term) -> String {
             format!("({}, otherwise {})", cases.join(", "), term(other))
         }
         other => format!("whether {}", condition_text(other)),
+    }
+}
+
+/// Whether a value ends with a condition or an order (`… such that …`,
+/// `… sorted by …`), which would take the words after it as its own.
+fn runs_on(t: &Term) -> bool {
+    match t {
+        Term::Each { condition, key, .. } => condition.is_some() || key.is_some(),
+        Term::Make { sources, .. } => sources.last().is_some_and(runs_on),
+        _ => false,
     }
 }
 
