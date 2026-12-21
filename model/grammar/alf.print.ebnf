@@ -28,7 +28,7 @@ unit returns Unit = [ description=DOCUMENTATION ] "public"
    (`;`) is bound to a library elsewhere, as a qed bridge is. *)
 activity returns Operation =
     "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
-    [ ":" resultType=NAME [ resultOptional?="[0..1]" ] ]
+    [ ":" resultType=NAME [ resultOptional?="[0..1]" | resultMany?="[0..*]" ] ]
     ( abstract?=";" | "{" { body+=statement } "}" ) ;
 
 specialization returns Unit = "specializes" specializes+=NAME { "," specializes+=NAME } ;
@@ -37,7 +37,7 @@ member returns Member = [ description=DOCUMENTATION ] "public"
     ( #Property name=NAME ":" typeName=NAME multiplicity [ "=" initial=expression ] ";"
     | #Operation [ abstract?="abstract" ] name=NAME
         "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
-        [ ":" resultType=NAME [ resultOptional?="[0..1]" ] ]
+        [ ":" resultType=NAME [ resultOptional?="[0..1]" | resultMany?="[0..*]" ] ]
         ( abstract?=";" | "{" { body+=statement } "}" )
     | #Reception "receive" "signal" signal=NAME "{" { parameters+=signal_attribute } "}" ) ;
 
@@ -53,7 +53,7 @@ signal_attribute returns Parameter = name=NAME ":" typeName=NAME
 direction returns Direction = #In "in" | #Out "out" | #InOut "inout" ;
 
 statement returns Statement =
-      #LocalName "let" name=NAME ":" typeName=NAME [ optional?="[0..1]" ] "=" value=expression ";"
+      #LocalName "let" name=NAME ":" typeName=NAME [ optional?="[0..1]" | many?="[]" ] "=" value=expression ";"
     | #ExpressionStatement expression=expression ";"
     | #IfStatement "if" clauses+=if_clause { "else" "if" clauses+=if_clause }
         [ "else" "{" final+=statement { final+=statement } "}" ]

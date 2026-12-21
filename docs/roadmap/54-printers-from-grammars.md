@@ -239,8 +239,16 @@ it turns a property qed hopes for into one it can check:
     parameter ranges below 0 (negation).
   - *Postconditions* (`afterwards`) are not written: proved by the gate,
     they never refuse an event; Alf has no place for them, OCL has.
-  - *Queries* (`Query … for a Shop`) are not exported yet: map them to
-    Alf operations returning a sequence (`->select`).
+  - ~~*Queries.*~~ Done on 2026-12-21: a query of a class's list is an
+    operation of the class returning a sequence (`: Integer[0..*]`,
+    `this.readings->select reading (…)`); a finder is an activity
+    selecting from the class extent (`Order.allInstances()->select order
+    (order.largeOrdersCondition(minimum))`), its condition an operation of
+    the selected class, since qed's condition names that object's
+    attributes as `this` does; a projection is `->collect`, and answers
+    given once are gathered by a `for` into a local sequence. Left:
+    sorted queries (Alf's sequences have no sort without a library) and
+    queries reachable through an end (a closure: a worklist loop).
   - ~~*Readability.*~~ Done on 2026-12-20: the printing grammar has
     Alf's precedence layers, each choosing its operators, so a binary is
     in parentheses only where it stands in a tighter layer (`&&` and `||`
@@ -248,7 +256,7 @@ it turns a property qed hopes for into one it can check:
     Left: locals for several writes even when no value reads another's
     attribute (deciding that needs the attributes an expression reads),
     and `->exists reading(…)` printed without a space before the
-    parenthesis.
+    parenthesis (spaced since 2026-12-21).
   - *Folds.* Several gaps above need a value folded over a list (a
     conjunction, a nesting); the transformation language maps lists
     element by element only. Decide between a fold in the language and

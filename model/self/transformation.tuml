@@ -1,9 +1,11 @@
 Model Transformation, version 1.
-> Mappings with conditions and negated integers (step 54c): a mapping
-> applies only when its condition holds, as ATL's filters and QVT's `when`
-> clauses do, so a source of one class may be made into different target
-> classes by its values; and `negative X` negates an integer read from a
-> source.
+> A model transformation, in controlled natural language
+> (`model/transformations/*.tuml`, step 21): how instances of the target
+> metamodel are made from instances of the source metamodels. The parser
+> (`qed_transform::parse`) gives this structure; the interpreter
+> (`qed_transform::run`) reads the inputs as canonical JSON, guided by their
+> metamodels, and writes the output the same way. Deterministic: the same
+> transformation and inputs always give the same output, byte for byte.
 
 A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
 

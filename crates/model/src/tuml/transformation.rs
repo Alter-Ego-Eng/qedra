@@ -667,6 +667,20 @@ impl Parser {
                             each: false,
                         });
                     }
+                    // `the distinct of the query`: an attribute named
+                    // `distinct`, not the distinct answers of a navigation.
+                    if self.is_word("distinct")
+                        && matches!(self.peek_at(1), Tok::Word(w) if w == "of")
+                    {
+                        self.next();
+                        self.next();
+                        let object = self.primary()?;
+                        return Ok(Term::Nav {
+                            name: "distinct".to_string(),
+                            object: Box::new(object),
+                            distinct: false,
+                        });
+                    }
                     let distinct = self.is_word("distinct");
                     if distinct {
                         self.next();

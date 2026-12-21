@@ -59,7 +59,9 @@ direction = "in" | "out" | "inout" ;
 
 typed = qualified_name [ multiplicity ] ;
 
-multiplicity = "[" ( NATURAL [ ".." ( NATURAL | "*" ) ] | "*" ) "]" { "ordered" | "nonunique" } ;
+multiplicity = "[" bounds "]" { "ordered" | "nonunique" } ;
+
+bounds = NATURAL [ ".." ( NATURAL | "*" ) ] | "*" ;
 
 block = "{" { statement } "}" ;
 
@@ -72,7 +74,8 @@ statement = local_name
           | accept_statement
           | expression ";" ;
 
-local_name = "let" NAME ":" typed "=" expression ";" ;
+(* A local name holds a sequence when written `[]`. *)
+local_name = "let" NAME ":" qualified_name [ "[" [ bounds ] "]" ] "=" expression ";" ;
 
 if_statement = "if" "(" expression ")" block [ "else" ( if_statement | block ) ] ;
 

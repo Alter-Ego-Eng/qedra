@@ -316,12 +316,14 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                             r("primary"),
                         ]),
                         seq(vec![r("UPPER"), phrase("identified by"), r("primary")]),
+                        // `the distinct currency of …`, and `the distinct of
+                        // the query`: an attribute named `distinct`.
                         seq(vec![
-                            opt(lit("distinct")),
-                            r("name"),
-                            lit("of"),
+                            lit("distinct"),
+                            alt(vec![seq(vec![r("name"), lit("of")]), lit("of")]),
                             r("primary"),
                         ]),
+                        seq(vec![r("name"), lit("of"), r("primary")]),
                         r("name"),
                     ]),
                 ]),

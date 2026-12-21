@@ -1,0 +1,1 @@
+Restore the description of the transformation metamodel, which the patch of session self-transformation-when replaced by its own note.

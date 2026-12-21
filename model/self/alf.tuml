@@ -105,6 +105,9 @@ An Operation is a kind of Member and has:
   - result optional: boolean
     > Whether the operation may return no value (`: Integer[0..1]`): a
     > qed operation that may refuse.
+  - result many: boolean
+    > Whether the operation returns any number of values (`:
+    > Order[0..*]`): a qed query, which returns every element it selects.
   - abstract: boolean
     > Whether it has no body here (`;`): an abstract operation, or the
     > stub of an activity bound to a library (a qed bridge).
@@ -113,6 +116,10 @@ An Operation is a kind of Member and has:
 Rule "parameters are named once" for an Operation:
   no two parameters have the same name.
 > Arguments are matched by position, and named in the body.
+
+Rule "a result is optional or many" for an Operation:
+  the result optional is equal to false or the result many is equal to false.
+> `[0..1]` and `[0..*]` are two multiplicities of one result.
 
 A Reception is a kind of Member and has:
 > A signal an active class accepts: an event of its state machine.
@@ -146,7 +153,14 @@ A LocalName is a kind of Statement and has:
   - optional: boolean
     > Whether it may hold no value (`let x : Integer[0..1] = …;`): the
     > result of a call that may refuse.
+  - many: boolean
+    > Whether it holds a sequence (`let answers : String[] = null;`): the
+    > answers of a query that gives each once, gathered by a `for`.
   - value: Expression
+
+Rule "a local name is optional or many" for a LocalName:
+  the optional is equal to false or the many is equal to false.
+> `[0..1]` and `[]` are two multiplicities of one name.
 
 An ExpressionStatement is a kind of Statement and has:
 > An assignment or an invocation, evaluated for its effect.

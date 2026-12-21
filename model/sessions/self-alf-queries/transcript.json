@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-alf-queries/before.tuml",
+  "change": "Let an Alf operation return a sequence and a local name hold one (roadmap step 54c): the Alf export writes qed's queries as operations that return every element they select (`: Order[0..*]`), and gathers the answers of a query that gives each once in a local sequence (`let answers : String[] = null;`). Operations returning one value or none, and local names holding one, cannot say either.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Alf, version 1.\n\nReplace:\n  An Operation is a kind of Member and has:\n  > An operation of a class, or the body of an activity.\n    - parameters: list of Parameter\n    - result type: optional text\n      > The type of the value returned (`: Integer`), absent when nothing\n      > is returned.\n    - result optional: boolean\n      > Whether the operation may return no value (`: Integer[0..1]`): a\n      > qed operation that may refuse.\n    - result many: boolean\n      > Whether the operation returns any number of values (`:\n      > Order[0..*]`): a qed query, which returns every element it selects.\n    - abstract: boolean\n      > Whether it has no body here (`;`): an abstract operation, or the\n      > stub of an activity bound to a library (a qed bridge).\n    - body: list of Statement\n\n  A LocalName is a kind of Statement and has:\n  > `let x : Integer = …;`\n    - name: text\n    - type name: text\n    - optional: boolean\n      > Whether it may hold no value (`let x : Integer[0..1] = …;`): the\n      > result of a call that may refuse.\n    - many: boolean\n      > Whether it holds a sequence (`let answers : String[] = null;`): the\n      > answers of a query that gives each once, gathered by a `for`.\n    - value: Expression\n\nAdd:\n  Rule \"a result is optional or many\" for an Operation:\n    the result optional is equal to false or the result many is equal to false.\n  > `[0..1]` and `[0..*]` are two multiplicities of one result.\n\n  Rule \"a local name is optional or many\" for a LocalName:\n    the optional is equal to false or the many is equal to false.\n  > `[0..1]` and `[]` are two multiplicities of one name.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

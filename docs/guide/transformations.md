@@ -61,6 +61,7 @@ Make a Branch from a Transition:
 | --- | --- |
 | `the source of the transition` | an attribute; over a list, the attribute of each element, flattened |
 | `the distinct source of ...` | the same, keeping the first of equal values |
+| `the distinct of ...` | an attribute named `distinct` (a query's): `distinct` followed by `of` is a name |
 | `the first of ...` | the first element of a list, or nothing |
 | `the last of ...`, `the number of ...` | the last element of a list; how many elements it has |
 | `for each machine of the machines of the class, an Operation from ...` | the value for each element, with the element named, as one list (a `such that` may come before the comma) |

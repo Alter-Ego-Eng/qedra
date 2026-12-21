@@ -347,9 +347,19 @@ pub fn layout(tokens: &[Token]) -> String {
     // Whether `prev` is a `-` that negates (`= -18`), not one that
     // subtracts (`a - b`): it follows no value.
     let mut negates = false;
+    // Whether each open brace holds a sequence's elements (`Integer[]{1,
+    // 2}`, after `]`), written on its line, rather than a block.
+    let mut braces: Vec<bool> = Vec::new();
+    // The token before `prev`, and the one before that: `->select x (`.
+    let mut before: [Option<&Token>; 2] = [None, None];
     for t in tokens {
         let s = t.text.as_str();
-        if s == "}" {
+        let inline = match s {
+            "{" => prev.is_some_and(|p| p.text == "]"),
+            "}" => braces.pop().unwrap_or(false),
+            _ => false,
+        };
+        if s == "}" && !inline {
             indent = indent.saturating_sub(1);
             if !line_start {
                 out.push('\n');
@@ -367,12 +377,20 @@ pub fn layout(tokens: &[Token]) -> String {
             }
         } else {
             let p = prev.map_or("", |p| p.text.as_str());
+            // The variable of a sequence expansion is not called:
+            // `->select x (…)`.
+            let expansion = s == "("
+                && before[1].is_some_and(|o| o.keyword)
+                && before[0].is_some_and(|a| a.text == "->");
             let no_space_before = matches!(s, "," | ";" | ")" | "]" | "." | "->" | "::" | "..")
                 // A call or a multiplicity, also written as one word
                 // (`Integer[0..1]`).
                 || ((matches!(s, "(" | "[") || s.starts_with('['))
-                    && prev.is_some_and(|p| !p.keyword || p.text == "]"))
+                    && prev.is_some_and(|p| !p.keyword || p.text == "]")
+                    && !expansion)
+                || (inline && (s == "}" || p == "]"))
                 || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!")
+                || (p == "{" && braces.last() == Some(&true))
                 || negates;
             if !no_space_before {
                 out.push(' ');
@@ -382,9 +400,13 @@ pub fn layout(tokens: &[Token]) -> String {
         // indentation of its first.
         out += &s.replace('\n', &format!("\n{}", "  ".repeat(indent)));
         line_start = false;
-        let breaks = matches!(s, "{" | ";" | "}") || (!t.keyword && s.starts_with("/**"));
+        let breaks =
+            (matches!(s, "{" | ";" | "}") && !inline) || (!t.keyword && s.starts_with("/**"));
         if s == "{" {
-            indent += 1;
+            braces.push(inline);
+            if !inline {
+                indent += 1;
+            }
         }
         if breaks {
             out.push('\n');
@@ -393,6 +415,7 @@ pub fn layout(tokens: &[Token]) -> String {
         negates = s == "-"
             && t.keyword
             && prev.is_none_or(|p| p.keyword && !matches!(p.text.as_str(), ")" | "]" | "this"));
+        before = [before[1], prev];
         prev = Some(t);
     }
     if !line_start {

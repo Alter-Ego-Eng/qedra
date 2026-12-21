@@ -49,6 +49,7 @@ fn depot() -> Namespace {
         }],
         result_type: Some("Boolean".into()),
         result_optional: false,
+        result_many: false,
         r#abstract: false,
         body: vec![
             Statement::IfStatement {

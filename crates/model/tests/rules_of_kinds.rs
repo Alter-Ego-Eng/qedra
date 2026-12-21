@@ -30,6 +30,7 @@ fn generated_rules_of_abstract_classes_and_kinds_decide() {
         parameters: names.iter().map(|n| parameter(n)).collect(),
         result_type: None,
         result_optional: false,
+        result_many: false,
         r#abstract: false,
         body: Vec::new(),
     };

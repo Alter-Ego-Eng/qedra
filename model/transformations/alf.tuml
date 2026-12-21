@@ -23,6 +23,10 @@ The alf type of an Attribute is ("Boolean" if the type of the attribute is a Pri
 
 The alf type of a Parameter is ("Boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int" and the parameter has a decimals, "Integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "Real" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "String" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter).
 
+The variable of a Query is (the element of the query if the query has an element, otherwise the camel case of the selects of the query).
+
+The answer type of a Query is (the alf type of the Attribute identified by the projection of the query if the query has a projection, the alf type of the Attribute identified by the list of the query if the query has a list, otherwise the selects of the query).
+
 Refuse a Transition if the transition has an after: "a timed transition (after), which this export does not make yet".
 
 Refuse a Transition if the number of (each call of the calls of the transition such that the refuse of the call is equal to true) is greater than 1: "a transition with several calls that may refuse the event, which this export does not make yet".
@@ -31,9 +35,13 @@ Refuse an Event if there is a parameter of the params of the event such that the
 
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
+Refuse a Query if the query has an ordering: "a query whose answers are sorted, which Alf's sequences cannot say without a library and this export does not make yet".
+
+Refuse a Query if the query has a follows: "a query that follows an association end again and again (reachable through), which this export does not make yet".
+
 Make a Namespace from a Model:
   - name: the name of the model
-  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the states, from each class of the classes of the model such that the class has a statemachine followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model
+  - units: a Unit, the enumeration, from each enum of the enums of the model followed by a Unit from each class of the classes of the model, and the model followed by a Unit, the states, from each class of the classes of the model such that the class has a statemachine followed by a Unit, the association, from each association of the associations of the model followed by a Unit, the activity, from each operation of the operations of the model such that the operation has no context, and the model followed by a Unit, the finder, from each query of the queries of the model such that the query has a selects, and the model
 
 Make a Unit, the enumeration, from an Enum:
   - name: the name of the enum
@@ -52,7 +60,7 @@ Make a Unit from a Class and a Model:
   - specializes: the superclass of (each other of the classes of the model such that the id of the other is equal to the id of the class and the other has a superclass)
   - abstract: the abstract of the class
   - literals: nothing
-  - members: a Property from each attribute of the attrs of the class, and the model followed by (a Property, the state, from the statemachine of the class followed by nothing if the class has a statemachine, otherwise nothing) followed by an Operation from each operation of the operations of the model such that the context of the operation is equal to the id of the class, and the model followed by (a Reception from each transition of the transitions of the statemachine of the class such that the first of (each other of the transitions of the statemachine of the class such that the name of the event of the other is equal to the name of the event of the transition) is equal to the transition if the class has a statemachine, otherwise nothing)
+  - members: a Property from each attribute of the attrs of the class, and the model followed by (a Property, the state, from the statemachine of the class followed by nothing if the class has a statemachine, otherwise nothing) followed by an Operation from each operation of the operations of the model such that the context of the operation is equal to the id of the class, and the model followed by an Operation, the query, from each query of the queries of the model such that the context of the query is equal to the id of the class, and the model followed by an Operation, the condition, from each query of the queries of the model such that the selects of the query is equal to the id of the class and the query has a condition, and the model followed by (a Reception from each transition of the transitions of the statemachine of the class such that the first of (each other of the transitions of the statemachine of the class such that the name of the event of the other is equal to the name of the event of the transition) is equal to the transition if the class has a statemachine, otherwise nothing)
   - behaviour: (a WhileStatement from the statemachine of the class, and the model followed by nothing if the class has a statemachine, otherwise nothing)
 
 Make a Unit, the association, from an Association:
@@ -104,6 +112,7 @@ Make an Operation from an Operation and a Model:
   - parameters: a Parameter from each parameter of the params of the operation
   - result type: the alf type of the result of the operation
   - result optional: the refuses of the operation
+  - result many: false
   - abstract: whether the number of the cases of the operation is equal to 0
     > A bridge: its body is in a library.
   - body: (an IfStatement, the cases, from the operation, and the model followed by nothing if there is a case of the cases of the operation such that the case has a condition, otherwise a ReturnStatement from each case of the cases of the operation, and the model)
@@ -240,6 +249,7 @@ Make a LocalName, the argument, from a Parameter:
   - name: the name of the parameter
   - type name: the alf type of the parameter
   - optional: false
+  - many: false
   - value: a PropertyAccess, the argument, from the parameter
 
 Make a PropertyAccess, the argument, from a Parameter:
@@ -255,6 +265,7 @@ Make a LocalName, the validity, from an Event:
   - name: "valid"
   - type name: "Boolean"
   - optional: false
+  - many: false
   - value: a BooleanLiteral, the forever, from the event
 
 Make a BooleanLiteral, the forever, from an Event:
@@ -360,12 +371,14 @@ Make a LocalName, the next, from an Assignment and a Model:
   - name: the name of the Attribute identified by the target of the assignment followed by "Next"
   - type name: the alf type of the Attribute identified by the target of the assignment
   - optional: false
+  - many: false
   - value: an Expression from the value of the assignment, and the model
 
 Make a LocalName, the added, from a ListUpdate and a Model:
   - name: the name of the Attribute identified by the target of the list update followed by "Added"
   - type name: the alf type of the Attribute identified by the target of the list update
   - optional: false
+  - many: false
   - value: an Expression from the value of the list update, and the model
 
 Make a LocalName, the call, from a Call and a Model:
@@ -373,6 +386,7 @@ Make a LocalName, the call, from a Call and a Model:
   - type name: the alf type of the Attribute identified by the target of the call
   - optional: the refuse of the call
     > A call that may refuse may give no value.
+  - many: false
   - value: a BehaviorInvocation, the call, from the call, and the model
 
 Make a BehaviorInvocation, the call, from a Call and a Model:
@@ -559,3 +573,152 @@ Make a SequenceCall, the direct, from a ListUpdate and a Model:
   - primary: a PropertyAccess, the attribute, from the Attribute identified by the target of the list update
   - operation: ("add" if the op of the list update is equal to "Append", otherwise "clear")
   - arguments: (an Expression from the value of the list update, and the model followed by nothing if the list update has a value, otherwise nothing)
+
+Make a Unit, the finder, from a Query and a Model:
+> `Query large orders with minimum (decimal): each Order such that …`:
+> an activity returning the objects of the class that meet the
+> condition, `Order.allInstances()->select order (…)`.
+  - name: the name of the query
+  - kind: "ActivityUnit"
+  - description: the description of the query
+  - specializes: nothing
+  - abstract: false
+  - literals: nothing
+  - members: an Operation, the query, from the query, and the model followed by nothing
+  - behaviour: nothing
+
+Make an Operation, the query, from a Query and a Model:
+> A query: an operation returning its answers in the order of the list
+> or the extent it reads (`: Integer[0..*]`).
+  - name: the name of the query
+  - description: (the description of the query if the query has a context, otherwise nothing)
+    > A finder's is written before its activity.
+  - parameters: a Parameter from each parameter of the params of the query
+  - result type: the answer type of the query
+  - result optional: false
+  - result many: true
+  - abstract: false
+  - body: (a LocalName, the answers, from the query followed by a ForStatement, the gathered, from the query, and the model followed by a ReturnStatement, the answers, from the query if the distinct of the query is equal to true, otherwise a ReturnStatement, the query, from the query, and the model followed by nothing)
+    > Answers given once are gathered in order: each is added unless it
+    > is there already.
+
+Make an Operation, the condition, from a Query and a Model:
+> The condition of a finder, asked of one object of the class it selects
+> (`order.largeOrdersCondition(minimum)`): qed's condition names that
+> object's attributes, as `this` does here.
+  - name: the name of the query followed by "Condition"
+  - description: nothing
+  - parameters: a Parameter from each parameter of the params of the query
+  - result type: "Boolean"
+  - result optional: false
+  - result many: false
+  - abstract: false
+  - body: a ReturnStatement, the condition, from the query, and the model followed by nothing
+
+Make a ReturnStatement, the condition, from a Query and a Model:
+  - value: an Expression from the condition of the query, and the model
+
+Make a ReturnStatement, the query, from a Query and a Model:
+  - value: (a SequenceExpansion, the projection, from the query, and the model if the query has a projection, otherwise an Expression, the selected, from the query, and the model)
+
+Make a SequenceExpansion, the projection, from a Query and a Model:
+> `the currency of each Order`: `->collect order (order.currency)`.
+  - operation: "Collect"
+  - primary: an Expression, the selected, from the query, and the model
+  - variable: the variable of the query
+  - argument: an Expression, the answer, from the query
+
+Make a SequenceExpansion, the selected, from a Query and a Model when the query has a condition:
+> `->select reading (reading > floor)`.
+  - operation: "Select"
+  - primary: an Expression, the all, from the query
+  - variable: the variable of the query
+  - argument: (an Expression from the condition of the query, and the model if the query has a list, otherwise a FeatureInvocation, the test, from the query)
+    > A list's element is named in the condition itself; a finder asks
+    > each object its condition.
+
+Make a PropertyAccess, the selected, from a Query and a Model when the query has no condition and the query has a list:
+  - target: a ThisExpression from the query
+  - property: the name of the Attribute identified by the list of the query
+
+Make a FeatureInvocation, the selected, from a Query and a Model when the query has no condition and the query has a selects:
+  - target: a NameExpression, the class, from the query
+  - operation: "allInstances"
+  - arguments: nothing
+
+Make a PropertyAccess, the all, from a Query when the query has a list:
+> `this.readings`: the list of the object the query is asked of.
+  - target: a ThisExpression from the query
+  - property: the name of the Attribute identified by the list of the query
+
+Make a FeatureInvocation, the all, from a Query when the query has a selects:
+> `Order.allInstances()`: every object of the class.
+  - target: a NameExpression, the class, from the query
+  - operation: "allInstances"
+  - arguments: nothing
+
+Make a ThisExpression from a Query.
+
+Make a NameExpression, the class, from a Query:
+  - name: the selects of the query
+
+Make a FeatureInvocation, the test, from a Query:
+  - target: a NameExpression, the variable, from the query
+  - operation: the name of the query followed by "Condition"
+  - arguments: a NameExpression, the parameter, from each parameter of the params of the query
+
+Make a NameExpression, the variable, from a Query:
+  - name: the variable of the query
+
+Make a LocalName, the answers, from a Query:
+> `let answers : String[] = String[]{};`
+  - name: "answers"
+  - type name: the answer type of the query
+  - optional: false
+  - many: true
+  - value: a SequenceConstruction, the answers, from the query
+
+Make a SequenceConstruction, the answers, from a Query:
+  - type name: the answer type of the query
+  - elements: nothing
+
+Make a ForStatement, the gathered, from a Query and a Model:
+> `for (order in Order.allInstances()) { if (answers->excludes(…)) {
+> answers->add(…); } }`
+  - variable: the variable of the query
+  - collection: an Expression, the selected, from the query, and the model
+  - statements: an IfStatement, the gathered, from the query followed by nothing
+
+Make an IfStatement, the gathered, from a Query:
+  - clauses: an IfClause, the gathered, from the query followed by nothing
+  - final: nothing
+
+Make an IfClause, the gathered, from a Query:
+  - condition: a SequenceCall, the excludes, from the query
+  - statements: an ExpressionStatement, the gathered, from the query followed by nothing
+
+Make a SequenceCall, the excludes, from a Query:
+  - primary: a NameExpression, the answers, from the query
+  - operation: "excludes"
+  - arguments: an Expression, the answer, from the query followed by nothing
+
+Make an ExpressionStatement, the gathered, from a Query:
+  - expression: a SequenceCall, the add, from the query
+
+Make a SequenceCall, the add, from a Query:
+  - primary: a NameExpression, the answers, from the query
+  - operation: "add"
+  - arguments: an Expression, the answer, from the query followed by nothing
+
+Make a PropertyAccess, the answer, from a Query when the query has a projection:
+  - target: a NameExpression, the variable, from the query
+  - property: the name of the Attribute identified by the projection of the query
+
+Make a NameExpression, the answer, from a Query when the query has no projection:
+  - name: the variable of the query
+
+Make a NameExpression, the answers, from a Query:
+  - name: "answers"
+
+Make a ReturnStatement, the answers, from a Query:
+  - value: a NameExpression, the answers, from the query

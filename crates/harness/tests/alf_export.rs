@@ -84,9 +84,12 @@ fn domain_models_export_or_name_what_they_lack() {
 
 #[test]
 fn every_fixture_exports_or_names_what_it_lacks() {
-    // A ratchet, as above (11 of 16 on 2026-12-20).
+    // A ratchet, as above (11 of 16 on 2026-12-20; 9 on 2026-12-21, when
+    // queries were first exported rather than left out: bom's are sorted
+    // or follow an association end again and again, and one of
+    // deliveries' sums over an association).
     let exported = export_all("model/fixtures");
-    assert!(exported >= 11, "only {exported} fixtures export");
+    assert!(exported >= 9, "only {exported} fixtures export");
 }
 
 #[test]
@@ -129,8 +132,8 @@ fn lists_and_associations_are_alf_sequences_and_links() {
         // A sum is 0 for an empty list; Alf's reduction names its behaviour.
         "(this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::'+')",
         "this.readings->isEmpty() ? 0 : this.readings->reduce IntegerFunctions::Max",
-        "this.readings->exists reading(reading > this.limit)",
-        "this.readings->forAll reading(reading <= this.limit)",
+        "this.readings->exists reading (reading > this.limit)",
+        "this.readings->forAll reading (reading <= this.limit)",
     ] {
         assert!(sampler.contains(text), "{text:?} not in\n{sampler}");
     }
@@ -227,4 +230,55 @@ fn operations_of_a_class_are_its_members() {
     }
     // A call of the class's own operation: Alf reads it as one on `this`.
     assert!(export("model/fixtures/dial.tuml").contains("        return weeks(n - 1);"));
+}
+
+#[test]
+fn queries_are_operations_returning_sequences() {
+    // A query of a class's list: an operation of the class, its element
+    // named as the model names it.
+    let alf = export("model/domain/sampler.tuml");
+    assert!(
+        alf.contains("    public highReadings(in floor : Integer[1..1]) : Integer[0..*] {\n      return this.readings->select reading (reading > floor);\n    }"),
+        "{alf}"
+    );
+    // A finder: an activity selecting from the class extent, each object
+    // asked the condition, which names its attributes as `this` does.
+    let alf = export("model/domain/shop.tuml");
+    for text in [
+        "    public largeOrdersCondition(in minimum : Real[1..1]) : Boolean {\n      return this.total >= minimum;\n    }",
+        "  public activity largeOrders(in minimum : Real[1..1]) : Order[0..*] {\n    return Order.allInstances()->select order (order.largeOrdersCondition(minimum));\n  }",
+        "    return Order.allInstances()->select order (order.ordersOfBlockedCustomersCondition());",
+        // Answers given once, in the order they first appear.
+        "  public activity currenciesInUse() : Currency[0..*] {\n    let answers : Currency[] = Currency[]{};\n    for (order in Order.allInstances()) {\n      if (answers->excludes(order.currency)) {\n        answers->add(order.currency);\n      }\n    }\n    return answers;\n  }",
+    ] {
+        assert!(alf.contains(text), "{text:?} not in\n{alf}");
+    }
+    recognize(&alf_language(), "namespace", &alf).unwrap();
+    // A projection without `distinct`, and a query of every element.
+    let file = model_file(
+        "stock",
+        "Model Stock, version 1.\n\nA Bin has:\n  - label: text of at most 20 characters\n  - count: integer from 0 to 100\n\nQuery labels:\n  the label of each Bin.\n\nQuery bins:\n  each Bin.\n",
+    );
+    let alf = export(&file);
+    for text in [
+        "  public activity labels() : String[0..*] {\n    return Bin.allInstances()->collect bin (bin.label);",
+        "  public activity bins() : Bin[0..*] {\n    return Bin.allInstances();",
+    ] {
+        assert!(alf.contains(text), "{text:?} not in\n{alf}");
+    }
+    recognize(&alf_language(), "namespace", &alf).unwrap();
+}
+
+#[test]
+fn sorted_and_reachable_queries_are_refused() {
+    let file = model_file(
+        "parts",
+        "Model Parts, version 1.\n\nA Part has:\n  - weight: integer from 0 to 100\n\nQuery heavy first:\n  each Part such that the weight is greater than 0, ordered by the weight, highest first.\n",
+    );
+    let out = run(&file);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !out.status.success() && err.contains("whose answers are sorted"),
+        "{err}"
+    );
 }

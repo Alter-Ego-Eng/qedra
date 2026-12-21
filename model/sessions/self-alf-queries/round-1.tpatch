@@ -1,0 +1,40 @@
+Patch for Alf, version 1.
+
+Replace:
+  An Operation is a kind of Member and has:
+  > An operation of a class, or the body of an activity.
+    - parameters: list of Parameter
+    - result type: optional text
+      > The type of the value returned (`: Integer`), absent when nothing
+      > is returned.
+    - result optional: boolean
+      > Whether the operation may return no value (`: Integer[0..1]`): a
+      > qed operation that may refuse.
+    - result many: boolean
+      > Whether the operation returns any number of values (`:
+      > Order[0..*]`): a qed query, which returns every element it selects.
+    - abstract: boolean
+      > Whether it has no body here (`;`): an abstract operation, or the
+      > stub of an activity bound to a library (a qed bridge).
+    - body: list of Statement
+
+  A LocalName is a kind of Statement and has:
+  > `let x : Integer = …;`
+    - name: text
+    - type name: text
+    - optional: boolean
+      > Whether it may hold no value (`let x : Integer[0..1] = …;`): the
+      > result of a call that may refuse.
+    - many: boolean
+      > Whether it holds a sequence (`let answers : String[] = null;`): the
+      > answers of a query that gives each once, gathered by a `for`.
+    - value: Expression
+
+Add:
+  Rule "a result is optional or many" for an Operation:
+    the result optional is equal to false or the result many is equal to false.
+  > `[0..1]` and `[0..*]` are two multiplicities of one result.
+
+  Rule "a local name is optional or many" for a LocalName:
+    the optional is equal to false or the many is equal to false.
+  > `[0..1]` and `[]` are two multiplicities of one name.

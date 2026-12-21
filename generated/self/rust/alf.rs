@@ -334,6 +334,7 @@ pub enum Member {
         parameters: Vec<Parameter>,
         result_type: Option<String>,
         result_optional: bool,
+        result_many: bool,
         r#abstract: bool,
         body: Vec<Statement>,
     },
@@ -371,6 +372,7 @@ pub enum Statement {
         name: String,
         type_name: String,
         optional: bool,
+        many: bool,
         value: Expression,
     },
     /// An assignment or an invocation, evaluated for its effect.
@@ -666,10 +668,26 @@ impl Member {
 }
 
 #[rustfmt::skip]
+impl Member {
+    /// Rule "a result is optional or many": the result optional is equal to false or the result many is equal to false.
+    pub fn a_result_is_optional_or_many(&self) -> bool {
+        match self { Member::Operation { result_optional, result_many, .. } => (!(*result_optional)) || (!(*result_many)), _ => true }
+    }
+}
+
+#[rustfmt::skip]
 impl Parameter {
     /// Rule "parameter names are spelled": the name has only letters and digits.
     pub fn parameter_names_are_spelled(&self) -> bool {
         crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl Statement {
+    /// Rule "a local name is optional or many": the optional is equal to false or the many is equal to false.
+    pub fn a_local_name_is_optional_or_many(&self) -> bool {
+        match self { Statement::LocalName { optional, many, .. } => (!(*optional)) || (!(*many)), _ => true }
     }
 }
 

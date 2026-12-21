@@ -87,6 +87,17 @@ model in the tests that it exports.
   `[0..1]` when it may refuse). An operation of a class is a member of its
   class, reading the object's attributes as `this.rate`; it calls another
   of its class's operations by name, which Alf reads as a call on `this`.
+- **Queries.** A query of a class's list is an operation of the class
+  returning a sequence (`highReadings(in floor : Integer[1..1]) :
+  Integer[0..*]`, `return this.readings->select reading (reading >
+  floor);`). A finder is an activity selecting from the class extent,
+  `Order.allInstances()->select order (order.largeOrdersCondition(minimum))`:
+  its condition names the object's attributes as qed's does, so it is an
+  operation of the selected class reading `this.total`. A projection is
+  `->collect order (order.currency)`; answers given once (`the distinct
+  currency of each Order`) are gathered in order by a `for` into a local
+  sequence, `let answers : Currency[] = Currency[]{};`, each added unless
+  `answers->excludes` it.
 - **State machines.** A class with a state machine is active. Its states
   are an enumeration named after the machine, the current one an
   attribute (`therapy : Therapy = Therapy::Idle`), each event a reception
@@ -109,7 +120,8 @@ is a negation (`= -18`, `value < -40`).
 What the export cannot write yet is refused with its element, and roadmap
 step 54c lists these gaps: decimal ranges of event
 parameters, timed transitions, several calls that may refuse in one
-transition, cases that refuse, and a few expressions (texts, `Repeat`,
+transition, cases that refuse, sorted queries and queries reachable
+through an association end, and a few expressions (texts, `Repeat`,
 `Accumulate`, `Parts`). Lists and associations are Alf's sequences and
 links: `the number of` is `->size()`, `the sum of` `(x->isEmpty() ? 0 :
 x->reduce IntegerFunctions::'+')`, `the largest of` a reduction by
