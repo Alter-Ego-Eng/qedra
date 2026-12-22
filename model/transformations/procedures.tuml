@@ -53,7 +53,7 @@ Make a Procedure from an Event:
   - arguments: an Argument from each parameter of the params of the event of the first of the moves of the event, and the event
     > The transitions on one event share its parameters.
   - branches: a Branch from each move of the moves of the event
-  - refused: the distinct source of (each move of the moves of the event such that the move has a guard and not (there is an other of the moves of the event such that the source of the other is equal to the source of the move and the other has no guard))
+  - refused: the distinct source of (each move of the moves of the event such that the move has a guard and not (there is an other of the moves of the event such that (the source of the other is equal to the source of the move and the other has no guard)))
   - calls refuse: whether there is a Call within the moves of the event such that the refuse of the call is equal to true
 
 Make an Argument from a Parameter and an Event:

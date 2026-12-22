@@ -577,14 +577,15 @@ Make an Entry from a Kind of Sizes:
 
 /// A `there is … such that` inside `and` or `or` prints in parentheses
 /// when its condition would otherwise take what follows it or join it with
-/// the other word, so the printed text reads back the same.
+/// the other word, and a condition of several parts after `such that` is in
+/// parentheses too, so the printed text reads back the same.
 #[test]
 fn a_there_is_inside_and_or_prints_so_it_reads_back() {
     for condition in [
-        "(there is a kind of the kinds of the shapes such that the size of the kind is greater than 1 and the size of the kind is less than 9) or 1 is equal to 2",
+        "(there is a kind of the kinds of the shapes such that (the size of the kind is greater than 1 and the size of the kind is less than 9)) or 1 is equal to 2",
         "(there is a kind of the kinds of the shapes such that the size of the kind is greater than 1) and 1 is equal to 1",
-        "1 is equal to 2 or (there is a kind of the kinds of the shapes such that the size of the kind is greater than 1 and the size of the kind is less than 9)",
-        "1 is equal to 1 and there is a kind of the kinds of the shapes such that the size of the kind is greater than 1 and the size of the kind is less than 9",
+        "1 is equal to 2 or (there is a kind of the kinds of the shapes such that (the size of the kind is greater than 1 and the size of the kind is less than 9))",
+        "1 is equal to 1 and there is a kind of the kinds of the shapes such that (the size of the kind is greater than 1 and the size of the kind is less than 9)",
     ] {
         let text = format!(
             "Transformation Exists, version 1, from Shapes to Names.

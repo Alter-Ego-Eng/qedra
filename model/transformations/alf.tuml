@@ -31,7 +31,7 @@ Refuse a Transition if the transition has an after: "a timed transition (after),
 
 Refuse a Transition if the number of (each call of the calls of the transition such that the refuse of the call is equal to true) is greater than 1: "a transition with several calls that may refuse the event, which this export does not make yet".
 
-Refuse an Event if there is a parameter of the params of the event such that the parameter has a range and the parameter has a decimals: "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
+Refuse an Event if there is a parameter of the params of the event such that (the parameter has a range and the parameter has a decimals): "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
 
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 

@@ -14,7 +14,7 @@ Refuse a Class if the abstract of the class is equal to true and the class has a
 Refuse a Class if the class has a superclass and (the abstract of the class is equal to true or not (the abstract of the Class identified by the superclass of the class is equal to true)): "only concrete subclasses of an abstract class".
 > A kind is a variant of a union, so its superclass is abstract.
 
-Refuse a Class if the abstract of the class is equal to false and the class has no superclass and there is an attribute of the attrs of the class such that the kind of the attribute is equal to "Value" and the type of the attribute is a ClassTypeRef and the target of the type of the attribute is equal to the name of the class: "a concrete class that contains itself".
+Refuse a Class if the abstract of the class is equal to false and the class has no superclass and there is an attribute of the attrs of the class such that (the kind of the attribute is equal to "Value" and the type of the attribute is a ClassTypeRef and the target of the type of the attribute is equal to the name of the class): "a concrete class that contains itself".
 > Only a union may hold values of itself: a record holding itself has no
 > end.
 
@@ -35,10 +35,10 @@ Refuse a Transition if the number of the updates of the transition is greater th
 
 Refuse a Transition if the transition has an after: "a time in a process (not generated yet)".
 
-Refuse an Attribute if the attribute has no initial and there is a class of the classes of the model such that the class has a statemachine and there is an other of the attrs of the class such that the other is equal to the attribute: "an attribute of a process without an initial value".
+Refuse an Attribute if the attribute has no initial and there is a class of the classes of the model such that (the class has a statemachine and there is an other of the attrs of the class such that the other is equal to the attribute): "an attribute of a process without an initial value".
 > A process starts with every attribute at its initial value.
 
-Refuse a StateMachine if there is a class of the classes of the model such that the statemachine of the class is equal to the state machine and (the abstract of the class is equal to true or the class has a superclass): "a state machine of an abstract class or of a kind of one".
+Refuse a StateMachine if there is a class of the classes of the model such that (the statemachine of the class is equal to the state machine and (the abstract of the class is equal to true or the class has a superclass)): "a state machine of an abstract class or of a kind of one".
 > A machine's state is a field of one record.
 
 Make a Model from a Model:

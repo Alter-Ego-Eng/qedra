@@ -53,7 +53,7 @@ Make a Reference from a ForeignKey and a Table:
   - target: the target of the foreign key
   - target column: "id"
   - cascade: the cascade of the foreign key
-  - index: (nothing if there is a column of the columns of the table such that the name of the column is equal to the column of the foreign key and the primary key of the column is equal to true, otherwise the name of the table followed by "_" followed by the column of the foreign key followed by "_idx")
+  - index: (nothing if there is a column of the columns of the table such that (the name of the column is equal to the column of the foreign key and the primary key of the column is equal to true), otherwise the name of the table followed by "_" followed by the column of the foreign key followed by "_idx")
     > Joins and lookups by the referring column stay fast; a key has an
     > index already.
 

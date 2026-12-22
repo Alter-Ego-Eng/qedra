@@ -381,24 +381,30 @@ fn condition_text(t: &Term) -> String {
             class,
             list,
             condition,
-        } => match class {
-            Some(c) if matches!(**condition, Term::TruthTerm { value: true }) => {
-                format!("there is {} {c} within {}", article(c), term(list))
+        } => {
+            // A condition of several parts in parentheses: how far `such
+            // that` reaches is then plain to read.
+            let such = match **condition {
+                Term::All { .. } | Term::Any { .. } => format!("({})", condition_text(condition)),
+                _ => condition_text(condition),
+            };
+            match class {
+                Some(c) if matches!(**condition, Term::TruthTerm { value: true }) => {
+                    format!("there is {} {c} within {}", article(c), term(list))
+                }
+                Some(c) => format!(
+                    "there is {} {c} within {} such that {such}",
+                    article(c),
+                    term(list),
+                ),
+                None => format!(
+                    "there is {} {} of {} such that {such}",
+                    article_lower(&words(variable)),
+                    words(variable),
+                    term(list),
+                ),
             }
-            Some(c) => format!(
-                "there is {} {c} within {} such that {}",
-                article(c),
-                term(list),
-                condition_text(condition)
-            ),
-            None => format!(
-                "there is {} {} of {} such that {}",
-                article_lower(&words(variable)),
-                words(variable),
-                term(list),
-                condition_text(condition)
-            ),
-        },
+        }
         other => term(other),
     }
 }
