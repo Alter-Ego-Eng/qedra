@@ -1,6 +1,6 @@
 //! What a transformation is checked for before it runs: the names it uses
-//! exist, every mapping sets every attribute once, and every instance gives
-//! its class's fields in order.
+//! exist, no definition is hidden by one before it, every mapping sets every
+//! attribute once, and every instance gives its class's fields in order.
 
 use qed_model::transformation::Term;
 use qed_model::tuml::names::words;
@@ -11,8 +11,26 @@ use crate::Run;
 /// attribute of the class it makes, once.
 pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     let target = r.models.len() - 1;
-    for d in &r.t.derived {
-        r.source_class_in(&d.class, d.model.as_deref())?;
+    for (i, d) in r.t.derived.iter().enumerate() {
+        let (k, class) = r.source_class_in(&d.class, d.model.as_deref())?;
+        // The first definition that applies is taken: one after another
+        // of the same name for the same class or a class above it would
+        // never be.
+        for e in &r.t.derived[..i] {
+            if e.name == d.name
+                && let Ok((ke, above)) = r.source_class_in(&e.class, e.model.as_deref())
+                && ke == k
+                && r.is_a(k, class, above)
+            {
+                return Err(format!(
+                    "\"the {} of\" a {} is never used: the definition for a {} comes first, and the first that applies is taken (put the one for a {} first)",
+                    words(&d.name),
+                    d.class,
+                    e.class,
+                    d.class
+                ));
+            }
+        }
     }
     for f in &r.t.refusals {
         r.refused_class(f)?;

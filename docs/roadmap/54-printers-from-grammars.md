@@ -613,8 +613,8 @@ it turns a property qed hopes for into one it can check:
          read a list parameter yet (a change to the language and the
          gate). A lesson for the transformation language: the first
          definition that applies is taken, so a definition for a general
-         class must follow those for its subclasses; the gate could warn
-         when one hides another.
+         class must follow those for its subclasses; the check now refuses
+         a definition hidden by an earlier one.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

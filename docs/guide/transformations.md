@@ -189,6 +189,23 @@ Labelled mappings are chosen the same way: `an Expression, the minimum,
 from the range` picks, among the mappings labelled `the minimum` that
 make a kind of `Expression`, the one whose condition holds.
 
+Derived values are chosen otherwise: of the definitions of a name, the
+first written whose class the object belongs to is taken. A definition
+for a general class therefore comes after those for its kinds, as a last
+case:
+
+```text
+The bound name of a Loop is (the variable of the loop if the loop has a variable, otherwise "").
+
+The bound name of an Accumulate is the variable of the accumulate.
+
+The bound name of a Value of Procedure is "".
+```
+
+Written the other way round, the definitions for a `Loop` and an
+`Accumulate` would never be used: the check refuses that, naming the
+definition hidden and the one that hides it.
+
 ## Instances
 
 A small object whose shape is fixed is written where it is used, its

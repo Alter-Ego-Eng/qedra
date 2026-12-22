@@ -1,0 +1,1 @@
+- A transformation whose definition of a derived value is hidden by an earlier one for the same class or a class above it is refused, with both named: the first definition that applies is taken, so the later one would never be used.
