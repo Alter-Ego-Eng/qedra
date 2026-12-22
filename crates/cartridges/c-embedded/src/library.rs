@@ -148,7 +148,9 @@ impl<'a> Gen<'a> {
             operand: Box::new(x),
         };
         for ((p, k), a) in b.op.params.iter().zip(&b.kinds).zip(&call.arguments) {
-            let name = c_ident(&snake(&p.name));
+            // `_arg` after a name the generated code uses: `median_result`
+            // is the result.
+            let name = self.param_ident(p);
             if let Some(n) = p.capacity {
                 let Value::Field { attribute: attr } = a else {
                     return Err(unsupported(element, "a list is passed as `the L`"));

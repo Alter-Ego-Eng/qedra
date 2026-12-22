@@ -74,13 +74,9 @@ impl<'a> Gen<'a> {
     pub(super) fn bridge_clauses(&self, b: &bounded::Bridge<'_>, proved: bool) -> Vec<Clause> {
         let mut lines = Vec::new();
         for p in &b.op.params {
-            // A library function's parameters are named as in its
-            // signature: `_arg` after a name the generated code uses.
-            let name = if proved {
-                self.param_ident(p)
-            } else {
-                c_ident(&snake(&p.name))
-            };
+            // Named as in the signature: `_arg` after a name the generated
+            // code uses.
+            let name = self.param_ident(p);
             match (p.capacity, &p.range) {
                 (Some(n), _) => lines.push(requires(builtin(
                     "\\valid_read",

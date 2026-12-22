@@ -1,0 +1,1 @@
+- Embedded C: an operation parameter named `result` or `gives` clashed with the generated code's own names (a library function redeclared it, a refusing operation's header declared `result` twice, a list copied at a call took the result's name); such parameters, in headers too, are now named with `_arg` like the others.

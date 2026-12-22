@@ -86,7 +86,7 @@ impl Cartridge for CEmbedded {
 
 /// Names a generated function uses for itself: parameters must not hide them.
 const LOCALS: &[&str] = &[
-    "self", "next", "status", "position", "found", "every", "sum",
+    "self", "next", "status", "position", "found", "every", "sum", "result", "gives",
 ];
 
 /// A name as a C identifier, escaped if it is a reserved word of

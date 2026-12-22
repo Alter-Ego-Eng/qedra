@@ -195,3 +195,69 @@ fn block_comments_hold_no_comment_markers() {
         }
     }
 }
+
+/// Operations whose parameters are named like the generated code's own
+/// names (`result`, `sum`, `found`): the functions, their contracts, the
+/// header and the copies at a call all use `_arg`, and the C compiles.
+#[test]
+fn parameters_named_like_the_code_s_own_names() {
+    let probe = std::fs::read_to_string(root().join("model/domain/probe.tuml")).unwrap();
+    let text = probe
+        .replace(
+            "Operation median with values (list",
+            "Operation median with result (list",
+        )
+        .replace(
+            "A Probe has:\n",
+            "Operation scaled with sum (integer from 0 to 4095) and found (integer from 0 to 10) gives integer from 0 to 4095 or refuses:
+> A reading scaled down.
+  - refuses if the found is equal to 0
+  - the sum if the found is equal to 1
+  - 0 otherwise
+
+Operation saturated with raw (integer from 0 to 4095) and result (integer from 0 to 3) gives boolean:
+> Whether a reading is at the top of the range.
+  - true if the raw is greater than 4000
+  - false otherwise
+
+A Probe has:
+  - clipped: boolean, initially false
+    > Whether the last reading was at the top of the range.
+",
+        )
+        .replace(
+            "and set the temperature to the result of celsius with (the filtered)",
+            "and set the temperature to the result of celsius with (the filtered) and set the filtered to the result of scaled with (the filtered, 1) or refuse and set the clipped to the result of saturated with (the filtered, 0)",
+        );
+    assert_ne!(text, probe);
+    let out = generate_text(&text).unwrap_or_else(|e| panic!("{e:?}"));
+    let source = out
+        .files()
+        .iter()
+        .find(|(n, _)| n.ends_with("probe.c"))
+        .map(|(_, t)| t.to_string())
+        .unwrap();
+    for named in [
+        "requires 0 <= sum_arg <= 4095;",
+        "static bool probe_saturated(int32_t raw, int32_t result_arg)",
+        "int32_t median_result_arg[5];",
+    ] {
+        assert!(source.contains(named), "{named} is not in the source");
+    }
+    if !has_gcc() {
+        eprintln!("gcc not found: skipping the C build");
+        return;
+    }
+    let dir = scratch("names");
+    write_out(&out, &dir);
+    let status = Command::new("gcc")
+        .args(FLAGS)
+        .arg("-c")
+        .arg(dir.join("probe.c"))
+        .arg("-o")
+        .arg(dir.join("probe.o"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "the generated C does not compile cleanly");
+    let _ = std::fs::remove_dir_all(&dir);
+}
