@@ -261,3 +261,51 @@ A Probe has:
     assert!(status.success(), "the generated C does not compile cleanly");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A loop inside another: each has a function of its own, the inner one
+/// numbered first, and the C compiles (two `there is` used to share a
+/// name, so the outer function was lost).
+#[test]
+fn a_loop_inside_another_has_its_own_function() {
+    let sampler = std::fs::read_to_string(root().join("model/domain/sampler.tuml")).unwrap();
+    let text = sampler.replacen(
+        "Query high readings",
+        "Query isolated readings for a Sampler with gap (integer from 0 to 1000):
+  each reading of the readings such that there is an other of the readings such that there is a third of the readings such that the third is greater than the other plus the gap or the reading is equal to the other.
+> Nested quantifiers.
+
+Query high readings",
+        1,
+    );
+    assert_ne!(text, sampler);
+    let out = generate_text(&text).unwrap_or_else(|e| panic!("{e:?}"));
+    let source = out
+        .files()
+        .iter()
+        .find(|(n, _)| n.ends_with("sampler.c"))
+        .map(|(_, t)| t.to_string())
+        .unwrap();
+    for named in [
+        "static bool sampler_exists_3(const sampler_t *self, int32_t gap, int32_t reading, int32_t other)",
+        "static bool sampler_exists_4(const sampler_t *self, int32_t gap, int32_t reading)",
+        "if (sampler_exists_4(self, gap, reading)) {",
+    ] {
+        assert!(source.contains(named), "{named} is not in the source");
+    }
+    if !has_gcc() {
+        eprintln!("gcc not found: skipping the C build");
+        return;
+    }
+    let dir = scratch("nested");
+    write_out(&out, &dir);
+    let status = Command::new("gcc")
+        .args(FLAGS)
+        .arg("-c")
+        .arg(dir.join("sampler.c"))
+        .arg("-o")
+        .arg(dir.join("sampler.o"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "the generated C does not compile cleanly");
+    let _ = std::fs::remove_dir_all(&dir);
+}

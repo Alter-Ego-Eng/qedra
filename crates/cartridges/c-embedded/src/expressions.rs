@@ -451,17 +451,6 @@ impl<'a> Gen<'a> {
                 let exists = *fold == Fold::Any;
                 let f = list_field(c, element, list)?;
                 let (n, count_type) = f.capacity.unwrap();
-                let name = format!(
-                    "{}_{}_{}",
-                    c.prefix,
-                    if exists { "exists" } else { "for_each" },
-                    self.helpers
-                        .borrow()
-                        .iter()
-                        .filter(|(n, _, _)| n.contains("_exists_") || n.contains("_for_each_"))
-                        .count()
-                        + 1
-                );
                 // What the condition reads besides the object, as the
                 // rewrite states it: event parameters, then the elements of
                 // enclosing loops.
@@ -523,6 +512,19 @@ impl<'a> Gen<'a> {
                 } else {
                     format!("whether every value of {} meets the condition", f.attr.id)
                 };
+                // Numbered after the helpers its condition calls, which come
+                // first: a loop inside another has a function of its own.
+                let name = format!(
+                    "{}_{}_{}",
+                    c.prefix,
+                    if exists { "exists" } else { "for_each" },
+                    self.helpers
+                        .borrow()
+                        .iter()
+                        .filter(|(n, _, _)| n.contains("_exists_") || n.contains("_for_each_"))
+                        .count()
+                        + 1
+                );
                 let name = self.helper(
                     &name,
                     helper_function(

@@ -1,0 +1,1 @@
+- Embedded C: two quantifiers of the same kind one inside the other (`there is ... such that there is ...`) gave their functions the same name, so the outer one was lost and the C did not compile; the inner function is now numbered first.
