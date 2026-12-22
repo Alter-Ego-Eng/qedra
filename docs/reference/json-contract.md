@@ -65,7 +65,8 @@ passes and 1 when it does not.
 - `apply`: `applied`, whether the model file was rewritten (never with
   `--dry-run`); `corrections`, what `--fix` corrected in the patch
   (`{"title", "line", "column"}`); with `--dry-run`, `text`, the model as
-  the patch would leave it.
+  the patch would leave it, and `model`, its canonical IR (as `qed parse
+  --format json` gives it).
 
 ## Stability
 

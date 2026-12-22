@@ -74,9 +74,11 @@ Operations run in order. Each one is one of:
 | --- | --- |
 | `Add:` followed by declarations | New elements are added. An element that already exists is **extended**: new values for an enumeration, new attributes for a class, new states and transitions for a state machine, new values for an instance. Adding something that already exists is an error that points to `Replace:`. |
 | `Replace:` followed by declarations | Each declaration replaces the existing element of the same name, in place: a whole enumeration, class (its kind and attributes), rule, state machine or association. |
+| `Change:` followed by instances | Each instance must exist (else the error points to `Add:`): the values and links listed replace those written, or are added; the others are kept. A link lists all the objects at that end. |
 | `Remove operation median.` | Removes an operation (a bridge); the gate then reports every call left to it. |
 | `Remove Customer.` | Removes a class (with its rules and state machine), an enumeration, an association or an [instance](instances.md). |
 | `Remove from an Order:` then items | Removes attributes (`- item count`), derived values (`- the room`), rules (`- Rule "non negative total"`), [preferences](preferences.md) written in this model (`- Preference "roomy flats"`, also for a class of a used model) or the state machine (`- State machine Lifecycle`) of a class, or values of an enumeration (`- USD`). |
+| `Remove from Courtyard:` then items | Removes values or links written for an [instance](instances.md) (`- plot area`), named without an article; each must be written. |
 | `Remove from state machine Lifecycle for an Order:` then items | Removes states (`- state Shipped`, together with its transitions) and transitions, written as in the model without condition and effects (`- on cancel, Placed becomes Cancelled`). |
 | `Move State, Transition and StateMachine to Machines.` | Moves classes (with their rules, derived values and state machines), enumerations and associations to another model of the directory, created when new (a `>` description may follow); the model then uses it. A patch of its own: see [Moving declarations](#moving-declarations). |
 | `Use House.` | Adds models of the directory to those the model uses, so that it can name their classes ([instances](instances.md) of another model). |

@@ -95,7 +95,7 @@ pub(super) fn canonical(doc: &Document, patch: &Patch) -> Patch {
     let class = |id: &mut Ident| rename(id, Some(&n.classes));
     for op in &mut patch.ops {
         match op {
-            Op::Add(decls) | Op::Replace(decls) => {
+            Op::Add(decls) | Op::Replace(decls) | Op::Change(decls) => {
                 for d in decls {
                     match d {
                         Decl::Class { name, .. } => class(name),

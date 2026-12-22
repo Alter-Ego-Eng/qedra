@@ -240,7 +240,7 @@ pub fn parse_all_with(text: &str, used: &[Model]) -> Result<(Model, SourceMap), 
             let model = resolve::resolve_all_with(&doc, used)?;
             Ok((model, locate::positions(&doc)))
         }
-        (Some(doc), errors) => Err(with_names(errors, &doc, text, None)),
+        (Some(doc), errors) => Err(with_names(errors, &doc, text, None, &[])),
         (None, errors) => Err(errors),
     }
 }
@@ -253,6 +253,7 @@ fn with_names(
     doc: &syntax::Document,
     model_text: &str,
     patch_text: Option<&str>,
+    used: &[Model],
 ) -> Vec<Error> {
     let skipped: Vec<String> = errors
         .iter()
@@ -274,7 +275,8 @@ fn with_names(
             }
         })
         .collect();
-    if let Err(names) = resolve::resolve_all(doc) {
+    // Resolved with the models it uses, whose names are then known.
+    if let Err(names) = resolve::resolve_all_with(doc, used) {
         errors.extend(names.into_iter().filter(|n| {
             n.unknown
                 .as_deref()
@@ -333,7 +335,7 @@ pub fn apply_all_with(
     };
     let (doc, op_errors) = patch::apply_all(doc, &patch);
     if !syntax_errors.is_empty() {
-        let mut all = with_names(syntax_errors, &doc, model_text, Some(patch_text));
+        let mut all = with_names(syntax_errors, &doc, model_text, Some(patch_text), used);
         all.extend(op_errors);
         all.sort_by_key(|e| e.pos);
         return Err(all);

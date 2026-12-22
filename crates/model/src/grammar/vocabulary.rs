@@ -106,6 +106,15 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
         ]));
     }
 
+    // Values of an instance, removed by name.
+    for i in &m.instances {
+        removals.push(seq(vec![
+            lit(&i.name),
+            lit(":"),
+            plus(seq(vec![lit("-"), r("name")])),
+        ]));
+    }
+
     // Replacements: the head of each replaced element names an existing one.
     let mut heads = Vec::new();
     for e in &m.enums {

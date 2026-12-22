@@ -634,6 +634,18 @@ impl<'t> Parser<'t> {
         if self.eat_word("Replace") {
             return Ok(Op::Replace(self.declarations()?));
         }
+        if self.is_word("Change") {
+            let pos = self.pos();
+            self.bump();
+            let decls = self.declarations()?;
+            if !decls.iter().all(|d| matches!(d, Decl::Instance(_))) {
+                return Err(Error::at(
+                    pos,
+                    "\"Change:\" sets values of instances; use \"Replace:\" for other elements",
+                ));
+            }
+            return Ok(Op::Change(decls));
+        }
         if self.eat_word("Use") {
             let mut names = vec![self.upper("a model name")?];
             while self.at(&Tok::Comma) || self.is_word("and") {
@@ -660,7 +672,8 @@ impl<'t> Parser<'t> {
             });
         }
         if !self.eat_word("Remove") {
-            return self.error("\"Add:\", \"Replace:\", \"Remove\", \"Move\" or \"Use\"");
+            return self
+                .error("\"Add:\", \"Replace:\", \"Change:\", \"Remove\", \"Move\" or \"Use\"");
         }
         if self.eat_word("operation") {
             let name = self.name("an operation name")?;
@@ -703,6 +716,21 @@ impl<'t> Parser<'t> {
                 context,
                 items,
             });
+        }
+        // `Remove from Courtyard:`: values of an instance, named without
+        // an article.
+        if matches!(self.peek(), Tok::Word(w) if is_upper(w)) {
+            let instance = self.upper("the name of an instance")?;
+            self.punct(Tok::Colon)?;
+            let mut slots = Vec::new();
+            loop {
+                self.punct(Tok::Dash)?;
+                slots.push(self.name("an attribute or the end of an association")?);
+                if !self.at(&Tok::Dash) {
+                    break;
+                }
+            }
+            return Ok(Op::RemoveFromInstance { instance, slots });
         }
         self.lower_article()?;
         let ty = self.upper("a type name")?;

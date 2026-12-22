@@ -271,6 +271,9 @@ pub enum Op {
     Add(Vec<Decl>),
     /// `Replace:` declarations; each replaces the existing element of the same name.
     Replace(Vec<Decl>),
+    /// `Change:` instances that exist: the values and links listed replace
+    /// theirs, the others are kept.
+    Change(Vec<Decl>),
     /// `Remove Customer.`: a class (with its rules and state machine), an
     /// enumeration or an association.
     RemoveElement(Ident),
@@ -282,6 +285,8 @@ pub enum Op {
     RemoveRequirement(String, Pos),
     /// `Remove from an Order:` / `Remove from a Currency:` followed by items.
     RemoveFromType { ty: Ident, items: Vec<TypeItem> },
+    /// `Remove from Courtyard:` followed by the values of an instance.
+    RemoveFromInstance { instance: Ident, slots: Vec<Name> },
     /// `Remove from state machine Lifecycle for an Order:` followed by items.
     RemoveFromMachine {
         machine: Ident,

@@ -389,11 +389,14 @@ patch         = "Patch" "for" UPPER "," "version" NUMBER "." [ description ] ope
                                                     model file that does not exist creates it *)
 operation     = "Add" ":" patchdecl { patchdecl }
               | "Replace" ":" declaration { declaration }
+              | "Change" ":" instance { instance }        (* the values listed replace theirs;
+                                                             the others are kept *)
               | "Remove" UPPER "."                       (* a class, enumeration, association or instance *)
               | "Remove" "operation" name "."
               | "Remove" "query" name "."
               | "Remove" "requirement" STRING "."
               | "Remove" "from" ( "a" | "an" ) UPPER ":" typeitem { typeitem }
+              | "Remove" "from" UPPER ":" "-" name { "-" name }   (* values of an instance *)
               | "Remove" "from" "state" "machine" UPPER "for" ( "a" | "an" ) UPPER ":"
                   machineitem { machineitem }
               | "Move" UPPER { ( "," | "and" ) UPPER } "to" UPPER "." [ description ]

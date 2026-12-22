@@ -15,24 +15,27 @@ pub(super) fn instance_block(i: &Instance, detail: Detail) -> Result<String> {
     let mut s = format!("The {class} {} has:\n", i.name);
     desc(&mut s, &i.description, "", detail);
     for slot in &i.slots {
-        let items = match &slot.value {
-            Datum::ListDatum { items } => items.iter().collect(),
-            d => vec![d],
-        };
-        let mut texts = Vec::new();
-        for d in items {
-            texts.push(datum(&i.name, d)?);
-        }
-        let joined = match texts.split_last() {
-            Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
-            _ => texts.join(""),
-        };
-        s.push_str(&format!(
-            "  - {}: {joined}\n",
-            words(last_segment(&slot.feature))
-        ));
+        s.push_str(&format!("  - {}\n", slot_text(i, slot)?));
     }
     Ok(s)
+}
+
+/// One value of an instance as written: `plot area: 300`, `rooms: Galley
+/// and Den`.
+pub(super) fn slot_text(i: &Instance, slot: &crate::ir::Slot) -> Result<String> {
+    let items = match &slot.value {
+        Datum::ListDatum { items } => items.iter().collect(),
+        d => vec![d],
+    };
+    let mut texts = Vec::new();
+    for d in items {
+        texts.push(datum(&i.name, d)?);
+    }
+    let joined = match texts.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => texts.join(""),
+    };
+    Ok(format!("{}: {joined}", words(last_segment(&slot.feature))))
 }
 
 /// One value, spelled as the same literal in a condition.

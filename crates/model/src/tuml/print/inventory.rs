@@ -23,6 +23,10 @@ pub enum ElementKind {
     Requirement,
     /// An element defined in code, known at the structure level.
     Code,
+    /// An instance: `The House Courtyard has:`.
+    Instance,
+    /// A value or link written for an instance: `plot area: 300`.
+    Slot,
 }
 
 impl ElementKind {
@@ -45,6 +49,8 @@ impl ElementKind {
             ElementKind::Query => "query",
             ElementKind::Requirement => "requirement",
             ElementKind::Code => "element defined in code",
+            ElementKind::Instance => "instance",
+            ElementKind::Slot => "value",
         }
     }
 }
@@ -206,6 +212,26 @@ pub fn elements(model: &Model) -> Result<Vec<Element>> {
             requirement_text(model, r)?,
             &r.description,
         );
+    }
+    // Instances, then each value written, so that a review reads a changed
+    // value as one sentence.
+    for i in &model.instances {
+        push(
+            &i.name,
+            &i.name,
+            ElementKind::Instance,
+            format!("The {} {}.", last_segment(&i.class), i.name),
+            &i.description,
+        );
+        for slot in &i.slots {
+            push(
+                &format!("{}.{}", i.name, last_segment(&slot.feature)),
+                &i.name,
+                ElementKind::Slot,
+                super::instances::slot_text(i, slot)?,
+                &None,
+            );
+        }
     }
     Ok(out)
 }

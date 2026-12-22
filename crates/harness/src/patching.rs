@@ -249,9 +249,15 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
         std::fs::write(page, format!("{page_text}\n"))?;
     }
     if flags.dry_run {
-        // The model as the patch would leave it: in the result for JSON.
+        // The model as the patch would leave it: in the result for JSON,
+        // as text and as canonical IR (what `qed parse --format json`
+        // gives as `model`).
         if flags.format == Format::Json {
             crate::contract::set("text", serde_json::json!(text));
+            crate::contract::set(
+                "model",
+                serde_json::from_str(&qed_model::canonical::to_string(&model)?)?,
+            );
         } else {
             print!("{text}");
         }

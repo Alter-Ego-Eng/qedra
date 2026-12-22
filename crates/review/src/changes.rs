@@ -92,7 +92,7 @@ impl Item {
 /// The name an element is known by, as written.
 pub fn name(e: &Element) -> String {
     match e.kind {
-        ElementKind::Attribute | ElementKind::End => e
+        ElementKind::Attribute | ElementKind::End | ElementKind::Slot => e
             .text
             .split(':')
             .next()

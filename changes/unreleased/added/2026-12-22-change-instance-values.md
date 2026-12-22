@@ -1,0 +1,1 @@
+- Patches change values of instances that exist with `Change:` (the values listed replace those written, the others are kept) and remove values with `Remove from Courtyard:`; `qed diff` reads each changed value of an instance as one sentence, and `qed apply --dry-run --format json` also gives the patched model's canonical IR as `model`.

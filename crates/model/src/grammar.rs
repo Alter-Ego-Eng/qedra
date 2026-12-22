@@ -682,6 +682,10 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
         seq(vec![lit("Replace"), lit(":"), plus(r("replacement"))]),
         seq(vec![lit("Remove"), r("removable"), lit(".")]),
     ];
+    // Only a model with instances has values of instances to change.
+    if vocabulary.is_none_or(|m| !m.instances.is_empty()) {
+        operations.push(seq(vec![lit("Change"), lit(":"), plus(r("instance"))]));
+    }
     // Only a model with operations has operations to remove.
     if vocabulary.is_none_or(|m| !m.operations.is_empty()) {
         operations.push(seq(vec![
@@ -792,6 +796,11 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                         r("UPPER"),
                         lit(":"),
                         plus(seq(vec![lit("-"), r("type_item")])),
+                    ]),
+                    seq(vec![
+                        r("UPPER"),
+                        lit(":"),
+                        plus(seq(vec![lit("-"), r("name")])),
                     ]),
                 ]),
             ),

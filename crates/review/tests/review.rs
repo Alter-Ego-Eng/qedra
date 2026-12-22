@@ -194,3 +194,17 @@ fn the_merged_state_diagram_keeps_removed_transitions_marked() {
     );
     assert!(merged.contains("class S_Refunded added"), "{merged}");
 }
+
+#[test]
+fn a_changed_value_of_an_instance_is_one_sentence() {
+    let before = "Model Yard, version 1.\n\nA Plot has:\n  - area: integer from 0 to 1000\n\nThe Plot Corner has:\n  - area: 300\n";
+    let after = before.replace("area: 300", "area: 320");
+    let changes =
+        tuml_review::change_set(&tuml::parse(before).unwrap(), &tuml::parse(&after).unwrap())
+            .unwrap();
+    let sentences: Vec<&str> = changes.iter().map(|c| c.sentence.as_str()).collect();
+    assert_eq!(
+        sentences,
+        ["change the value area of Corner: \"300\" becomes \"320\""]
+    );
+}

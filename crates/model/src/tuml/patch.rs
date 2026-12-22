@@ -71,6 +71,16 @@ pub fn apply_all(mut doc: Document, patch: &Patch) -> (Document, Vec<Error>) {
                     note(replace(&mut doc, d));
                 }
             }
+            Op::Change(decls) => {
+                for d in decls {
+                    if let Decl::Instance(i) = d {
+                        note(instances::change(&mut doc, i));
+                    }
+                }
+            }
+            Op::RemoveFromInstance { instance, slots } => {
+                note(instances::remove_slots(&mut doc, instance, slots));
+            }
             Op::RemoveElement(name) => note(remove_element(&mut doc, name)),
             Op::RemoveOperation(name) => match find_operation(&doc, name) {
                 Some(i) => {

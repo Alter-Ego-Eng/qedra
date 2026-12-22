@@ -116,6 +116,31 @@ Add:
   removes one. The gate then checks the result: removing an instance that
   another still names is refused (I.Object).
 
+A patch changes some values of an instance that exists, and keeps the
+others, with `Change:`; `Remove from Courtyard:` removes values (no article:
+`Courtyard` is an instance, not a class):
+
+```text
+Patch for Home, version 1.
+
+Change:
+  The House Courtyard has:
+    - plot area: 320
+
+Remove from Galley:
+  - fronts
+```
+
+- A value listed replaces the one written, or is added if there was none; a
+  link lists all the objects at its end.
+- Changing an instance that does not exist is an error that points to
+  `Add:`; removing a value not written is an error too.
+- `qed diff` reads each changed value as one sentence: `change the value
+  plot area of Courtyard: "300" becomes "320"`.
+- `qed apply MODEL PATCH --dry-run --format json` gives the patched model
+  as text (`text`) and as canonical IR (`model`) in one call, without
+  writing anything.
+
 In canonical JSON (`qed parse --format json`), instances are the
 `instances` of the model, each with its `class`, its `name` and its
 `slots`: the id of an attribute or end (`feature`) and a `value`
