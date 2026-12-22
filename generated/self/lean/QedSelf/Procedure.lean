@@ -549,6 +549,43 @@ instance : FromJson Selection where
       element := (← j.getWith fromJson? "element"),
       condition := (← j.getWith (Json.toOption fromJson?) "condition") }
 
+/-- A case of an operation: its condition, none for the last one, and its
+  result, none when the operation refuses. -/
+structure Alternative where
+  condition : Option Value
+  result : Option Value
+  deriving Repr, BEq, Inhabited
+
+instance : ToJson Alternative where
+  toJson x := .obj #[
+    ("condition", (Json.ofOption toJson) x.condition),
+    ("result", (Json.ofOption toJson) x.result)]
+
+instance : FromJson Alternative where
+  fromJson? j := do
+    return {
+      condition := (← j.getWith (Json.toOption fromJson?) "condition"),
+      result := (← j.getWith (Json.toOption fromJson?) "result") }
+
+/-- The body of an operation defined by cases: the first case whose
+  condition holds gives the result. The values read the operation's
+  parameters by name. -/
+structure Computation where
+  operation : Id
+  cases : Array Alternative
+  deriving Repr, BEq, Inhabited
+
+instance : ToJson Computation where
+  toJson x := .obj #[
+    ("operation", toJson x.operation),
+    ("cases", (Json.ofArray toJson) x.cases)]
+
+instance : FromJson Computation where
+  fromJson? j := do
+    return {
+      operation := (← j.getWith fromJson? "operation"),
+      cases := (← j.getWith (Json.toArray fromJson?) "cases") }
+
 /-- The procedures of one model for one target. -/
 structure Procedures where
   model : String
@@ -560,6 +597,9 @@ structure Procedures where
   /-- The queries of the model on a list of a class, in the order of the
     model. -/
   selections : Array Selection
+  /-- The operations of the model defined by cases, in the order of the
+    model. -/
+  computations : Array Computation
   deriving Repr, BEq, Inhabited
 
 instance : ToJson Procedures where
@@ -568,7 +608,8 @@ instance : ToJson Procedures where
     ("target", toJson x.target),
     ("machines", (Json.ofArray toJson) x.machines),
     ("rules", (Json.ofArray toJson) x.rules),
-    ("selections", (Json.ofArray toJson) x.selections)]
+    ("selections", (Json.ofArray toJson) x.selections),
+    ("computations", (Json.ofArray toJson) x.computations)]
 
 instance : FromJson Procedures where
   fromJson? j := do
@@ -577,6 +618,7 @@ instance : FromJson Procedures where
       target := (← j.getWith fromJson? "target"),
       machines := (← j.getWith (Json.toArray fromJson?) "machines"),
       rules := (← j.getWith (Json.toArray fromJson?) "rules"),
-      selections := (← j.getWith (Json.toArray fromJson?) "selections") }
+      selections := (← j.getWith (Json.toArray fromJson?) "selections"),
+      computations := (← j.getWith (Json.toArray fromJson?) "computations") }
 
 end Qed.Procedure

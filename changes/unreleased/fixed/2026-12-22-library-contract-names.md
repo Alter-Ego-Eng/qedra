@@ -1,0 +1,1 @@
+- Embedded C: the contract of a library operation's function named a parameter `sum`, `found` or another name the generated code uses as its signature does not (`sum_arg`), which Frama-C refused.

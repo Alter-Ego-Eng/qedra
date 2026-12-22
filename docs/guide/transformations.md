@@ -23,7 +23,8 @@ embedded C header, from the bounded view, the model, the C target and
 the procedures: enumerations, structures, prototypes and ACSL contracts,
 and in the source the `init` functions, the predicates and `rules_hold`
 functions with the helper functions their loops call, the events with the
-operations they call, and the queries on lists
+operations they call, the queries on lists, and the functions of the
+library operations
 ([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml)).
 
 ## A first look

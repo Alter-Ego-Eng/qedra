@@ -1,0 +1,1 @@
+- Procedures carry the bodies of the operations defined by cases (`computations`), lowered and rewritten for the target and checked by the Lean procedure gate; the embedded C transformation writes the library functions from them (step 54d).

@@ -583,8 +583,13 @@ it turns a property qed hopes for into one it can check:
          conditions rewritten for the target, and the transformation
          writes their functions, with `minus` new in the transformation
          language (session `self-transformation-difference`); all 9
-         queries compared are made by it. Next: the library functions,
-         loops inside loops, and queries whose condition loops.
+         queries compared are made by it. Then the library functions:
+         procedures carry the bodies of the operations defined by cases
+         (`computations`, session `self-procedure-computations`, checked
+         by the Lean gate), and the transformation writes their functions
+         when their cases read integers, truths and enumerations; all 11
+         compared are made by it. Next: loops inside loops, queries whose
+         condition loops, and library operations over lists.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

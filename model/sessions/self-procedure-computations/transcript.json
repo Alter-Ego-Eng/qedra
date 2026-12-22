@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-procedure-computations/before.tuml",
+  "change": "Let procedures carry the bodies of the operations a model defines by cases (library operations), each case's condition and result lowered and rewritten like the values of the transitions, so that a cartridge's transformation writes the library functions from them.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Procedure, version 1.\n\nReplace:\n  A Procedures has:\n  > The procedures of one model for one target.\n    - model: text\n    - target: text\n    - machines: list of Machine\n    - rules: list of Rule\n      > The rules of every class, with or without a state machine, in the\n      > order of the classes, then of their rules.\n    - selections: list of Selection\n      > The queries of the model on a list of a class, in the order of the\n      > model.\n    - computations: list of Computation\n      > The operations of the model defined by cases, in the order of the\n      > model.\n\nAdd:\n  A Computation has:\n  > The body of an operation defined by cases: the first case whose\n  > condition holds gives the result. The values read the operation's\n  > parameters by name.\n    - operation: identifier\n    - cases: list of Alternative\n\n  An Alternative has:\n  > A case of an operation: its condition, none for the last one, and its\n  > result, none when the operation refuses.\n    - condition: optional Value\n    - result: optional Value\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

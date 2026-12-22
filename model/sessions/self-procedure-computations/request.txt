@@ -1,0 +1,1 @@
+Let procedures carry the bodies of the operations a model defines by cases (library operations), each case's condition and result lowered and rewritten like the values of the transitions, so that a cartridge's transformation writes the library functions from them.

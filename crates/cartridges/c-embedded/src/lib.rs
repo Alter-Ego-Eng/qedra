@@ -230,6 +230,8 @@ struct Gen<'a> {
     rules: Vec<procedure::Rule>,
     /// The queries on lists, their conditions rewritten for C.
     selections: Vec<procedure::Selection>,
+    /// The bodies of the operations defined by cases, rewritten for C.
+    computations: Vec<procedure::Computation>,
     /// The queries of the model (step 24).
     queries: Vec<bounded::BoundedQuery<'a>>,
 }
@@ -248,12 +250,14 @@ impl<'a> Gen<'a> {
             machines: Vec::new(),
             rules: Vec::new(),
             selections: Vec::new(),
+            computations: Vec::new(),
             queries: bounded::queries(model, targets::c())?,
         };
         let procedures = procedure::procedures(model, targets::c())?;
         g.machines = procedures.machines;
         g.rules = procedures.rules;
         g.selections = procedures.selections;
+        g.computations = procedures.computations;
         for b in bounded {
             let cg = g.class(b)?;
             g.classes.push(cg);
@@ -410,8 +414,27 @@ impl<'a> Gen<'a> {
         let made = self.made(Some("source"))?;
         let mut made_items = made.items.into_iter().peekable();
         let mut items: Vec<syntax::TopLevel> = made_items.by_ref().take(1).collect();
-        for b in &self.bridges {
-            if !b.op.cases.is_empty() && bounded::is_called(self.model, &b.op.id) {
+        // The transformation writes the library functions when every one
+        // called reads only integers, truths and enumerations.
+        let library: Vec<&bounded::Bridge<'_>> = self
+            .bridges
+            .iter()
+            .filter(|b| !b.op.cases.is_empty() && bounded::is_called(self.model, &b.op.id))
+            .collect();
+        let made_library = library.iter().all(|b| {
+            b.op.params.iter().all(|p| p.capacity.is_none())
+                && self
+                    .computations
+                    .iter()
+                    .filter(|c| c.operation == b.op.id)
+                    .flat_map(|c| &c.cases)
+                    .flat_map(|a| a.condition.iter().chain(a.result.iter()))
+                    .all(|v| !procedure::any(v, &|x| !scalar(x)))
+        });
+        for b in library {
+            if made_library {
+                items.extend(made_items.by_ref().take(1));
+            } else {
                 items.push(self.library_function(b)?);
             }
         }
@@ -501,6 +524,21 @@ impl<'a> Gen<'a> {
         }
         syntax::print_file(&syntax::File { items, ..made })
     }
+}
+
+/// A value of integers, truths and enumerations, compared, combined and
+/// chosen.
+fn scalar(x: &Value) -> bool {
+    matches!(
+        x,
+        Value::Truth { .. }
+            | Value::Constant { .. }
+            | Value::Literal { .. }
+            | Value::Name { .. }
+            | Value::Unary { .. }
+            | Value::Binary { .. }
+            | Value::Choice { .. }
+    )
 }
 
 /// A loop over a list, a sum or a value computed in rounds.

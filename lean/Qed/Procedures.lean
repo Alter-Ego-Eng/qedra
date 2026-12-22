@@ -181,6 +181,10 @@ def ofView (v : Qed.Bounded.View) (m : Model) : Procedures where
   target := v.target
   machines := (v.classes.toList.filterMap fun c => c.machine.map (machine m c)).toArray
   rules := (v.classes.toList.flatMap (rules m)).toArray
+  computations := (m.operations.toList.filter (·.cases.size > 0)).toArray.map fun o =>
+    { operation := o.id,
+      cases := o.cases.map fun c =>
+        { condition := c.condition.map lower, result := c.result.map lower } }
   selections := (m.queries.toList.filterMap fun q =>
     match q.context, q.list, q.follows with
     | some c, some l, none =>
@@ -259,10 +263,19 @@ def differences (v : Qed.Bounded.View) (p want : Procedures) : List Diagnostic :
     [err v.model ProcedureRule.PRefines
       s!"{p.selections.size} queries instead of {want.selections.size}"
       "regenerate the procedures from the model"]
-  else (p.selections.toList.zip want.selections.toList).filterMap fun (g, w) =>
+  else ((p.selections.toList.zip want.selections.toList).filterMap fun (g, w) =>
     if g == w then none
     else some (err w.query ProcedureRule.PRefines
       s!"the query {w.query} disagrees with the model"
+      "the transformation from the bounded view to procedures disagrees with the model")) ++
+  if p.computations.size != want.computations.size then
+    [err v.model ProcedureRule.PRefines
+      s!"{p.computations.size} operations defined by cases instead of {want.computations.size}"
+      "regenerate the procedures from the model"]
+  else (p.computations.toList.zip want.computations.toList).filterMap fun (g, w) =>
+    if g == w then none
+    else some (err w.operation ProcedureRule.PRefines
+      s!"the body of the operation {w.operation} disagrees with the model"
       "the transformation from the bounded view to procedures disagrees with the model")
 
 def check (v : Qed.Bounded.View) (m : Model) (p : Procedures) : List Diagnostic :=

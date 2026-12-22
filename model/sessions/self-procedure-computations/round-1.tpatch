@@ -1,0 +1,31 @@
+Patch for Procedure, version 1.
+
+Replace:
+  A Procedures has:
+  > The procedures of one model for one target.
+    - model: text
+    - target: text
+    - machines: list of Machine
+    - rules: list of Rule
+      > The rules of every class, with or without a state machine, in the
+      > order of the classes, then of their rules.
+    - selections: list of Selection
+      > The queries of the model on a list of a class, in the order of the
+      > model.
+    - computations: list of Computation
+      > The operations of the model defined by cases, in the order of the
+      > model.
+
+Add:
+  A Computation has:
+  > The body of an operation defined by cases: the first case whose
+  > condition holds gives the result. The values read the operation's
+  > parameters by name.
+    - operation: identifier
+    - cases: list of Alternative
+
+  An Alternative has:
+  > A case of an operation: its condition, none for the last one, and its
+  > result, none when the operation refuses.
+    - condition: optional Value
+    - result: optional Value

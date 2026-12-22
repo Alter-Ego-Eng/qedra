@@ -28,6 +28,8 @@ pub const DECLARED: &[&str] = &[
     "Store",
     "Rule",
     "Selection",
+    "Computation",
+    "Alternative",
 ];
 
 /// The operators of values: the model's own, by the same names.
@@ -165,6 +167,9 @@ pub struct Procedures {
     /// The queries of the model on a list of a class, in the order of the
     /// model.
     pub selections: Vec<Selection>,
+    /// The operations of the model defined by cases, in the order of the
+    /// model.
+    pub computations: Vec<Computation>,
 }
 
 /// The procedures of one class with a state machine, one per event.
@@ -446,6 +451,25 @@ pub struct Selection {
     pub list: Id,
     pub element: String,
     pub condition: Option<Value>,
+}
+
+/// The body of an operation defined by cases: the first case whose
+/// condition holds gives the result. The values read the operation's
+/// parameters by name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Computation {
+    pub operation: Id,
+    pub cases: Vec<Alternative>,
+}
+
+/// A case of an operation: its condition, none for the last one, and its
+/// result, none when the operation refuses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Alternative {
+    pub condition: Option<Value>,
+    pub result: Option<Value>,
 }
 
 impl Value {

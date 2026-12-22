@@ -104,6 +104,23 @@ pub fn procedures(
     for r in &mut p.rules {
         r.value = value(model, target, &r.value);
     }
+    // An operation's cases read its parameters.
+    for c in &mut p.computations {
+        let Some(o) = model.operations.iter().find(|o| o.id == c.operation) else {
+            continue;
+        };
+        let names: Vec<String> = o.params.iter().map(|p| p.name.clone()).collect();
+        for a in &mut c.cases {
+            a.condition = a
+                .condition
+                .as_ref()
+                .map(|v| value_in(model, target, v, &names, &[]));
+            a.result = a
+                .result
+                .as_ref()
+                .map(|v| value_in(model, target, v, &names, &[]));
+        }
+    }
     // A query's condition reads its parameters and the list's element.
     for sel in &mut p.selections {
         let Some(q) = model.queries.iter().find(|q| q.id == sel.query) else {
