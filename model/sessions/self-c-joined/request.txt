@@ -1,0 +1,1 @@
+Add a condition joined by `&&` that the printer writes on one line when it fits and otherwise continues on the next line, so that the layout of an event's branch conditions is decided by the printing grammar, not by a transformation measuring text.

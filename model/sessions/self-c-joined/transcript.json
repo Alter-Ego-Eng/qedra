@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-joined/before.tuml",
+  "change": "Add a condition joined by `&&` that the printer writes on one line when it fits and otherwise continues on the next line, so that the layout of an event's branch conditions is decided by the printing grammar, not by a transformation measuring text.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n\nAdd:\n  A Joined is a kind of Expression and has:\n  > `a && b` on one line when it fits, else as a Continued, `&& b` on a\n  > line of its own, one step further in: the printer chooses.\n    - left: Expression\n    - right: Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

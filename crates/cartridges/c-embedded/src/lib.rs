@@ -543,9 +543,6 @@ fn literal(f: &Field<'_>, value: i64) -> String {
     }
 }
 
-/// Longest line of generated C.
-const WIDTH: usize = 100;
-
 impl ClassGen<'_> {
     fn state_name<'s>(&'s self, id: &'s str) -> &'s str {
         self.machine

@@ -99,6 +99,7 @@ expression returns Expression =
     | #Old "\\old" ? glue ? "(" ? glue ? inner=expression ? glue ? ")"
     | #Increment operand=expression ? glue ? "++"
     | #Continued left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ?
+    | #Joined joined
     | #Forall "\\forall" binder=WORD ? glue ? ";" body=expression
     | #Range low=expression ".." high=expression
     | #Conjunction terms+=expression { "&&" terms+=expression } ;
@@ -109,3 +110,9 @@ binary_operator returns BinaryOperator =
       #Add "+" | #Sub "-" | #Mul "*"
     | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<=" | #Greater ">" | #GreaterOrEqual ">="
     | #And "&&" | #Or "||" | #Implies "==>" | #Equivalent "<==>" ;
+
+(* `a && b` on its line when it fits, with what follows it there, else
+   `&& b` on a line of its own, one step further in. *)
+joined returns Joined =
+      ? fits ? left=expression "&&" right=expression
+    | left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ? ;

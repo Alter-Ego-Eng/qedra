@@ -348,20 +348,11 @@ impl<'a> Gen<'a> {
                     if ty != CTy::Bool {
                         return Err(unsupported(id, "a condition is true or false"));
                     }
-                    let joined = binary(BinaryOperator::And, in_source.clone(), paren(x.clone()));
-                    let open = if branches.is_empty() {
-                        "        if ("
-                    } else {
-                        "        } else if ("
-                    };
-                    if open.len() + print_c(&joined)?.len() + 3 <= WIDTH {
-                        joined
-                    } else {
-                        // The condition of the transition on its own line.
-                        C::Continued {
-                            left: Box::new(in_source),
-                            right: Box::new(paren(x)),
-                        }
+                    // On the line of the `if` when it fits, else the
+                    // transition's condition on a line of its own.
+                    C::Joined {
+                        left: Box::new(in_source),
+                        right: Box::new(paren(x)),
                     }
                 }
                 _ => in_source,

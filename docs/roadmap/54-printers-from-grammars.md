@@ -549,7 +549,11 @@ it turns a property qed hopes for into one it can check:
          `self-procedure-intervals`), which the C cartridge now reads too
          instead of computing them; the transformation writes the loop
          invariants from them. Every class's rules are now made by the
-         transformation but those with a loop inside another. Next: the
+         transformation but those with a loop inside another. The
+         layout of an event's branch condition, joined to the state's test
+         on one line when it fits, is now the printer's choice (a `Joined`
+         of the C metamodel, session `self-c-joined`, `? fits ?` in
+         `c.print.ebnf`), not a width the cartridge measures. Next: the
          events, the queries and the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing

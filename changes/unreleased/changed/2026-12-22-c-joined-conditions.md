@@ -1,0 +1,1 @@
+- The C printer decides whether an event's branch condition stays on the line of its `if` or continues on the next (`Joined` in the C metamodel, `? fits ?` in `model/grammar/c.print.ebnf`), instead of the embedded C cartridge measuring the printed text; the output is unchanged (step 54d).

@@ -242,6 +242,9 @@ inductive Expression where
   /-- `a && b && c`: several terms that all hold, on one line, without
     parentheses between them. -/
   | Conjunction (terms : ExpressionList)
+  /-- `a && b` on one line when it fits, else as a Continued, `&& b` on a
+    line of its own, one step further in: the printer chooses. -/
+  | Joined (left : Expression) (right : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -274,6 +277,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Forall binder body => .obj #[("Forall", .obj #[("binder", toJson binder), ("body", Expression.toJsonImpl body)])]
   | .Range low high => .obj #[("Range", .obj #[("low", Expression.toJsonImpl low), ("high", Expression.toJsonImpl high)])]
   | .Conjunction terms => .obj #[("Conjunction", .obj #[("terms", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) terms)])]
+  | .Joined left right => .obj #[("Joined", .obj #[("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -294,6 +298,7 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Forall" => return .Forall (← body.getWith fromJson? "binder") (← body.getWith Expression.fromJsonImpl "body")
   | "Range" => return .Range (← body.getWith Expression.fromJsonImpl "low") (← body.getWith Expression.fromJsonImpl "high")
   | "Conjunction" => return .Conjunction (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
+  | "Joined" => return .Joined (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
