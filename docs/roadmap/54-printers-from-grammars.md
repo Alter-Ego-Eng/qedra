@@ -533,9 +533,17 @@ it turns a property qed hopes for into one it can check:
          the checks before it (`the part of the values … before the
          value`). The predicate's body became expressions, one conjunct a
          line (session `self-c-predicate-conjuncts`; its lines now indented
-         by four spaces, otherwise the same bytes everywhere). Next: the
-         rules on lists, whose helper functions the transformation must
-         make, then the events, the queries and the library functions.
+         by four spaces, otherwise the same bytes everywhere). Then the
+         rules on lists: their helper functions (a sum, a largest or
+         smallest, `exists` and `for_each`) are made there too, one for
+         each distinct key of a loop (its fold, list, element and
+         condition, as a made C node, since input objects compare by
+         identity), numbered among the class's quantifiers; the cartridge
+         adds them to the class's helpers, which the events reuse. Same
+         bytes on every model and variant (a variant has every kind, an
+         element named like a local or a C keyword, and a helper shared
+         by a rule and an event). Next: accumulations and repetitions in
+         rules, then the events, the queries and the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

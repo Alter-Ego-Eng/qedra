@@ -63,11 +63,15 @@ The model class of a BoundedClass is the Class identified by the class of the bo
 The external of a BoundedClass is (whether there is an Invocation within the machine procedures of the bounded class such that the number of the cases of the Operation identified by the operation of the invocation is equal to 0 if the bounded class has a machine, otherwise false).
 > Whether an event of the class calls a function of the integrator.
 
-The plain of a BoundedClass is whether not (there is a rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class and (there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule)).
-> Whether no rule of the class reads a list in a loop: a rule on a list
-> calls a function, which ACSL cannot.
+The plain of a BoundedClass is whether not (there is a rule of the class rules of the bounded class such that there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule or there is a Loop within the value of the rule such that there is a Loop within the condition of the loop).
+> Whether this transformation writes the rules of the class: its loops
+> over lists, but not yet an accumulation, a repetition, or a quantifier
+> inside another.
 
-The complete of a BoundedClass is whether the plain of the bounded class is equal to true and the external of the bounded class is equal to false.
+The complete of a BoundedClass is whether the stated of the bounded class is equal to true and the external of the bounded class is equal to false.
+
+The stated of a BoundedClass is whether not (there is a rule of the class rules of the bounded class such that the calls of the rule is equal to true).
+> Whether the ACSL predicate of the class states every rule.
 > Whether the ACSL predicate of the class states every rule (a rule on a
 > list calls a function, which ACSL cannot) and no event calls a function
 > of the integrator, whose result is checked at run time: then `init` and
@@ -199,7 +203,7 @@ The conjuncts of a Value are (the count bound of the value followed by nothing i
 > What the predicate of a class says of a value: a list's count, then the
 > range of each element or of the value.
 
-The valid of a BoundedClass are (for each value of the values of the bounded class, the conjuncts of the value) followed by (for each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class, a Paren with inner the c of the value of the rule).
+The valid of a BoundedClass are (for each value of the values of the bounded class, the conjuncts of the value) followed by (for each rule of the class rules of the bounded class such that the calls of the rule is equal to false, a Paren with inner the c of the value of the rule).
 > The conjuncts of the predicate of a class: its values, then its rules.
 
 The owner of a Value is the first of (each bounded class of the classes of the view such that there is an other of the values of the bounded class such that the other is equal to the value).
@@ -210,6 +214,84 @@ The checks of a Value are ((a CommentStatement with text (the attribute of the v
 > says it: a list's count, then the range of each element or of the value.
 
 The checks of a Rule are (a CommentStatement with text (the rule of the rule followed by ": rule \"" followed by the words of the name of the rule followed by "\"")) followed by an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right (a Paren with inner the c of the value of the rule)).
+
+The class rules of a BoundedClass are each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class.
+
+The calls of a Rule is whether there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule.
+> Whether a rule reads a list in a loop: it then calls a function, which
+> ACSL cannot.
+
+The stored of a Loop is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the loop).
+
+The prefix of a Loop is the snake case of the name of the model class of the owner of the stored of the loop.
+> The class's prefix, which its helper functions' names start with.
+
+The loops of a BoundedClass are for each rule of the class rules of the bounded class, the loops of the value of the rule.
+> The loops the class's rules read, in the order they are written.
+
+The keys of a BoundedClass are for each loop of the loops of the bounded class, the key of the loop.
+> One helper function for each distinct key (`the distinct keys of …`),
+> in the order of the loops.
+
+The key of a Loop is a Call with function the fold of the loop and arguments (((an Atom with text the list of the loop) followed by (an Atom with text the local of the loop) followed by the c operand of the condition of the loop if the fold of the loop is equal to "Any" or the fold of the loop is equal to "Every", otherwise an Atom with text the list of the loop)).
+> What a loop's helper function is made of: two loops with the same key
+> share one. A sum or an extreme is named by its list alone.
+
+The loops of a Truth are nothing.
+
+The loops of a Constant are nothing.
+
+The loops of a Literal are nothing.
+
+The loops of a Field are nothing.
+
+The loops of a Count are nothing.
+
+The loops of an Item are nothing.
+
+The loops of a Name are nothing.
+
+The loops of a Unary are the loops of the operand of the unary.
+
+The loops of a Binary are the loops of the left of the binary followed by the loops of the right of the binary.
+
+The loops of a Choice are the loops of the condition of the choice followed by the loops of the chosen of the choice followed by the loops of the other of the choice.
+
+The loops of a Loop are the loop.
+
+The helper name of a Loop is (the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_sum" if the fold of the loop is equal to "Sum", the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_largest" if the fold of the loop is equal to "Largest", the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_smallest" if the fold of the loop is equal to "Smallest", otherwise the prefix of the loop followed by ("_exists_" if the fold of the loop is equal to "Any", otherwise "_for_each_") followed by the number of (each other of (the part of the distinct keys of the owner of the stored of the loop before the key of the loop followed by the key of the loop) such that the function of the other is equal to "Any" or the function of the other is equal to "Every")).
+> A sum, a largest or a smallest is named by its list; a quantifier by
+> its number among the class's quantifiers.
+
+The c of a Loop is a Call with function the helper name of the loop and arguments (an Atom with text "self").
+
+The c operand of a Loop is the c of the loop.
+
+The local of a Loop is ((the escape prefix of the target followed by the snake case of the variable of the loop followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the variable of the loop, otherwise the snake case of the variable of the loop) followed by "_value" if there is a word of the texts "self", "next", "status", "position", "found", "every" and "sum" such that the word is equal to the snake case of the variable of the loop, otherwise (the escape prefix of the target followed by the snake case of the variable of the loop followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the variable of the loop, otherwise the snake case of the variable of the loop)).
+> The element a quantifier reads, as a local of its function: not the
+> name of another local.
+
+The c of a Name is an Atom with text (((the escape prefix of the target followed by the snake case of the name of the name followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the name, otherwise the snake case of the name of the name) followed by "_value" if there is a word of the texts "self", "next", "status", "position", "found", "every" and "sum" such that the word is equal to the snake case of the name of the name, otherwise (the escape prefix of the target followed by the snake case of the name of the name followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the name, otherwise the snake case of the name of the name))).
+> In a rule, a name is the element of the quantifier around it.
+
+The c operand of a Name is the c of the name.
+
+The inside of a Value is a Paren with inner (a Binary with operator "And", left (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the value followed by "_count")) and right (an Atom with text ("" followed by the capacity of the value))) and right (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count"))) and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the value)) and right (an Atom with text ("self->" followed by the identifier of the value followed by "[i]"))) and right (an Atom with text ("" followed by the max of the range of the kind of the value)))))).
+> `(self->c <= n && \forall integer i; 0 <= i < self->c ==> min <=
+> self->a[i] <= max)`: a list holds at most its capacity, each value in
+> its range.
+
+The position invariant of a Value is a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "position")) and right (an Atom with text ("" followed by the capacity of the value))).
+> `loop invariant 0 <= position <= n;`
+
+The position variant of a Value is a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the value)) and right (an Atom with text "position")).
+> `loop variant n - position;`
+
+The inside count of a Value is a Binary with operator "And", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count")))) and right (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text (the capacity of the value followed by "U")))).
+> `(position < self->levels_count) && (position < 8U)`.
+
+The element of a Value is a Cast with type name "int32_t" and operand (an Index with array (an Atom with text ("self->" followed by the identifier of the value)) and position (an Atom with text "position")).
+> `(int32_t)self->levels[position]`.
 
 Make a File from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
@@ -333,7 +415,7 @@ Make a File, the source, from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
   - guard: nothing
   - includes: "\"" followed by the snake case of the name of the model followed by ".h\""
-  - items: (an Include with header "<stddef.h>") followed by (for each bounded class of the classes of the view, ((a Predicate from the bounded class followed by a Definition, the rules, from the bounded class if the plain of the bounded class is equal to true, otherwise nothing) followed by a Definition, the init, from the bounded class))
+  - items: (an Include with header "<stddef.h>") followed by (for each bounded class of the classes of the view, (((for each key of the distinct keys of the bounded class, a Definition, the helper, from the first of (each loop of the loops of the bounded class such that the key of the loop is equal to the key)) followed by a Predicate from the bounded class followed by a Definition, the rules, from the bounded class if the plain of the bounded class is equal to true, otherwise nothing) followed by a Definition, the init, from the bounded class))
 
 Make a Definition, the init, from a BoundedClass:
 > Every value to its initial value, a list empty, the state machine in its
@@ -395,7 +477,7 @@ Make a Conjunction, the position, from a Value:
 Make a Predicate from a BoundedClass:
 > `pump_valid`: the ACSL predicate of what `rules_hold` checks, one
 > conjunct a line.
-  - notes: nothing
+  - notes: ("ACSL: " followed by the snake case of the name of the model class of the bounded class followed by "_valid leaves out " followed by the concatenation of (for each rule of the class rules of the bounded class such that the calls of the rule is equal to true, ((", " if the rule is not equal to the first of (each other of the class rules of the bounded class such that the calls of the other is equal to true), otherwise "") followed by the rule of the rule)) followed by ", which call a function; " followed by the snake case of the name of the model class of the bounded class followed by "_rules_hold checks them." if the stated of the bounded class is equal to false, otherwise nothing)
   - name: the snake case of the name of the model class of the bounded class followed by "_valid"
   - parameter: the snake case of the name of the model class of the bounded class followed by "_t *self"
   - conjuncts: (the valid of the bounded class if the number of the valid of the bounded class is greater than 0, otherwise an Atom with text "\\true")
@@ -413,14 +495,14 @@ Make a Definition, the rules, from a BoundedClass:
 Make a Function, the rules, from a BoundedClass:
   - documentation: nothing
   - comment: nothing
-  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Binary with operator "Or", left (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Call with function "\\valid_read" and arguments (an Atom with text "self")))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (an Atom with text "\\result") and right (a Paren, the valid, from the bounded class))) followed by a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Paren, the valid, from the bounded class) and right (an Atom with text "\\result")))
-    > The predicate states every rule: the function is exactly the
-    > predicate.
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Binary with operator "Or", left (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Call with function "\\valid_read" and arguments (an Atom with text "self")))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (an Atom with text "\\result") and right (a Paren, the valid, from the bounded class))) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Paren, the valid, from the bounded class) and right (an Atom with text "\\result")) if the stated of the bounded class is equal to true, otherwise nothing))
+    > The last clause when the predicate states every rule: then the
+    > function is exactly the predicate.
   - static: false
   - return type: "bool"
   - name: the snake case of the name of the model class of the bounded class followed by "_rules_hold"
   - parameters: "const " followed by the snake case of the name of the model class of the bounded class followed by "_t *self"
-  - body: (a Declaration with constant false, type name "bool", name "holds" and initial (an Atom with text "false")) followed by (an IfStatement with condition (a Binary with operator "NotEqual", left (an Atom with text "self") and right (an Atom with text "NULL")), body ((an Assignment with target "holds", operator "Set" and value (an Atom with text "true")) followed by (for each value of the values of the bounded class, the checks of the value) followed by (for each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class, the checks of the rule)) and alternatives nothing) followed by a ReturnStatement with value (an Atom with text "holds")
+  - body: (a Declaration with constant false, type name "bool", name "holds" and initial (an Atom with text "false")) followed by (an IfStatement with condition (a Binary with operator "NotEqual", left (an Atom with text "self") and right (an Atom with text "NULL")), body ((an Assignment with target "holds", operator "Set" and value (an Atom with text "true")) followed by (for each value of the values of the bounded class, the checks of the value) followed by (for each rule of the class rules of the bounded class, the checks of the rule)) and alternatives nothing) followed by a ReturnStatement with value (an Atom with text "holds")
 
 Make a ForStatement, the checked, from a Value and a BoundedClass:
 > The range of each element of a list, checked in turn: the invariant says
@@ -433,3 +515,42 @@ Make a ForStatement, the checked, from a Value and a BoundedClass:
   - condition: a Binary with operator "And", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count")))) and right (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text (the capacity of the value followed by "U"))))
   - step: an Increment with operand (an Atom with text "position")
   - body: for each term of the terms of a Conjunction, the position, from the value, an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right the term)
+
+Make a Definition, the helper, from a Loop:
+> A static function a rule calls: C needs it declared before its use.
+  - notes: nothing
+  - function: a Function, the helper, from the loop
+
+Make a Function, the helper, from a Loop when the fold of the loop is equal to "Sum":
+> The sum of a list, which the gate proved fits (rule R.Aggregate).
+  - documentation: nothing
+  - comment: the attribute of the stored of the loop followed by ": the sum of its values, which the gate proved fits (rule R.Aggregate)."
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left the inside of the stored of the loop and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (a Binary with operator "Mul", left (an Atom with text ("self->" followed by the identifier of the stored of the loop followed by "_count")) and right (an Atom with text ("" followed by the min of the range of the kind of the stored of the loop))) and right (an Atom with text "\\result")) and right (a Binary with operator "Mul", left (an Atom with text ("self->" followed by the identifier of the stored of the loop followed by "_count")) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the loop))))))
+  - static: true
+  - return type: "int32_t"
+  - name: the helper name of the loop
+  - parameters: "const " followed by the prefix of the loop followed by "_t *self"
+  - body: (a Declaration with constant false, type name "int32_t", name "sum" and initial (an Atom with text "0")) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the stored of the loop followed by "_count")))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (a Binary with operator "Mul", left (an Atom with text "position") and right (an Atom with text ("" followed by the min of the storage of the stored of the loop))) and right (an Atom with text "sum")) and right (a Binary with operator "Mul", left (an Atom with text "position") and right (an Atom with text ("" followed by the max of the storage of the stored of the loop))))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "Implies", left the inside of the stored of the loop and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (a Binary with operator "Mul", left (an Atom with text "position") and right (an Atom with text ("" followed by the min of the range of the kind of the stored of the loop))) and right (an Atom with text "sum")) and right (a Binary with operator "Mul", left (an Atom with text "position") and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the loop)))))) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text "sum")) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition the inside count of the stored of the loop, step (an Increment with operand (an Atom with text "position")) and body (an Assignment with target "sum", operator "AddTo" and value the element of the stored of the loop)) followed by a ReturnStatement with value (an Atom with text "sum")
+
+Make a Function, the helper, from a Loop when the fold of the loop is equal to "Largest" or the fold of the loop is equal to "Smallest":
+> The largest or smallest value of a list, its start when it has none.
+  - documentation: nothing
+  - comment: the attribute of the stored of the loop followed by ": the " followed by ("largest" if the fold of the loop is equal to "Largest", otherwise "smallest") followed by " of its values, " followed by the start of the loop followed by " when it has none."
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left the inside of the stored of the loop and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the stored of the loop)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the loop)))))
+  - static: true
+  - return type: "int32_t"
+  - name: the helper name of the loop
+  - parameters: "const " followed by the prefix of the loop followed by "_t *self"
+  - body: (a Declaration with constant false, type name "int32_t", name "best" and initial (an Atom with text ("" followed by the start of the loop))) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the stored of the loop followed by "_count")))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by (the min of the storage of the stored of the loop if the min of the storage of the stored of the loop is less than the start of the loop, otherwise the start of the loop))) and right (an Atom with text "best")) and right (an Atom with text ("" followed by (the max of the storage of the stored of the loop if the max of the storage of the stored of the loop is greater than the start of the loop, otherwise the start of the loop))))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "Implies", left the inside of the stored of the loop and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the stored of the loop)) and right (an Atom with text "best")) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the loop))))) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text "best")) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition the inside count of the stored of the loop, step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant false, type name "int32_t", name "value" and initial the element of the stored of the loop) followed by an IfStatement with condition (a Binary with operator (("Greater" if the fold of the loop is equal to "Largest", otherwise "Less")), left (an Atom with text "value") and right (an Atom with text "best")), body (an Assignment with target "best", operator "Set" and value (an Atom with text "value")) and alternatives nothing)) followed by a ReturnStatement with value (an Atom with text "best")
+
+Make a Function, the helper, from a Loop when the fold of the loop is equal to "Any" or the fold of the loop is equal to "Every":
+> Whether some or every value of a list meets a condition: the loop stops
+> at the first that decides.
+  - documentation: nothing
+  - comment: "whether " followed by ("some" if the fold of the loop is equal to "Any", otherwise "every") followed by " value of " followed by the attribute of the stored of the loop followed by " meets the condition."
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by a Clause with kind "Assigns" and terms (an Atom with text "\\nothing"))
+  - static: true
+  - return type: "bool"
+  - name: the helper name of the loop
+  - parameters: "const " followed by the prefix of the loop followed by "_t *self"
+  - body: (a Declaration with constant false, type name "bool", name (("found" if the fold of the loop is equal to "Any", otherwise "every")) and initial (an Atom with text (("false" if the fold of the loop is equal to "Any", otherwise "true")))) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition (a Binary with operator "And", left the inside count of the stored of the loop and right ((a Unary with operator "Not" and operand (an Atom with text "found") if the fold of the loop is equal to "Any", otherwise an Atom with text "every"))), step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name (("int32_t" if the kind of the stored of the loop is an IntKind, otherwise the type name of the stored of the loop)), name the local of the loop and initial ((the element of the stored of the loop if the kind of the stored of the loop is an IntKind, otherwise an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the loop)) and position (an Atom with text "position")))) followed by an Assignment with target (("found" if the fold of the loop is equal to "Any", otherwise "every")), operator "Set" and value the c operand of the condition of the loop)) followed by a ReturnStatement with value (an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))
