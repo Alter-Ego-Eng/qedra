@@ -66,3 +66,31 @@ fn numbers_in_another_unit_or_finer_are_refused() {
     let out = check("the floor is at least the pupils times 1.8").unwrap();
     assert!(out.contains("with a plain number"), "{out}");
 }
+
+/// Each case of a value chosen by a condition is read as a number written
+/// alone where it is used (asked by ink): placed at the decimals of the
+/// measure it is compared with, or of the measure chosen beside it.
+#[test]
+fn cases_of_a_choice_are_placed_like_numbers_written_alone() {
+    let Some(out) = check(
+        "the floor is at least (20 square metres if the pupils is greater than 20, otherwise 28 square metres)",
+    ) else {
+        return;
+    };
+    assert!(out.contains("passes the gate"), "{out}");
+    let out = check(
+        "the floor is at least (the floor if the pupils is greater than 20, otherwise 28.5 square metres)",
+    )
+    .unwrap();
+    assert!(out.contains("passes the gate"), "{out}");
+    let out = check(
+        "the floor is at least (20.005 square metres if the pupils is greater than 20, otherwise 28 square metres)",
+    )
+    .unwrap();
+    assert!(
+        out.contains(
+            "20.005 square metres has more decimals than the measure it is used with holds"
+        ),
+        "{out}"
+    );
+}

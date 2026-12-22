@@ -120,7 +120,12 @@ Rule "big enough" for a Classroom:
   inside a product too: the rule above is `floor >= pupils * 180` in
   hundredths of a square metre (`qed ir lower`). One with more decimals
   than the measure holds is refused (`1.805 square metres has more decimals
-  than the measure it is used with holds`).
+  than the measure it is used with holds`). Each case of a value chosen
+  by a condition is placed the same way, as if written alone where the
+  value is used: `the floor is at least (20 square metres if the pupils is
+  greater than 20, otherwise 28 square metres)` compares the floor with
+  2000 or 2800 hundredths, and in `(the floor if …, otherwise 28.5 square
+  metres)` the number is placed at the floor's resolution.
 - A number in another unit is refused as any value in another unit is
   (`compares square metres with 2 decimals with square centimetres: the
   same quantity in two units`): write it in the measure's unit, or convert

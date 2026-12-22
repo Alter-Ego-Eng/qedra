@@ -1,0 +1,1 @@
+- A number written with its unit as a case of a value chosen by a condition (`(20 square metres if …, otherwise 28 square metres)`) is placed at the decimals of the measure it is compared with, or chosen beside, as when written alone, instead of being refused as a mismatched unit (asked by ink).

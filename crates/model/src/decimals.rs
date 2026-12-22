@@ -353,6 +353,16 @@ impl Lowering {
             }
             return;
         }
+        // A value chosen between numbers: each case is placed, as it would
+        // be written alone.
+        if let Some(Value::Object(c)) = side.get_mut("Choice") {
+            for key in ["chosen", "other"] {
+                if let Some(x) = c.get_mut(key) {
+                    self.place(x, other);
+                }
+            }
+            return;
+        }
         // A number with its unit: the number is placed, and its unit
         // becomes the resolution it is counted in.
         if let Some(Value::Object(c)) = side.get_mut("Convert") {
@@ -399,6 +409,7 @@ impl Lowering {
                 let params = inner.as_ref().unwrap_or(params);
                 o.values_mut().for_each(|x| self.walk(x, params));
                 self.binary(o, params);
+                self.choice(o, params);
                 self.assignment(o);
                 self.slot(o);
                 self.arguments(o);
@@ -444,6 +455,28 @@ impl Lowering {
                 if let Some(r) = c.get_mut("result") {
                     self.place(r, Scale::Known(d));
                 }
+            }
+        }
+    }
+
+    /// `{"Choice": {…, chosen, other}}`: a number chosen beside a value
+    /// of known scale (`the level if …, otherwise 28 square metres`) is
+    /// placed at that scale; a choice between numbers only is placed where
+    /// it is used.
+    fn choice(&self, o: &mut Map<String, Value>, params: &Params) {
+        let Some(Value::Object(c)) = o.get_mut("Choice") else {
+            return;
+        };
+        let scale = self.join(
+            self.scale(&c["chosen"], params),
+            self.scale(&c["other"], params),
+        );
+        if scale == Scale::Literal {
+            return;
+        }
+        for key in ["chosen", "other"] {
+            if let Some(x) = c.get_mut(key) {
+                self.place(x, scale);
             }
         }
     }
