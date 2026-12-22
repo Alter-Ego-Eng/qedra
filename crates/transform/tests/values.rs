@@ -599,3 +599,40 @@ Make a Names from a Shapes:
         assert_eq!(tuml::transformation::print(&t), text);
     }
 }
+
+/// `for each kind of L and each other of M`: the elements at the same
+/// position of two lists, both named, as far as the shorter list goes.
+#[test]
+fn two_lists_walked_side_by_side() {
+    let text = "Transformation Pairs, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: for each kind of the kinds of the shapes and each other of the part of the kinds of the shapes before the last of the kinds of the shapes such that the size of the kind is greater than 0, an Entry from the kind, and the other
+
+Make an Entry from a Kind and a Kind (the other):
+  - path: \"/\"
+  - table: the name of the kind followed by \"-\" followed by the name of the other
+  - chain: nothing
+  - label: \"\"
+  - big: false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let out = run_with(
+        &t,
+        serde_json::json!({"kinds": [
+            kind("K.a", "a", None, 1),
+            kind("K.b", "b", None, 0),
+            kind("K.c", "c", None, 3),
+        ]}),
+    );
+    let tables: Vec<&serde_json::Value> = out["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| &e["table"])
+        .collect();
+    // The second list has two elements: c has no partner; b is left out by
+    // the condition.
+    assert_eq!(tables, [&serde_json::json!("a-a")]);
+}

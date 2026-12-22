@@ -822,18 +822,32 @@ impl<'a> Run<'a> {
             Term::ForEach {
                 variable,
                 list,
+                second_variable,
+                second_list,
                 condition,
                 body,
             } => {
-                let items = match self.eval(list, scope)? {
-                    V::List(items) => items,
-                    V::Null => Vec::new(),
-                    one => vec![one],
+                let items_of = |l: &Term| -> Result<Vec<V<'a>>, String> {
+                    Ok(match self.eval(l, scope)? {
+                        V::List(items) => items,
+                        V::Null => Vec::new(),
+                        one => vec![one],
+                    })
+                };
+                let items = items_of(list)?;
+                // A second list walked side by side, as far as the shorter.
+                let seconds = match (second_variable, second_list) {
+                    (Some(v), Some(l)) => Some((v, items_of(l)?)),
+                    _ => None,
                 };
                 let mut out = Vec::new();
-                for i in items {
+                for (k, i) in items.into_iter().enumerate() {
                     let mut inner = scope.clone();
                     inner.push((variable.clone(), i));
+                    if let Some((v, xs)) = &seconds {
+                        let Some(x) = xs.get(k) else { break };
+                        inner.push(((*v).clone(), x.clone()));
+                    }
                     if let Some(c) = condition
                         && !self.truth(c, &inner)?
                     {

@@ -175,7 +175,7 @@ inductive Term where
   | IsA (object : Term) («class» : String)
   /-- `for each machine of the machines of the class, an Operation from ...`:
     the value for each element, with the element named, as one list. -/
-  | ForEach («variable» : String) (list : Term) (condition : Option Term) (body : Term)
+  | ForEach («variable» : String) (list : Term) (secondVariable : Option String) (secondList : Option Term) (condition : Option Term) (body : Term)
   /-- `negative the value of the int lit`: an integer negated. -/
   | Opposite (part : Term)
   /-- `the texts "<stdbool.h>" and "<stdint.h>"`: a list of texts written in
@@ -222,7 +222,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Last list => .obj #[("Last", .obj #[("list", Term.toJsonImpl list)])]
   | .Count list => .obj #[("Count", .obj #[("list", Term.toJsonImpl list)])]
   | .IsA object «class» => .obj #[("IsA", .obj #[("object", Term.toJsonImpl object), ("class", toJson «class»)])]
-  | .ForEach «variable» list condition body => .obj #[("ForEach", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("body", Term.toJsonImpl body)])]
+  | .ForEach «variable» list secondVariable secondList condition body => .obj #[("ForEach", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("secondVariable", (Json.ofOption toJson) secondVariable), ("secondList", (Json.ofOption Term.toJsonImpl) secondList), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("body", Term.toJsonImpl body)])]
   | .Opposite part => .obj #[("Opposite", .obj #[("part", Term.toJsonImpl part)])]
   | .TextsTerm values => .obj #[("TextsTerm", .obj #[("values", (Json.ofArray toJson) values)])]
   | .Indented text «by» => .obj #[("Indented", .obj #[("text", Term.toJsonImpl text), ("by", toJson «by»)])]
@@ -257,7 +257,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Last" => return .Last (← body.getWith Term.fromJsonImpl "list")
   | "Count" => return .Count (← body.getWith Term.fromJsonImpl "list")
   | "IsA" => return .IsA (← body.getWith Term.fromJsonImpl "object") (← body.getWith fromJson? "class")
-  | "ForEach" => return .ForEach (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith Term.fromJsonImpl "body")
+  | "ForEach" => return .ForEach (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption fromJson?) "secondVariable") (← body.getWith (Json.toOption Term.fromJsonImpl) "secondList") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith Term.fromJsonImpl "body")
   | "Opposite" => return .Opposite (← body.getWith Term.fromJsonImpl "part")
   | "TextsTerm" => return .TextsTerm (← body.getWith (Json.toArray fromJson?) "values")
   | "Indented" => return .Indented (← body.getWith Term.fromJsonImpl "text") (← body.getWith fromJson? "by")

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-paired/before.tuml",
+  "change": "Let `for each` walk two lists side by side (`for each parameter of the params of the operation and each argument of the arguments of the call, ...`): the elements at the same position, both named, as far as the shorter list goes, so that a transformation pairs the parameters of an operation with the arguments of a call.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nReplace:\n  A ForEach is a kind of Term and has:\n  > `for each machine of the machines of the class, an Operation from ...`:\n  > the value for each element, with the element named, as one list.\n    - variable: text\n    - list: Term\n    - second variable: optional text\n      > `and each argument of the arguments of the call`: a second list\n      > walked side by side with the first, its element at the same\n      > position named too, as far as the shorter list goes.\n    - second list: optional Term\n    - condition: optional Term\n    - body: Term\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

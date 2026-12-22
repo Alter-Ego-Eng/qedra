@@ -641,6 +641,16 @@ impl Parser {
                     let variable = self.name()?;
                     self.word("of")?;
                     let list = self.primary()?;
+                    // `and each argument of the arguments`: side by side.
+                    let (second_variable, second_list) =
+                        if self.is_word("and") && self.is_word_at(1, "each") {
+                            self.words("and each")?;
+                            let v = self.name()?;
+                            self.word("of")?;
+                            (Some(v), Some(Box::new(self.primary()?)))
+                        } else {
+                            (None, None)
+                        };
                     let condition = if self.is_word("such") {
                         self.words("such that")?;
                         Some(Box::new(self.condition()?))
@@ -652,6 +662,8 @@ impl Parser {
                     Ok(Term::ForEach {
                         variable,
                         list: Box::new(list),
+                        second_variable,
+                        second_list,
                         condition,
                         body: Box::new(body),
                     })

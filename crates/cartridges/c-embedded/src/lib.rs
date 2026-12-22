@@ -484,8 +484,7 @@ impl<'a> Gen<'a> {
 }
 
 /// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no branch calls an operation or has a loop inside another,
-/// and no postcondition restates a sum or rounds of an earlier branch's
+/// `simple`): no branch has a loop inside another, and no postcondition restates a sum or rounds of an earlier branch's
 /// condition (whose helper function names the later transition).
 fn simple(p: &Procedure) -> bool {
     let fold = |x: &Value| {
@@ -516,13 +515,13 @@ fn simple(p: &Procedure) -> bool {
                     .filter(|o| o.source == b.source)
                     .any(|o| o.condition.as_ref().is_some_and(lists)))
         });
-        b.calls.is_empty()
-            && b.condition
-                .iter()
-                .chain(b.writes.iter().map(|w| &w.value))
-                .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
-                .chain(b.afterwards.iter())
-                .all(|v| !procedure::any(v, &nested))
+        b.condition
+            .iter()
+            .chain(b.writes.iter().map(|w| &w.value))
+            .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
+            .chain(b.calls.iter().flat_map(|c| c.arguments.iter()))
+            .chain(b.afterwards.iter())
+            .all(|v| !procedure::any(v, &nested))
             && !(tested
                 && p.branches[..k]
                     .iter()

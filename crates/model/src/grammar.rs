@@ -312,6 +312,13 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                     r("name"),
                     lit("of"),
                     r("primary"),
+                    // A second list walked side by side.
+                    opt(seq(vec![
+                        phrase("and each"),
+                        r("name"),
+                        lit("of"),
+                        r("primary"),
+                    ])),
                     opt(seq(vec![phrase("such that"), r("tcondition")])),
                     lit(","),
                     r("primary"),

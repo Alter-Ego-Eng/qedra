@@ -1,0 +1,1 @@
+- Transformations walk two lists side by side: `for each parameter of the params of the operation and each argument of the arguments of the call, ...` names the elements at the same position, as far as the shorter list goes (step 54d).

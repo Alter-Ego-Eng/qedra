@@ -472,7 +472,8 @@ primary        = NUMBER | "negative" NUMBER | STRING | "true" | "false" | "nothi
                | article UPPER [ label ] "from" primary { "," "and" primary }
                | article UPPER "with" name primary { "," name primary }
                  [ "and" name primary ]       (* an instance: every field, in order *)
-               | "for" "each" name "of" primary [ "such" "that" tcondition ] "," primary
+               | "for" "each" name "of" primary [ "and" "each" name "of" primary ]
+                 [ "such" "that" tcondition ] "," primary
                                                 (* the values for each element, as one list *)
                | "each" ( UPPER "identified" "by" primary
                         | name "of" primary [ "such" "that" tcondition ]

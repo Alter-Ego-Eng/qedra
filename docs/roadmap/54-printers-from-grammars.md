@@ -572,8 +572,14 @@ it turns a property qed hopes for into one it can check:
          range); those a postcondition's contract reads come first. A
          postcondition restating a sum of an earlier branch's condition
          (whose helper names the later transition) stays with the
-         cartridge. Next: events that call operations, the queries and
-         the library functions.
+         cartridge. Then the operations events call: lists copied to
+         arrays of the parameter's size, a refusal refusing the event, a
+         bridge's result checked against its contract; parameters and
+         arguments are paired by `for each … and each …` (session
+         `self-transformation-paired`). 226 of the 233 events of the
+         models and variants compared are now made by the transformation.
+         Next: the queries, the library functions, and loops inside
+         loops.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

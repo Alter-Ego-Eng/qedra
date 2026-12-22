@@ -121,10 +121,15 @@ fn term(t: &Term) -> String {
         Term::ForEach {
             variable,
             list,
+            second_variable,
+            second_list,
             condition,
             body,
         } => {
             let mut s = format!("for each {} of {}", words(variable), primary(list));
+            if let (Some(v), Some(l)) = (second_variable, second_list) {
+                s.push_str(&format!(" and each {} of {}", words(v), primary(l)));
+            }
             if let Some(c) = condition {
                 s.push_str(&format!(" such that {}", condition_text(c)));
             }

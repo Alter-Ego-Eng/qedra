@@ -208,6 +208,11 @@ A ForEach is a kind of Term and has:
 > the value for each element, with the element named, as one list.
   - variable: text
   - list: Term
+  - second variable: optional text
+    > `and each argument of the arguments of the call`: a second list
+    > walked side by side with the first, its element at the same
+    > position named too, as far as the shorter list goes.
+  - second list: optional Term
   - condition: optional Term
   - body: Term
 

@@ -1,0 +1,1 @@
+Let `for each` walk two lists side by side (`for each parameter of the params of the operation and each argument of the arguments of the call, ...`): the elements at the same position, both named, as far as the shorter list goes, so that a transformation pairs the parameters of an operation with the arguments of a call.
