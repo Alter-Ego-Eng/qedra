@@ -588,8 +588,10 @@ it turns a property qed hopes for into one it can check:
          (`computations`, session `self-procedure-computations`, checked
          by the Lean gate), and the transformation writes their functions
          when their cases read integers, truths and enumerations; all 11
-         compared are made by it. Next: loops inside loops, queries whose
-         condition loops, and library operations over lists.
+         compared are made by it. A query whose condition loops over a list
+         is made too, its helper function given the query's arguments and
+         the list's element. Next: loops inside loops, sums and rounds in
+         queries, and library operations over lists.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

@@ -498,16 +498,24 @@ impl<'a> Gen<'a> {
                 }
             }
             // The transformation writes the queries of such a class when
-            // their conditions loop over no list.
+            // no condition sums over a list, computes a value in rounds or
+            // has a loop inside another.
             let made_queries = made_events
                 && self
                     .selections
                     .iter()
                     .filter(|s| s.class == c.class.id)
                     .all(|s| {
-                        !s.condition
-                            .as_ref()
-                            .is_some_and(|v| procedure::any(v, &folds))
+                        !s.condition.as_ref().is_some_and(|v| {
+                            procedure::any(v, &|x| match x {
+                                Value::Accumulate { .. } | Value::Repeat { .. } => true,
+                                Value::Loop {
+                                    condition: Some(inner),
+                                    ..
+                                } => procedure::any(inner, &folds),
+                                _ => false,
+                            })
+                        })
                     });
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
                 if made_queries {
