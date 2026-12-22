@@ -576,8 +576,7 @@ it turns a property qed hopes for into one it can check:
          rounds inside a loop's condition take the loop's element, as a
          loop inside another does; a loop whose condition does not read
          its element declares none (the cartridge declared it, unused).
-         A loop, sum or rounds inside a sum or rounds stays with the
-         cartridge (which refuses a name such a sum reads). Then the operations events call: lists copied to
+         Then the operations events call: lists copied to
          arrays of the parameter's size, a refusal refusing the event, a
          bridge's result checked against its contract; parameters and
          arguments are paired by `for each … and each …` (session
@@ -600,9 +599,22 @@ it turns a property qed hopes for into one it can check:
          around it (loops are told apart by their shape, without the names
          of the functions inside). Sums and rounds in a query's condition
          are made too, named after the query, given its arguments, its
-         element and the elements of loops around them. Next: library
-         operations over lists, then a loop, sum or rounds inside a sum
-         or rounds.
+         element and the elements of loops around them. Then a loop, sum
+         or rounds inside a sum or rounds (2026-12-22): each has its
+         function, given the element of the sum around it (the cartridge
+         refused them: it counted the names bound inside as the sum's own,
+         and never wrote such a quantifier as a loop). With that, the
+         transformation writes every rule, event, query and library
+         function the cartridge writes; the cartridge's printer stays as
+         its oracle (`hand_written`), compared byte for byte on every
+         model of the repository (`tests/generate.rs`), until it is
+         retired. Library operations over lists are not a gap of the
+         transformation: the language does not let an operation's cases
+         read a list parameter yet (a change to the language and the
+         gate). A lesson for the transformation language: the first
+         definition that applies is taken, so a definition for a general
+         class must follow those for its subclasses; the gate could warn
+         when one hides another.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

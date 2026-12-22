@@ -106,6 +106,72 @@ pub fn names<'v>(v: &'v Value, f: &mut impl FnMut(&'v str)) {
     }
 }
 
+/// The names a value reads that no loop, sum or rounds inside it binds, in
+/// order (with repeats): what a function computing the value must be given.
+pub fn free_names<'v>(v: &'v Value, f: &mut impl FnMut(&'v str)) {
+    free_in(v, &mut Vec::new(), f);
+}
+
+/// [`free_names`] with the names bound around `v`.
+fn free_in<'v>(v: &'v Value, bound: &mut Vec<&'v str>, f: &mut impl FnMut(&'v str)) {
+    match v {
+        Value::Name { name } => {
+            if !bound.contains(&name.as_str()) {
+                f(name);
+            }
+        }
+        Value::Exists {
+            variable,
+            condition,
+            ..
+        }
+        | Value::ForAll {
+            variable,
+            condition,
+            ..
+        } => free_within(variable, &[condition], bound, f),
+        Value::Loop {
+            variable: Some(variable),
+            condition: Some(condition),
+            ..
+        } => free_within(variable, &[condition], bound, f),
+        Value::Accumulate {
+            variable, value, ..
+        } => free_within(variable, &[value], bound, f),
+        // The start is read before the rounds: their variable is not yet
+        // bound there.
+        Value::Repeat {
+            var,
+            start,
+            step,
+            stop,
+            ..
+        } => {
+            free_in(start, bound, f);
+            free_within(var, &[step, stop], bound, f);
+        }
+        _ => {
+            for c in v.children() {
+                free_in(c, bound, f);
+            }
+        }
+    }
+}
+
+/// The names `inner` reads with `x` bound.
+fn free_within<'v>(
+    x: &'v str,
+    inner: &[&'v Value],
+    bound: &mut Vec<&'v str>,
+    f: &mut impl FnMut(&'v str),
+) {
+    bound.push(x);
+    for c in inner {
+        free_in(c, bound, f);
+    }
+    bound.pop();
+}
+
 /// An expression of the model as a value of procedures: what the
 /// transformation's mappings from expressions do, for the printers of
 /// models that have no procedures (services).

@@ -1,0 +1,1 @@
+- Embedded C: a sum or rounds with a loop, sum or rounds inside is generated instead of refused ("unknown parameter"), a quantifier inside a sum is written as a loop, and a sum whose value does not read its element no longer declares it.

@@ -384,8 +384,53 @@ pub fn loops(v: &Value, arguments: &[String], scope: &[String]) -> Value {
             chosen: go(chosen),
             other: go(other),
         },
+        // Inside a sum or rounds, their variable is an element of an
+        // enclosing loop for the quantifiers there (the rounds' variable
+        // only in their step and stop).
+        Value::Accumulate {
+            variable,
+            list,
+            value,
+            bounds,
+            sum_bounds,
+        } => Value::Accumulate {
+            variable: variable.clone(),
+            list: list.clone(),
+            value: Box::new(loops(value, arguments, &within(scope, variable))),
+            bounds: bounds.clone(),
+            sum_bounds: sum_bounds.clone(),
+        },
+        Value::Repeat {
+            var,
+            start,
+            step,
+            stop,
+            ..
+        } => {
+            let inner = within(scope, var);
+            let mut r = v.clone();
+            if let Value::Repeat {
+                start: s,
+                step: t,
+                stop: u,
+                ..
+            } = &mut r
+            {
+                **s = loops(start, arguments, scope);
+                **t = loops(step, arguments, &inner);
+                **u = loops(stop, arguments, &inner);
+            }
+            r
+        }
         other => other.clone(),
     }
+}
+
+/// The scope with `variable` innermost.
+fn within(scope: &[String], variable: &str) -> Vec<String> {
+    let mut inner = scope.to_vec();
+    inner.push(variable.to_string());
+    inner
 }
 
 fn int(value: i64) -> Value {

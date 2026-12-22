@@ -66,6 +66,16 @@ mod syntax;
 
 pub struct CEmbedded;
 
+/// The header and the source as the hand-written printer of this crate
+/// writes them: the oracle `model/transformations/c-embedded.tuml` is
+/// checked against (`tests/oracle.rs`), until the transformation alone is
+/// trusted, as `qed-mda`'s `oracle.rs` is for the lowering.
+pub fn hand_written(model: &Model) -> Result<(String, String), CartridgeError> {
+    let mut g = Gen::new(model)?;
+    g.hand_written = true;
+    Ok((g.header()?, g.source()?))
+}
+
 impl Cartridge for CEmbedded {
     fn id(&self) -> &'static str {
         "c-embedded"
@@ -234,6 +244,10 @@ struct Gen<'a> {
     computations: Vec<procedure::Computation>,
     /// The queries of the model (step 24).
     queries: Vec<bounded::BoundedQuery<'a>>,
+    /// Whether the rules, events, queries and library functions are written
+    /// by the hand-written printer of this crate instead of the
+    /// transformation: kept back to back with it ([`hand_written`]).
+    hand_written: bool,
 }
 
 impl<'a> Gen<'a> {
@@ -252,6 +266,7 @@ impl<'a> Gen<'a> {
             selections: Vec::new(),
             computations: Vec::new(),
             queries: bounded::queries(model, targets::c())?,
+            hand_written: false,
         };
         let procedures = procedure::procedures(model, targets::c())?;
         g.machines = procedures.machines;
@@ -432,34 +447,41 @@ impl<'a> Gen<'a> {
                     .all(|v| !procedure::any(v, &|x| !scalar(x)))
         });
         for b in library {
-            if made_library {
-                items.extend(made_items.by_ref().take(1));
+            let made = if made_library {
+                made_items.next()
             } else {
+                None
+            };
+            if made.is_none() || self.hand_written {
                 items.push(self.library_function(b)?);
+            } else {
+                items.extend(made);
             }
         }
         for c in &self.classes {
-            // The transformation writes the predicate and `rules_hold` of a
-            // class whose rules read no list in a loop.
-            let mut body = if self.plain(c) {
-                // The helpers its rules call come first: they join the
-                // class's helpers, which the events' may reuse.
-                while let Some(syntax::TopLevel::Definition { function, .. }) = made_items.peek()
-                    && function.r#static
-                {
-                    let Some(syntax::TopLevel::Definition { function, .. }) = made_items.next()
-                    else {
-                        unreachable!()
-                    };
+            // The class's helper functions, then its predicate and
+            // `rules_hold`; its events may reuse the helpers.
+            let mut made_helpers = Vec::new();
+            while let Some(syntax::TopLevel::Definition { function, .. }) = made_items.peek()
+                && function.r#static
+            {
+                let Some(syntax::TopLevel::Definition { function, .. }) = made_items.next() else {
+                    unreachable!()
+                };
+                made_helpers.push(function);
+            }
+            let made_rules: Vec<_> = made_items.by_ref().take(2).collect();
+            let mut body = if self.hand_written {
+                self.rules_hold(c)?
+            } else {
+                for function in made_helpers {
                     let text = syntax::print_function(&function)?;
                     self.helpers
                         .borrow_mut()
                         .push((function.name.clone(), text, function));
                 }
                 self.complete.set(self.stated(c));
-                made_items.by_ref().take(2).collect()
-            } else {
-                self.rules_hold(c)?
+                made_rules
             };
             // An integrator's function is trusted by no proof: its result is
             // checked at run time, so that check may fail.
@@ -479,38 +501,20 @@ impl<'a> Gen<'a> {
                 self.complete.set(false);
             }
             body.extend(made_items.by_ref().take(1));
-            // The transformation writes the events of such a class when
-            // none calls an operation, sums over a list, computes a value in
-            // rounds or has a loop inside another: all of them or none, so
-            // that their helper functions come in their order.
-            let made_events = self.plain(c)
-                && c.events
-                    .iter()
-                    .map(|e| self.procedure(c, e).map(simple))
-                    .collect::<Result<Vec<_>, _>>()?
-                    .into_iter()
-                    .all(|x| x);
             for e in &c.events {
-                if made_events {
-                    body.extend(made_items.by_ref().take(1));
-                } else {
+                let made = made_items.next();
+                if self.hand_written {
                     body.push(self.event(c, e, self.procedure(c, e)?)?);
+                } else {
+                    body.extend(made);
                 }
             }
-            // The transformation writes the queries of such a class when
-            // no condition has a loop, a sum or rounds inside a sum or
-            // rounds.
-            let made_queries = made_events
-                && self
-                    .selections
-                    .iter()
-                    .filter(|s| s.class == c.class.id)
-                    .all(|s| !s.condition.as_ref().is_some_and(nested));
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-                if made_queries {
-                    body.extend(made_items.by_ref().take(1));
-                } else {
+                let made = made_items.next();
+                if self.hand_written {
                     body.push(self.query(c, q)?);
+                } else {
+                    body.extend(made);
                 }
             }
             // Static functions first: C needs them declared before use.
@@ -538,63 +542,7 @@ fn scalar(x: &Value) -> bool {
     )
 }
 
-/// A loop over a list, a sum or a value computed in rounds.
-fn folds(x: &Value) -> bool {
-    matches!(
-        x,
-        Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
-    )
-}
-
-/// Whether a value has a loop, a sum or rounds inside a sum or rounds,
-/// which `model/transformations/c-embedded.tuml` does not write yet.
-fn nested(v: &Value) -> bool {
-    procedure::any(v, &|x| match x {
-        Value::Accumulate { value, .. } => procedure::any(value, &folds),
-        Value::Repeat {
-            start, step, stop, ..
-        } => [start, step, stop]
-            .iter()
-            .any(|x| procedure::any(x, &folds)),
-        _ => false,
-    })
-}
-
-/// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no loop, sum or rounds inside a sum or rounds.
-fn simple(p: &Procedure) -> bool {
-    p.branches.iter().all(|b| {
-        b.condition
-            .iter()
-            .chain(b.writes.iter().map(|w| &w.value))
-            .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
-            .chain(b.calls.iter().flat_map(|c| c.arguments.iter()))
-            .chain(b.afterwards.iter())
-            .all(|v| !nested(v))
-    })
-}
-
 impl Gen<'_> {
-    /// Whether `model/transformations/c-embedded.tuml` writes the rules of
-    /// a class (its `plain`): no loop, sum or value computed in rounds
-    /// inside a sum or rounds.
-    fn plain(&self, c: &ClassGen<'_>) -> bool {
-        self.rules
-            .iter()
-            .filter(|r| r.class == c.class.id)
-            .all(|r| {
-                !procedure::any(&r.value, &|v| match v {
-                    Value::Accumulate { value, .. } => procedure::any(value, &folds),
-                    Value::Repeat {
-                        start, step, stop, ..
-                    } => [start, step, stop]
-                        .iter()
-                        .any(|x| procedure::any(x, &folds)),
-                    _ => false,
-                })
-            })
-    }
-
     /// Whether the ACSL predicate of a class states every rule: none
     /// reads a list in a loop, which calls a function (its `stated`).
     fn stated(&self, c: &ClassGen<'_>) -> bool {

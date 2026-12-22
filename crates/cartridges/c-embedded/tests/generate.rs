@@ -14,12 +14,15 @@ fn root() -> &'static Path {
 }
 
 fn generate_text(text: &str) -> Result<Emitter, CartridgeError> {
-    let model = qed_model::tuml::parse(text).unwrap();
+    generate_model(&qed_model::tuml::parse(text).unwrap())
+}
+
+fn generate_model(model: &qed_model::ir::Model) -> Result<Emitter, CartridgeError> {
     let mut out = Emitter::default();
     CEmbedded.generate(
         &Input {
             used: &[],
-            model: &model,
+            model,
             profile: "embedded",
             platform: None,
             cartridges: &["c-embedded".to_string()],
@@ -424,4 +427,96 @@ Query scaled loads for a Rack with weight (integer from 0 to 3):
         assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
     }
     compiles(&out, "sum-in-query", "rack.c");
+}
+
+/// A loop, a sum or rounds inside a sum: each has its own function, called
+/// by the sum's with the sum's element.
+#[test]
+fn folds_inside_a_sum_have_their_own_functions() {
+    let text = "Model Tray, version 1.
+
+A Tray has:
+  - cells: list of at most 4 integer from 0 to 9
+  - full: boolean, initially false
+
+Rule \"square\" for a Tray:
+  (the sum, for each cell of the cells, of (the sum, for each other of the cells, of the other times the cell)) is at most 900.
+
+Rule \"some pair\" for a Tray:
+  (the sum, for each cell of the cells, of (1 if there is an other of the cells such that the other is greater than the cell, otherwise 0)) is at most 4.
+
+State machine Use for a Tray:
+  - states: Open (initial)
+  - on put with value (integer from 0 to 9), Open becomes Open if the number of the cells is less than 4 and (the sum, for each cell of the cells, of (the sum, for each other of the cells, of the other plus the value)) is at most 400, then add the value to the cells
+  - on clear, Open becomes Open, then clear the cells and set the full to false
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["tray.c"].as_str();
+    for wanted in [
+        "static int32_t tray_sum_of_1(const tray_t *self, int32_t cell)",
+        "sum += tray_sum_of_1(self, cell);",
+        "static bool tray_exists_1(const tray_t *self, int32_t cell)",
+        "static int32_t tray_sum_of_4(const tray_t *self, int32_t value)",
+        "sum += tray_sum_of_4(self, value);",
+    ] {
+        assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
+    }
+    let model = qed_model::tuml::parse(text).unwrap();
+    let (_, source) = qed_cartridge_c_embedded::hand_written(&model).unwrap();
+    assert_eq!(c, source);
+    compiles(&out, "folds-in-sum", "tray.c");
+}
+
+/// The transformation `model/transformations/c-embedded.tuml` writes what
+/// the hand-written printer of this crate writes, byte for byte, for every
+/// model of the repository it accepts (some need other models, which this
+/// test does not read): the printer is its oracle.
+#[test]
+fn the_transformation_writes_what_the_hand_written_printer_writes() {
+    let mut compared = 0;
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "tuml") {
+                out.push(p);
+            }
+        }
+    }
+    let mut models = Vec::new();
+    for dir in ["model/domain", "model/fixtures", "model/sessions"] {
+        walk(&root().join(dir), &mut models);
+    }
+    models.sort();
+    for path in models {
+        let Ok(model) = qed_model::tuml::parse(&std::fs::read_to_string(&path).unwrap()) else {
+            continue;
+        };
+        let out = match generate_model(&model) {
+            Ok(out) => out,
+            Err(_) => continue,
+        };
+        let (header, source) = qed_cartridge_c_embedded::hand_written(&model).unwrap();
+        let prefix = out
+            .files()
+            .keys()
+            .find_map(|k| k.strip_suffix(".c"))
+            .unwrap()
+            .to_string();
+        assert_eq!(
+            out.files()[&format!("{prefix}.h")],
+            header,
+            "{}",
+            path.display()
+        );
+        assert_eq!(
+            out.files()[&format!("{prefix}.c")],
+            source,
+            "{}",
+            path.display()
+        );
+        compared += 1;
+    }
+    assert!(compared >= 25, "only {compared} models compared");
 }

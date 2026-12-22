@@ -43,7 +43,7 @@ impl<'a> Gen<'a> {
         // The names read besides the variable and the object, in order.
         let mut names: Vec<&str> = Vec::new();
         for v in [step, stop] {
-            procedure::names(v, &mut |n| {
+            procedure::free_names(v, &mut |n| {
                 if n != var && !names.contains(&n) {
                     names.push(n);
                 }
@@ -216,8 +216,10 @@ impl<'a> Gen<'a> {
         if f.ty != CTy::Int {
             return Err(unsupported(element, "a sum over a list of integers"));
         }
+        // The names the value reads, besides the variable and those a
+        // loop, sum or rounds inside it binds.
         let mut names: Vec<&str> = Vec::new();
-        procedure::names(value, &mut |x| {
+        procedure::free_names(value, &mut |x| {
             if x != var && !names.contains(&x) {
                 names.push(x);
             }
@@ -332,10 +334,13 @@ impl<'a> Gen<'a> {
                         annotation,
                         count_type,
                         within(&f.count(), n),
-                        vec![
-                            declare(true, "int32_t", &local, element_at(&f.ident)),
-                            assign("sum", AssignmentOperator::AddTo, b),
-                        ],
+                        // The element only if the value reads it (MISRA
+                        // C:2012 rule 2.2, as for a quantifier).
+                        procedure::uses_name(value, var)
+                            .then(|| declare(true, "int32_t", &local, element_at(&f.ident)))
+                            .into_iter()
+                            .chain([assign("sum", AssignmentOperator::AddTo, b)])
+                            .collect(),
                     ),
                     ret("sum"),
                 ],
