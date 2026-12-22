@@ -71,6 +71,8 @@ Make a Branch from a Transition:
 | `the distinct of ...` | an attribute named `distinct` (a query's): `distinct` followed by `of` is a name |
 | `the first of ...` | the first element of a list, or nothing |
 | `the last of ...`, `the number of ...` | the last element of a list; how many elements it has |
+| `the last of the item`, `the first of the range` | of an object rather than a list, its attribute `last` or `first` (a procedure's `Item` has one) |
+| `the part of the values of the class before the value` | the elements of a list before the first equal to a value, in order; an error when the value is not in the list. A loop invariant repeats this way what the checks before the loop found (`for each earlier value of the part of ... before the value, the conjuncts of the earlier value`) |
 | `for each machine of the machines of the class, an Operation from ...` | the value for each element, with the element named, as one list (a `such that` may come before the comma) |
 | `each move of the moves of the event such that ...` | the elements of a list that meet a condition |
 | `the Transition identified by ...`, `each Transition identified by ...` | the objects of that class with these ids, from any input |

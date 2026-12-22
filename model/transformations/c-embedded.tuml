@@ -1,4 +1,4 @@
-Transformation CEmbedded, version 1, from Bounded and Qed and Target and Procedure to C.
+Transformation CEmbedded, version 1, from Bounded and Procedure and Qed and Target to C.
 > The header and the source of the embedded C of a model (step 54d, slice
 > 5), made for the `c-embedded` cartridge and printed by the printing
 > grammar `model/grammar/c.print.ebnf`. The header: the comment that says
@@ -63,7 +63,11 @@ The model class of a BoundedClass is the Class identified by the class of the bo
 The external of a BoundedClass is (whether there is an Invocation within the machine procedures of the bounded class such that the number of the cases of the Operation identified by the operation of the invocation is equal to 0 if the bounded class has a machine, otherwise false).
 > Whether an event of the class calls a function of the integrator.
 
-The complete of a BoundedClass is whether not (there is a rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class and (there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule)) and the external of the bounded class is equal to false.
+The plain of a BoundedClass is whether not (there is a rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class and (there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule)).
+> Whether no rule of the class reads a list in a loop: a rule on a list
+> calls a function, which ACSL cannot.
+
+The complete of a BoundedClass is whether the plain of the bounded class is equal to true and the external of the bounded class is equal to false.
 > Whether the ACSL predicate of the class states every rule (a rule on a
 > list calls a function, which ACSL cannot) and no event calls a function
 > of the integrator, whose result is checked at run time: then `init` and
@@ -84,6 +88,19 @@ The initial text of a Value is (the value of the initial of the model attribute 
 
 The fill of a Value is (the zero of the value if the kind of the value is an IntKind, "false" if the kind of the value is a BoolKind, otherwise the c literal of the first of the literals of the Enum identified by the enumeration of the kind of the value).
 > What the unused elements of a list hold: a value of its type.
+
+The literal low of a Range is ("(-2147483647 - 1)" if the min of the range is equal to negative 2147483648, "-" followed by negative the min of the range if the min of the range is less than 0, otherwise "" followed by the min of the range).
+> A bound as C writes it.
+
+The literal high of a Range is ("(-2147483647 - 1)" if the max of the range is equal to negative 2147483648, "-" followed by negative the max of the range if the max of the range is less than 0, otherwise "" followed by the max of the range).
+
+The above of a Value is whether the kind of the value is an IntKind and the min of the range of the kind of the value is greater than the min of the storage of the value.
+> Whether the range of an integer starts above the lowest value its type
+> holds: then it is checked.
+
+The below of a Value is whether the kind of the value is an IntKind and the max of the range of the kind of the value is less than the max of the storage of the value.
+
+The checked of a Value is whether the above of the value is equal to true or the below of the value is equal to true.
 
 The storage of a Value is (the first of (each storage type of the types of the target such that the min of the storage type is at most the min of the range of the kind of the value and the max of the storage type is at least the max of the range of the kind of the value) if the kind of the value is an IntKind, otherwise nothing).
 > The first type of the target that holds the value's range.
@@ -113,6 +130,86 @@ The high of a Range is ("negative " followed by negative the max of the range if
 
 The bounds of a Value is ("From " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by "." if the kind of the value is an IntKind and the value has no capacity, "At most " followed by the capacity of the value followed by " values, each from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by ": the first `" followed by the identifier of the value followed by "_count` elements." if the kind of the value is an IntKind, "At most " followed by the capacity of the value followed by " values: the first `" followed by the identifier of the value followed by "_count` elements." if the value has a capacity, otherwise nothing).
 > What the documentation of a member says of its range and capacity.
+
+The stored of a Field is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the field).
+> The stored value a rule reads.
+
+The stored of a Count is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the count).
+
+The stored of an Item is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the item).
+
+The c text of a Constant is ("(-2147483647 - 1)" if the value of the constant is equal to negative 2147483648, "-" followed by negative the value of the constant if the value of the constant is less than 0, otherwise "" followed by the value of the constant).
+> An integer as C writes it: the smallest 32-bit integer as an expression,
+> its literal being out of range for `int`.
+
+The c of a Constant is an Atom with text the c text of the constant.
+> A value of a rule as a C expression, its parentheses those MISRA C
+> wants (rule 12.1).
+
+The c operand of a Constant is (a Paren with inner the c of the constant if the value of the constant is less than 0 and the value of the constant is not equal to negative 2147483648, otherwise the c of the constant).
+> A value as the operand of an operator: in parentheses unless it is a
+> single name, literal or cast.
+
+The c of a Truth is an Atom with text (("true" if the value of the truth is equal to true, otherwise "false")).
+
+The c operand of a Truth is the c of the truth.
+
+The c of a Literal is an Atom with text the c literal of the EnumLiteral identified by the literal of the literal.
+
+The c operand of a Literal is the c of the literal.
+
+The c of a Field is (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the field)) if the kind of the stored of the field is an IntKind, otherwise an Atom with text ("self->" followed by the identifier of the stored of the field)).
+> An integer is read as a 32-bit integer, whatever type stores it.
+
+The c operand of a Field is the c of the field.
+
+The c of a Count is a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the count followed by "_count")).
+
+The c operand of a Count is the c of the count.
+
+The c of an Item is a Paren with inner (a Conditional with condition (a Paren with inner (a Binary with operator "And", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text "0U") and right (an Atom with text ("self->" followed by the identifier of the stored of the item followed by "_count")))) and right (a Paren with inner (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the stored of the item followed by "_count")) and right (an Atom with text (the capacity of the stored of the item followed by "U")))))), chosen (a Cast with type name "int32_t" and operand (an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the item)) and position ((a Binary with operator "Sub", left (an Atom with text ("self->" followed by the identifier of the stored of the item followed by "_count")) and right (an Atom with text "1U") if the last of the item is equal to true, otherwise an Atom with text "0U")))) and other (an Atom with text the literal low of the range of the kind of the stored of the item)).
+> The first or last value of a list, which the gate proved exists (rule
+> R.ListEnd); an empty list still gives the range's lowest value here, so
+> that no read is outside the array.
+
+The c operand of an Item is the c of the item.
+
+The c of a Unary is a Unary with operator (("Not" if the operator of the unary is equal to "Not", otherwise "Negate")) and operand the c operand of the operand of the unary.
+
+The c operand of a Unary is a Paren with inner the c of the unary.
+
+The simple of a Binary is whether ((the operator of the binary is equal to "Add" or the operator of the binary is equal to "Sub") and the right of the binary is a Constant and the value of the right of the binary is equal to 0) or (the operator of the binary is equal to "Mul" and the right of the binary is a Constant and the value of the right of the binary is equal to 1).
+> `x + 0`, `x - 0`, `x * 1`: left by expanding a call with such an
+> argument, and written as `x` (MISRA C:2012 rule 2.2, no dead code).
+
+The c operator of a Binary is ("Equal" if the operator of the binary is equal to "Eq", "NotEqual" if the operator of the binary is equal to "Ne", "Less" if the operator of the binary is equal to "Lt", "LessOrEqual" if the operator of the binary is equal to "Le", "Greater" if the operator of the binary is equal to "Gt", "GreaterOrEqual" if the operator of the binary is equal to "Ge", otherwise the operator of the binary).
+
+The c of a Binary is (the c of the left of the binary if the simple of the binary is equal to true, otherwise a Binary with operator the c operator of the binary, left the c operand of the left of the binary and right the c operand of the right of the binary).
+
+The c operand of a Binary is (the c operand of the left of the binary if the simple of the binary is equal to true, otherwise a Paren with inner the c of the binary).
+
+The c of a Choice is a Paren with inner (a Conditional with condition the c operand of the condition of the choice, chosen the c operand of the chosen of the choice and other the c operand of the other of the choice).
+
+The c operand of a Choice is the c of the choice.
+
+The count bound of a Value is a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the value followed by "_count")) and right (an Atom with text ("" followed by the capacity of the value)).
+> A list holds at most its capacity.
+
+The conjuncts of a Value are (the count bound of the value followed by nothing if the value has a capacity, otherwise nothing) followed by ((a Paren with inner (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count"))) and right (a Paren with inner (a Conjunction, the element, from the value))))) followed by nothing if the value has a capacity and the checked of the value is equal to true, the terms of a Conjunction, the scalar, from the value if the checked of the value is equal to true, otherwise nothing).
+> What the predicate of a class says of a value: a list's count, then the
+> range of each element or of the value.
+
+The valid of a BoundedClass are (for each value of the values of the bounded class, the conjuncts of the value) followed by (for each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class, a Paren with inner the c of the value of the rule).
+> The conjuncts of the predicate of a class: its values, then its rules.
+
+The owner of a Value is the first of (each bounded class of the classes of the view such that there is an other of the values of the bounded class such that the other is equal to the value).
+> The class a stored value belongs to.
+
+The checks of a Value are ((a CommentStatement with text (the attribute of the value followed by ": at most " followed by the capacity of the value followed by " values")) followed by an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right (a Paren with inner (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the value followed by "_count")) and right (an Atom with text (the capacity of the value followed by "U"))))) if the value has a capacity, otherwise nothing) followed by ((a CommentStatement with text (the attribute of the value followed by ": each from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value)) followed by a ForStatement, the checked, from the value, and the owner of the value if the value has a capacity and the checked of the value is equal to true, (a CommentStatement with text (the attribute of the value followed by ": from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value)) followed by (for each term of the terms of a Conjunction, the scalar, from the value, an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right the term)) if the checked of the value is equal to true, otherwise nothing).
+> What `rules_hold` checks of a value, each check after a comment that
+> says it: a list's count, then the range of each element or of the value.
+
+The checks of a Rule are (a CommentStatement with text (the rule of the rule followed by ": rule \"" followed by the words of the name of the rule followed by "\"")) followed by an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right (a Paren with inner the c of the value of the rule)).
 
 Make a File from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
@@ -236,7 +333,7 @@ Make a File, the source, from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
   - guard: nothing
   - includes: "\"" followed by the snake case of the name of the model followed by ".h\""
-  - items: (an Include with header "<stddef.h>") followed by a Definition, the init, from each bounded class of the classes of the view
+  - items: (an Include with header "<stddef.h>") followed by (for each bounded class of the classes of the view, ((a Predicate from the bounded class followed by a Definition, the rules, from the bounded class if the plain of the bounded class is equal to true, otherwise nothing) followed by a Definition, the init, from the bounded class))
 
 Make a Definition, the init, from a BoundedClass:
 > Every value to its initial value, a list empty, the state machine in its
@@ -281,3 +378,58 @@ Make an Assignment, the state, from a Class:
   - target: "self->" followed by (the escape prefix of the target followed by the snake case of the name of the statemachine of the class followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the statemachine of the class, otherwise the snake case of the name of the statemachine of the class)
   - operator: "Set"
   - value: an Atom with text (the constant case of the name of the class followed by "_" followed by the constant case of the name of the statemachine of the class followed by "_" followed by the constant case of the name of the State identified by the initial of the statemachine of the class)
+
+Make a Conjunction, the scalar, from a Value:
+> The checks of a value's range: only the bounds its type does not keep
+> already.
+  - terms: ((a Paren with inner (a Binary with operator "GreaterOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value))) and right (an Atom with text the literal low of the range of the kind of the value))) followed by nothing if the above of the value is equal to true, otherwise nothing) followed by ((a Paren with inner (a Binary with operator "LessOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value))) and right (an Atom with text the literal high of the range of the kind of the value))) followed by nothing if the below of the value is equal to true, otherwise nothing)
+
+Make a Conjunction, the element, from a Value:
+> The same checks of the element `i` of a list, in ACSL.
+  - terms: ((a Paren with inner (a Binary with operator "GreaterOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value followed by "[i]"))) and right (an Atom with text the literal low of the range of the kind of the value))) followed by nothing if the above of the value is equal to true, otherwise nothing) followed by ((a Paren with inner (a Binary with operator "LessOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value followed by "[i]"))) and right (an Atom with text the literal high of the range of the kind of the value))) followed by nothing if the below of the value is equal to true, otherwise nothing)
+
+Make a Conjunction, the position, from a Value:
+> The same checks of the element at `position`, in C.
+  - terms: ((a Paren with inner (a Binary with operator "GreaterOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value followed by "[position]"))) and right (an Atom with text the literal low of the range of the kind of the value))) followed by nothing if the above of the value is equal to true, otherwise nothing) followed by ((a Paren with inner (a Binary with operator "LessOrEqual", left (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value followed by "[position]"))) and right (an Atom with text the literal high of the range of the kind of the value))) followed by nothing if the below of the value is equal to true, otherwise nothing)
+
+Make a Predicate from a BoundedClass:
+> `pump_valid`: the ACSL predicate of what `rules_hold` checks, one
+> conjunct a line.
+  - notes: nothing
+  - name: the snake case of the name of the model class of the bounded class followed by "_valid"
+  - parameter: the snake case of the name of the model class of the bounded class followed by "_t *self"
+  - conjuncts: (the valid of the bounded class if the number of the valid of the bounded class is greater than 0, otherwise an Atom with text "\\true")
+
+Make a Paren, the valid, from a BoundedClass:
+> `(self != \null && pump_valid(self))`.
+  - inner: a Binary with operator "And", left (a Binary with operator "NotEqual", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Call with function (the snake case of the name of the model class of the bounded class followed by "_valid") and arguments (an Atom with text "self"))
+
+Make a Definition, the rules, from a BoundedClass:
+> `rules_hold`: whether the ranges and rules of the model hold for an
+> object, each conjunct of the predicate checked in turn.
+  - notes: nothing
+  - function: a Function, the rules, from the bounded class
+
+Make a Function, the rules, from a BoundedClass:
+  - documentation: nothing
+  - comment: nothing
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Binary with operator "Or", left (a Binary with operator "Equal", left (an Atom with text "self") and right (an Atom with text "\\null")) and right (a Call with function "\\valid_read" and arguments (an Atom with text "self")))) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by (a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (an Atom with text "\\result") and right (a Paren, the valid, from the bounded class))) followed by a Clause with kind "Ensures" and terms (a Binary with operator "Implies", left (a Paren, the valid, from the bounded class) and right (an Atom with text "\\result")))
+    > The predicate states every rule: the function is exactly the
+    > predicate.
+  - static: false
+  - return type: "bool"
+  - name: the snake case of the name of the model class of the bounded class followed by "_rules_hold"
+  - parameters: "const " followed by the snake case of the name of the model class of the bounded class followed by "_t *self"
+  - body: (a Declaration with constant false, type name "bool", name "holds" and initial (an Atom with text "false")) followed by (an IfStatement with condition (a Binary with operator "NotEqual", left (an Atom with text "self") and right (an Atom with text "NULL")), body ((an Assignment with target "holds", operator "Set" and value (an Atom with text "true")) followed by (for each value of the values of the bounded class, the checks of the value) followed by (for each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class, the checks of the rule)) and alternatives nothing) followed by a ReturnStatement with value (an Atom with text "holds")
+
+Make a ForStatement, the checked, from a Value and a BoundedClass:
+> The range of each element of a list, checked in turn: the invariant says
+> `holds` is what the checks before the loop and those of the elements
+> read so far found.
+  - annotation: an Annotation with clauses ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "position")) and right (an Atom with text ("" followed by the capacity of the value)))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "Equivalent", left (an Atom with text "holds") and right (a Paren with inner (a Conjunction with terms ((for each earlier value of the part of the values of the bounded class before the value, the conjuncts of the earlier value) followed by the count bound of the value followed by a Paren with inner (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text "position")) and right (a Paren with inner (a Conjunction, the element, from the value))))))))) followed by (a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count")))) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text "holds")) followed by a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the value)) and right (an Atom with text "position")))
+  - counter type: the name of the count storage of the value
+  - counter: "position"
+  - start: an Atom with text "0U"
+  - condition: a Binary with operator "And", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text ("self->" followed by the identifier of the value followed by "_count")))) and right (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text (the capacity of the value followed by "U"))))
+  - step: an Increment with operand (an Atom with text "position")
+  - body: for each term of the terms of a Conjunction, the position, from the value, an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right the term)

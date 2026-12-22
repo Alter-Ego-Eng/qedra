@@ -33,6 +33,7 @@ pub const STOP: &[&str] = &[
     "and",
     "are",
     "at",
+    "before",
     "by",
     "distinct",
     "each",
@@ -775,6 +776,16 @@ impl Parser {
                     if self.is_word("of") {
                         self.next();
                         let object = self.primary()?;
+                        // `the part of the values before the value`: the
+                        // elements before one of them (`before` ends a name,
+                        // so an attribute `part` is never followed by it).
+                        if name == "part" && !distinct && self.is_word("before") {
+                            self.next();
+                            return Ok(Term::Before {
+                                list: Box::new(object),
+                                item: Box::new(self.primary()?),
+                            });
+                        }
                         Ok(Term::Nav {
                             name,
                             object: Box::new(object),

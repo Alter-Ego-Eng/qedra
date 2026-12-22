@@ -1,0 +1,23 @@
+Patch for C, version 1.
+> The part of C (C99, with ACSL annotations) that qed writes for embedded
+> targets (step 54d), printed by the printing grammar
+> `model/grammar/c.print.ebnf`: whole header and source files. Its
+> parentheses are written nodes, not derived from precedence: the C qed
+> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its
+> expressions, with ACSL's own operators. Names and literals are already
+> spelled for C (`self->remaining`, `0U`).
+
+Replace:
+  A Predicate is a kind of TopLevel and has:
+  > An ACSL predicate, after the comments that say what it leaves out:
+  > its conjuncts, one a line.
+    - notes: list of text
+    - name: text
+    - parameter: text
+    - conjuncts: one or more Expression
+
+Add:
+  A Conjunction is a kind of Expression and has:
+  > `a && b && c`: several terms that all hold, on one line, without
+  > parentheses between them.
+    - terms: one or more Expression

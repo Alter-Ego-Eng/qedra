@@ -1,0 +1,243 @@
+Model C, version 1.
+> The part of C (C99, with ACSL annotations) that qed writes for embedded
+> targets (step 54d), printed by the printing grammar
+> `model/grammar/c.print.ebnf`: whole header and source files. Its
+> parentheses are written nodes, not derived from precedence: the C qed
+> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its
+> expressions, with ACSL's own operators. Names and literals are already
+> spelled for C (`self->remaining`, `0U`).
+
+A UnaryOperator is one of: Not, Negate.
+
+A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or, Implies, Equivalent.
+
+An AssignmentOperator is one of: Set, AddTo.
+
+A ClauseKind is one of: Requires, Assigns, Ensures, LoopInvariant, LoopAssigns, LoopVariant.
+
+An Expression is abstract.
+> A C expression.
+
+An Atom is a kind of Expression and has:
+> A name, a literal or a member (`self->remaining`, `0U`), written as
+> it is.
+  - text: text
+
+A Cast is a kind of Expression and has:
+> `(int32_t)self->remaining`.
+  - type name: text
+  - operand: Expression
+
+A Unary is a kind of Expression and has:
+> `!x`, `-x`.
+  - operator: UnaryOperator
+  - operand: Expression
+
+A Binary is a kind of Expression and has:
+> `a + b`.
+  - operator: BinaryOperator
+  - left: Expression
+  - right: Expression
+
+A Paren is a kind of Expression and has:
+> `(x)`: the parentheses MISRA C asks for, written where qed puts them.
+  - inner: Expression
+
+A Conditional is a kind of Expression and has:
+> `c ? a : b`.
+  - condition: Expression
+  - chosen: Expression
+  - other: Expression
+
+A Call is a kind of Expression and has:
+> `pump_readings_sum(self)`.
+  - function: text
+  - arguments: list of Expression
+
+An Index is a kind of Expression and has:
+> `self->readings[position]`.
+  - array: Expression
+  - position: Expression
+
+An Old is a kind of Expression and has:
+> ACSL's `\old(x)`: the value before the function, in a postcondition.
+  - inner: Expression
+
+An Increment is a kind of Expression and has:
+> `position++`: the step of a loop counter.
+  - operand: Expression
+
+An Annotation has:
+> An ACSL annotation, `/*@ … */`: a contract before a function, or the
+> invariants, assigned locations and variant before a loop, one clause
+> a line.
+  - clauses: one or more Clause
+
+A Function has:
+> A C function: its documentation or its comment, its contract, its
+> signature and its body. The parameters are written as declared
+> (`const pump_t *self`).
+  - documentation: optional text
+  - comment: optional text
+  - contract: optional Annotation
+  - static: boolean
+  - return type: text
+  - name: text
+  - parameters: list of text
+  - body: list of Statement
+
+A Statement is abstract.
+> A statement in the body of a function.
+
+A Declaration is a kind of Statement and has:
+> `const int32_t level = (int32_t)self->levels[position];`, or
+> `pump_t next;` without an initial value.
+  - constant: boolean
+  - type name: text
+  - name: text
+  - initial: optional Expression
+
+An Assignment is a kind of Statement and has:
+> `sum += level;`.
+  - target: text
+  - operator: AssignmentOperator
+  - value: Expression
+
+An IfStatement is a kind of Statement and has:
+> `if (c) { … }`, then its alternatives in order: the `else if`
+> branches, then the final `else`.
+  - condition: Expression
+  - body: list of Statement
+  - alternatives: list of Statement
+
+A ForStatement is a kind of Statement and has:
+> A bounded loop over a counter declared in it, after its annotation.
+  - annotation: optional Annotation
+  - counter type: text
+  - counter: text
+  - start: Expression
+  - condition: Expression
+  - step: Expression
+  - body: list of Statement
+
+A BreakStatement is a kind of Statement.
+> `break;`.
+
+A ReturnStatement is a kind of Statement and has:
+> `return sum;`.
+  - value: Expression
+
+A CommentStatement is a kind of Statement and has:
+> `/* … */` on a line of its own.
+  - text: text
+
+An ElseIf is a kind of Statement and has:
+> `else if (c) { … }`: an alternative of an `if`, done when its
+> condition holds and no earlier one does.
+  - condition: Expression
+  - body: list of Statement
+
+An Else is a kind of Statement and has:
+> `else { … }`: the last alternative of an `if`, done when no
+> condition holds.
+  - body: list of Statement
+
+An ExpressionStatement is a kind of Statement and has:
+> `(void)amount;`, `next.levels_count++;`.
+  - expression: Expression
+
+A Continued is a kind of Expression and has:
+> `a && b` with `&& b` on a line of its own, one step further in: a
+> condition too long for its line.
+  - left: Expression
+  - right: Expression
+
+A File has:
+> A C file, header or source: the comment that says it was generated,
+> its include guard, its first includes, then its declarations and
+> definitions, an empty line before each.
+  - banner: text
+  - guard: optional text
+  - includes: list of text
+  - items: list of TopLevel
+
+A TopLevel is abstract.
+> A declaration or a definition at the top of a file.
+
+An Include is a kind of TopLevel and has:
+> `#include <stddef.h>`, after an empty line; the header is written
+> with its delimiters.
+  - header: text
+
+A DocumentationBlock is a kind of TopLevel and has:
+> A documentation comment on its own: the model's description at the
+> top of a header.
+  - text: text
+
+An EnumType is a kind of TopLevel and has:
+> `typedef enum { … } pump_therapy_t;`, after its documentation or a
+> summary on one line.
+  - documentation: optional text
+  - summary: optional text
+  - members: one or more EnumMember
+  - name: text
+
+An EnumMember has:
+> A value of an enumeration, with a note after it (`/**< … */`).
+  - name: text
+  - note: optional text
+
+A StructType is a kind of TopLevel and has:
+> `typedef struct { … } pump_t;`, after its documentation.
+  - documentation: optional text
+  - members: list of Member
+  - name: text
+
+A Member has:
+> A member of a structure, an array when it has a length.
+  - documentation: optional text
+  - type name: text
+  - name: text
+  - length: optional integer
+
+A Prototype is a kind of TopLevel and has:
+> The declaration of a function, with its documentation and contract.
+  - documentation: optional text
+  - contract: optional Annotation
+  - return type: text
+  - name: text
+  - parameters: list of text
+
+A Definition is a kind of TopLevel and has:
+> A function, after the comments that say what its contract leaves out.
+  - notes: list of text
+  - function: Function
+
+A Predicate is a kind of TopLevel and has:
+> An ACSL predicate, after the comments that say what it leaves out:
+> its conjuncts, one a line.
+  - notes: list of text
+  - name: text
+  - parameter: text
+  - conjuncts: one or more Expression
+
+A Clause has:
+> An ACSL clause: its kind, then its terms (the locations an `assigns`
+> lists, otherwise one term).
+  - kind: ClauseKind
+  - terms: one or more Expression
+
+A Forall is a kind of Expression and has:
+> ACSL's `\forall integer i; body`.
+  - binder: text
+  - body: Expression
+
+A Range is a kind of Expression and has:
+> ACSL's `low .. high`, in a set of locations.
+  - low: Expression
+  - high: Expression
+
+A Conjunction is a kind of Expression and has:
+> `a && b && c`: several terms that all hold, on one line, without
+> parentheses between them.
+  - terms: one or more Expression

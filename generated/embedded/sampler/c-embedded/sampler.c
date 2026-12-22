@@ -82,11 +82,11 @@ static bool sampler_for_each_2(const sampler_t *self)
 
 /* ACSL: sampler_valid leaves out Sampler.anAlarmHasACause, Sampler.theTotalIsTheSum, which call a function; sampler_rules_hold checks them. */
 /*@ predicate sampler_valid(sampler_t *self) =
-      self->readings_count <= 8
-      && (\forall integer i; 0 <= i < self->readings_count ==> (((int32_t)self->readings[i] <= 1000)))
-      && ((int32_t)self->limit <= 1000)
-      && ((int32_t)self->total <= 8000)
-      && ((int32_t)self->peak <= 1000); */
+    self->readings_count <= 8
+    && (\forall integer i; 0 <= i < self->readings_count ==> (((int32_t)self->readings[i] <= 1000)))
+    && ((int32_t)self->limit <= 1000)
+    && ((int32_t)self->total <= 8000)
+    && ((int32_t)self->peak <= 1000); */
 
 /*@ requires self == \null || \valid_read(self);
     assigns \nothing;

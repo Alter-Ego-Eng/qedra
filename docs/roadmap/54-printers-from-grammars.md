@@ -524,9 +524,18 @@ it turns a property qed hopes for into one it can check:
          of the rule`), and reads a class in each object's own metamodel
          (`Repeat` is both qed's and the procedures'). Same bytes on every
          model and variant (negative and smallest initial values, lists of
-         booleans and of enumeration values). Next: `rules_hold`, then the
-         events, the queries and the library functions, which need values
-         as C expressions.
+         booleans and of enumeration values). Then `rules_hold` and its
+         ACSL predicate, for every class whose rules read no list in a
+         loop: the procedures' values become C expressions by derived
+         attributes (`the c of a Binary`, `the c operand of …` with
+         MISRA's parentheses, `x + 0` written `x`), the ranges are checked
+         value by value, a list's in a counted loop whose invariant repeats
+         the checks before it (`the part of the values … before the
+         value`). The predicate's body became expressions, one conjunct a
+         line (session `self-c-predicate-conjuncts`; its lines now indented
+         by four spaces, otherwise the same bytes everywhere). Next: the
+         rules on lists, whose helper functions the transformation must
+         make, then the events, the queries and the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

@@ -92,8 +92,8 @@ Make a Literal from an EnumLit:
 Make a Field from an AttrRef:
   - attribute: the attr of the attr ref
 
-Make an Earlier from a Before:
-  - attribute: the attr of the before
+Make an Earlier from a Before (the old):
+  - attribute: the attr of the old
 
 Make a Name from a ParamRef:
 > An argument of the event or the element of an Exists or a ForAll: both

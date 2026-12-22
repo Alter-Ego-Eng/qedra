@@ -536,6 +536,8 @@ impl<'a> Run<'a> {
                     .into_iter()
                     .next()
                     .ok_or("\"the first of\" an empty list")?,
+                // `the first of the range`: an object's attribute `first`.
+                obj @ (V::Obj(..) | V::Made(..)) => self.nav("first", &obj)?,
                 other => {
                     return Err(format!(
                         "\"the first of\" needs a list, found {}",
@@ -543,6 +545,27 @@ impl<'a> Run<'a> {
                     ));
                 }
             },
+            // The elements before the first equal to the item.
+            Term::Before { list, item } => {
+                let item = self.eval(item, scope)?;
+                match self.eval(list, scope)? {
+                    V::List(items) => {
+                        let Some(k) = items.iter().position(|i| *i == item) else {
+                            return Err(format!(
+                                "\"the part of … before\" a value that is not in the list, {}",
+                                shape(&item)
+                            ));
+                        };
+                        V::List(items.into_iter().take(k).collect())
+                    }
+                    other => {
+                        return Err(format!(
+                            "\"the part of … before\" needs a list, found {}",
+                            shape(&other)
+                        ));
+                    }
+                }
+            }
             Term::Lookup { class, ids, each } => {
                 let (k, c) = self.source_class(class)?;
                 let table = self.ids.get(&(k, c));
@@ -777,6 +800,8 @@ impl<'a> Run<'a> {
             | Term::Exists { .. } => V::Bool(self.truth(t, scope)?),
             Term::Last { list } => match self.eval(list, scope)? {
                 V::List(mut items) => items.pop().ok_or("\"the last of\" an empty list")?,
+                // `the last of the item`: an object's attribute `last`.
+                obj @ (V::Obj(..) | V::Made(..)) => self.nav("last", &obj)?,
                 other => {
                     return Err(format!(
                         "\"the last of\" needs a list, found {}",

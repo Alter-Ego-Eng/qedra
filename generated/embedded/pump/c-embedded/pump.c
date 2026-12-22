@@ -8,11 +8,11 @@
 #include <stddef.h>
 
 /*@ predicate pump_valid(pump_t *self) =
-      ((int32_t)self->rate <= 1200)
-      && ((int32_t)self->remaining <= 5000)
-      && ((int32_t)self->delivered <= 5000)
-      && ((int32_t)self->alarm_count <= 9)
-      && (((int32_t)self->delivered + (int32_t)self->remaining) <= 5000); */
+    ((int32_t)self->rate <= 1200)
+    && ((int32_t)self->remaining <= 5000)
+    && ((int32_t)self->delivered <= 5000)
+    && ((int32_t)self->alarm_count <= 9)
+    && (((int32_t)self->delivered + (int32_t)self->remaining) <= 5000); */
 
 /*@ requires self == \null || \valid_read(self);
     assigns \nothing;

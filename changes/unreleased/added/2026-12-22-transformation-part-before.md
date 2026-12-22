@@ -1,0 +1,1 @@
+- Transformations name the elements of a list before one of them, `the part of the values of the class before the value`, and read an object's attribute named `last` or `first` with `the last of the item` (`before` now ends a name) (step 54d, slice 5b).

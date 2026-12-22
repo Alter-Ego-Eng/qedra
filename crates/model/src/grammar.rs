@@ -359,7 +359,14 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                             alt(vec![seq(vec![r("name"), lit("of")]), lit("of")]),
                             r("primary"),
                         ]),
-                        seq(vec![r("name"), lit("of"), r("primary")]),
+                        // `the part of the values before the value`: the
+                        // elements before one of them.
+                        seq(vec![
+                            r("name"),
+                            lit("of"),
+                            r("primary"),
+                            opt(seq(vec![lit("before"), r("primary")])),
+                        ]),
                         r("name"),
                     ]),
                 ]),

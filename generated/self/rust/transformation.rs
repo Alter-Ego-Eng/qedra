@@ -354,6 +354,13 @@ pub enum Term {
         fields: Vec<String>,
         values: Vec<Term>,
     },
+    /// `the part of the values of the class before the value`: the elements
+    /// of a list before the first that is equal to a value, in their order;
+    /// the value must be in the list.
+    Before {
+        list: Box<Term>,
+        item: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -404,6 +411,7 @@ impl Term {
             Term::Indented { text, .. } => vec![&**text],
             Term::Concatenation { list, .. } => vec![&**list],
             Term::Instance { values, .. } => values.iter().collect(),
+            Term::Before { list, item, .. } => vec![&**list, &**item],
             _ => Vec::new(),
         }
     }
@@ -434,6 +442,7 @@ impl Term {
             Term::Indented { text, .. } => vec![&mut **text],
             Term::Concatenation { list, .. } => vec![&mut **list],
             Term::Instance { values, .. } => values.iter_mut().collect(),
+            Term::Before { list, item, .. } => vec![&mut **list, &mut **item],
             _ => Vec::new(),
         }
     }

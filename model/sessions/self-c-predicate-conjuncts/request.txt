@@ -1,0 +1,1 @@
+Make the body of an ACSL predicate a list of expressions, its conjuncts, one a line, instead of text, and add a conjunction of several terms, `a && b && c`, so that a transformation can write the rules of a class without printing C itself.

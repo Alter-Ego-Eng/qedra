@@ -1,0 +1,1 @@
+- The embedded C's `rules_hold` functions and their ACSL predicates are made by `model/transformations/c-embedded.tuml` for every class whose rules read no list in a loop; a predicate's conjuncts are now C expressions of the C metamodel, indented by four spaces (step 54d, slice 5b).

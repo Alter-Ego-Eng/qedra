@@ -481,6 +481,8 @@ primary        = NUMBER | "negative" NUMBER | STRING | "true" | "false" | "nothi
                          | "constant" "case" | "words" | "plural" ) "of" primary
                        | UPPER "identified" "by" primary
                        | [ "distinct" ] name "of" primary
+                       | "part" "of" primary "before" primary
+                                                (* the elements before one of them *)
                        | name ) ;                  (* a source, or an element of a list *)
 tcondition     = tclause ( { "and" tclause } | { "or" tclause } ) ;
 tclause        = "not" "(" tcondition ")"

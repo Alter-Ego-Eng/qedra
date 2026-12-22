@@ -412,7 +412,14 @@ impl<'a> Gen<'a> {
             }
         }
         for c in &self.classes {
-            let mut body = self.rules_hold(c)?;
+            // The transformation writes the predicate and `rules_hold` of a
+            // class whose rules read no list in a loop.
+            let mut body = if self.plain(c) {
+                self.complete.set(true);
+                made_items.by_ref().take(2).collect()
+            } else {
+                self.rules_hold(c)?
+            };
             // An integrator's function is trusted by no proof: its result is
             // checked at run time, so that check may fail.
             let external = self
@@ -444,6 +451,24 @@ impl<'a> Gen<'a> {
             items.extend(body);
         }
         syntax::print_file(&syntax::File { items, ..made })
+    }
+}
+
+impl Gen<'_> {
+    /// Whether no rule of a class reads a list in a loop, which calls a
+    /// function: the `plain` of `model/transformations/c-embedded.tuml`.
+    fn plain(&self, c: &ClassGen<'_>) -> bool {
+        self.rules
+            .iter()
+            .filter(|r| r.class == c.class.id)
+            .all(|r| {
+                !procedure::any(&r.value, &|v| {
+                    matches!(
+                        v,
+                        Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
+                    )
+                })
+            })
     }
 }
 

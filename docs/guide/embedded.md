@@ -298,11 +298,11 @@ can take the remaining volume below zero, and the proof must then fail.
 
 ```c
 /*@ predicate pump_valid(pump_t *self) =
-      ((int32_t)self->rate <= 1200)
-      && ((int32_t)self->remaining <= 5000)
-      && ((int32_t)self->delivered <= 5000)
-      && ((int32_t)self->alarm_count <= 9)
-      && (((int32_t)self->delivered + (int32_t)self->remaining) <= 5000); */
+    ((int32_t)self->rate <= 1200)
+    && ((int32_t)self->remaining <= 5000)
+    && ((int32_t)self->delivered <= 5000)
+    && ((int32_t)self->alarm_count <= 9)
+    && (((int32_t)self->delivered + (int32_t)self->remaining) <= 5000); */
 ```
 
 ### MISRA C:2012 deviations

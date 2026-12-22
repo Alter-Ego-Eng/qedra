@@ -256,3 +256,10 @@ An Instance is a kind of Term and has:
   - fields: one or more text
   - values: one or more Term
     > The value of each field, in order.
+
+A Before is a kind of Term and has:
+> `the part of the values of the class before the value`: the elements
+> of a list before the first that is equal to a value, in their order;
+> the value must be in the list.
+  - list: Term
+  - item: Term

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-predicate-conjuncts/before.tuml",
+  "change": "Make the body of an ACSL predicate a list of expressions, its conjuncts, one a line, instead of text, and add a conjunction of several terms, `a && b && c`, so that a transformation can write the rules of a class without printing C itself.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n> The part of C (C99, with ACSL annotations) that qed writes for embedded\n> targets (step 54d), printed by the printing grammar\n> `model/grammar/c.print.ebnf`: whole header and source files. Its\n> parentheses are written nodes, not derived from precedence: the C qed\n> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its\n> expressions, with ACSL's own operators. Names and literals are already\n> spelled for C (`self->remaining`, `0U`).\n\nReplace:\n  A Predicate is a kind of TopLevel and has:\n  > An ACSL predicate, after the comments that say what it leaves out:\n  > its conjuncts, one a line.\n    - notes: list of text\n    - name: text\n    - parameter: text\n    - conjuncts: one or more Expression\n\nAdd:\n  A Conjunction is a kind of Expression and has:\n  > `a && b && c`: several terms that all hold, on one line, without\n  > parentheses between them.\n    - terms: one or more Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

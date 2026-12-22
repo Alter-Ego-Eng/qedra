@@ -110,6 +110,9 @@ fn term(t: &Term) -> String {
         ),
         Term::First { list } => format!("the first of {}", operand(list)),
         Term::Last { list } => format!("the last of {}", operand(list)),
+        Term::Before { list, item } => {
+            format!("the part of {} before {}", operand(list), operand(item))
+        }
         Term::Concatenation { list } => format!("the concatenation of {}", operand(list)),
         Term::Count { list } => format!("the number of {}", operand(list)),
         Term::ForEach {

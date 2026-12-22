@@ -131,21 +131,15 @@ impl<'a> Gen<'a> {
                 c.prefix
             ));
         }
-        // One conjunct a line, under the first: the predicate's layout.
-        let body = if acc.is_empty() {
-            "\\true".to_string()
-        } else {
-            let mut lines = Vec::new();
-            for x in &acc {
-                lines.push(print_c(x)?);
-            }
-            lines.join("\n      && ")
-        };
         let predicate = TopLevel::Predicate {
             notes,
             name: name.clone(),
             parameter: format!("{}_t *self", c.prefix),
-            body: format!("      {body}"),
+            conjuncts: if acc.is_empty() {
+                vec![atom("\\true")]
+            } else {
+                acc
+            },
         };
         let valid = || {
             paren(both(

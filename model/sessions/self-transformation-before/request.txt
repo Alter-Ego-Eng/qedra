@@ -1,0 +1,1 @@
+Let a transformation name the elements of a list that come before one of them, `the part of the values of the bounded class before the value`, so that what was written for the earlier elements can be repeated, as a loop invariant repeats the checks done before the loop.

@@ -449,3 +449,66 @@ Make a Names from a Shapes:
     .unwrap();
     assert_eq!(out["entries"][0]["big"], true);
 }
+
+/// `the part of the kinds of the shapes before the kind`: the elements of a
+/// list before one of them; and `the last of the kind`, of an object, is
+/// its attribute `last` (here a derived one), not the end of a list.
+#[test]
+fn the_part_of_a_list_before_an_element_and_attributes_named_last() {
+    let text = "Transformation Before, version 1, from Shapes to Names.
+
+The last of a Kind is the name of the kind.
+
+Make a Names from a Shapes:
+  - entries: for each kind of the kinds of the shapes, an Entry from the kind, and the shapes
+
+Make an Entry from a Kind and a Shapes:
+  - path: \"/\"
+  - table: the last of the kind
+  - chain: the name of the part of the kinds of the shapes before the kind
+  - label: \"\"
+  - big: false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let out = run_with(
+        &t,
+        serde_json::json!({"kinds": [
+            kind("K.a", "a", None, 1),
+            kind("K.b", "b", None, 2),
+            kind("K.c", "c", None, 3),
+        ]}),
+    );
+    let chains: Vec<&serde_json::Value> = out["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| &e["chain"])
+        .collect();
+    assert_eq!(
+        chains,
+        [
+            &serde_json::json!([]),
+            &serde_json::json!(["a"]),
+            &serde_json::json!(["a", "b"])
+        ]
+    );
+    assert_eq!(out["entries"][2]["table"], "c");
+
+    // A value that is not in the list has no part before it.
+    let wrong = text.replace(
+        "of the shapes before the kind",
+        "of the shapes before the shapes",
+    );
+    let t = tuml::transformation::parse(&wrong).unwrap();
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    let e = qed_transform::run(
+        &t,
+        &[&source],
+        &target,
+        &[serde_json::json!({"kinds": [kind("K.a", "a", None, 1)]})],
+    )
+    .unwrap_err();
+    assert!(e.contains("not in the list"), "{e}");
+}

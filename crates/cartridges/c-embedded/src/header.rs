@@ -34,9 +34,9 @@ impl<'a> Gen<'a> {
             entry,
             &[
                 metamodels::bounded(),
+                metamodels::procedure(),
                 metamodels::qed(),
                 metamodels::target(),
-                metamodels::procedure(),
             ],
             metamodels::c(),
             &[
@@ -44,12 +44,12 @@ impl<'a> Gen<'a> {
                     self.model,
                     targets::c(),
                 )?))?,
-                json(serde_json::to_value(self.model))?,
-                json(serde_json::to_value(targets::c()))?,
                 json(serde_json::to_value(procedure::procedures(
                     self.model,
                     targets::c(),
                 )?))?,
+                json(serde_json::to_value(self.model))?,
+                json(serde_json::to_value(targets::c()))?,
             ],
         )
         .map_err(fail)?;

@@ -49,14 +49,14 @@ static int32_t probe_fault_margin(int32_t raw)
 }
 
 /*@ predicate probe_valid(probe_t *self) =
-      self->samples_count <= 5
-      && (\forall integer i; 0 <= i < self->samples_count ==> (((int32_t)self->samples[i] <= 4095)))
-      && ((int32_t)self->filtered <= 4095)
-      && ((int32_t)self->temperature >= -40)
-      && ((int32_t)self->temperature <= 125)
-      && ((int32_t)self->margin <= 2000)
-      && ((int32_t)self->drift >= -4095)
-      && ((int32_t)self->drift <= 4095); */
+    self->samples_count <= 5
+    && (\forall integer i; 0 <= i < self->samples_count ==> (((int32_t)self->samples[i] <= 4095)))
+    && ((int32_t)self->filtered <= 4095)
+    && ((int32_t)self->temperature >= -40)
+    && ((int32_t)self->temperature <= 125)
+    && ((int32_t)self->margin <= 2000)
+    && ((int32_t)self->drift >= -4095)
+    && ((int32_t)self->drift <= 4095); */
 
 /*@ requires self == \null || \valid_read(self);
     assigns \nothing;

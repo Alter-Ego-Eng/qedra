@@ -273,6 +273,9 @@ pub enum Expression {
         low: Box<Expression>,
         high: Box<Expression>,
     },
+    /// `a && b && c`: several terms that all hold, on one line, without
+    /// parentheses between them.
+    Conjunction { terms: Vec<Expression> },
 }
 
 /// An ACSL annotation, `/*@ … */`: a contract before a function, or the
@@ -403,13 +406,13 @@ pub enum TopLevel {
         notes: Vec<String>,
         function: Function,
     },
-    /// An ACSL predicate, after the comments that say what it leaves out.
-    /// Its body is text so far, its lines written as they are (slice 2c).
+    /// An ACSL predicate, after the comments that say what it leaves out:
+    /// its conjuncts, one a line.
     Predicate {
         notes: Vec<String>,
         name: String,
         parameter: String,
-        body: String,
+        conjuncts: Vec<Expression>,
     },
 }
 
@@ -457,6 +460,7 @@ impl Expression {
             Expression::Continued { left, right, .. } => vec![&**left, &**right],
             Expression::Forall { body, .. } => vec![&**body],
             Expression::Range { low, high, .. } => vec![&**low, &**high],
+            Expression::Conjunction { terms, .. } => terms.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -477,6 +481,7 @@ impl Expression {
             Expression::Continued { left, right, .. } => vec![&mut **left, &mut **right],
             Expression::Forall { body, .. } => vec![&mut **body],
             Expression::Range { low, high, .. } => vec![&mut **low, &mut **high],
+            Expression::Conjunction { terms, .. } => terms.iter_mut().collect(),
             _ => Vec::new(),
         }
     }
