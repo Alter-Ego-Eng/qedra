@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-procedure-intervals/before.tuml",
+  "change": "Let the procedures carry the intervals a target's rewrite finds for a sum over a list and for a value computed in rounds (the bounds of each summed value and of the sum; the bounds of the start, of the variable and of the result where the rounds stop), so that a printer reads them instead of computing them, and a transformation can write the loop invariants that state them.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Procedure, version 1.\n\nReplace:\n  A Repeat is a kind of Value and has:\n  > A value computed in rounds: `var` starts at `start`; each round it\n  > stays once `stop` holds, else becomes `step`; at most `rounds` rounds.\n    - var: text\n    - start: Value\n    - step: Value\n    - stop: Value\n    - rounds: integer\n    - start bounds: optional Bounds\n      > The values the start can have, from the ranges it reads: set by a\n      > target's rewrite, with the variable's, when both are known.\n    - variable bounds: optional Bounds\n      > The values the variable takes at the start of a round.\n    - stop bounds: optional Bounds\n      > The values where the stop condition holds, when the rounds always\n      > end before the last.\n\n  An Accumulate is a kind of Value and has:\n  > The sum of `value` over the elements of `list`, each named `variable`.\n    - variable: text\n    - list: identifier\n    - value: Value\n    - bounds: optional Bounds\n      > The values `value` can have for an element, from the ranges it\n      > reads: set by a target's rewrite, with the sum's, when known.\n    - sum bounds: optional Bounds\n      > The values the sum can have, over at most the list's capacity of\n      > elements (0 when there are none).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -237,18 +237,8 @@ impl<'a> Gen<'a> {
             }
             // `bounded::recursion` refuses operations that call themselves
             // before anything is lowered.
-            Value::Accumulate {
-                variable,
-                list,
-                value,
-            } => text(self.accumulate(c, params, element, obj, (variable, list, value))?),
-            Value::Repeat {
-                var,
-                start,
-                step,
-                stop,
-                rounds,
-            } => text(self.rounds(c, params, element, obj, (var, start, step, stop, *rounds))?),
+            Value::Accumulate { .. } => text(self.accumulate(c, params, element, obj, e)?),
+            Value::Repeat { .. } => text(self.rounds(c, params, element, obj, e)?),
             Value::Apply { operation, .. } => {
                 return Err(unsupported(
                     element,

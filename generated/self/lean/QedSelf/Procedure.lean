@@ -239,9 +239,9 @@ inductive Value where
   | Apply (operation : Id) (arguments : Array Value)
   /-- A value computed in rounds: `var` starts at `start`; each round it
     stays once `stop` holds, else becomes `step`; at most `rounds` rounds. -/
-  | Repeat (var : String) (start : Value) (step : Value) (stop : Value) (rounds : Int)
+  | Repeat (var : String) (start : Value) (step : Value) (stop : Value) (rounds : Int) (startBounds : Option Bounds) (variableBounds : Option Bounds) (stopBounds : Option Bounds)
   /-- The sum of `value` over the elements of `list`, each named `variable`. -/
-  | Accumulate («variable» : String) (list : Id) (value : Value)
+  | Accumulate («variable» : String) (list : Id) (value : Value) (bounds : Option Bounds) (sumBounds : Option Bounds)
   /-- The first or last element of a list attribute (step 27): the gate
     proved the list is not empty wherever it is read (rule R.ListEnd). -/
   | Item (list : Id) (last : Bool)
@@ -269,8 +269,8 @@ partial def Value.toJsonImpl : Value → Json
   | .Loop fold «variable» list condition captured start => .obj #[("Loop", .obj #[("fold", toJson fold), ("variable", (Json.ofOption toJson) «variable»), ("list", toJson list), ("condition", (Json.ofOption Value.toJsonImpl) condition), ("captured", (Json.ofArray toJson) captured), ("start", (Json.ofOption toJson) start)])]
   | .Pick list largest empty => .obj #[("Pick", .obj #[("list", toJson list), ("largest", toJson largest), ("empty", toJson empty)])]
   | .Apply operation arguments => .obj #[("Apply", .obj #[("operation", toJson operation), ("arguments", (Json.ofArray Value.toJsonImpl) arguments)])]
-  | .Repeat var start step stop rounds => .obj #[("Repeat", .obj #[("var", toJson var), ("start", Value.toJsonImpl start), ("step", Value.toJsonImpl step), ("stop", Value.toJsonImpl stop), ("rounds", toJson rounds)])]
-  | .Accumulate «variable» list value => .obj #[("Accumulate", .obj #[("variable", toJson «variable»), ("list", toJson list), ("value", Value.toJsonImpl value)])]
+  | .Repeat var start step stop rounds startBounds variableBounds stopBounds => .obj #[("Repeat", .obj #[("var", toJson var), ("start", Value.toJsonImpl start), ("step", Value.toJsonImpl step), ("stop", Value.toJsonImpl stop), ("rounds", toJson rounds), ("startBounds", (Json.ofOption toJson) startBounds), ("variableBounds", (Json.ofOption toJson) variableBounds), ("stopBounds", (Json.ofOption toJson) stopBounds)])]
+  | .Accumulate «variable» list value bounds sumBounds => .obj #[("Accumulate", .obj #[("variable", toJson «variable»), ("list", toJson list), ("value", Value.toJsonImpl value), ("bounds", (Json.ofOption toJson) bounds), ("sumBounds", (Json.ofOption toJson) sumBounds)])]
   | .Item list last => .obj #[("Item", .obj #[("list", toJson list), ("last", toJson last)])]
 
 instance : ToJson Value := ⟨Value.toJsonImpl⟩
@@ -299,8 +299,8 @@ partial def Value.fromJsonImpl (j : Json) : Except String Value := do
   | "Loop" => return .Loop (← body.getWith fromJson? "fold") (← body.getWith (Json.toOption fromJson?) "variable") (← body.getWith fromJson? "list") (← body.getWith (Json.toOption Value.fromJsonImpl) "condition") (← body.getWith (Json.toArray fromJson?) "captured") (← body.getWith (Json.toOption fromJson?) "start")
   | "Pick" => return .Pick (← body.getWith fromJson? "list") (← body.getWith fromJson? "largest") (← body.getWith fromJson? "empty")
   | "Apply" => return .Apply (← body.getWith fromJson? "operation") (← body.getWith (Json.toArray Value.fromJsonImpl) "arguments")
-  | "Repeat" => return .Repeat (← body.getWith fromJson? "var") (← body.getWith Value.fromJsonImpl "start") (← body.getWith Value.fromJsonImpl "step") (← body.getWith Value.fromJsonImpl "stop") (← body.getWith fromJson? "rounds")
-  | "Accumulate" => return .Accumulate (← body.getWith fromJson? "variable") (← body.getWith fromJson? "list") (← body.getWith Value.fromJsonImpl "value")
+  | "Repeat" => return .Repeat (← body.getWith fromJson? "var") (← body.getWith Value.fromJsonImpl "start") (← body.getWith Value.fromJsonImpl "step") (← body.getWith Value.fromJsonImpl "stop") (← body.getWith fromJson? "rounds") (← body.getWith (Json.toOption fromJson?) "startBounds") (← body.getWith (Json.toOption fromJson?) "variableBounds") (← body.getWith (Json.toOption fromJson?) "stopBounds")
+  | "Accumulate" => return .Accumulate (← body.getWith fromJson? "variable") (← body.getWith fromJson? "list") (← body.getWith Value.fromJsonImpl "value") (← body.getWith (Json.toOption fromJson?) "bounds") (← body.getWith (Json.toOption fromJson?) "sumBounds")
   | "Item" => return .Item (← body.getWith fromJson? "list") (← body.getWith fromJson? "last")
   | t => throw s!"unknown Value variant {t}"
 

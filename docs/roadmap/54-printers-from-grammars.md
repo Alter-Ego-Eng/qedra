@@ -542,8 +542,15 @@ it turns a property qed hopes for into one it can check:
          adds them to the class's helpers, which the events reuse. Same
          bytes on every model and variant (a variant has every kind, an
          element named like a local or a C keyword, and a helper shared
-         by a rule and an event). Next: accumulations and repetitions in
-         rules, then the events, the queries and the library functions.
+         by a rule and an event). Then sums over lists and values computed
+         in rounds in rules: their intervals (each summed value, the sum;
+         the start, the variable, where the rounds stop) are found once by
+         the target's rewrite and carried by the procedures (session
+         `self-procedure-intervals`), which the C cartridge now reads too
+         instead of computing them; the transformation writes the loop
+         invariants from them. Every class's rules are now made by the
+         transformation but those with a loop inside another. Next: the
+         events, the queries and the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

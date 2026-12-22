@@ -385,12 +385,17 @@ pub enum Value {
         step: Box<Value>,
         stop: Box<Value>,
         rounds: i64,
+        start_bounds: Option<Bounds>,
+        variable_bounds: Option<Bounds>,
+        stop_bounds: Option<Bounds>,
     },
     /// The sum of `value` over the elements of `list`, each named `variable`.
     Accumulate {
         variable: String,
         list: Id,
         value: Box<Value>,
+        bounds: Option<Bounds>,
+        sum_bounds: Option<Bounds>,
     },
     /// The first or last element of a list attribute (step 27): the gate
     /// proved the list is not empty wherever it is read (rule R.ListEnd).

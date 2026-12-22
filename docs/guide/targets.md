@@ -137,6 +137,14 @@ Refused:
   targets list no rewrite for quantifiers: their iterators are the
   language's own.
 
+  Whatever the target, the rewrite then marks each sum over a list
+  (`the sum, for each item of the items, of …`) with the interval of each
+  summed value and of the sum, and each value computed in rounds with the
+  intervals of its start, of its variable and of where the rounds stop,
+  found from the ranges they read, as the gate follows them. Printers
+  read these to state loop invariants (ACSL in C) rather than compute
+  them again.
+
 - **Idioms** (step 20c): constructs of the language with a known meaning in
   model terms, each with that meaning as its description. Generators write
   them natively only when they are listed; lifters read them only when they

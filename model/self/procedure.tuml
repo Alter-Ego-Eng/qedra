@@ -243,12 +243,26 @@ A Repeat is a kind of Value and has:
   - step: Value
   - stop: Value
   - rounds: integer
+  - start bounds: optional Bounds
+    > The values the start can have, from the ranges it reads: set by a
+    > target's rewrite, with the variable's, when both are known.
+  - variable bounds: optional Bounds
+    > The values the variable takes at the start of a round.
+  - stop bounds: optional Bounds
+    > The values where the stop condition holds, when the rounds always
+    > end before the last.
 
 An Accumulate is a kind of Value and has:
 > The sum of `value` over the elements of `list`, each named `variable`.
   - variable: text
   - list: identifier
   - value: Value
+  - bounds: optional Bounds
+    > The values `value` can have for an element, from the ranges it
+    > reads: set by a target's rewrite, with the sum's, when known.
+  - sum bounds: optional Bounds
+    > The values the sum can have, over at most the list's capacity of
+    > elements (0 when there are none).
 
 An Item is a kind of Value and has:
 > The first or last element of a list attribute (step 27): the gate

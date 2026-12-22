@@ -17,8 +17,22 @@ impl<'a> Gen<'a> {
         params: &[Parameter],
         element: &str,
         obj: &str,
-        (var, start, step, stop, rounds): (&String, &Value, &Value, &Value, i64),
+        v: &Value,
     ) -> Result<(String, CTy, bool), CartridgeError> {
+        let Value::Repeat {
+            var,
+            start,
+            step,
+            stop,
+            rounds,
+            start_bounds,
+            variable_bounds,
+            stop_bounds,
+        } = v
+        else {
+            unreachable!("rounds of a Repeat")
+        };
+        let rounds = *rounds;
         let (s, st, _) = self.expr(c, params, element, start, obj)?;
         if st != CTy::Int {
             return Err(unsupported(
@@ -76,31 +90,8 @@ impl<'a> Gen<'a> {
                 "a value computed in rounds steps an integer until a condition holds",
             ));
         }
-        // The interval of the variable, from the ranges of what it reads.
-        let leaf = |x: &Value| match x {
-            Value::Field { attribute } => {
-                let r = c
-                    .fields
-                    .iter()
-                    .find(|f| f.attr.id == *attribute)?
-                    .range
-                    .as_ref()?;
-                Some(intervals::Iv {
-                    lo: r.min,
-                    hi: r.max,
-                })
-            }
-            Value::Name { name } => {
-                let r = params.iter().find(|p| p.name == *name)?.range.as_ref()?;
-                Some(intervals::Iv {
-                    lo: r.min,
-                    hi: r.max,
-                })
-            }
-            _ => None,
-        };
-        let ivs = intervals::bound(start, &leaf)
-            .and_then(|s0| intervals::rounds(var, s0, step, stop, rounds, &leaf).map(|r| (s0, r)));
+        // The intervals the target's rewrite found (`rewrite::intervals`).
+        let ivs = start_bounds.as_ref().zip(variable_bounds.as_ref());
         let mut contract = Vec::new();
         if fields {
             contract.push(readable_self());
@@ -108,12 +99,8 @@ impl<'a> Gen<'a> {
         let (first, last) = position_bounds("round_index", rounds);
         let mut annotation = vec![first];
         if let Some((s0, r)) = ivs {
-            contract.push(requires(between(num(s0.lo), atom("start"), num(s0.hi))));
-            annotation.push(invariant(between(
-                num(r.variable.lo),
-                atom(&local),
-                num(r.variable.hi),
-            )));
+            contract.push(requires(between(num(s0.min), atom("start"), num(s0.max))));
+            annotation.push(invariant(between(num(r.min), atom(&local), num(r.max))));
         }
         contract.push(assigns_nothing());
         annotation.push(loop_assigns(vec![atom("round_index"), atom(&local)]));
@@ -146,14 +133,13 @@ impl<'a> Gen<'a> {
         // When the rounds end before the maximum (the gate showed it), the
         // result meets the stop condition: stated, and kept so by a branch
         // never taken, for the prover, which does not follow the rounds.
-        if let Some((_, r)) = ivs
-            && r.ends
-            && !r.at_stop.empty()
+        if ivs.is_some()
+            && let Some(at_stop) = stop_bounds
         {
             contract.push(ensures(between(
-                num(r.at_stop.lo),
+                num(at_stop.min),
                 atom("\\result"),
-                num(r.at_stop.hi),
+                num(at_stop.max),
             )));
             body.push(Statement::IfStatement {
                 alternatives: Vec::new(),
@@ -170,7 +156,7 @@ impl<'a> Gen<'a> {
                     assign(
                         &local,
                         AssignmentOperator::Set,
-                        atom(r.at_stop.lo.to_string()),
+                        atom(at_stop.min.to_string()),
                     ),
                 ],
             });
@@ -213,8 +199,18 @@ impl<'a> Gen<'a> {
         params: &[Parameter],
         element: &str,
         obj: &str,
-        (var, list, value): (&String, &String, &Value),
+        v: &Value,
     ) -> Result<(String, CTy, bool), CartridgeError> {
+        let Value::Accumulate {
+            variable: var,
+            list,
+            value,
+            bounds,
+            sum_bounds,
+        } = v
+        else {
+            unreachable!("accumulate of an Accumulate")
+        };
         let f = list_field(c, element, list)?;
         let (n, count_type) = f.capacity.unwrap();
         if f.ty != CTy::Int {
@@ -294,41 +290,24 @@ impl<'a> Gen<'a> {
                 "a sum of values that are not integers",
             ));
         }
-        let leaf = |x: &Value| {
-            let r = match x {
-                Value::Name { name } if name == var => f.range.as_ref().map(|r| (r.min, r.max)),
-                Value::Field { attribute } => c
-                    .fields
-                    .iter()
-                    .find(|g| g.attr.id == *attribute)?
-                    .range
-                    .as_ref()
-                    .map(|r| (r.min, r.max)),
-                Value::Name { name } => params
-                    .iter()
-                    .find(|p| p.name == *name)?
-                    .range
-                    .as_ref()
-                    .map(|r| (r.min, r.max)),
-                _ => None,
-            }?;
-            Some(intervals::Iv { lo: r.0, hi: r.1 })
-        };
-        let e = intervals::bound(value, &leaf);
+        // The interval the target's rewrite found (`rewrite::intervals`).
+        let e = bounds.as_ref().map(|b| (b.min, b.max));
         let mut contract = needs;
         contract.push(assigns_nothing());
         let (first, last) = position_bounds("position", n);
         let mut annotation = vec![first];
         if let Some(e) = e {
             annotation.push(invariant(between(
-                times(atom("position"), paren(num(e.lo.min(0)))),
+                times(atom("position"), paren(num(e.0.min(0)))),
                 atom("sum"),
-                times(atom("position"), paren(num(e.hi.max(0)))),
+                times(atom("position"), paren(num(e.1.max(0)))),
             )));
+        }
+        if let Some(total) = sum_bounds {
             contract.push(ensures(between(
-                num(n * e.lo.min(0)),
+                num(total.min),
                 atom("\\result"),
-                num(n * e.hi.max(0)),
+                num(total.max),
             )));
         }
         annotation.push(loop_assigns(vec![atom("position"), atom("sum")]));

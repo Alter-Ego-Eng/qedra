@@ -1,0 +1,1 @@
+- Procedures carry the intervals a target's rewrite finds for sums over lists (each summed value, the sum) and values computed in rounds (the start, the variable, where the rounds stop); the embedded C reads them for its loop invariants instead of computing them (step 54d, slice 5b).

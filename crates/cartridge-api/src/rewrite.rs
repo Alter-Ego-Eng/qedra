@@ -24,11 +24,15 @@
 //! besides the element (`captured`): the event's arguments first, in their
 //! order, then the elements of enclosing loops, outermost first. The C
 //! printer writes each as a static function and calls it with those names.
+//!
+//! Whatever the target, each sum over a list and each value computed in
+//! rounds then carries the intervals found from the ranges it reads
+//! ([`intervals`]): what the generated loop's invariants state.
 
 use std::collections::BTreeMap;
 
 use qed_model::ir::Model;
-use qed_model::procedure::{Branch, Fold, Operator, Procedures, Store, Value};
+use qed_model::procedure::{Argument, Bounds, Branch, Fold, Operator, Procedures, Store, Value};
 use qed_model::target::{Rewrite, Target};
 
 use crate::CartridgeError;
@@ -100,7 +104,127 @@ pub fn procedures(
     for r in &mut p.rules {
         r.value = value(model, target, &r.value);
     }
+    let ranges = ranges(model);
+    let capacities = capacities(model);
+    for m in &mut p.machines {
+        for procedure in &mut m.procedures {
+            let arguments = procedure.arguments.clone();
+            for b in &mut procedure.branches {
+                let mut values: Vec<&mut Value> = Vec::new();
+                values.extend(b.condition.as_mut());
+                values.extend(b.afterwards.as_mut());
+                values.extend(b.writes.iter_mut().map(|w| &mut w.value));
+                values.extend(b.updates.iter_mut().filter_map(|u| u.value.as_mut()));
+                values.extend(b.calls.iter_mut().flat_map(|c| c.arguments.iter_mut()));
+                for st in &mut b.stores {
+                    values.extend(st.when.as_mut());
+                    values.push(&mut st.value);
+                }
+                for v in values {
+                    intervals(&ranges, &capacities, &arguments, v);
+                }
+            }
+        }
+    }
+    for r in &mut p.rules {
+        intervals(&ranges, &capacities, &[], &mut r.value);
+    }
     Ok(p)
+}
+
+/// The range of each integer attribute, by id.
+fn ranges(model: &Model) -> BTreeMap<String, crate::intervals::Iv> {
+    model
+        .classes
+        .iter()
+        .flat_map(|c| &c.attrs)
+        .filter_map(|a| {
+            let r = a.range.as_ref()?;
+            Some((
+                a.id.clone(),
+                crate::intervals::Iv {
+                    lo: r.min,
+                    hi: r.max,
+                },
+            ))
+        })
+        .collect()
+}
+
+/// Each sum over a list and each value computed in rounds within a value,
+/// with the intervals found from the ranges of the fields and of the
+/// event's `arguments` it reads (none are known of other names).
+fn intervals(
+    ranges: &BTreeMap<String, crate::intervals::Iv>,
+    capacities: &Capacities,
+    arguments: &[Argument],
+    v: &mut Value,
+) {
+    use crate::intervals::{Iv, bound, rounds};
+    for c in v.children_mut() {
+        intervals(ranges, capacities, arguments, c);
+    }
+    let field = |a: &str| ranges.get(a).copied();
+    let argument = |n: &str| {
+        let r = arguments.iter().find(|a| a.name == n)?.range.as_ref()?;
+        Some(Iv {
+            lo: r.min,
+            hi: r.max,
+        })
+    };
+    let bounds = |i: Iv| Bounds {
+        min: i.lo,
+        max: i.hi,
+    };
+    match v {
+        Value::Accumulate {
+            variable,
+            list,
+            value,
+            bounds: out,
+            sum_bounds,
+        } => {
+            let leaf = |x: &Value| match x {
+                Value::Name { name } if name == variable => field(list),
+                Value::Field { attribute } => field(attribute),
+                Value::Name { name } => argument(name),
+                _ => None,
+            };
+            let each = bound(value, &leaf);
+            *out = each.map(bounds);
+            // At most the capacity of elements, none for an empty list.
+            *sum_bounds = each
+                .zip(capacities.get(list.as_str()))
+                .map(|(e, n)| Bounds {
+                    min: n * e.lo.min(0),
+                    max: n * e.hi.max(0),
+                });
+        }
+        Value::Repeat {
+            var,
+            start,
+            step,
+            stop,
+            rounds: n,
+            start_bounds,
+            variable_bounds,
+            stop_bounds,
+        } => {
+            let leaf = |x: &Value| match x {
+                Value::Field { attribute } => field(attribute),
+                Value::Name { name } => argument(name),
+                _ => None,
+            };
+            let found = bound(start, &leaf)
+                .and_then(|s0| rounds(var, s0, step, stop, *n, &leaf).map(|r| (s0, r)));
+            *start_bounds = found.map(|(s0, _)| bounds(s0));
+            *variable_bounds = found.map(|(_, r)| bounds(r.variable));
+            *stop_bounds = found
+                .filter(|(_, r)| r.ends && !r.at_stop.empty())
+                .map(|(_, r)| bounds(r.at_stop));
+        }
+        _ => {}
+    }
 }
 
 /// Procedures with their lists unrolled, whatever the target.

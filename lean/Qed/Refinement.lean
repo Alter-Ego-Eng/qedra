@@ -187,8 +187,8 @@ def evalV (now : Obj) (before : Option Obj) (env : Env) : Value → Option Val
   -- A call of an operation that calls itself, as `evalE` reads `Invoke`:
   -- fixed-size targets, whose procedures this gate compares, refuse them.
   | .Apply o _ => lookup env o
-  | .Repeat _ _ _ _ _ => none
-  | .Accumulate _ _ _ => none
+  | .Repeat .. => none
+  | .Accumulate .. => none
   | .Unary op x => (evalV now before env x).bind (op1 op)
   | .Binary op l r => match evalV now before env l, evalV now before env r with
     | some a, some b => op2 op a b

@@ -217,6 +217,8 @@ pub fn lower(e: &Expr) -> Value {
             variable: var.clone(),
             list: list_input(end),
             value: b(value),
+            bounds: None,
+            sum_bounds: None,
         },
         // `qed_codegen` expands derived values before any cartridge runs.
         Expr::DerivedRef { derived } => {
@@ -229,6 +231,8 @@ pub fn lower(e: &Expr) -> Value {
             variable: var.clone(),
             list: list.clone(),
             value: b(value),
+            bounds: None,
+            sum_bounds: None,
         },
         Expr::Repeat {
             var,
@@ -242,6 +246,9 @@ pub fn lower(e: &Expr) -> Value {
             step: b(step),
             stop: b(stop),
             rounds: *rounds,
+            start_bounds: None,
+            variable_bounds: None,
+            stop_bounds: None,
         },
         Expr::Invoke { operation, args } => Value::Apply {
             operation: operation.clone(),

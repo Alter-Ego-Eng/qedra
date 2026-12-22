@@ -90,6 +90,7 @@ pub fn bound(v: &Value, leaf: &Leaf<'_>) -> Option<Iv> {
             step,
             stop,
             rounds,
+            ..
         } => self::rounds(var, bound(start, leaf)?, step, stop, *rounds, leaf).map(|r| r.result),
         _ => None,
     }

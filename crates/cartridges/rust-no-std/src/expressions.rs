@@ -275,6 +275,7 @@ impl<'a> Core<'a> {
                 variable: var,
                 list,
                 value,
+                ..
             } => self.accumulate(c, e, element, obj, (var, list, value))?,
             // A value computed in rounds: a function with a bounded loop.
             Value::Repeat {
@@ -283,6 +284,7 @@ impl<'a> Core<'a> {
                 step,
                 stop,
                 rounds,
+                ..
             } => self.rounds(c, e, element, obj, (var, start, step, stop, *rounds))?,
             Value::Apply { operation, .. } => {
                 return Err(unsupported(

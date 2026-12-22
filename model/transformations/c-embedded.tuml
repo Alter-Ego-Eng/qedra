@@ -63,10 +63,13 @@ The model class of a BoundedClass is the Class identified by the class of the bo
 The external of a BoundedClass is (whether there is an Invocation within the machine procedures of the bounded class such that the number of the cases of the Operation identified by the operation of the invocation is equal to 0 if the bounded class has a machine, otherwise false).
 > Whether an event of the class calls a function of the integrator.
 
-The plain of a BoundedClass is whether not (there is a rule of the class rules of the bounded class such that there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule or there is a Loop within the value of the rule such that there is a Loop within the condition of the loop).
-> Whether this transformation writes the rules of the class: its loops
-> over lists, but not yet an accumulation, a repetition, or a quantifier
-> inside another.
+The plain of a BoundedClass is whether not (there is a rule of the class rules of the bounded class such that the nested of the rule is equal to true).
+> Whether this transformation writes the rules of the class: not yet a
+> loop inside another.
+
+The nested of a Rule is whether there is a Loop within the value of the rule such that there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop or there is an Accumulate within the value of the rule such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate or there is a Repeat within the value of the rule such that (there is a Loop within the start of the repeat or there is an Accumulate within the start of the repeat or there is a Repeat within the start of the repeat) or (there is a Loop within the step of the repeat or there is an Accumulate within the step of the repeat or there is a Repeat within the step of the repeat) or (there is a Loop within the stop of the repeat or there is an Accumulate within the stop of the repeat or there is a Repeat within the stop of the repeat).
+> Whether a rule has a loop (a quantifier, a sum, a value computed in
+> rounds) inside another.
 
 The complete of a BoundedClass is whether the stated of the bounded class is equal to true and the external of the bounded class is equal to false.
 
@@ -293,6 +296,75 @@ The inside count of a Value is a Binary with operator "And", left (a Paren with 
 The element of a Value is a Cast with type name "int32_t" and operand (an Index with array (an Atom with text ("self->" followed by the identifier of the value)) and position (an Atom with text "position")).
 > `(int32_t)self->levels[position]`.
 
+The local of an Accumulate is ((the escape prefix of the target followed by the snake case of the variable of the accumulate followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the variable of the accumulate, otherwise the snake case of the variable of the accumulate) followed by "_value" if there is a word of the texts "self", "next", "status", "position", "found", "every" and "sum" such that the word is equal to the snake case of the variable of the accumulate, otherwise (the escape prefix of the target followed by the snake case of the variable of the accumulate followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the variable of the accumulate, otherwise the snake case of the variable of the accumulate)).
+
+The local of a Repeat is ((the escape prefix of the target followed by the snake case of the var of the repeat followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the var of the repeat, otherwise the snake case of the var of the repeat) followed by "_value" if there is a word of the texts "self", "next", "status", "position", "found", "every" and "sum" such that the word is equal to the snake case of the var of the repeat, otherwise (the escape prefix of the target followed by the snake case of the var of the repeat followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the var of the repeat, otherwise the snake case of the var of the repeat)).
+
+The loops of an Accumulate are the accumulate.
+
+The loops of a Repeat are the repeat.
+
+The owner of a Rule is the first of (each bounded class of the classes of the view such that the class of the bounded class is equal to the class of the rule).
+
+The rule of an Accumulate is the first of (each rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the accumulate).
+> The rule a sum is written in: its helper function says so.
+
+The rule of a Repeat is the first of (each rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the repeat).
+
+The stored of an Accumulate is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the accumulate).
+
+The prefix of an Accumulate is the snake case of the name of the model class of the owner of the rule of the accumulate.
+
+The prefix of a Repeat is the snake case of the name of the model class of the owner of the rule of the repeat.
+
+The fields of a Truth are nothing.
+
+The fields of a Constant are nothing.
+
+The fields of a Literal are nothing.
+
+The fields of a Count are nothing.
+
+The fields of an Item are nothing.
+
+The fields of a Name are nothing.
+
+The fields of a Field are the attribute of the field.
+
+The fields of a Unary are the fields of the operand of the unary.
+
+The fields of a Binary are the fields of the left of the binary followed by the fields of the right of the binary.
+
+The fields of a Choice are the fields of the condition of the choice followed by the fields of the chosen of the choice followed by the fields of the other of the choice.
+> The fields a value reads, in the order it reads them
+> (`the distinct fields of …`: each once).
+
+The reads of a Repeat is whether there is a Field within the step of the repeat or there is a Count within the step of the repeat or there is an Item within the step of the repeat or there is a Field within the stop of the repeat or there is a Count within the stop of the repeat or there is an Item within the stop of the repeat.
+> Whether the step or the stop reads the object: then its helper
+> function takes it.
+
+The known of a Repeat is whether the repeat has a start bounds and the repeat has a variable bounds.
+> Whether the target's rewrite found the intervals of the rounds.
+
+The key of an Accumulate is a Call with function "Accumulate" and arguments ((an Atom with text the rule of the rule of the accumulate) followed by (an Atom with text the list of the accumulate) followed by (an Atom with text the local of the accumulate) followed by the c of the value of the accumulate).
+> What the helper function of a sum is made of: two sums of one rule
+> with the same key share one.
+
+The key of a Repeat is a Call with function "Repeat" and arguments ((an Atom with text the rule of the rule of the repeat) followed by (an Atom with text ("" followed by the rounds of the repeat)) followed by (an Atom with text the local of the repeat) followed by the c of the step of the repeat followed by the c of the stop of the repeat followed by (an Atom with text (("" followed by the min of the start bounds of the repeat followed by " " followed by the max of the start bounds of the repeat if the repeat has a start bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the variable bounds of the repeat followed by " " followed by the max of the variable bounds of the repeat if the repeat has a variable bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the stop bounds of the repeat followed by " " followed by the max of the stop bounds of the repeat if the repeat has a stop bounds, otherwise ""))) followed by an Atom with text (("self" if the reads of the repeat is equal to true, otherwise ""))).
+> What the helper function of a value computed in rounds is made of.
+
+The helper name of an Accumulate is the prefix of the accumulate followed by "_sum_of_" followed by the number of (each other of (the part of the distinct keys of the owner of the rule of the accumulate before the key of the accumulate followed by the key of the accumulate) such that the function of the other is equal to "Accumulate").
+
+The helper name of a Repeat is the prefix of the repeat followed by "_rounds_" followed by the number of (each other of (the part of the distinct keys of the owner of the rule of the repeat before the key of the repeat followed by the key of the repeat) such that the function of the other is equal to "Repeat").
+
+The c of an Accumulate is a Call with function the helper name of the accumulate and arguments (an Atom with text "self").
+
+The c operand of an Accumulate is the c of the accumulate.
+
+The c of a Repeat is a Call with function the helper name of the repeat and arguments (((an Atom with text "self") followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by the c of the start of the repeat).
+
+The c operand of a Repeat is the c of the repeat.
+
 Make a File from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
   - guard: the constant case of the name of the model followed by "_H"
@@ -516,10 +588,10 @@ Make a ForStatement, the checked, from a Value and a BoundedClass:
   - step: an Increment with operand (an Atom with text "position")
   - body: for each term of the terms of a Conjunction, the position, from the value, an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right the term)
 
-Make a Definition, the helper, from a Loop:
+Make a Definition, the helper, from a Value of Procedure:
 > A static function a rule calls: C needs it declared before its use.
   - notes: nothing
-  - function: a Function, the helper, from the loop
+  - function: a Function, the helper, from the value
 
 Make a Function, the helper, from a Loop when the fold of the loop is equal to "Sum":
 > The sum of a list, which the gate proved fits (rule R.Aggregate).
@@ -554,3 +626,39 @@ Make a Function, the helper, from a Loop when the fold of the loop is equal to "
   - name: the helper name of the loop
   - parameters: "const " followed by the prefix of the loop followed by "_t *self"
   - body: (a Declaration with constant false, type name "bool", name (("found" if the fold of the loop is equal to "Any", otherwise "every")) and initial (an Atom with text (("false" if the fold of the loop is equal to "Any", otherwise "true")))) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition (a Binary with operator "And", left the inside count of the stored of the loop and right ((a Unary with operator "Not" and operand (an Atom with text "found") if the fold of the loop is equal to "Any", otherwise an Atom with text "every"))), step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name (("int32_t" if the kind of the stored of the loop is an IntKind, otherwise the type name of the stored of the loop)), name the local of the loop and initial ((the element of the stored of the loop if the kind of the stored of the loop is an IntKind, otherwise an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the loop)) and position (an Atom with text "position")))) followed by an Assignment with target (("found" if the fold of the loop is equal to "Any", otherwise "every")), operator "Set" and value the c operand of the condition of the loop)) followed by a ReturnStatement with value (an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))
+
+Make a Function, the helper, from an Accumulate:
+> The sum of a value over the elements of a list: what the caller knows
+> of the list and of the fields read is required, and the loop invariant
+> bounds the sum, for Frama-C to prove it never overflows.
+  - documentation: nothing
+  - comment: the rule of the rule of the accumulate followed by ": a sum over " followed by the list of the accumulate followed by "."
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by (a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count")) and right (an Atom with text ("" followed by the capacity of the stored of the accumulate)))) followed by ((a Clause with kind "Requires" and terms (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count"))) and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the stored of the accumulate)) and right (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "[i]")))) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the accumulate)))))) followed by nothing if the kind of the stored of the accumulate is an IntKind, otherwise nothing) followed by (for each read of the distinct fields of the value of the accumulate, (a Clause, the read, from the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) followed by nothing if the kind of the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) is an IntKind, otherwise nothing)) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by ((a Clause with kind "Ensures" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the sum bounds of the accumulate)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the sum bounds of the accumulate)))) followed by nothing if the accumulate has a sum bounds, otherwise nothing))
+  - static: true
+  - return type: "int32_t"
+  - name: the helper name of the accumulate
+  - parameters: "const " followed by the prefix of the accumulate followed by "_t *self"
+  - body: (a Declaration with constant false, type name "int32_t", name "sum" and initial (an Atom with text "0")) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the accumulate followed by ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (a Binary with operator "Mul", left (an Atom with text "position") and right (a Paren with inner (an Atom with text ("" followed by (the min of the bounds of the accumulate if the min of the bounds of the accumulate is less than 0, otherwise 0))))) and right (an Atom with text "sum")) and right (a Binary with operator "Mul", left (an Atom with text "position") and right (a Paren with inner (an Atom with text ("" followed by (the max of the bounds of the accumulate if the max of the bounds of the accumulate is greater than 0, otherwise 0))))))) followed by nothing if the accumulate has a bounds, otherwise nothing) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text "sum")) followed by the position variant of the stored of the accumulate)), counter type the name of the count storage of the stored of the accumulate, counter "position", start (an Atom with text "0U"), condition the inside count of the stored of the accumulate, step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name "int32_t", name the local of the accumulate and initial the element of the stored of the accumulate) followed by an Assignment with target "sum", operator "AddTo" and value the c of the value of the accumulate)) followed by a ReturnStatement with value (an Atom with text "sum")
+
+Make a Clause, the read, from a Value:
+> `requires 0 <= (int32_t)self->limit <= 1000;`: a field a sum reads
+> keeps its range.
+  - kind: "Requires"
+  - terms: a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the value)) and right (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the value)))) and right (an Atom with text ("" followed by the max of the range of the kind of the value))
+
+Make a BreakStatement, the break, from a Repeat.
+> `break;`: the rounds end.
+
+Make a Function, the helper, from a Repeat:
+> A value computed in rounds: one bounded loop, called with the object
+> when the step or the stop reads it, and the start. The variable's
+> interval, as the gate follows the rounds, is the loop invariant that
+> shows the step never overflows.
+  - documentation: nothing
+  - comment: the rule of the rule of the repeat followed by ": a value computed in at most " followed by the rounds of the repeat followed by " rounds."
+  - contract: an Annotation with clauses (((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by ((a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the start bounds of the repeat)) and right (an Atom with text "start")) and right (an Atom with text ("" followed by the max of the start bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true, otherwise nothing) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by ((a Clause with kind "Ensures" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the stop bounds of the repeat)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the stop bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true and the repeat has a stop bounds, otherwise nothing))
+  - static: true
+  - return type: "int32_t"
+  - name: the helper name of the repeat
+  - parameters: ("const " followed by the prefix of the repeat followed by "_t *self" if the reads of the repeat is equal to true, otherwise nothing) followed by the texts "int32_t start"
+  - body: (a Declaration with constant false, type name "int32_t", name the local of the repeat and initial (an Atom with text "start")) followed by (a ForStatement with annotation (an Annotation with clauses ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "round_index")) and right (an Atom with text ("" followed by the rounds of the repeat)))) followed by ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the variable bounds of the repeat)) and right (an Atom with text the local of the repeat)) and right (an Atom with text ("" followed by the max of the variable bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true, otherwise nothing) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "round_index") followed by an Atom with text the local of the repeat)) followed by a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the rounds of the repeat)) and right (an Atom with text "round_index")))), counter type "uint16_t", counter "round_index", start (an Atom with text "0U"), condition (a Binary with operator "Less", left (an Atom with text "round_index") and right (an Atom with text (the rounds of the repeat followed by "U"))), step (an Increment with operand (an Atom with text "round_index")) and body ((an IfStatement with condition the c of the stop of the repeat, body (a BreakStatement, the break, from the repeat) and alternatives nothing) followed by an Assignment with target the local of the repeat, operator "Set" and value the c of the step of the repeat)) followed by ((an IfStatement with condition (a Unary with operator "Not" and operand (a Paren with inner the c of the stop of the repeat)), body ((a CommentStatement with text ("Never taken: the rounds end before " followed by the rounds of the repeat followed by " (the gate follows them).")) followed by an Assignment with target the local of the repeat, operator "Set" and value (an Atom with text ("" followed by the min of the stop bounds of the repeat))) and alternatives nothing) followed by nothing if the known of the repeat is equal to true and the repeat has a stop bounds, otherwise nothing) followed by a ReturnStatement with value (an Atom with text the local of the repeat)

@@ -144,6 +144,7 @@ impl<'a> Sim<'a> {
                 variable,
                 list: l,
                 value,
+                ..
             } => {
                 let mut inner = scope.clone();
                 let mut total = 0i64;
@@ -161,6 +162,7 @@ impl<'a> Sim<'a> {
                 step,
                 stop,
                 rounds,
+                ..
             } => {
                 let mut x = go(start)?;
                 for _ in 0..*rounds {

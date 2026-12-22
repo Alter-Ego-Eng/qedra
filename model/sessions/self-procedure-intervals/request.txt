@@ -1,0 +1,1 @@
+Let the procedures carry the intervals a target's rewrite finds for a sum over a list and for a value computed in rounds (the bounds of each summed value and of the sum; the bounds of the start, of the variable and of the result where the rounds stop), so that a printer reads them instead of computing them, and a transformation can write the loop invariants that state them.

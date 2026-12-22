@@ -152,8 +152,13 @@ Make a Repeat from a Repeat:
   - step: a Value from the step of the repeat
   - stop: a Value from the stop of the repeat
   - rounds: the rounds of the repeat
+  - start bounds: nothing
+  - variable bounds: nothing
+  - stop bounds: nothing
 
 Make an Accumulate from an Accumulate:
   - variable: the var of the accumulate
   - list: the list of the accumulate
   - value: a Value from the value of the accumulate
+  - bounds: nothing
+  - sum bounds: nothing

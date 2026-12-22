@@ -487,6 +487,7 @@ fn translate(element: &str, e: &Value, scope: &dyn Scope) -> Result<Code, Cartri
             variable: var,
             list,
             value,
+            ..
         } => {
             idiom(element, Idiom::IteratorQuantifiers)?;
             let (text, ty) = scope
@@ -540,6 +541,7 @@ fn translate(element: &str, e: &Value, scope: &dyn Scope) -> Result<Code, Cartri
             step,
             stop,
             rounds,
+            ..
         } => {
             let s = translate(element, start, scope)?;
             let local = ident(&snake(var));

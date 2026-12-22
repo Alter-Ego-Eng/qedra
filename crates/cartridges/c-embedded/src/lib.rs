@@ -46,10 +46,10 @@ use qed_cartridge_api::bounded::{
 use qed_cartridge_api::procedure::{
     self, Fold, Invocation, Machine, Operator, Procedure, Value, lower,
 };
+use qed_cartridge_api::rewrite;
 use qed_cartridge_api::rust::snake;
 use qed_cartridge_api::targets::{self, Outcome};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
-use qed_cartridge_api::{intervals, rewrite};
 use qed_model::ir::{Attribute, Class, Model, Parameter, PrimType, StateMachine, TypeRef};
 
 mod header;
@@ -470,19 +470,28 @@ impl<'a> Gen<'a> {
 
 impl Gen<'_> {
     /// Whether `model/transformations/c-embedded.tuml` writes the rules of
-    /// a class (its `plain`): no accumulation, repetition, or quantifier
-    /// inside another.
+    /// a class (its `plain`): no loop (a quantifier, a sum, a value
+    /// computed in rounds) inside another.
     fn plain(&self, c: &ClassGen<'_>) -> bool {
+        let fold = |x: &Value| {
+            matches!(
+                x,
+                Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
+            )
+        };
         self.rules
             .iter()
             .filter(|r| r.class == c.class.id)
             .all(|r| {
                 !procedure::any(&r.value, &|v| match v {
-                    Value::Accumulate { .. } | Value::Repeat { .. } => true,
                     Value::Loop {
                         condition: Some(inner),
                         ..
-                    } => procedure::any(inner, &|x| matches!(x, Value::Loop { .. })),
+                    } => procedure::any(inner, &fold),
+                    Value::Accumulate { value, .. } => procedure::any(value, &fold),
+                    Value::Repeat {
+                        start, step, stop, ..
+                    } => [start, step, stop].iter().any(|x| procedure::any(x, &fold)),
                     _ => false,
                 })
             })
