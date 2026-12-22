@@ -333,3 +333,71 @@ State machine Filling for a Basket:
         "{c}"
     );
 }
+
+/// Compile a generated file with the strict warnings.
+fn compiles(out: &Emitter, name: &str, file: &str) {
+    if !has_gcc() {
+        eprintln!("gcc not found: skipping the C build");
+        return;
+    }
+    let dir = scratch(name);
+    write_out(out, &dir);
+    let status = Command::new("gcc")
+        .args(FLAGS)
+        .arg("-c")
+        .arg(dir.join(file))
+        .arg("-o")
+        .arg(dir.join("out.o"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "the generated C does not compile cleanly");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A sum inside a quantifier's condition: its function takes the
+/// quantifier's element, and the argument of the event it reads.
+#[test]
+fn a_sum_inside_a_loop_takes_the_loop_s_element() {
+    let text = "Model Rack, version 1.
+
+A Rack has:
+  - loads: list of at most 6 integer from 0 to 40
+  - limits: list of at most 4 integer from 0 to 300
+
+Rule \"some limit with room\" for a Rack:
+  (the number of the limits is equal to 0) or (there is a limit of the limits such that (the sum, for each load of the loads, of the load plus the limit) is at least 0).
+
+State machine Use for a Rack:
+  - states: Ready (initial)
+  - on place with weight (integer from 0 to 40), Ready becomes Ready if the number of the loads is less than 6 and (for each limit of the limits, (the sum, for each load of the loads, of the load plus the weight) is at most the limit plus 300), then add the weight to the loads
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["rack.c"].as_str();
+    for wanted in [
+        "static int32_t rack_sum_of_1(const rack_t *self, int32_t limit)",
+        "found = (rack_sum_of_1(self, limit) >= 0);",
+        "static int32_t rack_sum_of_2(const rack_t *self, int32_t weight)",
+        "every = (rack_sum_of_2(self, weight) <= (limit + 300));",
+    ] {
+        assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
+    }
+    compiles(&out, "sum-in-loop", "rack.c");
+}
+
+/// A quantifier whose condition does not read its element declares none:
+/// an unused local is dead code (MISRA C:2012 rule 2.2).
+#[test]
+fn an_element_the_condition_does_not_read_is_not_declared() {
+    let text = "Model Tray, version 1.
+
+A Tray has:
+  - cells: list of at most 4 integer from 0 to 9
+  - full: boolean, initially false
+
+Rule \"something or full\" for a Tray:
+  the full is equal to false or (there is a cell of the cells such that the full is equal to true).
+";
+    let out = generate_text(text).unwrap();
+    assert!(!out.files()["tray.c"].contains("cell ="));
+    compiles(&out, "unread-element", "tray.c");
+}

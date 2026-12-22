@@ -563,14 +563,9 @@ fn folds(x: &Value) -> bool {
 }
 
 /// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no sum or rounds inside a loop, and no loop inside a sum or
-/// rounds.
+/// `simple`): no loop, sum or rounds inside a sum or rounds.
 fn simple(p: &Procedure) -> bool {
     let nested = |x: &Value| match x {
-        Value::Loop {
-            condition: Some(inner),
-            ..
-        } => procedure::any(inner, &rounds),
         Value::Accumulate { value, .. } => procedure::any(value, &folds),
         Value::Repeat {
             start, step, stop, ..
@@ -592,18 +587,14 @@ fn simple(p: &Procedure) -> bool {
 
 impl Gen<'_> {
     /// Whether `model/transformations/c-embedded.tuml` writes the rules of
-    /// a class (its `plain`): no sum or value computed in rounds inside a
-    /// loop, and no loop inside either.
+    /// a class (its `plain`): no loop, sum or value computed in rounds
+    /// inside a sum or rounds.
     fn plain(&self, c: &ClassGen<'_>) -> bool {
         self.rules
             .iter()
             .filter(|r| r.class == c.class.id)
             .all(|r| {
                 !procedure::any(&r.value, &|v| match v {
-                    Value::Loop {
-                        condition: Some(inner),
-                        ..
-                    } => procedure::any(inner, &rounds),
                     Value::Accumulate { value, .. } => procedure::any(value, &folds),
                     Value::Repeat {
                         start, step, stop, ..

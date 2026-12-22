@@ -572,7 +572,12 @@ it turns a property qed hopes for into one it can check:
          range); those a postcondition's contract reads come first. A
          postcondition restating a sum of an earlier branch's condition
          calls that branch's helper (the cartridge used to write a copy
-         named after the later transition). Then the operations events call: lists copied to
+         named after the later transition). Sums and values computed in
+         rounds inside a loop's condition take the loop's element, as a
+         loop inside another does; a loop whose condition does not read
+         its element declares none (the cartridge declared it, unused).
+         A loop, sum or rounds inside a sum or rounds stays with the
+         cartridge (which refuses a name such a sum reads). Then the operations events call: lists copied to
          arrays of the parameter's size, a refusal refusing the event, a
          bridge's result checked against its contract; parameters and
          arguments are paired by `for each … and each …` (session

@@ -1,0 +1,1 @@
+- Embedded C: a quantifier whose condition does not read its element no longer declares it (an unused variable: a compiler warning and dead code under MISRA C:2012 rule 2.2).

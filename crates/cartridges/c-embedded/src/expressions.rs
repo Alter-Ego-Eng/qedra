@@ -545,10 +545,14 @@ impl<'a> Gen<'a> {
                                 },
                                 count_type,
                                 binary(BinaryOperator::And, within(&f.count(), n), cond),
-                                vec![
-                                    declare(true, &elem_ty, &local, elem),
-                                    assign(flag, AssignmentOperator::Set, b),
-                                ],
+                                // The element only if the condition reads
+                                // it: an unused local is dead code (MISRA
+                                // C:2012 rule 2.2) and a compiler warning.
+                                procedure::uses_name(body, var)
+                                    .then(|| declare(true, &elem_ty, &local, elem))
+                                    .into_iter()
+                                    .chain([assign(flag, AssignmentOperator::Set, b)])
+                                    .collect(),
                             ),
                             ret(flag),
                         ],
