@@ -484,8 +484,9 @@ impl<'a> Gen<'a> {
 }
 
 /// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no branch calls an operation, sums over a list, computes a
-/// value in rounds, or has a loop inside another.
+/// `simple`): no branch calls an operation or has a loop inside another,
+/// and no postcondition restates a sum or rounds of an earlier branch's
+/// condition (whose helper function names the later transition).
 fn simple(p: &Procedure) -> bool {
     let fold = |x: &Value| {
         matches!(
@@ -493,22 +494,44 @@ fn simple(p: &Procedure) -> bool {
             Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
         )
     };
-    let refused = |x: &Value| match x {
-        Value::Accumulate { .. } | Value::Repeat { .. } => true,
+    let nested = |x: &Value| match x {
         Value::Loop {
             condition: Some(inner),
             ..
         } => procedure::any(inner, &fold),
+        Value::Accumulate { value, .. } => procedure::any(value, &fold),
+        Value::Repeat {
+            start, step, stop, ..
+        } => [start, step, stop].iter().any(|x| procedure::any(x, &fold)),
         _ => false,
     };
-    p.branches.iter().all(|b| {
+    let rounds = |x: &Value| matches!(x, Value::Accumulate { .. } | Value::Repeat { .. });
+    p.branches.iter().enumerate().all(|(k, b)| {
+        let tested = b.afterwards.as_ref().is_some_and(|post| {
+            let lists = |x: &Value| procedure::reads_lists(x);
+            !(lists(post)
+                || b.condition.as_ref().is_some_and(lists)
+                || p.branches[..k]
+                    .iter()
+                    .filter(|o| o.source == b.source)
+                    .any(|o| o.condition.as_ref().is_some_and(lists)))
+        });
         b.calls.is_empty()
             && b.condition
                 .iter()
                 .chain(b.writes.iter().map(|w| &w.value))
                 .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
                 .chain(b.afterwards.iter())
-                .all(|v| !procedure::any(v, &refused))
+                .all(|v| !procedure::any(v, &nested))
+            && !(tested
+                && p.branches[..k]
+                    .iter()
+                    .filter(|o| o.source == b.source)
+                    .any(|o| {
+                        o.condition
+                            .as_ref()
+                            .is_some_and(|g| procedure::any(g, &rounds))
+                    }))
     })
 }
 

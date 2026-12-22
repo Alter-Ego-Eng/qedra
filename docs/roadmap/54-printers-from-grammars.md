@@ -566,8 +566,14 @@ it turns a property qed hopes for into one it can check:
          functions, numbered and shared with the rules', and a quantifier
          is given the arguments of the event it reads; the transformation
          writes all the events of a class or none, so their helpers stay
-         in order. Next: events that call operations, sum over lists or
-         compute values in rounds, the queries and the library functions.
+         in order. Then sums over lists and values computed in rounds in
+         events: their helper functions name the transition, and take the
+         arguments of the event they read (a sum requires each within its
+         range); those a postcondition's contract reads come first. A
+         postcondition restating a sum of an earlier branch's condition
+         (whose helper names the later transition) stays with the
+         cartridge. Next: events that call operations, the queries and
+         the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

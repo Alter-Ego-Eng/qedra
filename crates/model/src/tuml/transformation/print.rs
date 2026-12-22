@@ -305,13 +305,36 @@ fn label_text(label: &Option<String>) -> String {
 }
 
 fn condition_text(t: &Term) -> String {
-    let clause = |c: &Term| match c {
+    // A part of `and` or `or` in parentheses when it is one itself, or a
+    // `there is … such that` whose condition, which reaches as far right as
+    // it can, would take the parts after it or join them with the other
+    // word.
+    let clause = |c: &Term, last: bool, all: bool| match c {
         Term::All { .. } | Term::Any { .. } => format!("({})", condition_text(c)),
+        Term::Exists { condition, .. }
+            if !matches!(**condition, Term::TruthTerm { value: true })
+                && (!last
+                    || match **condition {
+                        Term::All { .. } => !all,
+                        Term::Any { .. } => all,
+                        _ => false,
+                    }) =>
+        {
+            format!("({})", condition_text(c))
+        }
         _ => condition_text(c),
     };
+    let joined = |parts: &[Term], all: bool| {
+        parts
+            .iter()
+            .enumerate()
+            .map(|(k, c)| clause(c, k + 1 == parts.len(), all))
+            .collect::<Vec<_>>()
+            .join(if all { " and " } else { " or " })
+    };
     match t {
-        Term::All { parts } => parts.iter().map(clause).collect::<Vec<_>>().join(" and "),
-        Term::Any { parts } => parts.iter().map(clause).collect::<Vec<_>>().join(" or "),
+        Term::All { parts } => joined(parts, true),
+        Term::Any { parts } => joined(parts, false),
         Term::Negation { part } => format!("not ({})", condition_text(part)),
         Term::Has {
             object,

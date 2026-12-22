@@ -307,9 +307,15 @@ The loops of a Repeat are the repeat.
 
 The loops of an Earlier are nothing.
 
-The event loops of a Procedure are for each branch of the branches of the procedure, ((the loops of the condition of the branch if the guarded of the branch is equal to true and the branch has a condition, otherwise nothing) followed by (for each write of the writes of the branch, the loops of the value of the write) followed by (for each update of the updates of the branch such that the update has a value, the loops of the value of the update)).
-> The loops an event's function calls, in the order it reads them: each
-> branch's condition, then the values it writes and adds.
+The event loops of a Procedure are (for each branch of the branches of the procedure such that the branch has an afterwards and the untested of the branch is equal to false, ((the loops of the condition of the branch if the branch has a condition, otherwise nothing) followed by (for each other of the earlier of the branch such that the other has a condition, the loops of the condition of the other) followed by the loops of the afterwards of the branch)) followed by (for each branch of the branches of the procedure, ((the loops of the condition of the branch if the guarded of the branch is equal to true and the branch has a condition, otherwise nothing) followed by (for each write of the writes of the branch, the loops of the value of the write) followed by (for each update of the updates of the branch such that the update has a value, the loops of the value of the update))).
+> The loops an event's function calls, in the order it reads them: the
+> postconditions its contract states (each with the conditions that
+> select its branch), then each branch's condition and the values it
+> writes and adds.
+
+The branch loops of a Branch are (the loops of the condition of the branch if the branch has a condition, otherwise nothing) followed by (for each write of the writes of the branch, the loops of the value of the write) followed by (for each update of the updates of the branch such that the update has a value, the loops of the value of the update) followed by (the loops of the afterwards of the branch if the branch has an afterwards, otherwise nothing).
+> Every loop a branch has, found by what it is (a helper function's
+> comment names the transition).
 
 The procedure of a Loop is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the event loops of the procedure such that the other is equal to the loop).
 
@@ -322,15 +328,45 @@ The captured parameters of a Loop are for each name of the captured of the loop,
 The owner of a Rule is the first of (each bounded class of the classes of the view such that the class of the bounded class is equal to the class of the rule).
 
 The rule of an Accumulate is the first of (each rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the accumulate).
+
+The in rule of an Accumulate is whether there is a rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the accumulate.
+
+The branch of an Accumulate is the first of (for each machine of the machines of the procedures, for each procedure of the procedures of the machine, each branch of the branches of the procedure such that there is an other of the branch loops of the branch such that the other is equal to the accumulate).
+
+The element of an Accumulate is (the rule of the rule of the accumulate if the in rule of the accumulate is equal to true, otherwise the transition of the branch of the accumulate).
+> What its helper function's comment names: the rule, or the transition
+> of the event.
+
+The home of an Accumulate is (the owner of the rule of the accumulate if the in rule of the accumulate is equal to true, otherwise the owner of the branch of the accumulate).
+
+The parameters of an Accumulate are the params of the event of the Transition identified by the transition of the branch of the accumulate.
 > The rule a sum is written in: its helper function says so.
 
 The rule of a Repeat is the first of (each rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the repeat).
 
+The in rule of a Repeat is whether there is a rule of the rules of the procedures such that there is an other of the loops of the value of the rule such that the other is equal to the repeat.
+
+The branch of a Repeat is the first of (for each machine of the machines of the procedures, for each procedure of the procedures of the machine, each branch of the branches of the procedure such that there is an other of the branch loops of the branch such that the other is equal to the repeat).
+
+The element of a Repeat is (the rule of the rule of the repeat if the in rule of the repeat is equal to true, otherwise the transition of the branch of the repeat).
+> What its helper function's comment names: the rule, or the transition
+> of the event.
+
+The home of a Repeat is (the owner of the rule of the repeat if the in rule of the repeat is equal to true, otherwise the owner of the branch of the repeat).
+
+The parameters of a Repeat are the params of the event of the Transition identified by the transition of the branch of the repeat.
+
 The stored of an Accumulate is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the accumulate).
 
-The prefix of an Accumulate is the snake case of the name of the model class of the owner of the rule of the accumulate.
+The prefix of an Accumulate is the snake case of the name of the model class of the home of the accumulate.
 
-The prefix of a Repeat is the snake case of the name of the model class of the owner of the rule of the repeat.
+The prefix of a Repeat is the snake case of the name of the model class of the home of the repeat.
+
+The captured parameters of an Accumulate are for each name of the distinct name of the names of the value of the accumulate such that not (the name is equal to the variable of the accumulate), the first of (each parameter of the parameters of the accumulate such that the name of the parameter is equal to the name).
+> The arguments of the event the summed value reads: the helper function
+> takes them, each within its range.
+
+The captured parameters of a Repeat are for each name of the distinct name of (the names of the step of the repeat followed by the names of the stop of the repeat) such that not (the name is equal to the var of the repeat), the first of (each parameter of the parameters of the repeat such that the name of the parameter is equal to the name).
 
 The fields of a Truth are nothing.
 
@@ -361,22 +397,22 @@ The reads of a Repeat is whether there is a Field within the step of the repeat 
 The known of a Repeat is whether the repeat has a start bounds and the repeat has a variable bounds.
 > Whether the target's rewrite found the intervals of the rounds.
 
-The key of an Accumulate is a Call with function "Accumulate" and arguments ((an Atom with text the rule of the rule of the accumulate) followed by (an Atom with text the list of the accumulate) followed by (an Atom with text the local of the accumulate) followed by the c of the value of the accumulate).
+The key of an Accumulate is a Call with function "Accumulate" and arguments ((an Atom with text the element of the accumulate) followed by (an Atom with text the list of the accumulate) followed by (an Atom with text the local of the accumulate) followed by the c of the value of the accumulate).
 > What the helper function of a sum is made of: two sums of one rule
 > with the same key share one.
 
-The key of a Repeat is a Call with function "Repeat" and arguments ((an Atom with text the rule of the rule of the repeat) followed by (an Atom with text ("" followed by the rounds of the repeat)) followed by (an Atom with text the local of the repeat) followed by the c of the step of the repeat followed by the c of the stop of the repeat followed by (an Atom with text (("" followed by the min of the start bounds of the repeat followed by " " followed by the max of the start bounds of the repeat if the repeat has a start bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the variable bounds of the repeat followed by " " followed by the max of the variable bounds of the repeat if the repeat has a variable bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the stop bounds of the repeat followed by " " followed by the max of the stop bounds of the repeat if the repeat has a stop bounds, otherwise ""))) followed by an Atom with text (("self" if the reads of the repeat is equal to true, otherwise ""))).
+The key of a Repeat is a Call with function "Repeat" and arguments ((an Atom with text the element of the repeat) followed by (an Atom with text ("" followed by the rounds of the repeat)) followed by (an Atom with text the local of the repeat) followed by the c of the step of the repeat followed by the c of the stop of the repeat followed by (an Atom with text (("" followed by the min of the start bounds of the repeat followed by " " followed by the max of the start bounds of the repeat if the repeat has a start bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the variable bounds of the repeat followed by " " followed by the max of the variable bounds of the repeat if the repeat has a variable bounds, otherwise ""))) followed by (an Atom with text (("" followed by the min of the stop bounds of the repeat followed by " " followed by the max of the stop bounds of the repeat if the repeat has a stop bounds, otherwise ""))) followed by an Atom with text (("self" if the reads of the repeat is equal to true, otherwise ""))).
 > What the helper function of a value computed in rounds is made of.
 
-The helper name of an Accumulate is the prefix of the accumulate followed by "_sum_of_" followed by the number of (each other of (the part of the distinct keys of the owner of the rule of the accumulate before the key of the accumulate followed by the key of the accumulate) such that the function of the other is equal to "Accumulate").
+The helper name of an Accumulate is the prefix of the accumulate followed by "_sum_of_" followed by the number of (each other of (the part of the distinct keys of the home of the accumulate before the key of the accumulate followed by the key of the accumulate) such that the function of the other is equal to "Accumulate").
 
-The helper name of a Repeat is the prefix of the repeat followed by "_rounds_" followed by the number of (each other of (the part of the distinct keys of the owner of the rule of the repeat before the key of the repeat followed by the key of the repeat) such that the function of the other is equal to "Repeat").
+The helper name of a Repeat is the prefix of the repeat followed by "_rounds_" followed by the number of (each other of (the part of the distinct keys of the home of the repeat before the key of the repeat followed by the key of the repeat) such that the function of the other is equal to "Repeat").
 
-The c of an Accumulate is a Call with function the helper name of the accumulate and arguments (an Atom with text "self").
+The c of an Accumulate is a Call with function the helper name of the accumulate and arguments ((an Atom with text "self") followed by (for each parameter of the captured parameters of the accumulate, an Atom with text the identifier of the parameter)).
 
 The c operand of an Accumulate is the c of the accumulate.
 
-The c of a Repeat is a Call with function the helper name of the repeat and arguments (((an Atom with text "self") followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by the c of the start of the repeat).
+The c of a Repeat is a Call with function the helper name of the repeat and arguments (((an Atom with text "self") followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by (for each parameter of the captured parameters of the repeat, an Atom with text the identifier of the parameter) followed by the c of the start of the repeat).
 
 The c operand of a Repeat is the c of the repeat.
 
@@ -403,7 +439,7 @@ The earlier of a Branch are each other of the part of the branches of the proced
 
 The reads list of a Value of Procedure is whether there is a Count within the value or there is a Total within the value or there is an Exists within the value or there is a ForAll within the value or there is an Element within the value or there is a Loop within the value.
 
-The untested of a Branch is whether the branch has an afterwards and (the reads list of the afterwards of the branch is equal to true or (the branch has a condition and the reads list of the condition of the branch is equal to true) or there is an other of the earlier of the branch such that the other has a condition and the reads list of the condition of the other is equal to true).
+The untested of a Branch is whether the branch has an afterwards and (the reads list of the afterwards of the branch is equal to true or (the branch has a condition and the reads list of the condition of the branch is equal to true) or (there is an other of the earlier of the branch such that the other has a condition and the reads list of the condition of the other is equal to true)).
 > Whether the postcondition is left to the derived tests: it, or a
 > condition that selects the branch, reads a list, which calls a function
 > ACSL cannot.
@@ -419,7 +455,7 @@ The names of a Choice are the names of the condition of the choice followed by t
 
 The names of a Value of Procedure are nothing.
 
-The inner of a Name is whether there is a Loop within the procedures such that the loop has a condition and the variable of the loop is equal to the name of the name and there is an other of the names of the condition of the loop such that the other is equal to the name or there is an Accumulate within the procedures such that the variable of the accumulate is equal to the name of the name and there is an other of the names of the value of the accumulate such that the other is equal to the name or there is a Repeat within the procedures such that the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name.
+The inner of a Name is whether there is a Loop within the procedures such that the loop has a condition and the variable of the loop is equal to the name of the name and (there is an other of the names of the condition of the loop such that the other is equal to the name or (there is an Accumulate within the procedures such that the variable of the accumulate is equal to the name of the name and (there is an other of the names of the value of the accumulate such that the other is equal to the name or (there is a Repeat within the procedures such that the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name)))).
 > Whether a name is the element of a loop around it; otherwise it is an
 > argument of the event.
 
@@ -464,10 +500,11 @@ The statements of a Branch are (a CommentStatement with text the transition of t
 > A transition taken on the copy: its writes, its state, its list
 > updates.
 
-The simple of a Procedure is whether not (there is an Invocation within the procedure or there is an Accumulate within the procedure or there is a Repeat within the procedure or there is a Loop within the procedure such that the loop has a condition and (there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)).
+The simple of a Procedure is whether not (there is an Invocation within the procedure or (there is a Loop within the procedure such that the loop has a condition and (there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)) or (there is an Accumulate within the procedure such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate) or (there is a Repeat within the procedure such that there is a Loop within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is an Accumulate within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is a Repeat within the step of the repeat followed by the stop of the repeat followed by the start of the repeat) or (there is a branch of the branches of the procedure such that the branch has an afterwards and the untested of the branch is equal to false and there is an other of the earlier of the branch such that the other has a condition and (there is an Accumulate within the condition of the other or there is a Repeat within the condition of the other))).
 > Whether this transformation writes the event: not yet one that calls an
-> operation, sums over a list, computes a value in rounds, or has a loop
-> inside another.
+> operation or has a loop inside another, or a postcondition that restates
+> a sum or rounds of an earlier branch's condition (whose helper function
+> names the later transition).
 
 The events made of a BoundedClass is whether the plain of the bounded class is equal to true and not (there is a procedure of the machine procedures of the bounded class such that the simple of the procedure is equal to false).
 > Whether this transformation writes the events of the class: all of
@@ -768,12 +805,12 @@ Make a Function, the helper, from an Accumulate:
 > of the list and of the fields read is required, and the loop invariant
 > bounds the sum, for Frama-C to prove it never overflows.
   - documentation: nothing
-  - comment: the rule of the rule of the accumulate followed by ": a sum over " followed by the list of the accumulate followed by "."
-  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by (a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count")) and right (an Atom with text ("" followed by the capacity of the stored of the accumulate)))) followed by ((a Clause with kind "Requires" and terms (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count"))) and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the stored of the accumulate)) and right (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "[i]")))) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the accumulate)))))) followed by nothing if the kind of the stored of the accumulate is an IntKind, otherwise nothing) followed by (for each read of the distinct fields of the value of the accumulate, (a Clause, the read, from the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) followed by nothing if the kind of the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) is an IntKind, otherwise nothing)) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by ((a Clause with kind "Ensures" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the sum bounds of the accumulate)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the sum bounds of the accumulate)))) followed by nothing if the accumulate has a sum bounds, otherwise nothing))
+  - comment: the element of the accumulate followed by ": a sum over " followed by the list of the accumulate followed by "."
+  - contract: an Annotation with clauses ((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by (a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count")) and right (an Atom with text ("" followed by the capacity of the stored of the accumulate)))) followed by ((a Clause with kind "Requires" and terms (a Forall with binder "integer i" and body (a Binary with operator "Implies", left (a Binary with operator "Less", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "i")) and right (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "_count"))) and right (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the kind of the stored of the accumulate)) and right (a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the accumulate followed by "[i]")))) and right (an Atom with text ("" followed by the max of the range of the kind of the stored of the accumulate)))))) followed by nothing if the kind of the stored of the accumulate is an IntKind, otherwise nothing) followed by (for each parameter of the captured parameters of the accumulate such that the parameter has a range, a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the range of the parameter)) and right (an Atom with text the identifier of the parameter)) and right (an Atom with text ("" followed by the max of the range of the parameter)))) followed by (for each read of the distinct fields of the value of the accumulate, (a Clause, the read, from the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) followed by nothing if the kind of the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the read) is an IntKind, otherwise nothing)) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by ((a Clause with kind "Ensures" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the sum bounds of the accumulate)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the sum bounds of the accumulate)))) followed by nothing if the accumulate has a sum bounds, otherwise nothing))
   - static: true
   - return type: "int32_t"
   - name: the helper name of the accumulate
-  - parameters: "const " followed by the prefix of the accumulate followed by "_t *self"
+  - parameters: ("const " followed by the prefix of the accumulate followed by "_t *self") followed by (for each parameter of the captured parameters of the accumulate, (the type name of the parameter followed by " " followed by the identifier of the parameter))
   - body: (a Declaration with constant false, type name "int32_t", name "sum" and initial (an Atom with text "0")) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the accumulate followed by ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (a Binary with operator "Mul", left (an Atom with text "position") and right (a Paren with inner (an Atom with text ("" followed by (the min of the bounds of the accumulate if the min of the bounds of the accumulate is less than 0, otherwise 0))))) and right (an Atom with text "sum")) and right (a Binary with operator "Mul", left (an Atom with text "position") and right (a Paren with inner (an Atom with text ("" followed by (the max of the bounds of the accumulate if the max of the bounds of the accumulate is greater than 0, otherwise 0))))))) followed by nothing if the accumulate has a bounds, otherwise nothing) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text "sum")) followed by the position variant of the stored of the accumulate)), counter type the name of the count storage of the stored of the accumulate, counter "position", start (an Atom with text "0U"), condition the inside count of the stored of the accumulate, step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name "int32_t", name the local of the accumulate and initial the element of the stored of the accumulate) followed by an Assignment with target "sum", operator "AddTo" and value the c of the value of the accumulate)) followed by a ReturnStatement with value (an Atom with text "sum")
 
 Make a Clause, the read, from a Value:
@@ -791,10 +828,10 @@ Make a Function, the helper, from a Repeat:
 > interval, as the gate follows the rounds, is the loop invariant that
 > shows the step never overflows.
   - documentation: nothing
-  - comment: the rule of the rule of the repeat followed by ": a value computed in at most " followed by the rounds of the repeat followed by " rounds."
+  - comment: the element of the repeat followed by ": a value computed in at most " followed by the rounds of the repeat followed by " rounds."
   - contract: an Annotation with clauses (((a Clause with kind "Requires" and terms (a Call with function "\\valid_read" and arguments (an Atom with text "self"))) followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by ((a Clause with kind "Requires" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the start bounds of the repeat)) and right (an Atom with text "start")) and right (an Atom with text ("" followed by the max of the start bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true, otherwise nothing) followed by (a Clause with kind "Assigns" and terms (an Atom with text "\\nothing")) followed by ((a Clause with kind "Ensures" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the stop bounds of the repeat)) and right (an Atom with text "\\result")) and right (an Atom with text ("" followed by the max of the stop bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true and the repeat has a stop bounds, otherwise nothing))
   - static: true
   - return type: "int32_t"
   - name: the helper name of the repeat
-  - parameters: ("const " followed by the prefix of the repeat followed by "_t *self" if the reads of the repeat is equal to true, otherwise nothing) followed by the texts "int32_t start"
+  - parameters: ("const " followed by the prefix of the repeat followed by "_t *self" if the reads of the repeat is equal to true, otherwise nothing) followed by (for each parameter of the captured parameters of the repeat, (the type name of the parameter followed by " " followed by the identifier of the parameter)) followed by the texts "int32_t start"
   - body: (a Declaration with constant false, type name "int32_t", name the local of the repeat and initial (an Atom with text "start")) followed by (a ForStatement with annotation (an Annotation with clauses ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "round_index")) and right (an Atom with text ("" followed by the rounds of the repeat)))) followed by ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text ("" followed by the min of the variable bounds of the repeat)) and right (an Atom with text the local of the repeat)) and right (an Atom with text ("" followed by the max of the variable bounds of the repeat)))) followed by nothing if the known of the repeat is equal to true, otherwise nothing) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "round_index") followed by an Atom with text the local of the repeat)) followed by a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the rounds of the repeat)) and right (an Atom with text "round_index")))), counter type "uint16_t", counter "round_index", start (an Atom with text "0U"), condition (a Binary with operator "Less", left (an Atom with text "round_index") and right (an Atom with text (the rounds of the repeat followed by "U"))), step (an Increment with operand (an Atom with text "round_index")) and body ((an IfStatement with condition the c of the stop of the repeat, body (a BreakStatement, the break, from the repeat) and alternatives nothing) followed by an Assignment with target the local of the repeat, operator "Set" and value the c of the step of the repeat)) followed by ((an IfStatement with condition (a Unary with operator "Not" and operand (a Paren with inner the c of the stop of the repeat)), body ((a CommentStatement with text ("Never taken: the rounds end before " followed by the rounds of the repeat followed by " (the gate follows them).")) followed by an Assignment with target the local of the repeat, operator "Set" and value (an Atom with text ("" followed by the min of the stop bounds of the repeat))) and alternatives nothing) followed by nothing if the known of the repeat is equal to true and the repeat has a stop bounds, otherwise nothing) followed by a ReturnStatement with value (an Atom with text the local of the repeat)

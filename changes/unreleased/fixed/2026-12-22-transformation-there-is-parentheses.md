@@ -1,0 +1,1 @@
+- `qed fmt` on a transformation keeps the parentheses around a `there is … such that …` inside `and` or `or` when its condition would otherwise take the parts after it or mix the two words; it wrote text that no longer parsed (step 54d).
