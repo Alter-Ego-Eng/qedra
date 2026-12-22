@@ -401,3 +401,27 @@ Rule \"something or full\" for a Tray:
     assert!(!out.files()["tray.c"].contains("cell ="));
     compiles(&out, "unread-element", "tray.c");
 }
+
+/// A sum inside a query's condition: its function takes the query's
+/// element and argument, and is named after the query.
+#[test]
+fn a_sum_inside_a_query_takes_the_element_and_the_argument() {
+    let text = "Model Rack, version 1.
+
+A Rack has:
+  - loads: list of at most 6 integer from 0 to 40
+
+Query scaled loads for a Rack with weight (integer from 0 to 3):
+  each load of the loads such that (the sum, for each other of the loads, of the other times the weight plus the load) is at most 900.
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["rack.c"].as_str();
+    for wanted in [
+        "/* query.scaledLoads: a sum over Rack.loads. */",
+        "static int32_t rack_sum_of_1(const rack_t *self, int32_t weight, int32_t load)",
+        "rack_sum_of_1(self, weight, load) <= 900",
+    ] {
+        assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
+    }
+    compiles(&out, "sum-in-query", "rack.c");
+}

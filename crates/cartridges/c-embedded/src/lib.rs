@@ -498,25 +498,14 @@ impl<'a> Gen<'a> {
                 }
             }
             // The transformation writes the queries of such a class when
-            // no condition sums over a list, computes a value in rounds or
-            // has a loop inside another.
+            // no condition has a loop, a sum or rounds inside a sum or
+            // rounds.
             let made_queries = made_events
                 && self
                     .selections
                     .iter()
                     .filter(|s| s.class == c.class.id)
-                    .all(|s| {
-                        !s.condition.as_ref().is_some_and(|v| {
-                            procedure::any(v, &|x| match x {
-                                Value::Accumulate { .. } | Value::Repeat { .. } => true,
-                                Value::Loop {
-                                    condition: Some(inner),
-                                    ..
-                                } => procedure::any(inner, &rounds),
-                                _ => false,
-                            })
-                        })
-                    });
+                    .all(|s| !s.condition.as_ref().is_some_and(nested));
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
                 if made_queries {
                     body.extend(made_items.by_ref().take(1));
@@ -549,11 +538,6 @@ fn scalar(x: &Value) -> bool {
     )
 }
 
-/// A sum over a list or a value computed in rounds.
-fn rounds(x: &Value) -> bool {
-    matches!(x, Value::Accumulate { .. } | Value::Repeat { .. })
-}
-
 /// A loop over a list, a sum or a value computed in rounds.
 fn folds(x: &Value) -> bool {
     matches!(
@@ -562,10 +546,10 @@ fn folds(x: &Value) -> bool {
     )
 }
 
-/// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no loop, sum or rounds inside a sum or rounds.
-fn simple(p: &Procedure) -> bool {
-    let nested = |x: &Value| match x {
+/// Whether a value has a loop, a sum or rounds inside a sum or rounds,
+/// which `model/transformations/c-embedded.tuml` does not write yet.
+fn nested(v: &Value) -> bool {
+    procedure::any(v, &|x| match x {
         Value::Accumulate { value, .. } => procedure::any(value, &folds),
         Value::Repeat {
             start, step, stop, ..
@@ -573,7 +557,12 @@ fn simple(p: &Procedure) -> bool {
             .iter()
             .any(|x| procedure::any(x, &folds)),
         _ => false,
-    };
+    })
+}
+
+/// Whether `model/transformations/c-embedded.tuml` writes an event (its
+/// `simple`): no loop, sum or rounds inside a sum or rounds.
+fn simple(p: &Procedure) -> bool {
     p.branches.iter().all(|b| {
         b.condition
             .iter()
@@ -581,7 +570,7 @@ fn simple(p: &Procedure) -> bool {
             .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
             .chain(b.calls.iter().flat_map(|c| c.arguments.iter()))
             .chain(b.afterwards.iter())
-            .all(|v| !procedure::any(v, &nested))
+            .all(|v| !nested(v))
     })
 }
 

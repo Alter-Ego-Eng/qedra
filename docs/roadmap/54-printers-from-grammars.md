@@ -598,8 +598,11 @@ it turns a property qed hopes for into one it can check:
          the list's element. Loops inside loops are made too, each with its
          function, the inner one first, given the elements of the loops
          around it (loops are told apart by their shape, without the names
-         of the functions inside). Next: sums and rounds inside loops and
-         in queries, and library operations over lists.
+         of the functions inside). Sums and rounds in a query's condition
+         are made too, named after the query, given its arguments, its
+         element and the elements of loops around them. Next: library
+         operations over lists, then a loop, sum or rounds inside a sum
+         or rounds.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
