@@ -1,0 +1,1 @@
+- Embedded C: a postcondition that restates an earlier branch's sum calls that branch's helper function instead of a copy named after the later transition, and the transformation now writes such events too (every event of the models and variants compared).

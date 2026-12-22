@@ -309,3 +309,27 @@ Query high readings",
     assert!(status.success(), "the generated C does not compile cleanly");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A postcondition that restates an earlier branch's sum calls the same
+/// helper function, not a copy named after the later transition.
+#[test]
+fn a_restated_sum_calls_the_earlier_branch_s_function() {
+    let text = "Model Basket, version 1.
+
+A Basket has:
+  - items: list of at most 8 integer from 0 to 50
+  - heavy: integer from 0 to 8, initially 0
+
+State machine Filling for a Basket:
+  - states: Open (initial), Closed
+  - on prune with cap (integer from 0 to 400), Open becomes Open if (the sum, for each item of the items, of the item) is greater than the cap, then set the heavy to 0, afterwards the heavy is equal to 0
+  - on prune with cap (integer from 0 to 400), Open becomes Closed, then set the heavy to 1, afterwards the heavy is equal to 1
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["basket.c"].as_str();
+    assert_eq!(c.matches("static int32_t basket_sum_of_").count(), 1, "{c}");
+    assert!(
+        c.contains("!\\old(basket_sum_of_1(self) > cap)) ==> ((int32_t)self->heavy == 1)"),
+        "{c}"
+    );
+}

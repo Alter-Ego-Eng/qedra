@@ -227,9 +227,12 @@ impl<'a> Gen<'a> {
             if let Some(g) = &b.condition {
                 cond.push(old(self.cexpr(c, e.params, id, g, "self->")?.0));
             }
+            // An earlier branch's condition is read as that branch writes
+            // it, so that a helper function it calls is the same one.
             for o in earlier {
                 if let Some(g) = &o.condition {
-                    cond.push(not(old(self.cexpr(c, e.params, id, g, "self->")?.0)));
+                    let x = self.cexpr(c, e.params, &o.transition, g, "self->")?.0;
+                    cond.push(not(old(x)));
                 }
             }
             let cond = cond.into_iter().reduce(both).expect("three conditions");

@@ -571,13 +571,13 @@ it turns a property qed hopes for into one it can check:
          arguments of the event they read (a sum requires each within its
          range); those a postcondition's contract reads come first. A
          postcondition restating a sum of an earlier branch's condition
-         (whose helper names the later transition) stays with the
-         cartridge. Then the operations events call: lists copied to
+         calls that branch's helper (the cartridge used to write a copy
+         named after the later transition). Then the operations events call: lists copied to
          arrays of the parameter's size, a refusal refusing the event, a
          bridge's result checked against its contract; parameters and
          arguments are paired by `for each … and each …` (session
-         `self-transformation-paired`). 226 of the 233 events of the
-         models and variants compared are now made by the transformation.
+         `self-transformation-paired`). All 233 events of the models
+         and variants compared are now made by the transformation.
          Then the queries: procedures carry them (`selections`, session
          `self-procedure-selections`, checked by the Lean gate), their
          conditions rewritten for the target, and the transformation
