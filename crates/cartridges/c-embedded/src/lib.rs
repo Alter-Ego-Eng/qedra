@@ -228,6 +228,8 @@ struct Gen<'a> {
     machines: Vec<Machine>,
     /// The classes' rules as values, rewritten for C.
     rules: Vec<procedure::Rule>,
+    /// The queries on lists, their conditions rewritten for C.
+    selections: Vec<procedure::Selection>,
     /// The queries of the model (step 24).
     queries: Vec<bounded::BoundedQuery<'a>>,
 }
@@ -245,11 +247,13 @@ impl<'a> Gen<'a> {
             complete: std::cell::Cell::new(true),
             machines: Vec::new(),
             rules: Vec::new(),
+            selections: Vec::new(),
             queries: bounded::queries(model, targets::c())?,
         };
         let procedures = procedure::procedures(model, targets::c())?;
         g.machines = procedures.machines;
         g.rules = procedures.rules;
+        g.selections = procedures.selections;
         for b in bounded {
             let cg = g.class(b)?;
             g.classes.push(cg);
@@ -470,8 +474,24 @@ impl<'a> Gen<'a> {
                     body.push(self.event(c, e, self.procedure(c, e)?)?);
                 }
             }
+            // The transformation writes the queries of such a class when
+            // their conditions loop over no list.
+            let made_queries = made_events
+                && self
+                    .selections
+                    .iter()
+                    .filter(|s| s.class == c.class.id)
+                    .all(|s| {
+                        !s.condition
+                            .as_ref()
+                            .is_some_and(|v| procedure::any(v, &folds))
+                    });
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-                body.push(self.query(c, q)?);
+                if made_queries {
+                    body.extend(made_items.by_ref().take(1));
+                } else {
+                    body.push(self.query(c, q)?);
+                }
             }
             // Static functions first: C needs them declared before use.
             for (_, _, helper) in self.helpers.borrow_mut().drain(..) {
@@ -481,6 +501,14 @@ impl<'a> Gen<'a> {
         }
         syntax::print_file(&syntax::File { items, ..made })
     }
+}
+
+/// A loop over a list, a sum or a value computed in rounds.
+fn folds(x: &Value) -> bool {
+    matches!(
+        x,
+        Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
+    )
 }
 
 /// Whether `model/transformations/c-embedded.tuml` writes an event (its

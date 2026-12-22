@@ -1,0 +1,1 @@
+Let procedures carry the queries a fixed-size target can answer, each with its condition lowered and rewritten like the values of the transitions, so that a cartridge's transformation writes the query functions from them instead of lowering the conditions itself.

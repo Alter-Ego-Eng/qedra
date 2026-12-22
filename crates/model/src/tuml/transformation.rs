@@ -50,6 +50,7 @@ pub const STOP: &[&str] = &[
     "is",
     "least",
     "less",
+    "minus",
     "most",
     "no",
     "not",
@@ -502,9 +503,17 @@ impl Parser {
         Ok(Term::Join { parts })
     }
 
-    /// A part of a value: a primary, possibly `indented by N`.
+    /// A part of a value: a primary, possibly less others (`the capacity
+    /// of the value minus 1`), possibly `indented by N`.
     fn part(&mut self) -> Result<Term, Error> {
-        let text = self.primary()?;
+        let mut text = self.primary()?;
+        while self.is_word("minus") {
+            self.next();
+            text = Term::Difference {
+                left: Box::new(text),
+                right: Box::new(self.primary()?),
+            };
+        }
         if !(self.is_word("indented") && self.is_word_at(1, "by")) {
             return Ok(text);
         }

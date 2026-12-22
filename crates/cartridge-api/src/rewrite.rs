@@ -104,6 +104,18 @@ pub fn procedures(
     for r in &mut p.rules {
         r.value = value(model, target, &r.value);
     }
+    // A query's condition reads its parameters and the list's element.
+    for sel in &mut p.selections {
+        let Some(q) = model.queries.iter().find(|q| q.id == sel.query) else {
+            continue;
+        };
+        let names: Vec<String> = q.params.iter().map(|p| p.name.clone()).collect();
+        let scope = [sel.element.clone()];
+        sel.condition = sel
+            .condition
+            .as_ref()
+            .map(|c| value_in(model, target, c, &names, &scope));
+    }
     let ranges = ranges(model);
     let capacities = capacities(model);
     for m in &mut p.machines {

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-procedure-selections/before.tuml",
+  "change": "Let procedures carry the queries a fixed-size target can answer, each with its condition lowered and rewritten like the values of the transitions, so that a cartridge's transformation writes the query functions from them instead of lowering the conditions itself.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Procedure, version 1.\n\nReplace:\n  A Procedures has:\n  > The procedures of one model for one target.\n    - model: text\n    - target: text\n    - machines: list of Machine\n    - rules: list of Rule\n      > The rules of every class, with or without a state machine, in the\n      > order of the classes, then of their rules.\n    - selections: list of Selection\n      > The queries of the model on a list of a class, in the order of the\n      > model.\n\nAdd:\n  A Selection has:\n  > A query on a list of a class: the values of the list that meet its\n  > condition. The condition is rewritten for the target like the\n  > branches' values, with the query's parameters and the list's element\n  > as names.\n    - query: identifier\n    - class: identifier\n    - list: identifier\n    - element: text\n    - condition: optional Value\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

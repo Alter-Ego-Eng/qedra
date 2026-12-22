@@ -22,8 +22,8 @@ schema of a service
 embedded C header, from the bounded view, the model, the C target and
 the procedures: enumerations, structures, prototypes and ACSL contracts,
 and in the source the `init` functions, the predicates and `rules_hold`
-functions with the helper functions their loops call, and the events with
-the operations they call
+functions with the helper functions their loops call, the events with the
+operations they call, and the queries on lists
 ([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml)).
 
 ## A first look
@@ -78,6 +78,7 @@ Make a Branch from a Transition:
 | `for each machine of the machines of the class, an Operation from ...` | the value for each element, with the element named, as one list (a `such that` may come before the comma) |
 | `each move of the moves of the event such that ...` | the elements of a list that meet a condition |
 | `for each parameter of the params of the operation and each argument of the arguments of the call, ...` | two lists walked side by side: the elements at the same position, both named, as far as the shorter list goes |
+| `the capacity of the value minus 1` | an integer less another, read from the left |
 | `the Transition identified by ...`, `each Transition identified by ...` | the objects of that class with these ids, from any input |
 | `a Branch from each move of ..., and the event` | the mapping that makes a `Branch` from these sources, once per element of the first; nothing gives nothing |
 | `a Value from the guard of the transition` | when `Value` is abstract, the mapping that makes one of its kinds from an object of this kind (below) |

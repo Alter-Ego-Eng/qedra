@@ -189,6 +189,11 @@ fn term(t: &Term) -> String {
         }
         Term::IntTerm { value } if *value < 0 => format!("negative {}", -value),
         Term::Opposite { part } => format!("negative {}", operand(part)),
+        // Read from the left: `a minus b minus c` is `(a minus b) minus c`.
+        Term::Difference { left, right } => match &**left {
+            Term::Difference { .. } => format!("{} minus {}", term(left), operand(right)),
+            _ => format!("{} minus {}", operand(left), operand(right)),
+        },
         Term::IntTerm { value } => value.to_string(),
         Term::TextTerm { value } if value == "\n" => "a new line".to_string(),
         Term::TextTerm { value } if value == "\n\n" => "a blank line".to_string(),
@@ -297,7 +302,7 @@ fn setting(t: &Term) -> String {
 /// A value where a single value is read: a join in parentheses.
 fn primary(t: &Term) -> String {
     match t {
-        Term::Join { .. } => format!("({})", term(t)),
+        Term::Join { .. } | Term::Difference { .. } => format!("({})", term(t)),
         _ => term(t),
     }
 }

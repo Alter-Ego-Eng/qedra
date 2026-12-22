@@ -250,6 +250,7 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
             "part",
             seq(vec![
                 r("primary"),
+                star(seq(vec![lit("minus"), r("primary")])),
                 opt(seq(vec![phrase("indented by"), r("NUMBER")])),
             ]),
         ),

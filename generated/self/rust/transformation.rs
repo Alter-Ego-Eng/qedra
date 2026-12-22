@@ -366,6 +366,11 @@ pub enum Term {
         list: Box<Term>,
         item: Box<Term>,
     },
+    /// `the capacity of the value minus 1`: an integer less another.
+    Difference {
+        left: Box<Term>,
+        right: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -417,6 +422,7 @@ impl Term {
             Term::Concatenation { list, .. } => vec![&**list],
             Term::Instance { values, .. } => values.iter().collect(),
             Term::Before { list, item, .. } => vec![&**list, &**item],
+            Term::Difference { left, right, .. } => vec![&**left, &**right],
             _ => Vec::new(),
         }
     }
@@ -448,6 +454,7 @@ impl Term {
             Term::Concatenation { list, .. } => vec![&mut **list],
             Term::Instance { values, .. } => values.iter_mut().collect(),
             Term::Before { list, item, .. } => vec![&mut **list, &mut **item],
+            Term::Difference { left, right, .. } => vec![&mut **left, &mut **right],
             _ => Vec::new(),
         }
     }

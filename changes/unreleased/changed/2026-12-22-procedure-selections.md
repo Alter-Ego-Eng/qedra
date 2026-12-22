@@ -1,0 +1,1 @@
+- Procedures carry the queries on lists of a model (`selections`), their conditions lowered and rewritten for the target and checked by the Lean procedure gate; the embedded C transformation writes the query functions from them, the same bytes as before (step 54d).

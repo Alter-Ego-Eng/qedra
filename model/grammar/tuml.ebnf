@@ -461,7 +461,8 @@ source         = article UPPER [ "of" UPPER ] [ "(" "the" name ")" ] ;
                                                     "(the owner)": the source's name *)
 item           = "-" name ":" term [ description ] ;
 term           = part { "followed" "by" part } ;  (* texts joined, or lists *)
-part           = primary [ "indented" "by" NUMBER ] ;   (* every line after the first *)
+part           = primary { "minus" primary }           (* an integer less others *)
+                 [ "indented" "by" NUMBER ] ;          (* every line after the first *)
 primary        = NUMBER | "negative" NUMBER | STRING | "true" | "false" | "nothing"
                | "a" ( "new" | "blank" ) "line"           (* one or two line breaks *)
                | "the" "texts" STRING { "," STRING } [ "and" STRING ]

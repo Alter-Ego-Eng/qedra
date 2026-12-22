@@ -271,3 +271,8 @@ A Before is a kind of Term and has:
 > the value must be in the list.
   - list: Term
   - item: Term
+
+A Difference is a kind of Term and has:
+> `the capacity of the value minus 1`: an integer less another.
+  - left: Term
+  - right: Term

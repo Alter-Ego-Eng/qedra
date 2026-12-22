@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-difference/before.tuml",
+  "change": "Let a transformation subtract one integer from another (`the capacity of the value minus 1`), so that it writes the last position of a list without a target-specific attribute for it.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nAdd:\n  A Difference is a kind of Term and has:\n  > `the capacity of the value minus 1`: an integer less another.\n    - left: Term\n    - right: Term\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

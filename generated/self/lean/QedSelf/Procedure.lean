@@ -520,6 +520,35 @@ instance : FromJson Rule where
       name := (← j.getWith fromJson? "name"),
       value := (← j.getWith fromJson? "value") }
 
+/-- A query on a list of a class: the values of the list that meet its
+  condition. The condition is rewritten for the target like the
+  branches' values, with the query's parameters and the list's element
+  as names. -/
+structure Selection where
+  query : Id
+  «class» : Id
+  list : Id
+  element : String
+  condition : Option Value
+  deriving Repr, BEq, Inhabited
+
+instance : ToJson Selection where
+  toJson x := .obj #[
+    ("query", toJson x.query),
+    ("class", toJson x.«class»),
+    ("list", toJson x.list),
+    ("element", toJson x.element),
+    ("condition", (Json.ofOption toJson) x.condition)]
+
+instance : FromJson Selection where
+  fromJson? j := do
+    return {
+      query := (← j.getWith fromJson? "query"),
+      «class» := (← j.getWith fromJson? "class"),
+      list := (← j.getWith fromJson? "list"),
+      element := (← j.getWith fromJson? "element"),
+      condition := (← j.getWith (Json.toOption fromJson?) "condition") }
+
 /-- The procedures of one model for one target. -/
 structure Procedures where
   model : String
@@ -528,6 +557,9 @@ structure Procedures where
   /-- The rules of every class, with or without a state machine, in the
     order of the classes, then of their rules. -/
   rules : Array Rule
+  /-- The queries of the model on a list of a class, in the order of the
+    model. -/
+  selections : Array Selection
   deriving Repr, BEq, Inhabited
 
 instance : ToJson Procedures where
@@ -535,7 +567,8 @@ instance : ToJson Procedures where
     ("model", toJson x.model),
     ("target", toJson x.target),
     ("machines", (Json.ofArray toJson) x.machines),
-    ("rules", (Json.ofArray toJson) x.rules)]
+    ("rules", (Json.ofArray toJson) x.rules),
+    ("selections", (Json.ofArray toJson) x.selections)]
 
 instance : FromJson Procedures where
   fromJson? j := do
@@ -543,6 +576,7 @@ instance : FromJson Procedures where
       model := (← j.getWith fromJson? "model"),
       target := (← j.getWith fromJson? "target"),
       machines := (← j.getWith (Json.toArray fromJson?) "machines"),
-      rules := (← j.getWith (Json.toArray fromJson?) "rules") }
+      rules := (← j.getWith (Json.toArray fromJson?) "rules"),
+      selections := (← j.getWith (Json.toArray fromJson?) "selections") }
 
 end Qed.Procedure

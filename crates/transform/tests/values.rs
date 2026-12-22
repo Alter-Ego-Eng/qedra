@@ -636,3 +636,27 @@ Make an Entry from a Kind and a Kind (the other):
     // the condition.
     assert_eq!(tables, [&serde_json::json!("a-a")]);
 }
+
+/// `X minus Y`: an integer less another, read as far as the next primary.
+#[test]
+fn an_integer_less_another() {
+    let text = "Transformation Last, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: an Entry from each kind of the kinds of the shapes
+
+Make an Entry from a Kind:
+  - path: \"/\"
+  - table: \"\" followed by the size of the kind minus 1 minus (the size of the kind minus 3)
+  - chain: nothing
+  - label: \"\"
+  - big: false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let out = run_with(
+        &t,
+        serde_json::json!({"kinds": [kind("K.a", "a", None, 7)]}),
+    );
+    assert_eq!(out["entries"][0]["table"], serde_json::json!("2"));
+}

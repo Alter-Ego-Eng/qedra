@@ -27,6 +27,7 @@ pub const DECLARED: &[&str] = &[
     "Value",
     "Store",
     "Rule",
+    "Selection",
 ];
 
 /// The operators of values: the model's own, by the same names.
@@ -161,6 +162,9 @@ pub struct Procedures {
     /// The rules of every class, with or without a state machine, in the
     /// order of the classes, then of their rules.
     pub rules: Vec<Rule>,
+    /// The queries of the model on a list of a class, in the order of the
+    /// model.
+    pub selections: Vec<Selection>,
 }
 
 /// The procedures of one class with a state machine, one per event.
@@ -428,6 +432,20 @@ pub struct Rule {
     pub rule: Id,
     pub name: String,
     pub value: Value,
+}
+
+/// A query on a list of a class: the values of the list that meet its
+/// condition. The condition is rewritten for the target like the
+/// branches' values, with the query's parameters and the list's element
+/// as names.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Selection {
+    pub query: Id,
+    pub class: Id,
+    pub list: Id,
+    pub element: String,
+    pub condition: Option<Value>,
 }
 
 impl Value {

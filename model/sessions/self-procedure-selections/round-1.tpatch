@@ -1,0 +1,26 @@
+Patch for Procedure, version 1.
+
+Replace:
+  A Procedures has:
+  > The procedures of one model for one target.
+    - model: text
+    - target: text
+    - machines: list of Machine
+    - rules: list of Rule
+      > The rules of every class, with or without a state machine, in the
+      > order of the classes, then of their rules.
+    - selections: list of Selection
+      > The queries of the model on a list of a class, in the order of the
+      > model.
+
+Add:
+  A Selection has:
+  > A query on a list of a class: the values of the list that meet its
+  > condition. The condition is rewritten for the target like the
+  > branches' values, with the query's parameters and the list's element
+  > as names.
+    - query: identifier
+    - class: identifier
+    - list: identifier
+    - element: text
+    - condition: optional Value

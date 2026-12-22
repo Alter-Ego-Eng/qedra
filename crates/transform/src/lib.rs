@@ -742,6 +742,21 @@ impl<'a> Run<'a> {
                     ));
                 }
             },
+            Term::Difference { left, right } => {
+                match (self.eval(left, scope)?, self.eval(right, scope)?) {
+                    (V::Int(a), V::Int(b)) => V::Int(
+                        a.checked_sub(b)
+                            .ok_or_else(|| format!("{a} minus {b} is outside the integers"))?,
+                    ),
+                    (a, b) => {
+                        return Err(format!(
+                            "\"minus\" needs two integers, found {} and {}",
+                            shape(&a),
+                            shape(&b)
+                        ));
+                    }
+                }
+            }
             Term::TextTerm { value } => V::Text(value.clone()),
             Term::Concatenation { list } => match self.eval(list, scope)? {
                 V::List(items) => {

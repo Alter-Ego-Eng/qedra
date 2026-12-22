@@ -578,8 +578,13 @@ it turns a property qed hopes for into one it can check:
          arguments are paired by `for each … and each …` (session
          `self-transformation-paired`). 226 of the 233 events of the
          models and variants compared are now made by the transformation.
-         Next: the queries, the library functions, and loops inside
-         loops.
+         Then the queries: procedures carry them (`selections`, session
+         `self-procedure-selections`, checked by the Lean gate), their
+         conditions rewritten for the target, and the transformation
+         writes their functions, with `minus` new in the transformation
+         language (session `self-transformation-difference`); all 9
+         queries compared are made by it. Next: the library functions,
+         loops inside loops, and queries whose condition loops.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

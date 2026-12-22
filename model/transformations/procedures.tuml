@@ -14,6 +14,7 @@ Make a Procedures from a View:
   - target: the target of the view
   - machines: a Machine from each bounded class of the classes of the view such that the bounded class has a machine
   - rules: for each bounded class of the classes of the view, a Rule from each invariant of the invariants of the model class of the bounded class, and the bounded class
+  - selections: a Selection from each query of the queries of the model such that the query has a context and the query has a list and not (the query has a follows)
 
 Make a Rule from an Invariant and a BoundedClass:
 > A rule of a class, lowered like the conditions of its transitions.
@@ -21,6 +22,15 @@ Make a Rule from an Invariant and a BoundedClass:
   - rule: the id of the invariant
   - name: the name of the invariant
   - value: a Value from the expr of the invariant
+
+Make a Selection from a Query:
+> A query on a list of a class, its condition lowered like the conditions
+> of the transitions.
+  - query: the id of the query
+  - class: the context of the query
+  - list: the list of the query
+  - element: the element of the query
+  - condition: a Value from the condition of the query
 
 Make a Machine from a BoundedClass:
   - class: the class of the bounded class
