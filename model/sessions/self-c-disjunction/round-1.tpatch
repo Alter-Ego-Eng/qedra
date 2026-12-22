@@ -1,0 +1,13 @@
+Patch for C, version 1.
+
+Add:
+  A Disjunction is a kind of Expression and has:
+  > `a || b || c`: several terms of which one holds, on one line, without
+  > parentheses between them.
+    - terms: one or more Expression
+
+  A Continuation is a kind of Expression and has:
+  > Its first term, then `&& b` for each other on a line of its own, one
+  > step further in: a long conjunction, as a contract states every value
+  > an event leaves unchanged.
+    - terms: one or more Expression

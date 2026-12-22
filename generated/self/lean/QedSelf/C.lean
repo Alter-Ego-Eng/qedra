@@ -245,6 +245,13 @@ inductive Expression where
   /-- `a && b` on one line when it fits, else as a Continued, `&& b` on a
     line of its own, one step further in: the printer chooses. -/
   | Joined (left : Expression) (right : Expression)
+  /-- `a || b || c`: several terms of which one holds, on one line, without
+    parentheses between them. -/
+  | Disjunction (terms : ExpressionList)
+  /-- Its first term, then `&& b` for each other on a line of its own, one
+    step further in: a long conjunction, as a contract states every value
+    an event leaves unchanged. -/
+  | Continuation (terms : ExpressionList)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -278,6 +285,8 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Range low high => .obj #[("Range", .obj #[("low", Expression.toJsonImpl low), ("high", Expression.toJsonImpl high)])]
   | .Conjunction terms => .obj #[("Conjunction", .obj #[("terms", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) terms)])]
   | .Joined left right => .obj #[("Joined", .obj #[("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
+  | .Disjunction terms => .obj #[("Disjunction", .obj #[("terms", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) terms)])]
+  | .Continuation terms => .obj #[("Continuation", .obj #[("terms", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) terms)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -299,6 +308,8 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Range" => return .Range (← body.getWith Expression.fromJsonImpl "low") (← body.getWith Expression.fromJsonImpl "high")
   | "Conjunction" => return .Conjunction (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
   | "Joined" => return .Joined (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
+  | "Disjunction" => return .Disjunction (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
+  | "Continuation" => return .Continuation (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩

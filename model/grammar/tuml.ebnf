@@ -447,7 +447,8 @@ outcome      = "ok" | "invalid" "argument" | "out" "of" "range" | "not" "allowed
 
 transformation = "Transformation" UPPER "," "version" NUMBER "," "from" UPPER { "and" UPPER }
                  "to" UPPER "." [ description ] { derived | refusal | mapping } ;
-derived        = "The" name "of" article UPPER ( "is" | "are" ) term "." [ description ] ;
+derived        = "The" name "of" article UPPER [ "of" UPPER ] ( "is" | "are" ) term "."
+                 [ description ] ;              (* "of": as for a source *)
 refusal        = "Refuse" article UPPER [ "of" UPPER ] [ "at" primary ] "if" tcondition
                  ":" term "." [ description ] ;  (* what the target cannot hold, and why;
                                                     "at": the element named *)

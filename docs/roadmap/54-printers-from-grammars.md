@@ -553,8 +553,17 @@ it turns a property qed hopes for into one it can check:
          layout of an event's branch condition, joined to the state's test
          on one line when it fits, is now the printer's choice (a `Joined`
          of the C metamodel, session `self-c-joined`, `? fits ?` in
-         `c.print.ebnf`), not a width the cartridge measures. Next: the
-         events, the queries and the library functions.
+         `c.print.ebnf`), not a width the cartridge measures. Then the
+         events that call no operation and loop over no list: their
+         contracts (the values left unchanged one a line, a `Continuation`;
+         the postconditions), the arguments checked (a `Disjunction`;
+         session `self-c-disjunction`), the branches tried on a copy and
+         the copy kept if the rules hold. A name in an event is an argument
+         unless a loop around it names it; a derived attribute may name the
+         metamodel of its class (`The names of a Value of Procedure`,
+         session `self-transformation-derived-model`). Next: events that
+         call operations or loop over lists, the queries and the library
+         functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

@@ -152,6 +152,9 @@ pub struct Transformation {
 pub struct Derived {
     pub name: String,
     pub class: String,
+    /// The metamodel of the class, when an earlier source has a class of
+    /// the same name (`The names of a Value of Procedure are ...`).
+    pub model: Option<String>,
     /// Written `are`: the value is a list.
     pub many: bool,
     pub value: Term,

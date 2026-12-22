@@ -40,6 +40,9 @@ A Derived has:
 > `The moves of an Event are ...`.
   - name: text
   - class: text
+  - model: optional text
+    > The metamodel of the class, when an earlier source has a class of
+    > the same name (`The names of a Value of Procedure are ...`).
   - many: boolean
     > Written `are`: the value is a list.
   - value: Term

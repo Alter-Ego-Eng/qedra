@@ -21,7 +21,9 @@ schema of a service
 ([`sql.tuml`](../../model/transformations/sql.tuml)) and the start of the
 embedded C header, from the bounded view, the model, the C target and
 the procedures: enumerations, structures, prototypes and ACSL contracts,
-and the source's `init` functions
+and in the source the `init` functions, the predicates and `rules_hold`
+functions with the helper functions their loops call, and the events that
+call no operation and loop over no list
 ([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml)).
 
 ## A first look
@@ -116,6 +118,19 @@ class's ancestors does:
 ```text
 The chain of a Kind are (the chain of the Kind identified by the parent of the kind followed by the kind if the kind has a parent, otherwise the kind).
 ```
+
+A derived attribute belongs to the class of that name in the first source
+that has one. When an earlier source has a class of the same name, it
+names the metamodel, as a mapping's source does: the C transformation reads
+from the bounded view and from the procedures, which both have a `Value`,
+so the names an expression of the procedures reads are
+
+```text
+The names of a Value of Procedure are nothing.
+```
+
+for the kinds without names of their own, written after them (the first
+attribute whose class the object is of is taken).
 
 A cycle (a kind that is its own ancestor) stops with an error after 64
 derived attributes computed within one another, rather than running

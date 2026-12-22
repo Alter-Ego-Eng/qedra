@@ -282,6 +282,13 @@ pub enum Expression {
         left: Box<Expression>,
         right: Box<Expression>,
     },
+    /// `a || b || c`: several terms of which one holds, on one line, without
+    /// parentheses between them.
+    Disjunction { terms: Vec<Expression> },
+    /// Its first term, then `&& b` for each other on a line of its own, one
+    /// step further in: a long conjunction, as a contract states every value
+    /// an event leaves unchanged.
+    Continuation { terms: Vec<Expression> },
 }
 
 /// An ACSL annotation, `/*@ … */`: a contract before a function, or the
@@ -468,6 +475,8 @@ impl Expression {
             Expression::Range { low, high, .. } => vec![&**low, &**high],
             Expression::Conjunction { terms, .. } => terms.iter().collect(),
             Expression::Joined { left, right, .. } => vec![&**left, &**right],
+            Expression::Disjunction { terms, .. } => terms.iter().collect(),
+            Expression::Continuation { terms, .. } => terms.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -490,6 +499,8 @@ impl Expression {
             Expression::Range { low, high, .. } => vec![&mut **low, &mut **high],
             Expression::Conjunction { terms, .. } => terms.iter_mut().collect(),
             Expression::Joined { left, right, .. } => vec![&mut **left, &mut **right],
+            Expression::Disjunction { terms, .. } => terms.iter_mut().collect(),
+            Expression::Continuation { terms, .. } => terms.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

@@ -1,0 +1,1 @@
+Add a disjunction of several terms, `a || b || c`, and a continuation, its first term then `&& b` on lines of their own, so that a transformation writes the range checks of an event's arguments and the values an event leaves unchanged without folding them into nested pairs.

@@ -452,7 +452,7 @@ impl<'a> Run<'a> {
                 let d: Option<&Derived> = self.t.derived.iter().find(|d| {
                     d.name == name
                         && self
-                            .source_class(&d.class)
+                            .source_class_in(&d.class, d.model.as_deref())
                             .is_ok_and(|(k, dc)| k == *m && self.is_a(*m, class, dc))
                 });
                 match d {

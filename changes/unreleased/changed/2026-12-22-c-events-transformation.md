@@ -1,0 +1,1 @@
+- `model/transformations/c-embedded.tuml` writes the embedded C functions of the events that call no operation and loop over no list, with their ACSL contracts and postconditions; the C metamodel gains a `Disjunction` and a `Continuation` (sessions `self-c-disjunction`); the output is unchanged (step 54d, slice 5b).

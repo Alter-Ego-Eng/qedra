@@ -194,6 +194,9 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                 lit("of"),
                 article(),
                 r("UPPER"),
+                // The class's metamodel, when an earlier source has one of
+                // that name.
+                opt(seq(vec![lit("of"), r("UPPER")])),
                 alt(vec![lit("is"), lit("are")]),
                 r("term"),
                 lit("."),

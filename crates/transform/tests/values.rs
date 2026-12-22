@@ -512,3 +512,65 @@ Make an Entry from a Kind and a Shapes:
     .unwrap_err();
     assert!(e.contains("not in the list"), "{e}");
 }
+
+/// A derived attribute names the metamodel of its class when an earlier
+/// source has a class of the same name (`of Sizes`): without it, the
+/// attribute belongs to the first source's class.
+#[test]
+fn a_derived_attribute_of_a_class_of_a_later_source() {
+    let sizes = tuml::parse(
+        "Model Sizes, version 1.
+
+A Sizes has:
+  - kinds: list of Kind
+
+A Kind has:
+  - size: integer
+",
+    )
+    .unwrap();
+    let text = "Transformation Both, version 1, from Shapes and Sizes to Names.
+
+The label of a Kind of Sizes is \"size \" followed by the size of the kind.
+
+Make a Names from a Shapes and a Sizes:
+  - entries: for each kind of the kinds of the sizes, an Entry from the kind
+
+Make an Entry from a Kind of Sizes:
+  - path: \"/\"
+  - table: \"t\"
+  - chain: nothing
+  - label: the label of the kind
+  - big: false
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let source = tuml::parse(SOURCE).unwrap();
+    let target = tuml::parse(TARGET).unwrap();
+    let out = qed_transform::run(
+        &t,
+        &[&source, &sizes],
+        &target,
+        &[
+            serde_json::json!({"kinds": [kind("K.a", "a", None, 1)]}),
+            serde_json::json!({"kinds": [{"size": 7}]}),
+        ],
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out["entries"][0]["label"], "size 7");
+    // Without `of Sizes`, the attribute is the Shapes kind's, which a
+    // kind of Sizes does not have.
+    let plain = text.replace("a Kind of Sizes is", "a Kind is");
+    let t = tuml::transformation::parse(&plain).unwrap();
+    let err = qed_transform::run(
+        &t,
+        &[&source, &sizes],
+        &target,
+        &[
+            serde_json::json!({"kinds": [kind("K.a", "a", None, 1)]}),
+            serde_json::json!({"kinds": [{"size": 7}]}),
+        ],
+    )
+    .unwrap_err();
+    assert!(err.contains("has no \"label\""), "{err}");
+}

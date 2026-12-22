@@ -1,0 +1,1 @@
+Let a derived attribute name the metamodel of its class (`The reads list of a Value of Procedure is ...`), as a mapping's source and a refusal can, when an earlier source has a class of that name.

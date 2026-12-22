@@ -351,13 +351,20 @@ impl Parser {
         })
     }
 
-    /// `The moves of an Event are TERM.`
+    /// `The moves of an Event [of M] are TERM.`
     fn derived(&mut self) -> Result<Derived, Error> {
         self.word("The")?;
         let name = self.name()?;
         self.word("of")?;
         self.article()?;
         let class = self.upper()?;
+        // `of Procedure`: when an earlier source has a class of that name.
+        let model = if self.is_word("of") {
+            self.next();
+            Some(self.upper()?)
+        } else {
+            None
+        };
         let many = if self.is_word("are") {
             self.next();
             true
@@ -371,6 +378,7 @@ impl Parser {
         Ok(Derived {
             name,
             class,
+            model,
             many,
             value,
             description,

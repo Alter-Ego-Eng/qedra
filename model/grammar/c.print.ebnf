@@ -102,7 +102,9 @@ expression returns Expression =
     | #Joined joined
     | #Forall "\\forall" binder=WORD ? glue ? ";" body=expression
     | #Range low=expression ".." high=expression
-    | #Conjunction terms+=expression { "&&" terms+=expression } ;
+    | #Conjunction terms+=expression { "&&" terms+=expression }
+    | #Disjunction terms+=expression { "||" terms+=expression }
+    | #Continuation terms+=expression { ? indent ? ? newline ? "&&" terms+=expression ? dedent ? } ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 

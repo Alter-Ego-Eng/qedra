@@ -273,6 +273,9 @@ instance : FromJson Term := ⟨Term.fromJsonImpl⟩
 structure Derived where
   name : String
   «class» : String
+  /-- The metamodel of the class, when an earlier source has a class of
+    the same name (`The names of a Value of Procedure are ...`). -/
+  model : Option String
   /-- Written `are`: the value is a list. -/
   many : Bool
   value : Term
@@ -283,6 +286,7 @@ instance : ToJson Derived where
   toJson x := .obj #[
     ("name", toJson x.name),
     ("class", toJson x.«class»),
+    ("model", (Json.ofOption toJson) x.model),
     ("many", toJson x.many),
     ("value", toJson x.value),
     ("description", (Json.ofOption toJson) x.description)]
@@ -292,6 +296,7 @@ instance : FromJson Derived where
     return {
       name := (← j.getWith fromJson? "name"),
       «class» := (← j.getWith fromJson? "class"),
+      model := (← j.getWith (Json.toOption fromJson?) "model"),
       many := (← j.getWith fromJson? "many"),
       value := (← j.getWith fromJson? "value"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }

@@ -17,10 +17,13 @@ pub fn print(t: &Transformation) -> String {
     desc(&mut s, &t.description, "");
     for d in &t.derived {
         s.push_str(&format!(
-            "\nThe {} of {} {} {} {}.\n",
+            "\nThe {} of {} {}{} {} {}.\n",
             words(&d.name),
             article(&d.class),
             d.class,
+            d.model
+                .as_ref()
+                .map_or(String::new(), |m| format!(" of {m}")),
             if d.many { "are" } else { "is" },
             term(&d.value)
         ));

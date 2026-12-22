@@ -12,7 +12,7 @@ use crate::Run;
 pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     let target = r.models.len() - 1;
     for d in &r.t.derived {
-        r.source_class(&d.class)?;
+        r.source_class_in(&d.class, d.model.as_deref())?;
     }
     for f in &r.t.refusals {
         r.refused_class(f)?;

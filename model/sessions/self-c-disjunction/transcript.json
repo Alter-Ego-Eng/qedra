@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-disjunction/before.tuml",
+  "change": "Add a disjunction of several terms, `a || b || c`, and a continuation, its first term then `&& b` on lines of their own, so that a transformation writes the range checks of an event's arguments and the values an event leaves unchanged without folding them into nested pairs.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n\nAdd:\n  A Disjunction is a kind of Expression and has:\n  > `a || b || c`: several terms of which one holds, on one line, without\n  > parentheses between them.\n    - terms: one or more Expression\n\n  A Continuation is a kind of Expression and has:\n  > Its first term, then `&& b` for each other on a line of its own, one\n  > step further in: a long conjunction, as a contract states every value\n  > an event leaves unchanged.\n    - terms: one or more Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -452,8 +452,16 @@ impl<'a> Gen<'a> {
                 self.complete.set(false);
             }
             body.extend(made_items.by_ref().take(1));
+            // The transformation writes the events of such a class that call
+            // no operation and loop over no list.
+            let plain = self.plain(c);
             for e in &c.events {
-                body.push(self.event(c, e, self.procedure(c, e)?)?);
+                let p = self.procedure(c, e)?;
+                if plain && simple(p) {
+                    body.extend(made_items.by_ref().take(1));
+                } else {
+                    body.push(self.event(c, e, p)?);
+                }
             }
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
                 body.push(self.query(c, q)?);
@@ -466,6 +474,26 @@ impl<'a> Gen<'a> {
         }
         syntax::print_file(&syntax::File { items, ..made })
     }
+}
+
+/// Whether `model/transformations/c-embedded.tuml` writes an event (its
+/// `simple`): no branch calls an operation or loops over a list.
+fn simple(p: &Procedure) -> bool {
+    let fold = |x: &Value| {
+        matches!(
+            x,
+            Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
+        )
+    };
+    p.branches.iter().all(|b| {
+        b.calls.is_empty()
+            && b.condition
+                .iter()
+                .chain(b.writes.iter().map(|w| &w.value))
+                .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
+                .chain(b.afterwards.iter())
+                .all(|v| !procedure::any(v, &fold))
+    })
 }
 
 impl Gen<'_> {
