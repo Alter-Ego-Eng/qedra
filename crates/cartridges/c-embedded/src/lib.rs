@@ -512,7 +512,7 @@ impl<'a> Gen<'a> {
                                 Value::Loop {
                                     condition: Some(inner),
                                     ..
-                                } => procedure::any(inner, &folds),
+                                } => procedure::any(inner, &rounds),
                                 _ => false,
                             })
                         })
@@ -549,6 +549,11 @@ fn scalar(x: &Value) -> bool {
     )
 }
 
+/// A sum over a list or a value computed in rounds.
+fn rounds(x: &Value) -> bool {
+    matches!(x, Value::Accumulate { .. } | Value::Repeat { .. })
+}
+
 /// A loop over a list, a sum or a value computed in rounds.
 fn folds(x: &Value) -> bool {
     matches!(
@@ -571,14 +576,13 @@ fn simple(p: &Procedure) -> bool {
         Value::Loop {
             condition: Some(inner),
             ..
-        } => procedure::any(inner, &fold),
+        } => procedure::any(inner, &rounds),
         Value::Accumulate { value, .. } => procedure::any(value, &fold),
         Value::Repeat {
             start, step, stop, ..
         } => [start, step, stop].iter().any(|x| procedure::any(x, &fold)),
         _ => false,
     };
-    let rounds = |x: &Value| matches!(x, Value::Accumulate { .. } | Value::Repeat { .. });
     p.branches.iter().enumerate().all(|(k, b)| {
         let tested = b.afterwards.as_ref().is_some_and(|post| {
             let lists = |x: &Value| procedure::reads_lists(x);
@@ -610,15 +614,9 @@ fn simple(p: &Procedure) -> bool {
 
 impl Gen<'_> {
     /// Whether `model/transformations/c-embedded.tuml` writes the rules of
-    /// a class (its `plain`): no loop (a quantifier, a sum, a value
-    /// computed in rounds) inside another.
+    /// a class (its `plain`): no sum or value computed in rounds inside a
+    /// loop, and no loop inside either.
     fn plain(&self, c: &ClassGen<'_>) -> bool {
-        let fold = |x: &Value| {
-            matches!(
-                x,
-                Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
-            )
-        };
         self.rules
             .iter()
             .filter(|r| r.class == c.class.id)
@@ -627,11 +625,13 @@ impl Gen<'_> {
                     Value::Loop {
                         condition: Some(inner),
                         ..
-                    } => procedure::any(inner, &fold),
-                    Value::Accumulate { value, .. } => procedure::any(value, &fold),
+                    } => procedure::any(inner, &rounds),
+                    Value::Accumulate { value, .. } => procedure::any(value, &folds),
                     Value::Repeat {
                         start, step, stop, ..
-                    } => [start, step, stop].iter().any(|x| procedure::any(x, &fold)),
+                    } => [start, step, stop]
+                        .iter()
+                        .any(|x| procedure::any(x, &folds)),
                     _ => false,
                 })
             })

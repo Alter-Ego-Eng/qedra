@@ -67,7 +67,7 @@ The plain of a BoundedClass is whether not (there is a rule of the class rules o
 > Whether this transformation writes the rules of the class: not yet a
 > loop inside another.
 
-The nested of a Rule is whether there is a Loop within the value of the rule such that there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop or there is an Accumulate within the value of the rule such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate or there is a Repeat within the value of the rule such that (there is a Loop within the start of the repeat or there is an Accumulate within the start of the repeat or there is a Repeat within the start of the repeat) or (there is a Loop within the step of the repeat or there is an Accumulate within the step of the repeat or there is a Repeat within the step of the repeat) or (there is a Loop within the stop of the repeat or there is an Accumulate within the stop of the repeat or there is a Repeat within the stop of the repeat).
+The nested of a Rule is whether (there is a Loop within the value of the rule such that the loop has a condition and (there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)) or (there is an Accumulate within the value of the rule such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate) or there is a Repeat within the value of the rule such that there is a Loop within the start of the repeat followed by the step of the repeat followed by the stop of the repeat or there is an Accumulate within the start of the repeat followed by the step of the repeat followed by the stop of the repeat or there is a Repeat within the start of the repeat followed by the step of the repeat followed by the stop of the repeat.
 > Whether a rule has a loop (a quantifier, a sum, a value computed in
 > rounds) inside another.
 
@@ -236,7 +236,19 @@ The keys of a BoundedClass are for each loop of the loops of the bounded class, 
 > One helper function for each distinct key (`the distinct keys of …`),
 > in the order of the loops.
 
-The key of a Loop is a Call with function the fold of the loop and arguments (((an Atom with text the list of the loop) followed by (an Atom with text the local of the loop) followed by the c operand of the condition of the loop if the fold of the loop is equal to "Any" or the fold of the loop is equal to "Every", otherwise an Atom with text the list of the loop)).
+The key of a Loop is the shape of the loop.
+
+The shape of a Loop is a Call with function the fold of the loop and arguments (((an Atom with text the list of the loop) followed by (an Atom with text the local of the loop) followed by the shape of the condition of the loop if the fold of the loop is equal to "Any" or the fold of the loop is equal to "Every", otherwise an Atom with text the list of the loop)).
+> What tells two loops apart, without the names of the functions of the
+> loops inside them, which are numbered from it.
+
+The shape of a Binary is a Call with function the operator of the binary and arguments (the shape of the left of the binary followed by the shape of the right of the binary).
+
+The shape of a Unary is a Call with function the operator of the unary and arguments the shape of the operand of the unary.
+
+The shape of a Choice is a Call with function "choice" and arguments (the shape of the condition of the choice followed by the shape of the chosen of the choice followed by the shape of the other of the choice).
+
+The shape of a Value of Procedure is the c operand of the value.
 > What a loop's helper function is made of: two loops with the same key
 > share one. A sum or an extreme is named by its list alone.
 
@@ -260,13 +272,21 @@ The loops of a Binary are the loops of the left of the binary followed by the lo
 
 The loops of a Choice are the loops of the condition of the choice followed by the loops of the chosen of the choice followed by the loops of the other of the choice.
 
-The loops of a Loop are the loop.
+The loops of a Loop are (the loops of the condition of the loop if the loop has a condition, otherwise nothing) followed by the loop.
+> The loops of its condition first, each with a function of its own, then
+> the loop.
+
+The inner loops of a Loop are (the loops of the condition of the loop if the loop has a condition, otherwise nothing).
+> The loops inside a loop's condition, at any depth.
+
+The element type of a Loop is ("int32_t" if the kind of the stored of the loop is an IntKind, otherwise the type name of the stored of the loop).
+> The C type of the list's element in a calculation.
 
 The helper name of a Loop is (the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_sum" if the fold of the loop is equal to "Sum", the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_largest" if the fold of the loop is equal to "Largest", the prefix of the loop followed by "_" followed by the identifier of the stored of the loop followed by "_smallest" if the fold of the loop is equal to "Smallest", otherwise the prefix of the loop followed by ("_exists_" if the fold of the loop is equal to "Any", otherwise "_for_each_") followed by the number of (each other of (the part of the distinct keys of the owner of the stored of the loop before the key of the loop followed by the key of the loop) such that the function of the other is equal to "Any" or the function of the other is equal to "Every")).
 > A sum, a largest or a smallest is named by its list; a quantifier by
 > its number among the class's quantifiers.
 
-The c of a Loop is a Call with function the helper name of the loop and arguments ((an Atom with text "self") followed by (for each parameter of the captured parameters of the loop, an Atom with text the identifier of the parameter) followed by (an Atom with text the local of the selection of the loop if the captures element of the loop is equal to true, otherwise nothing)).
+The c of a Loop is a Call with function the helper name of the loop and arguments ((an Atom with text "self") followed by the captured arguments of the loop).
 
 The c operand of a Loop is the c of the loop.
 
@@ -319,11 +339,21 @@ The branch loops of a Branch are (the loops of the condition of the branch if th
 
 The procedure of a Loop is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the event loops of the procedure such that the other is equal to the loop).
 
-The parameters of a Loop are (the params of the model query of the selection of the loop if the in selection of the loop is equal to true, otherwise the params of the event of the Transition identified by the transition of the first of the branches of the procedure of the loop).
+The parameters of a Loop are (the params of the model query of the selection of the loop if the in selection of the loop is equal to true, the params of the event of the Transition identified by the transition of the first of the branches of the procedure of the loop if the in event of the loop is equal to true, otherwise nothing).
+
+The in event of a Loop is whether there is a machine of the machines of the procedures such that there is a procedure of the procedures of the machine such that there is an other of the event loops of the procedure such that the other is equal to the loop.
+> Whether a loop is in what an event does; otherwise it is in a rule or a
+> query.
 > The parameters of the event a loop is in: the arguments its condition
 > reads are passed to its function.
 
-The captured parameters of a Loop are for each name of the captured of the loop such that there is a parameter of the parameters of the loop such that the name of the parameter is equal to the name, the first of (each parameter of the parameters of the loop such that the name of the parameter is equal to the name).
+The captured declarations of a Loop are for each name of the captured of the loop, (the type name of the first of (each parameter of the parameters of the loop such that the name of the parameter is equal to the name) followed by " " followed by the identifier of the first of (each parameter of the parameters of the loop such that the name of the parameter is equal to the name) if there is a parameter of the parameters of the loop such that the name of the parameter is equal to the name, the element type of the selection of the loop followed by " " followed by the local of the selection of the loop if the in selection of the loop is equal to true and the name is equal to the element of the selection of the loop, otherwise the element type of the first of (each other of the loops of the owner of the stored of the loop such that the variable of the other is equal to the name and there is a third of the inner loops of the other such that the third is equal to the loop) followed by " " followed by the local of the first of (each other of the loops of the owner of the stored of the loop such that the variable of the other is equal to the name and there is a third of the inner loops of the other such that the third is equal to the loop)).
+> What a loop's function is given besides the object: the arguments of
+> the event or the query, then the element of the query's list, then the
+> elements of the loops around it, outermost first.
+
+The captured arguments of a Loop are for each name of the captured of the loop, an Atom with text ((the identifier of the first of (each parameter of the parameters of the loop such that the name of the parameter is equal to the name) if there is a parameter of the parameters of the loop such that the name of the parameter is equal to the name, the local of the selection of the loop if the in selection of the loop is equal to true and the name is equal to the element of the selection of the loop, otherwise the local of the first of (each other of the loops of the owner of the stored of the loop such that the variable of the other is equal to the name and there is a third of the inner loops of the other such that the third is equal to the loop))).
+> The names its call gives for them.
 
 The owner of a Rule is the first of (each bounded class of the classes of the view such that the class of the bounded class is equal to the class of the rule).
 
@@ -457,7 +487,7 @@ The names of a Loop are (the names of the condition of the loop if the loop has 
 
 The names of a Value of Procedure are nothing.
 
-The inner of a Name is whether (there is a Loop within the procedures such that the loop has a condition and the variable of the loop is equal to the name of the name and (there is an other of the names of the condition of the loop such that the other is equal to the name or (there is an Accumulate within the procedures such that the variable of the accumulate is equal to the name of the name and (there is an other of the names of the value of the accumulate such that the other is equal to the name or (there is a Repeat within the procedures such that the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name))))) or (there is a Selection within the procedures such that the selection has a condition and the element of the selection is equal to the name of the name and there is an other of the names of the condition of the selection such that the other is equal to the name).
+The inner of a Name is whether (there is a Loop within the procedures such that the loop has a condition and the variable of the loop is equal to the name of the name and there is an other of the names of the condition of the loop such that the other is equal to the name) or (there is an Accumulate within the procedures such that the variable of the accumulate is equal to the name of the name and there is an other of the names of the value of the accumulate such that the other is equal to the name) or (there is a Repeat within the procedures such that the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name) or (there is a Selection within the procedures such that the selection has a condition and the element of the selection is equal to the name of the name and there is an other of the names of the condition of the selection such that the other is equal to the name).
 > Whether a name is the element of a loop around it; otherwise it is an
 > argument of the event.
 
@@ -502,7 +532,7 @@ The statements of a Branch are (a CommentStatement with text the transition of t
 > A transition taken on the copy: its writes, its state, its list
 > updates, then the operations it calls.
 
-The simple of a Procedure is whether not ((there is a Loop within the procedure such that the loop has a condition and (there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)) or (there is an Accumulate within the procedure such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate) or (there is a Repeat within the procedure such that there is a Loop within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is an Accumulate within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is a Repeat within the step of the repeat followed by the stop of the repeat followed by the start of the repeat) or (there is a branch of the branches of the procedure such that the branch has an afterwards and the untested of the branch is equal to false and there is an other of the earlier of the branch such that the other has a condition and (there is an Accumulate within the condition of the other or there is a Repeat within the condition of the other))).
+The simple of a Procedure is whether not ((there is a Loop within the procedure such that the loop has a condition and (there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)) or (there is an Accumulate within the procedure such that there is a Loop within the value of the accumulate or there is an Accumulate within the value of the accumulate or there is a Repeat within the value of the accumulate) or (there is a Repeat within the procedure such that there is a Loop within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is an Accumulate within the step of the repeat followed by the stop of the repeat followed by the start of the repeat or there is a Repeat within the step of the repeat followed by the stop of the repeat followed by the start of the repeat) or (there is a branch of the branches of the procedure such that the branch has an afterwards and the untested of the branch is equal to false and there is an other of the earlier of the branch such that the other has a condition and (there is an Accumulate within the condition of the other or there is a Repeat within the condition of the other))).
 > Whether this transformation writes the event: not yet one that has a
 > loop inside another, or a postcondition that restates
 > a sum or rounds of an earlier branch's condition (whose helper function
@@ -548,17 +578,13 @@ The in selection of a Loop is whether there is a selection of the selections of 
 The selection of a Loop is the first of (each selection of the selections of the procedures such that there is an other of the selection loops of the selection such that the other is equal to the loop).
 > The query whose condition has the loop.
 
-The captures element of a Loop is whether the in selection of the loop is equal to true and there is a name of the captured of the loop such that the name is equal to the element of the selection of the loop.
-> Whether a loop in a query's condition reads the element of the query's
-> list: its helper function is given it last.
-
 The element type of a Selection is ("int32_t" if the kind of the stored list of the selection is an IntKind, otherwise the type name of the stored list of the selection).
 > The C type of the list's element in a calculation.
 
 The class selections of a BoundedClass are each selection of the selections of the procedures such that the class of the selection is equal to the class of the bounded class.
 > The queries on the lists of a class.
 
-The queries made of a BoundedClass is whether the events made of the bounded class is equal to true and not (there is a selection of the class selections of the bounded class such that there is an Accumulate within the selection or there is a Repeat within the selection or (there is a Loop within the selection such that the loop has a condition and (there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop))).
+The queries made of a BoundedClass is whether the events made of the bounded class is equal to true and not (there is a selection of the class selections of the bounded class such that there is an Accumulate within the selection or there is a Repeat within the selection or (there is a Loop within the selection such that the loop has a condition and (there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop))).
 > Whether this transformation writes the queries of a class: those of a
 > class whose events it writes, when no condition sums over a list,
 > computes a value in rounds or has a loop inside another.
@@ -588,7 +614,7 @@ The called of a Computation is whether there is an Invocation within the procedu
 > Whether a transition calls the operation: only then is its function
 > written.
 
-The plain of a Computation is whether not (there is a parameter of the params of the model operation of the computation such that the parameter has a capacity or there is a Fraction within the computation or there is a Text within the computation or there is a Field within the computation or there is an Earlier within the computation or there is a Count within the computation or there is a Total within the computation or there is a Length within the computation or there is a Contains within the computation or there is an Exists within the computation or there is a ForAll within the computation or there is an Element within the computation or there is a Loop within the computation or there is a Pick within the computation or there is an Apply within the computation or there is a Repeat within the computation or there is an Accumulate within the computation or there is an Item within the computation).
+The plain of a Computation is whether not ((there is a parameter of the params of the model operation of the computation such that the parameter has a capacity) or there is a Fraction within the computation or there is a Text within the computation or there is a Field within the computation or there is an Earlier within the computation or there is a Count within the computation or there is a Total within the computation or there is a Length within the computation or there is a Contains within the computation or there is an Exists within the computation or there is a ForAll within the computation or there is an Element within the computation or there is a Loop within the computation or there is a Pick within the computation or there is an Apply within the computation or there is a Repeat within the computation or there is an Accumulate within the computation or there is an Item within the computation).
 > Whether this transformation writes the function: integers, truths and
 > values of enumerations, compared, combined and chosen; not yet lists,
 > loops or calls of other operations.
@@ -913,7 +939,7 @@ Make a Function, the helper, from a Loop when the fold of the loop is equal to "
   - static: true
   - return type: "bool"
   - name: the helper name of the loop
-  - parameters: ("const " followed by the prefix of the loop followed by "_t *self") followed by (for each parameter of the captured parameters of the loop, (the type name of the parameter followed by " " followed by the identifier of the parameter)) followed by (the element type of the selection of the loop followed by " " followed by the local of the selection of the loop if the captures element of the loop is equal to true, otherwise nothing)
+  - parameters: ("const " followed by the prefix of the loop followed by "_t *self") followed by the captured declarations of the loop
     > The object, then the arguments of the event or of the query the
     > condition reads, then the element of the query's list.
   - body: (a Declaration with constant false, type name "bool", name (("found" if the fold of the loop is equal to "Any", otherwise "every")) and initial (an Atom with text (("false" if the fold of the loop is equal to "Any", otherwise "true")))) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition (a Binary with operator "And", left the inside count of the stored of the loop and right ((a Unary with operator "Not" and operand (an Atom with text "found") if the fold of the loop is equal to "Any", otherwise an Atom with text "every"))), step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name (("int32_t" if the kind of the stored of the loop is an IntKind, otherwise the type name of the stored of the loop)), name the local of the loop and initial ((the element of the stored of the loop if the kind of the stored of the loop is an IntKind, otherwise an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the loop)) and position (an Atom with text "position")))) followed by an Assignment with target (("found" if the fold of the loop is equal to "Any", otherwise "every")), operator "Set" and value the c operand of the condition of the loop)) followed by a ReturnStatement with value (an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))

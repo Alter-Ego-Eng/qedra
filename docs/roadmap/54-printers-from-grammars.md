@@ -590,8 +590,11 @@ it turns a property qed hopes for into one it can check:
          when their cases read integers, truths and enumerations; all 11
          compared are made by it. A query whose condition loops over a list
          is made too, its helper function given the query's arguments and
-         the list's element. Next: loops inside loops, sums and rounds in
-         queries, and library operations over lists.
+         the list's element. Loops inside loops are made too, each with its
+         function, the inner one first, given the elements of the loops
+         around it (loops are told apart by their shape, without the names
+         of the functions inside). Next: sums and rounds inside loops and
+         in queries, and library operations over lists.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
