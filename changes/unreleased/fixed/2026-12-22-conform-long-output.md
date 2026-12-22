@@ -1,0 +1,1 @@
+- `qed conform` reads all the output of a long test suite (up to twice what the model prints) instead of cutting it at 16 MiB, which reported a model with many queries as not conforming; a program that prints without end is stopped with an error that says so.

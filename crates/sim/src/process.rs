@@ -10,8 +10,9 @@ use std::time::{Duration, Instant};
 pub const RUN_LIMIT: Duration = Duration::from_secs(10);
 /// How long a compiler may take.
 pub const COMPILE_LIMIT: Duration = Duration::from_secs(60);
-/// The most output read from a program, on each of its two streams.
-const OUTPUT_LIMIT: u64 = 16 << 20;
+/// The most output read from a program, on each of its two streams, unless
+/// the caller expects more ([`run_capped`]).
+pub const OUTPUT_LIMIT: u64 = 16 << 20;
 
 /// A program built for conformance, in a work directory that is removed
 /// with it.
@@ -47,10 +48,21 @@ impl Drop for Built {
 /// input; its output once it ends. It is stopped, with every process it
 /// started, after `limit`; that is an error.
 pub(crate) fn run_within(
+    cmd: Command,
+    input: Option<String>,
+    limit: Duration,
+    what: &str,
+) -> Result<Output, String> {
+    run_capped(cmd, input, limit, what, OUTPUT_LIMIT)
+}
+
+/// [`run_within`], reading at most `cap` bytes of each stream.
+pub(crate) fn run_capped(
     mut cmd: Command,
     input: Option<String>,
     limit: Duration,
     what: &str,
+    cap: u64,
 ) -> Result<Output, String> {
     cmd.stdin(if input.is_some() {
         Stdio::piped()
@@ -75,7 +87,7 @@ pub(crate) fn run_within(
         std::thread::spawn(move || {
             let mut buf = Vec::new();
             if let Some(s) = stream {
-                let _ = s.take(OUTPUT_LIMIT).read_to_end(&mut buf);
+                let _ = s.take(cap).read_to_end(&mut buf);
             }
             buf
         })

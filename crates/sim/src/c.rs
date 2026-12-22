@@ -11,7 +11,7 @@ use std::process::Command;
 use qed_cartridge_api::rust::snake;
 use qed_model::binding::{Binding, Results};
 
-use crate::process::{COMPILE_LIMIT, RUN_LIMIT, run_within};
+use crate::process::{COMPILE_LIMIT, OUTPUT_LIMIT, RUN_LIMIT, run_capped, run_within};
 use crate::{Limits, Sim, script, suite};
 
 /// A C program that reads events from stdin and prints, after each, the
@@ -208,7 +208,18 @@ pub fn first_difference_of(
                 .map(|(j, x)| (k, lines[..=j].to_vec(), x.clone())),
         );
     }
-    let out = run_within(cmd, Some(input), RUN_LIMIT, "the program")?;
+    // The output read is bounded by twice what the model prints, so that
+    // a program printing without end is stopped, and a long suite (many
+    // queries, many arguments) is read whole.
+    let wanted: u64 = expected.iter().map(|(_, _, e)| e.len() as u64 + 1).sum();
+    let cap = OUTPUT_LIMIT.max(2 * wanted + (1 << 20));
+    let out = run_capped(cmd, Some(input), RUN_LIMIT, "the program", cap)?;
+    if out.stdout.len() as u64 >= cap {
+        return Err(format!(
+            "the program printed more than {} MiB, twice what the model prints: stopped",
+            cap >> 20
+        ));
+    }
     let got = String::from_utf8_lossy(&out.stdout);
     let got: Vec<&str> = got.lines().collect();
     // `*` in the code's line matches any value (a field that does not hold
@@ -452,5 +463,30 @@ mod tests {
             d.code,
             "(nothing: the program stopped: No module named numpy)"
         );
+    }
+
+    /// More output than the default bound is read whole when the model
+    /// prints as much: a long line late in the suite is not cut short.
+    #[test]
+    fn a_long_suite_is_read_whole() {
+        let line = "x ".repeat(1000);
+        let n = 20_000; // about 20 MB, more than 16 MiB
+        let mut cmd = Command::new("sh");
+        cmd.args([
+            "-c",
+            &format!("cat > /dev/null; yes '{line}' | head -n {n}"),
+        ]);
+        let cases = vec![("go\n".repeat(n), vec![line.clone(); n])];
+        assert_eq!(first_difference_of(cmd, &cases).unwrap(), None);
+    }
+
+    /// A program that prints without end is stopped, and said so.
+    #[test]
+    fn endless_output_is_an_error() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "cat > /dev/null; yes"]);
+        let cases = vec![("go\n".to_string(), vec!["- 0".to_string()])];
+        let e = first_difference_of(cmd, &cases).unwrap_err();
+        assert!(e.contains("printed more than"), "{e}");
     }
 }
