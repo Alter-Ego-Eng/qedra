@@ -561,9 +561,13 @@ it turns a property qed hopes for into one it can check:
          the copy kept if the rules hold. A name in an event is an argument
          unless a loop around it names it; a derived attribute may name the
          metamodel of its class (`The names of a Value of Procedure`,
-         session `self-transformation-derived-model`). Next: events that
-         call operations or loop over lists, the queries and the library
-         functions.
+         session `self-transformation-derived-model`). Then the events
+         that loop over lists: their loops join the class's helper
+         functions, numbered and shared with the rules', and a quantifier
+         is given the arguments of the event it reads; the transformation
+         writes all the events of a class or none, so their helpers stay
+         in order. Next: events that call operations, sum over lists or
+         compute values in rounds, the queries and the library functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

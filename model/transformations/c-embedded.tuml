@@ -28,7 +28,7 @@ The state code of a Target is the code of the first of (each status of the statu
 
 The refusal code of a Target is the code of the first of (each status of the statuses of the target such that the meaning of the status is equal to "Refused").
 
-The machine procedures of a BoundedClass are the procedures of the first of (each machine of the machines of the procedures such that the class of the machine is equal to the class of the bounded class).
+The machine procedures of a BoundedClass are for each machine of the machines of the procedures such that the class of the machine is equal to the class of the bounded class, the procedures of the machine.
 > What each event of the class does.
 
 The moves of an Event are each Transition identified by the transitions of the event.
@@ -229,7 +229,7 @@ The stored of a Loop is the first of (for each bounded class of the classes of t
 The prefix of a Loop is the snake case of the name of the model class of the owner of the stored of the loop.
 > The class's prefix, which its helper functions' names start with.
 
-The loops of a BoundedClass are for each rule of the class rules of the bounded class, the loops of the value of the rule.
+The loops of a BoundedClass are ((for each rule of the class rules of the bounded class, the loops of the value of the rule) followed by (for each event of the events of the bounded class, the event loops of the first of (each procedure of the machine procedures of the bounded class such that the event of the procedure is equal to the name of the event)) if the events made of the bounded class is equal to true, otherwise for each rule of the class rules of the bounded class, the loops of the value of the rule).
 > The loops the class's rules read, in the order they are written.
 
 The keys of a BoundedClass are for each loop of the loops of the bounded class, the key of the loop.
@@ -266,7 +266,7 @@ The helper name of a Loop is (the prefix of the loop followed by "_" followed by
 > A sum, a largest or a smallest is named by its list; a quantifier by
 > its number among the class's quantifiers.
 
-The c of a Loop is a Call with function the helper name of the loop and arguments (an Atom with text "self").
+The c of a Loop is a Call with function the helper name of the loop and arguments ((an Atom with text "self") followed by (for each parameter of the captured parameters of the loop, an Atom with text the identifier of the parameter)).
 
 The c operand of a Loop is the c of the loop.
 
@@ -304,6 +304,20 @@ The local of a Repeat is ((the escape prefix of the target followed by the snake
 The loops of an Accumulate are the accumulate.
 
 The loops of a Repeat are the repeat.
+
+The loops of an Earlier are nothing.
+
+The event loops of a Procedure are for each branch of the branches of the procedure, ((the loops of the condition of the branch if the guarded of the branch is equal to true and the branch has a condition, otherwise nothing) followed by (for each write of the writes of the branch, the loops of the value of the write) followed by (for each update of the updates of the branch such that the update has a value, the loops of the value of the update)).
+> The loops an event's function calls, in the order it reads them: each
+> branch's condition, then the values it writes and adds.
+
+The procedure of a Loop is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the event loops of the procedure such that the other is equal to the loop).
+
+The parameters of a Loop are the params of the event of the Transition identified by the transition of the first of the branches of the procedure of the loop.
+> The parameters of the event a loop is in: the arguments its condition
+> reads are passed to its function.
+
+The captured parameters of a Loop are for each name of the captured of the loop, the first of (each parameter of the parameters of the loop such that the name of the parameter is equal to the name).
 
 The owner of a Rule is the first of (each bounded class of the classes of the view such that the class of the bounded class is equal to the class of the rule).
 
@@ -405,7 +419,7 @@ The names of a Choice are the names of the condition of the choice followed by t
 
 The names of a Value of Procedure are nothing.
 
-The inner of a Name is whether there is a Loop within the procedures such that the loop has a condition and there is an other of the names of the condition of the loop such that the other is equal to the name or there is an Accumulate within the procedures such that there is an other of the names of the value of the accumulate such that the other is equal to the name or there is a Repeat within the procedures such that there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name.
+The inner of a Name is whether there is a Loop within the procedures such that the loop has a condition and the variable of the loop is equal to the name of the name and there is an other of the names of the condition of the loop such that the other is equal to the name or there is an Accumulate within the procedures such that the variable of the accumulate is equal to the name of the name and there is an other of the names of the value of the accumulate such that the other is equal to the name or there is a Repeat within the procedures such that the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name.
 > Whether a name is the element of a loop around it; otherwise it is an
 > argument of the event.
 
@@ -450,9 +464,14 @@ The statements of a Branch are (a CommentStatement with text the transition of t
 > A transition taken on the copy: its writes, its state, its list
 > updates.
 
-The simple of a Procedure is whether not (there is an Invocation within the procedure or there is a Loop within the procedure or there is an Accumulate within the procedure or there is a Repeat within the procedure).
+The simple of a Procedure is whether not (there is an Invocation within the procedure or there is an Accumulate within the procedure or there is a Repeat within the procedure or there is a Loop within the procedure such that the loop has a condition and (there is a Loop within the condition of the loop or there is an Accumulate within the condition of the loop or there is a Repeat within the condition of the loop)).
 > Whether this transformation writes the event: not yet one that calls an
-> operation or loops over a list.
+> operation, sums over a list, computes a value in rounds, or has a loop
+> inside another.
+
+The events made of a BoundedClass is whether the plain of the bounded class is equal to true and not (there is a procedure of the machine procedures of the bounded class such that the simple of the procedure is equal to false).
+> Whether this transformation writes the events of the class: all of
+> them or none, so that their helper functions come in their order.
 
 Make a File from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
@@ -603,7 +622,7 @@ Make a File, the source, from a View and a Model and a Target:
   - banner: "@generated by qed cartridge `c-embedded` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen embedded --model ...`."
   - guard: nothing
   - includes: "\"" followed by the snake case of the name of the model followed by ".h\""
-  - items: (an Include with header "<stddef.h>") followed by (for each bounded class of the classes of the view, (((for each key of the distinct keys of the bounded class, a Definition, the helper, from the first of (each loop of the loops of the bounded class such that the key of the loop is equal to the key)) followed by a Predicate from the bounded class followed by a Definition, the rules, from the bounded class if the plain of the bounded class is equal to true, otherwise nothing) followed by a Definition, the init, from the bounded class followed by (for each event of the events of the bounded class, (a Definition, the event, from the first of (each procedure of the machine procedures of the bounded class such that the event of the procedure is equal to the name of the event), and the event, and the bounded class if the plain of the bounded class is equal to true and the simple of the first of (each procedure of the machine procedures of the bounded class such that the event of the procedure is equal to the name of the event) is equal to true, otherwise nothing))))
+  - items: (an Include with header "<stddef.h>") followed by (for each bounded class of the classes of the view, (((for each key of the distinct keys of the bounded class, a Definition, the helper, from the first of (each loop of the loops of the bounded class such that the key of the loop is equal to the key)) followed by a Predicate from the bounded class followed by a Definition, the rules, from the bounded class if the plain of the bounded class is equal to true, otherwise nothing) followed by a Definition, the init, from the bounded class followed by (for each event of the events of the bounded class, (a Definition, the event, from the first of (each procedure of the machine procedures of the bounded class such that the event of the procedure is equal to the name of the event), and the event, and the bounded class if the events made of the bounded class is equal to true, otherwise nothing))))
 
 Make a Definition, the init, from a BoundedClass:
 > Every value to its initial value, a list empty, the state machine in its
@@ -740,7 +759,8 @@ Make a Function, the helper, from a Loop when the fold of the loop is equal to "
   - static: true
   - return type: "bool"
   - name: the helper name of the loop
-  - parameters: "const " followed by the prefix of the loop followed by "_t *self"
+  - parameters: ("const " followed by the prefix of the loop followed by "_t *self") followed by (for each parameter of the captured parameters of the loop, (the type name of the parameter followed by " " followed by the identifier of the parameter))
+    > The object, then the arguments of the event the condition reads.
   - body: (a Declaration with constant false, type name "bool", name (("found" if the fold of the loop is equal to "Any", otherwise "every")) and initial (an Atom with text (("false" if the fold of the loop is equal to "Any", otherwise "true")))) followed by (a ForStatement with annotation (an Annotation with clauses (the position invariant of the stored of the loop followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))) followed by the position variant of the stored of the loop)), counter type the name of the count storage of the stored of the loop, counter "position", start (an Atom with text "0U"), condition (a Binary with operator "And", left the inside count of the stored of the loop and right ((a Unary with operator "Not" and operand (an Atom with text "found") if the fold of the loop is equal to "Any", otherwise an Atom with text "every"))), step (an Increment with operand (an Atom with text "position")) and body ((a Declaration with constant true, type name (("int32_t" if the kind of the stored of the loop is an IntKind, otherwise the type name of the stored of the loop)), name the local of the loop and initial ((the element of the stored of the loop if the kind of the stored of the loop is an IntKind, otherwise an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the loop)) and position (an Atom with text "position")))) followed by an Assignment with target (("found" if the fold of the loop is equal to "Any", otherwise "every")), operator "Set" and value the c operand of the condition of the loop)) followed by a ReturnStatement with value (an Atom with text (("found" if the fold of the loop is equal to "Any", otherwise "every")))
 
 Make a Function, the helper, from an Accumulate:

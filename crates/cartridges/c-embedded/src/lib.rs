@@ -452,15 +452,22 @@ impl<'a> Gen<'a> {
                 self.complete.set(false);
             }
             body.extend(made_items.by_ref().take(1));
-            // The transformation writes the events of such a class that call
-            // no operation and loop over no list.
-            let plain = self.plain(c);
+            // The transformation writes the events of such a class when
+            // none calls an operation, sums over a list, computes a value in
+            // rounds or has a loop inside another: all of them or none, so
+            // that their helper functions come in their order.
+            let made_events = self.plain(c)
+                && c.events
+                    .iter()
+                    .map(|e| self.procedure(c, e).map(simple))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .into_iter()
+                    .all(|x| x);
             for e in &c.events {
-                let p = self.procedure(c, e)?;
-                if plain && simple(p) {
+                if made_events {
                     body.extend(made_items.by_ref().take(1));
                 } else {
-                    body.push(self.event(c, e, p)?);
+                    body.push(self.event(c, e, self.procedure(c, e)?)?);
                 }
             }
             for q in self.queries.iter().filter(|q| q.class == c.class.id) {
@@ -477,13 +484,22 @@ impl<'a> Gen<'a> {
 }
 
 /// Whether `model/transformations/c-embedded.tuml` writes an event (its
-/// `simple`): no branch calls an operation or loops over a list.
+/// `simple`): no branch calls an operation, sums over a list, computes a
+/// value in rounds, or has a loop inside another.
 fn simple(p: &Procedure) -> bool {
     let fold = |x: &Value| {
         matches!(
             x,
             Value::Loop { .. } | Value::Accumulate { .. } | Value::Repeat { .. }
         )
+    };
+    let refused = |x: &Value| match x {
+        Value::Accumulate { .. } | Value::Repeat { .. } => true,
+        Value::Loop {
+            condition: Some(inner),
+            ..
+        } => procedure::any(inner, &fold),
+        _ => false,
     };
     p.branches.iter().all(|b| {
         b.calls.is_empty()
@@ -492,7 +508,7 @@ fn simple(p: &Procedure) -> bool {
                 .chain(b.writes.iter().map(|w| &w.value))
                 .chain(b.updates.iter().filter_map(|u| u.value.as_ref()))
                 .chain(b.afterwards.iter())
-                .all(|v| !procedure::any(v, &fold))
+                .all(|v| !procedure::any(v, &refused))
     })
 }
 
