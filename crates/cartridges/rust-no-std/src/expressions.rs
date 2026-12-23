@@ -95,6 +95,24 @@ impl<'a> Core<'a> {
             } if matches!(rhs.as_ref(), Value::Constant { value: 1 }) => {
                 return self.expr(c, e, element, lhs, obj);
             }
+            // `x == true` is `x`, `x == false` is `!x` (as clippy asks).
+            Value::Binary {
+                operator: op @ (Operator::Eq | Operator::Ne),
+                left: lhs,
+                right: rhs,
+            } if matches!(rhs.as_ref(), Value::Truth { .. })
+                && self.expr(c, e, element, lhs, obj)?.1 == Ty::Bool =>
+            {
+                let Value::Truth { value } = rhs.as_ref() else {
+                    unreachable!()
+                };
+                let l = self.expr(c, e, element, lhs, obj)?;
+                if *value == matches!(op, Operator::Eq) {
+                    l
+                } else {
+                    (format!("!{}", wrap(&l, UNARY)), Ty::Bool, UNARY)
+                }
+            }
             Value::Binary {
                 operator: op,
                 left: lhs,
@@ -221,11 +239,16 @@ impl<'a> Core<'a> {
                 // Plain loops on the list (no iterator adapters to
                 // instantiate per condition): `any_int` for integers.
                 let suffix = if elements == "ints" { "_int" } else { "" };
+                // An element the condition does not read is `_`.
+                let element = if procedure::uses_name(body, var) {
+                    local(var)
+                } else {
+                    "_".to_string()
+                };
                 (
                     format!(
-                        "{obj}.{}.{quantifier}{suffix}(|{}| {})",
+                        "{obj}.{}.{quantifier}{suffix}(|{element}| {})",
                         ident(&snake(&v.attr.name)),
-                        local(var),
                         b.0
                     ),
                     Ty::Bool,
@@ -325,13 +348,28 @@ impl<'a> Core<'a> {
         let t = self.expr(c, e, element, step, obj);
         let u = self.expr(c, e, element, stop, obj);
         self.scope.borrow_mut().pop();
-        let (t, u) = (t?, u?);
+        let (mut t, mut u) = (t?, u?);
         let x = local(var);
-        let mut params: Vec<String> = leaves
-            .iter()
-            .map(|(n, t)| format!("{n}: {}", if *t == Ty::Int { "i32" } else { "bool" }))
-            .collect();
-        params.push("start: i32".to_string());
+        let mut taken = vec![t.0.as_str(), u.0.as_str(), x.as_str()];
+        let names: Vec<&str> = leaves.iter().map(|(n, _)| n.as_str()).collect();
+        taken.extend(&names);
+        let start = fresh("start", &taken);
+        let this = fresh("this", &taken);
+        let mut params: Vec<String> = Vec::new();
+        let mut args: Vec<String> = Vec::new();
+        // The object, when the step or the stop reads a list of it.
+        if reads(&t.0, obj) || reads(&u.0, obj) {
+            t.0 = rebind(&t.0, obj, &this);
+            u.0 = rebind(&u.0, obj, &this);
+            params.push(format!("{this}: &{}", pascal(&c.class.name)));
+            args.push(obj.to_string());
+        }
+        params.extend(
+            leaves
+                .iter()
+                .map(|(n, t)| format!("{n}: {}", if *t == Ty::Int { "i32" } else { "bool" })),
+        );
+        params.push(format!("{start}: i32"));
         let parts = and_parts(&u.0).into_iter().map(str::to_string).collect();
         let mut each = chain(vec![(parts, vec![line("break;")])], None);
         each.push(line(format!("let next = {};", t.0)));
@@ -343,7 +381,7 @@ impl<'a> Core<'a> {
             params,
             Some("i32".into()),
             vec![
-                line(format!("let mut {x} = start;")),
+                line(format!("let mut {x} = {start};")),
                 Statement::Loop {
                     head: format!("_ in 0..{rounds}"),
                     body: each,
@@ -352,7 +390,7 @@ impl<'a> Core<'a> {
             ],
         );
         let name = self.helper("rounds", body);
-        let mut args: Vec<String> = leaves.into_iter().map(|(n, _)| n).collect();
+        args.extend(leaves.into_iter().map(|(n, _)| n));
         args.push(s.0);
         Ok((format!("{name}({})", args.join(", ")), Ty::Int, ATOM))
     }
@@ -491,9 +529,21 @@ impl<'a> Core<'a> {
         self.scope.borrow_mut().push((var.clone(), Ty::Int));
         let b = self.expr(c, e, element, value, obj);
         self.scope.borrow_mut().pop();
-        let b = b?;
+        let mut b = b?;
         let x = local(var);
-        let mut params = vec![format!("values: &{}", value_type(self.model, v))];
+        let mut taken = vec![b.0.as_str(), x.as_str()];
+        let names: Vec<&str> = leaves.iter().map(|(n, _)| n.as_str()).collect();
+        taken.extend(&names);
+        let (values, value_name) = (fresh("values", &taken), fresh("value", &taken));
+        let (total, this) = (fresh("total", &taken), fresh("this", &taken));
+        let mut params = vec![format!("{values}: &{}", value_type(self.model, v))];
+        let mut args = vec![format!("&{obj}.{}", ident(&snake(&v.attr.name)))];
+        // The object, when the value reads a list of it.
+        if reads(&b.0, obj) {
+            b.0 = rebind(&b.0, obj, &this);
+            params.push(format!("{this}: &{}", pascal(&c.class.name)));
+            args.push(obj.to_string());
+        }
         params.extend(
             leaves
                 .iter()
@@ -506,19 +556,26 @@ impl<'a> Core<'a> {
             params,
             Some("i32".into()),
             vec![
-                line("let mut total = 0;"),
-                Statement::Loop {
-                    head: "&value in values.as_slice()".into(),
-                    body: vec![
-                        line(format!("let {x} = i32::from(value);")),
-                        line(format!("total += {};", b.0)),
-                    ],
+                line(format!("let mut {total} = 0;")),
+                // The element only if the value reads it.
+                if procedure::uses_name(value, var) {
+                    Statement::Loop {
+                        head: format!("&{value_name} in {values}.as_slice()"),
+                        body: vec![
+                            line(format!("let {x} = i32::from({value_name});")),
+                            line(format!("{total} += {};", b.0)),
+                        ],
+                    }
+                } else {
+                    Statement::Loop {
+                        head: format!("_ in {values}.as_slice()"),
+                        body: vec![line(format!("{total} += {};", b.0))],
+                    }
                 },
-                line("total"),
+                line(total.clone()),
             ],
         );
         let name = self.helper("sum", body);
-        let mut args = vec![format!("&{obj}.{}", ident(&snake(&v.attr.name)))];
         args.extend(leaves.into_iter().map(|(n, _)| n));
         Ok((format!("{name}({})", args.join(", ")), Ty::Int, ATOM))
     }
@@ -534,11 +591,16 @@ impl<'a> Core<'a> {
         values: &[&Value],
         var: &str,
     ) -> Result<Vec<(String, Ty)>, CartridgeError> {
+        // Names a sum or rounds inside binds are theirs, not arguments.
+        let mut free: Vec<&str> = Vec::new();
+        for v in values {
+            procedure::free_names(v, &mut |n| free.push(n));
+        }
         let mut leaves: Vec<(String, Ty)> = Vec::new();
         let mut pending: Vec<&Value> = values.to_vec();
         while let Some(v) = pending.pop() {
             let leaf = match v {
-                Value::Name { name } => name != var,
+                Value::Name { name } => name != var && free.contains(&name.as_str()),
                 Value::Field { .. } => true,
                 _ => {
                     pending.extend(v.children());
@@ -565,4 +627,55 @@ impl<'a> Core<'a> {
         leaves.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(leaves)
     }
+}
+
+/// `base`, or `base_1`, `base_2`, … if code already names it: a name a
+/// helper function declares that cannot hide one of the model's.
+fn fresh(base: &str, code: &[&str]) -> String {
+    let used = |n: &str| {
+        code.iter().any(|t| {
+            t.split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
+                .any(|w| w == n)
+        })
+    };
+    if !used(base) {
+        return base.to_string();
+    }
+    (1..)
+        .map(|i| format!("{base}_{i}"))
+        .find(|n| !used(n))
+        .expect("a free name")
+}
+
+/// Whether code reads the object `obj` (`self.cells`).
+fn reads(code: &str, obj: &str) -> bool {
+    !obj.is_empty()
+        && code
+            .match_indices(&format!("{obj}."))
+            .any(|(i, _)| starts_word(code, i))
+}
+
+/// The code with the object `obj` read as `this` instead.
+fn rebind(code: &str, obj: &str, this: &str) -> String {
+    let from = format!("{obj}.");
+    let mut out = String::new();
+    let mut rest = 0;
+    for (i, _) in code.match_indices(&from) {
+        if starts_word(code, i) {
+            out.push_str(&code[rest..i]);
+            out.push_str(this);
+            out.push('.');
+            rest = i + from.len();
+        }
+    }
+    out.push_str(&code[rest..]);
+    out
+}
+
+/// Whether position `i` of code starts a word.
+fn starts_word(code: &str, i: usize) -> bool {
+    code[..i]
+        .chars()
+        .next_back()
+        .is_none_or(|ch| !(ch.is_ascii_alphanumeric() || ch == '_'))
 }

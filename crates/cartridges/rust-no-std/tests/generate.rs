@@ -84,3 +84,36 @@ fn unsafe_models_are_refused_with_the_element() {
         other => panic!("expected a refusal, got {other:?}"),
     }
 }
+
+/// A sum with a loop or a sum inside: the function the sum moves into is
+/// given the object for the lists it reads, and declares only names that
+/// hide none of the model's (here the argument `value`).
+#[test]
+fn folds_inside_a_sum_read_the_object_and_hide_no_name() {
+    let out = generate_text(
+        "Model Tray, version 1.
+
+A Tray has:
+  - cells: list of at most 4 integer from 0 to 9
+
+Rule \"some pair\" for a Tray:
+  (the sum, for each cell of the cells, of (1 if there is an other of the cells such that the other is greater than the cell, otherwise 0)) is at most 4.
+
+State machine Use for a Tray:
+  - states: Open (initial)
+  - on put with value (integer from 0 to 9), Open becomes Open if the number of the cells is less than 4 and (the sum, for each cell of the cells, of (the cell plus (the sum, for each other of the cells, of the other plus the value))) is at most 400, then add the value to the cells
+",
+    )
+    .unwrap();
+    let lib = &out.files()["src/lib.rs"];
+    for wanted in [
+        "fn sum_1(values: &List<u8, 4>, this: &Tray) -> i32 {",
+        "this.cells.any_int(|other| other > cell)",
+        "fn sum_3(values: &List<u8, 4>, this: &Tray, value: i32) -> i32 {",
+        "for &value_1 in values.as_slice() {",
+        "let cell = i32::from(value_1);",
+        "total += cell + sum_2(&this.cells, value);",
+    ] {
+        assert!(lib.contains(wanted), "missing `{wanted}` in:\n{lib}");
+    }
+}
