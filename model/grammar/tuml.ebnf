@@ -114,12 +114,13 @@ duration      = NUMBER ( "millisecond" | "milliseconds" | "second" | "seconds"
                        | "minute" | "minutes" | "hour" | "hours" ) ;
 trigger       = "on" name | "after" duration ;
 parameter     = name "(" typename [ range ] ")" ;
-effect        = "set" "the" name "to" ( call | value )
-                (* a value that starts with "the result of" is always the call *)
+effect        = "set" "the" name "to" ( value | call )
+                (* a value that starts with "the result of" is the call; one
+                   that may refuse ends with "or refuse", which no value takes *)
               | "add" value "to" "the" name     (* to a list; the gate proves it has room *)
               | "clear" "the" name ;            (* empties a list *)
                 (* every effect reads the values from before the event *)
-call          = "the" "result" "of" name [ "with" "(" value { "," value } ")" ] [ "or" "refuse" ] ;
+call          = "the" "result" "of" name [ "with" "(" value { "," value } ")" ] "or" "refuse" ;
                 (* "or refuse" is required exactly when the operation refuses: a
                    refusal refuses the event; calls happen after the other effects *)
 

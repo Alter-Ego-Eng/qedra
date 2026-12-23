@@ -22,6 +22,7 @@ mod bnf;
 pub mod certificates;
 mod exports;
 pub mod lookahead;
+pub mod lr1;
 pub mod mapping;
 pub mod printing;
 pub mod recognize;

@@ -47,7 +47,7 @@ The Choice Values has:
 > each`): the words after `the` decide. A value is recursive, so its
 > alternatives cannot all be written out in front of the others.
   - grammars: "model" and "patch"
-  - rules: "factor.7"
+  - rules: "factor.5"
 
 The Choice ParenthesisedConditions has:
 > A condition in parentheses and a comparison whose first value is in

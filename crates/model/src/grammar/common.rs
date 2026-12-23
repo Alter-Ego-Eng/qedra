@@ -666,7 +666,10 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
                     lit("the"),
                     r("name"),
                     lit("to"),
-                    alt(vec![r("call"), r("value")]),
+                    // A call that does not refuse is a value (`the result
+                    // of …`), which the parser reads as the call: written
+                    // once, so the grammar has one derivation of it.
+                    alt(vec![r("value"), r("call")]),
                 ]),
                 seq(vec![
                     lit("add"),
@@ -678,8 +681,10 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
                 seq(vec![lit("clear"), lit("the"), r("name")]),
             ]),
         ),
+        ("call", seq(vec![r("result"), phrase("or refuse")])),
+        // A call of an operation: a value, or an effect that may refuse.
         (
-            "call",
+            "result",
             seq(vec![
                 phrase("the result of"),
                 r("name"),
@@ -690,7 +695,6 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
                     star(seq(vec![lit(","), r("value")])),
                     lit(")"),
                 ])),
-                opt(phrase("or refuse")),
             ]),
         ),
         (

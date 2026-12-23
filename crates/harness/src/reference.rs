@@ -285,7 +285,8 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
 /// `qed grammar NAME --certificates DIR`: the Englib certificates of the
 /// grammar in plain BNF, for `englib-check` to prove (step 54f):
 /// `NAME.cfg-useful.json` (every production used), and `NAME.cfg-ll1.json`
-/// (unambiguous) when every choice is decided by the next word.
+/// (unambiguous) when every choice is decided by the next word, else
+/// `NAME.cfg-lr1.json` when its LALR(1) automaton has no conflict.
 fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<()> {
     use qed_model::grammar::{analyse, certificates};
     std::fs::create_dir_all(dir)?;
@@ -310,6 +311,28 @@ fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<
             g.name,
             analysis.conflicts.len()
         ),
+    }
+    // Not LL(1): an LALR(1) automaton without conflicts still proves it
+    // unambiguous.
+    if !analysis.conflicts.is_empty() {
+        let m = qed_model::grammar::lr1::automaton(g, &analysis);
+        match qed_model::grammar::lr1::certificate(g, &analysis, &m) {
+            Some(c) => write("cfg-lr1", &c)?,
+            None => {
+                println!(
+                    "grammar {}: not LALR(1) ({} conflicts in {} states): no cfg-lr1 certificate",
+                    g.name,
+                    m.conflicts.len(),
+                    m.states.len()
+                );
+                let mut seen = std::collections::BTreeSet::new();
+                for c in &m.conflicts {
+                    if seen.insert((c.lookahead.clone(), c.actions.clone())) {
+                        println!("  on {}: {}", c.lookahead, c.actions.join(", "));
+                    }
+                }
+            }
+        }
     }
     Ok(())
 }

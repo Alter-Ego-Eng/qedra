@@ -437,7 +437,9 @@ that a change to the language cannot make the parser read further unseen.
 [Englib](https://github.com/englib-community/Englib) certificates for its
 checker to prove: `NAME.cfg-useful.json` (every production is used in some
 derivation of text from the start) and, when every choice is decided by
-the next word, `NAME.cfg-ll1.json` (the grammar is unambiguous). qed
+the next word, `NAME.cfg-ll1.json` (the grammar is unambiguous); otherwise
+it builds the grammar's LALR(1) automaton and writes `NAME.cfg-lr1.json`
+when it has no conflict, or lists its conflicts. qed
 computes the sets; `englib-check` does not trust them, it checks that they
 are closed. CI proves them with a pinned Englib release on every change:
 today every grammar is shown free of useless rules, and the grammars of

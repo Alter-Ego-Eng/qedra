@@ -14,7 +14,7 @@ use crate::grammars::BnfGrammar;
 
 /// The grammar as Englib reads it: tokens, nonterminals, start and the
 /// productions, numbered from 0 in their order.
-fn grammar(g: &BnfGrammar) -> Value {
+pub(super) fn grammar(g: &BnfGrammar) -> Value {
     let mut nonterminals: Vec<&str> = Vec::new();
     for p in &g.productions {
         if !nonterminals.contains(&p.lhs.as_str()) {

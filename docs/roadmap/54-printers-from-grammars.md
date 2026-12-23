@@ -680,10 +680,20 @@ it turns a property qed hopes for into one it can check:
     certificates, and CI proves them with the checker of Englib 0.9.3
     (pinned by its SHA-256): `cfg-useful` for every grammar (Englib now
     has the kind, so unused rules are proved, not only checked by qed),
-    `cfg-ll1` for the grammars of targets, SQL and WIT. Next: `cfg-ll1`
-    for the LL(1) sublanguages of the model grammar, `cfg-lr1` (Englib
-    0.9.3 has it) for the grammars that are not LL(1), and a search for
-    `cfg-ambiguous` witnesses.
+    `cfg-ll1` for the grammars of targets, SQL and WIT. For a grammar
+    that is not LL(1), qed builds its LALR(1) automaton and writes
+    `cfg-lr1` when it has no conflict. Its first run found an ambiguity
+    in the model grammar: `set the x to the result of f` derived both as
+    a call and as a value (the parser took the call, as a comment of the
+    grammar said). A call is now written with `or refuse` only, a call
+    that does not refuse being a value, and the two share one rule for
+    `the result of`: the same language, with one derivation, and the
+    model grammar's LALR(1) conflicts went from 36 to 19 (patches from 42
+    to 19). The rest are of the kinds the lookahead catalogue lists
+    (lists followed by their own first word, names, nested
+    continuations), shift against reduce, none a reduce against another.
+    Next: remove those that a rewriting of the grammar can, then search
+    for `cfg-ambiguous` witnesses among the rest.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our
