@@ -23,9 +23,11 @@ pub(crate) fn check_output(
     }
     // Every slot is the target metamodel, so its classes are found as a
     // source's and the target's alike.
+    let models = vec![target; t.sources.len() + 1];
     let mut r = Run {
         t,
-        models: vec![target; t.sources.len() + 1],
+        classes: super::lookup::classes(&models),
+        models,
         ids: BTreeMap::new(),
         depth: std::cell::Cell::new(0),
         globals: Vec::new(),

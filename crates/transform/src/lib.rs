@@ -23,6 +23,7 @@ use qed_model::tuml::transformation::variable;
 use serde_json::{Map, Value};
 
 mod check;
+mod lookup;
 mod make;
 mod refuse;
 
@@ -80,6 +81,9 @@ struct Run<'a> {
     t: &'a Transformation,
     /// The source metamodels, then the target metamodel.
     models: Vec<&'a Model>,
+    /// The classes of each of `models`, by name: looked up at every step,
+    /// never searched for.
+    classes: Vec<lookup::Classes<'a>>,
     /// Objects with an id, by metamodel, class (and every superclass) and id.
     ids: BTreeMap<(usize, &'a str), BTreeMap<String, V<'a>>>,
     /// How deep derived attributes are evaluated within one another: a
@@ -132,6 +136,7 @@ fn prepare<'a>(
     models.push(target);
     Ok(Run {
         t,
+        classes: lookup::classes(&models),
         models,
         ids: BTreeMap::new(),
         depth: std::cell::Cell::new(0),
@@ -251,7 +256,7 @@ fn run_here(
 
 impl<'a> Run<'a> {
     fn class(&self, model: usize, name: &str) -> Option<&'a Class> {
-        self.models[model].classes.iter().find(|c| c.name == name)
+        self.classes[model].get(name).copied()
     }
 
     /// A class named in the transformation: in the first source metamodel

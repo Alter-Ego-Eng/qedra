@@ -365,26 +365,44 @@ pub struct Variant {
     pub canonical: &'static str,
 }
 
+/// The accepted phrases, by their first word, longest first: made once,
+/// looked up at each token.
+type Phrase = (Vec<&'static str>, &'static str, &'static str);
+static PHRASES: std::sync::LazyLock<std::collections::HashMap<&'static str, Vec<Phrase>>> =
+    std::sync::LazyLock::new(|| {
+        let mut by_first: std::collections::HashMap<&'static str, Vec<Phrase>> =
+            std::collections::HashMap::new();
+        for (w, c, accepted) in crate::tuml::fix::TOLERATED {
+            if *accepted {
+                let words: Vec<&'static str> = w.split(' ').collect();
+                by_first.entry(words[0]).or_default().push((words, *w, *c));
+            }
+        }
+        for phrases in by_first.values_mut() {
+            // Stable: phrases of one length keep the order of the table.
+            phrases.sort_by_key(|(words, _, _)| std::cmp::Reverse(words.len()));
+        }
+        by_first
+    });
+
 /// The accepted phrases of a token stream, longest first at each place;
 /// quoted text and descriptions are tokens of their own and never match.
 pub fn variants(tokens: &[Token]) -> Vec<(usize, usize, Variant)> {
-    let mut phrases: Vec<(Vec<&'static str>, &'static str, &'static str)> =
-        crate::tuml::fix::TOLERATED
-            .iter()
-            .filter(|(_, _, accepted)| *accepted)
-            .map(|(w, c, _)| (w.split(' ').collect(), *w, *c))
-            .collect();
-    phrases.sort_by_key(|(words, _, _)| std::cmp::Reverse(words.len()));
     let mut out = Vec::new();
     let mut i = 0;
     while i < tokens.len() {
-        let found = phrases.iter().find(|(words, _, _)| {
-            words.len() <= tokens.len() - i
-                && words
-                    .iter()
-                    .zip(&tokens[i..])
-                    .all(|(w, t)| matches!(&t.tok, Tok::Word(x) if x == w))
-        });
+        let found = match &tokens[i].tok {
+            Tok::Word(first) => PHRASES.get(first.as_str()).and_then(|phrases| {
+                phrases.iter().find(|(words, _, _)| {
+                    words.len() <= tokens.len() - i
+                        && words
+                            .iter()
+                            .zip(&tokens[i..])
+                            .all(|(w, t)| matches!(&t.tok, Tok::Word(x) if x == w))
+                })
+            }),
+            _ => None,
+        };
         if let Some((words, written, canonical)) = found {
             out.push((
                 i,
