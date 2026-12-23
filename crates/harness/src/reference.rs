@@ -270,8 +270,9 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
 /// `qed grammar KIND --check`: the Lean grammar gate on the grammar in
 /// plain BNF (every symbol defined, every rule reachable), then what qed
 /// computes: rules that derive no text (an error) and the rules whose
-/// choice the next word does not decide (listed; step 54f certifies the
-/// rest with Englib).
+/// choice the next word does not decide: for a grammar qed reads text with,
+/// an error unless `model/grammar/lookahead.tuml` lists it with its reason
+/// (step 54f; Englib certifies the rest).
 fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
     let diagnostics = run_checker(&["--grammar"], &canonical::to_string(g)?)?;
     let analysis = qed_model::grammar::analyse(g);
@@ -304,9 +305,38 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
             println!("  {r}: {}", words.join(" "));
         }
     }
+    // A grammar qed reads text with: every choice the next word does not
+    // decide is listed, with its reason, in `model/grammar/lookahead.tuml`.
+    use qed_model::grammar::lookahead;
+    let mut unlisted = false;
+    if lookahead::checked(&g.name) {
+        let c = lookahead::compare(&g.name, analysis.conflicts.keys());
+        for r in &c.unlisted {
+            println!(
+                "error: {r}: the next word does not decide this choice, and model/grammar/lookahead.tuml does not say why: make the alternatives begin with different words, or list the rule with its reason"
+            );
+        }
+        for r in &c.stale {
+            println!(
+                "error: {r}: listed in model/grammar/lookahead.tuml, but the next word now decides it: remove it from the list"
+            );
+        }
+        unlisted = !c.unlisted.is_empty() || !c.stale.is_empty();
+        if !unlisted {
+            println!(
+                "LL(1): each of these is listed with its reason in model/grammar/lookahead.tuml"
+            );
+        }
+    }
     if !analysis.useless.is_empty() {
         report(&diagnostics, &Sources::default(), Format::Text)?;
         return Err("the grammar has rules that derive no text".into());
+    }
+    if unlisted {
+        report(&diagnostics, &Sources::default(), Format::Text)?;
+        return Err(
+            "the grammar's choices differ from those listed in model/grammar/lookahead.tuml".into(),
+        );
     }
     report(&diagnostics, &Sources::default(), Format::Text)
 }

@@ -1,0 +1,1 @@
+- `qed grammar --check` fails when a grammar qed reads text with (models, patches, targets, transformations, Alf) has a choice the next word does not decide that `model/grammar/lookahead.tuml` does not list with its reason, or lists a choice the next word now decides.

@@ -663,6 +663,16 @@ it turns a property qed hopes for into one it can check:
     local check without it says the proofs were skipped, and still runs
     qed's own checks. Englib's Lean sources are never vendored or built in
     qed's CI.
+  - **Status (2026-12-23).** `qed grammar --check` computes the LL(1)
+    conflicts of every grammar; for those qed reads text with (models,
+    patches, targets, transformations, Alf) each must be listed with its
+    reason in `model/grammar/lookahead.tuml`, a model of instances. One
+    not listed, or listed and no longer a conflict, fails the check (in
+    CI, and in `cargo test` for qed's own four). The 70 conflicts are
+    listed in 23 groups: shared opening words, lists followed by their own
+    first word, phrases nested in phrases with the same continuation, and
+    the two places known to need more lookahead. Next: left-factor those
+    that are only shared openings, then the Englib certificates.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

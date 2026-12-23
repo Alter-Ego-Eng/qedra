@@ -20,6 +20,7 @@ use common::*;
 
 mod bnf;
 mod exports;
+pub mod lookahead;
 pub mod mapping;
 pub mod printing;
 pub mod recognize;

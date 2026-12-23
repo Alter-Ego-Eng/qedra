@@ -425,8 +425,28 @@ Each diagnostic names a model and points at its header.
 in plain BNF (`model/self/grammars.tuml`, step 54a) and runs the grammar
 gate on it (`lean/Qed/GrammarGate.lean`, `qed-check --grammar FILE.json`).
 `grammar_gate_sound`: no diagnostics means its `Spec`. qed then reports
-rules that derive no text (an error) and lists the choices the next word
-does not decide (LL(1) conflicts), which Englib is to certify (step 54f).
+rules that derive no text (an error) and the choices the next word does
+not decide (LL(1) conflicts). For a grammar qed reads text with (the
+model, patch, target and transformation grammars, and Alf's), each such
+choice must be listed with its reason in
+[`model/grammar/lookahead.tuml`](../../model/grammar/lookahead.tuml): one
+that is not, or one listed that the next word now decides, is an error, so
+that a change to the language cannot make the parser read further unseen.
+Englib is to certify the rest (step 54f).
+
+```tuml
+Model Lookahead, version 1.
+
+A Choice has:
+  - grammars: list of text
+  - rules: list of text
+
+The Choice Removals has:
+> `Remove NAME.`, `Remove operation` and `Remove from` all begin with
+> `Remove`: the word after it decides.
+  - grammars: "patch"
+  - rules: "operation"
+```
 
 <!-- qed rules GrammarRule -->
 | Rule | Element | Specification |

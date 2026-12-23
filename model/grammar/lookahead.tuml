@@ -1,0 +1,203 @@
+Model Lookahead, version 1.
+> The choices of the grammars qed reads text with that the next word does
+> not decide (step 54f), each with why the parser reads further. `qed
+> grammar NAME --check` fails on a choice of such a grammar that is not
+> listed here, and on one listed that the next word now decides, so that a
+> change to the language cannot add one unseen. Rules are named as in the
+> grammar in plain BNF (`qed grammar NAME --format bnf`), where `rule.N` is
+> a group, an option or a repetition of `rule`.
+
+A Grammar has:
+> A grammar text is read with: each of its choices is decided by the next
+> word, except the choices listed for it.
+  - name: text
+    > As `qed grammar --check` reports it: `model`, `patch`, or the name of
+    > the file without `.ebnf`.
+
+A Choice has:
+> Rules of the grammars named whose choice the next word does not decide.
+> Its description says why, and what the parser reads to decide.
+  - grammars: list of text
+  - rules: list of text
+
+The Grammar Models has:
+> The language of models (`.tuml`).
+  - name: "model"
+
+The Grammar Patches has:
+> The language of patches: operations on the declarations of models.
+  - name: "patch"
+
+The Grammar Targets has:
+> The language of target models (`model/targets/`).
+  - name: "target"
+
+The Grammar Transformations has:
+> The language of model transformations (`model/transformations/`).
+  - name: "transformation"
+
+The Grammar Alf has:
+> OMG Alf, as far as qed's export writes it: the export is read back with
+> it.
+  - name: "alf"
+
+The Choice Comparisons has:
+> Every comparison begins with the value it compares, and most continue
+> with `is`: the words after `is` (`greater than`, `not less than`,
+> `between`, `one of`) tell them apart. The parser reads the value once,
+> then those words.
+  - grammars: "model" and "patch"
+  - rules: "comparison" and "accepted"
+
+The Choice Values has:
+> Values that begin with `the` (`the number of the readings`, `the sum
+> of`, `the result of`, `the alarm count`) or with a parenthesis (a value
+> in parentheses, rounds, a sum, a concatenation) are told apart by the
+> words that follow.
+  - grammars: "model" and "patch"
+  - rules: "factor"
+
+The Choice ParenthesisedConditions has:
+> A condition in parentheses and a comparison whose first value is in
+> parentheses both begin with `(`: one of the two places of the language
+> that need more lookahead. The parser reads to the closing parenthesis
+> to see whether a relation follows.
+  - grammars: "model" and "patch"
+  - rules: "clause"
+
+The Choice SameKeys has:
+> `no two readings have the same time and the same sensor`: the `and`
+> after a key may add another key or join the next condition. One of the
+> two places of the language that need more lookahead: `and the same`
+> adds a key.
+  - grammars: "model" and "patch"
+  - rules: "clause.2"
+
+The Choice Declarations has:
+> Declarations begin with an article (`A Pump has`, `An Alarm is`), `The`
+> (a derived value, an instance) or `Operation` (a bridge, an operation
+> defined in code): the words after the name (`has`, `is defined in
+> code`) tell them apart.
+  - grammars: "model"
+  - rules: "declaration" and "code_element.1"
+
+The Choice PatchDeclarations has:
+> As in models, the declarations a patch adds or replaces begin with an
+> article, `The` or `Operation`: the words after the name decide.
+  - grammars: "patch"
+  - rules: "patch_declaration", "replacement" and "code_element.1"
+
+The Choice ClassBodies has:
+> `has:` begins the attributes of a class, `has no attributes` says it has
+> none: the word after `has` decides.
+  - grammars: "model" and "patch"
+  - rules: "class_body"
+
+The Choice CallsAndValues has:
+> An effect that calls an operation and one that sets a value may both
+> begin with `the`, as may a test of a kind and a condition in a case: the
+> words after `the` decide.
+  - grammars: "model" and "patch"
+  - rules: "effect.1" and "case.3"
+
+The Choice Measures has:
+> Measures in a unit and measures with decimals both begin with
+> `measure`: the words after the unit decide.
+  - grammars: "model" and "patch"
+  - rules: "type.4", "parameter.1" and "bridge_type.2"
+
+The Choice Items has:
+> Lists of items each begin with `-`, as does what may follow the list
+> (the next part of a state machine, the next end of an association): the
+> word after `-` decides.
+  - grammars: "model" and "patch"
+  - rules: "states.4", "association.2", "preference_items.1" and "preference_items.2"
+
+The Choice ItemListsInPatches has:
+> A state machine added by a patch may leave out its states: the word
+> after `-` says whether they are given.
+  - grammars: "patch"
+  - rules: "patch_statemachine.1"
+
+The Choice Names has:
+> A name is one or more lowercase words (`alarm count`): it ends at a word
+> the language reserves (`qed language`), which the lexer marks, not at a
+> rule of the grammar.
+  - grammars: "model" and "patch"
+  - rules: "name.1"
+
+The Choice ContinuedLists has:
+> A list that may continue with the word that may also follow it: `, then`
+> after a transition, a comma between values after `one of`, `to the power
+> of` after a value. The word after the comma or `to` decides.
+  - grammars: "model" and "patch"
+  - rules: "transition.5", "comparison.8" and "power.1"
+
+The Choice UsedModels has:
+> `uses Units and Sensors and the library Maths`: the `and` after a model
+> used may name another model or begin the libraries; the word after it
+> (a capitalised name, or `the`) decides.
+  - grammars: "model"
+  - rules: "uses.2"
+
+The Choice Removals has:
+> `Remove NAME.`, `Remove operation`, `Remove query`, `Remove requirement`
+> and `Remove from` all begin with `Remove`: the word after it decides.
+  - grammars: "patch"
+  - rules: "operation"
+
+The Choice RefusedConstructs has:
+> The constructs a target refuses are phrases that begin with `a` or `an`
+> (`a decimal`, `an optional value`): the words after the article decide.
+  - grammars: "target"
+  - rules: "construct"
+
+The Choice Facts has:
+> Facts about a target share their first words (`signed overflow wraps`,
+> `signed overflow traps`): the last word decides.
+  - grammars: "target"
+  - rules: "fact"
+
+The Choice Storage has:
+> `in registers exactly as wide as their range` and `in the first type
+> that holds their range` both begin with `in`: the word after it decides.
+  - grammars: "target"
+  - rules: "storage.1"
+
+The Choice TransformationPrimaries has:
+> Values of transformations that begin with an article (`a new line`, `a
+> Call with`, `the texts`, `the name of the class`, `the name`) are told
+> apart by the words after it: a capitalised word makes an instance,
+> `of` after a name reads an attribute of a value.
+  - grammars: "transformation"
+  - rules: "primary" and "primary.14"
+
+The Choice TransformationCases has:
+> `(X if C, … otherwise Y)` and `(X)` both begin with a parenthesis: the
+> parser reads the term, then whether `if` follows.
+  - grammars: "transformation"
+  - rules: "tcases"
+
+The Choice TransformationConditions has:
+> Conditions of transformations begin with the term they test (`the class
+> has a name`, `the class is a Kind`, `the count is at least 2`), or with a
+> parenthesis like a term in parentheses: the words after the term decide;
+> `at` begins both `at least` and `at most`.
+  - grammars: "transformation"
+  - rules: "tclause" and "relation"
+
+The Choice NestedContinuations has:
+> A phrase inside another may end with the continuation the outer one may
+> take (`followed by`, `minus`, `such that`, `sorted by`, `before`,
+> `indented by`, a comma, `and`, `or`): the parser gives it to the
+> innermost phrase, and the canonical print puts parentheses around an
+> inner phrase that ends earlier.
+  - grammars: "transformation"
+  - rules: "term.1", "part.1", "part.2", "primary.1", "primary.2", "primary.5", "primary.7", "primary.8", "primary.12", "primary.13", "primary.18", "tclause.3", "tcondition.1", "tcondition.2" and "tcondition.3"
+
+The Choice AlfMembers has:
+> Alf's properties, operations and receptions begin with their name: the
+> words after it decide. Alf's grammar is Alf's, not qed's; qed's export
+> is read back with it.
+  - grammars: "alf"
+  - rules: "member.2"
