@@ -24,10 +24,50 @@ pub fn bnf(g: &PrintingGrammar) -> BnfGrammar {
             });
         }
     }
+    // Values that end where they could go on with a word that follows
+    // them are refused (`model/grammar/lookahead.tuml`, `Suffix`).
+    let words: Vec<BTreeSet<String>> = super::lookahead::suffixes(&g.name)
+        .iter()
+        .map(|group| {
+            group
+                .iter()
+                .map(|key| {
+                    // `, and`: two words; `, LOWER`: a comma, then a word
+                    // of that class.
+                    key.split_whitespace()
+                        .map(|w| {
+                            if w.chars().all(|c| c.is_ascii_uppercase()) {
+                                w.to_string()
+                            } else {
+                                quote(w)
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .collect()
+        })
+        .collect();
+    let refined = !words.is_empty();
+    let mut helpers = std::mem::take(&mut out.helpers);
+    super::closed::closed(
+        &mut out.productions,
+        &out.terminals,
+        &words,
+        &g.start,
+        &mut |rule| {
+            let n = helpers.entry(rule.to_string()).or_default();
+            *n += 1;
+            format!("{rule}.{n}")
+        },
+    );
+    out.helpers = helpers;
     out.left_factor();
     // Each round copies one rule in; a grammar of qed's needs at most a
     // few dozen.
-    for _ in 0..400 {
+    // A grammar refined so is checked by its LR(1) automaton, which needs
+    // no rule copied in; copying would multiply its refined rules.
+    for _ in 0..if refined { 0 } else { 400 } {
         if !out.inline_clashing() && !out.continue_into() {
             break;
         }
@@ -480,7 +520,7 @@ pub struct Analysis {
 /// the empty text), by the usual fixed point.
 type FirstSets = (BTreeSet<String>, BTreeMap<String, BTreeSet<String>>);
 
-fn first_sets(productions: &[Production], terminals: &BTreeSet<String>) -> FirstSets {
+pub(super) fn first_sets(productions: &[Production], terminals: &BTreeSet<String>) -> FirstSets {
     let mut nullable = BTreeSet::new();
     let mut first: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     loop {

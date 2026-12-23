@@ -86,7 +86,7 @@ jobs:
           target/debug/qed grammar model/grammar/c.print.ebnf --check --metamodel model/self/c.tuml
           target/debug/qed grammar model/grammar/system-verilog.print.ebnf --check --metamodel model/self/system-verilog.tuml
           target/debug/qed grammar model/grammar/rust.print.ebnf --check --metamodel model/self/rust.tuml
-      - name: Englib proves the grammars' certificates (step 54f; every rule used, and unambiguous where LL(1))
+      - name: Englib proves the grammars' certificates (step 54f; every rule used, and unambiguous where LL(1) or LALR(1) without conflict)
         env:
           # The checker of a pinned Englib release, checked against its SHA-256.
           ENGLIB_VERSION: "0.9.3"

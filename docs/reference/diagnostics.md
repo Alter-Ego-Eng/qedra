@@ -433,6 +433,17 @@ choice must be listed with its reason in
 that is not, or one listed that the next word now decides, is an error, so
 that a change to the language cannot make the parser read further unseen.
 
+A grammar may list `Suffix` groups instead (today the transformation
+grammar): words that may go on with a value or a condition, such as `such
+that`, `sorted by`, `followed by`, `minus`, `and` or a comma, which a value
+inside it could take as well. The parser gives them to the innermost value
+that can take them, and the plain BNF says the same: a value followed by a
+word of a group never ends where it could have gone on with that group.
+Such a grammar is checked by its LALR(1) automaton, not by the LL(1)
+catalogue: `--check` reports `LR(1): its LALR(1) automaton (N states) has
+no conflict: every text has one derivation`, or each conflict with its
+items as an error.
+
 `qed grammar NAME --certificates DIR` writes the grammar's
 [Englib](https://github.com/englib-community/Englib) certificates for its
 checker to prove: `NAME.cfg-useful.json` (every production is used in some

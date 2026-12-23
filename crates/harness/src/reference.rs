@@ -372,6 +372,33 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
     for r in &analysis.useless {
         println!("error: {r} derives no text");
     }
+    use qed_model::grammar::lookahead;
+    // A grammar whose values may end where they could go on (the
+    // catalogue's suffixes) is refined so that each text has one
+    // derivation: its LR(1) automaton, not the next word alone, shows it.
+    if !lookahead::suffixes(&g.name).is_empty() {
+        let m = qed_model::grammar::lr1::automaton(g, &analysis);
+        if m.conflicts.is_empty() {
+            println!(
+                "LR(1): its LALR(1) automaton ({} states) has no conflict: every text has one derivation",
+                m.states.len()
+            );
+        } else {
+            for c in &m.conflicts {
+                println!(
+                    "error: state {}, on {}: {}",
+                    c.state,
+                    c.lookahead,
+                    c.actions.join(", ")
+                );
+            }
+        }
+        if !analysis.useless.is_empty() || !m.conflicts.is_empty() {
+            report(&diagnostics, &Sources::default(), Format::Text)?;
+            return Err("the grammar has rules that derive no text or LR(1) conflicts".into());
+        }
+        return report(&diagnostics, &Sources::default(), Format::Text);
+    }
     if analysis.conflicts.is_empty() {
         println!("LL(1): every choice is decided by the next word");
     } else {
@@ -391,7 +418,6 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
     }
     // A grammar qed reads text with: every choice the next word does not
     // decide is listed, with its reason, in `model/grammar/lookahead.tuml`.
-    use qed_model::grammar::lookahead;
     let mut unlisted = false;
     if lookahead::checked(&g.name) {
         let c = lookahead::compare(&g.name, analysis.conflicts.keys());

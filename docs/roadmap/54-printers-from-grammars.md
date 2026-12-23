@@ -706,8 +706,20 @@ it turns a property qed hopes for into one it can check:
     ends with a value or a condition (`each x of L such that the a is B`,
     `the a of X`) followed by `minus`, `before`, `sorted by` or `such
     that`, which may belong to the inner or the outer value; the parser
-    takes the inner. Next: write that choice into the transformation
-    grammar, and search for `cfg-ambiguous` witnesses.
+    takes the inner. That choice is now written into the plain BNF
+    (2026-12-23), with no change to the language: the groups of words
+    that may go on with a value are listed as `Suffix` entries of
+    `lookahead.tuml`, and the BNF drops empty parts and refines each rule
+    by the words that may follow it, so that a value followed by a word
+    of a group never ends where it could have gone on with that group.
+    The transformation grammar is then LALR(1) with no conflict (5055
+    states), so every text has one derivation, the parser's; `qed grammar
+    transformation --check` says so and Englib proves it (`cfg-lr1`). A
+    test reads every transformation of the repository with the automaton.
+    One canonical print changed: a value that ends with a `from` list is
+    put in parentheses before a comma (`for each x of (a Y from the z),
+    …`), as only `, and` continues the list. Next: the model grammar's 7
+    conflicts, and `cfg-ambiguous` witnesses.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

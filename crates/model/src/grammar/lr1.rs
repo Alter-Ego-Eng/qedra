@@ -41,7 +41,8 @@ pub struct Automaton {
 
 /// The LALR(1) automaton of `g`; `a` gives FIRST and the nullable rules.
 pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
-    let terminal = |s: &str| g.terminals.iter().any(|t| t == s);
+    let terminals: BTreeSet<&str> = g.terminals.iter().map(String::as_str).collect();
+    let terminal = |s: &str| terminals.contains(s);
     let of_rule: BTreeMap<&str, Vec<usize>> =
         g.productions
             .iter()
@@ -98,7 +99,10 @@ pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
     by_core.insert(kernels[0].keys().copied().collect(), 0);
     let mut states: Vec<State> = Vec::new();
     let mut todo = vec![0usize];
+    // Whether a state is in `todo`: looked up, not searched for.
+    let mut queued = vec![true];
     while let Some(s) = todo.pop() {
+        queued[s] = false;
         let items = closure(&kernels[s]);
         // The kernels each symbol after a dot leads to.
         let mut next: BTreeMap<String, BTreeMap<Core, BTreeSet<String>>> = BTreeMap::new();
@@ -123,7 +127,8 @@ pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
                         set.extend(la);
                         grew |= set.len() != before;
                     }
-                    if grew && !todo.contains(&t) {
+                    if grew && !queued[t] {
+                        queued[t] = true;
                         todo.push(t);
                     }
                     t
@@ -132,6 +137,7 @@ pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
                     let t = kernels.len();
                     kernels.push(kernel);
                     by_core.insert(core, t);
+                    queued.push(true);
                     todo.push(t);
                     t
                 }
@@ -192,6 +198,72 @@ pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
         }
     }
     Automaton { states, conflicts }
+}
+
+/// Reads `tokens` (terminal names, `"word"` quoted) with an automaton
+/// without conflicts: `Ok` if they are a text of `g`, else the position of
+/// the first token it cannot read (`tokens.len()` for the end). A
+/// lowercase word of the grammar that cannot be read where it stands is
+/// read as a word of the class `words` (`LOWER`), as qed's parsers read a
+/// reserved word inside a name.
+pub fn read(
+    g: &BnfGrammar,
+    m: &Automaton,
+    tokens: &[String],
+    words: Option<&str>,
+) -> Result<(), usize> {
+    let accept = m.states[0].goto.get(&g.start).copied();
+    let mut stack = vec![0usize];
+    let mut at = 0;
+    loop {
+        let state = *stack.last().expect("the stack holds state 0");
+        let mut look = tokens.get(at).map_or(END, String::as_str);
+        let lowercase = look.len() > 2
+            && look.starts_with('"')
+            && look[1..look.len() - 1]
+                .chars()
+                .all(|c| c.is_ascii_lowercase());
+        if let Some(w) = words.filter(|_| lowercase) {
+            let readable = |t: &str| {
+                m.states[state].goto.contains_key(t)
+                    || m.states[state]
+                        .items
+                        .iter()
+                        .any(|((p, dot), la)| *dot == g.productions[*p].rhs.len() && la.contains(t))
+            };
+            if !readable(look) && readable(w) {
+                look = w;
+            }
+        }
+        if look == END && Some(state) == accept && stack.len() == 2 {
+            return Ok(());
+        }
+        let shift = m.states[state].goto.get(look).filter(|_| look != END);
+        if let Some(&next) = shift {
+            stack.push(next);
+            at += 1;
+            continue;
+        }
+        let reduce = m.states[state]
+            .items
+            .iter()
+            .find(|((p, dot), la)| *dot == g.productions[*p].rhs.len() && la.contains(look));
+        let Some((&(p, _), _)) = reduce else {
+            return Err(at);
+        };
+        let n = g.productions[p].rhs.len();
+        stack.truncate(stack.len() - n);
+        // The start read from state 0 at the end: the text is read (the
+        // grammar has no rule above its start, as Englib's automata).
+        if stack.len() == 1 && look == END && g.productions[p].lhs == g.start {
+            return Ok(());
+        }
+        let top = *stack.last().expect("the stack holds state 0");
+        match m.states[top].goto.get(&g.productions[p].lhs) {
+            Some(&next) => stack.push(next),
+            None => return Err(at),
+        }
+    }
 }
 
 /// `cfg-lr1`: the automaton, if it has no conflict; `None` otherwise.
@@ -266,6 +338,130 @@ mod tests {
         let m = automaton(&g, &a);
         assert!(m.conflicts.is_empty(), "{:?}", m.conflicts);
         assert!(certificate(&g, &a, &m).is_some());
+    }
+
+    /// The words of a transformation, as the plain BNF names them: a
+    /// word of the grammar quoted, else the class of the word.
+    fn tokens(text: &str, terminals: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        for line in text.lines() {
+            if line.trim_start().starts_with('>') {
+                out.push("DESCLINE".to_string());
+                continue;
+            }
+            let mut chars = line.chars().peekable();
+            while let Some(&c) = chars.peek() {
+                if c.is_whitespace() {
+                    chars.next();
+                } else if c == '"' {
+                    chars.next();
+                    let mut escaped = false;
+                    for d in chars.by_ref() {
+                        if !escaped && d == '"' {
+                            break;
+                        }
+                        escaped = !escaped && d == '\\';
+                    }
+                    out.push("STRING".to_string());
+                } else if c.is_ascii_alphanumeric() {
+                    let mut w = String::new();
+                    while let Some(&d) = chars.peek() {
+                        if d.is_ascii_alphanumeric()
+                            || (d == '.' && w.chars().all(|x| x.is_ascii_digit()) && !w.is_empty())
+                        {
+                            w.push(d);
+                            chars.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    // A number's point is a full stop unless digits follow.
+                    if w.ends_with('.') {
+                        w.pop();
+                        out.push(class(&w, terminals));
+                        out.push("\".\"".to_string());
+                    } else {
+                        out.push(class(&w, terminals));
+                    }
+                } else {
+                    chars.next();
+                    out.push(format!("\"{c}\""));
+                }
+            }
+        }
+        out
+    }
+
+    fn class(w: &str, terminals: &[String]) -> String {
+        let quoted = format!("\"{w}\"");
+        if terminals.contains(&quoted) {
+            quoted
+        } else if w.starts_with(|c: char| c.is_ascii_digit()) {
+            "NUMBER".to_string()
+        } else if w.starts_with(|c: char| c.is_ascii_uppercase()) {
+            "UPPER".to_string()
+        } else {
+            "LOWER".to_string()
+        }
+    }
+
+    /// The grammar of transformations, refined so that each text has one
+    /// derivation, reads every transformation of qed's: it says what the
+    /// parser reads, no less.
+    #[test]
+    fn the_transformation_grammar_reads_qed_s_transformations() {
+        use crate::grammar::{Start, rules};
+        let g = bnf(&from_rules(
+            "transformation",
+            &rules(Start::Transformation, None),
+        ));
+        let a = analyse(&g);
+        let m = automaton(&g, &a);
+        assert!(
+            m.conflicts.is_empty(),
+            "{:?}",
+            &m.conflicts[..3.min(m.conflicts.len())]
+        );
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../model/transformations");
+        let mut read_files = 0;
+        let mut unread = Vec::new();
+        for entry in std::fs::read_dir(dir).expect("model/transformations") {
+            let path = entry.expect("an entry").path();
+            let text = std::fs::read_to_string(&path).expect("a transformation");
+            let mut t = tokens(&text, &g.terminals);
+            // qed's parsers read a reserved word as part of a name where
+            // the words after it say so (`the constant is`, not `the
+            // constant case of`): where reading stops, the nearest
+            // lowercase word of the grammar before it is read as a name
+            // word, and the text read again.
+            let mut result = read(&g, &m, &t, Some("LOWER"));
+            for _ in 0..100 {
+                let Err(at) = result else { break };
+                let lowercase = |w: &String| {
+                    w.len() > 2 && w[1..w.len() - 1].chars().all(|c| c.is_ascii_lowercase())
+                };
+                let Some(j) = (at.saturating_sub(3)..at.min(t.len()))
+                    .rev()
+                    .find(|&j| t[j].starts_with('"') && lowercase(&t[j]))
+                else {
+                    break;
+                };
+                t[j] = "LOWER".to_string();
+                result = read(&g, &m, &t, Some("LOWER"));
+            }
+            if let Err(at) = result {
+                let from = at.saturating_sub(12);
+                unread.push(format!(
+                    "{}: not read at token {at}: … {} ⟨{}⟩",
+                    path.display(),
+                    t[from..at].join(" "),
+                    t.get(at).map_or("end", String::as_str)
+                ));
+            }
+            read_files += 1;
+        }
+        assert!(unread.is_empty(), "{}", unread.join("\n"));
+        assert!(read_files >= 7);
     }
 
     /// `s = s s | "a"` is ambiguous: its automaton has a conflict.

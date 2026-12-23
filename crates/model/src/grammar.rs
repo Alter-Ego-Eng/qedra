@@ -20,6 +20,7 @@ use common::*;
 
 mod bnf;
 pub mod certificates;
+mod closed;
 mod exports;
 pub mod lookahead;
 pub mod lr1;
@@ -152,7 +153,9 @@ fn reachable(rules: Vec<(&'static str, G)>) -> Vec<(&'static str, G)> {
 
 /// Model transformations (`tuml::transformation`).
 fn transformation_rules() -> Vec<(&'static str, G)> {
-    let article = || alt(vec![lit("a"), lit("an")]);
+    // One rule for `a` and `an`, so that two places that begin with it
+    // are told apart by what follows, not by which copy of it was read.
+    let article = || r("article");
     vec![
         (
             "transformation",
@@ -442,6 +445,7 @@ fn transformation_rules() -> Vec<(&'static str, G)> {
                 phrase("at most"),
             ]),
         ),
+        ("article", alt(vec![lit("a"), lit("an")])),
         ("name", plus(r("LOWER"))),
     ]
 }

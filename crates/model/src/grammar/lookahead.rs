@@ -23,6 +23,8 @@ struct Catalogue {
     grammars: BTreeSet<String>,
     /// The choices listed for each grammar.
     choices: BTreeMap<String, Vec<Choice>>,
+    /// The groups of words that may go on with a value, for each grammar.
+    suffixes: BTreeMap<String, Vec<BTreeSet<String>>>,
 }
 
 static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
@@ -31,6 +33,7 @@ static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
     let mut c = Catalogue {
         grammars: BTreeSet::new(),
         choices: BTreeMap::new(),
+        suffixes: BTreeMap::new(),
     };
     for i in &model.instances {
         let texts = |f: &str| -> Vec<String> {
@@ -65,6 +68,14 @@ static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
                     c.choices.entry(g).or_default().push(choice.clone());
                 }
             }
+            "Suffix" => {
+                for g in texts("grammars") {
+                    c.suffixes
+                        .entry(g)
+                        .or_default()
+                        .push(texts("words").into_iter().collect());
+                }
+            }
             _ => {}
         }
     }
@@ -75,6 +86,13 @@ static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
 /// with.
 pub fn checked(grammar: &str) -> bool {
     CATALOGUE.grammars.contains(grammar)
+}
+
+/// The groups of words of a grammar that may go on with a value (`such`
+/// and `sorted`): a value followed by one must not end where it could go
+/// on with a word of its group ([`super::bnf`] writes the rule in).
+pub fn suffixes(grammar: &str) -> Vec<BTreeSet<String>> {
+    CATALOGUE.suffixes.get(grammar).cloned().unwrap_or_default()
 }
 
 /// The choices listed for a grammar.
@@ -126,15 +144,18 @@ mod tests {
     }
 
     /// qed's own grammars: each choice the next word does not decide is
-    /// listed with its reason, and nothing listed is decided by it.
+    /// listed with its reason, and nothing listed is decided by it. A
+    /// grammar with suffixes is checked by its LR(1) automaton instead
+    /// (`lr1`), and lists no choice.
     #[test]
     fn qed_s_grammars_agree_with_the_catalogue() {
         use crate::grammar::{Start, analyse, bnf, printing, rules};
+        assert!(!suffixes("transformation").is_empty());
+        assert!(listed("transformation").is_empty());
         for (name, start) in [
             ("model", Start::Model),
             ("patch", Start::Patch),
             ("target", Start::Target),
-            ("transformation", Start::Transformation),
         ] {
             let g = bnf(&printing::from_rules(name, &rules(start, None)));
             let c = compare(name, analyse(&g).conflicts.keys());

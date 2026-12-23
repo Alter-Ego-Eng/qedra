@@ -845,3 +845,24 @@ two that occur, and the other two stay in the port, tested against rustfmt
 on random expressions, until a model reaches them. Experiment idea: the
 same count on larger models (the benchmark suite) to see whether the
 unreached rules ever matter.
+
+**2026-12-23 — The transformation language made unambiguous without
+changing it.** The transformation grammar had real ambiguities: a value
+ending in an optional part (`each x of each y of L such that …`, `the part
+of the part of L before …`, `a Y from a Z from L, and …`) could give the
+next words to the inner or the outer value. The plan was to change the
+language (parentheses required around nested open values). Instead, the
+plain BNF now states the parser's existing reading, the innermost value
+takes the suffix: groups of continuing words are listed in
+`lookahead.tuml`, empty parts are removed, and each rule is refined by the
+words that may follow it, so a value followed by a word of its group never
+ends where it could have gone on. Result: LALR(1) without conflict (5055
+states, 907 productions), proved by Englib's `cfg-lr1` check, and every
+transformation of the repository reads with the automaton. Only the comma
+needed a print change (a value ending in a `from` list is parenthesised
+before a comma), touching 2 lines of the 7 transformations. Rejected: an
+"inner wins" rewrite with negated alternatives (21889 conflicts, not LR(1)
+even canonically). Groups matter for size: one group per word is also
+conflict-free but gives 19742 states and 48 s instead of 5055 and 8 s.
+Experiment idea: apply the same refinement to the model grammar's 7
+LALR(1) conflicts (which need 2 or 3 words of lookahead, not ambiguity).

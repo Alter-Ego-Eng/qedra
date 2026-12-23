@@ -5,7 +5,10 @@ Model Lookahead, version 1.
 > listed here, and on one listed that the next word now decides, so that a
 > change to the language cannot add one unseen. Rules are named as in the
 > grammar in plain BNF (`qed grammar NAME --format bnf`), where `rule.N` is
-> a group, an option or a repetition of `rule`.
+> a group, an option or a repetition of `rule`. A grammar may instead list
+> suffixes, words that go on with a value, which its plain BNF gives to the
+> innermost value: it is then checked by its LALR(1) automaton, which must
+> have no conflict.
 
 A Grammar has:
 > A grammar text is read with: each of its choices is decided by the next
@@ -19,6 +22,21 @@ A Choice has:
 > Its description says why, and what the parser reads to decide.
   - grammars: list of text
   - rules: list of text
+
+A Suffix has:
+> Words that may go on with a value or a condition: an optional or
+> repeated part after it (`such that …`, `sorted by …`, `before …`, `and`
+> and a condition, `followed by …`), which a value inside it may take as
+> well. The parser gives such a part to the innermost value that can take
+> it, and the canonical print puts parentheses around an inner value that
+> ends earlier. The plain BNF writes that rule in: a value followed by a
+> word of a group does not end where it could have gone on with a word of
+> that group. Each text then has one derivation, which the grammar's
+> LR(1) automaton shows (`qed grammar NAME --check`) and Englib proves
+> (`cfg-lr1`). The words of a group are refused together, as they go on
+> with the same values.
+  - grammars: list of text
+  - words: list of text
 
 The Grammar Models has:
 > The language of models (`.tuml`).
@@ -114,26 +132,55 @@ The Choice ContinuedLists has:
   - grammars: "model" and "patch"
   - rules: "comparison.8" and "power.1"
 
-The Choice TransformationConditions has:
-> A condition of a transformation in parentheses and a value chosen by
-> cases (`(X if C, otherwise Y)`) both begin with `(`: the parser reads to
-> the closing parenthesis, and an `otherwise` at its depth makes it a
-> value.
-  - grammars: "transformation"
-  - rules: "tclause"
-
-The Choice NestedContinuations has:
-> A phrase inside another may end with the continuation the outer one may
-> take (`followed by`, `minus`, `such that`, `sorted by`, `before`,
-> `indented by`, a comma, `and`, `or`): the parser gives it to the
-> innermost phrase, and the canonical print puts parentheses around an
-> inner phrase that ends earlier.
-  - grammars: "transformation"
-  - rules: "term.1", "part.1", "part.2", "primary.1", "primary.2", "primary.5", "primary.7", "primary.8", "primary.12", "primary.13", "primary.18", "tclause.3", "tcondition.1", "tcondition.2" and "tcondition.3"
-
 The Choice AlfMembers has:
 > An Alf property begins with its name, and so does an operation unless it
 > is `abstract`: the word after the name (`:` or `(`) decides. Alf's
 > grammar is Alf's, not qed's; qed's export is read back with it.
   - grammars: "alf"
   - rules: "member.2"
+
+The Suffix Conditions has:
+> `there is a column of the columns such that A and B`: `and B` is part
+> of the inner condition. Write `(there is a column of the columns such
+> that A) and B` for the other reading.
+  - grammars: "transformation"
+  - words: "and" and "or"
+
+The Suffix FollowedBy has:
+> `each x of the list such that the y is the z followed by "s"`: `followed
+> by "s"` goes on with the inner value `the z`. Write `(each x of the list
+> such that the y is the z) followed by "s"` for the other reading.
+  - grammars: "transformation"
+  - words: "followed"
+
+The Suffix Minus has:
+> As for `followed by`, for `minus` between the parts of a value.
+  - grammars: "transformation"
+  - words: "minus"
+
+The Suffix IndentedBy has:
+> As for `followed by`, for `indented by` after a part.
+  - grammars: "transformation"
+  - words: "indented"
+
+The Suffix Lists has:
+> `each x of each y of the zone such that …`: `such that` (and `sorted
+> by`) go with the inner list. Write `each x of (each y of the zone) such
+> that …` for the other reading.
+  - grammars: "transformation"
+  - words: "such" and "sorted"
+
+The Suffix Parts has:
+> `the part of the part of the values before the value`: `before` goes
+> with the inner `the part of`.
+  - grammars: "transformation"
+  - words: "before"
+
+The Suffix Commas has:
+> `an Atom from an Atom from the a, and the b`: `, and the b` goes with
+> the inner instance. Write `an Atom from (an Atom from the a), and the b`
+> for the other reading. A value that ends with such a list is also
+> written in parentheses before any other comma (`for each x of (a Y from
+> the a), the x`), so that the comma alone says where the value ends.
+  - grammars: "transformation"
+  - words: ","

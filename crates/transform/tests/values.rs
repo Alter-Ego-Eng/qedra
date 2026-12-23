@@ -254,6 +254,26 @@ Make a Names from a Shapes:
     assert_eq!(tuml::transformation::print(&t), text);
 }
 
+/// A value that ends with a `from` list is printed in parentheses before
+/// a comma: only `, and` goes on with the list, and the grammar reads a
+/// comma after an open list as the list's own.
+#[test]
+fn a_from_list_before_a_comma_is_closed() {
+    let text = "Transformation Closed, version 1, from Shapes to Names.
+
+Make a Names from a Shapes:
+  - entries: for each entry of (the entries of an Entry from the shapes), an Entry from the entry, and the shapes
+";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let open = text.replace(
+        "(the entries of an Entry from the shapes)",
+        "the entries of an Entry from the shapes",
+    );
+    let t = tuml::transformation::parse(&open).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+}
+
 const DOCUMENTED: &str = "Model Documented, version 1.
 
 A Documented has:

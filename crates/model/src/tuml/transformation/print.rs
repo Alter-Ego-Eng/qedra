@@ -126,12 +126,20 @@ fn term(t: &Term) -> String {
             condition,
             body,
         } => {
-            let mut s = format!("for each {} of {}", words(variable), primary(list));
+            // A list or condition before the comma that ends with a `from`
+            // list would take the comma as its own (`for each x of (a Y
+            // from the z), …`).
+            let mut s = format!("for each {} of {}", words(variable), closed(list));
             if let (Some(v), Some(l)) = (second_variable, second_list) {
-                s.push_str(&format!(" and each {} of {}", words(v), primary(l)));
+                s.push_str(&format!(" and each {} of {}", words(v), closed(l)));
             }
             if let Some(c) = condition {
-                s.push_str(&format!(" such that {}", condition_text(c)));
+                let c = if condition_open(c) {
+                    format!("({})", condition_text(c))
+                } else {
+                    condition_text(c)
+                };
+                s.push_str(&format!(" such that {c}"));
             }
             s.push_str(&format!(", {}", primary(body)));
             s
@@ -161,7 +169,19 @@ fn term(t: &Term) -> String {
             label,
             sources,
         } => {
-            let s: Vec<String> = sources.iter().map(primary).collect();
+            // A source before `, and` that ends with a `from` list of its
+            // own would take the next source.
+            let s: Vec<String> = sources
+                .iter()
+                .enumerate()
+                .map(|(k, t)| {
+                    if k + 1 < sources.len() {
+                        closed(t)
+                    } else {
+                        primary(t)
+                    }
+                })
+                .collect();
             format!(
                 "{} {made}{} from {}",
                 article(made),
@@ -177,7 +197,13 @@ fn term(t: &Term) -> String {
             let settings: Vec<String> = fields
                 .iter()
                 .zip(values)
-                .map(|(f, v)| format!("{} {}", words(f), setting(v)))
+                .map(|(f, v)| {
+                    if open(v) {
+                        format!("{} ({})", words(f), term(v))
+                    } else {
+                        format!("{} {}", words(f), setting(v))
+                    }
+                })
                 .collect();
             let text = match settings.split_last() {
                 Some((last, rest)) if !rest.is_empty() => {
@@ -242,7 +268,13 @@ fn term(t: &Term) -> String {
             let cases: Vec<String> = values
                 .iter()
                 .zip(conditions)
-                .map(|(v, c)| format!("{} if {}", term(v), condition_text(c)))
+                .map(|(v, c)| {
+                    if condition_open(c) {
+                        format!("{} if ({})", term(v), condition_text(c))
+                    } else {
+                        format!("{} if {}", term(v), condition_text(c))
+                    }
+                })
                 .collect();
             format!("({}, otherwise {})", cases.join(", "), term(other))
         }
@@ -265,6 +297,79 @@ fn runs_on(t: &Term) -> bool {
         // followed by …`.
         Term::Instance { .. } => true,
         _ => false,
+    }
+}
+
+/// Whether a value as `primary` prints it ends with a `from` list (`a Y
+/// from the z`), which goes on at a comma.
+fn open(t: &Term) -> bool {
+    let after_operand = |x: &Term| {
+        !matches!(
+            x,
+            Term::ForEach { .. } | Term::Join { .. } | Term::Difference { .. }
+        ) && !matches!(x, Term::Each { condition, key, .. } if condition.is_some() || key.is_some())
+            && open(x)
+    };
+    let after_primary =
+        |x: &Term| !matches!(x, Term::Join { .. } | Term::Difference { .. }) && open(x);
+    match t {
+        Term::Make { .. } => true,
+        Term::Nav { object: x, .. }
+        | Term::First { list: x }
+        | Term::Last { list: x }
+        | Term::Concatenation { list: x }
+        | Term::Count { list: x }
+        | Term::Before { item: x, .. }
+        | Term::Opposite { part: x } => after_operand(x),
+        Term::ForEach { body: x, .. }
+        | Term::Lookup { ids: x, .. }
+        | Term::Named { text: x, .. } => after_primary(x),
+        Term::Each { key: Some(k), .. } => after_primary(k),
+        Term::Each {
+            condition: Some(c), ..
+        } => condition_open(c),
+        Term::Each { list, .. } => after_primary(list),
+        Term::Instance { values, .. } => values.last().is_some_and(|v| {
+            matches!(
+                v,
+                Term::Var { .. }
+                    | Term::Nav { .. }
+                    | Term::Named { .. }
+                    | Term::First { .. }
+                    | Term::Last { .. }
+                    | Term::Count { .. }
+            ) && open(v)
+        }),
+        _ => false,
+    }
+}
+
+/// Whether a condition as `condition_text` prints it ends with a `from`
+/// list.
+fn condition_open(t: &Term) -> bool {
+    match t {
+        Term::All { parts } | Term::Any { parts } => parts.last().is_some_and(|c| {
+            !matches!(c, Term::All { .. } | Term::Any { .. }) && condition_open(c)
+        }),
+        Term::Compare { rhs, .. } => open(rhs),
+        Term::IsA { .. } | Term::Has { .. } | Term::Negation { .. } => false,
+        Term::Exists {
+            list, condition, ..
+        } => match **condition {
+            Term::TruthTerm { value: true } => open(list),
+            Term::All { .. } | Term::Any { .. } => false,
+            _ => condition_open(condition),
+        },
+        other => open(other),
+    }
+}
+
+/// A value before a comma: in parentheses when it ends with a `from` list.
+fn closed(t: &Term) -> String {
+    if open(t) {
+        format!("({})", term(t))
+    } else {
+        primary(t)
     }
 }
 

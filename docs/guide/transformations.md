@@ -107,6 +107,16 @@ list of `each ... of`, the ids of `identified by` and the sources of `a ...
 from` are single values, so they never take a `followed by` that comes
 after them; parentheses make one value of a join.
 
+Words that go on with a value (`such that`, `sorted by`, `before`,
+`minus`, `indented by`, `followed by`, `and`, `or`, `, and`) belong to the
+innermost value that can take them: in `each x of each y of the zone such
+that the y is big`, the condition chooses among the `y`. Parentheses give
+them to the outer value: `each x of (each y of the zone) such that …`.
+`qed fmt` writes the parentheses where they are needed, and a value that
+ends with a `from` list is written in parentheses before a comma (`for each
+x of (a Y from the z), …`). Each text has one reading: qed checks that its
+grammar is unambiguous (`qed grammar transformation --check`).
+
 **Derived attributes** add a name to a source class for the whole
 transformation:
 
