@@ -213,7 +213,7 @@ theorem assume_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_and hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
       simp only [assume]
       split
       · exact simpleFact_sound hB hg
@@ -233,7 +233,7 @@ theorem assumeNot_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_or_false hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow =>
       simp only [assumeNot]
       split
       next n hn =>
@@ -532,6 +532,10 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
   induction e using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) generalizing B ρ with
   | nil => trivial
   | cons _ _ _ _ => trivial
+  -- Formulas are expanded before the gate (`qed_model::formulas`): what
+  -- is left has no interval.
+  | Formula _ _ => intro i v hb _; simp [bound] at hb
+  | Apply _ _ _ _ _ => intro i v hb _; simp [bound] at hb
   | IntLit k =>
     intro i v hb he
     simp only [bound, Option.some.injEq] at hb
@@ -736,7 +740,7 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
       simp only [intOp, Option.some.injEq, Val.int.injEq] at hop
       subst hop
       exact mulIv_sound (ihl hB a x ha hx) (ihr hB b y hb' hy)
-    | Lt | Le | Gt | Ge | Eq | Ne | And | Or => simp [bound] at hb
+    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow => simp [bound] at hb
 
 /-- Record that `e` lies in `f` of its current interval. -/
 def addFact (B : Bounds) (e : Expr) (f : Iv → Iv) : Bounds :=
@@ -839,7 +843,7 @@ theorem refine_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_and hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
       simp only [refine]
       split
       · exact fact_sound hB hg
@@ -871,7 +875,7 @@ theorem refineFalse_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ �
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_or_false hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow =>
       simp only [refineFalse]
       split
       next n hn =>

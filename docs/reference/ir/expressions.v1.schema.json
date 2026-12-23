@@ -1,20 +1,35 @@
 {
   "$defs": {
     "BinaryOp": {
-      "enum": [
-        "Add",
-        "Sub",
-        "Mul",
-        "Eq",
-        "Ne",
-        "Lt",
-        "Le",
-        "Gt",
-        "Ge",
-        "And",
-        "Or"
-      ],
-      "type": "string"
+      "description": "The operators of two values. `Div` and `Pow` are written only in a\nformula (`a / b`, `a^b`).",
+      "oneOf": [
+        {
+          "enum": [
+            "Add",
+            "Sub",
+            "Mul",
+            "Eq",
+            "Ne",
+            "Lt",
+            "Le",
+            "Gt",
+            "Ge",
+            "And",
+            "Or"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "Div",
+          "description": "The exact quotient: a decimal, rounded only where the formula says\nso (`⌊a / b⌋`).",
+          "type": "string"
+        },
+        {
+          "const": "Pow",
+          "description": "A power: the type of the base for a whole exponent, a decimal\notherwise.",
+          "type": "string"
+        }
+      ]
     },
     "Collected": {
       "additionalProperties": false,
@@ -1270,6 +1285,61 @@
             "OneOf"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A value written in mathematical notation (`the torque · the speed`,\nstep 57): its parts are ordinary expressions, kept apart so that the\nformula is printed back as it was written.",
+          "properties": {
+            "Formula": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "$ref": "#/$defs/Expr"
+                }
+              },
+              "required": [
+                "body"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Formula"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A function of a formula applied to its arguments: at least one.",
+          "properties": {
+            "Apply": {
+              "additionalProperties": false,
+              "properties": {
+                "argument": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "function": {
+                  "$ref": "#/$defs/Function"
+                },
+                "others": {
+                  "items": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "function",
+                "argument",
+                "others"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Apply"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -1280,6 +1350,66 @@
         "Smallest"
       ],
       "type": "string"
+    },
+    "Function": {
+      "description": "The functions of a formula (step 57).",
+      "oneOf": [
+        {
+          "const": "Sqrt",
+          "description": "`√(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Abs",
+          "description": "`|x|`, also written `abs(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Min",
+          "description": "`min(a, b, …)`",
+          "type": "string"
+        },
+        {
+          "const": "Max",
+          "description": "`max(a, b, …)`",
+          "type": "string"
+        },
+        {
+          "const": "Exp",
+          "description": "`exp(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Ln",
+          "description": "`ln(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Sin",
+          "description": "`sin(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Cos",
+          "description": "`cos(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Tan",
+          "description": "`tan(x)`",
+          "type": "string"
+        },
+        {
+          "const": "Floor",
+          "description": "`⌊x⌋`: the largest integer at most x.",
+          "type": "string"
+        },
+        {
+          "const": "Ceiling",
+          "description": "`⌈x⌉`: the smallest integer at least x.",
+          "type": "string"
+        }
+      ]
     },
     "ListEnd": {
       "description": "Which end of a list an `EndOf` reads.",

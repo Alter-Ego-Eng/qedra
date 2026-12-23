@@ -1,4 +1,5 @@
-//! The model as the gate, the generators and the interpreter read it: derived
+//! The model as the gate, the generators and the interpreter read it:
+//! formulas written with what the language has ([`crate::formulas`]), derived
 //! values expanded where used ([`crate::derived`]) after measures with
 //! decimals are made whole numbers ([`crate::decimals`]), calls of library
 //! operations expanded into their cases ([`crate::invoke`]), then timed transitions
@@ -18,5 +19,6 @@ pub fn lower(model: &Model) -> Model {
 /// checks them before expanding them itself (`lean/Qed/Calls.lean`,
 /// `lean/Qed/Convert.lean`) exactly as [`lower`] does.
 pub fn for_gate(model: &Model) -> Model {
-    crate::time::lower(&crate::derived::expand(&crate::decimals::lower(model)))
+    let model = crate::formulas::expand(model);
+    crate::time::lower(&crate::derived::expand(&crate::decimals::lower(&model)))
 }

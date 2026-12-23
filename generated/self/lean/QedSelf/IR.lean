@@ -11,7 +11,7 @@ import QedRules
 namespace Qed.IR
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Expr Collected)
+export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
 export Qed.Types (PrimType Multiplicity Range TypeRef Parameter Unit Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
 export Qed.Instances (Instance Slot Datum Preference)

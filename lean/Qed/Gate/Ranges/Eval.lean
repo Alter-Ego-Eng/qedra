@@ -143,7 +143,9 @@ def intOp (op : BinaryOp) (x y : Int) : Option Val :=
   | .Ge => some (.bool (decide (x ≥ y)))
   | .Eq => some (.bool (decide (x = y)))
   | .Ne => some (.bool (decide (x ≠ y)))
-  | .And | .Or => none
+  -- A quotient is a decimal; a power that is not a product (those are
+  -- expanded before the gate) too: not integer values.
+  | .And | .Or | .Div | .Pow => none
 
 def boolOp (op : BinaryOp) (x y : Bool) : Option Val :=
   match op with
@@ -316,6 +318,28 @@ def eval : Env → Expr → Option Val
     match eval ρ e with
     | some (.int n) => some (.int (n * f))
     | _ => none
+  -- A formula (step 57) is its body. The floor and the ceiling of a
+  -- quotient of integers are integers; the absolute value, minimum and
+  -- maximum of several are expanded before the gate. The rest is decimal.
+  | ρ, .Formula e => eval ρ e
+  | ρ, .Apply .Floor (.Binary .Div l r) .nil =>
+    match eval ρ l, eval ρ r with
+    | some (.int a), some (.int b) => if b = 0 then none else some (.int (Int.fdiv a b))
+    | _, _ => none
+  | ρ, .Apply .Ceiling (.Binary .Div l r) .nil =>
+    match eval ρ l, eval ρ r with
+    | some (.int a), some (.int b) => if b = 0 then none else some (.int (-Int.fdiv (-a) b))
+    | _, _ => none
+  | ρ, .Apply .Abs x .nil =>
+    match eval ρ x with
+    | some (.int a) => some (.int a.natAbs)
+    | _ => none
+  | ρ, .Apply .Floor x .nil | ρ, .Apply .Ceiling x .nil | ρ, .Apply .Min x .nil
+  | ρ, .Apply .Max x .nil =>
+    match eval ρ x with
+    | some (.int a) => some (.int a)
+    | _ => none
+  | _, .Apply _ _ _ => none
   | ρ, .Contains t p =>
     match eval ρ t, eval ρ p with
     | some (.text a), some (.text b) => some (.bool (textContains a b))

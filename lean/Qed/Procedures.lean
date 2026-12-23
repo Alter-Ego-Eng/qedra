@@ -43,6 +43,8 @@ def binary : BinaryOp → Operator
   | .Ge => .Ge
   | .And => .And
   | .Or => .Or
+  -- Never used: `lower` reads quotients and powers first.
+  | .Div | .Pow => .Mul
 
 /-- An expression of the model as a value of procedures. -/
 def lower : Expr → Value
@@ -54,6 +56,12 @@ def lower : Expr → Value
   | .AttrRef a => .Field a
   | .ParamRef p => .Name p
   | .Unary op x => .Unary (unary op) (lower x)
+  -- Never reached: formulas are expanded before the gate reads the model,
+  -- and what needs decimals is refused by fixed-size targets
+  -- (`qed_model::formulas`).
+  | .Binary .Div _ _ | .Binary .Pow _ _ => .Truth false
+  | .Formula e => lower e
+  | .Apply _ _ _ => .Truth false
   | .Binary op l r => .Binary (binary op) (lower l) (lower r)
   | .Count l => .Count l
   | .Sum l => .Total l

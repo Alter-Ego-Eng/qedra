@@ -513,10 +513,65 @@ impl<'a> Sim<'a> {
                     BinaryOp::Gt => Val::Bool(int(l)? > int(r)?),
                     BinaryOp::Ge => Val::Bool(int(l)? >= int(r)?),
                     BinaryOp::And | BinaryOp::Or => r,
+                    // A whole power of an integer; a quotient alone is a
+                    // decimal, which the interpreter does not hold.
+                    BinaryOp::Pow => Val::Int(int(l)?.checked_pow(u32::try_from(int(r)?).ok()?)?),
+                    BinaryOp::Div => return None,
                 }
             }
             Expr::Convert { value, factor, .. } => {
                 Val::Int(int(self.eval(obj, scope, value)?)? * factor)
+            }
+            // A formula (step 57), read on integers: a quotient only when
+            // rounded down or up, exactly; what needs decimals reads as
+            // nothing.
+            Expr::Formula { body } => self.eval(obj, scope, body)?,
+            Expr::Apply {
+                function,
+                argument,
+                others,
+            } => {
+                use qed_model::ir::Function as F;
+                let args: Vec<&Expr> = std::iter::once(argument.as_ref()).chain(others).collect();
+                let quotient = |e: &Expr| match e {
+                    Expr::Binary {
+                        op: BinaryOp::Div,
+                        lhs,
+                        rhs,
+                    } => {
+                        let a = int(self.eval(obj, scope, lhs)?)?;
+                        let b = int(self.eval(obj, scope, rhs)?)?;
+                        (b != 0).then(|| floor_div(a, b))
+                    }
+                    other => int(self.eval(obj, scope, other)?),
+                };
+                let ints = || -> Option<Vec<i64>> {
+                    args.iter()
+                        .map(|a| int(self.eval(obj, scope, a)?))
+                        .collect()
+                };
+                match function {
+                    F::Floor => Val::Int(quotient(argument)?),
+                    F::Ceiling => Val::Int(match argument.as_ref() {
+                        Expr::Binary {
+                            op: BinaryOp::Div,
+                            lhs,
+                            rhs,
+                        } => {
+                            let a = int(self.eval(obj, scope, lhs)?)?;
+                            let b = int(self.eval(obj, scope, rhs)?)?;
+                            if b == 0 {
+                                return None;
+                            }
+                            -floor_div(-a, b)
+                        }
+                        other => int(self.eval(obj, scope, other)?)?,
+                    }),
+                    F::Abs => Val::Int(ints()?.first()?.checked_abs()?),
+                    F::Min => Val::Int(ints()?.into_iter().min()?),
+                    F::Max => Val::Int(ints()?.into_iter().max()?),
+                    F::Sqrt | F::Exp | F::Ln | F::Sin | F::Cos | F::Tan => return None,
+                }
             }
             Expr::Count { list: l } => Val::Int(list(l)?.len() as i64),
             Expr::Sum { list: l } => Val::Int(list(l)?.into_iter().map(int).sum::<Option<i64>>()?),
@@ -706,5 +761,15 @@ impl<'a> Sim<'a> {
             (Some(_), None) => 0,
         };
         (d, self.state_index(&t.source) != obj.state)
+    }
+}
+
+/// The largest integer at most `a / b` (`b` not 0).
+fn floor_div(a: i64, b: i64) -> i64 {
+    let q = a / b;
+    if a % b != 0 && ((a < 0) != (b < 0)) {
+        q - 1
+    } else {
+        q
     }
 }

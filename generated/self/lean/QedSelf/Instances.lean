@@ -8,7 +8,7 @@ import QedSelf.Machines
 namespace Qed.Instances
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Expr Collected)
+export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
 
 

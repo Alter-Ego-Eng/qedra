@@ -120,8 +120,56 @@ pub fn condition(e: &qed_model::ir::Expr, scope: &dyn SqlScope) -> Result<String
                 U::Neg => format!("(-{x})"),
             }
         }
+        // A formula (step 57): PostgreSQL has its functions. The quotient
+        // is exact (`numeric`), not the integer division of two integers.
+        E::Formula { body } => condition(body, scope)?,
+        E::Binary {
+            op: B::Div,
+            lhs,
+            rhs,
+        } => format!(
+            "({}::numeric / {})",
+            condition(lhs, scope)?,
+            condition(rhs, scope)?
+        ),
+        E::Binary {
+            op: B::Pow,
+            lhs,
+            rhs,
+        } => format!(
+            "POWER({}, {})",
+            condition(lhs, scope)?,
+            condition(rhs, scope)?
+        ),
+        E::Apply {
+            function,
+            argument,
+            others,
+        } => {
+            let args: Vec<&E> = std::iter::once(argument.as_ref()).chain(others).collect();
+            use qed_model::ir::Function as F;
+            let name = match function {
+                F::Sqrt => "SQRT",
+                F::Abs => "ABS",
+                F::Min => "LEAST",
+                F::Max => "GREATEST",
+                F::Exp => "EXP",
+                F::Ln => "LN",
+                F::Sin => "SIN",
+                F::Cos => "COS",
+                F::Tan => "TAN",
+                F::Floor => "FLOOR",
+                F::Ceiling => "CEIL",
+            };
+            let args = args
+                .iter()
+                .map(|a| condition(a, scope))
+                .collect::<Result<Vec<_>, _>>()?;
+            format!("{name}({})", args.join(", "))
+        }
         E::Binary { op, lhs, rhs } => {
             let sym = match op {
+                B::Div | B::Pow => unreachable!("written above"),
                 B::Add => "+",
                 B::Sub => "-",
                 B::Mul => "*",

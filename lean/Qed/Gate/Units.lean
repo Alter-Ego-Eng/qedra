@@ -115,6 +115,69 @@ def mul : U → U → U
   | .known a, .known b => .known (times a b)
   | _, _ => .any
 
+/-- One over a unit: `per second` from `second`. -/
+def inverse (a : Measure) : Measure :=
+  { name := if a.name = "" then "" else s!"per {a.name}",
+    length := -a.length, mass := -a.mass, time := -a.time, current := -a.current,
+    temperature := -a.temperature, amount := -a.amount, luminosity := -a.luminosity,
+    angle := -a.angle, numerator := a.denominator, denominator := a.numerator }
+
+/-- The unit of a quotient (step 57): a number written in the model or a
+decimal is a plain number there. -/
+def quot : U → U → U
+  | a, .poly => a
+  | a, .decimal => a
+  | .poly, .known b => .known (inverse b)
+  | .decimal, .known b => .known (inverse b)
+  | .known a, .known b => .known (times a (inverse b))
+  | _, _ => .any
+
+/-- The square root of a whole number, if it has one. -/
+def exactRoot (n : Int) : Option Int :=
+  let r := Nat.sqrt n.natAbs
+  if n ≥ 0 ∧ (r * r : Nat) = n.natAbs then some r else none
+
+/-- The unit whose square is `u`: half its dimension, the root of its size. -/
+def root (u : Measure) : Option Measure :=
+  if (dims u).all (· % 2 == 0) then
+    match exactRoot u.numerator, exactRoot u.denominator with
+    | some n, some d =>
+      some { name := if u.name = "" then "" else s!"the square root of {u.name}",
+             length := u.length / 2, mass := u.mass / 2, time := u.time / 2,
+             current := u.current / 2, temperature := u.temperature / 2,
+             amount := u.amount / 2, luminosity := u.luminosity / 2, angle := u.angle / 2,
+             numerator := n, denominator := d }
+    | _, _ => none
+  else none
+
+/-- A plain number, or one whose unit is not known. -/
+def plainOrUnknown : U → Bool
+  | .known u => dims u == dims one
+  | _ => true
+
+/-- An angle or a plain number: what trigonometry reads. -/
+def angleOrPlain : U → Bool
+  | .known u => dims u == dims one || dims u == dims { one with angle := 1 }
+  | _ => true
+
+/-- The unit of a function of a formula of the argument's unit `a`. -/
+def applied (f : Function) (a : U) : Except String U :=
+  match f with
+  | .Floor | .Ceiling | .Abs | .Min | .Max => .ok a
+  | .Sqrt =>
+    match a with
+    | .known u =>
+      match root u with
+      | some r => .ok (.known r)
+      | none => .error s!"takes the square root of {unitText u}, which is not the square of a unit"
+    | other => .ok other
+  | .Exp | .Ln =>
+    if plainOrUnknown a then .ok (.known one)
+    else .error "takes the exponential or the logarithm of a measure: divide it by its unit first"
+  | .Sin | .Cos | .Tan =>
+    if angleOrPlain a then .ok (.known one)
+    else .error "takes a trigonometric function of a measure that is not an angle"
+
 /-- Why units do not agree, and whether a conversion is at fault. -/
 structure Fault where
   convert : Bool
@@ -154,6 +217,12 @@ def unitOf (Γ : Ctx) : Expr → R
     | .Add => plain (agree "adds" "and" a b)
     | .Sub => plain (agree "subtracts" "and" a b)
     | .Mul => pure (mul a b)
+    | .Div => pure (quot a b)
+    -- Whole powers up to 16 are products before the gate; any other
+    -- power is of a plain number.
+    | .Pow =>
+      if plainOrUnknown a ∧ plainOrUnknown b then pure (mul a b)
+      else .error ⟨false, "raises a measure to a power that is not a whole number up to 16"⟩
     | .Eq | .Ne | .Lt | .Le | .Gt | .Ge => do
       let _ ← plain (agree "compares" "with" a b); pure .any
     | .And | .Or => pure .any
@@ -189,6 +258,8 @@ def unitOf (Γ : Ctx) : Expr → R
   | .Convert (.DecimalLit v) u 1 =>
     .error ⟨false, s!"{v} {unitText u} has more decimals than the measure it is used with holds"⟩
   | .Convert e u f => do convertOk u f (← unitOf Γ e)
+  | .Formula e => unitOf Γ e
+  | .Apply f x .nil => do plain (applied f (← unitOf Γ x))
   | _ => .ok .any
 
 def isOk : R → Bool

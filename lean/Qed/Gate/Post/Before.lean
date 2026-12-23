@@ -124,6 +124,9 @@ def wp (t : Transition) : Expr → Option Expr
   | .TextTest _ _ => none
   -- Texts made from texts (step 35e): not followed.
   | .Concat _ _ | .Slice _ _ _ | .Lowercase _ | .Spell _ _ _ _ | .EndOf _ _ => none
+  -- Formulas are expanded before the gate (step 57): what is left is not
+  -- followed.
+  | .Formula _ | .Apply _ _ _ => none
   | .Unary op e => (wp t e).map (.Unary op)
   | .Binary op l r =>
     match wp t l, wp t r with
@@ -174,6 +177,8 @@ theorem wp_sound (ρ : Env) (t : Transition) :
   induction p using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
   | nil => trivial
   | cons _ _ _ _ => trivial
+  | Formula _ _ => intro q h; simp [wp] at h
+  | Apply _ _ _ _ _ => intro q h; simp [wp] at h
   | AttrRef a =>
     intro q h w hw
     simp only [wp] at h

@@ -528,8 +528,55 @@ fn atom(e: &Expr, pre: bool) -> Result<String, String> {
             UnaryOp::Not => format!("(not {})", atom(operand, pre)?),
             UnaryOp::Neg => format!("-{}", atom(operand, pre)?),
         },
+        // OCL has no power operator: a whole power is written as products
+        // (`qed_model::formulas`), another one is refused.
+        Expr::Binary {
+            op: BinaryOp::Pow, ..
+        } => match qed_model::formulas::expand_expr(e) {
+            Expr::Binary {
+                op: BinaryOp::Pow, ..
+            } => {
+                return Err(
+                    "a power whose exponent is not a whole number up to 16 has no OCL operator"
+                        .into(),
+                );
+            }
+            expanded => atom(&expanded, pre)?,
+        },
+        // A formula (step 57) is its body; OCL's Real has `abs`, `min`,
+        // `max` and `floor`.
+        Expr::Formula { body } => atom(body, pre)?,
+        Expr::Apply {
+            function,
+            argument,
+            others,
+        } => {
+            use qed_model::ir::Function as F;
+            let args: Vec<&Expr> = std::iter::once(argument.as_ref()).chain(others).collect();
+            let arg = |i: usize| -> Result<String, String> {
+                atom(args.get(i).ok_or("a function without its argument")?, pre)
+            };
+            match function {
+                F::Abs => format!("{}.abs()", arg(0)?),
+                F::Floor => format!("{}.floor()", arg(0)?),
+                F::Ceiling => format!("-(-{}).floor()", arg(0)?),
+                F::Min | F::Max => {
+                    let name = if *function == F::Min { "min" } else { "max" };
+                    let mut s = arg(0)?;
+                    for i in 1..args.len() {
+                        s = format!("{s}.{name}({})", arg(i)?);
+                    }
+                    s
+                }
+                F::Sqrt | F::Exp | F::Ln | F::Sin | F::Cos | F::Tan => {
+                    return Err(format!("{function:?} is not an OCL operation"));
+                }
+            }
+        }
         Expr::Binary { op, lhs, rhs } => {
             let o = match op {
+                BinaryOp::Div => "/",
+                BinaryOp::Pow => unreachable!("written above"),
                 BinaryOp::Add => "+",
                 BinaryOp::Sub => "-",
                 BinaryOp::Mul => "*",

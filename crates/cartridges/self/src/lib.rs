@@ -683,6 +683,8 @@ fn comparison(op: &qed_model::ir::BinaryOp) -> &'static str {
         B::Add => "+",
         B::Sub => "-",
         B::Mul => "*",
+        B::Div => "/",
+        B::Pow => "^",
         B::And => "∧",
         B::Or => "∨",
     }

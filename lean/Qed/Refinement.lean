@@ -151,6 +151,12 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
   -- words of a text and `is one of` (step 28c).
   | .Consecutive _ _ _ _ | .EachWord _ _ _ _ | .OneOf _ _ _ => some (.bool false)
   | .Unary op x => (evalE now before env x).bind (op1 (unary op))
+  -- A formula means its body (step 57). Never reached either: quotients,
+  -- powers and functions are expanded before the gate, or refused by
+  -- fixed-size targets (`qed_model::formulas`).
+  | .Formula e => evalE now before env e
+  | .Binary .Div _ _ | .Binary .Pow _ _ => some (.bool false)
+  | .Apply _ _ _ => some (.bool false)
   | .Binary op l r => match evalE now before env l, evalE now before env r with
     | some a, some b => op2 (binary op) a b
     | _, _ => none
@@ -216,7 +222,9 @@ theorem evalV_lower (now : Obj) (before : Option Obj) :
   intro e
   induction e using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
   | Unary op x ih => intro env; simp only [lower, evalV, evalE, ih]
-  | Binary op l r ihl ihr => intro env; simp only [lower, evalV, evalE, ihl, ihr]
+  | Binary op l r ihl ihr =>
+    intro env; cases op <;> simp only [lower, evalV, evalE, ihl, ihr]
+  | Formula e ih => intro env; simp only [lower, evalE, ih]
   | Length t ih => intro env; simp only [lower, evalV, evalE, ih]
   | Convert e u f ih =>
     intro env; simp only [lower, evalV, evalE, ih]

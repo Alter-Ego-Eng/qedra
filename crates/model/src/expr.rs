@@ -163,8 +163,37 @@ pub fn type_of(model: &crate::ir::Model, e: &Expr) -> Option<crate::ir::TypeRef>
                     l
                 })
             }
+            // The exact quotient is rounded only where a formula says so.
+            B::Div => prim(P::Decimal),
+            // A whole exponent keeps the base's type (step 57).
+            B::Pow => match rhs.as_ref() {
+                Expr::IntLit { value } if (0..=16).contains(value) => type_of(model, lhs),
+                _ => prim(P::Decimal),
+            },
             _ => prim(P::Bool),
         },
+        Expr::Formula { body } => type_of(model, body),
+        Expr::Apply {
+            function,
+            argument,
+            others,
+        } => {
+            use crate::ir::Function as F;
+            let args: Vec<&Expr> = std::iter::once(argument.as_ref()).chain(others).collect();
+            match function {
+                F::Floor | F::Ceiling => prim(P::Int),
+                F::Abs | F::Min | F::Max => {
+                    let decimal = T::PrimTypeRef { prim: P::Decimal };
+                    let types: Vec<_> = args.iter().map(|a| type_of(model, a)).collect();
+                    if types.iter().any(|t| t.as_ref() == Some(&decimal)) {
+                        Some(decimal)
+                    } else {
+                        types.into_iter().next().flatten()
+                    }
+                }
+                F::Sqrt | F::Exp | F::Ln | F::Sin | F::Cos | F::Tan => prim(P::Decimal),
+            }
+        }
         Expr::Choice { chosen, other, .. } => {
             type_of(model, chosen).or_else(|| type_of(model, other))
         }

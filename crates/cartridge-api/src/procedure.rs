@@ -256,6 +256,12 @@ pub fn lower(e: &Expr) -> Value {
         Expr::PowerOfTwo { .. } => {
             unreachable!("`2 to the power of` is refused before lowering")
         }
+        // `qed_model::formulas::expand` writes a formula, its whole powers,
+        // `abs`, `min` and `max` with what the language has; the rest is
+        // refused (`refuse_made_texts`).
+        Expr::Formula { .. } | Expr::Apply { .. } => {
+            unreachable!("formulas are expanded or refused before lowering")
+        }
         Expr::Linked { .. } | Expr::LinkedFrom { .. } => {
             unreachable!("an object, not one of its values, is refused before lowering")
         }
@@ -390,6 +396,9 @@ fn operator(op: &BinaryOp) -> Operator {
         BinaryOp::Ge => Operator::Ge,
         BinaryOp::And => Operator::And,
         BinaryOp::Or => Operator::Or,
+        BinaryOp::Div | BinaryOp::Pow => {
+            unreachable!("quotients and powers are expanded or refused before lowering")
+        }
     }
 }
 
@@ -861,6 +870,18 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
             sites.extend(case.condition.iter().map(|e| (o.id.as_str(), e)));
             sites.extend(case.result.iter().map(|e| (o.id.as_str(), e)));
         }
+    }
+    // What formulas need decimals for (step 57, before step 48).
+    if let Some((element, what)) = sites
+        .iter()
+        .find_map(|(id, e)| qed_model::formulas::remaining(e).map(|what| (*id, what)))
+    {
+        return Err(crate::CartridgeError::Unsupported {
+            element: element.to_string(),
+            reason: format!(
+                "{what} in a formula needs decimals, which this target does not generate yet"
+            ),
+        });
     }
     match sites.into_iter().find(|(_, e)| makes_text(e)) {
         Some((element, _)) => Err(crate::CartridgeError::Unsupported {

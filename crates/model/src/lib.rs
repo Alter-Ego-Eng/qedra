@@ -128,6 +128,7 @@ pub mod decimals;
 pub mod derived;
 pub mod duplicates;
 pub mod expr;
+pub mod formulas;
 pub mod grammar;
 pub mod inheritance;
 pub mod invoke;

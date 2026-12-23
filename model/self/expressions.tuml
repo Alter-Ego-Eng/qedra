@@ -17,7 +17,26 @@ An AssociationEnd is defined in Qed.
 
 A UnaryOp is one of: Not, Neg.
 
-A BinaryOp is one of: Add, Sub, Mul, Eq, Ne, Lt, Le, Gt, Ge, And, Or.
+A BinaryOp is one of:
+> The operators of two values. `Div` and `Pow` are written only in a
+> formula (`a / b`, `a^b`).
+  - Add
+  - Sub
+  - Mul
+  - Eq
+  - Ne
+  - Lt
+  - Le
+  - Gt
+  - Ge
+  - And
+  - Or
+  - Div
+    > The exact quotient: a decimal, rounded only where the formula says
+    > so (`⌊a / b⌋`).
+  - Pow
+    > A power: the type of the base for a whole exponent, a decimal
+    > otherwise.
 
 An Extremum is one of: Largest, Smallest.
 > Which end of a list of integers an `Extreme` reads.
@@ -35,6 +54,31 @@ A TextShape is one of:
 
 A ListEnd is one of: First, Last.
 > Which end of a list an `EndOf` reads.
+
+A Function is one of:
+> The functions of a formula (step 57).
+  - Sqrt
+    > `√(x)`
+  - Abs
+    > `|x|`, also written `abs(x)`
+  - Min
+    > `min(a, b, …)`
+  - Max
+    > `max(a, b, …)`
+  - Exp
+    > `exp(x)`
+  - Ln
+    > `ln(x)`
+  - Sin
+    > `sin(x)`
+  - Cos
+    > `cos(x)`
+  - Tan
+    > `tan(x)`
+  - Floor
+    > `⌊x⌋`: the largest integer at most x.
+  - Ceiling
+    > `⌈x⌉`: the smallest integer at least x.
 
 Operation uses with e (Expr) and name (text of at most 200 characters) gives boolean, decreasing the e:
 > Whether the expression reads the parameter named so, in itself or in
@@ -424,3 +468,16 @@ A OneOf is a kind of Expr and has:
     > The object the parts are collected from.
   - parts: list of Collected
     > The parts joined by `followed by`, in order; at least one.
+
+A Formula is a kind of Expr and has:
+> A value written in mathematical notation (`the torque · the speed`,
+> step 57): its parts are ordinary expressions, kept apart so that the
+> formula is printed back as it was written.
+  - body: Expr
+
+An Apply is a kind of Expr and has:
+> A function of a formula applied to its arguments: at least one.
+  - function: Function
+  - argument: Expr
+  - others: list of Expr
+    > The arguments after the first: those of `min` and `max`.

@@ -20,6 +20,7 @@ pub const DECLARED: &[&str] = &[
     "Extremum",
     "TextShape",
     "ListEnd",
+    "Function",
     "Expr",
     "Collected",
 ];
@@ -55,6 +56,8 @@ impl UnaryOp {
     }
 }
 
+/// The operators of two values. `Div` and `Pow` are written only in a
+/// formula (`a / b`, `a^b`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum BinaryOp {
     Add,
@@ -68,12 +71,18 @@ pub enum BinaryOp {
     Ge,
     And,
     Or,
+    /// The exact quotient: a decimal, rounded only where the formula says
+    /// so (`⌊a / b⌋`).
+    Div,
+    /// A power: the type of the base for a whole exponent, a decimal
+    /// otherwise.
+    Pow,
 }
 
 impl BinaryOp {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::Add,
         Self::Sub,
         Self::Mul,
@@ -85,6 +94,8 @@ impl BinaryOp {
         Self::Ge,
         Self::And,
         Self::Or,
+        Self::Div,
+        Self::Pow,
     ];
 
     /// The value's name in the model.
@@ -101,6 +112,8 @@ impl BinaryOp {
             Self::Ge => "Ge",
             Self::And => "And",
             Self::Or => "Or",
+            Self::Div => "Div",
+            Self::Pow => "Pow",
         }
     }
 
@@ -118,6 +131,12 @@ impl BinaryOp {
             Self::Ge => "",
             Self::And => "",
             Self::Or => "",
+            Self::Div => {
+                "The exact quotient: a decimal, rounded only where the formula says\nso (`⌊a / b⌋`)."
+            }
+            Self::Pow => {
+                "A power: the type of the base for a whole exponent, a decimal\notherwise."
+            }
         }
     }
 }
@@ -226,6 +245,85 @@ impl ListEnd {
         match self {
             Self::First => "",
             Self::Last => "",
+        }
+    }
+}
+
+/// The functions of a formula (step 57).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Function {
+    /// `√(x)`
+    Sqrt,
+    /// `|x|`, also written `abs(x)`
+    Abs,
+    /// `min(a, b, …)`
+    Min,
+    /// `max(a, b, …)`
+    Max,
+    /// `exp(x)`
+    Exp,
+    /// `ln(x)`
+    Ln,
+    /// `sin(x)`
+    Sin,
+    /// `cos(x)`
+    Cos,
+    /// `tan(x)`
+    Tan,
+    /// `⌊x⌋`: the largest integer at most x.
+    Floor,
+    /// `⌈x⌉`: the smallest integer at least x.
+    Ceiling,
+}
+
+impl Function {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 11] = [
+        Self::Sqrt,
+        Self::Abs,
+        Self::Min,
+        Self::Max,
+        Self::Exp,
+        Self::Ln,
+        Self::Sin,
+        Self::Cos,
+        Self::Tan,
+        Self::Floor,
+        Self::Ceiling,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Sqrt => "Sqrt",
+            Self::Abs => "Abs",
+            Self::Min => "Min",
+            Self::Max => "Max",
+            Self::Exp => "Exp",
+            Self::Ln => "Ln",
+            Self::Sin => "Sin",
+            Self::Cos => "Cos",
+            Self::Tan => "Tan",
+            Self::Floor => "Floor",
+            Self::Ceiling => "Ceiling",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Sqrt => "`√(x)`",
+            Self::Abs => "`|x|`, also written `abs(x)`",
+            Self::Min => "`min(a, b, …)`",
+            Self::Max => "`max(a, b, …)`",
+            Self::Exp => "`exp(x)`",
+            Self::Ln => "`ln(x)`",
+            Self::Sin => "`sin(x)`",
+            Self::Cos => "`cos(x)`",
+            Self::Tan => "`tan(x)`",
+            Self::Floor => "`⌊x⌋`: the largest integer at most x.",
+            Self::Ceiling => "`⌈x⌉`: the smallest integer at least x.",
         }
     }
 }
@@ -533,6 +631,18 @@ pub enum Expr {
         object: Box<Expr>,
         parts: Vec<Collected>,
     },
+    /// A value written in mathematical notation (`the torque · the speed`,
+    /// step 57): its parts are ordinary expressions, kept apart so that the
+    /// formula is printed back as it was written.
+    Formula {
+        body: Box<Expr>,
+    },
+    /// A function of a formula applied to its arguments: at least one.
+    Apply {
+        function: Function,
+        argument: Box<Expr>,
+        others: Vec<Expr>,
+    },
 }
 
 /// One part of a list of values that `are distinct` compares: the lists
@@ -584,6 +694,8 @@ impl Expr {
             Expr::Consecutive { body, .. } => vec![&**body],
             Expr::EachWord { text, body, .. } => vec![&**text, &**body],
             Expr::OneOf { value, object, .. } => vec![&**value, &**object],
+            Expr::Formula { body, .. } => vec![&**body],
+            Expr::Apply { argument, others, .. } => std::iter::once(&**argument).chain(others.iter()).collect(),
             _ => Vec::new(),
         }
     }
@@ -621,6 +733,8 @@ impl Expr {
             Expr::Consecutive { body, .. } => vec![&mut **body],
             Expr::EachWord { text, body, .. } => vec![&mut **text, &mut **body],
             Expr::OneOf { value, object, .. } => vec![&mut **value, &mut **object],
+            Expr::Formula { body, .. } => vec![&mut **body],
+            Expr::Apply { argument, others, .. } => std::iter::once(&mut **argument).chain(others.iter_mut()).collect(),
             _ => Vec::new(),
         }
     }

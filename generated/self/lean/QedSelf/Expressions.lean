@@ -40,6 +40,8 @@ def UnaryOp.description : UnaryOp → _root_.String
   | .Not => ""
   | .Neg => ""
 
+/-- The operators of two values. `Div` and `Pow` are written only in a
+  formula (`a / b`, `a^b`). -/
 inductive BinaryOp where
   | Add
   | Sub
@@ -52,6 +54,12 @@ inductive BinaryOp where
   | Ge
   | And
   | Or
+  /-- The exact quotient: a decimal, rounded only where the formula says
+    so (`⌊a / b⌋`). -/
+  | Div
+  /-- A power: the type of the base for a whole exponent, a decimal
+    otherwise. -/
+  | Pow
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson BinaryOp where
@@ -67,6 +75,8 @@ instance : ToJson BinaryOp where
     | .Ge => .str "Ge"
     | .And => .str "And"
     | .Or => .str "Or"
+    | .Div => .str "Div"
+    | .Pow => .str "Pow"
 
 instance : FromJson BinaryOp where
   fromJson?
@@ -81,11 +91,13 @@ instance : FromJson BinaryOp where
     | .str "Ge" => .ok .Ge
     | .str "And" => .ok .And
     | .str "Or" => .ok .Or
+    | .str "Div" => .ok .Div
+    | .str "Pow" => .ok .Pow
     | _ => .error "expected a BinaryOp"
 
 /-- Every value, in the order of the model. -/
 def BinaryOp.all : _root_.List BinaryOp :=
-  [.Add, .Sub, .Mul, .Eq, .Ne, .Lt, .Le, .Gt, .Ge, .And, .Or]
+  [.Add, .Sub, .Mul, .Eq, .Ne, .Lt, .Le, .Gt, .Ge, .And, .Or, .Div, .Pow]
 
 /-- The value's name in the model. -/
 def BinaryOp.name : BinaryOp → _root_.String
@@ -100,6 +112,8 @@ def BinaryOp.name : BinaryOp → _root_.String
   | .Ge => "Ge"
   | .And => "And"
   | .Or => "Or"
+  | .Div => "Div"
+  | .Pow => "Pow"
 
 /-- The value's description in the model (empty if it has none). -/
 def BinaryOp.description : BinaryOp → _root_.String
@@ -114,6 +128,8 @@ def BinaryOp.description : BinaryOp → _root_.String
   | .Ge => ""
   | .And => ""
   | .Or => ""
+  | .Div => "The exact quotient: a decimal, rounded only where the formula says\nso (`⌊a / b⌋`)."
+  | .Pow => "A power: the type of the base for a whole exponent, a decimal\notherwise."
 
 /-- Which end of a list of integers an `Extreme` reads. -/
 inductive Extremum where
@@ -221,6 +237,93 @@ def ListEnd.name : ListEnd → _root_.String
 def ListEnd.description : ListEnd → _root_.String
   | .First => ""
   | .Last => ""
+
+/-- The functions of a formula (step 57). -/
+inductive Function where
+  /-- `√(x)` -/
+  | Sqrt
+  /-- `|x|`, also written `abs(x)` -/
+  | Abs
+  /-- `min(a, b, …)` -/
+  | Min
+  /-- `max(a, b, …)` -/
+  | Max
+  /-- `exp(x)` -/
+  | Exp
+  /-- `ln(x)` -/
+  | Ln
+  /-- `sin(x)` -/
+  | Sin
+  /-- `cos(x)` -/
+  | Cos
+  /-- `tan(x)` -/
+  | Tan
+  /-- `⌊x⌋`: the largest integer at most x. -/
+  | Floor
+  /-- `⌈x⌉`: the smallest integer at least x. -/
+  | Ceiling
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Function where
+  toJson
+    | .Sqrt => .str "Sqrt"
+    | .Abs => .str "Abs"
+    | .Min => .str "Min"
+    | .Max => .str "Max"
+    | .Exp => .str "Exp"
+    | .Ln => .str "Ln"
+    | .Sin => .str "Sin"
+    | .Cos => .str "Cos"
+    | .Tan => .str "Tan"
+    | .Floor => .str "Floor"
+    | .Ceiling => .str "Ceiling"
+
+instance : FromJson Function where
+  fromJson?
+    | .str "Sqrt" => .ok .Sqrt
+    | .str "Abs" => .ok .Abs
+    | .str "Min" => .ok .Min
+    | .str "Max" => .ok .Max
+    | .str "Exp" => .ok .Exp
+    | .str "Ln" => .ok .Ln
+    | .str "Sin" => .ok .Sin
+    | .str "Cos" => .ok .Cos
+    | .str "Tan" => .ok .Tan
+    | .str "Floor" => .ok .Floor
+    | .str "Ceiling" => .ok .Ceiling
+    | _ => .error "expected a Function"
+
+/-- Every value, in the order of the model. -/
+def Function.all : _root_.List Function :=
+  [.Sqrt, .Abs, .Min, .Max, .Exp, .Ln, .Sin, .Cos, .Tan, .Floor, .Ceiling]
+
+/-- The value's name in the model. -/
+def Function.name : Function → _root_.String
+  | .Sqrt => "Sqrt"
+  | .Abs => "Abs"
+  | .Min => "Min"
+  | .Max => "Max"
+  | .Exp => "Exp"
+  | .Ln => "Ln"
+  | .Sin => "Sin"
+  | .Cos => "Cos"
+  | .Tan => "Tan"
+  | .Floor => "Floor"
+  | .Ceiling => "Ceiling"
+
+/-- The value's description in the model (empty if it has none). -/
+def Function.description : Function → _root_.String
+  | .Sqrt => "`√(x)`"
+  | .Abs => "`|x|`, also written `abs(x)`"
+  | .Min => "`min(a, b, …)`"
+  | .Max => "`max(a, b, …)`"
+  | .Exp => "`exp(x)`"
+  | .Ln => "`ln(x)`"
+  | .Sin => "`sin(x)`"
+  | .Cos => "`cos(x)`"
+  | .Tan => "`tan(x)`"
+  | .Floor => "`⌊x⌋`: the largest integer at most x."
+  | .Ceiling => "`⌈x⌉`: the smallest integer at least x."
 
 /-- One part of a list of values that `are distinct` compares: the lists
   walked from the object, outermost first (`the literals of the enums`
@@ -398,6 +501,12 @@ inductive Expr where
     occurs among the values collected from an object, the parts one after
     the other. The parts have the type of the value. -/
   | OneOf (value : Expr) (object : Expr) (parts : Array Collected)
+  /-- A value written in mathematical notation (`the torque · the speed`,
+    step 57): its parts are ordinary expressions, kept apart so that the
+    formula is printed back as it was written. -/
+  | Formula (body : Expr)
+  /-- A function of a formula applied to its arguments: at least one. -/
+  | Apply (function : Function) (argument : Expr) (others : ExprList)
 /-- A list of an Expr, defined with it. -/
 inductive ExprList where
   | nil
@@ -461,6 +570,8 @@ partial def Expr.toJsonImpl : Expr → Json
   | .Consecutive var next list body => .obj #[("Consecutive", .obj #[("var", toJson var), ("next", toJson next), ("list", toJson list), ("body", Expr.toJsonImpl body)])]
   | .EachWord all var text body => .obj #[("EachWord", .obj #[("all", toJson all), ("var", toJson var), ("text", Expr.toJsonImpl text), ("body", Expr.toJsonImpl body)])]
   | .OneOf value object parts => .obj #[("OneOf", .obj #[("value", Expr.toJsonImpl value), ("object", Expr.toJsonImpl object), ("parts", (Json.ofArray toJson) parts)])]
+  | .Formula body => .obj #[("Formula", .obj #[("body", Expr.toJsonImpl body)])]
+  | .Apply function argument others => .obj #[("Apply", .obj #[("function", toJson function), ("argument", Expr.toJsonImpl argument), ("others", (fun xs => Json.ofArray Expr.toJsonImpl (ExprList.toArray xs)) others)])]
 
 instance : ToJson Expr := ⟨Expr.toJsonImpl⟩
 
@@ -512,6 +623,8 @@ partial def Expr.fromJsonImpl (j : Json) : Except String Expr := do
   | "Consecutive" => return .Consecutive (← body.getWith fromJson? "var") (← body.getWith fromJson? "next") (← body.getWith fromJson? "list") (← body.getWith Expr.fromJsonImpl "body")
   | "EachWord" => return .EachWord (← body.getWith fromJson? "all") (← body.getWith fromJson? "var") (← body.getWith Expr.fromJsonImpl "text") (← body.getWith Expr.fromJsonImpl "body")
   | "OneOf" => return .OneOf (← body.getWith Expr.fromJsonImpl "value") (← body.getWith Expr.fromJsonImpl "object") (← body.getWith (Json.toArray fromJson?) "parts")
+  | "Formula" => return .Formula (← body.getWith Expr.fromJsonImpl "body")
+  | "Apply" => return .Apply (← body.getWith fromJson? "function") (← body.getWith Expr.fromJsonImpl "argument") (← body.getWith (fun j => ExprList.ofArray <$> Json.toArray Expr.fromJsonImpl j) "others")
   | t => throw s!"unknown Expr variant {t}"
 
 instance : FromJson Expr := ⟨Expr.fromJsonImpl⟩
@@ -554,6 +667,8 @@ def uses (e : Expr) (name : String) : Bool :=
       | .Consecutive _ _ _ part4 => decide ((uses part4 name) = true)
       | .EachWord _ _ part3 part4 => decide ((uses part3 name) = true) || decide ((uses part4 name) = true)
       | .OneOf part1 part2 _ => decide ((uses part1 name) = true) || decide ((uses part2 name) = true)
+      | .Formula part1 => decide ((uses part1 name) = true)
+      | .Apply _ part2 part3 => decide ((uses part2 name) = true) || uses.parts2 part3 e name
       | _ => false) = true) then true else
   false)
   match e with
@@ -564,6 +679,11 @@ def uses.parts1 (parts : ExprList) (e : Expr) (name : String) : Bool :=
   match parts with
   | .nil => false
   | .cons part rest => decide ((uses part name) = true) || uses.parts1 rest e name
+termination_by structural parts
+def uses.parts2 (parts : ExprList) (e : Expr) (name : String) : Bool :=
+  match parts with
+  | .nil => false
+  | .cons part rest => decide ((uses part name) = true) || uses.parts2 rest e name
 termination_by structural parts
 end
 
@@ -603,6 +723,8 @@ def calls (e : Expr) (operation : String) : Bool :=
       | .Consecutive _ _ _ part4 => decide ((calls part4 operation) = true)
       | .EachWord _ _ part3 part4 => decide ((calls part3 operation) = true) || decide ((calls part4 operation) = true)
       | .OneOf part1 part2 _ => decide ((calls part1 operation) = true) || decide ((calls part2 operation) = true)
+      | .Formula part1 => decide ((calls part1 operation) = true)
+      | .Apply _ part2 part3 => decide ((calls part2 operation) = true) || calls.parts2 part3 e operation
       | _ => false) = true) then true else
   false)
   match e with
@@ -613,6 +735,11 @@ def calls.parts1 (parts : ExprList) (e : Expr) (operation : String) : Bool :=
   match parts with
   | .nil => false
   | .cons part rest => decide ((calls part operation) = true) || calls.parts1 rest e operation
+termination_by structural parts
+def calls.parts2 (parts : ExprList) (e : Expr) (operation : String) : Bool :=
+  match parts with
+  | .nil => false
+  | .cons part rest => decide ((calls part operation) = true) || calls.parts2 rest e operation
 termination_by structural parts
 end
 
@@ -653,6 +780,8 @@ def reads (e : Expr) (list : String) : Bool :=
       | .Consecutive _ _ _ part4 => decide ((reads part4 list) = true)
       | .EachWord _ _ part3 part4 => decide ((reads part3 list) = true) || decide ((reads part4 list) = true)
       | .OneOf part1 part2 _ => decide ((reads part1 list) = true) || decide ((reads part2 list) = true)
+      | .Formula part1 => decide ((reads part1 list) = true)
+      | .Apply _ part2 part3 => decide ((reads part2 list) = true) || reads.parts2 part3 e list
       | _ => false) = true) then true else
   false)
   match e with
@@ -684,6 +813,11 @@ def reads.parts1 (parts : ExprList) (e : Expr) (list : String) : Bool :=
   match parts with
   | .nil => false
   | .cons part rest => decide ((reads part list) = true) || reads.parts1 rest e list
+termination_by structural parts
+def reads.parts2 (parts : ExprList) (e : Expr) (list : String) : Bool :=
+  match parts with
+  | .nil => false
+  | .cons part rest => decide ((reads part list) = true) || reads.parts2 rest e list
 termination_by structural parts
 end
 

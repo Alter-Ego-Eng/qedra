@@ -72,6 +72,11 @@ fn the_lowering_agrees_with_the_rust_on_every_model() {
         let Ok(model) = tuml::parse(&std::fs::read_to_string(f).unwrap()) else {
             continue;
         };
+        // A package of another model (`A Class is defined in Qed.`, a copy
+        // kept by a session of qed's own metamodel) is lowered with it.
+        if model.declared.iter().any(|d| d.model.is_some()) {
+            continue;
+        }
         for p in [profile("local"), profile("cloud")] {
             let ok = !rust_refuses(&model, &p);
             match agrees(&model, &p) {

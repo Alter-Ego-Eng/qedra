@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-formulas/before.tuml",
+  "change": "Let values be written as mathematical formulas (step 57): division and powers among the binary operators, the functions of a formula (square root, absolute value, minimum, maximum, exponential, natural logarithm, sine, cosine, tangent, floor and ceiling), and the formula itself as an expression, so that the notation its author chose is kept and printed back.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Expressions, version 1.\n\nReplace:\n  A BinaryOp is one of:\n  > The operators of two values. `Div` and `Pow` are written only in a\n  > formula (`a / b`, `a^b`).\n    - Add\n    - Sub\n    - Mul\n    - Eq\n    - Ne\n    - Lt\n    - Le\n    - Gt\n    - Ge\n    - And\n    - Or\n    - Div\n      > The exact quotient: a decimal, rounded only where the formula says\n      > so (`⌊a / b⌋`).\n    - Pow\n      > A power: the type of the base for a whole exponent, a decimal\n      > otherwise.\n\nAdd:\n  A Function is one of:\n  > The functions of a formula (step 57).\n    - Sqrt\n      > `√(x)`\n    - Abs\n      > `|x|`, also written `abs(x)`\n    - Min\n      > `min(a, b, …)`\n    - Max\n      > `max(a, b, …)`\n    - Exp\n      > `exp(x)`\n    - Ln\n      > `ln(x)`\n    - Sin\n      > `sin(x)`\n    - Cos\n      > `cos(x)`\n    - Tan\n      > `tan(x)`\n    - Floor\n      > `⌊x⌋`: the largest integer at most x.\n    - Ceiling\n      > `⌈x⌉`: the smallest integer at least x.\n\n  A Formula is a kind of Expr and has:\n  > A value written in mathematical notation (`the torque · the speed`,\n  > step 57): its parts are ordinary expressions, kept apart so that the\n  > formula is printed back as it was written.\n    - body: Expr\n\n  An Apply is a kind of Expr and has:\n  > A function of a formula applied to its arguments: at least one.\n    - function: Function\n    - argument: Expr\n    - others: list of Expr\n      > The arguments after the first: those of `min` and `max`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

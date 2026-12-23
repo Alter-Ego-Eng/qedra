@@ -20,10 +20,25 @@ def UnRule : UnaryOp → TypeRef → TypeRef → Prop
 
 def BinRule : BinaryOp → TypeRef → TypeRef → TypeRef → Prop
   | .Add, a, b, t | .Sub, a, b, t | .Mul, a, b, t => Numeric a ∧ Numeric b ∧ t = numJoin a b
+  -- A quotient is exact, a power with an exponent that is not a small
+  -- whole number (those are products, `qed_model::formulas`) is too.
+  | .Div, a, b, t | .Pow, a, b, t => Numeric a ∧ Numeric b ∧ t = decT
   | .Lt, a, b, t | .Le, a, b, t | .Gt, a, b, t | .Ge, a, b, t =>
       Numeric a ∧ Numeric b ∧ t = boolT
   | .Eq, a, b, t | .Ne, a, b, t => Alike a b ∧ t = boolT
   | .And, a, b, t | .Or, a, b, t => a = boolT ∧ b = boolT ∧ t = boolT
+
+/-- The functions of a formula (step 57) on their first argument: `⌊ ⌋`
+and `⌈ ⌉` give integers, `|x|`, `min` and `max` the type of their
+argument, the others decimals. -/
+def FunRule : Function → TypeRef → TypeRef → Prop
+  | .Floor, a, t | .Ceiling, a, t => Numeric a ∧ t = intT
+  | .Abs, a, t | .Min, a, t | .Max, a, t => Numeric a ∧ t = a
+  | .Sqrt, a, t | .Exp, a, t | .Ln, a, t | .Sin, a, t | .Cos, a, t | .Tan, a, t =>
+      Numeric a ∧ t = decT
+
+instance (f : Function) (a t : TypeRef) : Decidable (FunRule f a t) := by
+  cases f <;> unfold FunRule <;> infer_instance
 
 instance (op : UnaryOp) (a t : TypeRef) : Decidable (UnRule op a t) := by
   cases op <;> unfold UnRule <;> infer_instance
@@ -96,6 +111,12 @@ inductive HasType : Ctx → Expr → TypeRef → Prop
     could not make a count stays a decimal, which the unit gate refuses. -/
   | convert {Γ : Ctx} {e : Expr} {u : Qed.Types.Unit} {f : Int} {t : TypeRef} :
       HasType Γ e t → (t = intT ∨ t = decT) → HasType Γ (.Convert e u f) t
+  -- A formula has the type of its body (step 57).
+  | formula {Γ : Ctx} {e : Expr} {t : TypeRef} : HasType Γ e t → HasType Γ (.Formula e) t
+  -- A function of one argument; `min` and `max` of several are choices
+  -- before the gate reads them (`qed_model::formulas`).
+  | apply {Γ : Ctx} {f : Function} {x : Expr} {a t : TypeRef} :
+      HasType Γ x a → FunRule f a t → HasType Γ (.Apply f x .nil) t
   /-- `TEXT contains PART`. -/
   | contains {Γ : Ctx} {t p : Expr} :
       HasType Γ t textT → HasType Γ p textT → HasType Γ (.Contains t p) boolT
@@ -183,7 +204,16 @@ def unResult : UnaryOp → TypeRef → TypeRef
 
 def binResult : BinaryOp → TypeRef → TypeRef → TypeRef
   | .Add, a, b | .Sub, a, b | .Mul, a, b => numJoin a b
+  | .Div, _, _ | .Pow, _, _ => decT
   | _, _, _ => boolT
+
+def funResult : Function → TypeRef → TypeRef
+  | .Floor, _ | .Ceiling, _ => intT
+  | .Abs, a | .Min, a | .Max, a => a
+  | _, _ => decT
+
+def funType (f : Function) (a : TypeRef) : Option TypeRef :=
+  if FunRule f a (funResult f a) then some (funResult f a) else none
 
 def unType (op : UnaryOp) (a : TypeRef) : Option TypeRef :=
   if UnRule op a (unResult op a) then some (unResult op a) else none
@@ -274,6 +304,12 @@ def infer : Ctx → Expr → Option TypeRef
     match infer Γ e with
     | some t => if t = intT ∨ t = decT then some t else none
     | none => none
+  | Γ, .Formula e => infer Γ e
+  | Γ, .Apply f x .nil =>
+    match infer Γ x with
+    | some a => funType f a
+    | none => none
+  | _, .Apply _ _ _ => none
   | Γ, .Contains t p =>
     if infer Γ t = some textT ∧ infer Γ p = some textT then some boolT else none
   | Γ, .TextTest t _ => if infer Γ t = some textT then some boolT else none
@@ -361,6 +397,13 @@ def infer : Ctx → Expr → Option TypeRef
 
 theorem unType_sound {op : UnaryOp} {a t : TypeRef} (h : unType op a = some t) : UnRule op a t := by
   unfold unType at h
+  split at h
+  · cases h; assumption
+  · cases h
+
+theorem funType_sound {f : Function} {a t : TypeRef} (h : funType f a = some t) :
+    FunRule f a t := by
+  unfold funType at h
   split at h
   · cases h; assumption
   · cases h
@@ -525,6 +568,16 @@ theorem infer_sound (Γ : Ctx) : ∀ (e : Expr) (t : TypeRef), infer Γ e = some
       next ht => cases h; exact .convert (ih _ _ hx) ht
       next => cases h
     next => cases h
+  | Formula e ih => intro t h; exact .formula (ih _ _ h)
+  | Apply f x xs ih _ =>
+    intro t h
+    cases xs with
+    | nil =>
+      simp only [infer] at h
+      split at h
+      next a ha => exact .apply (ih _ _ ha) (funType_sound h)
+      next => cases h
+    | cons _ _ => simp [infer] at h
   | Contains a b iha ihb =>
     intro t h
     simp only [infer] at h
@@ -812,7 +865,7 @@ def typeName : TypeRef → String
 where last (s : String) : String := (s.splitOn ".").getLast!
 
 def opWord : BinaryOp → String
-  | .Add => "plus" | .Sub => "minus" | .Mul => "times"
+  | .Add => "plus" | .Sub => "minus" | .Mul => "times" | .Div => "/" | .Pow => "^"
   | .Eq => "is equal to" | .Ne => "is not equal to"
   | .Lt => "is less than" | .Le => "is at most" | .Gt => "is greater than" | .Ge => "is at least"
   | .And => "and" | .Or => "or"

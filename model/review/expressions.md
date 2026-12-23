@@ -32,6 +32,8 @@ classDiagram
     Ge
     And
     Or
+    Div
+    Pow
   }
   class Extremum {
     <<enumeration>>
@@ -49,6 +51,20 @@ classDiagram
     <<enumeration>>
     First
     Last
+  }
+  class Function {
+    <<enumeration>>
+    Sqrt
+    Abs
+    Min
+    Max
+    Exp
+    Ln
+    Sin
+    Cos
+    Tan
+    Floor
+    Ceiling
   }
   class Expr {
     <<abstract>>
@@ -156,6 +172,10 @@ classDiagram
     var: text
   }
   class OneOf
+  class Formula
+  class Apply {
+    function: Function
+  }
   Expr <|-- BoolLit
   Expr <|-- IntLit
   Expr <|-- DecimalLit
@@ -275,9 +295,16 @@ classDiagram
   OneOf *-- "1" Expr : value
   OneOf *-- "1" Expr : object
   OneOf *-- "*" Collected : parts
+  Expr <|-- Formula
+  Formula *-- "1" Expr : body
+  Expr <|-- Apply
+  Apply *-- "1" Expr : argument
+  Apply *-- "*" Expr : others
+  click BinaryOp href "#binaryop" "The operators of two values."
   click Extremum href "#extremum" "Which end of a list of integers an #96;Extreme#96; reads."
   click TextShape href "#textshape" "What a text test asks of a text."
   click ListEnd href "#listend" "Which end of a list an #96;EndOf#96; reads."
+  click Function href "#function" "The functions of a formula (step 57)."
   click Expr href "#expr" "A side-effect-free expression of the bounded action language."
   click Before href "#before" "The value of an attribute before the event (#96;the delivered before the"
   click Choice href "#choice" "A conditional value (#96;(5 if the total is less than 50, otherwise 0)#96;):"
@@ -310,6 +337,8 @@ classDiagram
   click Consecutive href "#consecutive" "#96;for each span and the next span of the spans, …#96;: the condition holds"
   click EachWord href "#eachword" "#96;for each word w of the canonical, …#96; (all true) and #96;there is a word w"
   click OneOf href "#oneof" "#96;the element of the span is one of the ids of the enums of the source"
+  click Formula href "#formula" "A value written in mathematical notation (#96;the torque · the speed#96;,"
+  click Apply href "#apply" "A function of a formula applied to its arguments: at least one."
 ```
 
 ## UnaryOp
@@ -323,17 +352,40 @@ classDiagram
 
 *Enumeration.*
 
+The operators of two values. `Div` and `Pow` are written only in a
+formula (`a / b`, `a^b`).
+
 - **Add**
+
 - **Sub**
+
 - **Mul**
+
 - **Eq**
+
 - **Ne**
+
 - **Lt**
+
 - **Le**
+
 - **Gt**
+
 - **Ge**
+
 - **And**
+
 - **Or**
+
+- **Div**
+
+  The exact quotient: a decimal, rounded only where the formula says
+  so (`⌊a / b⌋`).
+
+- **Pow**
+
+  A power: the type of the base for a whole exponent, a decimal
+  otherwise.
 
 ## Extremum
 
@@ -374,6 +426,56 @@ Which end of a list an `EndOf` reads.
 
 - **First**
 - **Last**
+
+## Function
+
+*Enumeration.*
+
+The functions of a formula (step 57).
+
+- **Sqrt**
+
+  `√(x)`
+
+- **Abs**
+
+  `|x|`, also written `abs(x)`
+
+- **Min**
+
+  `min(a, b, …)`
+
+- **Max**
+
+  `max(a, b, …)`
+
+- **Exp**
+
+  `exp(x)`
+
+- **Ln**
+
+  `ln(x)`
+
+- **Sin**
+
+  `sin(x)`
+
+- **Cos**
+
+  `cos(x)`
+
+- **Tan**
+
+  `tan(x)`
+
+- **Floor**
+
+  `⌊x⌋`: the largest integer at most x.
+
+- **Ceiling**
+
+  `⌈x⌉`: the smallest integer at least x.
 
 ## Expr
 
@@ -1031,4 +1133,32 @@ Attributes:
 - **parts**: list of Collected
 
   The parts joined by `followed by`, in order; at least one.
+
+## Formula
+
+*Class, a kind of [Expr](#expr).*
+
+A value written in mathematical notation (`the torque · the speed`,
+step 57): its parts are ordinary expressions, kept apart so that the
+formula is printed back as it was written.
+
+Attributes:
+
+- **body**: Expr
+
+## Apply
+
+*Class, a kind of [Expr](#expr).*
+
+A function of a formula applied to its arguments: at least one.
+
+Attributes:
+
+- **function**: Function
+
+- **argument**: Expr
+
+- **others**: list of Expr
+
+  The arguments after the first: those of `min` and `max`.
 
