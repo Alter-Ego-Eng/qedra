@@ -157,6 +157,17 @@ pub fn automaton(g: &BnfGrammar, a: &Analysis) -> Automaton {
             states.push(state);
         }
     }
+    // Where no item of state 0 has the start after its dot (the start is
+    // used nowhere), the start leads to a state of its own with no items,
+    // as Englib's certificates want: the text is accepted there.
+    if !states[0].goto.contains_key(&g.start) {
+        states.push(State {
+            items: BTreeMap::new(),
+            goto: BTreeMap::new(),
+        });
+        let t = states.len() - 1;
+        states[0].goto.insert(g.start.clone(), t);
+    }
     // The table: shift on a token after a dot, reduce on the lookaheads of
     // a finished item, accept at the end in the state the start leads to
     // from state 0.
@@ -253,11 +264,6 @@ pub fn read(
         };
         let n = g.productions[p].rhs.len();
         stack.truncate(stack.len() - n);
-        // The start read from state 0 at the end: the text is read (the
-        // grammar has no rule above its start, as Englib's automata).
-        if stack.len() == 1 && look == END && g.productions[p].lhs == g.start {
-            return Ok(());
-        }
         let top = *stack.last().expect("the stack holds state 0");
         match m.states[top].goto.get(&g.productions[p].lhs) {
             Some(&next) => stack.push(next),
@@ -338,6 +344,22 @@ mod tests {
         let m = automaton(&g, &a);
         assert!(m.conflicts.is_empty(), "{:?}", m.conflicts);
         assert!(certificate(&g, &a, &m).is_some());
+    }
+
+    /// State 0 has a transition on the start, as Englib's certificates
+    /// want, even where no item has the start after its dot: it leads to
+    /// a state with no items, where the end is accepted.
+    #[test]
+    fn the_start_leads_from_state_0_to_the_accepting_state() {
+        let rules = vec![("s", seq(vec![lit("x"), lit(".")]))];
+        let g = bnf(&from_rules("test", &rules));
+        let m = automaton(&g, &analyse(&g));
+        let accept = m.states[0].goto[&g.start];
+        assert!(m.states[accept].items.is_empty());
+        assert!(m.states[accept].goto.is_empty());
+        let tokens = ["\"x\"".to_string(), "\".\"".to_string()];
+        assert_eq!(read(&g, &m, &tokens, None), Ok(()));
+        assert_eq!(read(&g, &m, &tokens[..1], None), Err(1));
     }
 
     /// The words of a transformation, as the plain BNF names them: a
