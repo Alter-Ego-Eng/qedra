@@ -322,7 +322,7 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
             );
         }
         unlisted = !c.unlisted.is_empty() || !c.stale.is_empty();
-        if !unlisted {
+        if !unlisted && !analysis.conflicts.is_empty() {
             println!(
                 "LL(1): each of these is listed with its reason in model/grammar/lookahead.tuml"
             );

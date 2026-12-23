@@ -24,6 +24,16 @@ pub fn bnf(g: &PrintingGrammar) -> BnfGrammar {
             });
         }
     }
+    out.left_factor();
+    // Each round copies one rule in; a grammar of qed's needs at most a
+    // few dozen.
+    for _ in 0..400 {
+        if !out.inline_clashing() {
+            break;
+        }
+        out.left_factor();
+    }
+    out.drop_unreachable(&g.start);
     let mut uses = BTreeSet::new();
     for p in &out.productions {
         for s in &p.rhs {
@@ -112,6 +122,174 @@ impl Desugar {
                 rhs.push(h);
             }
         }
+    }
+
+    /// Alternatives of a rule that begin with the same symbols become one,
+    /// the shared symbols followed by a helper for the rest, until no two
+    /// alternatives of a rule share their first symbol: the same language,
+    /// with fewer choices the next word does not decide. A helper is named
+    /// after the rule it was made for, numbered after the others.
+    fn left_factor(&mut self) {
+        let mut i = 0;
+        while i < self.productions.len() {
+            let lhs = self.productions[i].lhs.clone();
+            let Some(first) = self.productions[i].rhs.first().cloned() else {
+                i += 1;
+                continue;
+            };
+            let same: Vec<usize> = (i..self.productions.len())
+                .filter(|&j| {
+                    self.productions[j].lhs == lhs
+                        && self.productions[j].rhs.first() == Some(&first)
+                })
+                .collect();
+            if same.len() < 2 {
+                i += 1;
+                continue;
+            }
+            // The longest prefix they all share.
+            let shared = (1..)
+                .take_while(|&n| {
+                    let p = &self.productions[same[0]].rhs;
+                    n <= p.len()
+                        && same.iter().all(|&j| {
+                            let q = &self.productions[j].rhs;
+                            n <= q.len() && q[..n] == p[..n]
+                        })
+                })
+                .last()
+                .expect("they share their first symbol");
+            let base = lhs.split('.').next().unwrap_or(&lhs).to_string();
+            let h = self.helper(&base);
+            let rests: Vec<Vec<String>> = same
+                .iter()
+                .map(|&j| self.productions[j].rhs[shared..].to_vec())
+                .collect();
+            let mut rhs = self.productions[i].rhs[..shared].to_vec();
+            rhs.push(h.clone());
+            self.productions[i].rhs = rhs;
+            for &j in same[1..].iter().rev() {
+                self.productions.remove(j);
+            }
+            for rest in rests {
+                self.push(&h, rest);
+            }
+            // The same production is looked at again: its helper may share
+            // more.
+        }
+    }
+
+    /// An alternative that begins with a rule whose own alternatives begin
+    /// with the first word of another alternative (`"is" …` beside
+    /// `accepted`, whose phrases begin with `is`; an option `ε | "not"`
+    /// before `between` beside `"not" "equal"`), is replaced by that rule's
+    /// alternatives followed by the rest, so that [`Self::left_factor`] can
+    /// join them. Only a rule
+    /// that does not begin with itself, and with few alternatives, is
+    /// copied in. Whether anything changed.
+    fn inline_clashing(&mut self) -> bool {
+        const FEW: usize = 24;
+        let mut by_rule: BTreeMap<&str, Vec<&Vec<String>>> = BTreeMap::new();
+        for p in &self.productions {
+            by_rule.entry(p.lhs.as_str()).or_default().push(&p.rhs);
+        }
+        // The rules each rule's alternatives begin with: copying in a rule
+        // that begins, through them, with itself would never end.
+        let mut uses: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        for p in &self.productions {
+            let used = uses.entry(p.lhs.as_str()).or_default();
+            used.extend(
+                p.rhs
+                    .first()
+                    .filter(|x| !self.terminals.contains(*x))
+                    .map(String::as_str),
+            );
+        }
+        let mut recursive: BTreeMap<String, bool> = BTreeMap::new();
+        let mut chosen = None;
+        for i in 0..self.productions.len() {
+            let lhs = self.productions[i].lhs.clone();
+            let Some(n) = self.productions[i].rhs.first().cloned() else {
+                continue;
+            };
+            if n == lhs || self.terminals.contains(&n) {
+                continue;
+            }
+            let Some(own) = by_rule.get(n.as_str()) else {
+                continue;
+            };
+            if own.len() > FEW
+                || *recursive
+                    .entry(n.clone())
+                    .or_insert_with(|| derives_itself(&uses, &n))
+            {
+                continue;
+            }
+            let rest = &self.productions[i].rhs[1..];
+            // The symbols the copy would begin with: those of the rule's
+            // alternatives, and the first of the rest if one is empty.
+            let mut starts: BTreeSet<&String> = own.iter().filter_map(|r| r.first()).collect();
+            if own.iter().any(|r| r.is_empty()) {
+                starts.extend(rest.first());
+            }
+            // Another alternative begins with one of those symbols, or
+            // with a rule one of whose alternatives does.
+            let clash = by_rule[lhs.as_str()].iter().any(|r| {
+                !std::ptr::eq(*r, &self.productions[i].rhs)
+                    && r.first().is_some_and(|f| {
+                        starts.contains(f)
+                            || by_rule.get(f.as_str()).is_some_and(|other| {
+                                other
+                                    .iter()
+                                    .any(|o| o.first().is_some_and(|g| starts.contains(g)))
+                            })
+                    })
+            });
+            if !clash {
+                continue;
+            }
+            let rest = rest.to_vec();
+            let copies: Vec<Production> = own
+                .iter()
+                .map(|r| {
+                    let mut r = (*r).clone();
+                    r.extend(rest.iter().cloned());
+                    Production {
+                        lhs: lhs.clone(),
+                        rhs: r,
+                    }
+                })
+                .collect();
+            chosen = Some((i, copies));
+            break;
+        }
+        let Some((i, mut copies)) = chosen else {
+            return false;
+        };
+        {
+            let first = copies.remove(0);
+            self.productions[i] = first;
+            for (k, p) in copies.into_iter().enumerate() {
+                self.productions.insert(i + 1 + k, p);
+            }
+        }
+        true
+    }
+
+    /// Rules no longer used once copied in are left out.
+    fn drop_unreachable(&mut self, start: &str) {
+        let mut reached = BTreeSet::from([start.to_string()]);
+        let mut todo = vec![start.to_string()];
+        while let Some(r) = todo.pop() {
+            for p in self.productions.iter().filter(|p| p.lhs == r) {
+                for x in &p.rhs {
+                    if !self.terminals.contains(x) && reached.insert(x.clone()) {
+                        todo.push(x.clone());
+                    }
+                }
+            }
+        }
+        self.productions.retain(|p| reached.contains(&p.lhs));
     }
 
     fn helper(&mut self, rule: &str) -> String {
@@ -266,6 +444,24 @@ pub fn analyse(g: &BnfGrammar) -> Analysis {
     }
 }
 
+/// Whether rule `n` derives a sequence beginning with itself, by the rules
+/// each rule begins with.
+fn derives_itself(uses: &BTreeMap<&str, BTreeSet<&str>>, n: &str) -> bool {
+    let mut seen = BTreeSet::new();
+    let mut todo = vec![n];
+    while let Some(r) = todo.pop() {
+        for &x in uses.get(r).into_iter().flatten() {
+            if x == n {
+                return true;
+            }
+            if seen.insert(x) {
+                todo.push(x);
+            }
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,19 +505,60 @@ mod tests {
 
     #[test]
     fn finds_conflicts_and_useless_rules() {
+        // A list of `a`s followed by an `a`: whether an `a` continues the
+        // list is not decided by that word.
         let rules = vec![
             (
                 "s",
-                alt(vec![
-                    seq(vec![lit("a"), lit("b")]),
-                    seq(vec![lit("a"), lit("c")]),
-                    r("loop"),
-                ]),
+                alt(vec![seq(vec![star(lit("a")), lit("a")]), r("loop")]),
             ),
             ("loop", seq(vec![lit("x"), r("loop")])),
         ];
         let a = analyse(&bnf("test", &rules));
         assert_eq!(a.useless, ["loop"]);
-        assert_eq!(a.conflicts["s"], BTreeSet::from(["\"a\"".to_string()]));
+        assert_eq!(a.conflicts["s.1"], BTreeSet::from(["\"a\"".to_string()]));
+    }
+
+    /// Alternatives sharing their first words are joined, and a rule whose
+    /// alternatives begin like another alternative is copied in first: the
+    /// same language, every choice decided by the next word.
+    #[test]
+    fn shared_beginnings_are_factored() {
+        let rules = vec![
+            (
+                "s",
+                alt(vec![
+                    seq(vec![lit("is"), lit("above"), r("LOWER")]),
+                    seq(vec![lit("is"), lit("below"), r("LOWER")]),
+                    seq(vec![r("accepted"), r("LOWER")]),
+                ]),
+            ),
+            (
+                "accepted",
+                alt(vec![
+                    seq(vec![lit("is"), lit("higher"), lit("than")]),
+                    lit("exceeds"),
+                ]),
+            ),
+        ];
+        let g = bnf("test", &rules);
+        let shown: Vec<String> = g
+            .productions
+            .iter()
+            .map(|p| format!("{} = {}", p.lhs, p.rhs.join(" ")))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                "s = \"is\" s.2",
+                "s = \"exceeds\" LOWER",
+                "s.1 = \"above\" LOWER",
+                "s.1 = \"below\" LOWER",
+                "s.2 = s.1",
+                "s.2 = \"higher\" \"than\" LOWER",
+            ]
+        );
+        let a = analyse(&g);
+        assert!(a.useless.is_empty() && a.conflicts.is_empty(), "{a:?}");
     }
 }

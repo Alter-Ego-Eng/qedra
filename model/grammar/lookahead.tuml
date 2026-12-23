@@ -41,21 +41,13 @@ The Grammar Alf has:
 > it.
   - name: "alf"
 
-The Choice Comparisons has:
-> Every comparison begins with the value it compares, and most continue
-> with `is`: the words after `is` (`greater than`, `not less than`,
-> `between`, `one of`) tell them apart. The parser reads the value once,
-> then those words.
-  - grammars: "model" and "patch"
-  - rules: "comparison" and "accepted"
-
 The Choice Values has:
-> Values that begin with `the` (`the number of the readings`, `the sum
-> of`, `the result of`, `the alarm count`) or with a parenthesis (a value
-> in parentheses, rounds, a sum, a concatenation) are told apart by the
-> words that follow.
+> After a parenthesis, a value in parentheses may begin with `the` (`(the
+> alarm count plus 1)`), as do a sum and a concatenation (`(the sum, for
+> each`): the words after `the` decide. A value is recursive, so its
+> alternatives cannot all be written out in front of the others.
   - grammars: "model" and "patch"
-  - rules: "factor"
+  - rules: "factor.7"
 
 The Choice ParenthesisedConditions has:
 > A condition in parentheses and a comparison whose first value is in
@@ -77,21 +69,16 @@ The Choice Declarations has:
 > Declarations begin with an article (`A Pump has`, `An Alarm is`), `The`
 > (a derived value, an instance) or `Operation` (a bridge, an operation
 > defined in code): the words after the name (`has`, `is defined in
-> code`) tell them apart.
+> code`) tell them apart. After `A Pump`, an enumeration goes on `is one
+> of` and a kind of class `is a kind of`: the word after `is` decides.
   - grammars: "model"
-  - rules: "declaration" and "code_element.1"
+  - rules: "declaration" and "declaration.1"
 
 The Choice PatchDeclarations has:
 > As in models, the declarations a patch adds or replaces begin with an
 > article, `The` or `Operation`: the words after the name decide.
   - grammars: "patch"
-  - rules: "patch_declaration", "replacement" and "code_element.1"
-
-The Choice ClassBodies has:
-> `has:` begins the attributes of a class, `has no attributes` says it has
-> none: the word after `has` decides.
-  - grammars: "model" and "patch"
-  - rules: "class_body"
+  - rules: "patch_declaration", "patch_declaration.1", "replacement" and "replacement.1"
 
 The Choice CallsAndValues has:
 > An effect that calls an operation and one that sets a value may both
@@ -99,12 +86,6 @@ The Choice CallsAndValues has:
 > words after `the` decide.
   - grammars: "model" and "patch"
   - rules: "effect.1" and "case.3"
-
-The Choice Measures has:
-> Measures in a unit and measures with decimals both begin with
-> `measure`: the words after the unit decide.
-  - grammars: "model" and "patch"
-  - rules: "type.4", "parameter.1" and "bridge_type.2"
 
 The Choice Items has:
 > Lists of items each begin with `-`, as does what may follow the list
@@ -140,51 +121,13 @@ The Choice UsedModels has:
   - grammars: "model"
   - rules: "uses.2"
 
-The Choice Removals has:
-> `Remove NAME.`, `Remove operation`, `Remove query`, `Remove requirement`
-> and `Remove from` all begin with `Remove`: the word after it decides.
-  - grammars: "patch"
-  - rules: "operation"
-
-The Choice RefusedConstructs has:
-> The constructs a target refuses are phrases that begin with `a` or `an`
-> (`a decimal`, `an optional value`): the words after the article decide.
-  - grammars: "target"
-  - rules: "construct"
-
-The Choice Facts has:
-> Facts about a target share their first words (`signed overflow wraps`,
-> `signed overflow traps`): the last word decides.
-  - grammars: "target"
-  - rules: "fact"
-
-The Choice Storage has:
-> `in registers exactly as wide as their range` and `in the first type
-> that holds their range` both begin with `in`: the word after it decides.
-  - grammars: "target"
-  - rules: "storage.1"
-
-The Choice TransformationPrimaries has:
-> Values of transformations that begin with an article (`a new line`, `a
-> Call with`, `the texts`, `the name of the class`, `the name`) are told
-> apart by the words after it: a capitalised word makes an instance,
-> `of` after a name reads an attribute of a value.
-  - grammars: "transformation"
-  - rules: "primary" and "primary.14"
-
-The Choice TransformationCases has:
-> `(X if C, … otherwise Y)` and `(X)` both begin with a parenthesis: the
-> parser reads the term, then whether `if` follows.
-  - grammars: "transformation"
-  - rules: "tcases"
-
 The Choice TransformationConditions has:
-> Conditions of transformations begin with the term they test (`the class
-> has a name`, `the class is a Kind`, `the count is at least 2`), or with a
-> parenthesis like a term in parentheses: the words after the term decide;
-> `at` begins both `at least` and `at most`.
+> A condition of a transformation in parentheses and a value chosen by
+> cases (`(X if C, otherwise Y)`) both begin with `(`: the parser reads to
+> the closing parenthesis, and an `otherwise` at its depth makes it a
+> value.
   - grammars: "transformation"
-  - rules: "tclause" and "relation"
+  - rules: "tclause"
 
 The Choice NestedContinuations has:
 > A phrase inside another may end with the continuation the outer one may
@@ -196,8 +139,8 @@ The Choice NestedContinuations has:
   - rules: "term.1", "part.1", "part.2", "primary.1", "primary.2", "primary.5", "primary.7", "primary.8", "primary.12", "primary.13", "primary.18", "tclause.3", "tcondition.1", "tcondition.2" and "tcondition.3"
 
 The Choice AlfMembers has:
-> Alf's properties, operations and receptions begin with their name: the
-> words after it decide. Alf's grammar is Alf's, not qed's; qed's export
-> is read back with it.
+> An Alf property begins with its name, and so does an operation unless it
+> is `abstract`: the word after the name (`:` or `(`) decides. Alf's
+> grammar is Alf's, not qed's; qed's export is read back with it.
   - grammars: "alf"
   - rules: "member.2"

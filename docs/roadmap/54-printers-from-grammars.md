@@ -668,11 +668,16 @@ it turns a property qed hopes for into one it can check:
     patches, targets, transformations, Alf) each must be listed with its
     reason in `model/grammar/lookahead.tuml`, a model of instances. One
     not listed, or listed and no longer a conflict, fails the check (in
-    CI, and in `cargo test` for qed's own four). The 70 conflicts are
-    listed in 23 groups: shared opening words, lists followed by their own
-    first word, phrases nested in phrases with the same continuation, and
-    the two places known to need more lookahead. Next: left-factor those
-    that are only shared openings, then the Englib certificates.
+    CI, and in `cargo test` for qed's own four). The plain BNF is
+    left-factored as it is made (alternatives sharing their first words
+    joined, a rule whose alternatives begin like another alternative copied
+    in first; the same language, the readable EBNF unchanged): the 70
+    conflicts became 51, none left in the target grammar, listed in 14
+    groups. What remains is not a shared opening: lists followed by their
+    own first word, phrases nested in phrases with the same continuation,
+    values that are recursive, and the two places known to need more
+    lookahead. Next: the Englib certificates (`cfg-ll1` for the
+    sublanguages that are LL(1), a search for witnesses elsewhere).
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

@@ -1,0 +1,1 @@
+- The grammars in plain BNF (`qed grammar NAME --format bnf`) are left-factored: alternatives that begin with the same words are joined, so the choices the next word does not decide in qed's grammars went from 70 to 51 (none left in the target grammar). The language and the exported EBNF are unchanged.

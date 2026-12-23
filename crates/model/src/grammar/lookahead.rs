@@ -144,10 +144,10 @@ mod tests {
 
     #[test]
     fn conflicts_not_listed_and_listings_out_of_date_are_found() {
-        let conflicts = ["comparison".to_string(), "invented".to_string()];
+        let conflicts = ["clause".to_string(), "invented".to_string()];
         let c = compare("model", &conflicts);
         assert_eq!(c.unlisted, ["invented"]);
-        assert!(c.stale.contains(&"accepted".to_string()));
-        assert!(!c.stale.contains(&"comparison".to_string()));
+        assert!(c.stale.contains(&"name.1".to_string()));
+        assert!(!c.stale.contains(&"clause".to_string()));
     }
 }
