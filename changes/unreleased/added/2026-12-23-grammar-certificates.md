@@ -1,0 +1,1 @@
+- `qed grammar NAME --certificates DIR` writes a grammar's Englib certificates: `cfg-useful` (every production used) and, for a grammar whose every choice the next word decides, `cfg-ll1` (unambiguous). CI proves them with Englib 0.9.3's checker: every grammar free of useless rules, the target, SQL and WIT grammars unambiguous.

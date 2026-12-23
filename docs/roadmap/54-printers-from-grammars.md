@@ -676,8 +676,14 @@ it turns a property qed hopes for into one it can check:
     groups. What remains is not a shared opening: lists followed by their
     own first word, phrases nested in phrases with the same continuation,
     values that are recursive, and the two places known to need more
-    lookahead. Next: the Englib certificates (`cfg-ll1` for the
-    sublanguages that are LL(1), a search for witnesses elsewhere).
+    lookahead. `qed grammar NAME --certificates DIR` writes the Englib
+    certificates, and CI proves them with the checker of Englib 0.9.3
+    (pinned by its SHA-256): `cfg-useful` for every grammar (Englib now
+    has the kind, so unused rules are proved, not only checked by qed),
+    `cfg-ll1` for the grammars of targets, SQL and WIT. Next: `cfg-ll1`
+    for the LL(1) sublanguages of the model grammar, `cfg-lr1` (Englib
+    0.9.3 has it) for the grammars that are not LL(1), and a search for
+    `cfg-ambiguous` witnesses.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

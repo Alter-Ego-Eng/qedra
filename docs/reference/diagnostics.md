@@ -432,7 +432,18 @@ choice must be listed with its reason in
 [`model/grammar/lookahead.tuml`](../../model/grammar/lookahead.tuml): one
 that is not, or one listed that the next word now decides, is an error, so
 that a change to the language cannot make the parser read further unseen.
-Englib is to certify the rest (step 54f).
+
+`qed grammar NAME --certificates DIR` writes the grammar's
+[Englib](https://github.com/englib-community/Englib) certificates for its
+checker to prove: `NAME.cfg-useful.json` (every production is used in some
+derivation of text from the start) and, when every choice is decided by
+the next word, `NAME.cfg-ll1.json` (the grammar is unambiguous). qed
+computes the sets; `englib-check` does not trust them, it checks that they
+are closed. CI proves them with a pinned Englib release on every change:
+today every grammar is shown free of useless rules, and the grammars of
+targets, SQL and WIT unambiguous. The plain BNF is left-factored as it is
+made (alternatives sharing their first words joined), so a certificate is
+about the same language as the readable grammar.
 
 ```tuml
 Model Lookahead, version 1.

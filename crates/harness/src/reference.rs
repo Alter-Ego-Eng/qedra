@@ -191,6 +191,7 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         }
     };
     let (mut format, mut vocabulary, mut check) = ("ebnf", None, false);
+    let mut certificates = None;
     let mut rest = flags.iter();
     while let Some(flag) = rest.next() {
         if *flag == "--check" {
@@ -200,11 +201,18 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         match (*flag, rest.next()) {
             ("--format", Some(f)) => format = f,
             ("--vocabulary", Some(file)) => vocabulary = Some(load_model(file)?),
+            ("--certificates", Some(dir)) => certificates = Some(*dir),
             _ => return Err(format!("unexpected argument {flag:?}").into()),
         }
     }
     let rules = grammar::rules(start, vocabulary.as_ref());
     let name = format!("{start:?}").to_lowercase();
+    if let Some(dir) = certificates {
+        return write_certificates(
+            &grammar::bnf(&grammar::printing::from_rules(&name, &rules)),
+            dir,
+        );
+    }
     if check {
         return check_grammar(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)));
     }
@@ -229,10 +237,14 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
 fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
     use qed_model::grammar::{bnf, printing};
     let (mut format, mut check, mut metamodel) = ("ebnf", false, None);
+    let mut certificates = None;
     let mut rest = flags.iter();
     while let Some(flag) = rest.next() {
         match *flag {
             "--check" => check = true,
+            "--certificates" => {
+                certificates = Some(*rest.next().ok_or("--certificates needs a directory")?)
+            }
             "--format" => format = rest.next().ok_or("--format needs a value")?,
             "--metamodel" => metamodel = Some(*rest.next().ok_or("--metamodel needs a model")?),
             _ => return Err(format!("unexpected argument {flag:?}").into()),
@@ -244,6 +256,9 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
         .and_then(|s| s.to_str())
         .unwrap_or("grammar");
     let g = printing::parse_ebnf(name, &text).map_err(|e| format!("{file}: {e}"))?;
+    if let Some(dir) = certificates {
+        return write_certificates(&bnf(&g), dir);
+    }
     if check {
         if let Some(file) = metamodel {
             // The mapping of a printing grammar to its metamodel (step 54b).
@@ -263,6 +278,38 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
         "ebnf" => print!("{}", printing::to_ebnf(&g)),
         "bnf" => print!("{}", canonical::to_string(&bnf(&g))?),
         other => return Err(format!("unknown format {other:?}: use ebnf or bnf").into()),
+    }
+    Ok(())
+}
+
+/// `qed grammar NAME --certificates DIR`: the Englib certificates of the
+/// grammar in plain BNF, for `englib-check` to prove (step 54f):
+/// `NAME.cfg-useful.json` (every production used), and `NAME.cfg-ll1.json`
+/// (unambiguous) when every choice is decided by the next word.
+fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<()> {
+    use qed_model::grammar::{analyse, certificates};
+    std::fs::create_dir_all(dir)?;
+    let write = |kind: &str, v: &serde_json::Value| -> Result<()> {
+        let path = std::path::Path::new(dir).join(format!("{}.{kind}.json", g.name));
+        std::fs::write(&path, format!("{}\n", serde_json::to_string_pretty(v)?))?;
+        println!("wrote {}", path.display());
+        Ok(())
+    };
+    let useful = certificates::useful(g).ok_or_else(|| {
+        format!(
+            "grammar {}: a rule derives no text or is not reached",
+            g.name
+        )
+    })?;
+    write("cfg-useful", &useful)?;
+    let analysis = analyse(g);
+    match certificates::ll1(g, &analysis) {
+        Some(c) => write("cfg-ll1", &c)?,
+        None => println!(
+            "grammar {}: not LL(1) ({} choices the next word does not decide): no cfg-ll1 certificate",
+            g.name,
+            analysis.conflicts.len()
+        ),
     }
     Ok(())
 }

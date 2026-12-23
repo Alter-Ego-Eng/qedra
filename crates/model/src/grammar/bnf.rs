@@ -315,7 +315,19 @@ pub struct Analysis {
     /// For each rule whose alternatives start alike: the words two of its
     /// alternatives can both start with (or that may follow an empty one).
     pub conflicts: BTreeMap<String, BTreeSet<String>>,
+    /// The rules that derive the empty text.
+    pub nullable: BTreeSet<String>,
+    /// FIRST of each rule, without the empty text.
+    pub first: BTreeMap<String, BTreeSet<String>>,
+    /// FOLLOW of each rule; [`END`] is the end of the text.
+    pub follow: BTreeMap<String, BTreeSet<String>>,
+    /// For each production, by its index: the words that choose it (its
+    /// FIRST, and its rule's FOLLOW when it derives the empty text).
+    pub lookahead: Vec<BTreeSet<String>>,
 }
+
+/// The end of the text in FOLLOW sets and lookaheads.
+pub const END: &str = "$";
 
 /// The empty word in FIRST sets.
 const EMPTY: &str = "";
@@ -383,7 +395,7 @@ pub fn analyse(g: &BnfGrammar) -> Analysis {
     follow
         .entry(g.start.as_str())
         .or_default()
-        .insert("$".to_string());
+        .insert(END.to_string());
     loop {
         let mut changed = false;
         for p in &g.productions {
@@ -408,24 +420,31 @@ pub fn analyse(g: &BnfGrammar) -> Analysis {
         }
     }
 
+    // The words that choose each production.
+    let lookahead: Vec<BTreeSet<String>> = g
+        .productions
+        .iter()
+        .map(|p| {
+            let f = first_of(&p.rhs, &first);
+            let mut l: BTreeSet<String> = f.iter().filter(|x| *x != EMPTY).cloned().collect();
+            if f.contains(EMPTY) {
+                l.extend(follow.get(p.lhs.as_str()).cloned().unwrap_or_default());
+            }
+            l
+        })
+        .collect();
     // Conflicts: two alternatives of a rule whose lookahead sets meet.
     let mut conflicts: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for r in &rules {
-        let looks: Vec<BTreeSet<String>> = g
+        let looks: Vec<&BTreeSet<String>> = g
             .productions
             .iter()
-            .filter(|p| p.lhs == *r)
-            .map(|p| {
-                let f = first_of(&p.rhs, &first);
-                let mut l: BTreeSet<String> = f.iter().filter(|x| *x != EMPTY).cloned().collect();
-                if f.contains(EMPTY) {
-                    l.extend(follow.get(r).cloned().unwrap_or_default());
-                }
-                l
-            })
+            .zip(&lookahead)
+            .filter(|(p, _)| p.lhs == *r)
+            .map(|(_, l)| l)
             .collect();
         for (i, a) in looks.iter().enumerate() {
-            for b in &looks[i + 1..] {
+            for b in looks[i + 1..].iter() {
                 let shared: Vec<String> = a.intersection(b).cloned().collect();
                 if !shared.is_empty() {
                     conflicts.entry(r.to_string()).or_default().extend(shared);
@@ -441,6 +460,25 @@ pub fn analyse(g: &BnfGrammar) -> Analysis {
             .map(|r| r.to_string())
             .collect(),
         conflicts,
+        nullable: first
+            .iter()
+            .filter(|(_, f)| f.contains(EMPTY))
+            .map(|(r, _)| r.to_string())
+            .collect(),
+        first: first
+            .iter()
+            .map(|(r, f)| {
+                (
+                    r.to_string(),
+                    f.iter().filter(|x| *x != EMPTY).cloned().collect(),
+                )
+            })
+            .collect(),
+        follow: follow
+            .into_iter()
+            .map(|(r, f)| (r.to_string(), f))
+            .collect(),
+        lookahead,
     }
 }
 

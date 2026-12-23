@@ -19,6 +19,7 @@ mod conditions;
 use common::*;
 
 mod bnf;
+pub mod certificates;
 mod exports;
 pub mod lookahead;
 pub mod mapping;
