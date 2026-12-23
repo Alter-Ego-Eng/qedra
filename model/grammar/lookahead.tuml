@@ -72,13 +72,13 @@ The Choice Declarations has:
 > code`) tell them apart. After `A Pump`, an enumeration goes on `is one
 > of` and a kind of class `is a kind of`: the word after `is` decides.
   - grammars: "model"
-  - rules: "declaration" and "declaration.1"
+  - rules: "declaration"
 
 The Choice PatchDeclarations has:
 > As in models, the declarations a patch adds or replaces begin with an
 > article, `The` or `Operation`: the words after the name decide.
   - grammars: "patch"
-  - rules: "patch_declaration", "patch_declaration.1", "replacement" and "replacement.1"
+  - rules: "patch_declaration" and "replacement"
 
 The Choice CallsAndValues has:
 > An effect that calls an operation and one that sets a value may both
@@ -89,37 +89,30 @@ The Choice CallsAndValues has:
 
 The Choice Items has:
 > Lists of items each begin with `-`, as does what may follow the list
-> (the next part of a state machine, the next end of an association): the
-> word after `-` decides.
+> (the transitions after the states of a state machine, the readings
+> after the ends of an association), carried into the list: the word
+> after `-` decides.
   - grammars: "model" and "patch"
-  - rules: "states.4", "association.2", "preference_items.1" and "preference_items.2"
+  - rules: "association.4"
+
+The Choice StateItems has:
+> As for `Items`: the states of a state machine, then its transitions,
+> each line beginning with `-`.
+  - grammars: "model"
+  - rules: "states.6"
 
 The Choice ItemListsInPatches has:
-> A state machine added by a patch may leave out its states: the word
-> after `-` says whether they are given.
+> As for `Items`; a state machine added by a patch may also leave out its
+> states: the word after `-` says whether they are given.
   - grammars: "patch"
-  - rules: "patch_statemachine.1"
-
-The Choice Names has:
-> A name is one or more lowercase words (`alarm count`): it ends at a word
-> the language reserves (`qed language`), which the lexer marks, not at a
-> rule of the grammar.
-  - grammars: "model" and "patch"
-  - rules: "name.1"
+  - rules: "states.4" and "patch_statemachine.3"
 
 The Choice ContinuedLists has:
-> A list that may continue with the word that may also follow it: `, then`
-> after a transition, a comma between values after `one of`, `to the power
-> of` after a value. The word after the comma or `to` decides.
+> A list that may continue with the word that may also follow it: a comma
+> between values after `one of`, `to the power of` after a value. The word
+> after the comma or `to` decides.
   - grammars: "model" and "patch"
-  - rules: "transition.5", "comparison.8" and "power.1"
-
-The Choice UsedModels has:
-> `uses Units and Sensors and the library Maths`: the `and` after a model
-> used may name another model or begin the libraries; the word after it
-> (a capitalised name, or `the`) decides.
-  - grammars: "model"
-  - rules: "uses.2"
+  - rules: "comparison.8" and "power.1"
 
 The Choice TransformationConditions has:
 > A condition of a transformation in parentheses and a value chosen by

@@ -689,11 +689,25 @@ it turns a property qed hopes for into one it can check:
     that does not refuse being a value, and the two share one rule for
     `the result of`: the same language, with one derivation, and the
     model grammar's LALR(1) conflicts went from 36 to 19 (patches from 42
-    to 19). The rest are of the kinds the lookahead catalogue lists
-    (lists followed by their own first word, names, nested
-    continuations), shift against reduce, none a reduce against another.
-    Next: remove those that a rewriting of the grammar can, then search
-    for `cfg-ambiguous` witnesses among the rest.
+    to 19). The plain BNF now carries what follows a list into the list
+    when the list is used once (`h = ε | x h` followed by `β` becomes
+    `h' = β | x h'`, then left-factored; through rules used once, as the
+    states then the transitions of a state machine): the same language,
+    the end of the list decided by the next word. The conflicts showed a
+    second ambiguity: `- the house stands on the plot`, the name and the
+    verb both written `name`, had a derivation for each split of the
+    words; it is now one run of words, which the declared verbs split
+    (as `relative` already was). Model grammar: 7 LALR(1) conflicts left
+    (patch 9), of four kinds, each decided by the second or third word
+    and none an ambiguity: `to the power of` beside `add … to the`, a
+    comma after `one of A, B` beside `, then`, `and the same` beside a
+    condition's `and`, `is a Pump` beside a comparison. The
+    transformation grammar's 25 include real ambiguities: a value that
+    ends with a value or a condition (`each x of L such that the a is B`,
+    `the a of X`) followed by `minus`, `before`, `sorted by` or `such
+    that`, which may belong to the inner or the outer value; the parser
+    takes the inner. Next: write that choice into the transformation
+    grammar, and search for `cfg-ambiguous` witnesses.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

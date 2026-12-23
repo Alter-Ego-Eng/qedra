@@ -246,15 +246,23 @@ pub fn certificate(g: &BnfGrammar, a: &Analysis, m: &Automaton) -> Option<Value>
 mod tests {
     use super::*;
     use crate::grammar::printing::from_rules;
-    use crate::grammar::{alt, analyse, bnf, lit, r, seq, star};
+    use crate::grammar::{alt, analyse, bnf, lit, r, seq};
 
-    /// A list of `a`s followed by an `a` is not LL(1) but LR(1): the
-    /// automaton waits for the end before deciding.
+    /// A sum written with left recursion (`e = e "+" "x" | "x"`) is not
+    /// LL(1), every alternative beginning with `x`, but LR(1): the
+    /// automaton reduces `e` before it reads on.
     #[test]
     fn a_grammar_not_ll1_may_be_lr1() {
-        let rules = vec![("s", seq(vec![lit("a"), star(lit("a")), lit("b")]))];
+        let rules = vec![
+            ("s", r("e")),
+            (
+                "e",
+                alt(vec![seq(vec![r("e"), lit("+"), lit("x")]), lit("x")]),
+            ),
+        ];
         let g = bnf(&from_rules("test", &rules));
         let a = analyse(&g);
+        assert!(!a.conflicts.is_empty());
         let m = automaton(&g, &a);
         assert!(m.conflicts.is_empty(), "{:?}", m.conflicts);
         assert!(certificate(&g, &a, &m).is_some());

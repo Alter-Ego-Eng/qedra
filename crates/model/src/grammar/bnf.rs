@@ -28,7 +28,7 @@ pub fn bnf(g: &PrintingGrammar) -> BnfGrammar {
     // Each round copies one rule in; a grammar of qed's needs at most a
     // few dozen.
     for _ in 0..400 {
-        if !out.inline_clashing() {
+        if !out.inline_clashing() && !out.continue_into() {
             break;
         }
         out.left_factor();
@@ -231,6 +231,10 @@ impl Desugar {
             let mut starts: BTreeSet<&String> = own.iter().filter_map(|r| r.first()).collect();
             if own.iter().any(|r| r.is_empty()) {
                 starts.extend(rest.first());
+                // And the first symbols of that rule's alternatives.
+                if let Some(next) = rest.first().and_then(|f| by_rule.get(f.as_str())) {
+                    starts.extend(next.iter().filter_map(|r| r.first()));
+                }
             }
             // Another alternative begins with one of those symbols, or
             // with a rule one of whose alternatives does.
@@ -273,6 +277,152 @@ impl Desugar {
                 self.productions.insert(i + 1 + k, p);
             }
         }
+        true
+    }
+
+    /// An option or repetition `h` (`h = ε | x h`, `h = ε | x`) used once,
+    /// in `A = α h β`, where `x` and `β` may begin with the same word: the
+    /// end of `h` is not decided by the next word. `h` is replaced by `h'`,
+    /// which carries `β` (`h' = β | x h'`, `h' = β | x β`), so `A = α h'`:
+    /// the same language, in which [`Self::left_factor`] joins `x` and `β`.
+    /// Whether anything changed.
+    fn continue_into(&mut self) -> bool {
+        let (nullable, first) = first_sets(&self.productions, &self.terminals);
+        let starts = |seq: &[String]| -> BTreeSet<String> {
+            let mut out = BTreeSet::new();
+            for s in seq {
+                if self.terminals.contains(s) {
+                    out.insert(s.clone());
+                    return out;
+                }
+                out.extend(first.get(s).into_iter().flatten().cloned());
+                if !nullable.contains(s) {
+                    return out;
+                }
+            }
+            out
+        };
+        let mut used: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
+        for (i, p) in self.productions.iter().enumerate() {
+            for (k, s) in p.rhs.iter().enumerate() {
+                if !self.terminals.contains(s) && *s != p.lhs {
+                    used.entry(s.as_str()).or_default().push((i, k));
+                }
+            }
+        }
+        // The place a rule used once is used at.
+        let once = |r: &str| match used.get(r).map(Vec::as_slice) {
+            Some(&[(i, k)]) if self.productions[i].lhs != r => Some((i, k)),
+            _ => None,
+        };
+        let mut chosen = None;
+        let mut lift = None;
+        for (h, places) in &used {
+            // Used once, outside its own productions.
+            let [(i, k)] = places[..] else { continue };
+            // At the end of its rule, what follows `h` is what follows the
+            // rule: found where the rule is used, if it is used once (and
+            // so on up).
+            let mut at = (i, k);
+            // The rule used at `at`, the top of the chain.
+            let mut top = None;
+            while at.1 + 1 == self.productions[at.0].rhs.len() {
+                let r = &self.productions[at.0].lhs;
+                match once(r) {
+                    Some(up) => {
+                        top = Some(r.clone());
+                        at = up;
+                    }
+                    None => break,
+                }
+            }
+            if at.1 + 1 == self.productions[at.0].rhs.len() {
+                continue;
+            }
+            let own: Vec<&Vec<String>> = self
+                .productions
+                .iter()
+                .filter(|q| q.lhs == *h)
+                .map(|q| &q.rhs)
+                .collect();
+            // `ε`, and alternatives that end with `h` or never name it.
+            let shape = own.iter().any(|r| r.is_empty())
+                && own.iter().all(|r| {
+                    r.iter()
+                        .position(|s| s == h)
+                        .is_none_or(|at| at + 1 == r.len())
+                });
+            if !shape {
+                continue;
+            }
+            let after = starts(&self.productions[at.0].rhs[at.1 + 1..]);
+            let clash = own.iter().any(|r| {
+                let body = r
+                    .strip_suffix(std::slice::from_ref(&h.to_string()))
+                    .unwrap_or(r);
+                !r.is_empty() && starts(body).iter().any(|t| after.contains(t))
+            });
+            if !clash {
+                continue;
+            }
+            match top {
+                None => chosen = Some((h.to_string(), i, k)),
+                // The rule at the top of the chain is copied into the one
+                // place it is used, beside what follows; the next rounds go
+                // on down the chain.
+                Some(r) => lift = Some(r),
+            }
+            break;
+        }
+        if let Some(a) = lift {
+            let (u, k) = once(&a).expect("used once");
+            let user = self.productions[u].clone();
+            let copies: Vec<Production> = self
+                .productions
+                .iter()
+                .filter(|q| q.lhs == a)
+                .map(|q| {
+                    let mut rhs = user.rhs[..k].to_vec();
+                    rhs.extend(q.rhs.iter().cloned());
+                    rhs.extend(user.rhs[k + 1..].iter().cloned());
+                    Production {
+                        lhs: user.lhs.clone(),
+                        rhs,
+                    }
+                })
+                .collect();
+            self.productions.splice(u..=u, copies);
+            self.productions.retain(|q| q.lhs != a);
+            return true;
+        }
+        let Some((h, i, k)) = chosen else {
+            return false;
+        };
+        let beta = self.productions[i].rhs[k + 1..].to_vec();
+        let base = h.split('.').next().unwrap_or(&h).to_string();
+        let h2 = self.helper(&base);
+        let own: Vec<Vec<String>> = self
+            .productions
+            .iter()
+            .filter(|q| q.lhs == h)
+            .map(|q| q.rhs.clone())
+            .collect();
+        for mut r in own {
+            if r.last() == Some(&h) {
+                *r.last_mut().expect("it ends with h") = h2.clone();
+            } else {
+                r.extend(beta.iter().cloned());
+            }
+            self.push(&h2, r);
+        }
+        self.productions.retain(|q| q.lhs != h);
+        let p = self
+            .productions
+            .iter_mut()
+            .find(|q| q.lhs != h2 && q.rhs.get(k) == Some(&h))
+            .expect("the place h was used");
+        p.rhs.truncate(k);
+        p.rhs.push(h2);
         true
     }
 
@@ -324,6 +474,44 @@ pub struct Analysis {
     /// For each production, by its index: the words that choose it (its
     /// FIRST, and its rule's FOLLOW when it derives the empty text).
     pub lookahead: Vec<BTreeSet<String>>,
+}
+
+/// The rules that derive the empty text, and FIRST of each rule (without
+/// the empty text), by the usual fixed point.
+type FirstSets = (BTreeSet<String>, BTreeMap<String, BTreeSet<String>>);
+
+fn first_sets(productions: &[Production], terminals: &BTreeSet<String>) -> FirstSets {
+    let mut nullable = BTreeSet::new();
+    let mut first: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    loop {
+        let mut changed = false;
+        for p in productions {
+            let mut add = BTreeSet::new();
+            let mut empty = true;
+            for s in &p.rhs {
+                if terminals.contains(s) {
+                    add.insert(s.clone());
+                    empty = false;
+                    break;
+                }
+                add.extend(first.get(s).into_iter().flatten().cloned());
+                if !nullable.contains(s) {
+                    empty = false;
+                    break;
+                }
+            }
+            let set = first.entry(p.lhs.clone()).or_default();
+            let before = set.len();
+            set.extend(add);
+            changed |= set.len() != before;
+            if empty && nullable.insert(p.lhs.clone()) {
+                changed = true;
+            }
+        }
+        if !changed {
+            return (nullable, first);
+        }
+    }
 }
 
 /// The end of the text in FOLLOW sets and lookaheads.
@@ -544,17 +732,41 @@ mod tests {
     #[test]
     fn finds_conflicts_and_useless_rules() {
         // A list of `a`s followed by an `a`: whether an `a` continues the
-        // list is not decided by that word.
+        // list is not decided by that word. The list is used in two places,
+        // so what follows it is not carried into it.
         let rules = vec![
             (
                 "s",
-                alt(vec![seq(vec![star(lit("a")), lit("a")]), r("loop")]),
+                alt(vec![
+                    seq(vec![r("list"), lit("a")]),
+                    seq(vec![lit("b"), r("list")]),
+                    r("loop"),
+                ]),
             ),
+            ("list", star(lit("a"))),
             ("loop", seq(vec![lit("x"), r("loop")])),
         ];
         let a = analyse(&bnf("test", &rules));
         assert_eq!(a.useless, ["loop"]);
-        assert_eq!(a.conflicts["s.1"], BTreeSet::from(["\"a\"".to_string()]));
+        assert_eq!(a.conflicts["list.1"], BTreeSet::from(["\"a\"".to_string()]));
+    }
+
+    /// Items each beginning with `-`, then a line that also begins with
+    /// `-`, directly or through a rule used once (as the states and the
+    /// transitions of a state machine): what follows the list is carried
+    /// into it, and the word after `-` decides.
+    #[test]
+    fn what_follows_a_list_is_carried_into_it() {
+        let item = || seq(vec![lit("-"), lit("x")]);
+        let direct = vec![("s", seq(vec![star(item()), lit("-"), lit("y")]))];
+        let through = vec![
+            ("s", seq(vec![lit("m"), r("items"), lit("-"), lit("y")])),
+            ("items", seq(vec![lit(":"), star(item())])),
+        ];
+        for rules in [direct, through] {
+            let a = analyse(&bnf("test", &rules));
+            assert!(a.conflicts.is_empty(), "{:?}", a.conflicts);
+        }
     }
 
     /// Alternatives sharing their first words are joined, and a rule whose

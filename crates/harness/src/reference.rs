@@ -329,6 +329,20 @@ fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<
                 for c in &m.conflicts {
                     if seen.insert((c.lookahead.clone(), c.actions.clone())) {
                         println!("  on {}: {}", c.lookahead, c.actions.join(", "));
+                        // The items that ask for each action, the dot where
+                        // the reading stands.
+                        for (&(p, dot), la) in &m.states[c.state].items {
+                            let rhs = &g.productions[p].rhs;
+                            let wants = match rhs.get(dot) {
+                                Some(x) => *x == c.lookahead,
+                                None => la.contains(&c.lookahead),
+                            };
+                            if wants {
+                                let mut words: Vec<&str> = rhs.iter().map(String::as_str).collect();
+                                words.insert(dot, "\u{b7}");
+                                println!("      {} = {}", g.productions[p].lhs, words.join(" "));
+                            }
+                        }
                     }
                 }
             }

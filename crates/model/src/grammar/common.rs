@@ -715,8 +715,12 @@ pub(super) fn common_rules() -> Vec<(&'static str, G)> {
             seq(vec![
                 lit("-"),
                 lit("the"),
-                r("name"),
-                r("verb"),
+                // The name and the verb: one run of words, at least two,
+                // which the model's declared verbs split (as in
+                // `relative`); written `name verb`, the grammar had a
+                // derivation for each split.
+                r("LOWER"),
+                plus(r("LOWER")),
                 lit("the"),
                 r("name"),
             ]),

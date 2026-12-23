@@ -150,7 +150,7 @@ pub fn ll1(g: &BnfGrammar, a: &Analysis) -> Option<Value> {
 mod tests {
     use super::*;
     use crate::grammar::printing::from_rules;
-    use crate::grammar::{analyse, bnf, lit, opt, r, seq, star};
+    use crate::grammar::{alt, analyse, bnf, lit, opt, r, seq, star};
 
     #[test]
     fn an_ll1_grammar_has_both_certificates() {
@@ -181,7 +181,16 @@ mod tests {
 
     #[test]
     fn a_grammar_with_conflicts_has_no_ll1_certificate() {
-        let rules = vec![("s", seq(vec![star(lit("a")), lit("a")]))];
+        let rules = vec![
+            (
+                "s",
+                alt(vec![
+                    seq(vec![r("list"), lit("a")]),
+                    seq(vec![lit("b"), r("list")]),
+                ]),
+            ),
+            ("list", star(lit("a"))),
+        ];
         let g = bnf(&from_rules("test", &rules));
         assert!(ll1(&g, &analyse(&g)).is_none());
         assert!(useful(&g).is_some());

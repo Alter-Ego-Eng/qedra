@@ -147,7 +147,7 @@ mod tests {
         let conflicts = ["clause".to_string(), "invented".to_string()];
         let c = compare("model", &conflicts);
         assert_eq!(c.unlisted, ["invented"]);
-        assert!(c.stale.contains(&"name.1".to_string()));
+        assert!(c.stale.contains(&"states.6".to_string()));
         assert!(!c.stale.contains(&"clause".to_string()));
     }
 }
