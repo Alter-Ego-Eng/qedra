@@ -67,6 +67,15 @@ The Choice Values has:
   - grammars: "model" and "patch"
   - rules: "factor.5"
 
+The Choice Formulas has:
+> A value is written in words or as a formula (step 57), and both may
+> begin with a factor (`the torque times the speed`, `the torque · the
+> speed`): the symbol after the factor decides, an operator of a formula
+> (`+`, `−`, `·`, `/`, `^`, an exponent) or anything else. A lone factor
+> is words.
+  - grammars: "model" and "patch"
+  - rules: "value"
+
 The Choice ParenthesisedConditions has:
 > A condition in parentheses and a comparison whose first value is in
 > parentheses both begin with `(`: one of the two places of the language

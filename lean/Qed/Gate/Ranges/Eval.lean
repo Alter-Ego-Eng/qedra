@@ -330,6 +330,16 @@ def eval : Env → Expr → Option Val
     match eval ρ l, eval ρ r with
     | some (.int a), some (.int b) => if b = 0 then none else some (.int (-Int.fdiv (-a) b))
     | _, _ => none
+  -- The floor and ceiling of `x` by `d`, as `⌊x / k⌋` is expanded
+  -- (`qed_model::formulas`).
+  | ρ, .Apply .Floor x (.cons d .nil) =>
+    match eval ρ x, eval ρ d with
+    | some (.int a), some (.int b) => if b = 0 then none else some (.int (Int.fdiv a b))
+    | _, _ => none
+  | ρ, .Apply .Ceiling x (.cons d .nil) =>
+    match eval ρ x, eval ρ d with
+    | some (.int a), some (.int b) => if b = 0 then none else some (.int (-Int.fdiv (-a) b))
+    | _, _ => none
   | ρ, .Apply .Abs x .nil =>
     match eval ρ x with
     | some (.int a) => some (.int a.natAbs)

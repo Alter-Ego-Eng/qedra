@@ -117,6 +117,11 @@ inductive HasType : Ctx → Expr → TypeRef → Prop
   -- before the gate reads them (`qed_model::formulas`).
   | apply {Γ : Ctx} {f : Function} {x : Expr} {a t : TypeRef} :
       HasType Γ x a → FunRule f a t → HasType Γ (.Apply f x .nil) t
+  -- The floor or ceiling of a number by a whole number written in the
+  -- model: `⌊x / 4⌋` as `qed_model::formulas` writes it.
+  | rounded {Γ : Ctx} {f : Function} {x : Expr} {a : TypeRef} {k : Int} :
+      HasType Γ x a → Numeric a → (f = .Floor ∨ f = .Ceiling) →
+      HasType Γ (.Apply f x (.cons (.IntLit k) .nil)) intT
   /-- `TEXT contains PART`. -/
   | contains {Γ : Ctx} {t p : Expr} :
       HasType Γ t textT → HasType Γ p textT → HasType Γ (.Contains t p) boolT
@@ -215,6 +220,14 @@ def funResult : Function → TypeRef → TypeRef
 def funType (f : Function) (a : TypeRef) : Option TypeRef :=
   if FunRule f a (funResult f a) then some (funResult f a) else none
 
+/-- The type of a function of a formula applied to an argument of type `a`
+and to `o`: one argument, or a floor or ceiling by a whole number. -/
+def applyType : Function → ExprList → TypeRef → Option TypeRef
+  | f, .nil, a => funType f a
+  | .Floor, .cons (.IntLit _) .nil, a | .Ceiling, .cons (.IntLit _) .nil, a =>
+    if Numeric a then some intT else none
+  | _, _, _ => none
+
 def unType (op : UnaryOp) (a : TypeRef) : Option TypeRef :=
   if UnRule op a (unResult op a) then some (unResult op a) else none
 
@@ -305,11 +318,7 @@ def infer : Ctx → Expr → Option TypeRef
     | some t => if t = intT ∨ t = decT then some t else none
     | none => none
   | Γ, .Formula e => infer Γ e
-  | Γ, .Apply f x .nil =>
-    match infer Γ x with
-    | some a => funType f a
-    | none => none
-  | _, .Apply _ _ _ => none
+  | Γ, .Apply f x o => (infer Γ x).bind (applyType f o)
   | Γ, .Contains t p =>
     if infer Γ t = some textT ∧ infer Γ p = some textT then some boolT else none
   | Γ, .TextTest t _ => if infer Γ t = some textT then some boolT else none
@@ -571,13 +580,23 @@ theorem infer_sound (Γ : Ctx) : ∀ (e : Expr) (t : TypeRef), infer Γ e = some
   | Formula e ih => intro t h; exact .formula (ih _ _ h)
   | Apply f x xs ih _ =>
     intro t h
-    cases xs with
-    | nil =>
-      simp only [infer] at h
+    simp only [infer] at h
+    cases hx : infer Γ x with
+    | none => simp [hx] at h
+    | some a =>
+      simp only [hx, Option.bind] at h
+      unfold applyType at h
       split at h
-      next a ha => exact .apply (ih _ _ ha) (funType_sound h)
+      next => exact .apply (ih _ _ hx) (funType_sound h)
+      next =>
+        split at h
+        next hn => cases h; exact .rounded (ih _ _ hx) hn (.inl rfl)
+        next => cases h
+      next =>
+        split at h
+        next hn => cases h; exact .rounded (ih _ _ hx) hn (.inr rfl)
+        next => cases h
       next => cases h
-    | cons _ _ => simp [infer] at h
   | Contains a b iha ihb =>
     intro t h
     simp only [infer] at h

@@ -898,3 +898,22 @@ reaches into `machines` (a preference's fix is an effect), and the patch
 operations' joins depend on the model's names (a model without
 requirements brings no `requirement_rest`), so a module's joins are what it
 may refer to, and a test requires each general grammar to use them all.
+
+**2026-12-23 — Formulas beside words (step 57, part two).** A value is
+written in words or as a formula, and the symbol after the first factor
+decides which, so the parser still never backtracks and the grammar stays
+LR(1) (no conflict; one catalogue entry, `value`). Decisions: (1) words
+and formulas are never mixed in one value, but each may hold the other in
+parentheses, and inside a formula arithmetic is printed in its notation;
+only a whole value carries the `Formula` mark, so `(a plus 1)²` and
+`(a + 1)²` read to the same IR and `qed fmt` never changes the IR. (2) The
+canonical spelling is Unicode (`·`, `−`, `²`, `√(`, `|x|`, `⌊ ⌋`), the
+user's choice; ASCII is accepted and rewritten, except `*`, which Markdown
+layout already takes. (3) The full notation is typed, unit-checked and
+range-checked by the gate now (Lean proofs cover the new constructors and
+the bound of a floor by a whole number), while lowering is partial: what
+an integer target can compute exactly is expanded before the gate (whole
+powers up to 16, `|x|`, `min`, `max`, floors and ceilings by a literal) and
+the rest is refused with the reason until decimals (step 48). Experiment
+idea for step 57.5: tokens and patch accuracy of the same models written
+in words and in formulas.

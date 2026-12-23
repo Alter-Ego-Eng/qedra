@@ -24,6 +24,16 @@ pub enum Tok {
     LParen,
     RParen,
     Dash,
+    /// An operator or bracket of a formula (step 57), in its canonical
+    /// spelling: `+`, `−`, `·`, `/`, `^`, `√`, `|`, `⌊`, `⌋`, `⌈`, `⌉`.
+    /// `×` and `⋅` are read as `·`.
+    Op(&'static str),
+    /// An exponent written in superscript (`²`, `⁻¹`), as ASCII digits with
+    /// an optional `-`.
+    Super(String),
+    /// A function of a formula with its opening parenthesis, written
+    /// together (`min(`, `sqrt(`): the name of the function.
+    Call(&'static str),
     /// A description: consecutive lines starting with `>`, without the `>`
     /// and one following space. Raw Markdown, never interpreted.
     Description(String),
@@ -149,11 +159,30 @@ pub fn tokenize_written(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
                 i += 1;
                 Tok::Dash
             }
+            c if formula_op(c).is_some() => {
+                i += 1;
+                Tok::Op(formula_op(c).expect("checked"))
+            }
+            c if superscript(c).is_some() => {
+                let mut digits = String::new();
+                while let Some(d) = chars.get(i).and_then(|c| superscript(*c)) {
+                    digits.push(d);
+                    i += 1;
+                }
+                Tok::Super(digits)
+            }
             c if c.is_ascii_alphabetic() => {
                 while i < chars.len() && chars[i].is_ascii_alphanumeric() {
                     i += 1;
                 }
-                Tok::Word(chars[start..i].iter().collect())
+                let word: String = chars[start..i].iter().collect();
+                match FUNCTIONS.iter().find(|f| **f == word) {
+                    Some(f) if chars.get(i) == Some(&'(') => {
+                        i += 1;
+                        Tok::Call(f)
+                    }
+                    _ => Tok::Word(word),
+                }
             }
             c if c.is_ascii_digit() => {
                 while i < chars.len() && chars[i].is_ascii_digit() {
@@ -220,6 +249,47 @@ pub fn tokenize_written(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
         },
     });
     Ok(out)
+}
+
+/// The functions of a formula written by name, before their `(`.
+pub const FUNCTIONS: &[&str] = &[
+    "sqrt", "abs", "min", "max", "exp", "ln", "sin", "cos", "tan", "floor", "ceil",
+];
+
+/// The operator a character of a formula stands for, in canonical spelling.
+fn formula_op(c: char) -> Option<&'static str> {
+    Some(match c {
+        '+' => "+",
+        '\u{2212}' => "−",
+        '\u{b7}' | '\u{d7}' | '\u{22c5}' => "·",
+        '/' => "/",
+        '^' => "^",
+        '\u{221a}' => "√",
+        '|' => "|",
+        '\u{230a}' => "⌊",
+        '\u{230b}' => "⌋",
+        '\u{2308}' => "⌈",
+        '\u{2309}' => "⌉",
+        _ => return None,
+    })
+}
+
+/// The ASCII digit (or `-`) a superscript character stands for.
+fn superscript(c: char) -> Option<char> {
+    Some(match c {
+        '\u{2070}' => '0',
+        '\u{b9}' => '1',
+        '\u{b2}' => '2',
+        '\u{b3}' => '3',
+        '\u{2074}' => '4',
+        '\u{2075}' => '5',
+        '\u{2076}' => '6',
+        '\u{2077}' => '7',
+        '\u{2078}' => '8',
+        '\u{2079}' => '9',
+        '\u{207b}' => '-',
+        _ => return None,
+    })
 }
 
 /// Markdown markup found at `chars[i]`: how many characters to skip, and

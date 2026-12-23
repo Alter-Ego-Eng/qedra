@@ -383,6 +383,22 @@ impl Resolver {
             }
             S::AreDistinct(value) => self.all_distinct(scope, value)?,
             S::IsOneOf(lhs, value, negated) => self.is_one_of(scope, lhs, value, *negated)?,
+            // A formula (step 57): its parts are resolved as the words'.
+            S::Formula(body) => Expr::Formula {
+                body: Box::new(self.expr(scope, body)?),
+            },
+            S::Apply(function, args, _) => {
+                let mut args = args
+                    .iter()
+                    .map(|a| self.expr(scope, a))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .into_iter();
+                Expr::Apply {
+                    function: function.clone(),
+                    argument: Box::new(args.next().expect("a function has an argument")),
+                    others: args.collect(),
+                }
+            }
             S::Power(base, exponent, pos) => {
                 if !matches!(base.as_ref(), S::Number(n, _) if n == "2") {
                     return Err(Error::at(
@@ -613,6 +629,8 @@ impl Resolver {
                         BinOp::Le => BinaryOp::Le,
                         BinOp::And => BinaryOp::And,
                         BinOp::Or => BinaryOp::Or,
+                        BinOp::Divide => BinaryOp::Div,
+                        BinOp::Raise => BinaryOp::Pow,
                     },
                     lhs: Box::new(lhs),
                     rhs: Box::new(rhs),

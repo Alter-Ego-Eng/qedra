@@ -550,6 +550,20 @@ impl<'a> Sim<'a> {
                         .map(|a| int(self.eval(obj, scope, a)?))
                         .collect()
                 };
+                // The floor or ceiling of `x` by a whole number, as the
+                // gate reads `⌊x / k⌋` (`qed_model::formulas`).
+                if let ([d], F::Floor | F::Ceiling) = (others.as_slice(), function) {
+                    let a = int(self.eval(obj, scope, argument)?)?;
+                    let b = int(self.eval(obj, scope, d)?)?;
+                    if b == 0 {
+                        return None;
+                    }
+                    return Some(Val::Int(if *function == F::Floor {
+                        floor_div(a, b)
+                    } else {
+                        -floor_div(-a, b)
+                    }));
+                }
                 match function {
                     F::Floor => Val::Int(quotient(argument)?),
                     F::Ceiling => Val::Int(match argument.as_ref() {

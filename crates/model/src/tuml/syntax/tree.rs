@@ -484,10 +484,19 @@ pub enum BinOp {
     Le,
     And,
     Or,
+    /// `/` in a formula (step 57).
+    Divide,
+    /// `^` or a superscript exponent in a formula.
+    Raise,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
+    /// A value written as a formula (step 57): `the torque · the speed`.
+    Formula(Box<Expr>),
+    /// A function of a formula and its arguments: `√(…)`, `|…|`, `⌊…⌋`,
+    /// `min(…, …)`.
+    Apply(crate::ir::Function, Vec<Expr>, Pos),
     Number(String, Pos),
     Text(String),
     Bool(bool),

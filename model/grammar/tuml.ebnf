@@ -8,6 +8,7 @@
      LOWER   = [a-z][a-z0-9]*             words of attribute, parameter and event names
      NUMBER  = [0-9]+ ("." [0-9]+)?       a "." is part of a number only when a digit follows
      STRING  = '"' { char | '\"' | '\\' } '"'
+     SUPERDIGIT = one of ⁰¹²³⁴⁵⁶⁷⁸⁹       a run of them, after an optional ⁻, is one exponent
      Whitespace and line breaks only separate tokens. Markdown presentation is
      layout too: "#".."######" + space at the start of a line, "*" + space at the
      start of a line (the same as "-"), and *, **, ***, _, __, ` around whole
@@ -297,13 +298,34 @@ accepted      = "is" "greater" "than" "or" "equal" "to"
               | "exceeds"
               | "equals" ;
 
-(* Values: usual precedence, "times" binds tighter than "plus" and "minus". *)
-value         = term { ( "plus" | "minus" | "followed" "by" ) term } ;
+(* Values: usual precedence, "times" binds tighter than "plus" and "minus".
+   A value is written in words or as a formula, never both. *)
+value         = term { ( "plus" | "minus" | "followed" "by" ) term }
+              | formula ;
                                                 (* "followed by": two texts joined *)
 term          = power { "times" factor } ;
 power         = factor [ "to" "the" "power" "of" factor ] [ "in" unit ] ;
                                                 (* "the width in millimetres": a measure
                                                    converted to a unit as fine or finer *)
+(* Formulas (step 57): mathematical notation, with factors as atoms. A
+   formula has an operator, a minus sign or a function: a lone factor is
+   words. "+" and "−", then "·" and "/", then a minus sign, then powers,
+   which group to the right; "−x²" is "−(x²)". The canonical spelling is
+   Unicode; "qed fmt" rewrites "-" (on the line of the value before it),
+   "×", "⋅", "sqrt(" and "abs(". A name and its "(" are written together. *)
+formula       = fterm { ( "+" | "−" ) fterm } ;   (* at least one operator,
+                                                   minus sign or function *)
+fterm         = signed { ( "·" | "/" ) signed } ;
+signed        = "−" signed | atom [ exponent ] ;
+atom          = factor | function ;
+exponent      = "^" signed
+              | [ "⁻" ] SUPERDIGIT { SUPERDIGIT } ;  (* "²", "⁻¹" *)
+function      = "√" "(" value ")"
+              | "|" value "|"                   (* absolute value *)
+              | "⌊" value "⌋" | "⌈" value "⌉"   (* floor, ceiling *)
+              | ( "sqrt(" | "abs(" | "exp(" | "ln(" | "sin(" | "cos(" | "tan("
+                | "floor(" | "ceil(" ) value ")"
+              | ( "min(" | "max(" ) value "," value { "," value } ")" ;
 unit          = [ "square" | "cubic" ] LOWER [ "per" [ "square" | "cubic" ] LOWER ] ;
                                                 (* names of the unit catalogue,
                                                    model/units/units.tuml: plural, and

@@ -132,6 +132,9 @@ impl Parser {
             Tok::LParen => "\"(\"".into(),
             Tok::RParen => "\")\"".into(),
             Tok::Dash => "\"-\"".into(),
+            Tok::Op(o) => format!("\"{o}\""),
+            Tok::Super(d) => format!("the exponent {d}"),
+            Tok::Call(f) => format!("\"{f}(\""),
             Tok::Description(_) => "a description".into(),
             Tok::Eof => "the end of the text".into(),
         }

@@ -212,3 +212,70 @@ store it as an integer column, and embedded C as a fixed-width integer. The
 unit is part of the model and of its IR (`unit` on attributes and
 parameters, [IR schema](../reference/ir.v1.schema.json)), so command
 cartridges and readers of the JSON contract receive it.
+
+## Formulas
+
+A value may also be written in mathematical notation, a **formula** (step
+57), where that is how engineers read it: `the torque · the speed`, not
+`the torque times the speed`. A value is written one way or the other,
+never both, and the words inside a formula are its factors (`the speed`,
+`9.81`, `(… if …, otherwise …)`).
+
+```tuml
+Model Drive, version 1.
+
+A Motor has:
+> An electric motor.
+  - torque: integer from 0 to 100, initially 0
+  - speed: integer from 0 to 300, initially 0
+  - target: integer from 0 to 300, initially 0
+  - load: integer from 0 to 1000000, initially 0
+
+The power of a Motor is the torque · the speed.
+> The same value as `the torque times the speed`.
+
+The gap of a Motor is |the target − the speed|.
+
+Rule "within reach" for a Motor:
+  max(the speed, the target) − min(the speed, the target) is at most 300.
+
+State machine Control for a Motor:
+  - states: Idle (initial), Running
+  - on start, Idle becomes Running, then set the load to (the torque + 1) · the speed
+  - on halve, Running becomes Running, then set the target to ⌊the target / 2⌋
+```
+
+| Written | Means |
+| --- | --- |
+| `+`, `−`, `·`, `/` | sum, difference, product, quotient |
+| `x²`, `x⁻¹`, `x^(1 / 2)` | powers, which group to the right; `−x²` is `−(x²)` |
+| `√(x)`, `|x|` | square root, absolute value |
+| `⌊x⌋`, `⌈x⌉` | floor and ceiling: whole numbers |
+| `min(a, b, …)`, `max(a, b, …)` | the smallest and the largest of two values or more |
+| `exp(x)`, `ln(x)`, `sin(x)`, `cos(x)`, `tan(x)` | exponential, natural logarithm, trigonometry (in radians) |
+
+The canonical spelling is Unicode, which `qed fmt` prints; ASCII is read
+too and rewritten: `-` after a value on its line (a `-` at the start of a
+line still begins an item), `×` and `⋅` for `·`, `^2` for `²`, `sqrt(`
+and `abs(`. A name of a function and its `(` are written together, so
+`the floor` remains a name.
+
+The gate types a formula like a value in words: a quotient, a root, an
+exponential, a logarithm and the trigonometric functions are decimals,
+floors and ceilings whole numbers, and `|x|`, `min` and `max` keep the
+type of their arguments. It checks units through formulas (`the distance
+/ the time` is in metres per second; a square root halves the powers of
+a unit) and the ranges of whole powers, `|x|`, `min`, `max`, and the floor
+or ceiling of a whole number divided by a whole number written in the
+model (`⌊the target / 2⌋`).
+
+Generators read whole powers up to 16 as products and `|x|`, `min` and
+`max` as conditional values, so every target writes them. SQL writes
+every function. Quotients, roots, the other functions and floors need
+decimals (step 48) or integer division in the generated code: until then
+C, Rust, SystemVerilog and WebAssembly refuse them with the element and
+the reason, as for the floor above:
+
+```text
+cartridge `c-embedded`: Motor.Control[Running->Running on halve]: unsupported: a floor (`⌊ ⌋`), which needs decimals or a division: this target does not generate it yet
+```

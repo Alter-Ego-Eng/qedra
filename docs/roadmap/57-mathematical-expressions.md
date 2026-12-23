@@ -92,7 +92,17 @@ must stay modular from the start.
 2. The formula module: arithmetic with precedence levels, functions, the
    model's names; typed, with units; printed by `qed fmt`; in the
    IR and Lean gate; lowered to C and no_std Rust. Docs and tests in the
-   same change.
+   same change. **Done in part (2026-12-23):** the IR has `Formula`,
+   `Apply` (√, |x|, min, max, exp, ln, sin, cos, tan, ⌊ ⌋, ⌈ ⌉) and the
+   operators `/` and `^`, typed, with units and ranges, in the Lean gate
+   (proved); the `formulas` grammar module and parser read the Unicode
+   notation (ASCII `-`, `×`, `sqrt(`, `abs(` are accepted and printed
+   canonically); whole powers up to 16, `|x|`, `min`, `max` and the floor
+   or ceiling of a number by a whole number are read by the gate and
+   lowered as products and choices; SQL writes every function. Still to
+   do: lowering quotients, roots and the transcendental functions to C and
+   no_std Rust, which needs the decimals of step 48 (the targets refuse
+   them with the reason), and floor division in the procedure IR.
 3. Specifications against hints, with tolerances, through the gate and
    `qed conform`.
 4. Sums, products, indices and intervals; then the hardware and Lean

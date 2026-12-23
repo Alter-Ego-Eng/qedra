@@ -16,6 +16,7 @@ mod associations;
 mod classes;
 mod conditions;
 mod declarations;
+mod formulas;
 mod instances;
 mod machines;
 mod model;
@@ -48,6 +49,7 @@ pub fn modules(start: Start, vocabulary: Option<&Model>) -> Vec<Module> {
             associations::module(),
             conditions::module(),
             values::module(),
+            formulas::module(),
         ]
     };
     match start {

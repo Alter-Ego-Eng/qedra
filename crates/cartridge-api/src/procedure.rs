@@ -878,9 +878,7 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
     {
         return Err(crate::CartridgeError::Unsupported {
             element: element.to_string(),
-            reason: format!(
-                "{what} in a formula needs decimals, which this target does not generate yet"
-            ),
+            reason: format!("{what}: this target does not generate it yet"),
         });
     }
     match sites.into_iter().find(|(_, e)| makes_text(e)) {

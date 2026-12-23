@@ -5,8 +5,22 @@
 use super::*;
 
 impl<'t> Parser<'t> {
+    /// A value in words, or as a formula (`formulas.rs`): the word or
+    /// symbol after its first factor decides.
     pub(super) fn value(&mut self) -> Result<Expr, Error> {
-        let mut e = self.term()?;
+        if self.at_formula_start() {
+            return self.formula(None);
+        }
+        let first = self.factor()?;
+        if self.at_formula_operator() {
+            return self.formula(Some(first));
+        }
+        let power = self.power_from(first)?;
+        let term = self.term_from(power)?;
+        self.value_from(term)
+    }
+
+    fn value_from(&mut self, mut e: Expr) -> Result<Expr, Error> {
         loop {
             if matches!(self.peek(), Tok::Word(w) if w == "followed")
                 && matches!(self.peek_at(1), Tok::Word(b) if b == "by")
@@ -30,7 +44,11 @@ impl<'t> Parser<'t> {
     }
 
     pub(super) fn term(&mut self) -> Result<Expr, Error> {
-        let mut e = self.power()?;
+        let power = self.power()?;
+        self.term_from(power)
+    }
+
+    fn term_from(&mut self, mut e: Expr) -> Result<Expr, Error> {
         while self.eat_word("times") {
             let rhs = self.factor()?;
             e = Expr::Binary(BinOp::Times, Box::new(e), Box::new(rhs));
@@ -41,8 +59,12 @@ impl<'t> Parser<'t> {
     /// `2 to the power of the bits` (step 28c): binds tighter than
     /// `times`; the exponent is one factor.
     fn power(&mut self) -> Result<Expr, Error> {
-        let pos = self.pos();
         let base = self.factor()?;
+        self.power_from(base)
+    }
+
+    fn power_from(&mut self, base: Expr) -> Result<Expr, Error> {
+        let pos = self.pos();
         if self.is_word("to") && self.is_word_at(1, "the") && self.is_word_at(2, "power") {
             self.bump();
             self.bump();

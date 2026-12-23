@@ -32,16 +32,17 @@ modules, one file each in `crates/model/src/grammar/modules/`:
 | `machines` | rules and state machines |
 | `associations` | associations, readings, verbs, relative clauses |
 | `conditions` | comparisons, `and`/`or` lists, quantifiers |
-| `values` | arithmetic, positions, conditional values, names |
+| `values` | arithmetic in words, positions, conditional values, names |
+| `formulas` | values in mathematical notation (`·`, `/`, `²`, `√(…)`, `|…|`), joined at `value` and `factor` |
 | `operations` | what a patch adds, replaces, changes and removes |
 
 Each module names the rules of other modules it refers to, its joins: the
 only places where a change to one module can change how another reads.
 `qed grammar model|patch --check` lists the modules and fails on a
 reference to another module's rule that is not among the module's joins
-(`modules: 9 (model 1, declarations 18, …), joined at 54 rules`). The
-parser follows the same parts (`crates/model/src/tuml/syntax/conditions.rs`
-and `values.rs` for conditions and values).
+(`modules: 10 (model 1, declarations 18, …), joined at 57 rules`). The
+parser follows the same parts (`crates/model/src/tuml/syntax/conditions.rs`,
+`values.rs` and `formulas.rs` for conditions, values and formulas).
 
 - **GBNF** for llama.cpp and compatible engines (token masking on open-weights
   models). Spacing between tokens is optional.

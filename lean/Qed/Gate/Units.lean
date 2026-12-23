@@ -115,9 +115,9 @@ def mul : U → U → U
   | .known a, .known b => .known (times a b)
   | _, _ => .any
 
-/-- One over a unit: `per second` from `second`. -/
+/-- One over a unit: `one divided by seconds` from `seconds`. -/
 def inverse (a : Measure) : Measure :=
-  { name := if a.name = "" then "" else s!"per {a.name}",
+  { name := if a.name = "" then "" else s!"one divided by {a.name}",
     length := -a.length, mass := -a.mass, time := -a.time, current := -a.current,
     temperature := -a.temperature, amount := -a.amount, luminosity := -a.luminosity,
     angle := -a.angle, numerator := a.denominator, denominator := a.numerator }
@@ -129,7 +129,12 @@ def quot : U → U → U
   | a, .decimal => a
   | .poly, .known b => .known (inverse b)
   | .decimal, .known b => .known (inverse b)
-  | .known a, .known b => .known (times a (inverse b))
+  | .known a, .known b =>
+    let q := times a (inverse b)
+    -- Unit names are plural: `metres divided by seconds`.
+    .known { q with name := if b.name = "" then a.name
+      else if a.name = "" then s!"one divided by {b.name}"
+      else s!"{a.name} divided by {b.name}" }
   | _, _ => .any
 
 /-- The square root of a whole number, if it has one. -/

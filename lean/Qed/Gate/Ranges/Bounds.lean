@@ -418,6 +418,27 @@ theorem powIv_sound {i : Iv} {n : Int} (hi : i.has n) (h0 : 0 ≤ n) :
   unfold powIv Iv.has at *
   exact ⟨two_pow_mono (by omega), two_pow_mono (by omega)⟩
 
+/-- The interval of `x` divided by `k`, rounded down. -/
+def divIv (k : Int) (i : Iv) : Iv := ⟨i.lo / k, i.hi / k⟩
+
+/-- The bound of a floor or a ceiling by a positive whole number written
+in the model (`⌊x / 4⌋`, expanded by `qed_model::formulas`), from the
+bound of `x`; other functions have none. -/
+def applyBound : Function → ExprList → Iv → Option Iv
+  | .Floor, .cons (.IntLit k) .nil, i => if 0 < k then some (divIv k i) else none
+  | .Ceiling, .cons (.IntLit k) .nil, i =>
+    if 0 < k then some (negIv (divIv k (negIv i))) else none
+  | _, _, _ => none
+
+theorem fdiv_pos {a k : Int} (hk : 0 < k) : Int.fdiv a k = a / k := by
+  rw [Int.fdiv_eq_ediv]; simp [Int.le_of_lt hk]
+
+theorem divIv_sound {k : Int} {i : Iv} {a : Int} (hk : 0 < k) (h : i.has a) :
+    (divIv k i).has (a / k) := by
+  unfold Iv.has at *; unfold divIv
+  exact ⟨Int.ediv_le_ediv hk h.1, Int.ediv_le_ediv hk h.2⟩
+
+
 def bound (B : Bounds) : Expr → Option Iv
   | .IntLit v => some ⟨v, v⟩
   | .AttrRef a => B.attr a
@@ -440,6 +461,7 @@ def bound (B : Bounds) : Expr → Option Iv
   | .Accumulate v a b => lift2 sumIv (B.count a) (bound (B.elemOf v a) b)
   | .Repeat v s st u n =>
     (bound B s).bind (roundsBound B v (fun B' => bound B' st) u n.toNat)
+  | .Apply f x o => (bound B x).bind (applyBound f o)
   | _ => none
 
 theorem lift2_some {f : Iv → Iv → Iv} {a b : Option Iv} {i : Iv} (h : lift2 f a b = some i) :
@@ -535,7 +557,53 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
   -- Formulas are expanded before the gate (`qed_model::formulas`): what
   -- is left has no interval.
   | Formula _ _ => intro i v hb _; simp [bound] at hb
-  | Apply _ _ _ _ _ => intro i v hb _; simp [bound] at hb
+  | Apply f x o ih _ =>
+    intro i v hb he
+    simp only [bound] at hb
+    cases hx : bound B x with
+    | none => simp [hx] at hb
+    | some j =>
+      simp only [hx, Option.bind] at hb
+      unfold applyBound at hb
+      split at hb
+      next k =>
+        split at hb
+        next hk =>
+          simp only [Option.some.injEq] at hb; subst hb
+          simp only [eval] at he
+          split at he
+          next a b ha hb' =>
+            simp only [Option.some.injEq, Val.int.injEq] at hb'
+            subst hb'
+            split at he
+            next => omega
+            next =>
+              simp only [Option.some.injEq, Val.int.injEq] at he; subst he
+              rw [fdiv_pos hk]
+              exact divIv_sound hk (ih hB j a hx ha)
+          next => cases he
+        next => cases hb
+      next k =>
+        split at hb
+        next hk =>
+          simp only [Option.some.injEq] at hb; subst hb
+          simp only [eval] at he
+          split at he
+          next a b ha hb' =>
+            simp only [Option.some.injEq, Val.int.injEq] at hb'
+            subst hb'
+            split at he
+            next => omega
+            next =>
+              simp only [Option.some.injEq, Val.int.injEq] at he; subst he
+              rw [fdiv_pos hk]
+              have h := ih hB j a hx ha
+              have hn : (negIv j).has (-a) := by unfold negIv Iv.has at *; simp only; omega
+              have hd := divIv_sound hk hn
+              unfold negIv divIv Iv.has at *; simp only at *; omega
+          next => cases he
+        next => cases hb
+      next => cases hb
   | IntLit k =>
     intro i v hb he
     simp only [bound, Option.some.injEq] at hb

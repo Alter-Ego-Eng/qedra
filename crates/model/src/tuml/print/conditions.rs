@@ -565,6 +565,13 @@ pub(super) fn value(element: &str, e: &Expr, min: u8) -> Result<String> {
             ),
             3,
         ),
+        // A formula (step 57): a whole value, in parentheses inside words.
+        Expr::Formula { body } => (super::formulas::formula(element, body)?, 0),
+        Expr::Apply { .. }
+        | Expr::Binary {
+            op: BinaryOp::Div | BinaryOp::Pow,
+            ..
+        } => (super::formulas::formula(element, e)?, 0),
         _ => return err(element, "a condition cannot be used as a value"),
     };
     Ok(if prec < min {

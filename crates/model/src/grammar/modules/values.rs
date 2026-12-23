@@ -1,20 +1,23 @@
-//! Values: arithmetic with its precedence levels, positions, conditional values, names. Formulas will join here (step 57).
+//! Values: arithmetic with its precedence levels, positions, conditional values, names. A value is written in words or as a formula (`formulas.rs`, step 57).
 
 use super::*;
 
 pub(super) fn module() -> Module {
     Module {
         name: "values",
-        uses: &["unit", "result", "relative", "condition"],
+        uses: &["unit", "result", "relative", "condition", "formula"],
         rules: vec![
             (
                 "value",
-                seq(vec![
-                    r("term"),
-                    star(seq(vec![
-                        alt(vec![lit("plus"), lit("minus"), phrase("followed by")]),
+                alt(vec![
+                    seq(vec![
                         r("term"),
-                    ])),
+                        star(seq(vec![
+                            alt(vec![lit("plus"), lit("minus"), phrase("followed by")]),
+                            r("term"),
+                        ])),
+                    ]),
+                    r("formula"),
                 ]),
             ),
             (

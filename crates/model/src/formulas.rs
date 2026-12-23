@@ -9,7 +9,10 @@
 //! - a power with a whole exponent written as a number is a product
 //!   (`x³` is `x · x · x`, `x⁰` is 1);
 //! - `|x|` is `(-x if x < 0, otherwise x)`, `min(a, b)` is `(a if a ≤ b,
-//!   otherwise b)`, `max(a, b)` is `(a if a ≥ b, otherwise b)`.
+//!   otherwise b)`, `max(a, b)` is `(a if a ≥ b, otherwise b)`;
+//! - `⌊x / k⌋` and `⌈x / k⌉` by a whole number `k` written in the model
+//!   are the floor and ceiling of `x` by `k`: `x` the argument, `k` the one
+//!   other (what the gate bounds, `lean/Qed/Gate/Ranges/Bounds.lean`).
 //!
 //! What stays is what needs decimals (step 48): a quotient, another power,
 //! the square root, exponential, logarithm and trigonometry, the floor and
@@ -105,6 +108,23 @@ fn step(e: Expr) -> Expr {
             },
         },
         Expr::Apply {
+            function: function @ (Function::Floor | Function::Ceiling),
+            argument,
+            others,
+        } if others.is_empty()
+            && matches!(argument.as_ref(), Expr::Binary { op: BinaryOp::Div, rhs, .. }
+                if matches!(rhs.as_ref(), Expr::IntLit { value } if *value != 0)) =>
+        {
+            let Expr::Binary { lhs, rhs, .. } = *argument else {
+                unreachable!("matched above")
+            };
+            Expr::Apply {
+                function,
+                argument: lhs,
+                others: vec![*rhs],
+            }
+        }
+        Expr::Apply {
             function: Function::Abs,
             argument,
             others,
@@ -141,17 +161,19 @@ pub fn remaining(e: &Expr) -> Option<&'static str> {
     let what = match e {
         Expr::Binary {
             op: BinaryOp::Div, ..
-        } => Some("a quotient (`/`)"),
+        } => Some("a quotient (`/`), which needs decimals"),
         Expr::Binary {
             op: BinaryOp::Pow, ..
-        } => Some("a power whose exponent is not a whole number up to 16"),
+        } => Some("a power whose exponent is not a whole number up to 16, which needs decimals"),
         Expr::Apply { function, .. } => Some(match function {
-            Function::Sqrt => "a square root (`√`)",
-            Function::Exp => "an exponential (`exp`)",
-            Function::Ln => "a logarithm (`ln`)",
-            Function::Sin | Function::Cos | Function::Tan => "a trigonometric function",
-            Function::Floor => "a floor (`⌊ ⌋`)",
-            Function::Ceiling => "a ceiling (`⌈ ⌉`)",
+            Function::Sqrt => "a square root (`√`), which needs decimals",
+            Function::Exp => "an exponential (`exp`), which needs decimals",
+            Function::Ln => "a logarithm (`ln`), which needs decimals",
+            Function::Sin | Function::Cos | Function::Tan => {
+                "a trigonometric function, which needs decimals"
+            }
+            Function::Floor => "a floor (`⌊ ⌋`), which needs decimals or a division",
+            Function::Ceiling => "a ceiling (`⌈ ⌉`), which needs decimals or a division",
             Function::Abs => "an absolute value of several arguments",
             Function::Min | Function::Max => "a minimum or maximum that was not expanded",
         }),
@@ -224,6 +246,9 @@ mod tests {
         });
         let expanded = expand_expr(&e);
         assert!(matches!(expanded, Expr::Apply { .. }));
-        assert_eq!(remaining(&expanded), Some("a floor (`⌊ ⌋`)"));
+        assert_eq!(
+            remaining(&expanded),
+            Some("a floor (`⌊ ⌋`), which needs decimals or a division")
+        );
     }
 }

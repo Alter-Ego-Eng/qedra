@@ -15,6 +15,7 @@ mod inventory;
 pub use inventory::*;
 
 mod conditions;
+mod formulas;
 pub use conditions::*;
 
 mod instances;
