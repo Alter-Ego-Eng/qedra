@@ -16,7 +16,8 @@ mod classes;
 
 mod machines;
 
-mod expressions;
+mod conditions;
+mod values;
 
 mod instances;
 mod preferences;

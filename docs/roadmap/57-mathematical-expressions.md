@@ -61,7 +61,7 @@ must stay modular from the start.
 
 - **The grammar in separate files.** The mathematical sublanguage is a
   grammar module of its own (`model/grammar/math.ebnf`, and its rules in
-  their own Rust module beside `grammar/conditions.rs`), joined to the
+  their own Rust module beside `grammar/modules/values.rs`), joined to the
   model grammar at one rule (where a value may be a formula). Further
   parts (sums, matrices, intervals, units) are further modules joined
   the same way, never one grammar file that grows without bound.
@@ -81,7 +81,14 @@ must stay modular from the start.
 ## Steps
 
 1. Split `grammar.rs` and `tuml/syntax/expressions.rs` into modules, with
-   the way grammar modules are joined made explicit and checked.
+   the way grammar modules are joined made explicit and checked. **Done
+   (2026-12-23):** ten grammar modules in `grammar/modules/` (the shared
+   rules in eight: declarations, classes, types, instances, machines,
+   associations, conditions, values; the heads of models and patches, and
+   patch operations), each naming its joins, checked by `qed grammar
+   --check` and a test; every export is byte for byte as before. The
+   parser's expressions are `syntax/conditions.rs` and `syntax/values.rs`.
+   Formulas will join the `values` module.
 2. The formula module: arithmetic with precedence levels, functions, the
    model's names; typed, with units; printed by `qed fmt`; in the
    IR and Lean gate; lowered to C and no_std Rust. Docs and tests in the

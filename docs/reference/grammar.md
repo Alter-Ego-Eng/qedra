@@ -19,7 +19,29 @@ declarations of the model language; their productions are at the end of
 ## Exports for constrained decoding
 
 `qed grammar model|patch --format ebnf|gbnf|lark` prints the grammar from a
-single definition in Rust (`crates/model/src/grammar.rs`):
+single definition in Rust (`crates/model/src/grammar.rs`), written as
+modules, one file each in `crates/model/src/grammar/modules/`:
+
+| Module | Rules for |
+| --- | --- |
+| `model`, `patch` | the head of a model or a patch |
+| `declarations` | what a model is made of: uses, libraries, queries, requirements, bridges |
+| `classes` | classes and enumerations with their attributes |
+| `types` | ranges, measures with units, multiplicities, text lengths |
+| `instances` | derived values, instances, preferences |
+| `machines` | rules and state machines |
+| `associations` | associations, readings, verbs, relative clauses |
+| `conditions` | comparisons, `and`/`or` lists, quantifiers |
+| `values` | arithmetic, positions, conditional values, names |
+| `operations` | what a patch adds, replaces, changes and removes |
+
+Each module names the rules of other modules it refers to, its joins: the
+only places where a change to one module can change how another reads.
+`qed grammar model|patch --check` lists the modules and fails on a
+reference to another module's rule that is not among the module's joins
+(`modules: 9 (model 1, declarations 18, …), joined at 54 rules`). The
+parser follows the same parts (`crates/model/src/tuml/syntax/conditions.rs`
+and `values.rs` for conditions and values).
 
 - **GBNF** for llama.cpp and compatible engines (token masking on open-weights
   models). Spacing between tokens is optional.

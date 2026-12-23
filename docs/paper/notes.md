@@ -885,3 +885,16 @@ states, 4.7 s), and every model and patch of the repository still reads.
 Englib checks the certificates in under 2 s each. Experiment idea: the
 same rewriting as a step toward generated parsers (54g), with the rewritten
 automaton as the parser.
+
+**2026-12-23 — Grammar modules with declared joins (step 57, part one).**
+Before formulas are added, the model grammar was cut into ten modules, each
+in its own file, each naming the rules of other modules it refers to. The
+joins are the contract between sublanguages: a formula module will be
+joined to `values` alone, and the check (an undeclared reference is an
+error) keeps it from reaching into sentences. Cutting along the existing
+rule order kept every export byte for byte; the joins measured 54 for
+models, 72 for patches. Two findings the check made visible: `instances`
+reaches into `machines` (a preference's fix is an effect), and the patch
+operations' joins depend on the model's names (a model without
+requirements brings no `requirement_rest`), so a module's joins are what it
+may refer to, and a test requires each general grammar to use them all.

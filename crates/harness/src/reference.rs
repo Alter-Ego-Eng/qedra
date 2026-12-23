@@ -214,7 +214,9 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         );
     }
     if check {
-        return check_grammar(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)));
+        let checked = check_grammar(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)));
+        let joined = check_modules(start, vocabulary.as_ref());
+        return checked.and(joined);
     }
     let text = match format {
         "ebnf" => grammar::ebnf(&rules),
@@ -229,6 +231,35 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
     };
     print!("{text}");
     Ok(())
+}
+
+/// The modules of one of qed's grammars and where they are joined (step
+/// 57): a reference to another module's rule that the module does not name
+/// among its uses is an error.
+fn check_modules(
+    start: qed_model::grammar::Start,
+    vocabulary: Option<&qed_model::ir::Model>,
+) -> Result<()> {
+    use qed_model::grammar::modules;
+    let all = modules::modules(start, vocabulary);
+    let joins: usize = all.iter().map(|m| modules::joined(m).len()).sum();
+    println!(
+        "modules: {} ({}), joined at {joins} rules",
+        all.len(),
+        all.iter()
+            .map(|m| format!("{} {}", m.name, m.rules.len()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let errors = modules::joins(&all);
+    for e in &errors {
+        println!("error: {e}");
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err("the grammar's modules are not joined where they say".into())
+    }
 }
 
 /// `qed grammar FILE.ebnf [--format ebnf|bnf] [--check]`: a grammar written
