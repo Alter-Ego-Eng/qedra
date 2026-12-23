@@ -866,3 +866,22 @@ even canonically). Groups matter for size: one group per word is also
 conflict-free but gives 19742 states and 48 s instead of 5055 and 8 s.
 Experiment idea: apply the same refinement to the model grammar's 7
 LALR(1) conflicts (which need 2 or 3 words of lookahead, not ambiguity).
+
+**2026-12-23 — Lookahead of two or three words, removed by rewriting.**
+After the transformation grammar, the model, patch and Alf grammars still
+had LALR(1) conflicts (7, 9, 1), none an ambiguity: `add the rate to the
+count` beside `2 to the power of the bits`, `and the same name` beside `and
+the name is`, `is one of A, B` before a comma that ends a case, `the e is a
+Binary` beside a comparison. Changing the language was not needed: qed now
+rewrites the plain BNF so that one word decides, keeping the language. Two
+rewritings, each kept only when the automaton has fewer conflicts: the words
+after a rule are copied into its end along the path to the optional part
+(`S w` becomes `S⟨w⟩`, the rest of the production carried, since the
+deciding word may sit inside the next rule), and an optional part is written
+in place where the automaton would decide it absent before reading on. A
+copy may first raise the count (3 to 21 for the comma) and is judged after
+the in-place step. Result: no conflict (model 1192 productions, 3677
+states, 4.7 s), and every model and patch of the repository still reads.
+Englib checks the certificates in under 2 s each. Experiment idea: the
+same rewriting as a step toward generated parsers (54g), with the rewritten
+automaton as the parser.

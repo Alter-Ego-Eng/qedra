@@ -718,8 +718,18 @@ it turns a property qed hopes for into one it can check:
     test reads every transformation of the repository with the automaton.
     One canonical print changed: a value that ends with a `from` list is
     put in parentheses before a comma (`for each x of (a Y from the z),
-    …`), as only `, and` continues the list. Next: the model grammar's 7
-    conflicts, and `cfg-ambiguous` witnesses.
+    …`), as only `, and` continues the list. The model grammar's 7
+    conflicts (patch 9, Alf 1) needed two or three words, not a change of
+    language: `--check` and `--certificates` now rewrite these grammars in
+    plain BNF so that one word decides (`grammar::push`: the words after a
+    rule copied into its end, optional parts written in place where needed,
+    each rewrite kept only if it removes conflicts), with no conflict left
+    (model 1192 productions and 3677 states, patch 1309 and 3991). A test
+    reads every model and patch of the repository with the rewritten
+    automata. With this, every grammar qed reads text with is shown
+    unambiguous; Englib's checker from its main branch accepts the four
+    `cfg-lr1` certificates (released `englib-check` 0.9.3 does not know the
+    kind yet). Next: `cfg-ambiguous` witnesses for printing grammars.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our

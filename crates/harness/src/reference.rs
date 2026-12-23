@@ -313,8 +313,23 @@ fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<
         ),
     }
     // Not LL(1): an LALR(1) automaton without conflicts still proves it
-    // unambiguous.
+    // unambiguous, of the grammar rewritten so that one word decides
+    // (`grammar::push`, the same language).
     if !analysis.conflicts.is_empty() {
+        let rewritten = if qed_model::grammar::lookahead::checked(&g.name) {
+            qed_model::grammar::push::pushed(g)
+        } else {
+            g.clone()
+        };
+        if rewritten.productions.len() != g.productions.len() {
+            println!(
+                "grammar {}: rewritten with the words that follow rules: {} productions",
+                g.name,
+                rewritten.productions.len()
+            );
+        }
+        let g = &rewritten;
+        let analysis = analyse(g);
         let m = qed_model::grammar::lr1::automaton(g, &analysis);
         match qed_model::grammar::lr1::certificate(g, &analysis, &m) {
             Some(c) => write("cfg-lr1", &c)?,
@@ -416,6 +431,41 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
             println!("  {r}: {}", words.join(" "));
         }
     }
+    // Not LL(1): the grammar rewritten so that one word decides, which
+    // keeps its language, is checked by its LALR(1) automaton. Without
+    // conflict, every text has one derivation. Only for the grammars qed
+    // reads text with: printing grammars are large, and the rewriting tries
+    // each conflict.
+    let mut lr1_conflicts = false;
+    if !analysis.conflicts.is_empty() && lookahead::checked(&g.name) {
+        let rewritten = qed_model::grammar::push::pushed(g);
+        let m = qed_model::grammar::lr1::automaton(
+            &rewritten,
+            &qed_model::grammar::analyse(&rewritten),
+        );
+        if m.conflicts.is_empty() {
+            println!(
+                "LR(1): rewritten with the words that follow rules ({} productions), its LALR(1) automaton ({} states) has no conflict: every text has one derivation",
+                rewritten.productions.len(),
+                m.states.len()
+            );
+        } else {
+            println!(
+                "LR(1): {} conflicts in the LALR(1) automaton of the rewritten grammar ({} states)",
+                m.conflicts.len(),
+                m.states.len(),
+            );
+            for c in &m.conflicts {
+                println!(
+                    "error: state {}, on {}: {}",
+                    c.state,
+                    c.lookahead,
+                    c.actions.join(", ")
+                );
+            }
+            lr1_conflicts = true;
+        }
+    }
     // A grammar qed reads text with: every choice the next word does not
     // decide is listed, with its reason, in `model/grammar/lookahead.tuml`.
     let mut unlisted = false;
@@ -447,6 +497,10 @@ fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
         return Err(
             "the grammar's choices differ from those listed in model/grammar/lookahead.tuml".into(),
         );
+    }
+    if lr1_conflicts {
+        report(&diagnostics, &Sources::default(), Format::Text)?;
+        return Err("the grammar is not shown unambiguous: LR(1) conflicts".into());
     }
     report(&diagnostics, &Sources::default(), Format::Text)
 }

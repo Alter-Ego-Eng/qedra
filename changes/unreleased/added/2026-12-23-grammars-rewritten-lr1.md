@@ -1,0 +1,1 @@
+- Every grammar qed reads text with is shown unambiguous: the model, patch and Alf grammars, which need two or three words to decide in a few places, are rewritten in plain BNF so that one word decides (the same language), and `qed grammar NAME --check` builds their LALR(1) automaton, which has no conflict; `--certificates` writes their `cfg-lr1` certificates (step 54f).

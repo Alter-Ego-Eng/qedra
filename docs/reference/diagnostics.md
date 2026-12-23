@@ -444,6 +444,19 @@ catalogue: `--check` reports `LR(1): its LALR(1) automaton (N states) has
 no conflict: every text has one derivation`, or each conflict with its
 items as an error.
 
+The other grammars qed reads text with (models, patches, Alf) need two or
+three words to decide in a few places (`add the rate to the count` beside
+`2 to the power of the bits`, `and the same name` beside `and the name is`).
+Their choices stay listed in the catalogue, as the parser reads them, and
+`--check` also builds the LALR(1) automaton of the grammar rewritten so that
+one word decides, with the same language: the words that follow a rule are
+copied into its end (`S w` becomes a rule whose texts are those of `S`
+followed by `w`), and an optional part is written in place where the
+automaton would otherwise decide it is absent before reading on. A conflict
+left is an error; today there is none, so every text of a model, a patch
+or Alf has one derivation, and the `cfg-lr1` certificate written by
+`--certificates` is of the rewritten grammar.
+
 `qed grammar NAME --certificates DIR` writes the grammar's
 [Englib](https://github.com/englib-community/Englib) certificates for its
 checker to prove: `NAME.cfg-useful.json` (every production is used in some

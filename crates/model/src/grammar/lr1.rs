@@ -320,6 +320,116 @@ pub fn certificate(g: &BnfGrammar, a: &Analysis, m: &Automaton) -> Option<Value>
     }))
 }
 
+/// Whether `m`, an automaton of `g`, reads `text` (for tests). qed's
+/// parsers read a reserved word as part of a name where the words after it
+/// say so (`the constant is`, not `the constant case of`; `An Operation`, a
+/// class): where reading stops, a word of the grammar there or a few
+/// before is read as a name word (`LOWER`) or a class (`UPPER`), the one
+/// that lets reading go furthest.
+#[cfg(test)]
+pub(crate) fn reads(g: &BnfGrammar, m: &Automaton, text: &str) -> Result<(), String> {
+    let mut t = tokens(text, &g.terminals);
+    let mut result = read(g, m, &t, Some("LOWER"));
+    let word =
+        |w: &String| w.len() > 2 && w[1..w.len() - 1].chars().all(|c| c.is_ascii_alphabetic());
+    for _ in 0..1000 {
+        let Err(at) = result else { break };
+        // The words of the grammar there or a few before: the one whose
+        // reading as a name gets furthest is kept.
+        let mut further: Option<(Vec<String>, Result<(), usize>)> = None;
+        let reach = |r: &Result<(), usize>| r.map_or_else(|b| b, |()| usize::MAX);
+        for j in (at.saturating_sub(8)..(at + 1).min(t.len())).rev() {
+            if !t[j].starts_with('"') || !word(&t[j]) {
+                continue;
+            }
+            let capital = t[j][1..].starts_with(|c: char| c.is_ascii_uppercase());
+            let mut u = t.clone();
+            u[j] = if capital { "UPPER" } else { "LOWER" }.to_string();
+            let r = read(g, m, &u, Some("LOWER"));
+            if reach(&r) > further.as_ref().map_or(at, |(_, b)| reach(b)) {
+                further = Some((u, r));
+            }
+        }
+        let Some((u, r)) = further else { break };
+        (t, result) = (u, r);
+    }
+    result.map_err(|at| {
+        let from = at.saturating_sub(12);
+        format!(
+            "not read at token {at}: … {} ⟨{}⟩",
+            t[from..at].join(" "),
+            t.get(at).map_or("end", String::as_str)
+        )
+    })
+}
+
+#[cfg(test)]
+/// The words of a text of qed's, as the plain BNF names them: a
+/// word of the grammar quoted, else the class of the word.
+fn tokens(text: &str, terminals: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        if line.trim_start().starts_with('>') {
+            out.push("DESCLINE".to_string());
+            continue;
+        }
+        let mut chars = line.chars().peekable();
+        while let Some(&c) = chars.peek() {
+            if c.is_whitespace() {
+                chars.next();
+            } else if c == '"' {
+                chars.next();
+                let mut escaped = false;
+                for d in chars.by_ref() {
+                    if !escaped && d == '"' {
+                        break;
+                    }
+                    escaped = !escaped && d == '\\';
+                }
+                out.push("STRING".to_string());
+            } else if c.is_ascii_alphanumeric() {
+                let mut w = String::new();
+                while let Some(&d) = chars.peek() {
+                    if d.is_ascii_alphanumeric()
+                        || (d == '.' && w.chars().all(|x| x.is_ascii_digit()) && !w.is_empty())
+                    {
+                        w.push(d);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+                // A number's point is a full stop unless digits follow.
+                if w.ends_with('.') {
+                    w.pop();
+                    out.push(class(&w, terminals));
+                    out.push("\".\"".to_string());
+                } else {
+                    out.push(class(&w, terminals));
+                }
+            } else {
+                chars.next();
+                out.push(format!("\"{c}\""));
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+fn class(w: &str, terminals: &[String]) -> String {
+    let quoted = format!("\"{w}\"");
+    if terminals.contains(&quoted) {
+        quoted
+    } else if w.starts_with(|c: char| c.is_ascii_digit()) {
+        "NUMBER".to_string()
+    } else if w.starts_with(|c: char| c.is_ascii_uppercase()) {
+        "UPPER".to_string()
+    } else {
+        "LOWER".to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -362,71 +472,6 @@ mod tests {
         assert_eq!(read(&g, &m, &tokens[..1], None), Err(1));
     }
 
-    /// The words of a transformation, as the plain BNF names them: a
-    /// word of the grammar quoted, else the class of the word.
-    fn tokens(text: &str, terminals: &[String]) -> Vec<String> {
-        let mut out = Vec::new();
-        for line in text.lines() {
-            if line.trim_start().starts_with('>') {
-                out.push("DESCLINE".to_string());
-                continue;
-            }
-            let mut chars = line.chars().peekable();
-            while let Some(&c) = chars.peek() {
-                if c.is_whitespace() {
-                    chars.next();
-                } else if c == '"' {
-                    chars.next();
-                    let mut escaped = false;
-                    for d in chars.by_ref() {
-                        if !escaped && d == '"' {
-                            break;
-                        }
-                        escaped = !escaped && d == '\\';
-                    }
-                    out.push("STRING".to_string());
-                } else if c.is_ascii_alphanumeric() {
-                    let mut w = String::new();
-                    while let Some(&d) = chars.peek() {
-                        if d.is_ascii_alphanumeric()
-                            || (d == '.' && w.chars().all(|x| x.is_ascii_digit()) && !w.is_empty())
-                        {
-                            w.push(d);
-                            chars.next();
-                        } else {
-                            break;
-                        }
-                    }
-                    // A number's point is a full stop unless digits follow.
-                    if w.ends_with('.') {
-                        w.pop();
-                        out.push(class(&w, terminals));
-                        out.push("\".\"".to_string());
-                    } else {
-                        out.push(class(&w, terminals));
-                    }
-                } else {
-                    chars.next();
-                    out.push(format!("\"{c}\""));
-                }
-            }
-        }
-        out
-    }
-
-    fn class(w: &str, terminals: &[String]) -> String {
-        let quoted = format!("\"{w}\"");
-        if terminals.contains(&quoted) {
-            quoted
-        } else if w.starts_with(|c: char| c.is_ascii_digit()) {
-            "NUMBER".to_string()
-        } else if w.starts_with(|c: char| c.is_ascii_uppercase()) {
-            "UPPER".to_string()
-        } else {
-            "LOWER".to_string()
-        }
-    }
-
     /// The grammar of transformations, refined so that each text has one
     /// derivation, reads every transformation of qed's: it says what the
     /// parser reads, no less.
@@ -450,35 +495,8 @@ mod tests {
         for entry in std::fs::read_dir(dir).expect("model/transformations") {
             let path = entry.expect("an entry").path();
             let text = std::fs::read_to_string(&path).expect("a transformation");
-            let mut t = tokens(&text, &g.terminals);
-            // qed's parsers read a reserved word as part of a name where
-            // the words after it say so (`the constant is`, not `the
-            // constant case of`): where reading stops, the nearest
-            // lowercase word of the grammar before it is read as a name
-            // word, and the text read again.
-            let mut result = read(&g, &m, &t, Some("LOWER"));
-            for _ in 0..100 {
-                let Err(at) = result else { break };
-                let lowercase = |w: &String| {
-                    w.len() > 2 && w[1..w.len() - 1].chars().all(|c| c.is_ascii_lowercase())
-                };
-                let Some(j) = (at.saturating_sub(3)..at.min(t.len()))
-                    .rev()
-                    .find(|&j| t[j].starts_with('"') && lowercase(&t[j]))
-                else {
-                    break;
-                };
-                t[j] = "LOWER".to_string();
-                result = read(&g, &m, &t, Some("LOWER"));
-            }
-            if let Err(at) = result {
-                let from = at.saturating_sub(12);
-                unread.push(format!(
-                    "{}: not read at token {at}: … {} ⟨{}⟩",
-                    path.display(),
-                    t[from..at].join(" "),
-                    t.get(at).map_or("end", String::as_str)
-                ));
+            if let Err(e) = reads(&g, &m, &text) {
+                unread.push(format!("{}: {e}", path.display()));
             }
             read_files += 1;
         }
