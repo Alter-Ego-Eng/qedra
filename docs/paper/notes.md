@@ -857,7 +857,7 @@ takes the suffix: groups of continuing words are listed in
 `lookahead.tuml`, empty parts are removed, and each rule is refined by the
 words that may follow it, so a value followed by a word of its group never
 ends where it could have gone on. Result: LALR(1) without conflict (5055
-states, 907 productions), proved by Englib's `cfg-lr1` check, and every
+states, 907 productions), with a `cfg-lr1` certificate for Englib (proved once a released checker knows the kind), and every
 transformation of the repository reads with the automaton. Only the comma
 needed a print change (a value ending in a `from` list is parenthesised
 before a comma), touching 2 lines of the 7 transformations. Rejected: an

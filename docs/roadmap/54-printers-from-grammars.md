@@ -714,7 +714,7 @@ it turns a property qed hopes for into one it can check:
     of a group never ends where it could have gone on with that group.
     The transformation grammar is then LALR(1) with no conflict (5055
     states), so every text has one derivation, the parser's; `qed grammar
-    transformation --check` says so and Englib proves it (`cfg-lr1`). A
+    transformation --check` says so, and writes a `cfg-lr1` certificate, which CI proves once a released `englib-check` knows the kind (0.9.3 does not). A
     test reads every transformation of the repository with the automaton.
     One canonical print changed: a value that ends with a `from` list is
     put in parentheses before a comma (`for each x of (a Y from the z),
