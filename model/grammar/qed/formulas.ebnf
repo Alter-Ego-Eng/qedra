@@ -1,0 +1,43 @@
+(* Module `formulas` of qed's languages (step 56). Formulas (step 57): a
+   value in mathematical notation, joined to the words at `value` and reading
+   their `factor`s as atoms. A lone factor is words: a formula has an
+   operator, a minus sign or a function, which the `strict` rules require, so
+   one symbol after a factor decides which is read. The lexer reads a
+   function's name with its `(` (`min(`) and a run of superscript digits
+   (`²`, `⁻¹`) as one token each; ASCII and other spellings (`-`,
+   `×`, `⋅`, `^2`, `sqrt(`, `abs(`) are rewritten by `qed fmt`. *)
+? uses factor, value ?
+
+(* At least one operator, minus sign or function. *)
+formula =
+    strict_term { ( "+" | "−" ) formula_term }
+  | factor ( "+" | "−" ) formula_term { ( "+" | "−" ) formula_term }
+  ;
+
+strict_term =
+    strict_signed { ( "·" | "/" ) signed }
+  | factor ( "·" | "/" ) signed { ( "·" | "/" ) signed }
+  ;
+
+strict_signed = "−" signed | function [ exponent ] | factor exponent ;
+
+formula_term = signed { ( "·" | "/" ) signed } ;
+
+(* A minus sign binds less tightly than a power: `−x²` is `−(x²)`. *)
+signed = "−" signed | atom [ exponent ] ;
+
+atom = factor | function ;
+
+(* Powers group to the right: `a^b^c` is `a^(b^c)`. *)
+exponent = "^" signed | superscript ;
+
+superscript = [ "⁻" ] ( "⁰" | "¹" | "²" | "³" | "⁴" | "⁵" | "⁶" | "⁷" | "⁸" | "⁹" ) { "⁰" | "¹" | "²" | "³" | "⁴" | "⁵" | "⁶" | "⁷" | "⁸" | "⁹" } ;
+
+(* `min(` and `max(` take two values or more, the others one. *)
+function =
+    "√" "(" value ")"
+  | "|" value "|"
+  | "⌊" value "⌋"
+  | "⌈" value "⌉"
+  | ( "sqrt(" | "abs(" | "min(" | "max(" | "exp(" | "ln(" | "sin(" | "cos(" | "tan(" | "floor(" | "ceil(" ) value { "," value } ")"
+  ;

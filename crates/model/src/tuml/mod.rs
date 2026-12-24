@@ -1,5 +1,5 @@
 //! The `.tuml` controlled natural language: deterministic parser and canonical
-//! printer. Grammar: `model/grammar/tuml.ebnf`.
+//! printer. Grammar: the modules of `model/grammar/qed/`.
 //!
 //! `parse` = tokenize, parse to a syntax tree, resolve names to IR ids.
 //! `print` = the one canonical spelling of an IR model, so that
@@ -8,7 +8,7 @@
 mod cut;
 pub mod fitting;
 pub mod fix;
-mod lexer;
+pub(crate) mod lexer;
 mod locate;
 pub mod moving;
 pub mod names;

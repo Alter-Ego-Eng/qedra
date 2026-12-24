@@ -1,0 +1,17 @@
+(* Module `instances` of qed's languages (step 56). Derived values, instances
+   and their values, preferences. *)
+? uses name, small_article, value, description, condition, fix_effect ?
+
+derived = "The" name "of" small_article UPPER "is" value "." [ description ] ;
+
+(* An instance (step 38a): `The House Courtyard has:` and its values. *)
+instance = "The" UPPER UPPER ( "." [ description ] | "has" ":" [ description ] slot { slot } ) ;
+
+slot = "-" name ":" datum { ( "," | "and" ) datum } ;
+
+datum = [ "negative" ] NUMBER | STRING | "true" | "false" | UPPER ;
+
+(* A preference (step 49): weighted, sourced, evaluated on instances. *)
+preference = "Preference" STRING "for" small_article UPPER ":" condition "." preference_items [ description ] ;
+
+preference_items = "-" "weight" NUMBER [ "-" "applies" "if" condition ] [ "-" "conflicts" "with" STRING { ( "," | "and" ) STRING } ] "-" "source" STRING [ "-" "fix" ":" fix_effect { "and" fix_effect } ] ;

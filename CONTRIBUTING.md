@@ -18,7 +18,7 @@ project: every change comes with tests and documentation.
 - Determinism: same inputs, same bytes. No clocks, randomness or unordered maps
   in anything that produces output.
 - Every language feature updates, together:
-  - the EBNF (`model/grammar/tuml.ebnf`)
+  - the grammar modules (`model/grammar/qed/*.ebnf`)
   - the parser and printer
   - tests
   - the language guide, with a ```` ```tuml ```` example that the docs test checks

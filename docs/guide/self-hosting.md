@@ -57,7 +57,7 @@ words of [`model/targets/lean.tuml`](../../model/targets/lean.tuml).
 | --- | --- |
 | S1 | The IR and the PSM: Rust types and Lean structures (working) |
 | S2 | The harness loop, modeled as a state machine |
-| S3 | Grammars and check rules (started: the first rules of the gate) |
+| S3 | Grammars and check rules (the grammar of qed's languages is a model, `model/grammar/qed/`; the first rules of the gate) |
 
 ## Rules of the metamodel become the gate's checks
 
@@ -505,4 +505,11 @@ on their own line: a hand-written part with a contract is checked, not
 generated. On 2026-12-24: 22% generated or written in qed, 1% ports, 10%
 trusted base, 67% hand-written (91,700 lines, the language's own Rust the
 largest at 30,300).
+
+The grammar of qed's own languages is a model as well: one EBNF module per
+file in [`model/grammar/qed/`](../../model/grammar/qed/README.md), each
+naming its joins with the others (`? uses value, factor ?`), read with the
+same reader as the printing grammars of the targets. `qed grammar` exports,
+checks and certifies the grammars from these files; the parser is still
+hand-written and follows the same modules (step 56b).
 

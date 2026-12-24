@@ -1,5 +1,5 @@
 //! Recursive-descent parser for `.tuml`, one function per production of
-//! `model/grammar/tuml.ebnf`. Produces an unresolved syntax tree; names are
+//! the grammar modules of `model/grammar/qed/`. Produces an unresolved syntax tree; names are
 //! resolved to IR ids afterwards (`resolve.rs`). No backtracking: every
 //! decision is made from the next token(s), with one bounded scan to tell a
 //! parenthesized condition from a parenthesized value.

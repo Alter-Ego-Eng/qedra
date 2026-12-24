@@ -1,0 +1,39 @@
+(* Module `machines` of qed's languages (step 56). Rules and state machines:
+   states, triggers, transitions, effects. *)
+? uses name, value, small_article, condition, description, othernames, decimal_measure, typename, range ?
+
+fix_effect = "set" "the" name "to" value ;
+
+(* Values from outside the object (step 28c). *)
+rule = "Rule" STRING "for" small_article UPPER [ "with" parameter { "and" parameter } ] ":" condition "." [ description ] ;
+
+statemachine = machine_head states { transition } ;
+
+machine_head = "State" "machine" UPPER "for" small_article UPPER ":" [ description ] ;
+
+states = "-" "states" ":" ( state { "," state } | "-" state [ description ] { "-" state [ description ] } ) ;
+
+(* `Running (also called Active)` (step 37a). *)
+state = UPPER [ "(" ( ( "initial" [ "and" "final" ] | "final" ) [ "," othernames ] | othernames ) ")" ] ;
+
+trigger = "on" name | "after" duration ;
+
+duration = NUMBER ? time units ? ;
+
+transition = "-" ( "on" name [ "with" parameter { "and" parameter } ] | "after" duration ) "," UPPER "becomes" UPPER [ "if" condition ] [ "," "then" effect { "and" effect } ] [ "," "afterwards" condition ] [ description ] ;
+
+parameter = name "(" ( decimal_measure | typename ) [ range ] ")" ;
+
+(* A call that does not refuse is a value (`the result of …`), which the
+   parser reads as the call: written once, so the grammar has one derivation
+   of it. *)
+effect =
+    "set" "the" name "to" ( value | call )
+  | "add" value "to" "the" name
+  | "clear" "the" name
+  ;
+
+call = result "or" "refuse" ;
+
+(* A call of an operation: a value, or an effect that may refuse. *)
+result = "the" "result" "of" name [ "with" "(" value { "," value } ")" ] ;

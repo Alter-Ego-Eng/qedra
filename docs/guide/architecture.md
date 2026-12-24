@@ -13,7 +13,7 @@ flowchart LR
 
 | Layer | Where | Role |
 | --- | --- | --- |
-| Model language | `model/grammar/tuml.ebnf`, `crates/model/src/tuml` | Deterministic parser and canonical printer |
+| Model language | `model/grammar/qed/` (grammar modules), `crates/model/src/tuml` | Deterministic parser and canonical printer |
 | IR | `model/self/qed.tuml`, `generated/self/` | The one data structure every tool shares |
 | Verification gate | `lean/` | Specifications, decidable checks, soundness proofs |
 | Harness | `crates/harness` | The `qed` command and the change loop |

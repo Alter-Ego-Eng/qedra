@@ -13,7 +13,7 @@ not parse yet, and `crates/model/tests/docs.rs` parses every `tuml` block in
 `docs/`.
 
 Layers named below: **parser** (`crates/model/src/tuml`, grammar in
-`model/grammar/tuml.ebnf`), **language model** (`model/self/language.tuml`,
+`model/grammar/qed/`), **language model** (`model/self/language.tuml`,
 `qed language`, the Lean language gate), **IR** (`model/self/qed.tuml`),
 **Lean gate**, **review/paraphrase** (`qed review`, the planned `qed
 explain`), **editor** (`qed lsp`, `complete`).

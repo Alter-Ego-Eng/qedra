@@ -1,0 +1,1 @@
+Let a printing grammar be a module of a larger grammar (step 56, qed's own languages as grammar models): it names the rules of other modules it refers to, its joins, written before its first rule.

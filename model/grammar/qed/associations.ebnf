@@ -1,0 +1,23 @@
+(* Module `associations` of qed's languages (step 56). Associations, their
+   readings and verbs, relative clauses. *)
+? uses description, name, lowernames, multiplicity ?
+
+(* `- the house contains the spaces` (step 37d). *)
+association = "Association" UPPER ":" [ description ] end end { end } { reading } ;
+
+(* The name and the verb: one run of words, at least two, which the model's
+   declared verbs split (as in `relative`); written `name verb`, the grammar
+   had a derivation for each split. *)
+reading = "-" "the" LOWER LOWER { LOWER } "the" name ;
+
+(* The words of a declared verb: lowercase words that cannot follow a value
+   (`stands on`, `holds in its garden`), one run of them. *)
+verb = name ;
+
+(* `that the house stands on`, `that contains the space`. `that the house
+   stands on`: one run of words, at least two, as the parser reads it; the
+   model's declared verbs tell the name from the verb (the resolver). `that
+   is contained by the house` (step 37h). *)
+relative = "that" ( "the" LOWER LOWER { LOWER } | verb "the" name | ( "is" | "are" ) verb "by" "the" name ) ;
+
+end = "-" name [ lowernames ] ":" [ multiplicity ] UPPER [ description ] ;

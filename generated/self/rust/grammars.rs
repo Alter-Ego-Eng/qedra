@@ -201,6 +201,13 @@ pub struct PrintingGrammar {
     /// measure against (step 54d), written before the first rule as `?
     /// width 100 ?`; 100 when absent.
     pub width: Option<i64>,
+    /// When the grammar is a module of a larger one (qed's own languages
+    /// in `model/grammar/qed/`, step 56): the rules of other modules it
+    /// refers to, written before the first rule as `? uses value, factor
+    /// ?`. They are its joins, the only places where a change to another
+    /// module can change how it reads: `qed grammar NAME --check` refuses
+    /// a reference to another module's rule that is not among them.
+    pub uses: Vec<String>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,

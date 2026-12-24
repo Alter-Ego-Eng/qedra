@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-grammar/before.tuml",
+  "change": "qed's own grammar is now a model: list the grammar modules of its languages (model/grammar/qed/) as a part written in qed's languages.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The Part LanguageGrammar has:\n  > The grammar of qed's languages as grammar models, one EBNF file per\n  > module with its joins (step 56): every export, check and certificate\n  > of the model, patch and transformation grammars comes from them.\n    - path: \"model/grammar/qed\"\n    - making: Model\n    - models: \"model/self/grammars.tuml\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

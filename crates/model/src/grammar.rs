@@ -154,7 +154,7 @@ fn quote(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// ISO-style EBNF, as in `model/grammar/tuml.ebnf`.
+/// ISO-style EBNF, as in `model/grammar/qed/`.
 fn literals(g: &G, out: &mut std::collections::BTreeSet<String>) {
     match g {
         G::Lit(s) => {

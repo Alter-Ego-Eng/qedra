@@ -1,0 +1,81 @@
+(* Module `transformation` of qed's languages (step 56). Model
+   transformations (`tuml::transformation`): a grammar of its own. *)
+
+transformation = "Transformation" UPPER "," "version" NUMBER "," "from" UPPER { "and" UPPER } "to" UPPER "." [ description ] { derived | refusal | mapping } ;
+
+refusal = "Refuse" article UPPER [ "of" UPPER ] [ "at" primary ] "if" tcondition ":" term "." [ description ] ;
+
+(* The class's metamodel, when an earlier source has one of that name. *)
+derived = "The" name "of" article UPPER [ "of" UPPER ] ( "is" | "are" ) term "." [ description ] ;
+
+(* `when CONDITION`: the mapping applies only if it holds. `.` for a class
+   with no attributes. *)
+mapping = "Make" article UPPER [ label ] "from" source { "and" source } [ "when" tcondition ] ( ":" [ description ] item { item } | "." [ description ] ) ;
+
+source = article UPPER [ "of" UPPER ] [ "(" "the" name ")" ] ;
+
+label = "," "the" name "," ;
+
+item = "-" name ":" term [ description ] ;
+
+term = part { "followed" "by" part } ;
+
+part = primary { "minus" primary } [ "indented" "by" NUMBER ] ;
+
+tcases =
+    "(" term "if" tcondition "," { term "if" tcondition "," } "otherwise" term ")"
+  | "(" term ")"
+  ;
+
+(* `an Atom with text "self"`: an instance, its fields in order, `and` before
+   the last. A second list walked side by side. `the distinct currency of …`,
+   and `the distinct of the query`: an attribute named `distinct`. `the part
+   of the values before the value`: the elements before one of them. *)
+primary =
+    tcases
+  | NUMBER
+    (* `negative 18`, or `negative the value of …`: negated. *)
+  | "negative" primary
+  | STRING
+  | "true"
+  | "false"
+  | "nothing"
+    (* Line breaks, which a quoted text cannot hold. *)
+  | "a" "new" "line"
+  | "a" "blank" "line"
+    (* `the texts "a", "b" and "c"`: a list of texts. *)
+  | "the" "texts" STRING { "," STRING } [ "and" STRING ]
+  | "whether" tcondition
+  | article UPPER [ label ] "from" primary { "," "and" primary }
+  | article UPPER "with" name primary { "," name primary } [ "and" name primary ]
+  | "for" "each" name "of" primary [ "and" "each" name "of" primary ] [ "such" "that" tcondition ] "," primary
+  | "each" ( UPPER "identified" "by" primary | name "of" primary [ "such" "that" tcondition ] [ "sorted" "by" primary ] )
+  | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary | ( "snake" "case" | "kebab" "case" | "camel" "case" | "constant" "case" | "words" | "plural" ) "of" primary | UPPER "identified" "by" primary | "distinct" ( name "of" | "of" ) primary | name "of" primary [ "before" primary ] | name )
+  ;
+
+tcondition = tclause ( { "and" tclause } | "or" tclause { "or" tclause } ) ;
+
+tclause =
+    "not" "(" tcondition ")"
+  | "(" tcondition ")"
+  | "there" "is" article ( UPPER "within" term [ "such" "that" tcondition ] | name "of" term "such" "that" tcondition )
+  | term "has" ( article | "no" ) name
+  | term "is" article UPPER
+  | term "is" relation term
+  ;
+
+relation =
+    "equal" "to"
+  | "not" "equal" "to"
+  | "greater" "than"
+  | "less" "than"
+  | "at" "least"
+  | "at" "most"
+  ;
+
+article = "a" | "an" ;
+
+name = LOWER { LOWER } ;
+
+(* A description: lines starting with `>`. *)
+description = DESCLINE { DESCLINE } ;

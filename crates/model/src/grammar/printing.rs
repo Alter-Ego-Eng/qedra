@@ -49,6 +49,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
         start: rules.first().map(|r| r.0.to_string()).unwrap_or_default(),
         indentation: None,
         width: None,
+        uses: Vec::new(),
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -93,6 +94,9 @@ pub fn to_ebnf(g: &PrintingGrammar) -> String {
     }
     if let Some(n) = g.width {
         head.push_str(&format!("? width {n} ?\n"));
+    }
+    if !g.uses.is_empty() {
+        head.push_str(&format!("? uses {} ?\n", g.uses.join(", ")));
     }
     head + &rules
 }
@@ -162,6 +166,8 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     // `? width 100 ?`: the longest line.
     let mut indentation = None;
     let mut width = None;
+    // `? uses value, factor ?`: a module's joins (step 56).
+    let mut uses = Vec::new();
     while let Some(Tok::Special(text)) = p.peek().cloned() {
         let line = p.line();
         let number = |word: &str, low: i64, high: i64| {
@@ -173,9 +179,17 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
             indentation = Some(n);
         } else if let Some(n) = number("width ", 20, 200) {
             width = Some(n);
+        } else if let Some(names) = text.strip_prefix("uses ") {
+            uses.extend(
+                names
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|n| !n.is_empty())
+                    .map(String::from),
+            );
         } else {
             return Err(format!(
-                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8 or ? width N ? with N from 20 to 200"
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, or ? uses RULE, RULE ?"
             ));
         }
         p.at += 1;
@@ -217,6 +231,7 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         rules,
         indentation,
         width,
+        uses,
     })
 }
 

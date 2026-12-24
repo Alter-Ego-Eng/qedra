@@ -1,0 +1,5 @@
+(* Module `model` of qed's languages (step 56). The head of a model: its name
+   and version, then its declarations. *)
+? uses uses, description, declaration ?
+
+model = "Model" UPPER "," "version" NUMBER [ "," uses ] "." [ description ] { declaration } ;

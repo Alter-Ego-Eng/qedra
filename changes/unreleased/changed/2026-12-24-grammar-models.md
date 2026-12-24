@@ -1,0 +1,1 @@
+- The grammar of qed's languages is a model (step 56): eleven EBNF modules in `model/grammar/qed/`, each naming its joins with `? uses … ?` (a new `uses` attribute of printing grammars), replace the grammar rules written in Rust and the hand-kept `model/grammar/tuml.ebnf`; every export, check and certificate is unchanged. The lexical rules are in `model/grammar/qed/README.md`.

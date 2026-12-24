@@ -1,0 +1,38 @@
+(* Module `classes` of qed's languages (step 56). Classes and enumerations,
+   with their attributes. *)
+? uses article, description, name, small_article, type, range, literal ?
+
+enumeration = article UPPER "is" "one" "of" ":" literals ;
+
+(* `Eco (also called Economy)` (step 37a). *)
+literals =
+    enumvalue { "," enumvalue } "." [ description ]
+  | [ description ] "-" enumvalue [ description ] { "-" enumvalue [ description ] }
+  ;
+
+(* `Eco (also called Economy)` (step 37a). *)
+enumvalue = UPPER [ "(" othernames ")" ] ;
+
+(* `, also called mail address` after an attribute's or an end's name (step
+   37a). *)
+othernames = "also" "called" UPPER { "or" UPPER } ;
+
+(* `, also called mail address` after an attribute's or an end's name (step
+   37a). *)
+lowernames = "," "also" "called" name { "or" name } ;
+
+(* `A Customer, also called Client or Patron, has:` (step 37a). *)
+class = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] class_body ;
+
+class_body =
+    "has" ":" [ description ] attributes
+  | "has" "no" "attributes" "." [ description ]
+  | "is" kind ( "and" "has" ":" [ description ] attributes | "." [ description ] )
+  ;
+
+kind = "abstract" | small_article [ "abstract" ] "kind" "of" UPPER ;
+
+attributes = attribute { attribute } ;
+
+(* `- email, also called mail address: text` (step 37a). *)
+attribute = "-" name [ lowernames ] ":" type [ range ] [ "," "initially" literal ] [ description ] ;

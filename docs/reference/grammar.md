@@ -1,7 +1,10 @@
 # Grammar (EBNF)
 
-The normative grammar is [`model/grammar/tuml.ebnf`](../../model/grammar/tuml.ebnf).
-It is the contract for LLMs (constrained decoding) and for people.
+The normative grammar is the grammar model of qed's languages,
+[`model/grammar/qed/`](../../model/grammar/qed/README.md): one EBNF file per
+module, with its lexical rules in the README. It is the contract for LLMs
+(constrained decoding) and for people; `qed grammar model --format ebnf`
+writes the whole grammar.
 
 - The parser (`crates/model/src/tuml/syntax.rs`) has one function per production.
 - It is LL with a single bounded scan: a `(` followed, after its matching `)`, by
@@ -13,18 +16,21 @@ It is the contract for LLMs (constrained decoding) and for people.
 ## Patches
 
 Patches (`.tpatch`, see the [patch guide](../guide/patches.md)) reuse the
-declarations of the model language; their productions are at the end of
-`tuml.ebnf`.
+declarations of the model language; `qed grammar patch --format ebnf` writes
+their grammar (its head and operations are still built in Rust, since they
+name the model a patch changes).
 
 ## Exports for constrained decoding
 
 `qed grammar model|patch --format ebnf|gbnf|lark` prints the grammar from a
-single definition in Rust (`crates/model/src/grammar.rs`), written as
-modules, one file each in `crates/model/src/grammar/modules/`:
+single definition, written as modules: one EBNF file each in
+`model/grammar/qed/` (step 56; read by `crates/model/src/grammar/modules.rs`),
+except the heads and operations of patches and target models, still in Rust
+(`crates/model/src/grammar/modules/`):
 
 | Module | Rules for |
 | --- | --- |
-| `model`, `patch` | the head of a model or a patch |
+| `model`, `patch` | the head of a model, or of a patch (Rust) |
 | `declarations` | what a model is made of: uses, libraries, queries, requirements, bridges |
 | `classes` | classes and enumerations with their attributes |
 | `types` | ranges, measures with units, multiplicities, text lengths |
@@ -34,7 +40,8 @@ modules, one file each in `crates/model/src/grammar/modules/`:
 | `conditions` | comparisons, `and`/`or` lists, quantifiers |
 | `values` | arithmetic in words, positions, conditional values, names |
 | `formulas` | values in mathematical notation (`·`, `/`, `²`, `√(…)`, `|…|`), joined at `value` and `factor` |
-| `operations` | what a patch adds, replaces, changes and removes |
+| `operations` | what a patch adds, replaces, changes and removes (Rust: it names the model's elements) |
+| `transformation` | model transformations (a grammar of its own) |
 
 Each module names the rules of other modules it refers to, its joins: the
 only places where a change to one module can change how another reads.

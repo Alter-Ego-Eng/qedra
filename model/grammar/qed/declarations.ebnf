@@ -1,0 +1,73 @@
+(* Module `declarations` of qed's languages (step 56). Declarations: what a
+   model is made of, uses, libraries, queries, requirements, bridges. *)
+? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, condition, value, decimal_measure, typename, range ?
+
+(* A description: lines starting with `>`. *)
+description = DESCLINE { DESCLINE } ;
+
+uses = "uses" ( UPPER { ( "," | "and" ) UPPER } [ "and" libraries ] | libraries ) ;
+
+libraries = "the" ( "library" | "libraries" ) UPPER { ( "," | "and" ) UPPER } ;
+
+(* `An Attribute is defined in Qed.`: a type of another model, named before
+   it is known (step 32a). *)
+code_element = ( article UPPER "is" "defined" "in" UPPER "." | article ( UPPER | STRING ) "is" "defined" "in" "code" "." | "Operation" ( name | STRING ) "is" "defined" "in" "code" "." ) [ description ] ;
+
+declaration =
+    enumeration
+  | class
+  | rule
+  | derived
+  | statemachine
+  | association
+  | bridge
+  | query
+  | requirement
+  | code_element
+  | instance
+  | preference
+  ;
+
+query = "Query" name [ "for" small_article UPPER ] [ "with" parameter { "and" parameter } ] ":" selection "." [ description ] ;
+
+requirement = "Requirement" STRING [ "for" small_article UPPER ] requirement_rest ;
+
+requirement_rest = [ "," "refining" STRING { "and" STRING } ] ( "." [ description ] | ":" [ description ] "-" trace_item { "-" trace_item } ) ;
+
+trace_item =
+    "Rule" STRING
+  | "State" "machine" UPPER
+  | "state" UPPER
+  | trigger "," UPPER "becomes" UPPER
+  | "operation" name
+  | "query" name
+  | "the" name
+  | UPPER
+  ;
+
+(* `each Part reachable through the components` (step 35d). `, ordered by the
+   total, highest first` (step 27). *)
+selection = [ "the" [ "distinct" ] name "of" ] "each" ( UPPER [ "reachable" "through" "the" name ] | name "of" "the" name ) [ "such" "that" condition ] [ "," "ordered" "by" "the" name [ "," "highest" "first" ] ] ;
+
+(* An operation of a class (step 35d). *)
+bridge = "Operation" name [ "for" small_article UPPER ] [ "with" bridge_parameter { "and" bridge_parameter } ] "gives" bridge_type [ "or" "refuses" ] bridge_end ;
+
+bridge_end =
+    "." [ description ]
+    (* `, decreasing the n:`: a body calling the operation itself. *)
+  | [ "," "decreasing" "the" name ] ":" [ description ] case { case }
+  ;
+
+(* `if the e is a Binary [and …]`: the kind of the object the operation
+   decreases (step 35e). *)
+case = "-" ( "refuses" | value ) ( "otherwise" | "if" ( kind_test [ "and" condition ] | condition ) ) ;
+
+kind_test = "the" name "is" small_article UPPER ;
+
+bridge_parameter = name "(" bridge_type ")" ;
+
+bridge_type = [ "list" "of" "at" "most" NUMBER ] ( decimal_measure | typename ) [ range ] ;
+
+article = "A" | "An" ;
+
+small_article = "a" | "an" ;

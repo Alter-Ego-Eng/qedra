@@ -1,0 +1,10 @@
+Patch for Architecture, version 1.
+
+Add:
+  The Part LanguageGrammar has:
+  > The grammar of qed's languages as grammar models, one EBNF file per
+  > module with its joins (step 56): every export, check and certificate
+  > of the model, patch and transformation grammars comes from them.
+    - path: "model/grammar/qed"
+    - making: Model
+    - models: "model/self/grammars.tuml"

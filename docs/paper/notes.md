@@ -934,3 +934,19 @@ IR from the current models, qed is rebuilt on that, and the rebuilt qed
 must reproduce every committed output, as compilers compare stages 2 and
 3. It forbids using a new language feature in qed's own models in the
 commit that adds it. Experiment idea: plot the measure over the history.
+
+**2026-12-24 — qed's grammar as a model (step 56, part of 56a).** The
+grammar rules that were Rust expressions (11 modules, 1,500 lines) are now
+EBNF files read by the reader that already read the targets' printing
+grammars, with one metamodel change: a grammar module names its joins
+(`uses`). The acceptance test was strict and cheap: every export (four
+grammars, four formats), the grammar checks, the exports with a model's
+names and the six Englib certificates byte for byte as before. Two rules
+were computed from Rust tables (phrases accepted as comparisons, time
+units); rather than copy the tables, the files name them with ISO special
+sequences that the loader writes out, so each fact keeps one source; a
+test checks the one place where the grammar now restates the lexer (the
+functions of formulas). Comments moved with their rules, those inside a
+rule placed before the alternative they describe. The hand-kept
+`tuml.ebnf` reference went away: it had already drifted (its list of
+reserved words was older than the language model's).

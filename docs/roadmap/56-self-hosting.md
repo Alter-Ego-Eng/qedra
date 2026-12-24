@@ -68,6 +68,16 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   hand-written printers go. This needs the printing grammar to keep
   written spans (no reliance on canonical wording) where tools edit by
   source position.
+  **First part done (2026-12-24): qed's grammar is a model.** The rules
+  of the model and transformation languages, and the declarations patches
+  share with models, are eleven grammar modules in `model/grammar/qed/`,
+  EBNF that `qed grammar` reads (`PrintingGrammar`, with a module's joins
+  as `uses`, self session `self-grammar-uses`); the Rust modules are gone
+  and `model/grammar/tuml.ebnf`, a hand-kept copy, with them. Two parts
+  come from Rust tables so as to keep one source (`? accepted phrases ?`,
+  `? time units ?`). Every export, check and certificate is byte for byte
+  as before. A patch's head and operations, which name the model a patch
+  changes, and target models stay in Rust.
 - **56b. Parsers from the same grammars.** Rust parsers generated from the
   grammar models (step 54, "the same grammar parses"), qed's own language
   first. They are kept back to back with the hand-written parser on every

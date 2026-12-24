@@ -320,6 +320,13 @@ structure PrintingGrammar where
     measure against (step 54d), written before the first rule as `?
     width 100 ?`; 100 when absent. -/
   width : Option Int
+  /-- When the grammar is a module of a larger one (qed's own languages
+    in `model/grammar/qed/`, step 56): the rules of other modules it
+    refers to, written before the first rule as `? uses value, factor
+    ?`. They are its joins, the only places where a change to another
+    module can change how it reads: `qed grammar NAME --check` refuses
+    a reference to another module's rule that is not among them. -/
+  uses : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
@@ -328,7 +335,8 @@ instance : ToJson PrintingGrammar where
     ("start", toJson x.start),
     ("rules", (Json.ofArray toJson) x.rules),
     ("indentation", (Json.ofOption toJson) x.indentation),
-    ("width", (Json.ofOption toJson) x.width)]
+    ("width", (Json.ofOption toJson) x.width),
+    ("uses", (Json.ofArray toJson) x.uses)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
@@ -337,7 +345,8 @@ instance : FromJson PrintingGrammar where
       start := (← j.getWith fromJson? "start"),
       rules := (← j.getWith (Json.toArray fromJson?) "rules"),
       indentation := (← j.getWith (Json.toOption fromJson?) "indentation"),
-      width := (← j.getWith (Json.toOption fromJson?) "width") }
+      width := (← j.getWith (Json.toOption fromJson?) "width"),
+      uses := (← j.getWith (Json.toArray fromJson?) "uses") }
 
 /-! ## Rules -/
 

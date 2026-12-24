@@ -1,0 +1,74 @@
+(* Module `conditions` of qed's languages (step 56). Conditions: comparisons,
+   `and`/`or` lists, quantifiers over lists. *)
+? uses name, value, relative, literal ?
+
+(* The convention that keeps conditions deterministic without parentheses: a
+   quantified clause runs to the end of the condition around it, so it is
+   only ever the last item of an and/or list (`the limit is at least 3 or for
+   each reading of the readings, …`). Written this way, the grammar has one
+   reading where the parser has. *)
+condition = quantified | clause [ and_rest | or_rest ] ;
+
+(* Left-factored (each choice decided by the next word): FIRST of a clause
+   and of a quantified clause (`for`, `there`) are disjoint. *)
+and_rest = "and" ( quantified | clause [ and_rest ] ) ;
+
+or_rest = "or" ( quantified | clause [ or_rest ] ) ;
+
+(* The words of a text (28c). Each element with the next (28c). The list may
+   be left out: the one whose elements the name names (step 29e). *)
+quantified =
+    "for" "each" ( "word" name "of" value "," condition | name ( "and" "the" name "of" "the" name | [ which ] ) "," condition )
+  | "there" "is" ( "a" ( "word" name "of" value | name [ which ] ) | ( "an" | "no" ) name [ which ] ) "such" "that" condition
+  ;
+
+(* Which elements a quantifier reads: of a list, or those a declared verb
+   relates. *)
+which = "of" "the" name | relative ;
+
+clause =
+    (* `no two states have the same name` (31a). *)
+    "no" "two" name [ "such" "that" condition ] "have" same_key { "and" same_key }
+  | "not" "(" condition ")"
+  | "(" condition ")"
+  | comparison
+  ;
+
+same_key = "the" "same" name { "of" "the" name } ;
+
+comparison =
+    value "is" relation value
+    (* `the upper of the multiplicity is absent`: an optional value. *)
+  | value "is" ( "present" | "absent" )
+    (* `… is reachable from the initial through the transitions from the
+       source to the target`. *)
+  | value "is" "reachable" "from" value "through" "the" name "from" "the" name "to" "the" name
+  | value "contains" value
+    (* `the name starts with a capital letter`. *)
+  | value "starts" "with" ( "a" | "an" ) ( "capital" | "lowercase" ) "letter"
+  | value "starts" "with" "a" "digit"
+  | value "has" "only" "letters" "and" "digits"
+    (* `the ids of the enums followed by the ids of the literals of the enums
+       are distinct` (step 28c). *)
+  | value "are" "distinct"
+    (* An accepted phrase for a comparison (`does not exceed`). *)
+  | value accepted value
+    (* Compact comparisons (step 29e). *)
+  | value "is" [ "not" ] "between" value "and" value
+  | value "is" [ "not" ] ( "positive" | "empty" )
+  | value "is" [ "not" ] "one" "of" value { "," literal }
+  ;
+
+(* Step 29c: read as the canonical comparison (`tuml::fix::TOLERATED`). *)
+relation =
+    "equal" "to"
+  | "not" "equal" "to"
+  | "greater" "than"
+  | "less" "than"
+  | "at" ( "least" | "most" )
+  ;
+
+(* Step 29c: an accepted phrase for a comparison, read as the canonical one
+   (`does not exceed`). Its phrases are those of `tuml::fix::TOLERATED`,
+   which `? accepted phrases ?` stands for. *)
+accepted = ? accepted phrases ? ;

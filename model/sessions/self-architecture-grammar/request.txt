@@ -1,0 +1,1 @@
+qed's own grammar is now a model: list the grammar modules of its languages (model/grammar/qed/) as a part written in qed's languages.

@@ -48,7 +48,7 @@ flowchart TB
 
 | Layer | Where | What it guarantees |
 | --- | --- | --- |
-| Grammar | `model/grammar/tuml.ebnf`, `crates/model/src/tuml` | one spelling per construct; a deterministic parser that never backtracks; every reading problem at once |
+| Grammar | `model/grammar/qed/` (grammar modules), `crates/model/src/tuml` | one spelling per construct; a deterministic parser that never backtracks; every reading problem at once |
 | Model gate | `lean/Qed/` | the model is well formed: rules with soundness proofs (no `sorry`) |
 | Transformations | `crates/mda`, `model/transformations/` | the same model and profile always give the same platform model |
 | Platform gate | `lean/` | security by design on the platform model: authentication on every operation, no secret in plain text, TLS, unique routes, keys |

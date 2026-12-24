@@ -1,0 +1,36 @@
+(* Module `types` of qed's languages (step 56). Types: ranges, measures with
+   units, multiplicities, text lengths. *)
+? uses name ?
+
+range = "from" bound "to" bound ;
+
+bound = [ "negative" ] NUMBER ;
+
+literal = bound | STRING | "true" | "false" | UPPER ;
+
+type = [ multiplicity ] [ ( "reference" | "references" ) "to" ] ( decimal_measure | typename ) ;
+
+(* A measure with decimals (attributes and parameters): its resolution. *)
+decimal_measure = measure "with" NUMBER "decimals" ;
+
+multiplicity = "optional" | "list" "of" [ "at" "most" NUMBER ] | "one" "or" "more" ;
+
+typename =
+    "text" [ text_length ]
+  | "integer"
+  | "decimal"
+  | "boolean"
+  | "identifier"
+  | measure
+  | UPPER
+  ;
+
+(* A measure (step 48): whole numbers of a unit, an integer in the IR. *)
+measure = "measure" "in" unit ;
+
+(* The unit of a measure: names from `model/units/units.tuml`. *)
+unit = [ unit_power ] name [ "per" [ unit_power ] name ] ;
+
+unit_power = "square" | "cubic" ;
+
+text_length = "of" "at" "most" NUMBER "characters" ;

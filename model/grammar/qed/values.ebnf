@@ -1,0 +1,57 @@
+(* Module `values` of qed's languages (step 56). Values: arithmetic with its
+   precedence levels, positions, conditional values, names. A value is
+   written in words or as a formula (`formulas.ebnf`, step 57). *)
+? uses unit, result, relative, condition, formula ?
+
+value = term { ( "plus" | "minus" | "followed" "by" ) term } | formula ;
+
+term = power { "times" factor } ;
+
+(* `2 to the power of the bits` (step 28c): the base 2 only. A measure
+   converted to another unit of its quantity. *)
+power = factor [ "to" "the" "power" "of" factor ] [ "in" unit ] ;
+
+factor =
+    (* `1.8 square metres`: a number with its unit (step 49). *)
+    NUMBER [ unit ]
+  | STRING
+  | "true"
+  | "false"
+  | "negative" factor
+  | UPPER
+  | "the" "number" "of" "the" name
+  | "the" "sum" "of" "the" name
+  | "the" "largest" "of" "the" name
+  | "the" "smallest" "of" "the" name
+    (* The ends of a list (step 27). *)
+  | "the" "first" "of" "the" name
+  | "the" "last" "of" "the" name
+  | "the" "length" "of" factor
+    (* Texts made from texts (step 35e). *)
+  | "the" "lowercase" "of" factor
+  | "the" "character" position "of" factor
+  | "the" "characters" position "to" position "of" factor
+    (* A library operation that never refuses (step 35d). *)
+  | result
+    (* `the source of the transition`: an attribute of an object. *)
+  | "the" name "of" factor
+  | "the" name [ "before" "the" "event" ]
+  | "the" name relative
+    (* The element of the innermost quantifier, else the object. *)
+  | "its" name
+  | "(" value [ cases ] ")"
+    (* A value computed in rounds (step 35c). *)
+  | "(" "starting" "at" value "," "the" name "becomes" value "until" condition "," "at" "most" NUMBER "times" ")"
+    (* A text made character by character (step 35e). *)
+  | "(" "the" "concatenation" "," "for" "each" "character" name "at" "position" name "of" factor "," "of" value ")"
+    (* A sum over a list (step 35c). *)
+  | "(" "the" "sum" "," "for" "each" name "of" "the" name "," "of" value ")"
+  ;
+
+(* A position in a text (step 35e): `of` follows it. *)
+position = NUMBER | "(" value ")" | "the" name ;
+
+(* A conditional value: `(5 if …, 2 if …, otherwise 0)`. *)
+cases = "if" condition "," { value "if" condition "," } "otherwise" value ;
+
+name = LOWER { LOWER } ;
