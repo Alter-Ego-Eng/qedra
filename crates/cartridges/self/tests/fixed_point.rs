@@ -34,7 +34,10 @@ fn generated_self_is_a_fixed_point() {
                 &mut out,
             )
             .unwrap();
-        assert_eq!(out.files().len(), 2);
+        // The Rust and the Lean of each metamodel; with the sentences,
+        // their printer compiled (step 56a).
+        let expected = if model.name == "Sentences" { 3 } else { 2 };
+        assert_eq!(out.files().len(), expected, "{rel}");
         for (path, contents) in out.files() {
             let committed =
                 std::fs::read_to_string(format!("{root}/generated/self/{path}")).unwrap();

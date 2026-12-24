@@ -19,6 +19,7 @@ pub mod modules;
 mod bnf;
 pub mod certificates;
 mod closed;
+pub mod compiled;
 mod exports;
 pub mod lookahead;
 pub mod lr1;

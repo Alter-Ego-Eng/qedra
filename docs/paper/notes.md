@@ -1002,3 +1002,15 @@ reserved words was older than the language model's).
   reading JSON objects by field name. Measured in instructions
   (callgrind), since wall-clock time on a shared machine varies.
 
+- 2026-12-24, step 56a, decision: compile the printer before the switch
+  (the user's choice over switching at 17 times the cost, or keeping
+  both). The printing grammar compiles first: what the interpreter
+  decides as it goes (which attribute a part prints and its type, whether
+  a rule reads the object, which kinds a part can start with) the
+  compiler decides once. The one thing typing needed that JSON did not:
+  the kind of a union a value is known to be, from the rule's class or a
+  `#Kind` earlier in the sequence, since kinds give one attribute
+  different types (`article` is a text in some declarations, optional in
+  others). Byte for byte with the interpreter on the first run; 2.4M
+  instructions per print of `qed.tuml` against 8.4M.
+

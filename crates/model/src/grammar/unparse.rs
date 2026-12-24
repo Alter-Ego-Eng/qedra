@@ -645,6 +645,13 @@ fn word(class: &str, v: &Value) -> Option<String> {
         Value::Bool(b) => b.to_string(),
         _ => return None,
     };
+    word_text(class, text)
+}
+
+/// A value written as its text (a number in digits, a truth value as
+/// `true` or `false`) as a word of the class `class`; what a compiled
+/// printer calls (`crate::grammar::compiled`).
+pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
     Some(match class {
         "STRING" => format!(
             "\"{}\"",

@@ -531,4 +531,8 @@ repository and of this documentation. Values and conditions are the IR's
 own expressions, copied into the sentences and printed by grammar rules
 in layers of precedence, formulas in their notation. It covers the whole
 language, at the three levels of `qed context` (descriptions in full, as
-a summary, or none).
+a summary, or none). The printing grammar is also compiled to Rust by
+the self cartridge (`generated/self/rust/printer.rs`, one function per
+rule over the sentences' Rust types), which `qed gen self` makes with the
+Sentences metamodel and a test keeps equal to the interpreter on every
+model; the transformation follows.

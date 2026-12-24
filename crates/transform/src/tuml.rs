@@ -59,6 +59,16 @@ pub fn print(model: &Model) -> Result<String, String> {
 /// printed: every description, at any depth, and the cases of its
 /// operations.
 pub fn print_with(model: &Model, detail: Detail) -> Result<String, String> {
+    unparse::print(&GRAMMAR, "document", &sentences_of(cut(model, detail)?)?)
+}
+
+/// The sentences of `model` at a level of detail.
+pub fn sentences_with(model: &Model, detail: Detail) -> Result<Document, String> {
+    serde_json::from_value(sentences_of(cut(model, detail)?)?).map_err(|e| e.to_string())
+}
+
+/// `model` as JSON, cut down to a level of detail.
+fn cut(model: &Model, detail: Detail) -> Result<Value, String> {
     let mut input = serde_json::to_value(model).map_err(|e| e.to_string())?;
     if detail != Detail::Full {
         descriptions(&mut input, detail);
@@ -68,7 +78,7 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String, String> {
             }
         }
     }
-    unparse::print(&GRAMMAR, "document", &sentences_of(input)?)
+    Ok(input)
 }
 
 /// Every description in `v` summarised, or removed for the structure.
@@ -213,6 +223,14 @@ mod tests {
                 let got = print_with(&part, detail)
                     .unwrap_or_else(|e| panic!("{} ({detail:?}): {e}", file.display()));
                 assert_eq!(got, expected, "{} ({detail:?})", file.display());
+                // The same grammar compiled to Rust (generated/self/rust/printer.rs).
+                let compiled = qed_model::printer::print(&sentences_with(&part, detail).unwrap());
+                assert_eq!(
+                    compiled.as_deref(),
+                    Some(expected.as_str()),
+                    "{} ({detail:?}), compiled",
+                    file.display()
+                );
             }
         }
         assert!(enums > 50, "{enums} enumerations");
@@ -325,6 +343,24 @@ mod timing {
         let m = model();
         for _ in 0..10 {
             super::print(&m).unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn grammar_interpreted() {
+        let d = serde_json::to_value(super::sentences(&model()).unwrap()).unwrap();
+        for _ in 0..10 {
+            super::unparse::print(&super::GRAMMAR, "document", &d).unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn grammar_compiled() {
+        let d = super::sentences(&model()).unwrap();
+        for _ in 0..10 {
+            qed_model::printer::print(&d).unwrap();
         }
     }
 

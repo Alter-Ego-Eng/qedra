@@ -117,10 +117,18 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   before it is printed. **The generated printer now covers the whole
   language**: nothing is refused, and every model of the repository and
   the documentation prints byte for byte as the hand-written printer at
-  all three levels. Left for 56a: the switch, after which the
-  hand-written printer goes; its many fragments (a condition, a
-  transition's label, an attribute's type) used by reviews, diagrams and
-  the editor are rules of the same grammar. The transformation language gained what
+  all three levels. Interpreted, it is about 17 times slower than the
+  hand-written printer (25M instructions to print `qed.tuml`, against
+  1.4M), so before the switch the printer is compiled (decision of
+  2026-12-24): the self cartridge compiles the printing grammar into Rust
+  functions over the sentences' own types (`generated/self/rust/printer.rs`,
+  `crates/cartridges/self/src/printer.rs`, made by `qed gen self` with
+  the Sentences metamodel), which print every model of the corpus as the
+  interpreter does at 2.4M instructions instead of 8.4M; then the
+  transformation, compiled to Rust over the IR's types. Left for 56a:
+  that, then the switch, after which the hand-written printer goes; its
+  many fragments (a condition, a transition's label, an attribute's type)
+  used by reviews, diagrams and the editor are rules of the same grammar. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

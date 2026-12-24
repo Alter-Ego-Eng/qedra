@@ -57,6 +57,10 @@ impl Cartridge for SelfCartridge {
                 + &meta.rust_machines()?,
         )?;
         out.emit(format!("lean/QedSelf/{module}.lean"), meta.lean()?)?;
+        // The sentences' printing grammar, compiled (step 56a).
+        if input.model.name == "Sentences" {
+            out.emit("rust/printer.rs".to_string(), printer::tuml()?)?;
+        }
         Ok(())
     }
 }
@@ -748,6 +752,7 @@ mod lean_rules;
 mod lean_types;
 mod machines;
 mod ops;
+pub mod printer;
 mod queries;
 mod rust_rules;
 mod spelling;

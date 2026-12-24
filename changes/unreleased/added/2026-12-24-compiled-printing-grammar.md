@@ -1,0 +1,1 @@
+- Printing grammars compiled to Rust (step 56a): the self cartridge compiles `model/grammar/tuml.print.ebnf` into one Rust function per rule over the sentences' own types (`generated/self/rust/printer.rs`, made by `qed gen self`), which writes the same tokens as the interpreter on every model of the repository and the documentation, in about a third of the instructions.

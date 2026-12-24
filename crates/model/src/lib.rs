@@ -86,6 +86,16 @@ pub mod grammars;
 #[path = "../../../generated/self/rust/sentences.rs"]
 pub mod sentences;
 
+/// The sentences printed: the printing grammar `model/grammar/tuml.print.ebnf`
+/// compiled to Rust by the self cartridge (step 56a). Long lines, one
+/// expression per rule: rustfmt leaves it as the compiler writes it.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/printer.rs"]
+pub mod printer;
+
+/// What a transformation compiled to Rust calls (step 56a).
+pub mod transformed;
+
 /// The part of SQL qed writes (a PostgreSQL schema), generated from
 /// `model/self/sql.tuml`: what the `sql-postgres` cartridge prints with the
 /// printing grammar `model/grammar/sql.print.ebnf` (step 54d).
