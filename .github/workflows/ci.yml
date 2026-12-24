@@ -106,21 +106,12 @@ jobs:
         run: python3 scripts/changelog.py --check
       - name: No source file above 1000 lines (scripts/file-sizes.allow lists exceptions)
         run: python3 scripts/check-file-sizes.py
-      - name: Self-hosting fixed point (qed regenerates its own IR)
-        run: target/debug/qed gen self --check
       - name: The reference's tables of rules are the catalogue (model/self/diagnostics.tuml)
         run: target/debug/qed rules --docs docs/reference/diagnostics.md --check
-      - name: Generated code is up to date (services, deployments, embedded, hardware, wasm)
-        run: |
-          target/debug/qed gen local --model model/domain/shop.tuml --check
-          target/debug/qed gen cloud --model model/domain/shop.tuml --check
-          target/debug/qed gen embedded --model model/domain/pump.tuml --check
-          target/debug/qed gen embedded --model model/domain/sampler.tuml --check
-          target/debug/qed gen embedded --model model/domain/probe.tuml --check
-          target/debug/qed gen hardware --model model/domain/pump.tuml --check
-          target/debug/qed gen hardware --model model/domain/sampler.tuml --check
-          target/debug/qed gen wasm --model model/domain/pump.tuml --check
-          target/debug/qed gen wasm --model model/domain/sampler.tuml --check
+      - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
+        run: scripts/check-generated.sh
+      - name: qed's parts are as its architecture model says; self-hosting measured (job summary)
+        run: target/debug/qed architecture --check --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Embedded C and no_std Rust compile cleanly, behave as modelled; MISRA C checker
         run: |
           sudo apt-get update -q && sudo apt-get install -y --no-install-recommends cppcheck
@@ -152,6 +143,31 @@ jobs:
           target/debug/qed agent-files --check
           target/debug/qed language --format textmate | diff - editors/vscode/syntaxes/tuml.tmLanguage.json
           target/debug/qed language --format editor | diff - editors/vscode/language-configuration.json
+
+  # The bootstrap (step 56g): qed built from the parent commit generates
+  # this commit's IR, qed is built on that, and reproduces every output.
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Lean (elan)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json') }}
+      - name: Lean gate
+        working-directory: lean
+        run: lake build
+      - name: Stage N-1 (the parent commit) builds stage N, which reproduces every committed output
+        run: scripts/bootstrap.sh HEAD^
 
   editor:
     runs-on: ubuntu-latest

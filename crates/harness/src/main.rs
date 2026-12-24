@@ -3,6 +3,7 @@
 use std::process::ExitCode;
 
 mod agents;
+mod architecture;
 mod change;
 mod command;
 mod conform;
@@ -205,6 +206,12 @@ usage:
   qed profile NAME          print profiles/NAME.toml as an instance of its
                             metamodel (model/self/profile.tuml), canonical JSON
   qed cartridges            list registered cartridges
+  qed architecture [--check] [--format text|markdown]
+                            measure how much of qed is generated or written in
+                            qed, a port, the trusted base or hand-written
+                            (model/self/architecture.tuml); --check: fail if a
+                            source file belongs to no part, a path or model is
+                            missing, or a crate's dependencies differ
 ";
 
 fn main() -> ExitCode {
@@ -257,6 +264,7 @@ fn main() -> ExitCode {
         }
         ["language", rest @ ..] => language(rest),
         ["rules", rest @ ..] => rules(rest),
+        ["architecture", rest @ ..] => architecture::run(rest),
         ["render", file] => render_page(file),
         ["lower", file, "--profile", profile] => lower(file, profile, "json"),
         ["lower", file, "--profile", profile, "--format", format] => lower(file, profile, format),

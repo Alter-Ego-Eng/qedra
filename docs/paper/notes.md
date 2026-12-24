@@ -917,3 +917,20 @@ powers up to 16, `|x|`, `min`, `max`, floors and ceilings by a literal) and
 the rest is refused with the reason until decimals (step 48). Experiment
 idea for step 57.5: tokens and patch accuracy of the same models written
 in words and in formulas.
+
+**2026-12-24 — Measuring self-hosting (steps 56g, 56h).** qed's own parts
+became a model of instances (`model/self/architecture.tuml`), checked
+against the repository: every source file must belong to a part (the
+longest path wins, so a file can be a port inside a hand-written crate),
+and each crate's dependencies must be those the model lists. The first
+check found one file nobody had classified (the gate's root module). Ports
+are counted apart from generated code, the maintainer's choice: a contract
+checks code, it does not produce it. First measure: 22% generated or
+written in qed, 1% ports, 10% trusted base, 67% hand-written; the measure
+had grown from 85,600 to 93,400 hand-written lines in three days, which is
+why it is now in every CI summary. The bootstrap uses the parent commit as
+stage N-1 (the only release cannot read today's models): it generates the
+IR from the current models, qed is rebuilt on that, and the rebuilt qed
+must reproduce every committed output, as compilers compare stages 2 and
+3. It forbids using a new language feature in qed's own models in the
+commit that adds it. Experiment idea: plot the measure over the history.

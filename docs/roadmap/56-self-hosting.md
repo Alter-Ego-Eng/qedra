@@ -102,12 +102,27 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   
   It also reports the self-hosting measure: generated lines against
   hand-written lines per crate, and the trusted base's size. Releases
-  publish both numbers.
+  publish both numbers. **Done (2026-12-24):** `scripts/bootstrap.sh`, the
+  `bootstrap` job of CI. Stage N-1 is the parent commit, since the only
+  release (0.1.0) cannot read today's models: it generates
+  `generated/self` from this commit's models, qed is built on that, and
+  must reproduce every committed output (`scripts/check-generated.sh`,
+  shared with the verify job). The measure is in the verify job's
+  summary (`qed architecture --format markdown`).
 - **56h. qed's architecture as a model.** qed's own crates lifted at the
   structure level (already possible: `qed lift --tuml` reads qed's Rust in
   0.1 s), kept as `model/self/architecture.tuml`. Each crate is marked as
   generated, a port, or the trusted base, and CI checks the code against
-  the model, so the measure of 56g comes from the model.
+  the model, so the measure of 56g comes from the model. **Done
+  (2026-12-24):** `model/self/architecture.tuml` (self session
+  `self-architecture`), a model of instances: 37 parts (crates, the Lean
+  gate's files, qed's model directories, and a port inside a crate), each
+  generated, model, port, trusted or hand-written, with its models, the
+  crates it uses and its next step; `qed architecture --check` fails on a
+  source file that belongs to no part, a missing path or model, and a
+  crate whose dependencies differ. Ports count apart (the maintainer's
+  choice): first measure, 22% generated or in qed, 1% ports, 10% trusted,
+  67% hand-written.
 
 ## Order and dependencies
 
@@ -121,7 +136,8 @@ Parsers, interpreters and the Lean kernel need more than that. So:
 ## Open questions
 
 - Is a port with a contract and a back-to-back test enough to count as
-  self-hosted, or should the measure count only generated code?
+  self-hosted, or should the measure count only generated code? Decided
+  (2026-12-24): ports are counted on their own line.
 - Does the transformation engine need to be written in qed, through a
   stage-0 interpreter, or does it stay in the trusted base like the Lean
   kernel?
