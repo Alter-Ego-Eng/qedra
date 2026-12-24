@@ -63,10 +63,6 @@ pub enum Detail {
     Full,
 }
 
-pub fn print(model: &Model) -> Result<String> {
-    print_with(model, Detail::Full)
-}
-
 /// One instance as the language writes it (`The Room Galley has: …`), for a
 /// patch that replaces it.
 pub fn instance_text(i: &crate::ir::Instance) -> Result<String> {

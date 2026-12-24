@@ -1014,3 +1014,16 @@ reserved words was older than the language model's).
   others). Byte for byte with the interpreter on the first run; 2.4M
   instructions per print of `qed.tuml` against 8.4M.
 
+- 2026-12-24, step 56a, the transformation compiled. Static types were
+  the obvious design and the wrong one: the language is dynamically
+  typed (a value is a list or one item, a join's result depends on its
+  parts at run time, a mapping is chosen by the class of its first
+  source). So the compiled code keeps the interpreter's values and drops
+  only what made it slow: JSON objects become references into the typed
+  input, a field read by name becomes a `match` written once, scopes
+  become Rust variables. Equal to the interpreter on the corpus on the
+  first run; then one change, boxing made objects inside values (every
+  value had been the size of the largest sentence), took a further 40%.
+  Totals per print of `qed.tuml`: interpreted 25M instructions, compiled
+  3.8M, hand-written 1.5M.
+

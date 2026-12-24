@@ -60,6 +60,7 @@ impl Cartridge for SelfCartridge {
         // The sentences' printing grammar, compiled (step 56a).
         if input.model.name == "Sentences" {
             out.emit("rust/printer.rs".to_string(), printer::tuml()?)?;
+            out.emit("rust/sentences_of.rs".to_string(), transformation::tuml()?)?;
         }
         Ok(())
     }
@@ -756,6 +757,7 @@ pub mod printer;
 mod queries;
 mod rust_rules;
 mod spelling;
+pub mod transformation;
 use qed_cartridge_api::rust::{ident as rust_ident, snake};
 use qed_cartridge_api::structure::{Field, Shape, Structure};
 use spelling::*;

@@ -535,4 +535,10 @@ a summary, or none). The printing grammar is also compiled to Rust by
 the self cartridge (`generated/self/rust/printer.rs`, one function per
 rule over the sentences' Rust types), which `qed gen self` makes with the
 Sentences metamodel and a test keeps equal to the interpreter on every
-model; the transformation follows.
+model, and so is the transformation (`generated/self/rust/sentences_of.rs`),
+which keeps the interpreter's values but reads the model's own Rust types
+instead of JSON: together they print a model in about two and a half
+times the work of the hand-written printer, a sixth of the interpreter's.
+qed prints every model this way (`qed fmt`, `qed apply`, the editor); the
+hand-written printer remains only for fragments (a condition, a
+transition's label) and as a second opinion in the tests.

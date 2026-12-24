@@ -20,7 +20,8 @@ pub enum Val<'a, O, M> {
     Int(i64),
     Text(Cow<'a, str>),
     Obj(O),
-    Made(M),
+    /// Boxed: an object made can be large, and every value moves.
+    Made(Box<M>),
     List(Vec<Val<'a, O, M>>),
 }
 

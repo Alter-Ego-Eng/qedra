@@ -219,12 +219,22 @@ mod tests {
                 })
                 .sum::<usize>();
             for detail in [Detail::Full, Detail::Summary, Detail::Structure] {
-                let expected = qed_model::tuml::print_with(&part, detail).unwrap();
+                let expected = qed_model::tuml::hand_print_with(&part, detail).unwrap();
                 let got = print_with(&part, detail)
                     .unwrap_or_else(|e| panic!("{} ({detail:?}): {e}", file.display()));
                 assert_eq!(got, expected, "{} ({detail:?})", file.display());
-                // The same grammar compiled to Rust (generated/self/rust/printer.rs).
-                let compiled = qed_model::printer::print(&sentences_with(&part, detail).unwrap());
+                // The same transformation and grammar compiled to Rust
+                // (generated/self/rust/sentences_of.rs, printer.rs).
+                let interpreted = sentences_with(&part, detail).unwrap();
+                let cut: Model = serde_json::from_value(cut(&part, detail).unwrap()).unwrap();
+                let made = qed_model::sentences_of::run(&cut)
+                    .unwrap_or_else(|e| panic!("{} ({detail:?}), compiled: {e}", file.display()));
+                assert!(
+                    made == interpreted,
+                    "{} ({detail:?}): the compiled transformation makes other sentences",
+                    file.display()
+                );
+                let compiled = qed_model::printer::print(&made);
                 assert_eq!(
                     compiled.as_deref(),
                     Some(expected.as_str()),
@@ -268,7 +278,7 @@ mod tests {
             m.libraries = names(&libraries);
             assert_eq!(
                 print(&m).unwrap(),
-                qed_model::tuml::print(&m).unwrap(),
+                qed_model::tuml::hand_print_with(&m, Detail::Full).unwrap(),
                 "{uses:?} {libraries:?}"
             );
         }
@@ -310,7 +320,7 @@ mod tests {
             let m = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{value}: {e}"));
             assert_eq!(
                 print(&m).unwrap_or_else(|e| panic!("{value}: {e}")),
-                qed_model::tuml::print(&m).unwrap(),
+                qed_model::tuml::hand_print_with(&m, Detail::Full).unwrap(),
                 "{value}"
             );
         }
@@ -366,10 +376,19 @@ mod timing {
 
     #[test]
     #[ignore]
+    fn compiled() {
+        let m = model();
+        for _ in 0..10 {
+            qed_model::printer::print(&qed_model::sentences_of::run(&m).unwrap()).unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore]
     fn hand() {
         let m = model();
         for _ in 0..10 {
-            qed_model::tuml::print(&m).unwrap();
+            qed_model::tuml::hand_print_with(&m, qed_model::tuml::Detail::Full).unwrap();
         }
     }
 }

@@ -1,0 +1,1 @@
+- qed prints models from models (step 56a): `qed fmt`, `qed apply`, the editor and every other caller of the printer now run the transformation `tuml.tuml` and the printing grammar `tuml.print.ebnf`, compiled to Rust, instead of the hand-written printer, which stays for fragments and as a second opinion in the tests. The output is unchanged.

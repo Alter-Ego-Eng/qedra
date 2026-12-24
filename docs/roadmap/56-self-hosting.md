@@ -125,10 +125,22 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   `crates/cartridges/self/src/printer.rs`, made by `qed gen self` with
   the Sentences metamodel), which print every model of the corpus as the
   interpreter does at 2.4M instructions instead of 8.4M; then the
-  transformation, compiled to Rust over the IR's types. Left for 56a:
-  that, then the switch, after which the hand-written printer goes; its
+  transformation (`generated/self/rust/sentences_of.rs`,
+  `crates/cartridges/self/src/transformation.rs`): the interpreter's
+  values over the metamodels' own types (an object of the input a
+  reference into it, an object made the target's own value), each
+  attribute read a `match` written once, variables Rust variables,
+  mappings and derived attributes functions, the choice of a mapping and
+  the joins of the interpreter (`qed_model::transformed`). It makes the
+  same sentences as the interpreter on every model of the corpus, and the
+  whole printer, compiled, takes 3.8M instructions on `qed.tuml`, against
+  25M interpreted and 1.5M for the hand-written printer. Since then
+  every model qed prints (`qed fmt`, `qed apply`, the editor) is printed
+  this way (`qed_model::tuml::printed`); the hand-written printer stays
+  as a second opinion, kept equal by the corpus test. Left for 56a: its
   many fragments (a condition, a transition's label, an attribute's type)
-  used by reviews, diagrams and the editor are rules of the same grammar. The transformation language gained what
+  used by reviews, diagrams and the editor, printed as rules of the same
+  grammar, after which the hand-written printer goes. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

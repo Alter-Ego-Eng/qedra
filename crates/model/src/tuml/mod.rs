@@ -14,6 +14,7 @@ pub mod moving;
 pub mod names;
 mod patch;
 mod print;
+pub mod printed;
 mod resolve;
 pub mod syntax;
 pub mod target;
@@ -349,7 +350,13 @@ pub fn apply_all_with(
 
 /// Print an IR model in canonical `.tuml` form.
 pub fn print(model: &Model) -> Result<String, print::PrintError> {
-    print::print(model)
+    printed::print_with(model, Detail::Full)
+}
+
+/// The hand-written printer, kept as a second opinion while parts of the
+/// language (fragments) are still printed by it (step 56a).
+pub fn hand_print_with(model: &Model, detail: Detail) -> Result<String, print::PrintError> {
+    print::print_with(model, detail)
 }
 
 /// A part of `are distinct` or `is one of`, as the language writes it
@@ -364,7 +371,7 @@ pub use print::{
 
 /// Print an IR model with descriptions in full, as a summary, or not at all.
 pub fn print_with(model: &Model, detail: Detail) -> Result<String, PrintError> {
-    print::print_with(model, detail)
+    printed::print_with(model, detail)
 }
 
 /// The text of a patched model that keeps what people wrote (step 29a).

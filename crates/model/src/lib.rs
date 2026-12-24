@@ -96,6 +96,13 @@ pub mod printer;
 /// What a transformation compiled to Rust calls (step 56a).
 pub mod transformed;
 
+/// The sentences of a model: the transformation
+/// `model/transformations/tuml.tuml` compiled to Rust by the self
+/// cartridge (step 56a).
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/sentences_of.rs"]
+pub mod sentences_of;
+
 /// The part of SQL qed writes (a PostgreSQL schema), generated from
 /// `model/self/sql.tuml`: what the `sql-postgres` cartridge prints with the
 /// printing grammar `model/grammar/sql.print.ebnf` (step 54d).

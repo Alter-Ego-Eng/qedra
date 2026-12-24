@@ -35,8 +35,9 @@ fn generated_self_is_a_fixed_point() {
             )
             .unwrap();
         // The Rust and the Lean of each metamodel; with the sentences,
-        // their printer compiled (step 56a).
-        let expected = if model.name == "Sentences" { 3 } else { 2 };
+        // their printer and the transformation that makes them, compiled
+        // (step 56a).
+        let expected = if model.name == "Sentences" { 4 } else { 2 };
         assert_eq!(out.files().len(), expected, "{rel}");
         for (path, contents) in out.files() {
             let committed =
