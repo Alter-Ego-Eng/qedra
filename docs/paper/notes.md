@@ -993,3 +993,12 @@ reserved words was older than the language model's).
   lacked came out on the way: an article, a decimal, `with` and `by` in
   names, copying objects of a shared package, and a bug in `qed change`.
 
+- 2026-12-24, step 56a, the cost of a printer made of models. Printing
+  `qed.tuml` (385 lines) takes 1.4M instructions with the hand-written
+  printer and about 25M with the generated one (transformation 15M,
+  printing grammar 8.5M, the IR to JSON 2M), after a first pass of
+  tuning took a third off (indexes by id, one walk for all refusals,
+  memoised grammar lookups). What is left is spread thin: an interpreter
+  reading JSON objects by field name. Measured in instructions
+  (callgrind), since wall-clock time on a shared machine varies.
+

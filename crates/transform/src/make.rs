@@ -86,10 +86,7 @@ impl<'a> Run<'a> {
                 return Some(n);
             }
             n += 1;
-            c = x
-                .superclass
-                .as_ref()
-                .and_then(|s| self.models[model].classes.iter().find(|y| &y.id == s));
+            c = self.superclass(model, x);
         }
         None
     }

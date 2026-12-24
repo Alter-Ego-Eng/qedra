@@ -199,14 +199,14 @@ fn run_here(
     }
     let mut r = prepare(t, sources, target)?;
     check_names(&r)?;
-    let mut roots = Vec::new();
+    let (mut roots, mut objects) = (Vec::new(), Vec::new());
     for (k, input) in inputs.iter().enumerate() {
         let root = r.models[k]
             .classes
             .first()
             .ok_or_else(|| format!("the metamodel {} has no class", r.models[k].name))?;
         let v = r.object(k, &root.name, input)?;
-        r.index(&v)?;
+        objects.push(r.index(&v)?);
         r.globals.push((variable(&root.name), v.clone()));
         roots.push(v);
     }
@@ -214,7 +214,7 @@ fn run_here(
     let mut on_output = Vec::new();
     for f in &t.refusals {
         match r.refused_class(f)? {
-            Refused::Source(k, class) => refused.extend(r.refusals(f, class, &roots[k])?),
+            Refused::Source(k, class) => refused.extend(r.refusals(f, class, &objects[k])?),
             Refused::Target => on_output.push(f),
         }
     }
@@ -255,7 +255,7 @@ fn run_here(
 
 impl<'a> Run<'a> {
     fn class(&self, model: usize, name: &str) -> Option<&'a Class> {
-        self.classes[model].get(name).copied()
+        self.classes[model].get(name)
     }
 
     /// A class named in the transformation: in the first source metamodel
@@ -285,15 +285,13 @@ impl<'a> Run<'a> {
     }
 
     /// The attributes of a class, its superclasses' first.
-    fn attrs(&self, model: usize, c: &'a Class) -> Vec<&'a Attribute> {
-        let mut out = Vec::new();
-        if let Some(s) = &c.superclass
-            && let Some(sc) = self.models[model].classes.iter().find(|x| &x.id == s)
-        {
-            out.extend(self.attrs(model, sc));
-        }
-        out.extend(c.attrs.iter());
-        out
+    fn attrs(&self, model: usize, c: &'a Class) -> &[&'a Attribute] {
+        self.classes[model].attrs(c)
+    }
+
+    /// The class `c` is a kind of, if any.
+    fn superclass(&self, model: usize, c: &Class) -> Option<&'a Class> {
+        self.classes[model].superclass(c)
     }
 
     /// Whether `class` is `of`, or one of its kinds.
@@ -303,10 +301,7 @@ impl<'a> Run<'a> {
             if x.name == of {
                 return true;
             }
-            c = x
-                .superclass
-                .as_ref()
-                .and_then(|s| self.models[model].classes.iter().find(|y| &y.id == s));
+            c = self.superclass(model, x);
         }
         false
     }
@@ -407,12 +402,13 @@ impl<'a> Run<'a> {
         Ok(())
     }
 
-    /// Index every object that has an id.
-    fn index(&mut self, root: &V<'a>) -> Result<(), String> {
+    /// Index every object that has an id; every object within `root`,
+    /// which the refusals then look through.
+    fn index(&mut self, root: &V<'a>) -> Result<Vec<V<'a>>, String> {
         let mut all = Vec::new();
         self.within(root, &mut all)?;
-        for o in all {
-            let V::Obj(m, class, fields) = o else {
+        for o in &all {
+            let &V::Obj(m, class, fields) = o else {
                 continue;
             };
             let Some(Value::String(id)) = fields.get("id") else {
@@ -425,13 +421,10 @@ impl<'a> Run<'a> {
                     .or_default()
                     .entry(id.clone())
                     .or_insert(o.clone());
-                c = x
-                    .superclass
-                    .as_ref()
-                    .and_then(|s| self.models[m].classes.iter().find(|y| &y.id == s));
+                c = self.superclass(m, x);
             }
         }
-        Ok(())
+        Ok(all)
     }
 
     /// An attribute of an object, or a derived attribute of its class.
@@ -450,7 +443,7 @@ impl<'a> Run<'a> {
             }
             V::Obj(m, class, fields) => {
                 let c = self.class(*m, class).expect("an object's class exists");
-                if let Some(a) = self.attrs(*m, c).into_iter().find(|a| a.name == name) {
+                if let Some(a) = self.attrs(*m, c).iter().copied().find(|a| a.name == name) {
                     return self.field(*m, a, fields.get(&a.name).unwrap_or(&NULL));
                 }
                 let d: Option<&Derived> = self.t.derived.iter().find(|d| {
@@ -492,8 +485,9 @@ impl<'a> Run<'a> {
                     .expect("a made object's class exists");
                 let a = self
                     .attrs(target, c)
-                    .into_iter()
+                    .iter()
                     .find(|a| a.name == name)
+                    .copied()
                     .ok_or_else(|| format!("a {class} has no \"{}\"", words(name)))?;
                 Ok(self.made_field(target, a, fields.get(&a.name).unwrap_or(&NULL)))
             }
@@ -678,7 +672,8 @@ impl<'a> Run<'a> {
                 let mut out = Map::new();
                 for (a, (f, v)) in self
                     .attrs(target, class)
-                    .into_iter()
+                    .iter()
+                    .copied()
                     .zip(fields.iter().zip(values))
                 {
                     let v = self.eval(v, scope)?;

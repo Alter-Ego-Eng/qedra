@@ -93,7 +93,6 @@ pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
 }
 
 /// The state of [`marked`] as it writes.
-#[derive(Clone)]
 struct Layout {
     out: String,
     indent: usize,
@@ -106,6 +105,32 @@ struct Layout {
 }
 
 impl Layout {
+    /// A copy to try something on: only the current line of the output is
+    /// copied, with the offset it starts at in this one.
+    fn trial(&self) -> (Layout, usize) {
+        let cut = self.out.rfind('\n').map_or(0, |i| i + 1);
+        let one = Layout {
+            out: self.out[cut..].to_string(),
+            indent: self.indent,
+            line_start: self.line_start,
+            glue: self.glue,
+            flush: self.flush,
+            broken: self.broken,
+        };
+        (one, cut)
+    }
+
+    /// Takes what was tried on a copy made at `cut`.
+    fn adopt(&mut self, one: Layout, cut: usize) {
+        self.out.truncate(cut);
+        self.out += &one.out;
+        self.indent = one.indent;
+        self.line_start = one.line_start;
+        self.glue = one.glue;
+        self.flush = one.flush;
+        self.broken = one.broken;
+    }
+
     /// The column the next character is written at.
     fn column(&self) -> usize {
         let line = self.out.rsplit('\n').next().unwrap_or_default();
@@ -174,16 +199,15 @@ impl Layout {
                 Some(LayoutKind::Group) => {
                     let end = group_end(tokens, i);
                     let inner = &tokens[i + 1..end];
-                    let mut one = self.clone();
+                    let (mut one, cut) = self.trial();
                     let before = one.column();
-                    let lines = one.out.matches('\n').count();
                     one.render(inner, true, step, max);
                     let width = one.column().saturating_sub(before);
-                    let fits = one.out.matches('\n').count() == lines
+                    let fits = !one.out.contains('\n')
                         && t.width.is_none_or(|w| width <= w)
                         && one.column() + rest(&tokens[end + 1..], one.glue) <= max;
                     if flat || fits {
-                        *self = one;
+                        self.adopt(one, cut);
                     } else {
                         self.render(inner, false, step, max);
                         self.broken = true;
@@ -207,10 +231,10 @@ impl Layout {
         step: usize,
         max: usize,
     ) {
-        let from = self.out.len();
         let broken = self.broken;
         for (k, c) in choices.iter().enumerate() {
-            let mut one = self.clone();
+            let (mut one, cut) = self.trial();
+            let from = one.out.len();
             one.broken = false;
             one.render(c, flat, step, max);
             let last = k + 1 == choices.len();
@@ -220,7 +244,7 @@ impl Layout {
                     && one.column() + rest(after, one.glue) <= max)
             {
                 one.broken |= broken;
-                *self = one;
+                self.adopt(one, cut);
                 return;
             }
         }
@@ -341,6 +365,9 @@ struct Printer<'a> {
     /// Rules whose printing reads the object (an assignment or a case,
     /// directly or through rules named without assignment).
     reads: BTreeSet<&'a str>,
+    /// What [`Self::leading`] found for each term already asked about, by
+    /// the term's address in the grammar.
+    leading: std::cell::RefCell<BTreeMap<usize, Option<std::rc::Rc<BTreeSet<String>>>>>,
 }
 
 /// Deep enough for any model; a grammar that recurses without reading
@@ -363,7 +390,11 @@ impl<'a> Printer<'a> {
                 break;
             }
         }
-        Ok(Printer { rules, reads })
+        Ok(Printer {
+            rules,
+            reads,
+            leading: std::cell::RefCell::default(),
+        })
     }
 
     /// Prints `t` for the object `v`, appending to `out`; false (with `out`
@@ -554,7 +585,14 @@ impl Printer<'_> {
         let Some(value) = fields(v).and_then(|f| f.get(attribute)) else {
             return true;
         };
-        match self.leading(term, 0) {
+        let key = std::ptr::from_ref::<Term>(term) as usize;
+        let known = self.leading.borrow().get(&key).cloned();
+        let kinds = known.unwrap_or_else(|| {
+            let found = self.leading(term, 0).map(std::rc::Rc::new);
+            self.leading.borrow_mut().insert(key, found.clone());
+            found
+        });
+        match kinds {
             Some(kinds) => kind_of(value).is_some_and(|k| kinds.contains(k)),
             None => true,
         }

@@ -33,17 +33,18 @@ static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
 
 /// The sentences of `model`, as `model/self/sentences.tuml` types them.
 pub fn sentences(model: &Model) -> Result<Document, String> {
-    sentences_of(serde_json::to_value(model).map_err(|e| e.to_string())?)
+    let out = sentences_of(serde_json::to_value(model).map_err(|e| e.to_string())?)?;
+    serde_json::from_value(out).map_err(|e| e.to_string())
 }
 
-fn sentences_of(input: Value) -> Result<Document, String> {
-    let out = crate::run(
+/// The sentences as JSON, which the printing grammar reads as they are.
+fn sentences_of(input: Value) -> Result<Value, String> {
+    crate::run(
         &TRANSFORMATION,
         &[metamodels::qed()],
         metamodels::sentences(),
         &[input],
-    )?;
-    serde_json::from_value(out).map_err(|e| e.to_string())
+    )
 }
 
 /// `model` as qed's language prints it, its descriptions in full: the
@@ -67,8 +68,7 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String, String> {
             }
         }
     }
-    let value = serde_json::to_value(sentences_of(input)?).map_err(|e| e.to_string())?;
-    unparse::print(&GRAMMAR, "document", &value)
+    unparse::print(&GRAMMAR, "document", &sentences_of(input)?)
 }
 
 /// Every description in `v` summarised, or removed for the structure.
@@ -304,5 +304,36 @@ mod tests {
         let findings = mapping::check(&GRAMMAR, metamodels::sentences());
         let errors: Vec<_> = findings.iter().filter(|f| f.error).collect();
         assert!(errors.is_empty(), "{errors:?}");
+    }
+}
+/// Work to compare the two printers by (instructions, not wall-clock
+/// time: `valgrind --tool=callgrind` on `timing::hand` and
+/// `timing::generated`, both printing `qed.tuml` ten times).
+#[cfg(test)]
+mod timing {
+    fn model() -> qed_model::ir::Model {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../model/self/qed.tuml");
+        let f = std::path::Path::new(root);
+        let text = std::fs::read_to_string(f).unwrap();
+        let used = qed_model::tuml::workspace::used_models_of(f, text.clone()).unwrap();
+        qed_model::tuml::parse_with(&text, &used).unwrap()
+    }
+
+    #[test]
+    #[ignore]
+    fn generated() {
+        let m = model();
+        for _ in 0..10 {
+            super::print(&m).unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn hand() {
+        let m = model();
+        for _ in 0..10 {
+            qed_model::tuml::print(&m).unwrap();
+        }
     }
 }

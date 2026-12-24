@@ -37,11 +37,11 @@ pub(crate) fn check_output(
         .first()
         .ok_or_else(|| format!("the metamodel {} has no class", target.name))?;
     let v = r.object(0, &root.name, output)?;
-    r.index(&v)?;
-    r.globals.push((variable(&root.name), v.clone()));
+    let all = r.index(&v)?;
+    r.globals.push((variable(&root.name), v));
     let mut out = Vec::new();
     for f in refusals {
-        out.extend(r.refusals(f, &f.class, &v)?);
+        out.extend(r.refusals(f, &f.class, &all)?);
     }
     Ok(out)
 }
@@ -65,19 +65,17 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// The objects of `class` within `root` that `f` refuses, each as
-    /// `element: reason`.
+    /// The objects of `class` among `all` (every object within a root)
+    /// that `f` refuses, each as `element: reason`.
     pub(crate) fn refusals(
         &self,
         f: &Refusal,
         class: &str,
-        root: &V<'a>,
+        all: &[V<'a>],
     ) -> Result<Vec<String>, String> {
-        let mut all = Vec::new();
-        self.within(root, &mut all)?;
         let mut out = Vec::new();
         for o in all {
-            let V::Obj(m, c, fields) = &o else { continue };
+            let V::Obj(m, c, fields) = o else { continue };
             if !self.is_a(*m, c, class) {
                 continue;
             }
