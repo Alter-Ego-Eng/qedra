@@ -395,6 +395,10 @@ impl<'m> Meta<'m> {
                     B::Ge => "≥",
                     B::And => "∧",
                     B::Or => "∨",
+                    // Metamodels hold no times.
+                    B::Earlier | B::Later => {
+                        return Err(unsupported(rule, "a comparison of times"));
+                    }
                     // qed's own rules use no formulas (step 57).
                     B::Div | B::Pow => {
                         return Err(unsupported(rule, "a quotient or a power of a formula"));

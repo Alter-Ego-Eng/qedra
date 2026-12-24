@@ -390,7 +390,8 @@ fn queries_order_their_answers_by_a_comparable_key() {
     let base = "Model M, version 1.\n\nA Colour is one of: Red, Blue.\n\nA Part has:\n  - name: text of at most 9 characters\n  - stock: integer from 0 to 9, initially 0\n  - colour: Colour\n\nA Bin has:\n  - counts: list of at most 4 integer from 0 to 9\n\n";
     let colour = format!("{base}Query parts:\n  each Part, ordered by the colour.\n");
     assert!(
-        err(&colour).contains("no single integer, decimal or text attribute \"colour\""),
+        err(&colour)
+            .contains("no single integer, decimal, text, moment or date attribute \"colour\""),
         "{}",
         err(&colour)
     );
@@ -436,7 +437,7 @@ fn lists_of_objects_are_ordered_by_an_attribute_of_their_elements() {
     .unwrap_err()
     .to_string();
     assert!(
-        err.contains("Part has no single integer, decimal or text attribute"),
+        err.contains("Part has no single integer, decimal, text, moment or date attribute"),
         "{err}"
     );
 }

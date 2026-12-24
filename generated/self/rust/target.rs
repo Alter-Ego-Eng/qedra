@@ -86,12 +86,15 @@ pub enum Construct {
     Bridge,
     Recursion,
     Rounds,
+    /// A moment or a date, which a fixed-size target has no clock or
+    /// calendar to keep.
+    Time,
 }
 
 impl Construct {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::UnrangedInteger,
         Self::WideRange,
         Self::MissingInitialValue,
@@ -107,6 +110,7 @@ impl Construct {
         Self::Bridge,
         Self::Recursion,
         Self::Rounds,
+        Self::Time,
     ];
 
     /// The value's name in the model.
@@ -127,6 +131,7 @@ impl Construct {
             Self::Bridge => "Bridge",
             Self::Recursion => "Recursion",
             Self::Rounds => "Rounds",
+            Self::Time => "Time",
         }
     }
 
@@ -148,6 +153,9 @@ impl Construct {
             Self::Bridge => "",
             Self::Recursion => "",
             Self::Rounds => "",
+            Self::Time => {
+                "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep."
+            }
         }
     }
 }
@@ -449,12 +457,16 @@ pub enum ValueKind {
     OptionalValues,
     Lists,
     OwnKind,
+    /// Instants in UTC (`moment`).
+    Moments,
+    /// Days of the calendar (`date`).
+    Dates,
 }
 
 impl ValueKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::TruthValues,
         Self::Integers,
         Self::Decimals,
@@ -463,6 +475,8 @@ impl ValueKind {
         Self::OptionalValues,
         Self::Lists,
         Self::OwnKind,
+        Self::Moments,
+        Self::Dates,
     ];
 
     /// The value's name in the model.
@@ -476,6 +490,8 @@ impl ValueKind {
             Self::OptionalValues => "OptionalValues",
             Self::Lists => "Lists",
             Self::OwnKind => "OwnKind",
+            Self::Moments => "Moments",
+            Self::Dates => "Dates",
         }
     }
 
@@ -490,6 +506,8 @@ impl ValueKind {
             Self::OptionalValues => "",
             Self::Lists => "",
             Self::OwnKind => "",
+            Self::Moments => "Instants in UTC (`moment`).",
+            Self::Dates => "Days of the calendar (`date`).",
         }
     }
 }

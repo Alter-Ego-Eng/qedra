@@ -72,9 +72,9 @@ fn op(o: &BinaryOp, flipped: bool) -> Option<&'static str> {
     Some(match (o, flipped) {
         (BinaryOp::Eq, _) => "==",
         (BinaryOp::Ne, _) => "!=",
-        (BinaryOp::Lt, false) | (BinaryOp::Gt, true) => "<",
+        (BinaryOp::Lt | BinaryOp::Earlier, false) | (BinaryOp::Gt | BinaryOp::Later, true) => "<",
         (BinaryOp::Le, false) | (BinaryOp::Ge, true) => "<=",
-        (BinaryOp::Gt, false) | (BinaryOp::Lt, true) => ">",
+        (BinaryOp::Gt | BinaryOp::Later, false) | (BinaryOp::Lt | BinaryOp::Earlier, true) => ">",
         (BinaryOp::Ge, false) | (BinaryOp::Le, true) => ">=",
         _ => return None,
     })
@@ -260,7 +260,12 @@ fn filter(
             if !q.params.iter().any(|p| &p.name == name) {
                 return Err(refuse(format!("`{name}` is not a parameter")));
             }
-            py_name(name)
+            // A date is stored as its text: compared as text, in order.
+            if field.kind == crate::Kind::Date {
+                format!("{}.isoformat()", py_name(name))
+            } else {
+                py_name(name)
+            }
         }
         lit => crate::literal(model, lit, field.decimals).ok_or_else(|| {
             refuse("a filter compares with a parameter or a literal, not a computed value".into())

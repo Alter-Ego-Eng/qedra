@@ -53,6 +53,15 @@ impl<'m> Meta<'m> {
                 PrimType::String | PrimType::Id | PrimType::Decimal => {
                     ("&str".into(), prim_type(&PrimType::String, false), false)
                 }
+                PrimType::Moment | PrimType::Date => {
+                    return Err(unsupported(
+                        owner,
+                        &format!(
+                            "the parameter `{}`: a moment or a date in a metamodel (not generated yet)",
+                            p.name
+                        ),
+                    ));
+                }
             },
             TypeRef::EnumTypeRef { target } => (last(target), last(target), true),
             TypeRef::ClassTypeRef { .. } => {

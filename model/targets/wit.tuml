@@ -52,3 +52,5 @@ Refused:
     > calls itself: components compute only fixed-size procedures yet
   - a value computed in rounds
     > is not yet computed by components; services compute it
+  - a moment or a date
+    > is a moment or a date, which components do not hold yet: count time in the unit you need (`measure in seconds`), set from an event

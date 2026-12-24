@@ -479,6 +479,10 @@ impl<'t> Parser<'t> {
         } else if self.eat_word("less") {
             self.word("than")?;
             BinOp::Lt
+        } else if self.eat_word("before") {
+            BinOp::Before
+        } else if self.eat_word("after") {
+            BinOp::After
         } else if self.eat_word("at") {
             if self.eat_word("least") {
                 BinOp::Ge
@@ -489,7 +493,7 @@ impl<'t> Parser<'t> {
             }
         } else {
             return self.error(
-                "a comparison (\"equal to\", \"not equal to\", \"greater than\", \"less than\", \"at least\", \"at most\")",
+                "a comparison (\"equal to\", \"not equal to\", \"greater than\", \"less than\", \"at least\", \"at most\", \"before\", \"after\")",
             );
         };
         let rhs = self.value()?;

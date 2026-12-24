@@ -12,6 +12,7 @@ import math
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from typing import Any, Generic, TypeVar
 
 T = TypeVar("T")
@@ -46,8 +47,10 @@ class DeniedError(PermissionError):
 class Value:
     """The contract of a field or of a parameter.
 
-    `kind` is integer, number, boolean, text, choice or reference (the path of
-    a document of the class `target`). Bounds are in `unit`. A text has from
+    `kind` is integer, number, boolean, text, choice, reference (the path of
+    a document of the class `target`), moment (a `datetime` in UTC, stored as
+    a timestamp) or date (a `date`, stored as `2026-12-24`). Bounds are in
+    `unit`. A text has from
     `min_length` to `length` characters and matches `pattern` whole: the
     pattern of its `format`, of a key, or of the paths a reference holds. A
     list holds from `fewest` to `capacity` values, each within the contract.
@@ -140,6 +143,14 @@ def _single(v: Value, x: Any, what: str) -> None:
             if abs(scaled - round(scaled)) > 1e-9 * max(1.0, abs(scaled)):
                 raise InvalidError(f"{what} has more than {v.decimals} decimals")
         return
+    if v.kind == "moment":
+        if not isinstance(x, datetime) or x.utcoffset() != timedelta(0):
+            raise InvalidError(f"{what} must be a moment in UTC (tzinfo=timezone.utc)")
+        return
+    if v.kind == "date":
+        if not isinstance(x, date) or isinstance(x, datetime):
+            raise InvalidError(f"{what} must be a date")
+        return
     if v.kind == "choice":
         if x not in v.choices:
             raise InvalidError(f"{what} must be one of {', '.join(v.choices)}")
@@ -207,13 +218,33 @@ def check_key(
     return text
 
 
+def _stored(v: Value, x: Any) -> Any:
+    return x.isoformat() if v.kind == "date" and x is not None else x
+
+
+def stored(v: Value, x: Any) -> Any:
+    """A checked value as Firestore stores it: a list as a list, a date as its
+    ISO 8601 text (whose order is the order of the days)."""
+    return [_stored(v, i) for i in x] if v.list else _stored(v, x)
+
+
+def _loaded(v: Value, x: Any) -> Any:
+    return date.fromisoformat(x) if v.kind == "date" and isinstance(x, str) else x
+
+
+def loaded(v: Value, x: Any) -> Any:
+    """A stored value as the model has it: a list as a tuple, a date from its
+    text. A moment comes back from Firestore as a `datetime` in UTC."""
+    return tuple(_loaded(v, i) for i in x or ()) if v.list else _loaded(v, x)
+
+
 def document(shape: Shape, value: Any) -> dict[str, Any]:
     """The document of a new object, every field checked."""
     data: dict[str, Any] = {}
     for f in shape.fields:
         x = getattr(value, f.name)
         check(f, x)
-        data[f.name] = list(x) if f.list else x
+        data[f.name] = stored(f, x)
     if shape.concurrency == "version":
         data[VERSION] = 1
     return data
@@ -239,7 +270,7 @@ def changes(shape: Shape, given: Mapping[str, Any]) -> dict[str, Any]:
         if name == shape.key:
             raise InvalidError(f"{name} is the key of {shape.name}: it never changes")
         check(f, x)
-        data[name] = list(x) if f.list else x
+        data[name] = stored(f, x)
     return data
 
 
@@ -255,10 +286,7 @@ def check_token(shape: Shape, token: Any, current: Any) -> None:
 
 def value_of(shape: Shape, cls: type[T], data: Mapping[str, Any]) -> T:
     """The object of a stored document (copies and versions left out)."""
-    fields = {
-        f.name: tuple(data.get(f.name) or ()) if f.list else data.get(f.name)
-        for f in shape.fields
-    }
+    fields = {f.name: loaded(f, data.get(f.name)) for f in shape.fields}
     return cls(**fields)
 
 

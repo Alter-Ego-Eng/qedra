@@ -59,6 +59,8 @@ Refused:
     > is text, which C targets do not store yet
   - an identifier
     > is an identifier, which C targets do not store yet
+  - a moment or a date
+    > is a moment or a date: C targets have no clock or calendar to keep it; count time in the unit you need (`measure in seconds`), set from an event
   - a reference to an object
     > refers to an object: not supported on C targets yet
   - an optional value

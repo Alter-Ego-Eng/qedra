@@ -66,6 +66,9 @@ inductive Construct where
   | Bridge
   | Recursion
   | Rounds
+  /-- A moment or a date, which a fixed-size target has no clock or
+    calendar to keep. -/
+  | Time
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Construct where
@@ -85,6 +88,7 @@ instance : ToJson Construct where
     | .Bridge => .str "Bridge"
     | .Recursion => .str "Recursion"
     | .Rounds => .str "Rounds"
+    | .Time => .str "Time"
 
 instance : FromJson Construct where
   fromJson?
@@ -103,11 +107,12 @@ instance : FromJson Construct where
     | .str "Bridge" => .ok .Bridge
     | .str "Recursion" => .ok .Recursion
     | .str "Rounds" => .ok .Rounds
+    | .str "Time" => .ok .Time
     | _ => .error "expected a Construct"
 
 /-- Every value, in the order of the model. -/
 def Construct.all : _root_.List Construct :=
-  [.UnrangedInteger, .WideRange, .MissingInitialValue, .Decimal, .Text, .Identifier, .Reference, .OptionalValue, .SeveralValues, .Association, .Hierarchy, .UnboundedList, .Bridge, .Recursion, .Rounds]
+  [.UnrangedInteger, .WideRange, .MissingInitialValue, .Decimal, .Text, .Identifier, .Reference, .OptionalValue, .SeveralValues, .Association, .Hierarchy, .UnboundedList, .Bridge, .Recursion, .Rounds, .Time]
 
 /-- The value's name in the model. -/
 def Construct.name : Construct → _root_.String
@@ -126,6 +131,7 @@ def Construct.name : Construct → _root_.String
   | .Bridge => "Bridge"
   | .Recursion => "Recursion"
   | .Rounds => "Rounds"
+  | .Time => "Time"
 
 /-- The value's description in the model (empty if it has none). -/
 def Construct.description : Construct → _root_.String
@@ -144,6 +150,7 @@ def Construct.description : Construct → _root_.String
   | .Bridge => ""
   | .Recursion => ""
   | .Rounds => ""
+  | .Time => "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep."
 
 inductive Outcome where
   | Ok
@@ -448,6 +455,10 @@ inductive ValueKind where
   | OptionalValues
   | Lists
   | OwnKind
+  /-- Instants in UTC (`moment`). -/
+  | Moments
+  /-- Days of the calendar (`date`). -/
+  | Dates
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ValueKind where
@@ -460,6 +471,8 @@ instance : ToJson ValueKind where
     | .OptionalValues => .str "OptionalValues"
     | .Lists => .str "Lists"
     | .OwnKind => .str "OwnKind"
+    | .Moments => .str "Moments"
+    | .Dates => .str "Dates"
 
 instance : FromJson ValueKind where
   fromJson?
@@ -471,11 +484,13 @@ instance : FromJson ValueKind where
     | .str "OptionalValues" => .ok .OptionalValues
     | .str "Lists" => .ok .Lists
     | .str "OwnKind" => .ok .OwnKind
+    | .str "Moments" => .ok .Moments
+    | .str "Dates" => .ok .Dates
     | _ => .error "expected a ValueKind"
 
 /-- Every value, in the order of the model. -/
 def ValueKind.all : _root_.List ValueKind :=
-  [.TruthValues, .Integers, .Decimals, .Texts, .Identifiers, .OptionalValues, .Lists, .OwnKind]
+  [.TruthValues, .Integers, .Decimals, .Texts, .Identifiers, .OptionalValues, .Lists, .OwnKind, .Moments, .Dates]
 
 /-- The value's name in the model. -/
 def ValueKind.name : ValueKind → _root_.String
@@ -487,6 +502,8 @@ def ValueKind.name : ValueKind → _root_.String
   | .OptionalValues => "OptionalValues"
   | .Lists => "Lists"
   | .OwnKind => "OwnKind"
+  | .Moments => "Moments"
+  | .Dates => "Dates"
 
 /-- The value's description in the model (empty if it has none). -/
 def ValueKind.description : ValueKind → _root_.String
@@ -498,6 +515,8 @@ def ValueKind.description : ValueKind → _root_.String
   | .OptionalValues => ""
   | .Lists => ""
   | .OwnKind => ""
+  | .Moments => "Instants in UTC (`moment`)."
+  | .Dates => "Days of the calendar (`date`)."
 
 /-- A fixed-width integer type, and the range it holds. -/
 structure StorageType where

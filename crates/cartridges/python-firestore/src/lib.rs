@@ -157,6 +157,12 @@ pub(crate) enum Kind {
     Choice,
     /// The path of another document.
     Reference,
+    /// An instant in UTC: a timezone-aware `datetime`, stored as a
+    /// Firestore timestamp.
+    Moment,
+    /// A day of the calendar: a `date`, stored as its ISO 8601 text
+    /// (`2026-12-24`), whose order is the order of the days.
+    Date,
 }
 
 /// The contract of a field or of a query's parameter.
@@ -812,6 +818,8 @@ fn typed(
             }
             PrimType::Bool => v.kind = Kind::Boolean,
             PrimType::String | PrimType::Id => v.kind = Kind::Text,
+            PrimType::Moment => v.kind = Kind::Moment,
+            PrimType::Date => v.kind = Kind::Date,
         },
         TypeRef::EnumTypeRef { target } => {
             let Some(e) = model.enums.iter().find(|e| &e.id == target) else {

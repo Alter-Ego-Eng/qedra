@@ -28,6 +28,16 @@
           "const": "Pow",
           "description": "A power: the type of the base for a whole exponent, a decimal\notherwise.",
           "type": "string"
+        },
+        {
+          "const": "Earlier",
+          "description": "`is before`: a moment earlier than another, or a date; both of the\nsame kind of time.",
+          "type": "string"
+        },
+        {
+          "const": "Later",
+          "description": "`is after`: a moment later than another, or a date.",
+          "type": "string"
         }
       ]
     },

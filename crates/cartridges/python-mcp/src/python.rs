@@ -40,6 +40,8 @@ fn kind(k: Kind) -> &'static str {
         Kind::Boolean => "boolean",
         Kind::Text => "text",
         Kind::Choice => "choice",
+        Kind::Moment => "moment",
+        Kind::Date => "date",
     }
 }
 
@@ -101,6 +103,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from typing import Any, Mapping
 
 
@@ -112,7 +115,8 @@ class ContractBroken(RuntimeError):
 class Value:
     """The contract of a parameter or of a result.
 
-    `kind` is integer, number, boolean, text or choice; bounds are in `unit`.
+    `kind` is integer, number, boolean, text, choice, moment (a `datetime` in
+    UTC) or date (a `date`); bounds are in `unit`.
     A text has from `min_length` to `length` characters and, with a
     `format`, matches its `pattern` whole. A list holds from `fewest` to
     `capacity` values, each within the contract.
@@ -191,6 +195,12 @@ def _check_single(v: Value, x: Any, what: str) -> None:
     elif v.kind == "choice":
         if x not in v.choices:
             raise ValueError(f"{what} must be one of {', '.join(v.choices)}")
+    elif v.kind == "moment":
+        if not isinstance(x, datetime) or x.utcoffset() != timedelta(0):
+            raise ValueError(f"{what} must be a moment in UTC (tzinfo=timezone.utc)")
+    elif v.kind == "date":
+        if not isinstance(x, date) or isinstance(x, datetime):
+            raise ValueError(f"{what} must be a date")
 
 
 def check(v: Value, x: Any, what: str) -> None:
@@ -411,6 +421,8 @@ fn annotation(v: &Value) -> String {
         Kind::Number => "float".to_string(),
         Kind::Boolean => "bool".to_string(),
         Kind::Text => "str".to_string(),
+        Kind::Moment => "datetime".to_string(),
+        Kind::Date => "date".to_string(),
         Kind::Choice => {
             let c: Vec<String> = v.choices.iter().map(|c| lit(c)).collect();
             format!("Literal[{}]", c.join(", "))
@@ -465,6 +477,8 @@ fn result_type(v: &Value) -> String {
         Kind::Number => "float".to_string(),
         Kind::Boolean => "bool".to_string(),
         Kind::Text => "str".to_string(),
+        Kind::Moment => "datetime".to_string(),
+        Kind::Date => "date".to_string(),
         Kind::Choice => {
             let c: Vec<String> = v.choices.iter().map(|c| lit(c)).collect();
             format!("Literal[{}]", c.join(", "))
@@ -554,10 +568,29 @@ pub(crate) fn server(s: &Server) -> String {
         );
     }
     out.push_str("\"\"\"\n\n");
+    out.push_str("import sys\nfrom collections.abc import Iterable\n");
+    // The types of times, when a tool takes or gives one.
+    let values = s
+        .tools
+        .iter()
+        .flat_map(|t| t.params.iter().chain([&t.result]));
+    let mut times: Vec<&str> = Vec::new();
+    for v in values {
+        let name = match v.kind {
+            Kind::Date => "date",
+            Kind::Moment => "datetime",
+            _ => continue,
+        };
+        if !times.contains(&name) {
+            times.push(name);
+        }
+    }
+    times.sort_unstable();
+    if !times.is_empty() {
+        let _ = writeln!(out, "from datetime import {}", times.join(", "));
+    }
     out.push_str(
-        "import sys\n\
-         from collections.abc import Iterable\n\
-         from typing import Annotated, Any, Literal\n\n\
+        "from typing import Annotated, Any, Literal\n\n\
          from mcp.server.fastmcp import FastMCP\n\
          from mcp.types import ToolAnnotations\n\
          from pydantic import Field\n\n",

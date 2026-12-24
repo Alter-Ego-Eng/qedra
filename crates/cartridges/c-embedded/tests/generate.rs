@@ -163,6 +163,14 @@ fn unsafe_models_are_refused_with_the_element() {
     assert_eq!(e, "Box.weight");
     assert!(r.contains("decimal"), "{r}");
 
+    // Times: no clock or calendar on a fixed-size target.
+    let (e, r) = refused(&format!("{head}  - opened: moment\n"));
+    assert_eq!(e, "Box.opened");
+    assert!(
+        r.contains("is a moment or a date: C targets have no clock"),
+        "{r}"
+    );
+
     let (e, r) = refused(&format!(
         "{head}  - count: integer from 0 to 9, initially 0\n\nState machine Life for a Box:\n  - states: On (initial)\n  - on add with n (integer), On becomes On, then set the count to the n\n"
     ));

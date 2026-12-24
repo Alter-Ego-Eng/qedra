@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-date-time-target/before.tuml",
+  "change": "Let target models spell the types of moments and dates, and let fixed-size targets refuse them with a reason.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Target, version 1.\n\nAdd:\n  A ValueKind is one of:\n    - Moments\n      > Instants in UTC (`moment`).\n    - Dates\n      > Days of the calendar (`date`).\n\n  A Construct is one of:\n    - Time\n      > A moment or a date, which a fixed-size target has no clock or\n      > calendar to keep.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

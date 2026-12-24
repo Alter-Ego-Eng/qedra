@@ -34,6 +34,8 @@ classDiagram
     Or
     Div
     Pow
+    Earlier
+    Later
   }
   class Extremum {
     <<enumeration>>
@@ -386,6 +388,15 @@ formula (`a / b`, `a^b`).
 
   A power: the type of the base for a whole exponent, a decimal
   otherwise.
+
+- **Earlier**
+
+  `is before`: a moment earlier than another, or a date; both of the
+  same kind of time.
+
+- **Later**
+
+  `is after`: a moment later than another, or a date.
 
 ## Extremum
 

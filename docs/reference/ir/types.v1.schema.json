@@ -259,14 +259,29 @@
       ]
     },
     "PrimType": {
-      "enum": [
-        "Bool",
-        "Int",
-        "Decimal",
-        "String",
-        "Id"
-      ],
-      "type": "string"
+      "description": "The built-in types of values: `boolean`, `integer` (and `measure in`\na unit), `decimal`, `text`, `identifier`, `moment` and `date`.",
+      "oneOf": [
+        {
+          "enum": [
+            "Bool",
+            "Int",
+            "Decimal",
+            "String",
+            "Id"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "Moment",
+          "description": "`moment`: an instant, in UTC, to the second or finer. Written in\nISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON\nand on the wire; compared with `is before` and `is after`.",
+          "type": "string"
+        },
+        {
+          "const": "Date",
+          "description": "`date`: a day of the calendar, without a time or a zone, written\n`2026-12-24`.",
+          "type": "string"
+        }
+      ]
     },
     "Range": {
       "additionalProperties": false,

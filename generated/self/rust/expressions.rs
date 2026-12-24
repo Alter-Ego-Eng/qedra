@@ -77,12 +77,17 @@ pub enum BinaryOp {
     /// A power: the type of the base for a whole exponent, a decimal
     /// otherwise.
     Pow,
+    /// `is before`: a moment earlier than another, or a date; both of the
+    /// same kind of time.
+    Earlier,
+    /// `is after`: a moment later than another, or a date.
+    Later,
 }
 
 impl BinaryOp {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 15] = [
         Self::Add,
         Self::Sub,
         Self::Mul,
@@ -96,6 +101,8 @@ impl BinaryOp {
         Self::Or,
         Self::Div,
         Self::Pow,
+        Self::Earlier,
+        Self::Later,
     ];
 
     /// The value's name in the model.
@@ -114,6 +121,8 @@ impl BinaryOp {
             Self::Or => "Or",
             Self::Div => "Div",
             Self::Pow => "Pow",
+            Self::Earlier => "Earlier",
+            Self::Later => "Later",
         }
     }
 
@@ -137,6 +146,10 @@ impl BinaryOp {
             Self::Pow => {
                 "A power: the type of the base for a whole exponent, a decimal\notherwise."
             }
+            Self::Earlier => {
+                "`is before`: a moment earlier than another, or a date; both of the\nsame kind of time."
+            }
+            Self::Later => "`is after`: a moment later than another, or a date.",
         }
     }
 }

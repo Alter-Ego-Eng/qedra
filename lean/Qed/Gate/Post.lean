@@ -216,7 +216,7 @@ theorem lin_sound (ρ : Env) : ∀ (e : Expr) (v : Int), eval ρ e = some (.int 
       simp only [lin]
       rw [Int.sub_eq_add_neg]
       exact lval_add (ihl x hx) (lval_neg (ihr y hy))
-    | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow =>
+    | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later =>
       simp only [lin]; exact atom_sound h
   | BoolLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _ | Before _
   | DerivedRef _ | Invoke _ _ _ | Repeat _ _ _ _ _ _ _ _ | Accumulate _ _ _ _ | Count _ | Sum _ | Extreme _ _ _ | Member _ _ _ | Linked _ | LinkedFrom _ _ _ | LinkedCount _ | LinkedEach _ _ _ _ _ | LinkedSum _ _ _ _ | Presence _ _ _
@@ -361,7 +361,7 @@ theorem isInt_sound {ρ : Env} {e : Expr} {v : Val} (hi : isInt e = true) (h : e
     | Add => exact binop_arith (Or.inl rfl) h
     | Sub => exact binop_arith (Or.inr (Or.inl rfl)) h
     | Mul => exact binop_arith (Or.inr (Or.inr rfl)) h
-    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow => simp [isInt] at hi
+    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later => simp [isInt] at hi
   | BoolLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _ | Before _
   | DerivedRef _ | Invoke _ _ | Repeat _ _ _ _ _ | Accumulate _ _ _ | Contains _ _ | Exists _ _ _ | ForAll _ _ _ | Choice _ _ _ | Member _ _ | Linked _ | LinkedFrom _ _ | LinkedCount _ | LinkedEach _ _ _ _ | LinkedSum _ _ _
   | Presence _ _ | ElementsOf _ _ _ _ _ | Parts _ _ _ _ | Reachable _ _ _ _ _ | TextTest _ _
@@ -408,7 +408,7 @@ theorem intCmp_sound {ρ : Env} {op : BinaryOp} {l r : Expr} {b : Bool} (hc : in
       rcases hc with hc | hc
       · exact Or.inl (isInt_sound hc hl)
       · exact Or.inr (Or.inl (isInt_sound hc hr))
-    | Add | Sub | Mul | And | Or | Div | Pow => simp [intCmp] at hc
+    | Add | Sub | Mul | And | Or | Div | Pow | Earlier | Later => simp [intCmp] at hc
   rcases ints with ⟨x, rfl⟩ | ⟨y, rfl⟩ | hop
   · obtain ⟨y, hy, hxy⟩ := binop_intL h
     exact ⟨x, y, rfl, hy, hxy⟩
@@ -573,7 +573,7 @@ theorem proves_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr
       rcases hp with hp | hp
       · simp [ihl x hp hx]
       · simp [ihr y hp hy]
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Div | Pow | Earlier | Later =>
       simp only [proves] at hp; exact atomOk_sound hB hf hp h
   | BoolLit _ | IntLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _
   | Before _ | DerivedRef _ | Invoke _ _ _ | Repeat _ _ _ _ _ _ _ _ | Accumulate _ _ _ _ | Count _ | Sum _ | Extreme _ _ _ | Member _ _ _ | Linked _ | LinkedFrom _ _ _ | LinkedCount _ | LinkedEach _ _ _ _ _ | LinkedSum _ _ _ _ | Presence _ _ _

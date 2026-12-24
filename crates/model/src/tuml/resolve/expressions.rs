@@ -626,6 +626,8 @@ impl Resolver {
                         BinOp::Gt => BinaryOp::Gt,
                         BinOp::Lt => BinaryOp::Lt,
                         BinOp::Ge => BinaryOp::Ge,
+                        BinOp::Before => BinaryOp::Earlier,
+                        BinOp::After => BinaryOp::Later,
                         BinOp::Le => BinaryOp::Le,
                         BinOp::And => BinaryOp::And,
                         BinOp::Or => BinaryOp::Or,

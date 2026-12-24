@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-date-time/before.tuml",
+  "change": "Let models hold times: an instant in UTC (moment) and a calendar day (date), as built-in types of attributes and parameters. On the wire and in the canonical JSON a moment is ISO 8601 in UTC with a Z (2026-12-24T09:30:00Z) and a date is YYYY-MM-DD. No arithmetic on times yet.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Types, version 1.\n\nReplace:\n  A PrimType is one of:\n  > The built-in types of values: `boolean`, `integer` (and `measure in`\n  > a unit), `decimal`, `text`, `identifier`, `moment` and `date`.\n    - Bool\n    - Int\n    - Decimal\n    - String\n    - Id\n    - Moment\n      > `moment`: an instant, in UTC, to the second or finer. Written in\n      > ISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON\n      > and on the wire; compared with `is before` and `is after`.\n    - Date\n      > `date`: a day of the calendar, without a time or a zone, written\n      > `2026-12-24`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -27,6 +27,8 @@ pub(crate) fn kind(k: Kind) -> &'static str {
         Kind::Text => "text",
         Kind::Choice => "choice",
         Kind::Reference => "reference",
+        Kind::Moment => "moment",
+        Kind::Date => "date",
     }
 }
 
@@ -45,6 +47,8 @@ pub(crate) fn py_type(v: &Value) -> String {
         Kind::Number => "float".to_string(),
         Kind::Boolean => "bool".to_string(),
         Kind::Text | Kind::Reference => "str".to_string(),
+        Kind::Moment => "datetime".to_string(),
+        Kind::Date => "date".to_string(),
         Kind::Choice => v.enumeration.clone().unwrap_or_else(|| "str".into()),
     };
     if v.list {
@@ -238,6 +242,28 @@ pub(crate) fn pattern(p: &str) -> String {
     }
 }
 
+/// `from datetime import date, datetime` when some of the values hold
+/// times: the names they use, as isort sorts them; empty otherwise.
+pub(crate) fn import_times<'a>(values: impl IntoIterator<Item = &'a Value>) -> String {
+    let mut names = Vec::new();
+    for v in values {
+        let name = match v.kind {
+            Kind::Date => "date",
+            Kind::Moment => "datetime",
+            _ => continue,
+        };
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names.sort_unstable();
+    if names.is_empty() {
+        String::new()
+    } else {
+        format!("from datetime import {}\n", names.join(", "))
+    }
+}
+
 /// `telescopes/{telescope}/campaigns/{campaign}`.
 pub(crate) fn path_text(s: &Schema, i: usize) -> String {
     s.chain(i)
@@ -267,6 +293,11 @@ pub(crate) fn model(s: &Schema) -> String {
         "",
     );
     out.push_str("\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n");
+    out.push_str(&import_times(
+        s.collections
+            .iter()
+            .flat_map(|c| c.fields.iter().map(|f| &f.value)),
+    ));
     let enums: Vec<(String, Vec<String>)> = {
         let mut seen = Vec::new();
         for c in &s.collections {

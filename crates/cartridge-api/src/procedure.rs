@@ -390,9 +390,11 @@ fn operator(op: &BinaryOp) -> Operator {
         BinaryOp::Mul => Operator::Mul,
         BinaryOp::Eq => Operator::Eq,
         BinaryOp::Ne => Operator::Ne,
-        BinaryOp::Lt => Operator::Lt,
+        // Times never reach a procedure (fixed-size targets refuse them),
+        // and order as numbers would.
+        BinaryOp::Lt | BinaryOp::Earlier => Operator::Lt,
         BinaryOp::Le => Operator::Le,
-        BinaryOp::Gt => Operator::Gt,
+        BinaryOp::Gt | BinaryOp::Later => Operator::Gt,
         BinaryOp::Ge => Operator::Ge,
         BinaryOp::And => Operator::And,
         BinaryOp::Or => Operator::Or,

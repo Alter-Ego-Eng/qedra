@@ -16,7 +16,7 @@
   {
     "element": "qed",
     "hint": "give each built-in type of the IR exactly one type word",
-    "message": "the type words are [boolean, integer, number, text, identifier], but the built-in types of the IR are [boolean, integer, decimal, text, identifier]",
+    "message": "the type words are [boolean, integer, number, text, identifier], but the built-in types of the IR are [boolean, integer, decimal, text, identifier, moment, date]",
     "rule": "L.Types",
     "severity": "Error"
   },

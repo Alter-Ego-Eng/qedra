@@ -26,6 +26,8 @@ def BinRule : BinaryOp → TypeRef → TypeRef → TypeRef → Prop
   | .Lt, a, b, t | .Le, a, b, t | .Gt, a, b, t | .Ge, a, b, t =>
       Numeric a ∧ Numeric b ∧ t = boolT
   | .Eq, a, b, t | .Ne, a, b, t => Alike a b ∧ t = boolT
+  -- `is before`, `is after`: two times of the same kind.
+  | .Earlier, a, b, t | .Later, a, b, t => Temporal a ∧ b = a ∧ t = boolT
   | .And, a, b, t | .Or, a, b, t => a = boolT ∧ b = boolT ∧ t = boolT
 
 /-- The functions of a formula (step 57) on their first argument: `⌊ ⌋`
@@ -879,6 +881,8 @@ def typeName : TypeRef → String
   | .PrimTypeRef .Decimal => "decimal"
   | .PrimTypeRef .String => "text"
   | .PrimTypeRef .Id => "identifier"
+  | .PrimTypeRef .Moment => "moment"
+  | .PrimTypeRef .Date => "date"
   | .EnumTypeRef e => last e
   | .ClassTypeRef c => last c
 where last (s : String) : String := (s.splitOn ".").getLast!
@@ -887,6 +891,7 @@ def opWord : BinaryOp → String
   | .Add => "plus" | .Sub => "minus" | .Mul => "times" | .Div => "/" | .Pow => "^"
   | .Eq => "is equal to" | .Ne => "is not equal to"
   | .Lt => "is less than" | .Le => "is at most" | .Gt => "is greater than" | .Ge => "is at least"
+  | .Earlier => "is before" | .Later => "is after"
   | .And => "and" | .Or => "or"
 
 /-- Why `infer` failed: the innermost offending sub-expression. -/

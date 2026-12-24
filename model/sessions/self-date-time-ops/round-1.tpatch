@@ -1,0 +1,9 @@
+Patch for Expressions, version 1.
+
+Add:
+  A BinaryOp is one of:
+    - Earlier
+      > `is before`: a moment earlier than another, or a date; both of the
+      > same kind of time.
+    - Later
+      > `is after`: a moment later than another, or a date.

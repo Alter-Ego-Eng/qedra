@@ -366,6 +366,14 @@ fn class(c: &Class, target: &Target) -> Result<ClassView, CartridgeError> {
         if a.kind != AttrKind::Value {
             return Err(refuse(target, Construct::Reference, &a.id, &what));
         }
+        // A time has no initial value to give (no literals of times): its
+        // own reason comes first.
+        if let TypeRef::PrimTypeRef {
+            prim: PrimType::Moment | PrimType::Date,
+        } = a.r#type
+        {
+            return Err(refuse(target, Construct::Time, &a.id, &what));
+        }
         let refuses = |c: Construct| target.refuses.iter().any(|r| r.construct == c);
         let capacity = match (a.multiplicity.lower, a.multiplicity.upper) {
             (1, Some(1)) => None,
@@ -483,6 +491,9 @@ fn kind(
         TypeRef::PrimTypeRef { prim: PrimType::Id } => {
             Err(refuse(target, Construct::Identifier, element, what))
         }
+        TypeRef::PrimTypeRef {
+            prim: PrimType::Moment | PrimType::Date,
+        } => Err(refuse(target, Construct::Time, element, what)),
         TypeRef::ClassTypeRef { .. } => Err(refuse(target, Construct::Reference, element, what)),
     }
 }

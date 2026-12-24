@@ -1,5 +1,5 @@
 (* Module `types` of qed's languages (step 56). Types: ranges, measures with
-   units, multiplicities, text lengths, `written as`. *)
+   units, multiplicities, text lengths, `written as`, times. *)
 ? uses name, small_article ?
 
 range = "from" bound "to" bound ;
@@ -25,6 +25,9 @@ typename =
   | "decimal"
   | "boolean"
   | "identifier"
+    (* An instant in UTC and a day of the calendar. *)
+  | "moment"
+  | "date"
   | measure
   | UPPER
   ;

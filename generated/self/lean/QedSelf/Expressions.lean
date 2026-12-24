@@ -60,6 +60,11 @@ inductive BinaryOp where
   /-- A power: the type of the base for a whole exponent, a decimal
     otherwise. -/
   | Pow
+  /-- `is before`: a moment earlier than another, or a date; both of the
+    same kind of time. -/
+  | Earlier
+  /-- `is after`: a moment later than another, or a date. -/
+  | Later
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson BinaryOp where
@@ -77,6 +82,8 @@ instance : ToJson BinaryOp where
     | .Or => .str "Or"
     | .Div => .str "Div"
     | .Pow => .str "Pow"
+    | .Earlier => .str "Earlier"
+    | .Later => .str "Later"
 
 instance : FromJson BinaryOp where
   fromJson?
@@ -93,11 +100,13 @@ instance : FromJson BinaryOp where
     | .str "Or" => .ok .Or
     | .str "Div" => .ok .Div
     | .str "Pow" => .ok .Pow
+    | .str "Earlier" => .ok .Earlier
+    | .str "Later" => .ok .Later
     | _ => .error "expected a BinaryOp"
 
 /-- Every value, in the order of the model. -/
 def BinaryOp.all : _root_.List BinaryOp :=
-  [.Add, .Sub, .Mul, .Eq, .Ne, .Lt, .Le, .Gt, .Ge, .And, .Or, .Div, .Pow]
+  [.Add, .Sub, .Mul, .Eq, .Ne, .Lt, .Le, .Gt, .Ge, .And, .Or, .Div, .Pow, .Earlier, .Later]
 
 /-- The value's name in the model. -/
 def BinaryOp.name : BinaryOp → _root_.String
@@ -114,6 +123,8 @@ def BinaryOp.name : BinaryOp → _root_.String
   | .Or => "Or"
   | .Div => "Div"
   | .Pow => "Pow"
+  | .Earlier => "Earlier"
+  | .Later => "Later"
 
 /-- The value's description in the model (empty if it has none). -/
 def BinaryOp.description : BinaryOp → _root_.String
@@ -130,6 +141,8 @@ def BinaryOp.description : BinaryOp → _root_.String
   | .Or => ""
   | .Div => "The exact quotient: a decimal, rounded only where the formula says\nso (`⌊a / b⌋`)."
   | .Pow => "A power: the type of the base for a whole exponent, a decimal\notherwise."
+  | .Earlier => "`is before`: a moment earlier than another, or a date; both of the\nsame kind of time."
+  | .Later => "`is after`: a moment later than another, or a date."
 
 /-- Which end of a list of integers an `Extreme` reads. -/
 inductive Extremum where

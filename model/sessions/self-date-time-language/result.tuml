@@ -1,0 +1,93 @@
+Model Language, version 1.
+> The words of qed's controlled natural language, and the role each plays.
+>
+> `qed language` computes an instance from the grammar (the one the parser
+> follows and `qed grammar` prints), so it never drifts from the language.
+> Editor support is generated from it: the TextMate grammar for syntax
+> colouring and the editor's language settings. The Lean language gate checks
+> it: every word is spelled once and canonically, and the type words are
+> exactly the built-in types of the IR.
+
+A Role is one of: Opener, Connector, TypeWord, Value.
+> `Opener`: starts a declaration or a patch operation, capitalised (`Rule`,
+> `Add`). `Connector`: joins the parts of a sentence (`becomes`, `from`).
+> `TypeWord`: names a built-in type (`integer`). `Value`: a literal written
+> as a word (`true`).
+
+A Grammar is one of: ModelText, PatchText, TargetText.
+> The kind of text a word is used in: models, patches, or target models.
+
+A Language has:
+> The language: its words, and how editors recognise its files.
+  - name: text
+  - scope: text
+    > The TextMate scope of the language (`source.tuml`).
+  - extensions: list of text
+    > File extensions, without the dot.
+  - description marker: text
+    > The symbol that starts a description line, written in Markdown.
+  - words: one or more Word
+  - tolerances: list of Tolerance
+    > Phrases accepted for the language's own, in the order tried.
+
+Rule "a word is listed once" for a Language:
+  no two words have the same spelling.
+> A spelling has one role (catalogue entry L.Unique).
+
+Rule "a tolerated phrase is listed once" for a Language:
+  no two tolerances have the same written.
+> A phrase is rewritten one way (catalogue entry L.Tolerated).
+
+Rule "accepted phrases do not chain" for a Language:
+  for each tolerance of the tolerances, the accepted of the tolerance is equal to false or (for each other tolerance of the tolerances, the written of the other tolerance is not equal to the canonical of the tolerance).
+> An accepted phrase is read as a phrase of the language, never as another
+> tolerated phrase, so one replacement reaches the language (catalogue
+> entry L.Accepted).
+
+Rule "the type words are the types of the ir" for a Language:
+  (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "boolean", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "integer", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "decimal", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "text", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "identifier", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "moment", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to "date", otherwise 0)) is equal to 1 and (for each word of the words, the role of the word is not equal to TypeWord or (the spelling of the word is equal to "boolean" or the spelling of the word is equal to "integer" or the spelling of the word is equal to "decimal" or the spelling of the word is equal to "text" or the spelling of the word is equal to "identifier" or the spelling of the word is equal to "moment" or the spelling of the word is equal to "date")).
+> The type words are exactly the IR's built-in types, each once: the
+> language and the IR agree (catalogue entry L.Types).
+
+Rule "the value words are true and false" for a Language:
+  (the sum, for each word of the words, of (1 if the role of the word is equal to Value and the spelling of the word is equal to "true", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to Value and the spelling of the word is equal to "false", otherwise 0)) is equal to 1 and (for each word of the words, the role of the word is not equal to Value or (the spelling of the word is equal to "true" or the spelling of the word is equal to "false")).
+> The value words are exactly `true` and `false` (catalogue entry
+> L.Values).
+
+Rule "canonical phrases are made of words" for a Language:
+  for each tolerance of the tolerances, for each word w of the canonical of the tolerance, there is a word of the words such that the spelling of the word is equal to the w.
+> Tolerant reading only ever writes the language's own words (catalogue
+> entry L.Canonical).
+
+A Word has:
+> A word of the language.
+  - spelling: text
+  - role: Role
+  - grammars: one or more Grammar
+
+Rule "a word is spelled canonically" for a Word:
+  the spelling has only letters and digits and ((the role is equal to Opener and the spelling starts with a capital letter) or (the role is not equal to Opener and the spelling starts with a lowercase letter)).
+> Letters and digits, starting with a letter, capitalised exactly when the
+> word opens a declaration or operation (catalogue entry L.Spelling).
+
+Rule "a word is used by a kind of text" for a Word:
+  the number of the grammars is at least 1 and (the sum, for each grammar of the grammars, of (1 if the grammar is equal to ModelText, otherwise 0)) is at most 1 and (the sum, for each grammar of the grammars, of (1 if the grammar is equal to PatchText, otherwise 0)) is at most 1 and (the sum, for each grammar of the grammars, of (1 if the grammar is equal to TargetText, otherwise 0)) is at most 1.
+> A word belongs to at least one kind of text (models, patches, targets),
+> each listed once (catalogue entry L.Grammars).
+
+A Tolerance has:
+> A phrase people and LLMs write for one of the language's (`equals` for
+> `is equal to`). An accepted phrase is read as its canonical phrase
+> wherever it stands, outside quotes, and the text keeps it (step 29c); a
+> hint names the canonical phrase when it is shorter. Any other phrase is
+> rewritten to the canonical one by a machine-applicable fix, reported,
+> and kept only when the line then reads and its names resolve.
+  - written: text
+  - canonical: text
+  - accepted: boolean
+    > Read as the canonical phrase without a fix: a phrase no text of the
+    > grammar contains, whose canonical phrase is no tolerated phrase.
+
+Rule "a tolerated phrase is not its own canonical phrase" for a Tolerance:
+  the written is not equal to the canonical.
+> A rewrite changes the phrase (catalogue entry L.Tolerated).

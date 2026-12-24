@@ -214,6 +214,8 @@ fn sql_type(p: &PrimType) -> SqlType {
         PrimType::Bool => SqlType::Boolean,
         PrimType::Int => SqlType::BigInt,
         PrimType::Decimal => SqlType::Numeric,
+        PrimType::Moment => SqlType::Timestamp,
+        PrimType::Date => SqlType::Date,
         PrimType::String | PrimType::Id => SqlType::Text,
     }
 }

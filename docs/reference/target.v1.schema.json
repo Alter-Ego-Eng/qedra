@@ -12,24 +12,33 @@
     },
     "Construct": {
       "description": "A construct of a model that a fixed-size target may be unable to store.",
-      "enum": [
-        "UnrangedInteger",
-        "WideRange",
-        "MissingInitialValue",
-        "Decimal",
-        "Text",
-        "Identifier",
-        "Reference",
-        "OptionalValue",
-        "SeveralValues",
-        "Association",
-        "Hierarchy",
-        "UnboundedList",
-        "Bridge",
-        "Recursion",
-        "Rounds"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "UnrangedInteger",
+            "WideRange",
+            "MissingInitialValue",
+            "Decimal",
+            "Text",
+            "Identifier",
+            "Reference",
+            "OptionalValue",
+            "SeveralValues",
+            "Association",
+            "Hierarchy",
+            "UnboundedList",
+            "Bridge",
+            "Recursion",
+            "Rounds"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "Time",
+          "description": "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep.",
+          "type": "string"
+        }
+      ]
     },
     "Emulation": {
       "additionalProperties": false,
@@ -292,17 +301,31 @@
     },
     "ValueKind": {
       "description": "A kind of value whose type a generator writes: the values of the model\n(truth values, integers without a storage type of their own, decimals,\ntext, identifiers), and the forms that hold another value (optional\nvalues, lists, a value that holds its own kind).",
-      "enum": [
-        "TruthValues",
-        "Integers",
-        "Decimals",
-        "Texts",
-        "Identifiers",
-        "OptionalValues",
-        "Lists",
-        "OwnKind"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "TruthValues",
+            "Integers",
+            "Decimals",
+            "Texts",
+            "Identifiers",
+            "OptionalValues",
+            "Lists",
+            "OwnKind"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "Moments",
+          "description": "Instants in UTC (`moment`).",
+          "type": "string"
+        },
+        {
+          "const": "Dates",
+          "description": "Days of the calendar (`date`).",
+          "type": "string"
+        }
+      ]
     }
   },
   "$id": "https://qed.dev/schema/target/v1.json",

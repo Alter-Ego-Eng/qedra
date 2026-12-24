@@ -136,11 +136,42 @@ pub fn prim_type(model: &Model, t: &TypeRef) -> Option<(String, Ty)> {
             PrimType::Decimal => (rust::value_type(ValueKind::Decimals), Ty::Decimal),
             // Services store identifiers as text (a `TEXT` column).
             PrimType::String | PrimType::Id => (rust::value_type(ValueKind::Texts), Ty::Text),
+            // `chrono`'s types, as the Rust target spells them.
+            PrimType::Moment => (rust::value_type(ValueKind::Moments), Ty::Moment),
+            PrimType::Date => (rust::value_type(ValueKind::Dates), Ty::Date),
         }),
         TypeRef::EnumTypeRef { target } => {
             enum_name(model, target).map(|n| (n, Ty::Enum(target.clone())))
         }
         TypeRef::ClassTypeRef { .. } => None,
+    }
+}
+
+/// Whether the service holds times: moments or dates (`chrono`).
+pub fn holds_times(view: &View) -> bool {
+    times_use(view).is_some()
+}
+
+/// `use chrono::{DateTime, NaiveDate, Utc};`: the names of `chrono` the
+/// types of times the service holds use, as the Rust target spells them.
+fn times_use(view: &View) -> Option<String> {
+    let mut names = Vec::new();
+    for kind in [ValueKind::Moments, ValueKind::Dates] {
+        let ty = rust::value_type(kind);
+        if view.any_type(&ty) {
+            names.extend(
+                ty.split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .map(String::from),
+            );
+        }
+    }
+    names.sort();
+    names.dedup();
+    match names.len() {
+        0 => None,
+        1 => Some(format!("use chrono::{};", names[0])),
+        _ => Some(format!("use chrono::{{{}}};", names.join(", "))),
     }
 }
 
@@ -153,6 +184,8 @@ fn sql_rust(t: &SqlType) -> String {
         SqlType::BigInt => ValueKind::Integers,
         SqlType::Numeric => ValueKind::Decimals,
         SqlType::Boolean => ValueKind::TruthValues,
+        SqlType::Timestamp => ValueKind::Moments,
+        SqlType::Date => ValueKind::Dates,
     };
     rust::value_type(kind)
 }
@@ -838,6 +871,9 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         uses.push("use std::fmt;\nuse std::str::FromStr;\n".to_string());
     }
     let mut external = Vec::new();
+    if let Some(times) = times_use(view) {
+        external.push(times);
+    }
     if view.any_type(&rust::value_type(ValueKind::Decimals)) {
         external.push("use rust_decimal::Decimal;".to_string());
     }

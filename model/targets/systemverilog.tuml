@@ -57,6 +57,8 @@ Refused:
     > is text, which SystemVerilog targets do not store yet
   - an identifier
     > is an identifier, which SystemVerilog targets do not store yet
+  - a moment or a date
+    > is a moment or a date: SystemVerilog targets have no clock or calendar to keep it; count time in the unit you need (`measure in seconds`), set from an event
   - a reference to an object
     > refers to an object: not supported on SystemVerilog targets yet
   - an optional value

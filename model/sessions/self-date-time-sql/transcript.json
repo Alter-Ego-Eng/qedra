@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-date-time-sql/before.tuml",
+  "change": "Store times in PostgreSQL: a moment as timestamptz and a date as date.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Psm, version 1.\n\nAdd:\n  A SqlType is one of:\n    - Timestamp\n      > A moment: `timestamptz`, an instant kept in UTC.\n    - Date\n      > A day of the calendar: `date`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

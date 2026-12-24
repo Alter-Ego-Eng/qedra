@@ -264,9 +264,10 @@ pub fn condition(e: &qed_model::ir::Expr, scope: &dyn SqlScope) -> Result<String
                 B::Mul => "*",
                 B::Eq => "=",
                 B::Ne => "<>",
-                B::Lt => "<",
+                // `timestamptz` and `date` order as times.
+                B::Lt | B::Earlier => "<",
                 B::Le => "<=",
-                B::Gt => ">",
+                B::Gt | B::Later => ">",
                 B::Ge => ">=",
                 B::And => "AND",
                 B::Or => "OR",

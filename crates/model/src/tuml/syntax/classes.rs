@@ -435,6 +435,8 @@ impl<'t> Parser<'t> {
             "decimal",
             "boolean",
             "identifier",
+            "moment",
+            "date",
             "measure",
         ] {
             self.probe(self.i, Expected::Word(w.into()));
@@ -450,6 +452,8 @@ impl<'t> Parser<'t> {
                         "decimal",
                         "boolean",
                         "identifier",
+                        "moment",
+                        "date",
                         "measure",
                     ]
                     .contains(&w.as_str()) =>
@@ -458,7 +462,7 @@ impl<'t> Parser<'t> {
                 Ok(Ident { text: w, pos })
             }
             _ => self.error(
-                "a type (text, integer, decimal, boolean, identifier, measure or a type name)",
+                "a type (text, integer, decimal, boolean, identifier, moment, date, measure or a type name)",
             ),
         }
     }

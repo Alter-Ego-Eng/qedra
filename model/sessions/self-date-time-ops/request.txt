@@ -1,0 +1,1 @@
+Compare times: a moment or a date is before or after another of the same kind (the start is before the end). Times are compared with these words only; numbers keep is less than and is greater than.

@@ -33,6 +33,12 @@ Refuse a Transition if the number of (each call of the calls of the transition s
 
 Refuse an Event if there is a parameter of the params of the event such that (the parameter has a range and the parameter has a decimals): "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
 
+Refuse an Attribute if the type of the attribute is a PrimTypeRef and (the prim of the type of the attribute is equal to "Moment" or the prim of the type of the attribute is equal to "Date"): "a moment or a date, for which Alf has no type".
+> Alf's primitive types are Boolean, Integer, Real, String and
+> UnlimitedNatural: no time.
+
+Refuse a Parameter if the type of the parameter is a PrimTypeRef and (the prim of the type of the parameter is equal to "Moment" or the prim of the type of the parameter is equal to "Date"): "a moment or a date, for which Alf has no type".
+
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
 Refuse a Query if the query has an ordering: "a query whose answers are sorted, which Alf's sequences cannot say without a library and this export does not make yet".
@@ -168,7 +174,7 @@ Make a Unary from a Unary and a Model:
   - operand: an Expression from the operand of the unary, and the model
 
 Make a Binary from a Binary and a Model:
-  - operator: ("Plus" if the op of the binary is equal to "Add", "Minus" if the op of the binary is equal to "Sub", "Times" if the op of the binary is equal to "Mul", "Equal" if the op of the binary is equal to "Eq", "NotEqual" if the op of the binary is equal to "Ne", "Less" if the op of the binary is equal to "Lt", "LessOrEqual" if the op of the binary is equal to "Le", "Greater" if the op of the binary is equal to "Gt", "GreaterOrEqual" if the op of the binary is equal to "Ge", "ConditionalAnd" if the op of the binary is equal to "And", otherwise "ConditionalOr")
+  - operator: ("Plus" if the op of the binary is equal to "Add", "Minus" if the op of the binary is equal to "Sub", "Times" if the op of the binary is equal to "Mul", "Equal" if the op of the binary is equal to "Eq", "NotEqual" if the op of the binary is equal to "Ne", "Less" if the op of the binary is equal to "Lt", "LessOrEqual" if the op of the binary is equal to "Le", "Greater" if the op of the binary is equal to "Gt", "GreaterOrEqual" if the op of the binary is equal to "Ge", "Less" if the op of the binary is equal to "Earlier", "Greater" if the op of the binary is equal to "Later", "ConditionalAnd" if the op of the binary is equal to "And", otherwise "ConditionalOr")
   - left: an Expression from the lhs of the binary, and the model
   - right: an Expression from the rhs of the binary, and the model
 

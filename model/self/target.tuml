@@ -8,8 +8,26 @@ Model Target, version 1.
 
 A Storage is one of: FirstType, ExactWidth, Unbounded.
 
-A Construct is one of: UnrangedInteger, WideRange, MissingInitialValue, Decimal, Text, Identifier, Reference, OptionalValue, SeveralValues, Association, Hierarchy, UnboundedList, Bridge, Recursion, Rounds.
+A Construct is one of:
 > A construct of a model that a fixed-size target may be unable to store.
+  - UnrangedInteger
+  - WideRange
+  - MissingInitialValue
+  - Decimal
+  - Text
+  - Identifier
+  - Reference
+  - OptionalValue
+  - SeveralValues
+  - Association
+  - Hierarchy
+  - UnboundedList
+  - Bridge
+  - Recursion
+  - Rounds
+  - Time
+    > A moment or a date, which a fixed-size target has no clock or
+    > calendar to keep.
 
 An Outcome is one of: Ok, InvalidArgument, OutOfRange, NotAllowed, Refused, RuleBroken.
 
@@ -35,11 +53,23 @@ An Idiom is one of: CompoundAssignments, NamedConstants, IteratorQuantifiers, It
 > 20c): generators write it for that meaning, lifters read it as that
 > meaning.
 
-A ValueKind is one of: TruthValues, Integers, Decimals, Texts, Identifiers, OptionalValues, Lists, OwnKind.
+A ValueKind is one of:
 > A kind of value whose type a generator writes: the values of the model
 > (truth values, integers without a storage type of their own, decimals,
 > text, identifiers), and the forms that hold another value (optional
 > values, lists, a value that holds its own kind).
+  - TruthValues
+  - Integers
+  - Decimals
+  - Texts
+  - Identifiers
+  - OptionalValues
+  - Lists
+  - OwnKind
+  - Moments
+    > Instants in UTC (`moment`).
+  - Dates
+    > Days of the calendar (`date`).
 
 A Target has:
 > The conventions of one target language.

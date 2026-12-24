@@ -18,6 +18,8 @@ classDiagram
     Decimal
     String
     Id
+    Moment
+    Date
   }
   class CharacterKind {
     <<enumeration>>
@@ -103,6 +105,7 @@ classDiagram
   PatternSequence *-- "*" Pattern : parts
   Pattern <|-- PatternChoice
   PatternChoice *-- "*" Pattern : choices
+  click PrimType href "#primtype" "The built-in types of values: #96;boolean#96;, #96;integer#96; (and #96;measure in#96;"
   click CharacterKind href "#characterkind" "The kinds of characters a format names: #96;digit#96; (0 to 9), #96;letter#96; (A to"
   click Range href "#range" "The inclusive bounds of an integer: #96;from 0 to 1200#96;."
   click TypeRef href "#typeref" "The type of an attribute or parameter."
@@ -120,11 +123,29 @@ classDiagram
 
 *Enumeration.*
 
+The built-in types of values: `boolean`, `integer` (and `measure in`
+a unit), `decimal`, `text`, `identifier`, `moment` and `date`.
+
 - **Bool**
+
 - **Int**
+
 - **Decimal**
+
 - **String**
+
 - **Id**
+
+- **Moment**
+
+  `moment`: an instant, in UTC, to the second or finer. Written in
+  ISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON
+  and on the wire; compared with `is before` and `is after`.
+
+- **Date**
+
+  `date`: a day of the calendar, without a time or a zone, written
+  `2026-12-24`.
 
 ## CharacterKind
 

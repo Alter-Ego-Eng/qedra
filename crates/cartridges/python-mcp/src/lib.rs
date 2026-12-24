@@ -139,6 +139,10 @@ pub(crate) enum Kind {
     Boolean,
     Text,
     Choice,
+    /// An instant in UTC: a `datetime` (ISO 8601 with a `Z` on the wire).
+    Moment,
+    /// A day of the calendar: a `date` (`2026-12-24`).
+    Date,
 }
 
 /// The contract of a parameter or of a result.
@@ -540,6 +544,8 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
                 (Kind::Text, None, None, Vec::new())
             }
             PrimType::Id => return Err(refuse("identifiers are not served by tools yet")),
+            PrimType::Moment => (Kind::Moment, None, None, Vec::new()),
+            PrimType::Date => (Kind::Date, None, None, Vec::new()),
         },
         TypeRef::EnumTypeRef { target } => {
             let Some(e) = model.enums.iter().find(|e| &e.id == target) else {
@@ -619,6 +625,11 @@ fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
     }
     if let Some(u) = &v.unit {
         each.push(format!("in {u}"));
+    }
+    match v.kind {
+        Kind::Moment => each.push("a moment in UTC, as 2026-12-24T09:30:00Z".into()),
+        Kind::Date => each.push("a date, as 2026-12-24".into()),
+        _ => {}
     }
     let mut body = each.join(", ");
     if let Some(c) = v.capacity {

@@ -1,0 +1,143 @@
+Model Types, version 1.
+> The types of attributes and parameters: primitive types, references to
+> enumerations and classes, ranges and multiplicities.
+
+A Class is defined in Qed.
+
+An Enum is defined in Qed.
+
+A PrimType is one of: Bool, Int, Decimal, String, Id.
+
+A CharacterKind is one of: Digit, Letter, Uppercase, Lowercase, Any.
+> The kinds of characters a format names: `digit` (0 to 9), `letter` (A to
+> Z in either case), `uppercase letter`, `lowercase letter`, and
+> `character`, any character but a line break. Letters are the Latin
+> alphabet's on every target: no locale decides what a format accepts.
+
+A Multiplicity has:
+  - lower: integer
+  - upper: optional integer
+
+Rule "a multiplicity is a range" for a Multiplicity:
+  the lower is at least 0 and (the upper is absent or (the upper is at least 1 and the lower is at most the upper)).
+> At least zero, and an upper bound, when there is one, of at least one and
+> not below the lower (catalogue entry S.Multiplicity).
+
+A Range has:
+> The inclusive bounds of an integer: `from 0 to 1200`. Safety-critical
+> targets need them to choose fixed-width types, and the gate proves that
+> effects keep values within them.
+  - min: integer
+  - max: integer
+
+A TypeRef is abstract.
+> The type of an attribute or parameter.
+
+A PrimTypeRef is a kind of TypeRef and has:
+  - prim: PrimType
+
+An EnumTypeRef is a kind of TypeRef and has:
+  - target: reference to Enum
+
+A ClassTypeRef is a kind of TypeRef and has:
+  - target: reference to Class
+
+A Parameter has:
+  - name: text
+  - type: TypeRef
+  - range: optional Range
+    > Checked when the event arrives: a value outside is refused.
+  - length: optional integer
+    > The most characters a text parameter holds.
+  - capacity: optional integer
+    > The most values a list parameter of an operation holds (`list of at
+    > most 8 integer`); events take single values.
+  - unit: optional Unit
+    > The unit of a measure parameter; none: a plain number.
+  - decimals: optional integer from 1 to 9
+    > For a measure parameter written with decimals (`measure in metres
+    > with 2 decimals`): its resolution is one unit divided by 10 to this
+    > power. Its range is in counts of the resolution, as an attribute's.
+  - minimum length: optional integer
+    > The fewest characters a text parameter holds (`text of at least 3
+    > and at most 40 characters`); with the same length, `text of
+    > exactly 64 characters`.
+  - fewest: optional integer
+    > The fewest values a list parameter of an operation holds (`list of
+    > at least 1 and at most 20 integer`); none: no minimum.
+  - format: optional reference to TextFormat
+    > The format a text parameter is written in (`text written as a
+    > RunId`): the whole text matches its pattern.
+
+Rule "the name of a parameter is an identifier" for a Parameter:
+  the name starts with a lowercase letter and the name has only letters and digits.
+> Like `itemCount`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+A Unit has:
+> The unit of a measure (`measure in square metres`, step 48): its name as
+> written, its dimension as powers of the base quantities, and its size
+> as an exact fraction of the coherent SI unit of that dimension (a
+> millimetre is 1/1000 of a metre). Two units of the same dimension and
+> size are the same unit.
+  - name: text
+  - length: integer from negative 6 to 6
+  - mass: integer from negative 6 to 6
+  - time: integer from negative 6 to 6
+  - current: integer from negative 6 to 6
+  - temperature: integer from negative 6 to 6
+  - amount: integer from negative 6 to 6
+  - luminosity: integer from negative 6 to 6
+  - angle: integer from negative 6 to 6
+    > Plane angle, kept apart from pure numbers so that degrees are never
+    > added to counts.
+  - numerator: integer from 1 to 1000000000000000
+  - denominator: integer from 1 to 1000000000000000
+
+A TextFormat has:
+> A format of texts, declared once by name (`A RunId is text written as
+> an uppercase letter then "-" then 2 digits.`) and named by attributes
+> and parameters (`text written as a RunId`): a text written so matches
+> its pattern, whole. Every target enforces it.
+  - id: identifier
+  - name: text
+  - pattern: Pattern
+  - description: optional text
+
+Rule "the name of a text format is an identifier" for a TextFormat:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `RunId`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+A Pattern is abstract.
+> What a format matches: a regular pattern without back references or
+> look-around, so that an automaton decides it in linear time on every
+> target.
+
+A PatternText is a kind of Pattern and has:
+> `"H-"`: these characters, as written.
+  - text: text
+
+A PatternCharacters is a kind of Pattern and has:
+> `a digit`, `a letter or digit or character of "_-."`: one character
+> of the kinds listed, or among the characters of a text.
+  - kinds: list of CharacterKind
+  - others: optional text
+    > `character of "_-."`: any one of these characters.
+
+A PatternRepeat is a kind of Pattern and has:
+> `2 digits`, `1 to 3 letters`, `an optional "-"`, `any number of
+> (...)`: the pattern, at least its minimum of times and at most its
+> maximum.
+  - pattern: Pattern
+  - minimum: integer
+  - maximum: optional integer
+    > None: no limit (`any number of`, `one or more`, `at least 2`).
+
+A PatternSequence is a kind of Pattern and has:
+> Parts one after the other: `"H-" then 2 digits`.
+  - parts: list of Pattern
+
+A PatternChoice is a kind of Pattern and has:
+> `("http" or "https")`: one of the alternatives.
+  - choices: list of Pattern

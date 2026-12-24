@@ -197,7 +197,11 @@ impl Resolver {
             matches!(
                 t,
                 TypeRef::PrimTypeRef {
-                    prim: PrimType::Int | PrimType::Decimal | PrimType::String
+                    prim: PrimType::Int
+                        | PrimType::Decimal
+                        | PrimType::String
+                        | PrimType::Moment
+                        | PrimType::Date
                 }
             )
         };
@@ -230,7 +234,7 @@ impl Resolver {
                 return Err(Error::at(
                     key.pos,
                     format!(
-                        "{} has no single integer, decimal or text attribute \"{}\" to order by",
+                        "{} has no single integer, decimal, text, moment or date attribute \"{}\" to order by",
                         model.classes[k].name,
                         key.words.join(" ")
                     ),
@@ -251,7 +255,7 @@ impl Resolver {
             return Err(Error::at(
                 key.pos,
                 format!(
-                    "{} has no single integer, decimal or text attribute \"{}\" to order by",
+                    "{} has no single integer, decimal, text, moment or date attribute \"{}\" to order by",
                     model.classes[class].name,
                     key.words.join(" ")
                 ),

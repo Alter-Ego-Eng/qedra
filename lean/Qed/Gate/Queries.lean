@@ -8,7 +8,7 @@ like a parameter, as a quantifier's condition is.
 The gate checks that the source exists, that the condition is a true/false
 condition in that context, that a projection (`the currency of each Order`)
 is a single-valued attribute of the selected class, that an ordering
-(`ordered by the total`, step 27) compares integers, decimals or texts
+(`ordered by the total`, step 27) compares integers, decimals, texts or times
 (`Q.Order`), and that the ranges of the parameters are well formed, as an
 event's are.
 
@@ -45,9 +45,10 @@ def projectionOk (Γ : Ctx) (q : Query) : Bool :=
   | none => true
   | some p => q.selects.isSome && (Γ.attrType p).isSome
 
-/-- The types a query can be ordered by: integers, decimals and texts. -/
+/-- The types a query can be ordered by: integers, decimals, texts and
+times (moments and dates, earliest first). -/
 def orderedType (t : TypeRef) : Bool :=
-  t == intT || t == .PrimTypeRef .Decimal || t == textT
+  t == intT || t == .PrimTypeRef .Decimal || t == textT || t == momentT || t == dateT
 
 /-- `ordered by the K` (step 27): a single integer, decimal or text
 attribute of the objects a finder selects (the one given, with
@@ -109,7 +110,7 @@ def queryOk (m : Model) (q : Query) : Option Diagnostic :=
   | some Γ =>
     if !orderingOk Γ q then some (err q.id ModelRule.QOrder
       s!"query \"{words q.name}\" is ordered by something its answers cannot be compared by"
-      "order the objects of a finder by one of their integer, decimal or text attributes (with `distinct`, the attribute given), and the elements of a list by themselves")
+      "order the objects of a finder by one of their integer, decimal, text, moment or date attributes (with `distinct`, the attribute given), and the elements of a list by themselves")
     else
     if projectionOk Γ q then
       match q.condition with

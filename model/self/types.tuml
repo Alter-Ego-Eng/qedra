@@ -6,7 +6,21 @@ A Class is defined in Qed.
 
 An Enum is defined in Qed.
 
-A PrimType is one of: Bool, Int, Decimal, String, Id.
+A PrimType is one of:
+> The built-in types of values: `boolean`, `integer` (and `measure in`
+> a unit), `decimal`, `text`, `identifier`, `moment` and `date`.
+  - Bool
+  - Int
+  - Decimal
+  - String
+  - Id
+  - Moment
+    > `moment`: an instant, in UTC, to the second or finer. Written in
+    > ISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON
+    > and on the wire; compared with `is before` and `is after`.
+  - Date
+    > `date`: a day of the calendar, without a time or a zone, written
+    > `2026-12-24`.
 
 A CharacterKind is one of: Digit, Letter, Uppercase, Lowercase, Any.
 > The kinds of characters a format names: `digit` (0 to 9), `letter` (A to

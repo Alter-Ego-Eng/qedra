@@ -187,6 +187,8 @@ fn type_words(t: &qed_model::ir::TypeRef) -> String {
             PrimType::Decimal => "decimal",
             PrimType::String => "text",
             PrimType::Id => "identifier",
+            PrimType::Moment => "moment",
+            PrimType::Date => "date",
         }
         .to_string(),
         TypeRef::EnumTypeRef { target } | TypeRef::ClassTypeRef { target } => {

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-date-time-language/before.tuml",
+  "change": "The built-in types now include moment and date: the type words of the language are exactly the IR's, each once.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Language, version 1.\n\nReplace:\n  Rule \"the type words are the types of the ir\" for a Language:\n    (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"boolean\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"integer\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"decimal\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"text\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"identifier\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"moment\", otherwise 0)) is equal to 1 and (the sum, for each word of the words, of (1 if the role of the word is equal to TypeWord and the spelling of the word is equal to \"date\", otherwise 0)) is equal to 1 and (for each word of the words, the role of the word is not equal to TypeWord or (the spelling of the word is equal to \"boolean\" or the spelling of the word is equal to \"integer\" or the spelling of the word is equal to \"decimal\" or the spelling of the word is equal to \"text\" or the spelling of the word is equal to \"identifier\" or the spelling of the word is equal to \"moment\" or the spelling of the word is equal to \"date\")).\n  > The type words are exactly the IR's built-in types, each once: the\n  > language and the IR agree (catalogue entry L.Types).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

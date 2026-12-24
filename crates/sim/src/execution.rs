@@ -517,6 +517,9 @@ impl<'a> Sim<'a> {
                     // decimal, which the interpreter does not hold.
                     BinaryOp::Pow => Val::Int(int(l)?.checked_pow(u32::try_from(int(r)?).ok()?)?),
                     BinaryOp::Div => return None,
+                    // The interpreter holds no times (fixed-size targets,
+                    // whose models it runs, refuse them).
+                    BinaryOp::Earlier | BinaryOp::Later => return None,
                 }
             }
             Expr::Convert { value, factor, .. } => {

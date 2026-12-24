@@ -1,0 +1,13 @@
+Patch for Target, version 1.
+
+Add:
+  A ValueKind is one of:
+    - Moments
+      > Instants in UTC (`moment`).
+    - Dates
+      > Days of the calendar (`date`).
+
+  A Construct is one of:
+    - Time
+      > A moment or a date, which a fixed-size target has no clock or
+      > calendar to keep.

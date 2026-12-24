@@ -213,7 +213,7 @@ theorem assume_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_and hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       simp only [assume]
       split
       · exact simpleFact_sound hB hg
@@ -233,7 +233,7 @@ theorem assumeNot_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_or_false hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow | Earlier | Later =>
       simp only [assumeNot]
       split
       next n hn =>
@@ -808,7 +808,7 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
       simp only [intOp, Option.some.injEq, Val.int.injEq] at hop
       subst hop
       exact mulIv_sound (ihl hB a x ha hx) (ihr hB b y hb' hy)
-    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow => simp [bound] at hb
+    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later => simp [bound] at hb
 
 /-- Record that `e` lies in `f` of its current interval. -/
 def addFact (B : Bounds) (e : Expr) (f : Iv → Iv) : Bounds :=
@@ -911,7 +911,7 @@ theorem refine_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_and hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       simp only [refine]
       split
       · exact fact_sound hB hg
@@ -943,7 +943,7 @@ theorem refineFalse_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ �
       simp only [eval] at hg
       obtain ⟨hl, hr⟩ := binop_or_false hg
       exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow | Earlier | Later =>
       simp only [refineFalse]
       split
       next n hn =>

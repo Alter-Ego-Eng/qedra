@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-date-time-ops/before.tuml",
+  "change": "Compare times: a moment or a date is before or after another of the same kind (the start is before the end). Times are compared with these words only; numbers keep is less than and is greater than.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Expressions, version 1.\n\nAdd:\n  A BinaryOp is one of:\n    - Earlier\n      > `is before`: a moment earlier than another, or a date; both of the\n      > same kind of time.\n    - Later\n      > `is after`: a moment later than another, or a date.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

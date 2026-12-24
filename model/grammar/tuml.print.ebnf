@@ -261,7 +261,8 @@ not_operator returns UnaryOp = #Not "not" ;
 
 comparison returns BinaryOp =
     #Eq "is" "equal" "to" | #Ne "is" "not" "equal" "to" | #Gt "is" "greater" "than"
-  | #Lt "is" "less" "than" | #Ge "is" "at" "least" | #Le "is" "at" "most" ;
+  | #Lt "is" "less" "than" | #Ge "is" "at" "least" | #Le "is" "at" "most"
+  | #Earlier "is" "before" | #Later "is" "after" ;
 
 text_shape returns TextShape =
     #CapitalFirst "starts" "with" "a" "capital" "letter"

@@ -76,7 +76,10 @@ fn every_model_round_trips() {
                 .iter()
                 .any(|k| j.contains(k))
         });
-        if timed || reaches || walks || texts {
+        // Moments and dates (OCL has no time type).
+        let times = qed_model::canonical::to_string(&m)
+            .is_ok_and(|j| j.contains("\"prim\": \"Moment\"") || j.contains("\"prim\": \"Date\""));
+        if timed || reaches || walks || texts || times {
             // OCL has no time, and no reachability or containment walk in
             // qed's subset: the export refuses, saying so.
             let e = tuml_ocl::export(&m).unwrap_err();

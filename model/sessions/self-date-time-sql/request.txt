@@ -1,0 +1,1 @@
+Store times in PostgreSQL: a moment as timestamptz and a date as date.

@@ -35,6 +35,8 @@ Refuse a Transition if the number of the updates of the transition is greater th
 
 Refuse a Transition if the transition has an after: "a time in a process (not generated yet)".
 
+Refuse an Attribute if the type of the attribute is a PrimTypeRef and (the prim of the type of the attribute is equal to "Moment" or the prim of the type of the attribute is equal to "Date"): "a moment or a date in a metamodel (not generated yet)".
+
 Refuse an Attribute if the attribute has no initial and there is a class of the classes of the model such that (the class has a statemachine and there is an other of the attrs of the class such that the other is equal to the attribute): "an attribute of a process without an initial value".
 > A process starts with every attribute at its initial value.
 

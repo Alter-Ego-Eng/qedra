@@ -66,6 +66,9 @@ relation =
   | "greater" "than"
   | "less" "than"
   | "at" ( "least" | "most" )
+    (* Of two moments or two dates. *)
+  | "before"
+  | "after"
   ;
 
 (* Step 29c: an accepted phrase for a comparison, read as the canonical one

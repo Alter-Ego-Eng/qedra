@@ -33,6 +33,16 @@ pub(crate) fn store(s: &Schema) -> String {
     );
     out.push_str("\nfrom __future__ import annotations\n\n");
     out.push_str("from collections.abc import Callable, Iterable, Mapping, Sequence\n");
+    out.push_str(&crate::python::import_times(s.queries.iter().flat_map(
+        |q| {
+            let fields = &s.collections[q.target].fields;
+            let projected = q
+                .projection
+                .iter()
+                .filter_map(|(name, _)| fields.iter().find(|f| &f.value.name == name));
+            q.params.iter().chain(projected.map(|f| &f.value))
+        },
+    )));
     out.push_str("from typing import Any, TypeVar\n\n");
     out.push_str("from google.cloud import firestore\n");
     out.push_str("from google.cloud.firestore_v1.base_query import FieldFilter\n\n");
@@ -625,7 +635,20 @@ fn query_method(s: &Schema, q: &Query) -> String {
         Some((field, distinct)) => {
             let select = layout::call("query.select", vec![layout::list(vec![lit(field).into()])]);
             out.push_str(&layout::statement("        ", "query = ", &select));
-            let get = Py::from(format!("snap.get({})", lit(field)));
+            let mut get = Py::from(format!("snap.get({})", lit(field)));
+            // A date comes back from its stored text.
+            if t.fields
+                .iter()
+                .any(|f| &f.value.name == field && f.value.kind == crate::Kind::Date)
+            {
+                get = layout::call(
+                    "contract.loaded",
+                    vec![
+                        format!("model.{}.field({})", t.shape, lit(field)).into(),
+                        get,
+                    ],
+                );
+            }
             let values = if *distinct {
                 layout::call_for("contract.distinct", get, STREAM)
             } else {

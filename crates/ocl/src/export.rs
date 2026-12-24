@@ -30,6 +30,37 @@ pub fn export(m: &Model) -> Result<String, String> {
             t.id
         ));
     }
+    // OCL has no time type: a moment or a date written as its text would
+    // read back as a text, compared with `is less than`.
+    let time = |t: &TypeRef| {
+        matches!(
+            t,
+            TypeRef::PrimTypeRef {
+                prim: PrimType::Moment | PrimType::Date
+            }
+        )
+    };
+    let attrs = m
+        .classes
+        .iter()
+        .flat_map(|c| &c.attrs)
+        .filter(|a| time(&a.r#type))
+        .map(|a| a.id.clone());
+    let queries = m
+        .queries
+        .iter()
+        .filter(|q| q.params.iter().any(|p| time(&p.r#type)))
+        .map(|q| q.id.clone());
+    let operations = m
+        .operations
+        .iter()
+        .filter(|o| o.params.iter().chain([&o.result]).any(|p| time(&p.r#type)))
+        .map(|o| o.id.clone());
+    if let Some(id) = attrs.chain(queries).chain(operations).next() {
+        return Err(format!(
+            "{id}: a moment or a date has no OCL form (OCL has no time); export a model without them"
+        ));
+    }
     let mut s = format!(
         "-- OCL 2.4 constraints of the qed model {}, version {}.\n\
          -- A strict, two-valued subset of OCL: see docs/guide/ocl.md.\n\
@@ -429,6 +460,8 @@ fn ty(m: &Model, t: &TypeRef, list: bool) -> String {
             PrimType::Int => "Integer".to_string(),
             PrimType::Decimal => "Real".to_string(),
             PrimType::String | PrimType::Id => "String".to_string(),
+            // Refused by `export` before: OCL has no time.
+            PrimType::Moment | PrimType::Date => "String".to_string(),
         },
         TypeRef::EnumTypeRef { target } | TypeRef::ClassTypeRef { target } => m
             .enums
@@ -582,9 +615,9 @@ fn atom(e: &Expr, pre: bool) -> Result<String, String> {
                 BinaryOp::Mul => "*",
                 BinaryOp::Eq => "=",
                 BinaryOp::Ne => "<>",
-                BinaryOp::Lt => "<",
+                BinaryOp::Lt | BinaryOp::Earlier => "<",
                 BinaryOp::Le => "<=",
-                BinaryOp::Gt => ">",
+                BinaryOp::Gt | BinaryOp::Later => ">",
                 BinaryOp::Ge => ">=",
                 BinaryOp::And => "and",
                 BinaryOp::Or => "or",

@@ -43,6 +43,10 @@ def binary : BinaryOp → Operator
   | .Ge => .Ge
   | .And => .And
   | .Or => .Or
+  -- Times never reach a procedure (fixed-size targets refuse them); as
+  -- `qed_cartridge_api::procedure` does, they order as numbers.
+  | .Earlier => .Lt
+  | .Later => .Gt
   -- Never used: `lower` reads quotients and powers first.
   | .Div | .Pow => .Mul
 

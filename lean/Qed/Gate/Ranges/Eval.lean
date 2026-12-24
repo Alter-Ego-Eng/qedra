@@ -145,7 +145,8 @@ def intOp (op : BinaryOp) (x y : Int) : Option Val :=
   | .Ne => some (.bool (decide (x ≠ y)))
   -- A quotient is a decimal; a power that is not a product (those are
   -- expanded before the gate) too: not integer values.
-  | .And | .Or | .Div | .Pow => none
+  -- Times are not integers.
+  | .And | .Or | .Div | .Pow | .Earlier | .Later => none
 
 def boolOp (op : BinaryOp) (x y : Bool) : Option Val :=
   match op with

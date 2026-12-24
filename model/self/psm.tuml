@@ -14,6 +14,10 @@ A SqlType is one of:
   - Numeric
     > Exact decimal, without a fixed precision.
   - Boolean
+  - Timestamp
+    > A moment: `timestamptz`, an instant kept in UTC.
+  - Date
+    > A day of the calendar: `date`.
 
 A DatabaseEngine is one of: Postgres.
 

@@ -702,9 +702,9 @@ fn comparison(op: &qed_model::ir::BinaryOp) -> &'static str {
     match op {
         B::Eq => "=",
         B::Ne => "≠",
-        B::Lt => "<",
+        B::Lt | B::Earlier => "<",
         B::Le => "≤",
-        B::Gt => ">",
+        B::Gt | B::Later => ">",
         B::Ge => "≥",
         B::Add => "+",
         B::Sub => "-",

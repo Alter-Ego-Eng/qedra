@@ -1,0 +1,1 @@
+Let models hold times: an instant in UTC (moment) and a calendar day (date), as built-in types of attributes and parameters. On the wire and in the canonical JSON a moment is ISO 8601 in UTC with a Z (2026-12-24T09:30:00Z) and a date is YYYY-MM-DD. No arithmetic on times yet.

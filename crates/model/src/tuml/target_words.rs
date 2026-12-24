@@ -139,7 +139,7 @@ pub fn fact_words(f: &LanguageFact) -> String {
 }
 
 /// The constructs a target may refuse, in words.
-pub(super) const CONSTRUCTS: [(Construct, &str); 15] = [
+pub(super) const CONSTRUCTS: [(Construct, &str); 16] = [
     (Construct::UnrangedInteger, "an integer without a range"),
     (Construct::WideRange, "a range wider than 32 bits"),
     (
@@ -158,6 +158,7 @@ pub(super) const CONSTRUCTS: [(Construct, &str); 15] = [
     (Construct::Hierarchy, "a class hierarchy"),
     (Construct::Recursion, "a recursive operation"),
     (Construct::Rounds, "a value computed in rounds"),
+    (Construct::Time, "a moment or a date"),
 ];
 
 /// The idioms a language may have, in words.
@@ -175,12 +176,14 @@ pub fn idiom_words(i: &Idiom) -> &'static str {
 }
 
 /// The kinds of values whose types a target model spells, in words.
-pub const VALUES: [(ValueKind, &str); 8] = [
+pub const VALUES: [(ValueKind, &str); 10] = [
     (ValueKind::TruthValues, "truth values"),
     (ValueKind::Integers, "integers"),
     (ValueKind::Decimals, "decimals"),
     (ValueKind::Texts, "text"),
     (ValueKind::Identifiers, "identifiers"),
+    (ValueKind::Moments, "moments"),
+    (ValueKind::Dates, "dates"),
     (ValueKind::OptionalValues, "optional values"),
     (ValueKind::Lists, "lists"),
     (ValueKind::OwnKind, "values of their own kind"),

@@ -22,7 +22,7 @@ Make a CreateTable from a Table:
 
 Make a ColumnDefinition from a Column:
   - name: the name of the column
-  - type name: ("uuid" if the type of the column is equal to "Uuid", "varchar" if the type of the column is equal to "Text" and the column has a max length, "text" if the type of the column is equal to "Text", "bigint" if the type of the column is equal to "BigInt", "numeric" if the type of the column is equal to "Numeric", otherwise "boolean")
+  - type name: ("uuid" if the type of the column is equal to "Uuid", "varchar" if the type of the column is equal to "Text" and the column has a max length, "text" if the type of the column is equal to "Text", "bigint" if the type of the column is equal to "BigInt", "numeric" if the type of the column is equal to "Numeric", "timestamptz" if the type of the column is equal to "Timestamp", "date" if the type of the column is equal to "Date", otherwise "boolean")
   - length: (the max length of the column if the type of the column is equal to "Text" and the column has a max length, otherwise nothing)
   - array: whether the column has a max elements
     > A bounded list: an array of at most so many values.

@@ -490,6 +490,8 @@ impl Resolver {
             "decimal" => Some(PrimType::Decimal),
             "boolean" => Some(PrimType::Bool),
             "identifier" => Some(PrimType::Id),
+            "moment" => Some(PrimType::Moment),
+            "date" => Some(PrimType::Date),
             // Whole numbers of its unit (step 48).
             "measure" => Some(PrimType::Int),
             _ => None,
@@ -505,7 +507,15 @@ impl Resolver {
                 target: ty.text.clone(),
             })
         } else {
-            let prims = ["text", "integer", "decimal", "boolean", "identifier"];
+            let prims = [
+                "text",
+                "integer",
+                "decimal",
+                "boolean",
+                "identifier",
+                "moment",
+                "date",
+            ];
             Err(
                 Error::at(ty.pos, format!("unknown type {}", ty.text)).about(
                     &ty.text,

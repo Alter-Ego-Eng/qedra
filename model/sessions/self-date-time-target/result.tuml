@@ -1,0 +1,260 @@
+Model Target, version 1.
+> The metamodel of target conventions: how a fixed-size target stores
+> integers, the words its language reserves, and the results of an event.
+>
+> Target models (`model/targets/*.tuml`) are written in controlled natural
+> language. The Lean target gate checks them, and the cartridges read their
+> conventions from them instead of hard-coding them.
+
+A Storage is one of: FirstType, ExactWidth, Unbounded.
+
+A Construct is one of:
+> A construct of a model that a fixed-size target may be unable to store.
+  - UnrangedInteger
+  - WideRange
+  - MissingInitialValue
+  - Decimal
+  - Text
+  - Identifier
+  - Reference
+  - OptionalValue
+  - SeveralValues
+  - Association
+  - Hierarchy
+  - UnboundedList
+  - Bridge
+  - Recursion
+  - Rounds
+  - Time
+    > A moment or a date, which a fixed-size target has no clock or
+    > calendar to keep.
+
+An Outcome is one of: Ok, InvalidArgument, OutOfRange, NotAllowed, Refused, RuleBroken.
+
+A Rewrite is one of: UnrolledLists, QuantifiersAsLoops.
+> A rewrite between procedures that emulates what the target language
+> lacks (step 21d).
+
+A Typing is one of: Static, Dynamic.
+> Whether the language checks the types of values before the program runs.
+
+An Absence is one of: NoAbsence, NullPointers, OptionalTypes, NullEverywhere.
+> How the language says that a value is absent: never, by a null pointer,
+> by an optional type, or by a null that any value may be.
+
+An Overflow is one of: Wraps, Undefined, Traps, Saturates, Impossible.
+> What happens when a calculation leaves the range of its integer type.
+
+An ErrorStyle is one of: StatusCodes, ResultTypes, Exceptions, Panics.
+> How the language reports that an operation failed.
+
+An Idiom is one of: CompoundAssignments, NamedConstants, IteratorQuantifiers, IteratorSums, Selections.
+> A construct of a language with a known meaning in model terms (step
+> 20c): generators write it for that meaning, lifters read it as that
+> meaning.
+
+A ValueKind is one of:
+> A kind of value whose type a generator writes: the values of the model
+> (truth values, integers without a storage type of their own, decimals,
+> text, identifiers), and the forms that hold another value (optional
+> values, lists, a value that holds its own kind).
+  - TruthValues
+  - Integers
+  - Decimals
+  - Texts
+  - Identifiers
+  - OptionalValues
+  - Lists
+  - OwnKind
+  - Moments
+    > Instants in UTC (`moment`).
+  - Dates
+    > Days of the calendar (`date`).
+
+A Target has:
+> The conventions of one target language.
+  - name: text
+  - version: integer
+  - storage: Storage
+    > `FirstType`: an integer is stored in the first of the types that holds
+    > its range. `ExactWidth`: in a register exactly as wide as its range.
+    > `Unbounded`: as an integer of any size (Lean's `Int`).
+  - types: list of StorageType
+  - reserved: list of text
+    > Words of the language that generated names must avoid.
+  - escape prefix: optional text
+    > Written before a reserved word used as a name (`r#` in Rust).
+  - escape suffix: optional text
+    > Written after a reserved word used as a name (`_` in C).
+  - statuses: list of Status
+    > The results of an event, in order.
+  - refuses: list of Refusal
+    > What the target cannot store, and why: the bounded view refuses a
+    > model with these constructs, with this reason.
+  - description: optional text
+  - emulations: list of Emulation
+    > The rewrites applied to every procedure, rule and query before
+    > printing, in order.
+  - facts: list of LanguageFact
+    > The language's facts (`Language:`): typing, absent values, integer
+    > overflow, errors. Each fact sets one of its attributes; each
+    > attribute is set at most once.
+  - idioms: list of IdiomUse
+    > The idiom catalogue (`Idioms:`): what generators may write natively
+    > and lifters may read. A construct without its idiom is written by
+    > an emulation, or refused.
+  - values: list of TypeSpelling
+    > The types of values (`Values are written:`), read by generators that
+    > write types instead of hard-coding them.
+
+Rule "a type holds every integer the gate accepts" for a Target:
+  the storage is not equal to FirstType or (there is a type of the types such that the min of the type is at most negative 2147483648 and the max of the type is at least 2147483647).
+> Integers stored in the first type that holds them always find one: every
+> range the gate accepts fits 32 bits (catalogue entry T.Covers).
+
+Rule "registers of their own width list no types" for a Target:
+  the storage is equal to FirstType or the number of the types is equal to 0.
+> A target that stores each integer in exactly its width, or without a
+> bound, has no table of types to choose from (catalogue entry T.Exact).
+
+Rule "types are listed once" for a Target:
+  no two types have the same name.
+> A name in code stands for one type (catalogue entry T.Unique).
+
+Rule "statuses cover what a cartridge reports" for a Target:
+  the number of the statuses is equal to 0 or ((there is a status of the statuses such that the meaning of the status is equal to OutOfRange) and (there is a status of the statuses such that the meaning of the status is equal to NotAllowed) and (there is a status of the statuses such that the meaning of the status is equal to Refused) and (there is a status of the statuses such that the meaning of the status is equal to RuleBroken)).
+> A target with statuses has one for each result a generated event can
+> report; ok and invalid argument are optional (catalogue entry
+> T.Outcomes).
+
+Rule "an outcome has one status" for a Target:
+  no two statuses have the same meaning.
+> A result maps to one status, so the code a cartridge returns is never a
+> choice (catalogue entry T.Outcomes).
+
+Rule "reserved words are escaped" for a Target:
+  the number of the reserved is equal to 0 or ((the length of (the escape prefix if the escape prefix is present, otherwise "") is greater than 0 or the length of (the escape suffix if the escape suffix is present, otherwise "") is greater than 0) and (for each word of the reserved, for each other word of the reserved, the other word is not equal to (the escape prefix if the escape prefix is present, otherwise "") followed by the word followed by (the escape suffix if the escape suffix is present, otherwise ""))).
+> A reserved word used as a name is escaped with a non-empty prefix or
+> suffix, and an escaped word is not reserved itself (catalogue entry
+> T.Escape).
+
+Rule "fixed widths refuse what they cannot hold" for a Target:
+  the storage is equal to Unbounded or ((there is a refusal of the refuses such that the construct of the refusal is equal to UnrangedInteger) and (there is a refusal of the refuses such that the construct of the refusal is equal to WideRange) and (there is a refusal of the refuses such that the construct of the refusal is equal to Recursion)).
+> A target of fixed widths refuses integers without a range, ranges wider
+> than 32 bits and recursion, so every integer it stores has a type and
+> every procedure is bounded (catalogue entry T.Refuses).
+
+Rule "a construct is refused once" for a Target:
+  no two refuses have the same construct.
+> One reason per refused construct (catalogue entry T.Refuses).
+
+Rule "a rewrite is stated once" for a Target:
+  no two emulations have the same rewrite.
+> One reason per emulation (catalogue entry T.Emulation).
+
+Rule "emulations have what they need" for a Target:
+  for each emulation of the emulations, (the rewrite of the emulation is not equal to UnrolledLists or ((for each refusal of the refuses, the construct of the refusal is not equal to SeveralValues) and (there is a refusal of the refuses such that the construct of the refusal is equal to UnboundedList))) and (the rewrite of the emulation is not equal to QuantifiersAsLoops or (there is a refusal of the refuses such that the construct of the refusal is equal to UnboundedList)).
+> Lists are unrolled only where several values are kept and every list has
+> a maximum, and quantifiers become loops only over lists with a maximum
+> (catalogue entry T.Emulation).
+
+Rule "overflow is impossible exactly without bounds" for a Target:
+  for each fact of the facts, (the unsigned overflow of the fact is absent or (the unsigned overflow of the fact is equal to Impossible and the storage is equal to Unbounded) or (the unsigned overflow of the fact is not equal to Impossible and the storage is not equal to Unbounded)) and (the signed overflow of the fact is absent or (the signed overflow of the fact is equal to Impossible and the storage is equal to Unbounded) or (the signed overflow of the fact is not equal to Impossible and the storage is not equal to Unbounded)).
+> Only integers without bounds cannot overflow (catalogue entry
+> T.Overflow).
+
+Rule "an idiom is stated once" for a Target:
+  no two idioms have the same idiom.
+> One meaning per idiom (catalogue entry T.Idiom).
+
+Rule "iterator idioms are not emulated" for a Target:
+  for each idiom use of the idioms, (the idiom of the idiom use is not equal to IteratorQuantifiers and the idiom of the idiom use is not equal to IteratorSums) or (for each emulation of the emulations, the rewrite of the emulation is not equal to QuantifiersAsLoops and the rewrite of the emulation is not equal to UnrolledLists).
+> A target that writes quantifiers and sums with iterators does not also
+> rewrite them as loops or unrolled lists (catalogue entry T.Idiom).
+
+Rule "statuses and reserved words are declared once" for a Target:
+  the names of the statuses followed by the reserved are distinct.
+> Statuses become identifiers of generated code, so they share one
+> namespace with the reserved words (catalogue entry T.Unique).
+
+Rule "a name in code stands for one type" for a Target:
+  the names of the types followed by the spellings of the types are distinct.
+> A type's name and its other spellings (`int32_t` and `int`) each stand
+> for that type only (catalogue entries T.Unique and T.Spelling).
+
+Rule "a kind of value is spelled once" for a Target:
+  no two values have the same kind.
+> A generator writes one type for each kind of value, so the type it
+> writes is never a choice (catalogue entry T.Values).
+
+Rule "each fact states one thing" for a Target:
+  for each fact of the facts, (1 if the typing of the fact is present, otherwise 0) plus (1 if the absence of the fact is present, otherwise 0) plus (1 if the unsigned overflow of the fact is present, otherwise 0) plus (1 if the signed overflow of the fact is present, otherwise 0) plus (1 if the errors of the fact is present, otherwise 0) is equal to 1.
+> Each line under `Language:` sets one of typing, absent values, unsigned
+> or signed overflow and errors (catalogue entry T.Fact).
+
+Rule "each thing is stated once" for a Target:
+  (the sum, for each fact of the facts, of (1 if the typing of the fact is present, otherwise 0)) is at most 1 and (the sum, for each fact of the facts, of (1 if the absence of the fact is present, otherwise 0)) is at most 1 and (the sum, for each fact of the facts, of (1 if the unsigned overflow of the fact is present, otherwise 0)) is at most 1 and (the sum, for each fact of the facts, of (1 if the signed overflow of the fact is present, otherwise 0)) is at most 1 and (the sum, for each fact of the facts, of (1 if the errors of the fact is present, otherwise 0)) is at most 1.
+> Facts never contradict each other: each is stated at most once
+> (catalogue entry T.Fact).
+
+Rule "a spelling marks the value it holds" for a Target:
+  for each written of the values, the length of (the concatenation, for each character c at position i of the spelling of the written, of ("x" if the characters the i to (the i plus 1) of the spelling of the written is equal to "{}", otherwise "")) is equal to (1 if the kind of the written is equal to OptionalValues or the kind of the written is equal to Lists or the kind of the written is equal to OwnKind, otherwise 0).
+> The spelling of a form that holds another value (optional values, lists,
+> a value of its own kind) marks the type held with one `{}`; the others
+> have none, so a printer substitutes exactly where the target says
+> (catalogue entry T.Values).
+
+A StorageType has:
+> A fixed-width integer type, and the range it holds.
+  - name: text
+  - signed: boolean
+  - bits: integer
+  - min: integer
+  - max: integer
+  - spellings: list of text
+    > Other names of the same type in code (`"int"` for `"int32_t"`): the
+    > lifters read them. The first name is the one generators write.
+
+Rule "a type holds what its bits hold" for a StorageType:
+  the bits is at least 1 and the min is equal to (negative (2 to the power of (the bits minus 1)) if the signed is equal to true, otherwise 0) and the max is equal to (2 to the power of (the bits minus 1) minus 1 if the signed is equal to true, otherwise 2 to the power of the bits minus 1).
+> Signed types hold two's complement values, unsigned ones from 0
+> (catalogue entry T.TypeRange).
+
+A Status has:
+> One result of an event.
+  - meaning: Outcome
+  - name: text
+  - description: text
+
+A Refusal has:
+> A construct the target refuses. The reason completes a sentence about the
+> element at fault: "the count" + "needs a range (...)".
+  - construct: Construct
+  - reason: text
+
+An Emulation has:
+> A rewrite the target needs, and why: printers translate its result.
+  - rewrite: Rewrite
+  - reason: text
+
+A LanguageFact has:
+> One fact of a language that decides how code in it is lifted into a model
+> and written from one (step 20b), with the evidence for it.
+  - typing: optional Typing
+  - absence: optional Absence
+  - unsigned overflow: optional Overflow
+  - signed overflow: optional Overflow
+  - errors: optional ErrorStyle
+  - description: optional text
+
+An IdiomUse has:
+> An idiom the language has, and what it means in the model.
+  - idiom: Idiom
+  - meaning: text
+
+A TypeSpelling has:
+> How the language writes the type of a kind of value. In the spelling of
+> a form that holds another value, `{}` stands for the type it holds
+> (`Option<{}>`).
+  - kind: ValueKind
+  - spelling: text

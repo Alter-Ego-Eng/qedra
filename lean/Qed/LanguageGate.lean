@@ -94,8 +94,10 @@ def primWord : PrimType → String
   | .Decimal => "decimal"
   | .String => "text"
   | .Id => "identifier"
+  | .Moment => "moment"
+  | .Date => "date"
 
-def allPrims : List PrimType := [.Bool, .Int, .Decimal, .String, .Id]
+def allPrims : List PrimType := [.Bool, .Int, .Decimal, .String, .Id, .Moment, .Date]
 
 def withRole (l : Language) (r : Role) : List String :=
   ((words l).filter (·.role == r)).map (·.spelling)

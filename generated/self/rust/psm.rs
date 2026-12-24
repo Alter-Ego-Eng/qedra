@@ -49,17 +49,23 @@ pub enum SqlType {
     /// Exact decimal, without a fixed precision.
     Numeric,
     Boolean,
+    /// A moment: `timestamptz`, an instant kept in UTC.
+    Timestamp,
+    /// A day of the calendar: `date`.
+    Date,
 }
 
 impl SqlType {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Uuid,
         Self::Text,
         Self::BigInt,
         Self::Numeric,
         Self::Boolean,
+        Self::Timestamp,
+        Self::Date,
     ];
 
     /// The value's name in the model.
@@ -70,6 +76,8 @@ impl SqlType {
             Self::BigInt => "BigInt",
             Self::Numeric => "Numeric",
             Self::Boolean => "Boolean",
+            Self::Timestamp => "Timestamp",
+            Self::Date => "Date",
         }
     }
 
@@ -81,6 +89,8 @@ impl SqlType {
             Self::BigInt => "",
             Self::Numeric => "Exact decimal, without a fixed precision.",
             Self::Boolean => "",
+            Self::Timestamp => "A moment: `timestamptz`, an instant kept in UTC.",
+            Self::Date => "A day of the calendar: `date`.",
         }
     }
 }

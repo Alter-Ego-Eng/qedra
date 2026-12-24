@@ -22,6 +22,10 @@ inductive SqlType where
   /-- Exact decimal, without a fixed precision. -/
   | Numeric
   | Boolean
+  /-- A moment: `timestamptz`, an instant kept in UTC. -/
+  | Timestamp
+  /-- A day of the calendar: `date`. -/
+  | Date
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson SqlType where
@@ -31,6 +35,8 @@ instance : ToJson SqlType where
     | .BigInt => .str "BigInt"
     | .Numeric => .str "Numeric"
     | .Boolean => .str "Boolean"
+    | .Timestamp => .str "Timestamp"
+    | .Date => .str "Date"
 
 instance : FromJson SqlType where
   fromJson?
@@ -39,11 +45,13 @@ instance : FromJson SqlType where
     | .str "BigInt" => .ok .BigInt
     | .str "Numeric" => .ok .Numeric
     | .str "Boolean" => .ok .Boolean
+    | .str "Timestamp" => .ok .Timestamp
+    | .str "Date" => .ok .Date
     | _ => .error "expected a SqlType"
 
 /-- Every value, in the order of the model. -/
 def SqlType.all : _root_.List SqlType :=
-  [.Uuid, .Text, .BigInt, .Numeric, .Boolean]
+  [.Uuid, .Text, .BigInt, .Numeric, .Boolean, .Timestamp, .Date]
 
 /-- The value's name in the model. -/
 def SqlType.name : SqlType → _root_.String
@@ -52,6 +60,8 @@ def SqlType.name : SqlType → _root_.String
   | .BigInt => "BigInt"
   | .Numeric => "Numeric"
   | .Boolean => "Boolean"
+  | .Timestamp => "Timestamp"
+  | .Date => "Date"
 
 /-- The value's description in the model (empty if it has none). -/
 def SqlType.description : SqlType → _root_.String
@@ -60,6 +70,8 @@ def SqlType.description : SqlType → _root_.String
   | .BigInt => ""
   | .Numeric => "Exact decimal, without a fixed precision."
   | .Boolean => ""
+  | .Timestamp => "A moment: `timestamptz`, an instant kept in UTC."
+  | .Date => "A day of the calendar: `date`."
 
 inductive DatabaseEngine where
   | Postgres

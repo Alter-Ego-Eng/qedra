@@ -14,12 +14,21 @@ abbrev Id := String
 /-- Exact decimal literal, kept as text. -/
 abbrev Decimal := String
 
+/-- The built-in types of values: `boolean`, `integer` (and `measure in`
+  a unit), `decimal`, `text`, `identifier`, `moment` and `date`. -/
 inductive PrimType where
   | Bool
   | Int
   | Decimal
   | String
   | Id
+  /-- `moment`: an instant, in UTC, to the second or finer. Written in
+    ISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON
+    and on the wire; compared with `is before` and `is after`. -/
+  | Moment
+  /-- `date`: a day of the calendar, without a time or a zone, written
+    `2026-12-24`. -/
+  | Date
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrimType where
@@ -29,6 +38,8 @@ instance : ToJson PrimType where
     | .Decimal => .str "Decimal"
     | .String => .str "String"
     | .Id => .str "Id"
+    | .Moment => .str "Moment"
+    | .Date => .str "Date"
 
 instance : FromJson PrimType where
   fromJson?
@@ -37,11 +48,13 @@ instance : FromJson PrimType where
     | .str "Decimal" => .ok .Decimal
     | .str "String" => .ok .String
     | .str "Id" => .ok .Id
+    | .str "Moment" => .ok .Moment
+    | .str "Date" => .ok .Date
     | _ => .error "expected a PrimType"
 
 /-- Every value, in the order of the model. -/
 def PrimType.all : _root_.List PrimType :=
-  [.Bool, .Int, .Decimal, .String, .Id]
+  [.Bool, .Int, .Decimal, .String, .Id, .Moment, .Date]
 
 /-- The value's name in the model. -/
 def PrimType.name : PrimType → _root_.String
@@ -50,6 +63,8 @@ def PrimType.name : PrimType → _root_.String
   | .Decimal => "Decimal"
   | .String => "String"
   | .Id => "Id"
+  | .Moment => "Moment"
+  | .Date => "Date"
 
 /-- The value's description in the model (empty if it has none). -/
 def PrimType.description : PrimType → _root_.String
@@ -58,6 +73,8 @@ def PrimType.description : PrimType → _root_.String
   | .Decimal => ""
   | .String => ""
   | .Id => ""
+  | .Moment => "`moment`: an instant, in UTC, to the second or finer. Written in\nISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON\nand on the wire; compared with `is before` and `is after`."
+  | .Date => "`date`: a day of the calendar, without a time or a zone, written\n`2026-12-24`."
 
 /-- The kinds of characters a format names: `digit` (0 to 9), `letter` (A to
   Z in either case), `uppercase letter`, `lowercase letter`, and

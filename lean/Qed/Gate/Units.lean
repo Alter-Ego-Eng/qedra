@@ -228,7 +228,7 @@ def unitOf (Γ : Ctx) : Expr → R
     | .Pow =>
       if plainOrUnknown a ∧ plainOrUnknown b then pure (mul a b)
       else .error ⟨false, "raises a measure to a power that is not a whole number up to 16"⟩
-    | .Eq | .Ne | .Lt | .Le | .Gt | .Ge => do
+    | .Eq | .Ne | .Lt | .Le | .Gt | .Ge | .Earlier | .Later => do
       let _ ← plain (agree "compares" "with" a b); pure .any
     | .And | .Or => pure .any
   | .Count _ => .ok (.known one)

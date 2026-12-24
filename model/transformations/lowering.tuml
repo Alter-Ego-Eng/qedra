@@ -46,7 +46,7 @@ The one of an Association is (the first of the ends of the association if the up
 The many of an Association is (the last of the ends of the association if the upper of the multiplicity of the first of the ends of the association is equal to 1, otherwise the first of the ends of the association).
 > The end whose table holds the key.
 
-The sql type of a PrimTypeRef is ("Boolean" if the prim of the prim type ref is equal to "Bool", "BigInt" if the prim of the prim type ref is equal to "Int", "Numeric" if the prim of the prim type ref is equal to "Decimal", otherwise "Text").
+The sql type of a PrimTypeRef is ("Boolean" if the prim of the prim type ref is equal to "Bool", "BigInt" if the prim of the prim type ref is equal to "Int", "Numeric" if the prim of the prim type ref is equal to "Decimal", "Timestamp" if the prim of the prim type ref is equal to "Moment", "Date" if the prim of the prim type ref is equal to "Date", otherwise "Text").
 
 The events of a StateMachine are each transition of the transitions of the state machine such that the first of (each other of the transitions of the state machine such that the name of the event of the other is equal to the name of the event of the transition) is equal to the transition.
 > The first transition of each event: one operation per event.

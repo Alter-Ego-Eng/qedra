@@ -154,6 +154,8 @@ fn prim_kind(p: &PrimType) -> ValueKind {
         PrimType::Decimal => ValueKind::Decimals,
         PrimType::String => ValueKind::Texts,
         PrimType::Id => ValueKind::Identifiers,
+        PrimType::Moment => ValueKind::Moments,
+        PrimType::Date => ValueKind::Dates,
     }
 }
 

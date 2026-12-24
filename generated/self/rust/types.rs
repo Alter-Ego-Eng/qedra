@@ -24,6 +24,8 @@ pub const DECLARED: &[&str] = &[
     "Pattern",
 ];
 
+/// The built-in types of values: `boolean`, `integer` (and `measure in`
+/// a unit), `decimal`, `text`, `identifier`, `moment` and `date`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum PrimType {
     Bool,
@@ -31,17 +33,26 @@ pub enum PrimType {
     Decimal,
     String,
     Id,
+    /// `moment`: an instant, in UTC, to the second or finer. Written in
+    /// ISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON
+    /// and on the wire; compared with `is before` and `is after`.
+    Moment,
+    /// `date`: a day of the calendar, without a time or a zone, written
+    /// `2026-12-24`.
+    Date,
 }
 
 impl PrimType {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Bool,
         Self::Int,
         Self::Decimal,
         Self::String,
         Self::Id,
+        Self::Moment,
+        Self::Date,
     ];
 
     /// The value's name in the model.
@@ -52,6 +63,8 @@ impl PrimType {
             Self::Decimal => "Decimal",
             Self::String => "String",
             Self::Id => "Id",
+            Self::Moment => "Moment",
+            Self::Date => "Date",
         }
     }
 
@@ -63,6 +76,12 @@ impl PrimType {
             Self::Decimal => "",
             Self::String => "",
             Self::Id => "",
+            Self::Moment => {
+                "`moment`: an instant, in UTC, to the second or finer. Written in\nISO 8601 with a `Z` (`2026-12-24T09:30:00Z`) in the canonical JSON\nand on the wire; compared with `is before` and `is after`."
+            }
+            Self::Date => {
+                "`date`: a day of the calendar, without a time or a zone, written\n`2026-12-24`."
+            }
         }
     }
 }

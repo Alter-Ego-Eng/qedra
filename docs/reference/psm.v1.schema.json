@@ -517,6 +517,16 @@
           "const": "Numeric",
           "description": "Exact decimal, without a fixed precision.",
           "type": "string"
+        },
+        {
+          "const": "Timestamp",
+          "description": "A moment: `timestamptz`, an instant kept in UTC.",
+          "type": "string"
+        },
+        {
+          "const": "Date",
+          "description": "A day of the calendar: `date`.",
+          "type": "string"
         }
       ]
     },

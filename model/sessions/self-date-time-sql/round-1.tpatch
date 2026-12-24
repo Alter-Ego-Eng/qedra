@@ -1,0 +1,8 @@
+Patch for Psm, version 1.
+
+Add:
+  A SqlType is one of:
+    - Timestamp
+      > A moment: `timestamptz`, an instant kept in UTC.
+    - Date
+      > A day of the calendar: `date`.

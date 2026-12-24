@@ -69,6 +69,10 @@ pub enum Ty {
     Int,
     Decimal,
     Text,
+    /// An instant in UTC (`moment`).
+    Moment,
+    /// A day of the calendar (`date`).
+    Date,
     /// An enumeration, by its model id.
     Enum(String),
     /// An object, an element of a list of objects reached through an

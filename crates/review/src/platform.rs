@@ -16,6 +16,8 @@ fn sql(t: &SqlType) -> &'static str {
         SqlType::BigInt => "bigint",
         SqlType::Numeric => "numeric",
         SqlType::Boolean => "boolean",
+        SqlType::Timestamp => "timestamptz",
+        SqlType::Date => "date",
     }
 }
 

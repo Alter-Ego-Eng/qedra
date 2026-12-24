@@ -501,6 +501,10 @@ pub enum BinOp {
     Lt,
     Ge,
     Le,
+    /// `is before`: of two moments or two dates.
+    Before,
+    /// `is after`.
+    After,
     And,
     Or,
     /// `/` in a formula (step 57).

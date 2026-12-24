@@ -15,10 +15,19 @@ def boolT : TypeRef := .PrimTypeRef .Bool
 def intT : TypeRef := .PrimTypeRef .Int
 def decT : TypeRef := .PrimTypeRef .Decimal
 def textT : TypeRef := .PrimTypeRef .String
+def momentT : TypeRef := .PrimTypeRef .Moment
+def dateT : TypeRef := .PrimTypeRef .Date
 
 def Numeric (t : TypeRef) : Prop := t = intT ∨ t = decT
 
 instance (t : TypeRef) : Decidable (Numeric t) := by unfold Numeric; infer_instance
+
+/-- A time: a moment (an instant in UTC) or a date. Times compare only with
+`is before`, `is after` and `is equal to`, and only with a time of the same
+kind: no arithmetic, no order of numbers. -/
+def Temporal (t : TypeRef) : Prop := t = momentT ∨ t = dateT
+
+instance (t : TypeRef) : Decidable (Temporal t) := by unfold Temporal; infer_instance
 
 /-- A text or an identifier: every target stores an identifier as a text,
 so the two compare (step 28c: the element a span is traced to and the name

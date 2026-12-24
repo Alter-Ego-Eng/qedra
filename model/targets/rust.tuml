@@ -28,6 +28,8 @@ Values are written:
   - decimals: "Decimal"
   - text: "String"
   - identifiers: "Id"
+  - moments: "DateTime<Utc>"
+  - dates: "NaiveDate"
   - optional values: "Option<{}>"
   - lists: "Vec<{}>"
   - values of their own kind: "Box<{}>"
@@ -63,6 +65,8 @@ Refused:
     > is text, which no_std Rust targets do not store yet
   - an identifier
     > is an identifier, which no_std Rust targets do not store yet
+  - a moment or a date
+    > is a moment or a date: no_std Rust targets have no clock or calendar to keep it; count time in the unit you need (`measure in seconds`), set from an event
   - a reference to an object
     > refers to an object: not supported on no_std Rust targets yet
   - an optional value

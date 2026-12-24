@@ -1,21 +1,21 @@
 [
   {
     "element": "query.stockedParts",
-    "hint": "order the objects of a finder by one of their integer, decimal or text attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
+    "hint": "order the objects of a finder by one of their integer, decimal, text, moment or date attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
     "message": "query \"stocked parts\" is ordered by something its answers cannot be compared by",
     "rule": "Q.Order",
     "severity": "Error"
   },
   {
     "element": "query.partNames",
-    "hint": "order the objects of a finder by one of their integer, decimal or text attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
+    "hint": "order the objects of a finder by one of their integer, decimal, text, moment or date attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
     "message": "query \"part names\" is ordered by something its answers cannot be compared by",
     "rule": "Q.Order",
     "severity": "Error"
   },
   {
     "element": "query.partsBelowByStock",
-    "hint": "order the objects of a finder by one of their integer, decimal or text attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
+    "hint": "order the objects of a finder by one of their integer, decimal, text, moment or date attributes (with `distinct`, the attribute given), and the elements of a list by themselves",
     "message": "query \"parts below by stock\" is ordered by something its answers cannot be compared by",
     "rule": "Q.Order",
     "severity": "Error"

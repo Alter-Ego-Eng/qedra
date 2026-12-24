@@ -39,7 +39,7 @@ theorem conjuncts_true {ρ : Env} : ∀ (g : Expr), eval ρ g = some (.bool true
       rcases hc with hc | hc
       · exact ihl hl c hc
       · exact ihr hr c hc
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       simp only [conjuncts, List.mem_singleton] at hc; subst hc; exact hg
   | _ => intro hg c hc; simp only [conjuncts, List.mem_singleton] at hc; subst hc; exact hg
 
@@ -292,7 +292,7 @@ theorem disjuncts_false {ρ : Env} : ∀ (d : Expr), eval ρ d = some (.bool fal
       rcases hD with hD | hD
       · exact ihl hl D hD
       · exact ihr hr D hD
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow | Earlier | Later =>
       simp only [disjuncts, List.mem_singleton] at hD; subst hD; exact hd
   | _ => intro hd D hD; simp only [disjuncts, List.mem_singleton] at hD; subst hD; exact hd
 
@@ -309,7 +309,7 @@ theorem conjuncts_all_true {ρ : Env} : ∀ (g : Expr),
       have hl := ihl fun c hc => h c (by simp only [conjuncts, List.mem_append]; exact .inl hc)
       have hr := ihr fun c hc => h c (by simp only [conjuncts, List.mem_append]; exact .inr hc)
       simp only [eval, hl, hr, binop, boolOp, Bool.and_self]
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow =>
+    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       exact h _ (by simp only [conjuncts, List.mem_singleton])
   | _ => intro h; exact h _ (by simp only [conjuncts, List.mem_singleton])
 
