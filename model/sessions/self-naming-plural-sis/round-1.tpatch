@@ -1,0 +1,11 @@
+Patch for Naming, version 1.
+Replace:
+  Operation plural with name (text of at most 200 characters) gives text of at most 203 characters:
+  > The English plural of the last word of a snake case name, by spelling
+  > only: `order_line` to `order_lines`, `category` to `categories`,
+  > `address` to `addresses`, `hypothesis` to `hypotheses`, `axis` to
+  > `axes`.
+    - the characters 1 to (the length of the name minus 2) of the name followed by "es" if the length of the name is at least 4 and (the characters (the length of the name minus 2) to (the length of the name) of the name is equal to "sis" or the characters (the length of the name minus 2) to (the length of the name) of the name is equal to "xis")
+    - the characters 1 to (the length of the name minus 1) of the name followed by "ies" if the length of the name is at least 2 and the character (the length of the name) of the name is equal to "y" and not ("aeiou" contains the character (the length of the name minus 1) of the name)
+    - the name followed by "es" if the character (the length of the name) of the name is equal to "s" or the character (the length of the name) of the name is equal to "x" or the character (the length of the name) of the name is equal to "z" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to "ch" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to "sh"
+    - the name followed by "s" otherwise

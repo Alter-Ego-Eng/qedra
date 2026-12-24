@@ -1,0 +1,33 @@
+Model Naming, version 1.
+> The naming conventions of the platform (step 35e): how the names of a
+> model become the names of generated code. `qed_model::naming` calls the
+> functions generated from these operations, and so do the lowering in
+> Rust (`qed-mda`) and the transformation language (`the snake case of …`,
+> step 34b). Positions in a name are counted from 1; a position outside
+> the name reads as an empty text.
+
+Operation snake with name (text of at most 200 characters) gives text of at most 400 characters:
+> `itemCount` or `OrderLine` to `item_count` or `order_line`. Each
+> capital letter is written in lowercase; a word starts, with `_` before
+> it, at a capital letter that follows a lowercase letter or a digit, or
+> that ends an acronym (`IRVersion` to `ir_version`).
+  - (the concatenation, for each character c at position i of the name, of ("_" if the c starts with a capital letter and the i is greater than 1 and (the character (the i minus 1) of the name starts with a lowercase letter or the character (the i minus 1) of the name starts with a digit or (the character (the i minus 1) of the name starts with a capital letter and the character (the i plus 1) of the name starts with a lowercase letter)), otherwise "") followed by the lowercase of the c) otherwise
+
+Operation plural with name (text of at most 200 characters) gives text of at most 203 characters:
+> The English plural of the last word of a snake case name, by spelling
+> only: `order_line` to `order_lines`, `category` to `categories`,
+> `address` to `addresses`, `hypothesis` to `hypotheses`, `axis` to
+> `axes`.
+  - the characters 1 to (the length of the name minus 2) of the name followed by "es" if the length of the name is at least 4 and (the characters (the length of the name minus 2) to (the length of the name) of the name is equal to "sis" or the characters (the length of the name minus 2) to (the length of the name) of the name is equal to "xis")
+  - the characters 1 to (the length of the name minus 1) of the name followed by "ies" if the length of the name is at least 2 and the character (the length of the name) of the name is equal to "y" and not ("aeiou" contains the character (the length of the name minus 1) of the name)
+  - the name followed by "es" if the character (the length of the name) of the name is equal to "s" or the character (the length of the name) of the name is equal to "x" or the character (the length of the name) of the name is equal to "z" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to "ch" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to "sh"
+  - the name followed by "s" otherwise
+
+Operation kebab with name (text of at most 200 characters) gives text of at most 400 characters:
+> `itemCount` to `item-count`: the snake case with `-` for `_`.
+  - (the concatenation, for each character c at position i of the result of snake with (the name), of ("-" if the c is equal to "_", otherwise the c)) otherwise
+
+Operation camel with name (text of at most 200 characters) gives text of at most 400 characters:
+> `Progress` or `OrderLine` to `progress` or `orderLine`: the first
+> letter in lowercase, as attributes are named.
+  - the lowercase of the character 1 of the name followed by the characters 2 to (the length of the name) of the name otherwise

@@ -27,9 +27,13 @@ pub fn snake(name: &str) -> String {
 ///
 /// The English plural of the last word of a snake case name, by spelling
 /// only: `order_line` to `order_lines`, `category` to `categories`,
-/// `address` to `addresses`.
+/// `address` to `addresses`, `hypothesis` to `hypotheses`, `axis` to
+/// `axes`.
 #[rustfmt::skip]
 pub fn plural(name: &str) -> String {
+    if (crate::rule_terms::length(name) >= 4) && ((crate::rule_terms::slice(name, crate::rule_terms::length(name) - 2, crate::rule_terms::length(name)) == "sis") || (crate::rule_terms::slice(name, crate::rule_terms::length(name) - 2, crate::rule_terms::length(name)) == "xis")) {
+        return crate::rule_terms::concat(&crate::rule_terms::slice(name, 1, crate::rule_terms::length(name) - 2), "es");
+    }
     if ((crate::rule_terms::length(name) >= 2) && (crate::rule_terms::slice(name, crate::rule_terms::length(name), crate::rule_terms::length(name)) == "y")) && (!crate::rule_terms::contains("aeiou", &crate::rule_terms::slice(name, crate::rule_terms::length(name) - 1, crate::rule_terms::length(name) - 1))) {
         return crate::rule_terms::concat(&crate::rule_terms::slice(name, 1, crate::rule_terms::length(name) - 1), "ies");
     }

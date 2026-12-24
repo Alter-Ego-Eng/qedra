@@ -97,6 +97,11 @@ mod tests {
         assert_eq!(plural("category"), "categories");
         assert_eq!(plural("day"), "days");
         assert_eq!(plural("address"), "addresses");
+        assert_eq!(plural("hypothesis"), "hypotheses");
+        assert_eq!(plural("analysis"), "analyses");
+        assert_eq!(plural("axis"), "axes");
+        assert_eq!(plural("status"), "statuses");
+        assert_eq!(plural("sis"), "sises");
         assert_eq!(plural("box"), "boxes");
         assert_eq!(plural("order_line"), "order_lines");
     }

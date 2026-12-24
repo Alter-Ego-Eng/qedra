@@ -1,0 +1,1 @@
+Make the default plural of names ending in "sis" or "xis" end in "ses" or "xes" (hypothesis to hypotheses, axis to axes), so collections and texts generated from a class name read as English.

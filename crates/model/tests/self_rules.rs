@@ -414,7 +414,9 @@ fn generated_naming_agrees_with_the_hand_written_one() {
         let vowel = |c: char| "aeiou".contains(c);
         let chars: Vec<char> = name.chars().collect();
         let n = chars.len();
-        if n >= 2 && chars[n - 1] == 'y' && !vowel(chars[n - 2]) {
+        if n >= 4 && (name.ends_with("sis") || name.ends_with("xis")) {
+            format!("{}es", &name[..name.len() - 2])
+        } else if n >= 2 && chars[n - 1] == 'y' && !vowel(chars[n - 2]) {
             format!("{}ies", &name[..name.len() - 1])
         } else if ["s", "x", "z", "ch", "sh"]
             .iter()

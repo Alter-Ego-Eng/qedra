@@ -29,11 +29,13 @@ def snake (name : String) : String :=
 
   The English plural of the last word of a snake case name, by spelling
   only: `order_line` to `order_lines`, `category` to `categories`,
-  `address` to `addresses`. -/
+  `address` to `addresses`, `hypothesis` to `hypotheses`, `axis` to
+  `axes`. -/
 def plural (name : String) : String :=
+  (if (((name.length : Int) ≥ (4 : Int)) ∧ (((QedRules.slice name ((name.length : Int) - (2 : Int)) (name.length : Int)) = "sis") ∨ ((QedRules.slice name ((name.length : Int) - (2 : Int)) (name.length : Int)) = "xis"))) then ((QedRules.slice name (1 : Int) ((name.length : Int) - (2 : Int))) ++ "es") else
   (if ((((name.length : Int) ≥ (2 : Int)) ∧ ((QedRules.slice name (name.length : Int) (name.length : Int)) = "y")) ∧ (¬ (QedRules.contains "aeiou" (QedRules.slice name ((name.length : Int) - (1 : Int)) ((name.length : Int) - (1 : Int))) = true))) then ((QedRules.slice name (1 : Int) ((name.length : Int) - (1 : Int))) ++ "ies") else
   (if ((((((QedRules.slice name (name.length : Int) (name.length : Int)) = "s") ∨ ((QedRules.slice name (name.length : Int) (name.length : Int)) = "x")) ∨ ((QedRules.slice name (name.length : Int) (name.length : Int)) = "z")) ∨ ((QedRules.slice name ((name.length : Int) - (1 : Int)) (name.length : Int)) = "ch")) ∨ ((QedRules.slice name ((name.length : Int) - (1 : Int)) (name.length : Int)) = "sh")) then (name ++ "es") else
-  (name ++ "s")))
+  (name ++ "s"))))
 
 /-- Operation "kebab".
 

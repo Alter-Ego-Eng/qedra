@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-naming-plural-sis/before.tuml",
+  "change": "Make the default plural of names ending in \"sis\" or \"xis\" end in \"ses\" or \"xes\" (hypothesis to hypotheses, axis to axes), so collections and texts generated from a class name read as English.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Naming, version 1.\nReplace:\n  Operation plural with name (text of at most 200 characters) gives text of at most 203 characters:\n  > The English plural of the last word of a snake case name, by spelling\n  > only: `order_line` to `order_lines`, `category` to `categories`,\n  > `address` to `addresses`, `hypothesis` to `hypotheses`, `axis` to\n  > `axes`.\n    - the characters 1 to (the length of the name minus 2) of the name followed by \"es\" if the length of the name is at least 4 and (the characters (the length of the name minus 2) to (the length of the name) of the name is equal to \"sis\" or the characters (the length of the name minus 2) to (the length of the name) of the name is equal to \"xis\")\n    - the characters 1 to (the length of the name minus 1) of the name followed by \"ies\" if the length of the name is at least 2 and the character (the length of the name) of the name is equal to \"y\" and not (\"aeiou\" contains the character (the length of the name minus 1) of the name)\n    - the name followed by \"es\" if the character (the length of the name) of the name is equal to \"s\" or the character (the length of the name) of the name is equal to \"x\" or the character (the length of the name) of the name is equal to \"z\" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to \"ch\" or the characters (the length of the name minus 1) to (the length of the name) of the name is equal to \"sh\"\n    - the name followed by \"s\" otherwise\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
