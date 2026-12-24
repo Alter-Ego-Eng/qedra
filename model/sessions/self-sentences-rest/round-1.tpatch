@@ -1,0 +1,74 @@
+Patch for Sentences, version 1.
+
+Use Instances.
+
+Add:
+  A QueryDeclaration is a kind of Block and has:
+  > `Query open orders for a Customer:` and, on the next line, what it
+  > selects: `each Order such that the status of the order is equal to
+  > Open, ordered by the placed, highest first.`
+    - name: text
+    - article: optional text
+    - context: optional text
+    - params: list of ParameterText
+    - projection: optional text
+      > `the name of each Customer`: the attribute it answers.
+    - unique: boolean
+      > `the distinct name of …`: each answer once.
+    - selects: optional text
+    - follows: optional text
+      > `reachable through the parent`.
+    - element: optional text
+    - list: optional text
+      > `each item of the items`: a list it selects from.
+    - condition: optional Expr
+    - order key: optional text
+    - order element: optional text
+      > The element itself is the key when the list holds values.
+    - descending: boolean
+      > `, highest first`.
+    - description: optional text
+
+  A RequirementDeclaration is a kind of Block and has:
+  > `Requirement "pay before shipping" for an Order, refining "safe
+  > orders":` and the elements that meet it, one a line.
+    - name: text
+    - article: optional text
+    - context: optional text
+    - refines: list of text
+      > The names of the requirements it refines.
+    - items: list of text
+      > The elements that meet it, as it names them: `Order`, `operation
+      > place order`, `Rule "positive total"`, `the total`.
+    - description: optional text
+
+  A PreferenceDeclaration is a kind of Block and has:
+  > `Preference "quiet nights" for a Room:` with its condition, weight,
+  > conditions of application, conflicts, source and fix.
+    - name: text
+    - article: text
+    - class name: text
+    - condition: Expr
+    - weight: integer
+    - applies: optional Expr
+    - conflicts: list of text
+      > The preferences it conflicts with but the last.
+    - last conflict: optional text
+    - source: text
+    - fixes: list of Effect
+      > `set the X to …`, joined by `and`.
+    - description: optional text
+
+  An InstanceDeclaration is a kind of Block and has:
+  > `The House Home has:` with its values one a line, or `The Room Den.`
+    - class name: text
+    - name: text
+    - slots: list of SlotLine
+    - description: optional text
+
+  A SlotLine has:
+  > `plot area: 300`, `rooms: Galley, Den and Hall`.
+    - feature: text
+    - values: list of Datum
+      > The values but the last.
+    - last value: optional Datum

@@ -16,7 +16,8 @@
    and TUML_DECIMAL numbers (`negative 3`), TUML_UNSIGNED a number not
    below zero, TUML_STRING a text in quotes, TUML_QUOTED a name in quotes,
    TUML_COLLECTED a part of `are distinct` (`the ids of the literals of
-   the enums`); TUML_ONE prints nothing and fits the number 1 only. *)
+   the enums`); TUML_ONE prints nothing and fits the number 1 only;
+   TUML_DURATION is a delay in milliseconds as words (`30 seconds`). *)
 
 document returns Document =
     head=head { ? newline ? blocks+=block } ;
@@ -37,10 +38,16 @@ head returns Head =
 block returns Block =
     #CodeDeclaration code_declaration
   | #Enumeration enumeration
+  | #OperationDeclaration operation_declaration
   | #ClassDeclaration class_declaration
   | #DerivedDeclaration derived_declaration
   | #RuleDeclaration rule_declaration
-  | #AssociationDeclaration association_declaration ;
+  | #StateMachineDeclaration state_machine_declaration
+  | #AssociationDeclaration association_declaration
+  | #QueryDeclaration query_declaration
+  | #RequirementDeclaration requirement_declaration
+  | #PreferenceDeclaration preference_declaration
+  | #InstanceDeclaration instance_declaration ;
 
 (* `A Basket is defined in code.`, `Operation place order is defined in
    code.` *)
@@ -261,8 +268,7 @@ factor returns Expr =
   | #Extreme "the" extremum=extremum "of" "the" list=TUML_NAME
   | #Length "the" "length" "of" text=factor
   | #Lowercase "the" "lowercase" "of" text=factor
-  | #Invoke "the" "result" "of" operation=TUML_NAME
-    [ "with" "(" ? glue ? args+=value { ? glue ? "," args+=value } ? glue ? ")" ]
+  | invocation
   | #Unary op=negation operand=factor
   | literal_with_unit
   | #Choice "(" ? glue ? cases ? glue ? ")"
@@ -291,3 +297,137 @@ negation returns UnaryOp = #Neg "negative" ;
 list_end returns ListEnd = #First "first" | #Last "last" ;
 
 extremum returns Extremum = #Largest "largest" | #Smallest "smallest" ;
+
+invocation returns Expr =
+    #Invoke "the" "result" "of" operation=TUML_NAME
+    [ "with" "(" ? glue ? args+=value { ? glue ? "," args+=value } ? glue ? ")" ] ;
+
+(* `Operation median with values (list of at most 8 integer) gives integer
+   or refuses.`, or `:` and its cases one a line. *)
+operation_declaration returns OperationDeclaration =
+    "Operation" name=WORD [ "for" article=WORD context=WORD ]
+    [ "with" params+=named_parameter { "and" params+=named_parameter } ]
+    "gives" result=parameter_type [ refuses?=( "or" "refuses" ) ]
+    [ ? glue ? "," "decreasing" "the" measure=WORD ]
+    ( ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? "-" cases+=case_line { "-" cases+=case_line } ? dedent ?
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is a
+   Literal and …`. *)
+case_line returns CaseLine =
+    ( result=value | "refuses" )
+    ( "if" "the" measure=WORD "is" article=WORD kind=WORD [ "and" condition=condition ]
+    | "if" condition=condition
+    | "otherwise" ) ? newline ? ;
+
+named_parameter returns ParameterText = name=WORD "(" ? glue ? parameter_type ? glue ? ")" ;
+
+parameter_type returns ParameterText =
+    [ "list" "of" "at" "most" limit=NATURAL ]
+    ( "measure" "in" unit=WORD | typeName=WORD )
+    [ "with" decimals=NATURAL "decimals" ]
+    [ "of" "at" "most" length=NATURAL "characters" ]
+    [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
+      "to" [ maximumUnderZero?="negative" ] maximum=WORD ] ;
+
+(* `State machine Lifecycle for an Order:`, its states, its transitions. *)
+state_machine_declaration returns StateMachineDeclaration =
+    "State" "machine" name=WORD "for" article=WORD className=WORD ? glue ? ":" ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ?
+    ( listed?="-" "states" ? glue ? ":" ? newline ?
+      ? indent ? { "-" states+=listed_state } ? dedent ?
+    | "-" "states" ? glue ? ":" states+=state_name { ? glue ? "," states+=state_name } ? newline ? )
+    { "-" transitions+=transition_line }
+    ? dedent ? ;
+
+listed_state returns StateLine =
+    state_name ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+state_name returns StateLine =
+    name=WORD
+    [ "(" ? glue ? ( initial?="initial" [ final?=( "and" "final" ) ] | final?="final" )
+      [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ] ? glue ? ")"
+    | "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
+
+(* `on pay with amount (decimal), Placed becomes Paid if …, then …,
+   afterwards …`. *)
+transition_line returns TransitionLine =
+    ( "after" after=TUML_DURATION
+    | "on" event=TUML_WORDS [ "with" params+=named_parameter { "and" params+=named_parameter } ] )
+    ? glue ? "," source=TUML_LAST "becomes" target=TUML_LAST
+    [ "if" guard=condition ]
+    [ ? glue ? "," "then" effects+=effect { "and" effects+=effect } ]
+    [ ? glue ? "," "afterwards" afterwards=condition ]
+    ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+(* A call as the whole value is in parentheses: without them it reads as
+   the call of a bridge. *)
+effect returns Effect =
+    #SetEffect "set" "the" target=TUML_NAME "to" value=set_value
+  | #CallEffect "set" "the" target=TUML_NAME "to" "the" "result" "of" operation=TUML_WORDS
+    [ "with" "(" ? glue ? args+=value { ? glue ? "," args+=value } ? glue ? ")" ]
+    [ refuse?=( "or" "refuse" ) ]
+  | #UpdateEffect ( clear?="clear" "the" list=TUML_NAME | "add" value=value "to" "the" list=TUML_NAME ) ;
+
+set_value returns Expr = "(" ? glue ? invocation ? glue ? ")" | value ;
+
+(* `Query open orders for a Customer:`, then what it selects. *)
+query_declaration returns QueryDeclaration =
+    "Query" name=WORD [ "for" article=WORD context=WORD ]
+    [ "with" params+=named_parameter { "and" params+=named_parameter } ] ? glue ? ":" ? newline ?
+    ? indent ?
+    [ "the" [ unique?="distinct" ] projection=TUML_NAME "of" ]
+    ( "each" selects=WORD [ "reachable" "through" "the" follows=TUML_NAME ]
+    | "each" element=TUML_WORDS "of" "the" list=TUML_NAME )
+    [ "such" "that" condition=condition ]
+    [ ? glue ? "," "ordered" "by" "the" ( orderKey=TUML_NAME | orderElement=TUML_WORDS )
+      [ ? glue ? "," descending?=( "highest" "first" ) ] ]
+    ? glue ? "." ? newline ? ? dedent ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* `Requirement "pay before shipping" for an Order, refining "safe
+   orders":`, then the elements that meet it; `.` when none does yet. *)
+requirement_declaration returns RequirementDeclaration =
+    "Requirement" name=TUML_QUOTED [ "for" article=WORD context=WORD ]
+    [ ? glue ? "," "refining" refines+=TUML_QUOTED { "and" refines+=TUML_QUOTED } ]
+    ( ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? "-" items+=WORD ? newline ? { "-" items+=WORD ? newline ? } ? dedent ?
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* `Preference "quiet nights" for a Room:`, its condition, then its items
+   in their one order, and its description last. *)
+preference_declaration returns PreferenceDeclaration =
+    "Preference" name=TUML_QUOTED "for" article=WORD className=TUML_LAST ? glue ? ":" ? newline ?
+    ? indent ? condition=condition ? glue ? "." ? newline ?
+    "-" "weight" weight=TUML_INTEGER ? newline ?
+    [ "-" "applies" "if" applies=condition ? newline ? ]
+    [ "-" "conflicts" "with" [ conflicts+=TUML_STRING { ? glue ? "," conflicts+=TUML_STRING } "and" ]
+      lastConflict=TUML_STRING ? newline ? ]
+    "-" "source" source=TUML_STRING ? newline ?
+    [ "-" "fix" ? glue ? ":" fixes+=fix { "and" fixes+=fix } ? newline ? ]
+    ? dedent ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+fix returns Effect = #SetEffect "set" "the" target=TUML_NAME "to" value=value ;
+
+(* `The House Home has:` and its values one a line, or `The Room Den.` *)
+instance_declaration returns InstanceDeclaration =
+    "The" className=TUML_LAST name=WORD
+    ( "has" ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? "-" slots+=slot_line { "-" slots+=slot_line } ? dedent ?
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* `rooms: Galley, Den and Hall`. *)
+slot_line returns SlotLine =
+    feature=TUML_NAME ? glue ? ":"
+    [ values+=datum { ? glue ? "," values+=datum } "and" ] lastValue=datum ? newline ? ;
+
+datum returns Datum =
+    #IntDatum value=TUML_INTEGER
+  | #DecimalDatum value=TUML_DECIMAL
+  | #TextDatum value=TUML_STRING
+  | #BoolDatum value=WORD
+  | #LiteralDatum literal=TUML_LAST
+  | #ObjectDatum instance=WORD ;

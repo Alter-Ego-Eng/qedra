@@ -97,10 +97,21 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   its unit only when the factor is 1, and a part of `are distinct` names
   its path innermost first. 278 of the 286 values of the repository's and
   documentation's models print byte for byte; formulas, characters of a
-  text and rules with parameters are refused by name, as are state
-  machines, operations, queries, requirements, preferences and
-  instances, the next part. The change loop now reads the models a
-  patch's `Use` adds, as `qed apply` does. The transformation language gained what
+  text and rules with parameters are refused by name. The change loop now
+  reads the models a patch's `Use` adds, as `qed apply` does. Then every
+  other declaration (sessions `self-sentences-machines`,
+  `self-sentences-rest`): operations with their cases, state machines
+  with their states and transitions, queries, requirements (each element
+  that meets one named as the requirement names it, worked out in the
+  transformation), preferences and instances, whose written values are
+  the IR's own (the sentences use the Instances package). A list written
+  `A, B and C` keeps its last item apart, since a repetition of the
+  printing grammar takes all it can. On the corpus: 36 of 37 state
+  machines, 25 of 29 operations, 23 queries, 18 requirements, 6
+  preferences and 239 instances print byte for byte; what is refused holds
+  a formula. Left for 56a: formulas, characters of a text, rules with
+  parameters, the summary and structure levels of `qed context`, and the
+  switch, after which the hand-written printer goes. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

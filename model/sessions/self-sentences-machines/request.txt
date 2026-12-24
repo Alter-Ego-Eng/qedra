@@ -1,0 +1,1 @@
+Add the sentences of state machines, with their states and transitions, and of operations, with their parameters and cases (step 56a), as the canonical printer writes them.

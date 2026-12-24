@@ -522,11 +522,12 @@ order of the canonical form. The transformation
 makes these sentences from the IR, and the printing grammar
 [`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf)
 prints them (`qed_transform::tuml::print`). It writes the head, code
-elements, enumerations, classes with their attributes and initial
-values, derived attributes, rules, and associations, and a test keeps it
+elements, enumerations, operations, classes with their attributes and
+initial values, derived attributes, rules, state machines,
+associations, queries, requirements, preferences and instances, and a
+test keeps it
 byte for byte equal to the hand-written printer on every model of the
 repository and of this documentation. Values and conditions are the IR's
 own expressions, copied into the sentences and printed by grammar rules
-in layers of precedence. What it does not write yet (formulas, state
-machines, operations, queries, requirements, preferences, instances) it
-refuses by name.
+in layers of precedence. What it does not write yet (formulas,
+characters of a text, rules with parameters) it refuses by name.

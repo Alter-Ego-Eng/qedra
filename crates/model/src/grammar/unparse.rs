@@ -656,6 +656,7 @@ fn word(class: &str, v: &Value) -> Option<String> {
         "TUML_UNSIGNED" => text,
         "TUML_STRING" => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")),
         "TUML_QUOTED" => format!("\"{text}\""),
+        "TUML_DURATION" => crate::tuml::names::duration_words(text.parse().ok()?),
         // A type defined in code: as it is when it is a name, in quotes
         // otherwise; an operation as words when its symbol is words
         // joined by underscores, in quotes otherwise.

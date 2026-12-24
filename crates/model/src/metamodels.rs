@@ -133,7 +133,17 @@ static SENTENCES: LazyLock<Model> = LazyLock::new(|| {
         include_str!("../../../model/self/expressions.tuml"),
         std::slice::from_ref(&types),
     );
-    let packages = [expressions, types];
+    let machines = parse(
+        "machines",
+        include_str!("../../../model/self/machines.tuml"),
+        &[expressions.clone(), types.clone()],
+    );
+    let instances = parse(
+        "instances",
+        include_str!("../../../model/self/instances.tuml"),
+        &[expressions.clone(), machines.clone()],
+    );
+    let packages = [expressions, types, machines, instances];
     let sentences = parse(
         "sentences",
         include_str!("../../../model/self/sentences.tuml"),

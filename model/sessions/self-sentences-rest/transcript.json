@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-rest/before.tuml",
+  "change": "Add the sentences of queries, requirements, preferences and instances (step 56a), so that every declaration of a model has its sentence. Written values are the IR's own, so the sentences use the Instances package.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nUse Instances.\n\nAdd:\n  A QueryDeclaration is a kind of Block and has:\n  > `Query open orders for a Customer:` and, on the next line, what it\n  > selects: `each Order such that the status of the order is equal to\n  > Open, ordered by the placed, highest first.`\n    - name: text\n    - article: optional text\n    - context: optional text\n    - params: list of ParameterText\n    - projection: optional text\n      > `the name of each Customer`: the attribute it answers.\n    - unique: boolean\n      > `the distinct name of …`: each answer once.\n    - selects: optional text\n    - follows: optional text\n      > `reachable through the parent`.\n    - element: optional text\n    - list: optional text\n      > `each item of the items`: a list it selects from.\n    - condition: optional Expr\n    - order key: optional text\n    - order element: optional text\n      > The element itself is the key when the list holds values.\n    - descending: boolean\n      > `, highest first`.\n    - description: optional text\n\n  A RequirementDeclaration is a kind of Block and has:\n  > `Requirement \"pay before shipping\" for an Order, refining \"safe\n  > orders\":` and the elements that meet it, one a line.\n    - name: text\n    - article: optional text\n    - context: optional text\n    - refines: list of text\n      > The names of the requirements it refines.\n    - items: list of text\n      > The elements that meet it, as it names them: `Order`, `operation\n      > place order`, `Rule \"positive total\"`, `the total`.\n    - description: optional text\n\n  A PreferenceDeclaration is a kind of Block and has:\n  > `Preference \"quiet nights\" for a Room:` with its condition, weight,\n  > conditions of application, conflicts, source and fix.\n    - name: text\n    - article: text\n    - class name: text\n    - condition: Expr\n    - weight: integer\n    - applies: optional Expr\n    - conflicts: list of text\n      > The preferences it conflicts with but the last.\n    - last conflict: optional text\n    - source: text\n    - fixes: list of Effect\n      > `set the X to …`, joined by `and`.\n    - description: optional text\n\n  An InstanceDeclaration is a kind of Block and has:\n  > `The House Home has:` with its values one a line, or `The Room Den.`\n    - class name: text\n    - name: text\n    - slots: list of SlotLine\n    - description: optional text\n\n  A SlotLine has:\n  > `plot area: 300`, `rooms: Galley, Den and Hall`.\n    - feature: text\n    - values: list of Datum\n      > The values but the last.\n    - last value: optional Datum\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

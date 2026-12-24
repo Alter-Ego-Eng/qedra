@@ -3,11 +3,13 @@
 
 import QedJson
 import QedSelf.Expressions
+import QedSelf.Instances
 
 namespace Qed.Sentences
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
+export Qed.Instances (Instance Slot Datum Preference)
 
 
 /-- `Model Shop, version 2, uses Common, Units and the libraries Money and
@@ -211,6 +213,193 @@ instance : FromJson ReadingLine where
       verb := (← j.getWith fromJson? "verb"),
       object := (← j.getWith fromJson? "object") }
 
+/-- `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
+  also called Waiting)`. -/
+structure StateLine where
+  name : String
+  initial : Bool
+  final : Bool
+  otherNames : Array String
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StateLine where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("initial", toJson x.initial),
+    ("final", toJson x.final),
+    ("otherNames", (Json.ofArray toJson) x.otherNames),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson StateLine where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      initial := (← j.getWith fromJson? "initial"),
+      final := (← j.getWith fromJson? "final"),
+      otherNames := (← j.getWith (Json.toArray fromJson?) "otherNames"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- A parameter of an event or an operation, `amount (decimal)`, or the
+  type an operation gives: `list of at most 8 integer from 0 to 1000`. -/
+structure ParameterText where
+  name : Option String
+  /-- `list of at most 8`. -/
+  limit : Option Int
+  typeName : Option String
+  unit : Option String
+  decimals : Option Int
+  length : Option Int
+  minimum : Option String
+  minimumUnderZero : Bool
+  maximum : Option String
+  maximumUnderZero : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ParameterText where
+  toJson x := .obj #[
+    ("name", (Json.ofOption toJson) x.name),
+    ("limit", (Json.ofOption toJson) x.limit),
+    ("typeName", (Json.ofOption toJson) x.typeName),
+    ("unit", (Json.ofOption toJson) x.unit),
+    ("decimals", (Json.ofOption toJson) x.decimals),
+    ("length", (Json.ofOption toJson) x.length),
+    ("minimum", (Json.ofOption toJson) x.minimum),
+    ("minimumUnderZero", toJson x.minimumUnderZero),
+    ("maximum", (Json.ofOption toJson) x.maximum),
+    ("maximumUnderZero", toJson x.maximumUnderZero)]
+
+instance : FromJson ParameterText where
+  fromJson? j := do
+    return {
+      name := (← j.getWith (Json.toOption fromJson?) "name"),
+      limit := (← j.getWith (Json.toOption fromJson?) "limit"),
+      typeName := (← j.getWith (Json.toOption fromJson?) "typeName"),
+      unit := (← j.getWith (Json.toOption fromJson?) "unit"),
+      decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
+      length := (← j.getWith (Json.toOption fromJson?) "length"),
+      minimum := (← j.getWith (Json.toOption fromJson?) "minimum"),
+      minimumUnderZero := (← j.getWith fromJson? "minimumUnderZero"),
+      maximum := (← j.getWith (Json.toOption fromJson?) "maximum"),
+      maximumUnderZero := (← j.getWith fromJson? "maximumUnderZero") }
+
+/-- What a transition does, after `then`, joined by `and`. -/
+inductive Effect where
+  /-- `set the paid to the amount`. -/
+  | SetEffect (target : String) (value : Expr)
+  /-- `set the median to the result of median with (the samples) or
+    refuse`. -/
+  | CallEffect (target : String) (operation : String) (args : Array Expr) (refuse : Bool)
+  /-- `add the reading to the readings`, `clear the readings`. -/
+  | UpdateEffect (clear : Bool) (value : Option Expr) (list : String)
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+partial def Effect.toJsonImpl : Effect → Json
+  | .SetEffect target value => .obj #[("SetEffect", .obj #[("target", toJson target), ("value", toJson value)])]
+  | .CallEffect target operation args refuse => .obj #[("CallEffect", .obj #[("target", toJson target), ("operation", toJson operation), ("args", (Json.ofArray toJson) args), ("refuse", toJson refuse)])]
+  | .UpdateEffect clear value list => .obj #[("UpdateEffect", .obj #[("clear", toJson clear), ("value", (Json.ofOption toJson) value), ("list", toJson list)])]
+
+instance : ToJson Effect := ⟨Effect.toJsonImpl⟩
+
+partial def Effect.fromJsonImpl (j : Json) : Except String Effect := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "SetEffect" => return .SetEffect (← body.getWith fromJson? "target") (← body.getWith fromJson? "value")
+  | "CallEffect" => return .CallEffect (← body.getWith fromJson? "target") (← body.getWith fromJson? "operation") (← body.getWith (Json.toArray fromJson?) "args") (← body.getWith fromJson? "refuse")
+  | "UpdateEffect" => return .UpdateEffect (← body.getWith fromJson? "clear") (← body.getWith (Json.toOption fromJson?) "value") (← body.getWith fromJson? "list")
+  | t => throw s!"unknown Effect variant {t}"
+
+instance : FromJson Effect := ⟨Effect.fromJsonImpl⟩
+
+/-- `on pay with amount (decimal), Placed becomes Paid if the amount is
+  at least the total, then set the paid to the amount`, or `after 30
+  seconds, Alarmed becomes Idle`. -/
+structure TransitionLine where
+  /-- The delay of a timed transition, in milliseconds. -/
+  after : Option Int
+  event : Option String
+  params : Array ParameterText
+  source : String
+  target : String
+  guard : Option Expr
+  effects : Array Effect
+  afterwards : Option Expr
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson TransitionLine where
+  toJson x := .obj #[
+    ("after", (Json.ofOption toJson) x.after),
+    ("event", (Json.ofOption toJson) x.event),
+    ("params", (Json.ofArray toJson) x.params),
+    ("source", toJson x.source),
+    ("target", toJson x.target),
+    ("guard", (Json.ofOption toJson) x.guard),
+    ("effects", (Json.ofArray toJson) x.effects),
+    ("afterwards", (Json.ofOption toJson) x.afterwards),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson TransitionLine where
+  fromJson? j := do
+    return {
+      after := (← j.getWith (Json.toOption fromJson?) "after"),
+      event := (← j.getWith (Json.toOption fromJson?) "event"),
+      params := (← j.getWith (Json.toArray fromJson?) "params"),
+      source := (← j.getWith fromJson? "source"),
+      target := (← j.getWith fromJson? "target"),
+      guard := (← j.getWith (Json.toOption fromJson?) "guard"),
+      effects := (← j.getWith (Json.toArray fromJson?) "effects"),
+      afterwards := (← j.getWith (Json.toOption fromJson?) "afterwards"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is
+  a Literal`. -/
+structure CaseLine where
+  result : Option Expr
+  kind : Option String
+  article : Option String
+  measure : Option String
+  condition : Option Expr
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson CaseLine where
+  toJson x := .obj #[
+    ("result", (Json.ofOption toJson) x.result),
+    ("kind", (Json.ofOption toJson) x.kind),
+    ("article", (Json.ofOption toJson) x.article),
+    ("measure", (Json.ofOption toJson) x.measure),
+    ("condition", (Json.ofOption toJson) x.condition)]
+
+instance : FromJson CaseLine where
+  fromJson? j := do
+    return {
+      result := (← j.getWith (Json.toOption fromJson?) "result"),
+      kind := (← j.getWith (Json.toOption fromJson?) "kind"),
+      article := (← j.getWith (Json.toOption fromJson?) "article"),
+      measure := (← j.getWith (Json.toOption fromJson?) "measure"),
+      condition := (← j.getWith (Json.toOption fromJson?) "condition") }
+
+/-- `plot area: 300`, `rooms: Galley, Den and Hall`. -/
+structure SlotLine where
+  feature : String
+  /-- The values but the last. -/
+  values : Array Datum
+  lastValue : Option Datum
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson SlotLine where
+  toJson x := .obj #[
+    ("feature", toJson x.feature),
+    ("values", (Json.ofArray toJson) x.values),
+    ("lastValue", (Json.ofOption toJson) x.lastValue)]
+
+instance : FromJson SlotLine where
+  fromJson? j := do
+    return {
+      feature := (← j.getWith fromJson? "feature"),
+      values := (← j.getWith (Json.toArray fromJson?) "values"),
+      lastValue := (← j.getWith (Json.toOption fromJson?) "lastValue") }
+
 /-- A declaration as it is printed. -/
 inductive Block where
   /-- `A Mode is one of: Eco, Normal.`, or, when a value is described, one
@@ -231,6 +420,24 @@ inductive Block where
   /-- `Rule "positive total" for an Order:` and its condition on the next
     line. -/
   | RuleDeclaration (name : String) (article : String) (className : String) (condition : Expr) (description : Option String)
+  /-- `State machine Lifecycle for an Order:`, its states on one line, or
+    one a line when a state is described, then its transitions. -/
+  | StateMachineDeclaration (name : String) (article : String) (className : String) (states : Array StateLine) (listed : Bool) (transitions : Array TransitionLine) (description : Option String)
+  /-- `Operation median with values (list of at most 8 integer) gives
+    integer or refuses.`, then its cases one a line. -/
+  | OperationDeclaration (name : String) (article : Option String) (context : Option String) (params : Array ParameterText) (result : ParameterText) (refuses : Bool) (measure : Option String) (cases : Array CaseLine) (description : Option String)
+  /-- `Query open orders for a Customer:` and, on the next line, what it
+    selects: `each Order such that the status of the order is equal to
+    Open, ordered by the placed, highest first.` -/
+  | QueryDeclaration (name : String) (article : Option String) (context : Option String) (params : Array ParameterText) (projection : Option String) (unique : Bool) (selects : Option String) (follows : Option String) (element : Option String) (list : Option String) (condition : Option Expr) (orderKey : Option String) (orderElement : Option String) (descending : Bool) (description : Option String)
+  /-- `Requirement "pay before shipping" for an Order, refining "safe
+    orders":` and the elements that meet it, one a line. -/
+  | RequirementDeclaration (name : String) (article : Option String) (context : Option String) (refines : Array String) (items : Array String) (description : Option String)
+  /-- `Preference "quiet nights" for a Room:` with its condition, weight,
+    conditions of application, conflicts, source and fix. -/
+  | PreferenceDeclaration (name : String) (article : String) (className : String) (condition : Expr) (weight : Int) (applies : Option Expr) (conflicts : Array String) (lastConflict : Option String) (source : String) (fixes : Array Effect) (description : Option String)
+  /-- `The House Home has:` with its values one a line, or `The Room Den.` -/
+  | InstanceDeclaration (className : String) (name : String) (slots : Array SlotLine) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Block.toJsonImpl : Block → Json
@@ -240,6 +447,12 @@ partial def Block.toJsonImpl : Block → Json
   | .AssociationDeclaration name ends readings description => .obj #[("AssociationDeclaration", .obj #[("name", toJson name), ("ends", (Json.ofArray toJson) ends), ("readings", (Json.ofArray toJson) readings), ("description", (Json.ofOption toJson) description)])]
   | .DerivedDeclaration name article className value description => .obj #[("DerivedDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("value", toJson value), ("description", (Json.ofOption toJson) description)])]
   | .RuleDeclaration name article className condition description => .obj #[("RuleDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("description", (Json.ofOption toJson) description)])]
+  | .StateMachineDeclaration name article className states listed transitions description => .obj #[("StateMachineDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("states", (Json.ofArray toJson) states), ("listed", toJson listed), ("transitions", (Json.ofArray toJson) transitions), ("description", (Json.ofOption toJson) description)])]
+  | .OperationDeclaration name article context params result refuses measure cases description => .obj #[("OperationDeclaration", .obj #[("name", toJson name), ("article", (Json.ofOption toJson) article), ("context", (Json.ofOption toJson) context), ("params", (Json.ofArray toJson) params), ("result", toJson result), ("refuses", toJson refuses), ("measure", (Json.ofOption toJson) measure), ("cases", (Json.ofArray toJson) cases), ("description", (Json.ofOption toJson) description)])]
+  | .QueryDeclaration name article context params projection unique selects follows element list condition orderKey orderElement descending description => .obj #[("QueryDeclaration", .obj #[("name", toJson name), ("article", (Json.ofOption toJson) article), ("context", (Json.ofOption toJson) context), ("params", (Json.ofArray toJson) params), ("projection", (Json.ofOption toJson) projection), ("unique", toJson unique), ("selects", (Json.ofOption toJson) selects), ("follows", (Json.ofOption toJson) follows), ("element", (Json.ofOption toJson) element), ("list", (Json.ofOption toJson) list), ("condition", (Json.ofOption toJson) condition), ("orderKey", (Json.ofOption toJson) orderKey), ("orderElement", (Json.ofOption toJson) orderElement), ("descending", toJson descending), ("description", (Json.ofOption toJson) description)])]
+  | .RequirementDeclaration name article context refines items description => .obj #[("RequirementDeclaration", .obj #[("name", toJson name), ("article", (Json.ofOption toJson) article), ("context", (Json.ofOption toJson) context), ("refines", (Json.ofArray toJson) refines), ("items", (Json.ofArray toJson) items), ("description", (Json.ofOption toJson) description)])]
+  | .PreferenceDeclaration name article className condition weight applies conflicts lastConflict source fixes description => .obj #[("PreferenceDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("weight", toJson weight), ("applies", (Json.ofOption toJson) applies), ("conflicts", (Json.ofArray toJson) conflicts), ("lastConflict", (Json.ofOption toJson) lastConflict), ("source", toJson source), ("fixes", (Json.ofArray toJson) fixes), ("description", (Json.ofOption toJson) description)])]
+  | .InstanceDeclaration className name slots description => .obj #[("InstanceDeclaration", .obj #[("className", toJson className), ("name", toJson name), ("slots", (Json.ofArray toJson) slots), ("description", (Json.ofOption toJson) description)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -252,6 +465,12 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "AssociationDeclaration" => return .AssociationDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "ends") (← body.getWith (Json.toArray fromJson?) "readings") (← body.getWith (Json.toOption fromJson?) "description")
   | "DerivedDeclaration" => return .DerivedDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "value") (← body.getWith (Json.toOption fromJson?) "description")
   | "RuleDeclaration" => return .RuleDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith (Json.toOption fromJson?) "description")
+  | "StateMachineDeclaration" => return .StateMachineDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith (Json.toArray fromJson?) "states") (← body.getWith fromJson? "listed") (← body.getWith (Json.toArray fromJson?) "transitions") (← body.getWith (Json.toOption fromJson?) "description")
+  | "OperationDeclaration" => return .OperationDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "context") (← body.getWith (Json.toArray fromJson?) "params") (← body.getWith fromJson? "result") (← body.getWith fromJson? "refuses") (← body.getWith (Json.toOption fromJson?) "measure") (← body.getWith (Json.toArray fromJson?) "cases") (← body.getWith (Json.toOption fromJson?) "description")
+  | "QueryDeclaration" => return .QueryDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "context") (← body.getWith (Json.toArray fromJson?) "params") (← body.getWith (Json.toOption fromJson?) "projection") (← body.getWith fromJson? "unique") (← body.getWith (Json.toOption fromJson?) "selects") (← body.getWith (Json.toOption fromJson?) "follows") (← body.getWith (Json.toOption fromJson?) "element") (← body.getWith (Json.toOption fromJson?) "list") (← body.getWith (Json.toOption fromJson?) "condition") (← body.getWith (Json.toOption fromJson?) "orderKey") (← body.getWith (Json.toOption fromJson?) "orderElement") (← body.getWith fromJson? "descending") (← body.getWith (Json.toOption fromJson?) "description")
+  | "RequirementDeclaration" => return .RequirementDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "context") (← body.getWith (Json.toArray fromJson?) "refines") (← body.getWith (Json.toArray fromJson?) "items") (← body.getWith (Json.toOption fromJson?) "description")
+  | "PreferenceDeclaration" => return .PreferenceDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "weight") (← body.getWith (Json.toOption fromJson?) "applies") (← body.getWith (Json.toArray fromJson?) "conflicts") (← body.getWith (Json.toOption fromJson?) "lastConflict") (← body.getWith fromJson? "source") (← body.getWith (Json.toArray fromJson?) "fixes") (← body.getWith (Json.toOption fromJson?) "description")
+  | "InstanceDeclaration" => return .InstanceDeclaration (← body.getWith fromJson? "className") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "slots") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

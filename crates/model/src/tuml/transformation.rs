@@ -237,13 +237,23 @@ impl Parser {
     }
 
     /// A name: lower-case words up to a word of the language, as camelCase.
+    /// `by` is part of a name when `of` follows it (`the satisfied by of
+    /// the requirement`): after `followed by`, `identified by` and `sorted
+    /// by` comes a value, which never starts with `of`.
     fn name(&mut self) -> Result<String, Error> {
         let mut ws = Vec::new();
-        while self.is_name_word() {
-            let Tok::Word(w) = self.next() else {
-                unreachable!()
-            };
-            ws.push(w);
+        loop {
+            if self.is_name_word() {
+                let Tok::Word(w) = self.next() else {
+                    unreachable!()
+                };
+                ws.push(w);
+            } else if !ws.is_empty() && self.is_word("by") && self.is_word_at(1, "of") {
+                self.next();
+                ws.push("by".to_string());
+            } else {
+                break;
+            }
         }
         if ws.is_empty() {
             return self.fail("a name (lower-case words)");

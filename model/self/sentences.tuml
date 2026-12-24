@@ -1,4 +1,4 @@
-Model Sentences, version 1, uses Expressions.
+Model Sentences, version 1, uses Expressions and Instances.
 
 A Document has:
 > A model as qed's language prints it (step 56a): its head, then its
@@ -152,3 +152,169 @@ A RuleDeclaration is a kind of Block and has:
   - class name: text
   - condition: Expr
   - description: optional text
+
+A ParameterText has:
+> A parameter of an event or an operation, `amount (decimal)`, or the
+> type an operation gives: `list of at most 8 integer from 0 to 1000`.
+  - name: optional text
+  - limit: optional integer
+    > `list of at most 8`.
+  - type name: optional text
+  - unit: optional text
+  - decimals: optional integer
+  - length: optional integer
+  - minimum: optional text
+  - minimum under zero: boolean
+  - maximum: optional text
+  - maximum under zero: boolean
+
+A StateMachineDeclaration is a kind of Block and has:
+> `State machine Lifecycle for an Order:`, its states on one line, or
+> one a line when a state is described, then its transitions.
+  - name: text
+  - article: text
+  - class name: text
+  - states: one or more StateLine
+  - listed: boolean
+  - transitions: list of TransitionLine
+  - description: optional text
+
+A StateLine has:
+> `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
+> also called Waiting)`.
+  - name: text
+  - initial: boolean
+  - final: boolean
+  - other names: list of text
+  - description: optional text
+
+A TransitionLine has:
+> `on pay with amount (decimal), Placed becomes Paid if the amount is
+> at least the total, then set the paid to the amount`, or `after 30
+> seconds, Alarmed becomes Idle`.
+  - after: optional integer
+    > The delay of a timed transition, in milliseconds.
+  - event: optional text
+  - params: list of ParameterText
+  - source: text
+  - target: text
+  - guard: optional Expr
+  - effects: list of Effect
+  - afterwards: optional Expr
+  - description: optional text
+
+An Effect is abstract.
+> What a transition does, after `then`, joined by `and`.
+
+A SetEffect is a kind of Effect and has:
+> `set the paid to the amount`.
+  - target: text
+  - value: Expr
+
+A CallEffect is a kind of Effect and has:
+> `set the median to the result of median with (the samples) or
+> refuse`.
+  - target: text
+  - operation: text
+  - args: list of Expr
+  - refuse: boolean
+
+An UpdateEffect is a kind of Effect and has:
+> `add the reading to the readings`, `clear the readings`.
+  - clear: boolean
+  - value: optional Expr
+  - list: text
+
+An OperationDeclaration is a kind of Block and has:
+> `Operation median with values (list of at most 8 integer) gives
+> integer or refuses.`, then its cases one a line.
+  - name: text
+  - article: optional text
+  - context: optional text
+    > The class it is an operation of.
+  - params: list of ParameterText
+  - result: ParameterText
+  - refuses: boolean
+  - measure: optional text
+    > `decreasing the e`: the parameter that decreases.
+  - cases: list of CaseLine
+  - description: optional text
+
+A CaseLine has:
+> `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is
+> a Literal`.
+  - result: optional Expr
+  - kind: optional text
+  - article: optional text
+  - measure: optional text
+  - condition: optional Expr
+
+A QueryDeclaration is a kind of Block and has:
+> `Query open orders for a Customer:` and, on the next line, what it
+> selects: `each Order such that the status of the order is equal to
+> Open, ordered by the placed, highest first.`
+  - name: text
+  - article: optional text
+  - context: optional text
+  - params: list of ParameterText
+  - projection: optional text
+    > `the name of each Customer`: the attribute it answers.
+  - unique: boolean
+    > `the distinct name of …`: each answer once.
+  - selects: optional text
+  - follows: optional text
+    > `reachable through the parent`.
+  - element: optional text
+  - list: optional text
+    > `each item of the items`: a list it selects from.
+  - condition: optional Expr
+  - order key: optional text
+  - order element: optional text
+    > The element itself is the key when the list holds values.
+  - descending: boolean
+    > `, highest first`.
+  - description: optional text
+
+A RequirementDeclaration is a kind of Block and has:
+> `Requirement "pay before shipping" for an Order, refining "safe
+> orders":` and the elements that meet it, one a line.
+  - name: text
+  - article: optional text
+  - context: optional text
+  - refines: list of text
+    > The names of the requirements it refines.
+  - items: list of text
+    > The elements that meet it, as it names them: `Order`, `operation
+    > place order`, `Rule "positive total"`, `the total`.
+  - description: optional text
+
+A PreferenceDeclaration is a kind of Block and has:
+> `Preference "quiet nights" for a Room:` with its condition, weight,
+> conditions of application, conflicts, source and fix.
+  - name: text
+  - article: text
+  - class name: text
+  - condition: Expr
+  - weight: integer
+  - applies: optional Expr
+  - conflicts: list of text
+    > The preferences it conflicts with but the last.
+  - last conflict: optional text
+  - source: text
+  - fixes: list of Effect
+    > `set the X to …`, joined by `and`.
+  - description: optional text
+
+An InstanceDeclaration is a kind of Block and has:
+> `The House Home has:` with its values one a line, or `The Room Den.`
+  - class name: text
+  - name: text
+  - slots: list of SlotLine
+  - description: optional text
+
+A SlotLine has:
+> `plot area: 300`, `rooms: Galley, Den and Hall`.
+  - feature: text
+  - values: list of Datum
+    > The values but the last.
+  - last value: optional Datum

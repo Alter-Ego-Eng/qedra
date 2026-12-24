@@ -89,20 +89,16 @@ mod tests {
     /// one, and those it refuses left out.
     fn printed_part(m: &Model) -> Model {
         let mut part = m.clone();
-        part.operations.clear();
-        part.queries.clear();
-        part.requirements.clear();
-        part.preferences.clear();
-        part.instances.clear();
         for c in &mut part.classes {
-            c.statemachine = None;
             c.invariants.retain(|i| i.params.is_empty());
         }
         if print(&part).is_ok() {
             return part;
         }
         let mut kept = part.clone();
+        kept.operations.clear();
         for c in &mut kept.classes {
+            c.statemachine = None;
             c.invariants.clear();
             c.derived.clear();
             for a in &mut c.attrs {
@@ -114,7 +110,17 @@ mod tests {
             Err(e) if e.contains("does not write yet") => true,
             Err(e) => panic!("{}: {e}", m.name),
         };
+        for o in &part.operations {
+            kept.operations.push(o.clone());
+            if refused(&kept) {
+                kept.operations.pop();
+            }
+        }
         for (k, c) in part.classes.iter().enumerate() {
+            kept.classes[k].statemachine = c.statemachine.clone();
+            if refused(&kept) {
+                kept.classes[k].statemachine = None;
+            }
             for (j, a) in c.attrs.iter().enumerate() {
                 kept.classes[k].attrs[j].initial = a.initial.clone();
                 if refused(&kept) {
@@ -176,8 +182,26 @@ mod tests {
         assert!(documented.len() > 20, "{} documented", documented.len());
         models.extend(documented);
         let (mut enums, mut attributes, mut values, mut written) = (0, 0, 0, 0);
+        let (mut machines, mut all_machines, mut operations, mut all_operations) = (0, 0, 0, 0);
+        let mut others = [0; 4];
         for (file, m) in &models {
             let part = printed_part(m);
+            machines += part
+                .classes
+                .iter()
+                .filter(|c| c.statemachine.is_some())
+                .count();
+            all_machines += m
+                .classes
+                .iter()
+                .filter(|c| c.statemachine.is_some())
+                .count();
+            operations += part.operations.len();
+            others[0] += part.queries.len();
+            others[1] += part.requirements.len();
+            others[2] += part.preferences.len();
+            others[3] += part.instances.len();
+            all_operations += m.operations.len();
             written += m
                 .classes
                 .iter()
@@ -205,7 +229,15 @@ mod tests {
         assert!(enums > 50, "{enums} enumerations");
         assert!(attributes > 500, "{attributes} attributes");
         eprintln!("{values} of {written} initial values, derived values and rules printed");
+        eprintln!(
+            "{machines} of {all_machines} state machines, {operations} of {all_operations} operations printed"
+        );
         assert!(values > 250, "{values} of {written} values printed");
+        let [queries, requirements, preferences, instances] = others;
+        eprintln!(
+            "{queries} queries, {requirements} requirements, {preferences} preferences, {instances} instances printed"
+        );
+        assert!(queries > 5 && requirements > 5 && preferences > 0 && instances > 5);
     }
 
     /// The forms no model of the repository has yet: libraries, other

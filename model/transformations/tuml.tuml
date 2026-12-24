@@ -2,9 +2,11 @@ Transformation Tuml, version 1, from Qed to Sentences.
 > A model as qed's language prints it (step 56a): the sentences of its
 > head and declarations, in the order and with the words of the canonical
 > form, printed by the printing grammar `model/grammar/tuml.print.ebnf`.
-> It makes the head of a model, its code elements, enumerations, classes
-> with their attributes and initial values, derived attributes, rules,
-> and associations; what it does not make yet is refused. Values and
+> It makes every declaration of a model: its head, code elements,
+> enumerations, operations, classes with their attributes and initial
+> values, derived attributes, rules, state machines, associations,
+> queries, requirements, preferences and instances. What it does not
+> write yet is refused by name. Values and
 > conditions are the IR's own expressions, which the grammar prints. Until it makes every sentence, models are printed by
 > `crates/model/src/tuml/print.rs`, and the two printers are kept equal
 > on every model of the repository and of the documentation
@@ -13,9 +15,17 @@ Transformation Tuml, version 1, from Qed to Sentences.
 The scale of an Attribute is (the decimals of the attribute if the attribute has a decimals, otherwise 0).
 > The bounds of a measure with decimals are counts of its resolution.
 
-Refuse a Model if the number of the operations of the model is greater than 0 or the number of the queries of the model is greater than 0 or the number of the requirements of the model is greater than 0 or the number of the preferences of the model is greater than 0 or the number of the instances of the model is greater than 0: "operations, queries, requirements, preferences or instances, which this printer does not write yet".
+The scale of a Parameter is (the decimals of the parameter if the parameter has a decimals, otherwise 0).
 
-Refuse a Class if the class has a statemachine: "a state machine, which this printer does not write yet".
+The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
+> The class and the classes it is a kind of: a requirement names their
+> attributes alike.
+
+Refuse a Query if the query has no selects and (the query has no element or the query has no list): "a query selects a class or the elements of a list".
+
+Refuse a Query if the query has an ordering and the ordering of the query has no key and the query has no element: "an ordering of stored objects needs a key".
+
+Refuse a ListUpdate if (the op of the list update is equal to "Append" and the list update has no value) or (the op of the list update is equal to "Clear" and the list update has a value): "add takes a value, clear does not".
 
 Refuse an Invariant if the number of the params of the invariant is greater than 0: "a rule with parameters, which this printer does not write yet".
 
@@ -25,9 +35,10 @@ Refuse a Multiplicity if the lower of the multiplicity is greater than 1 or (the
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class)) followed by an AssociationDeclaration from each association of the associations of the model
-    > In the order the canonical form has: each class followed by its
-    > derived attributes and its rules.
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model
+    > In the order the canonical form has: the operations of the library
+    > before the classes, and each class followed by its operations,
+    > derived attributes, rules and state machine.
 
 Make a Head from a Model:
   - name: the name of the model
@@ -123,3 +134,129 @@ Make a RuleDeclaration from an Invariant and a Class:
   - class name: the name of the class
   - condition: the expr of the invariant
   - description: the description of the invariant
+
+Make a ParameterText from a Parameter:
+  - name: the words of the name of the parameter
+  - limit: the capacity of the parameter
+  - type name: (nothing if the parameter has a unit, "boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "decimal" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "identifier" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Id", "text" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter)
+  - unit: (the name of the unit of the parameter if the parameter has a unit, otherwise nothing)
+  - decimals: the decimals of the parameter
+  - length: the length of the parameter
+  - minimum: (the decimal of (0 minus the min of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the min of the range of the parameter is less than 0, the decimal of the min of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
+  - minimum under zero: whether the parameter has a range and the min of the range of the parameter is less than 0
+  - maximum: (the decimal of (0 minus the max of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the max of the range of the parameter is less than 0, the decimal of the max of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
+  - maximum under zero: whether the parameter has a range and the max of the range of the parameter is less than 0
+
+Make an OperationDeclaration from an Operation:
+  - name: the words of the name of the operation
+  - article: (the article of the context of the operation if the operation has a context, otherwise nothing)
+  - context: the context of the operation
+  - params: a ParameterText from each parameter of the params of the operation
+  - result: a ParameterText from the result of the operation
+  - refuses: the refuses of the operation
+  - measure: the words of the measure of the operation
+  - cases: a CaseLine from each case of the cases of the operation, and the operation
+  - description: the description of the operation
+
+Make a CaseLine from a Case and an Operation:
+  - result: the result of the case
+  - kind: the kind of the case
+  - article: (the article of the kind of the case if the case has a kind, otherwise nothing)
+  - measure: (the words of the measure of the operation if the case has a kind, otherwise nothing)
+  - condition: the condition of the case
+
+Make a StateMachineDeclaration from a StateMachine and a Class:
+  - name: the name of the state machine
+  - article: the article of the name of the class
+  - class name: the name of the class
+  - states: a StateLine from each state of the states of the state machine, and the state machine
+  - listed: whether there is a state of the states of the state machine such that the state has a description
+  - transitions: a TransitionLine from each transition of the transitions of the state machine
+  - description: the description of the state machine
+
+Make a StateLine from a State and a StateMachine:
+  - name: the name of the state
+  - initial: whether the id of the state is equal to the initial of the state machine
+  - final: the final of the state
+  - other names: the synonyms of the state
+  - description: the description of the state
+
+Make a TransitionLine from a Transition:
+  - after: the after of the transition
+  - event: (nothing if the transition has an after, otherwise the name of the event of the transition)
+  - params: (nothing if the transition has an after, otherwise a ParameterText from each parameter of the params of the event of the transition)
+  - source: the source of the transition
+  - target: the target of the transition
+  - guard: the guard of the transition
+  - effects: a SetEffect from each assignment of the effect of the transition followed by a CallEffect from each call of the calls of the transition followed by an UpdateEffect from each update of the updates of the transition
+    > Assignments, then calls, then the changes of lists.
+  - afterwards: the afterwards of the transition
+  - description: the description of the transition
+
+Make a SetEffect from an Assignment:
+  - target: the target of the assignment
+  - value: the value of the assignment
+
+Make a CallEffect from a Call:
+  - target: the target of the call
+  - operation: the operation of the call
+  - args: the args of the call
+  - refuse: the refuse of the call
+
+Make an UpdateEffect from a ListUpdate:
+  - clear: whether the op of the list update is equal to "Clear"
+  - value: the value of the list update
+  - list: the target of the list update
+
+Make a QueryDeclaration from a Query:
+  - name: the words of the name of the query
+  - article: (the article of the context of the query if the query has a context, otherwise nothing)
+  - context: the context of the query
+  - params: a ParameterText from each parameter of the params of the query
+  - projection: the projection of the query
+  - unique: the distinct of the query
+  - selects: the selects of the query
+  - follows: (the follows of the query if the query has a selects, otherwise nothing)
+  - element: (nothing if the query has a selects, otherwise the element of the query)
+  - list: (nothing if the query has a selects, otherwise the list of the query)
+  - condition: the condition of the query
+  - order key: (the key of the ordering of the query if the query has an ordering, otherwise nothing)
+  - order element: (the element of the query if the query has an ordering and the ordering of the query has no key, otherwise nothing)
+  - descending: whether the query has an ordering and the descending of the ordering of the query is equal to true
+  - description: the description of the query
+
+Make a RequirementDeclaration from a Requirement and a Model:
+  - name: the name of the requirement
+  - article: (the article of the context of the requirement if the requirement has a context, otherwise nothing)
+  - context: the context of the requirement
+  - refines: for each refined of the refines of the requirement, the name of the Requirement identified by the refined
+  - items: for each id of the satisfied by of the requirement, (the id if (there is a class of the classes of the model such that the id of the class is equal to the id) or (there is an enum of the enums of the model such that the id of the enum is equal to the id) or there is an association of the associations of the model such that the id of the association is equal to the id, "operation " followed by the words of the name of the Operation identified by the id if there is an operation of the operations of the model such that the id of the operation is equal to the id, "operation " followed by the words of the name of the CodeElement identified by the id if there is an element of the declared of the model such that (the id of the element is equal to the id and the kind of the element is equal to "Operation"), "query " followed by the words of the name of the Query identified by the id if there is a query of the queries of the model such that the id of the query is equal to the id, "Rule \"" followed by the words of the name of the Invariant identified by the id followed by "\"" if the requirement has a context and there is an invariant of the invariants of the Class identified by the context of the requirement such that the id of the invariant is equal to the id, "State machine " followed by the name of the StateMachine identified by the id if the requirement has a context and the Class identified by the context of the requirement has a statemachine and the id of the statemachine of the Class identified by the context of the requirement is equal to the id, "state " followed by the name of the State identified by the id if the requirement has a context and the Class identified by the context of the requirement has a statemachine and there is a state of the states of the statemachine of the Class identified by the context of the requirement such that the id of the state is equal to the id, "on " followed by the words of the name of the event of the Transition identified by the id followed by ", " followed by the name of the State identified by the source of the Transition identified by the id followed by " becomes " followed by the name of the State identified by the target of the Transition identified by the id if the requirement has a context and the Class identified by the context of the requirement has a statemachine and there is a transition of the transitions of the statemachine of the Class identified by the context of the requirement such that the id of the transition is equal to the id, "the " followed by the words of the name of the Attribute identified by the id if the requirement has a context and there is a kept of the chain of the Class identified by the context of the requirement such that there is an attribute of the attrs of the kept such that the id of the attribute is equal to the id, otherwise nothing)
+    > Each element as the requirement names it: a class, an enumeration
+    > or an association by its name, an operation, a query, and, of the
+    > class it is for, a rule, its state machine, a state, a transition
+    > or an attribute, its own or one it inherits.
+  - description: the description of the requirement
+
+Make a PreferenceDeclaration from a Preference:
+  - name: the words of the name of the preference
+  - article: the article of the class of the preference
+  - class name: the class of the preference
+  - condition: the condition of the preference
+  - weight: the weight of the preference
+  - applies: the applies of the preference
+  - conflicts: (the part of the conflicts of the preference before the last of the conflicts of the preference if the number of the conflicts of the preference is greater than 0, otherwise nothing)
+  - last conflict: (the last of the conflicts of the preference if the number of the conflicts of the preference is greater than 0, otherwise nothing)
+  - source: the source of the preference
+  - fixes: a SetEffect from each assignment of the fix of the preference
+  - description: the description of the preference
+
+Make an InstanceDeclaration from an Instance:
+  - class name: the class of the instance
+  - name: the name of the instance
+  - slots: a SlotLine from each slot of the slots of the instance
+  - description: the description of the instance
+
+Make a SlotLine from a Slot:
+  - feature: the feature of the slot
+  - values: (the part of the items of the value of the slot before the last of the items of the value of the slot if the value of the slot is a ListDatum and the number of the items of the value of the slot is greater than 0, otherwise nothing)
+  - last value: (the last of the items of the value of the slot if the value of the slot is a ListDatum, otherwise the value of the slot)

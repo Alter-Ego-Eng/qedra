@@ -1,0 +1,1 @@
+Add the sentences of queries, requirements, preferences and instances (step 56a), so that every declaration of a model has its sentence. Written values are the IR's own, so the sentences use the Instances package.

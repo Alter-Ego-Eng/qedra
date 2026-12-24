@@ -39,6 +39,12 @@ same modules (roadmap step 56b: parsers from these grammars).
   (`itemCount`); it ends before `followed by`. The words a name may not use
   are the language's own: `qed language` lists them
   (`model/self/language.tuml`).
+- In a transformation, a name ends at a word of the transformation
+  language (`STOP` in `crates/model/src/tuml/transformation.rs`: `with`,
+  `by`, `first`, `distinct` and others), except that `by` is part of a
+  name when `of` follows it (`the satisfied by of the requirement`): after
+  `followed by`, `identified by` and `sorted by` comes a value, which never
+  starts with `of`.
 - In a formula (step 57), a function's name and its `(` are one token
   (`min(`), and a run of superscript digits, after an optional `⁻`, is one
   exponent (`²`, `⁻¹`); `-` is a minus sign on the line of the value before
