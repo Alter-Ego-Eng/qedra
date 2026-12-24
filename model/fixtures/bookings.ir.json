@@ -1,0 +1,350 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Room.number",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "number",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Id"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Room.opened",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "opened",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Date"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": "A room that can be booked.",
+      "id": "Room",
+      "invariants": [],
+      "name": "Room",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.code",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Id"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.created",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "created",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.start",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "start",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.end",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "end",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.day",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "day",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Date"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.cancelled",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "cancelled",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": "A room booked from a start to an end.",
+      "id": "Booking",
+      "invariants": [
+        {
+          "description": "No booking ends before it starts, or when it starts.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Booking.end"
+                }
+              },
+              "op": "Later",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Booking.start"
+                }
+              }
+            }
+          },
+          "id": "Booking.aBookingEndsAfterItStarts",
+          "name": "aBookingEndsAfterItStarts",
+          "params": []
+        }
+      ],
+      "name": "Booking",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "The fixture of times (docs/guide/times.md): moments and dates, compared\nwith `is before` and `is after`, and ordered in queries.",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Bookings",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Booking.start"
+            }
+          },
+          "op": "Later",
+          "rhs": {
+            "ParamRef": {
+              "name": "earliest"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": "The bookings that start after a moment, the earliest first.",
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.laterBookings",
+      "list": null,
+      "name": "laterBookings",
+      "ordering": {
+        "descending": false,
+        "key": "Booking.start"
+      },
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "earliest",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Booking"
+    },
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Booking.day"
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "ParamRef": {
+              "name": "wanted"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": "The bookings of a day, the last made first.",
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.dayBookings",
+      "list": null,
+      "name": "dayBookings",
+      "ordering": {
+        "descending": true,
+        "key": "Booking.created"
+      },
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "wanted",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Date"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Booking"
+    }
+  ],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

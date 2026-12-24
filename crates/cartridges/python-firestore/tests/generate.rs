@@ -272,9 +272,19 @@ fn queries_become_methods_indexes_and_copies() {
         .map(|o| o["fieldPath"].as_str().unwrap())
         .collect();
     // Collection-group indexes: the fields of queries across parents (bands
-    // in use, spectra, red spectra), and the reference held in a
-    // subcollection, which deletes and copies look up across parents.
-    assert_eq!(overrides, ["band", "instrument", "instrument__kind"]);
+    // in use, spectra, red spectra, campaigns opened before a day, recent
+    // notes), and the reference held in a subcollection, which deletes and
+    // copies look up across parents.
+    assert_eq!(
+        overrides,
+        [
+            "opened",
+            "band",
+            "instrument",
+            "instrument__kind",
+            "written"
+        ]
+    );
 }
 
 fn index_of(model: &str) -> serde_json::Value {
@@ -529,4 +539,42 @@ fn reserved_words_of_python_are_escaped() {
     .unwrap();
     let model = file(&out, "m_firestore/model.py");
     assert!(model.contains("    lambda_: int\n"), "{model}");
+}
+
+#[test]
+fn times_are_datetimes_and_dates() {
+    let m = "Model Diary, version 1.\n\nA Entry has:\n  - code: identifier\n  - created: moment\n  - day: date\n  - closed: optional moment\n  - holidays: list of at most 3 date\n\nQuery recent entries with earliest (moment):\n  each Entry such that the created is after the earliest, ordered by the created.\n\nQuery early entries with last (date):\n  each Entry such that the day is before the last.\n\nQuery days:\n  the distinct day of each Entry.\n";
+    let out = generate_with(m, Some(&profile(BASE))).unwrap();
+    let model = file(&out, "diary_firestore/model.py");
+    assert!(
+        model.contains("from dataclasses import dataclass\nfrom datetime import date, datetime\n"),
+        "{model}"
+    );
+    for line in [
+        "    created: datetime\n",
+        "    day: date\n",
+        "    closed: datetime | None = None\n",
+        "    holidays: tuple[date, ...] = ()\n",
+        "Value(name=\"created\", kind=\"moment\")",
+        "Value(name=\"day\", kind=\"date\")",
+    ] {
+        assert!(model.contains(line), "{line}: {model}");
+    }
+    let store = file(&out, "diary_firestore/store.py");
+    // A moment is compared as a timestamp, a date as its stored text.
+    assert!(
+        store.contains("from datetime import date, datetime\n"),
+        "{store}"
+    );
+    assert!(
+        store.contains("FieldFilter(\"created\", \">\", earliest)"),
+        "{store}"
+    );
+    assert!(
+        store.contains("FieldFilter(\"day\", \"<\", last.isoformat())"),
+        "{store}"
+    );
+    assert!(store.contains("contract.loaded("), "{store}");
+    let contract = file(&out, "diary_firestore/contract.py");
+    assert!(contract.contains("must be a moment in UTC"), "{contract}");
 }

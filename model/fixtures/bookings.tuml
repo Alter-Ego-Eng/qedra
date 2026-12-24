@@ -1,0 +1,29 @@
+Model Bookings, version 1.
+> The fixture of times (docs/guide/times.md): moments and dates, compared
+> with `is before` and `is after`, and ordered in queries.
+
+A Room has:
+> A room that can be booked.
+  - number: identifier
+  - opened: date
+
+A Booking has:
+> A room booked from a start to an end.
+  - code: identifier
+  - created: moment
+  - start: moment
+  - end: moment
+  - day: date
+  - cancelled: optional moment
+
+Rule "a booking ends after it starts" for a Booking:
+  the end is after the start.
+> No booking ends before it starts, or when it starts.
+
+Query later bookings with earliest (moment):
+  each Booking such that the start is after the earliest, ordered by the start.
+> The bookings that start after a moment, the earliest first.
+
+Query day bookings with wanted (date):
+  each Booking such that the day is equal to the wanted, ordered by the created, highest first.
+> The bookings of a day, the last made first.

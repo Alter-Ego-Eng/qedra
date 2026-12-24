@@ -357,3 +357,32 @@ fn formats_lengths_and_list_minimums_are_checked() {
     let contract = &out.files()["runs_mcp/contract.py"];
     assert!(contract.contains("re.fullmatch("), "{contract}");
 }
+
+#[test]
+fn times_are_datetimes_and_dates() {
+    let out = generate_with(
+        "Model Diary, version 1.\n\nOperation schedule with at (moment) and day (date) gives moment.\n> Schedules a reminder.\n",
+        Some(&profile("name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"calc\"\n")),
+    )
+    .unwrap();
+    let server = &out.files()["diary_mcp/server.py"];
+    assert!(
+        server.contains("from collections.abc import Iterable\nfrom datetime import date, datetime\nfrom typing import"),
+        "{server}"
+    );
+    assert!(
+        server.contains("    at: Annotated[datetime, Field(description=\"At: a moment in UTC, as 2026-12-24T09:30:00Z.\")],"),
+        "{server}"
+    );
+    assert!(
+        server.contains(
+            "    day: Annotated[date, Field(description=\"Day: a date, as 2026-12-24.\")],"
+        ),
+        "{server}"
+    );
+    assert!(server.contains(") -> datetime:"), "{server}");
+    let contract = &out.files()["diary_mcp/contract.py"];
+    assert!(contract.contains("must be a moment in UTC"), "{contract}");
+    let tools = &out.files()["diary_mcp/tools.py"];
+    assert!(tools.contains("kind=\"moment\""), "{tools}");
+}

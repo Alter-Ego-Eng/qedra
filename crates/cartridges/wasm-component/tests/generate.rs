@@ -107,3 +107,15 @@ fn queries_are_methods_of_their_resource() {
         out.files()["wit/sampler.wit"]
     );
 }
+
+#[test]
+fn times_are_refused_with_the_reason() {
+    let text = "Model M, version 1.\n\nA Box has:\n  - opened: moment\n";
+    match generate_with(text, &["rust-no-std", "wasm-component"]) {
+        Err(CartridgeError::Unsupported { element, reason }) => {
+            assert_eq!(element, "Box.opened");
+            assert!(reason.contains("is a moment or a date"), "{reason}");
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+}

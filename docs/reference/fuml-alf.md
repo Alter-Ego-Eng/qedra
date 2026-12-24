@@ -138,6 +138,7 @@ customer` (an association end) `this.customer`.
 | Enumeration | `A Mode is one of: Manual, Automatic.` | covered |
 | PrimitiveType Boolean, Integer, String | `boolean`, `integer from 0 to 1000`, `text` | covered; integers always have a range, checked by the gate |
 | PrimitiveType Real | `decimal`, exact; real numbers with bounds | partly; planned (48) |
+| none (fUML and Alf have no time type; SysML v2's `ISO8601DateTime`) | `moment` (an instant in UTC), `date` (a day), compared with `is before` and `is after` | an extension: values that only compare and order; `qed export --alf` and `--ocl` refuse them ([Times](../guide/times.md)) |
 | PrimitiveType UnlimitedNatural | upper bounds of lists (`list of at most 10 …`) | partly: lists of a class's attributes are bounded or say they are not |
 | Property, multiplicity | `- loads: list of at most 10 integer …`, `optional`, `list of` | covered |
 | Property, ordered and unique | lists keep their order; no set type | planned (42k) |

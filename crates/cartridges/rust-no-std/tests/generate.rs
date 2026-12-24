@@ -84,6 +84,13 @@ fn unsafe_models_are_refused_with_the_element() {
         }
         other => panic!("expected a refusal, got {other:?}"),
     }
+    match generate_text(&format!("{head}  - opened: moment\n")) {
+        Err(CartridgeError::Unsupported { element, reason }) => {
+            assert_eq!(element, "Box.opened");
+            assert!(reason.contains("is a moment or a date"), "{reason}");
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
 }
 
 /// A sum with a loop or a sum inside: the function the sum moves into is

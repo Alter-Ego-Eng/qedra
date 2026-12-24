@@ -18,6 +18,7 @@
 - [Design tokens](guide/design-tokens.md)
 - [Measures](guide/measures.md)
 - [Text formats](guide/text-formats.md)
+- [Times](guide/times.md)
 - [Preferences](guide/preferences.md)
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)

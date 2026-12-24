@@ -8,6 +8,7 @@ Python: nothing here imports Firestore.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Literal
 
 from .contract import Copy, Shape, Value
@@ -65,6 +66,7 @@ class Campaign:
 
     code: str
     title: str
+    opened: date
     status: Status = "Planned"
     priority: int = 3
 
@@ -75,6 +77,7 @@ CAMPAIGN = Shape(
     fields=(
         Value(name="code", kind="text", pattern=r"C-[0-9]{2,6}", format="CampaignCode"),
         Value(name="title", kind="text", length=120),
+        Value(name="opened", kind="date"),
         Value(name="status", kind="choice", choices=("Planned", "Observing", "Closed")),
         Value(name="priority", kind="integer", minimum=1, maximum=5),
     ),
@@ -168,6 +171,7 @@ class Note:
 
     author: str
     body: str
+    written: datetime
     pinned: bool = False
 
 
@@ -177,6 +181,7 @@ NOTE = Shape(
     fields=(
         Value(name="author", kind="text", length=40),
         Value(name="body", kind="text", length=2000),
+        Value(name="written", kind="moment"),
         Value(name="pinned", kind="boolean"),
     ),
     key=None,

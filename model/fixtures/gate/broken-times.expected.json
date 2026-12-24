@@ -1,0 +1,30 @@
+[
+  {
+    "element": "Booking.aMomentAndADate",
+    "hint": "compare values with \"is equal to\", \"is at least\", ... and combine conditions with \"and\"/\"or\"",
+    "message": "rule \"a moment and a date\" is not a true/false condition: \"is before\" cannot combine moment and date",
+    "rule": "E.RuleType",
+    "severity": "Error"
+  },
+  {
+    "element": "Booking.aTimeAsANumber",
+    "hint": "compare values with \"is equal to\", \"is at least\", ... and combine conditions with \"and\"/\"or\"",
+    "message": "rule \"a time as a number\" is not a true/false condition: \"is less than\" cannot combine moment and moment",
+    "rule": "E.RuleType",
+    "severity": "Error"
+  },
+  {
+    "element": "Booking.aNumberAsATime",
+    "hint": "compare values with \"is equal to\", \"is at least\", ... and combine conditions with \"and\"/\"or\"",
+    "message": "rule \"a number as a time\" is not a true/false condition: \"is after\" cannot combine integer and integer",
+    "rule": "E.RuleType",
+    "severity": "Error"
+  },
+  {
+    "element": "Booking.aTimeAndAText",
+    "hint": "compare values with \"is equal to\", \"is at least\", ... and combine conditions with \"and\"/\"or\"",
+    "message": "rule \"a time and a text\" is not a true/false condition: \"is equal to\" cannot combine date and text",
+    "rule": "E.RuleType",
+    "severity": "Error"
+  }
+]

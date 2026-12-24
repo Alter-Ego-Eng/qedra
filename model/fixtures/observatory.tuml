@@ -2,8 +2,8 @@ Model Observatory, version 1.
 > A made-up observatory: telescopes run observing campaigns, which hold
 > exposures and notes; exposures are taken with instruments. The fixture of
 > the `python-firestore` cartridge (docs/guide/firestore.md): documents from
-> classes, subcollections from composition, natural keys, queries and the
-> copies a query needs from another document.
+> classes, subcollections from composition, natural keys, queries, the
+> copies a query needs from another document, text formats and times.
 
 A Site is one of: North, South.
 > Where a telescope stands.
@@ -37,6 +37,7 @@ A Campaign has:
 > unique within the telescope.
   - code: text written as a CampaignCode
   - title: text of at most 120 characters
+  - opened: date
   - status: Status, initially Planned
   - priority: integer from 1 to 5, initially 3
   - exposures: list of Exposure
@@ -56,6 +57,7 @@ A Note has:
 > A remark on a campaign; notes have no natural key.
   - author: text of at most 40 characters
   - body: text of at most 2000 characters
+  - written: moment
   - pinned: boolean, initially false
 
 An Instrument has:
@@ -108,3 +110,13 @@ Query red spectra:
 Query retired cameras:
   each Instrument such that the kind is equal to Camera and the retired is equal to true.
 > The cameras out of service: two equalities need no composite index.
+
+Query recent notes with since (moment):
+  each Note such that the written is after the since.
+> The notes written after a moment, across every campaign, the earliest
+> first: a moment is stored as a Firestore timestamp.
+
+Query early campaigns with day (date):
+  each Campaign such that the opened is before the day.
+> The campaigns opened before a day: a date is stored as its ISO 8601 text,
+> whose order is the order of the days.

@@ -34,11 +34,11 @@ except the heads and operations of patches and target models, still in Rust
 | `model`, `patch` | the head of a model, or of a patch (Rust) |
 | `declarations` | what a model is made of: uses, libraries, queries, requirements, bridges, text formats and their patterns |
 | `classes` | classes and enumerations with their attributes |
-| `types` | ranges, measures with units, multiplicities and list sizes, text lengths, `written as` |
+| `types` | ranges, measures with units, multiplicities and list sizes, text lengths, `written as`, times (`moment`, `date`) |
 | `instances` | derived values, instances, preferences |
 | `machines` | rules and state machines |
 | `associations` | associations, readings, verbs, relative clauses |
-| `conditions` | comparisons, `and`/`or` lists, quantifiers |
+| `conditions` | comparisons (`is before`, `is after` for times), `and`/`or` lists, quantifiers |
 | `values` | arithmetic in words, positions, conditional values, names |
 | `formulas` | values in mathematical notation (`·`, `/`, `²`, `√(…)`, `|…|`), joined at `value` and `factor` |
 | `operations` | what a patch adds, replaces, changes and removes (Rust: it names the model's elements) |

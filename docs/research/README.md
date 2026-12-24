@@ -41,6 +41,9 @@ are committed** (copyright and repository size): keep local copies under any
   regular pattern declared once by name; lengths and list sizes on both
   sides; one regular-expression subset for Python, Rust, PostgreSQL and JSON
   Schema (2026-12-24).
+- [Times](date-time.md): `moment` (an instant in UTC) and `date` (a day of
+  the calendar) against UML, fUML, Alf, OCL and SysML v2's ISO 8601; `is
+  before` and `is after`; one representation on every target (2026-12-24).
 
 ## Standards and languages
 

@@ -11,6 +11,7 @@ the one the context function `observatory_tenancy:tenant` gives
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import date, datetime
 from typing import Any, TypeVar
 
 from google.cloud import firestore
@@ -52,6 +53,8 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
     "campaign_spectra": (),
     "red_spectra": (),
     "retired_cameras": (),
+    "recent_notes": (Value(name="since", kind="moment"),),
+    "early_campaigns": (Value(name="day", kind="date"),),
 }
 
 
@@ -397,6 +400,17 @@ class CampaignRepository:
         )
         return [_wrap(model.EXPOSURE, Exposure, snap) for snap in query.stream()]
 
+    def early_campaigns(self, day: date) -> Sequence[Read[Campaign]]:
+        """The campaigns opened before a day: a date is stored as its ISO 8601 text,
+        whose order is the order of the days (query `early campaigns`).
+        """
+        _check("early_campaigns", (day,))
+        client = self._store.client("Campaign", "read")
+        query = client.collection_group("campaigns")
+        query = query.where(filter=FieldFilter("opened", "<", day.isoformat()))
+        query = query.order_by("opened")
+        return [_wrap(model.CAMPAIGN, Campaign, snap) for snap in query.stream()]
+
 
 class ExposureRepository:
     """The exposures at
@@ -520,6 +534,17 @@ class NoteRepository:
         """Delete the Note: False when there is none."""
         path = paths.note_path(telescope, campaign, note)
         return self._store.delete_document(model.NOTE, path, token)
+
+    def recent_notes(self, since: datetime) -> Sequence[Read[Note]]:
+        """The notes written after a moment, across every campaign, the earliest
+        first: a moment is stored as a Firestore timestamp (query `recent notes`).
+        """
+        _check("recent_notes", (since,))
+        client = self._store.client("Note", "read")
+        query = client.collection_group("notes")
+        query = query.where(filter=FieldFilter("written", ">", since))
+        query = query.order_by("written")
+        return [_wrap(model.NOTE, Note, snap) for snap in query.stream()]
 
 
 class InstrumentRepository:

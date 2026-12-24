@@ -4,11 +4,16 @@ the paths, the roles and the tenants. Needs python3 only, no Firestore and no
 emulator: `scripts/check-firestore.sh` runs it everywhere.
 """
 
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from observatory_firestore import access, contract, model, paths
 from observatory_firestore.contract import ConflictError, DeniedError, InvalidError
 from observatory_firestore.model import Campaign, Exposure, Note, Telescope
+
+# The times every campaign and note holds.
+DAY = date(2026, 12, 24)
+AT = datetime(2026, 12, 24, 9, 30, tzinfo=timezone.utc)
 
 DIGEST = "ab" * 32
 
@@ -49,11 +54,13 @@ def documents():
     # Initial values of the model; a version for classes that keep one.
     t = Telescope(code="T-01", name="North 1", site="North", aperture=800)
     assert t.active is True
-    c = Campaign(code="C-07", title="Andromeda")
+    c = Campaign(code="C-07", title="Andromeda", opened=DAY)
     assert (c.status, c.priority) == ("Planned", 3)
-    note = contract.document(model.NOTE, Note(author="ann", body="seeing poor"))
+    note = contract.document(
+        model.NOTE, Note(author="ann", body="seeing poor", written=AT)
+    )
     assert note["_version"] == 1 and note["pinned"] is False, note
-    assert contract.key_of(model.NOTE, Note(author="a", body="b")) is None
+    assert contract.key_of(model.NOTE, Note(author="a", body="b", written=AT)) is None
     stored = {**data, "instrument__kind": "Camera"}
     back = contract.value_of(model.EXPOSURE, Exposure, stored)
     assert back == exposure(), back
@@ -84,7 +91,9 @@ def bounds():
     # A campaign's key follows its format, which the profile repeats.
     reason = refused(
         "campaign key",
-        lambda: contract.document(model.CAMPAIGN, Campaign(code="X1", title="t")),
+        lambda: contract.document(
+            model.CAMPAIGN, Campaign(code="X1", title="t", opened=DAY)
+        ),
     )
     assert reason == "code is not written as CampaignCode", reason
     # The fewest characters of a text.
@@ -160,7 +169,9 @@ def path_building():
     assert reason == "exposure is not written as Digest", reason
     write = refused(
         "campaign write",
-        lambda: contract.key_of(model.CAMPAIGN, Campaign(code="X1", title="t")),
+        lambda: contract.key_of(
+            model.CAMPAIGN, Campaign(code="X1", title="t", opened=DAY)
+        ),
     )
     assert write == "code is not written as CampaignCode", write
     # A pattern without a format keeps its own message.
@@ -182,6 +193,38 @@ def roles_and_tenants():
     access.authorize(access.Tenant("team-a"), "Campaign", "write")
 
 
+def times():
+    # A moment is a datetime in UTC, stored as it is (a Firestore timestamp);
+    # a date is stored as its ISO 8601 text and read back as a date.
+    at, day = AT, DAY
+    note = contract.document(model.NOTE, Note(author="ann", body="clear", written=at))
+    assert note["written"] is at, note
+    c = Campaign(code="C-07", title="Andromeda", opened=day)
+    data = contract.document(model.CAMPAIGN, c)
+    assert data["opened"] == "2026-12-24", data
+    assert contract.value_of(model.CAMPAIGN, Campaign, data) == c
+    assert contract.changes(model.CAMPAIGN, {"opened": day}) == {"opened": "2026-12-24"}
+    plus_two = timezone(timedelta(hours=2))
+    for what, value, message in [
+        ("naive", datetime(2026, 12, 24, 9, 30), "a moment in UTC"),
+        ("another zone", datetime(2026, 12, 24, 9, 30, tzinfo=plus_two), "in UTC"),
+        ("a date for a moment", day, "a moment in UTC"),
+        ("a text for a moment", "2026-12-24T09:30:00Z", "a moment in UTC"),
+    ]:
+        reason = refused(
+            what, lambda v=value: contract.changes(model.NOTE, {"written": v})
+        )
+        assert reason.startswith("written must be") and message in reason, reason
+    for what, value in [
+        ("a moment for a date", at),
+        ("a text for a date", "2026-12-24"),
+    ]:
+        reason = refused(
+            what, lambda v=value: contract.changes(model.CAMPAIGN, {"opened": v})
+        )
+        assert reason == "opened must be a date", reason
+
+
 def compiles():
     # The module that imports Firestore: compiled, not imported.
     store = Path(model.__file__).with_name("store.py")
@@ -192,6 +235,7 @@ for check in [
     documents,
     bounds,
     formats,
+    times,
     updates,
     path_building,
     roles_and_tenants,

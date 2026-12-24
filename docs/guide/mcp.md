@@ -44,6 +44,7 @@ Operation tank area with width (measure in metres with 2 decimals from 0.1 to 10
 | a measure with decimals | a number in its unit (`0.1` to `100`), with at most that many decimals |
 | a text's length, a list's size | `maxLength`, `maxItems` |
 | an enumeration | the names of its values (`enum`), its description |
+| `moment`, `date` ([times](times.md)) | pydantic `datetime` and `date` (`format: date-time`, `date`); a moment must be in UTC, said in the description (`a moment in UTC, as 2026-12-24T09:30:00Z`) |
 | `or refuses` | the library may give `None`: the client gets an input error |
 | (profile) `optional_result` | the library's `None` is the result: "not found" |
 

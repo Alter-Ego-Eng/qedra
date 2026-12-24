@@ -1,0 +1,212 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.created",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "created",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Moment"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.day",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "day",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Date"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.count",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "count",
+          "range": {
+            "max": 10,
+            "min": 0
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Booking.label",
+          "initial": null,
+          "kind": "Value",
+          "length": 20,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "label",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Booking",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Booking.created"
+                }
+              },
+              "op": "Earlier",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Booking.day"
+                }
+              }
+            }
+          },
+          "id": "Booking.aMomentAndADate",
+          "name": "aMomentAndADate",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Booking.created"
+                }
+              },
+              "op": "Lt",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Booking.created"
+                }
+              }
+            }
+          },
+          "id": "Booking.aTimeAsANumber",
+          "name": "aTimeAsANumber",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Booking.count"
+                }
+              },
+              "op": "Later",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Booking.count"
+                }
+              }
+            }
+          },
+          "id": "Booking.aNumberAsATime",
+          "name": "aNumberAsATime",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Booking.day"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Booking.label"
+                }
+              }
+            }
+          },
+          "id": "Booking.aTimeAndAText",
+          "name": "aTimeAndAText",
+          "params": []
+        }
+      ],
+      "name": "Booking",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenTimes",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

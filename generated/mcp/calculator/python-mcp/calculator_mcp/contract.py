@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from typing import Any, Mapping
 
 
@@ -23,7 +24,8 @@ class ContractBroken(RuntimeError):
 class Value:
     """The contract of a parameter or of a result.
 
-    `kind` is integer, number, boolean, text or choice; bounds are in `unit`.
+    `kind` is integer, number, boolean, text, choice, moment (a `datetime` in
+    UTC) or date (a `date`); bounds are in `unit`.
     A text has from `min_length` to `length` characters and, with a
     `format`, matches its `pattern` whole. A list holds from `fewest` to
     `capacity` values, each within the contract.
@@ -102,6 +104,12 @@ def _check_single(v: Value, x: Any, what: str) -> None:
     elif v.kind == "choice":
         if x not in v.choices:
             raise ValueError(f"{what} must be one of {', '.join(v.choices)}")
+    elif v.kind == "moment":
+        if not isinstance(x, datetime) or x.utcoffset() != timedelta(0):
+            raise ValueError(f"{what} must be a moment in UTC (tzinfo=timezone.utc)")
+    elif v.kind == "date":
+        if not isinstance(x, date) or isinstance(x, datetime):
+            raise ValueError(f"{what} must be a date")
 
 
 def check(v: Value, x: Any, what: str) -> None:

@@ -1194,3 +1194,23 @@ reserved words was older than the language model's).
   by doing less, not by deciding faster; and remembering which word a
   test found, so that reading it does not try it again, is free since
   a second try never changes what was expected there.
+- 2026-12-24, times. Python services on Firestore and MCP, and Rust
+  services, need the times documents are created and changed, until now
+  plain texts that nothing checked. Decision: two built-in types, `moment`
+  (an instant in UTC) and `date` (a day of the calendar), one word each,
+  compared only with `is before` and `is after` (operators `Earlier` and
+  `Later` in the IR) and `is equal to`; numbers keep `is less than`. On the
+  wire and in the canonical JSON a moment is ISO 8601 with a `Z` and a date
+  `YYYY-MM-DD`; Firestore stores a moment as a timestamp and a date as its
+  text, PostgreSQL as `timestamptz` and `date`, Rust services as `chrono`
+  types (added to the service's dependencies only when used), and
+  fixed-size targets refuse both with the reason. Reasons: UML, fUML, Alf
+  and OCL have no time type, SysML v2 only an ISO 8601 string, so qed
+  stays within their semantics by making times values that only compare
+  and order; `time` was taken by measures and timed transitions, `date and
+  time` would put `and` inside a type, and a separate comparison word keeps
+  one spelling per comparison, checked by the gate's typing rules. Left
+  open: "now" (`initially the moment of creation`), literals of times,
+  durations and `latest first`. Experiment idea: count the review findings
+  on models whose timestamps were texts against the same models with
+  moments.

@@ -13,6 +13,11 @@ runs it: `python3 -m unittest test_emulator`.
 import os
 import unittest
 import urllib.request
+from datetime import date, datetime, timezone
+
+# The times every campaign and note holds.
+DAY = date(2026, 12, 24)
+AT = datetime(2026, 12, 24, 9, 30, tzinfo=timezone.utc)
 
 EMULATOR = os.environ.get("FIRESTORE_EMULATOR_HOST")
 PROJECT = "demo-qed-observatory"
@@ -67,7 +72,9 @@ class Emulator(unittest.TestCase):
         s.telescopes.create(
             m.Telescope(code="T-02", name="Auxiliary", site="South", aperture=200)
         )
-        s.campaigns.create("T-01", m.Campaign(code="C-07", title="Andromeda"))
+        s.campaigns.create(
+            "T-01", m.Campaign(code="C-07", title="Andromeda", opened=DAY)
+        )
         s.instruments.create(m.Instrument(serial="CAM-1", kind="Camera"))
         s.instruments.create(m.Instrument(serial="SPEC-1", kind="Spectrograph"))
 
@@ -100,7 +107,9 @@ class Emulator(unittest.TestCase):
 
     def test_a_part_needs_its_whole(self) -> None:
         with self.assertRaises(self.c.NotFoundError):
-            self.store.campaigns.create("T-09", self.m.Campaign(code="C-01", title="x"))
+            self.store.campaigns.create(
+                "T-09", self.m.Campaign(code="C-01", title="x", opened=DAY)
+            )
 
     def test_immutable_documents_are_created_once(self) -> None:
         s = self.store
@@ -118,12 +127,35 @@ class Emulator(unittest.TestCase):
             s.campaigns.update("T-01", "C-07", {"priority": 9}, token=None)
         self.assertEqual(s.exposures.list("T-01", "C-07"), [])
 
+    def test_moments_are_timestamps_and_dates_texts(self) -> None:
+        s, m = self.store, self.m
+        early = datetime(2026, 12, 24, 9, 0, tzinfo=timezone.utc)
+        late = datetime(2026, 12, 24, 18, 0, tzinfo=timezone.utc)
+        s.notes.create("T-01", "C-07", m.Note(author="ann", body="a", written=early))
+        s.notes.create("T-01", "C-07", m.Note(author="bob", body="b", written=late))
+        recent = s.notes.recent_notes(
+            datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+        )
+        self.assertEqual([r.value.author for r in recent], ["bob"])
+        self.assertEqual(recent[0].value.written, late)
+        s.campaigns.create(
+            "T-02", m.Campaign(code="C-01", title="Early", opened=date(2026, 1, 5))
+        )
+        s.campaigns.create(
+            "T-02", m.Campaign(code="C-02", title="Later", opened=date(2026, 11, 20))
+        )
+        early_ones = s.campaigns.early_campaigns(date(2026, 6, 1))
+        self.assertEqual([r.key for r in early_ones], ["C-01"])
+        self.assertEqual(early_ones[0].value.opened, date(2026, 1, 5))
+
     def test_formats_and_fewest_write_nothing(self) -> None:
         s, m = self.store, self.m
         refused = [
             lambda: s.exposures.create("T-01", "C-07", self.exposure(digest="AB" * 32)),
             lambda: s.exposures.create("T-01", "C-07", self.exposure(tags=())),
-            lambda: s.campaigns.create("T-01", m.Campaign(code="C-1", title="Short")),
+            lambda: s.campaigns.create(
+                "T-01", m.Campaign(code="C-1", title="Short", opened=DAY)
+            ),
             lambda: s.telescopes.create(
                 m.Telescope(code="T-03", name="N", site="North", aperture=300)
             ),
@@ -143,7 +175,9 @@ class Emulator(unittest.TestCase):
         s.campaigns.update("T-01", "C-07", {"priority": 4}, token=first.token)
         with self.assertRaises(self.c.ConflictError):
             s.campaigns.update("T-01", "C-07", {"priority": 5}, token=first.token)
-        note = s.notes.create("T-01", "C-07", self.m.Note(author="ann", body="cloudy"))
+        note = s.notes.create(
+            "T-01", "C-07", self.m.Note(author="ann", body="cloudy", written=AT)
+        )
         self.assertEqual(note.token, 1)
         again = s.notes.update("T-01", "C-07", note.key, {"pinned": True}, token=1)
         self.assertEqual((again.token, again.value.pinned), (2, True))
@@ -164,7 +198,7 @@ class Emulator(unittest.TestCase):
 
     def test_list_queries_read_copies_kept_in_step(self) -> None:
         s, m = self.store, self.m
-        s.campaigns.create("T-01", m.Campaign(code="C-08", title="Orion"))
+        s.campaigns.create("T-01", m.Campaign(code="C-08", title="Orion", opened=DAY))
         s.exposures.create("T-01", "C-07", self.exposure())
         s.exposures.create(
             "T-01", "C-07", self.exposure(OTHER, instrument="instruments/SPEC-1")
@@ -231,8 +265,10 @@ class Emulator(unittest.TestCase):
         self.assertEqual(
             [r.key for r in s.telescopes.active_telescopes()], ["T-02", "T-01"]
         )
-        s.notes.create("T-01", "C-07", m.Note(author="a", body="b", pinned=True))
-        s.notes.create("T-01", "C-07", m.Note(author="a", body="c"))
+        s.notes.create(
+            "T-01", "C-07", m.Note(author="a", body="b", written=AT, pinned=True)
+        )
+        s.notes.create("T-01", "C-07", m.Note(author="a", body="c", written=AT))
         pinned = s.campaigns.pinned_notes("T-01", "C-07")
         self.assertEqual([r.value.body for r in pinned], ["b"])
         with self.assertRaises(self.c.NotFoundError):
@@ -248,7 +284,7 @@ class Emulator(unittest.TestCase):
         self.tenancy.CURRENT.set(self.Tenant(roles=frozenset({"observer"})))
         self.assertEqual(len(s.instruments.list()), 2)
         with self.assertRaises(self.c.DeniedError):
-            s.notes.create("T-01", "C-07", m.Note(author="a", body="b"))
+            s.notes.create("T-01", "C-07", m.Note(author="a", body="b", written=AT))
 
 
 if __name__ == "__main__":

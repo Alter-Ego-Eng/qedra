@@ -130,6 +130,9 @@ fn unsafe_models_are_refused_with_the_element() {
     let (e, r) = refused(&format!("{head}  - label: text, initially \"x\"\n"));
     assert_eq!(e, "Box.label");
     assert!(r.contains("SystemVerilog targets do not store"), "{r}");
+    let (e, r) = refused(&format!("{head}  - day: date\n"));
+    assert_eq!(e, "Box.day");
+    assert!(r.contains("is a moment or a date: SystemVerilog"), "{r}");
 }
 
 #[test]
