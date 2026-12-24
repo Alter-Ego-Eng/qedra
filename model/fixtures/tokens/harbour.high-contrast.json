@@ -1,0 +1,10 @@
+{
+  "$description": "Made-up tokens for qed's tests: the high-contrast theme of harbour.tokens.json, as a file of its own.",
+  "color": {
+    "$type": "color",
+    "ink": { "$value": "#000000" },
+    "ink-soft": { "$value": "{color.ink}" },
+    "paper": { "$value": "#ffffff" },
+    "link": { "$value": "#0000ee" }
+  }
+}

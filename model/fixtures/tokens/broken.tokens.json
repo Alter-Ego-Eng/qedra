@@ -1,0 +1,17 @@
+{
+  "$description": "Made-up tokens for qed's negative test: an alias to nothing, a cycle, a colour that is not one.",
+  "$extensions": {
+    "org.qedra.contrast": [
+      { "text": "{color.button}", "background": "{color.paper}" }
+    ]
+  },
+  "color": {
+    "$type": "color",
+    "brand-blue": { "$value": "#0b57d0" },
+    "button": { "$value": "{color.brand-bleu}" },
+    "tide": { "$value": "{color.ebb}" },
+    "ebb": { "$value": "{color.flow}" },
+    "flow": { "$value": "{color.tide}" },
+    "rust": { "$value": "#12345" }
+  }
+}

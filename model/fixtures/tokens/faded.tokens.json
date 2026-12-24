@@ -1,0 +1,13 @@
+{
+  "$description": "Made-up tokens for qed's negative test: one pair fails WCAG 2.2 contrast.",
+  "$extensions": {
+    "org.qedra.contrast": [
+      { "text": "{color.caption}", "background": "{color.surface}" }
+    ]
+  },
+  "color": {
+    "$type": "color",
+    "caption": { "$value": "#a0a0a0" },
+    "surface": { "$value": "#ffffff" }
+  }
+}

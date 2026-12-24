@@ -175,3 +175,12 @@ Native mobile and desktop come later, from the same models.
 - 2026-12-18: planned, then extended the same day with reverse engineering
   of existing interfaces. Depends on use cases (36), exposure (39), state
   charts for interfaces (42b) and measures (48).
+- 2026-12-24: design tokens lifted from DTCG files (`qed lift --tokens`,
+  [Design tokens](../guide/design-tokens.md)): a model of instances of the
+  design classes (`model/fixtures/design.tuml`, to move to
+  `model/self/design.tuml` through a recorded patch session), with checks
+  for aliases, cycles, types, colours and the WCAG 2.2 contrast of the text
+  and background pairs a file declares under `$extensions` /
+  `org.qedra.contrast`, in every theme. The checks run in Rust for now; the
+  gate re-checks each pair's ratio (`I.Rule`). Open: the `DT.*` rules in the
+  catalogue, a Lean token checker, CSS and Style Dictionary input, scales.

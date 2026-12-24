@@ -15,6 +15,7 @@
 
 - [The model language](guide/language.md)
 - [Instances](guide/instances.md)
+- [Design tokens](guide/design-tokens.md)
 - [Measures](guide/measures.md)
 - [Preferences](guide/preferences.md)
 - [Command cartridges](guide/commands.md)

@@ -1,0 +1,91 @@
+Model Design, version 1.
+> Design tokens as a model (roadmap step 51): the classes a design system's
+> tokens are instances of. `qed tokens lift FILE.json` writes a model of
+> instances of these classes from a W3C Design Tokens Community Group
+> (DTCG) file. It lives in the fixtures until it moves to
+> `model/self/design.tuml` through a recorded patch session.
+
+A TokenType is one of: Colour, Dimension, FontFamily, FontWeight, Duration, CubicBezier, Number, StrokeStyle, Border, Transition, Shadow, Gradient, Typography.
+> The `$type` of a DTCG token, as the format names them (`color` is
+> `Colour`, `fontFamily` is `FontFamily`).
+
+A DesignSystem has:
+> The tokens lifted from one set of DTCG files, with their themes and the
+> text and background pairs whose contrast is checked.
+  - name: text
+  - origin: text
+    > The files lifted, as given to `qed tokens lift`.
+
+A Theme has:
+> A theme: a group named `light`, `dark` or `high-contrast` in the file, or
+> a file given with `--theme NAME=FILE`. A token of no theme holds in every
+> theme.
+  - name: text
+
+A Token has:
+> One DTCG token. An alias (`{color.brand}`) is linked to the token it
+> names and has no value of its own; a colour that is not an alias has its
+> channels.
+  - path: text
+    > The token's path in the file, its groups and name separated by dots
+    > (`color.light.text`).
+  - kind: TokenType
+  - value: optional text
+    > The value as written in the file, in a canonical form: a colour as
+    > `#rrggbb` or `#rrggbbaa`, a dimension as `16px`, a list joined with
+    > commas, any other composite value as compact JSON.
+  - red: optional integer from 0 to 255
+  - green: optional integer from 0 to 255
+  - blue: optional integer from 0 to 255
+  - alpha: optional integer from 0 to 255
+  - description: optional text
+
+Rule "a token has a value or a target" for a Token:
+  the value is present or the target is present.
+> A token either states its value or is an alias of another token.
+
+Rule "a colour has its three channels" for a Token:
+  the red is absent or (the green is present and the blue is present).
+
+A ContrastPair has:
+> A text colour and the background it is read on, in one theme, declared in
+> the file's `$extensions` under `org.qedra.contrast`. The ratio is the
+> WCAG 2.2 contrast ratio of the two colours, in hundredths, rounded down.
+  - large: boolean, initially false
+    > Large text (at least 18 point, or 14 point bold) needs 3:1, other
+    > text 4.5:1 (WCAG 2.2, success criterion 1.4.3).
+  - minimum: integer from 300 to 700, initially 450
+  - ratio: integer from 100 to 2100
+
+Rule "text is readable on its background" for a ContrastPair:
+  the ratio is at least the minimum.
+> WCAG 2.2, success criterion 1.4.3 (contrast, minimum).
+
+Rule "no minimum below the standard" for a ContrastPair:
+  (the large is equal to true and the minimum is at least 300) or the minimum is at least 450.
+> A pair may ask for more (7:1 is level AAA), never for less.
+
+Association Themes:
+  - system: DesignSystem
+  - themes: list of Theme
+
+Association Membership:
+  - theme: optional Theme
+  - tokens: list of Token
+
+Association Aliasing:
+> An alias and the token it names.
+  - aliases: list of Token
+  - target: optional Token
+
+Association Foreground:
+  - foreground: Token
+  - foreground pairs: list of ContrastPair
+
+Association Background:
+  - background: Token
+  - background pairs: list of ContrastPair
+
+Association Shown:
+  - shown in: optional Theme
+  - pairs: list of ContrastPair

@@ -18,6 +18,7 @@ mod preferences;
 mod report;
 mod roundtrip;
 mod sha256;
+mod tokens;
 mod trace;
 mod transform;
 mod translate;
@@ -166,6 +167,13 @@ usage:
                             lift edits of code generated into DIR back into
                             a patch of MODEL, checked by regeneration and the
                             gate; or refuse each edit, with its model element
+  qed lift --tokens FILE.json... [--theme NAME=FILE.json]... [--model NAME]
+          [--out MODEL.tuml | --check] [--format text|json]
+                            design tokens (W3C DTCG) as a model of instances
+                            of the design classes; checks that aliases
+                            resolve without cycles, colours are valid and the
+                            declared text and background pairs reach the WCAG
+                            2.2 contrast ratio
   qed transform FILE.tuml --input JSON... [--entry LABEL]
                             run a model transformation written in qed
                             (model/transformations/) on canonical JSON
@@ -287,6 +295,7 @@ fn main() -> ExitCode {
         ["lower", file, "--profile", profile, "--format", format] => lower(file, profile, format),
         ["diff", old, rest @ ..] => diff_command(old, rest),
         ["trace", model, places @ ..] => trace::run(model, places).map_err(Into::into),
+        ["lift", "--tokens", rest @ ..] => tokens::run(rest),
         ["lift", dir, rest @ ..] if rest.contains(&"--model") => roundtrip::run(dir, rest),
         ["conform", dir, rest @ ..] => conform::run(dir, rest),
         ["translate", source, rest @ ..] => translate::run(source, rest),
