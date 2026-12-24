@@ -1039,3 +1039,18 @@ reserved words was older than the language model's).
   model. The last is weaker than a second implementation of the parts,
   and was chosen knowingly: two implementations of one printer are what
   the step set out to remove.
+
+- 2026-12-24, step 56a, transformations printed from a grammar, without a
+  sentences model. Decision: the printing grammar reads the transformation
+  IR itself, since what is written follows the IR closely; the two
+  computed choices of the hand-written printer that seemed to need a
+  model (a list written `a, b and c`, and parentheses decided by where a
+  value ends) became grammar instead. Repetitions now give items back to
+  what follows them, as a regular expression does, and an object must be
+  printed whole; `items+=END` says where a list ends, so that an
+  alternative printing part of a list fails before a later one is chosen.
+  Reason: a printing grammar that can write lists and nested values the
+  way people write them keeps the decisions in one readable place; a
+  sentences model per language would copy every kind of term. Experiment
+  idea: count the alternatives tried per token, interpreted, to see what
+  giving items back costs on large models.

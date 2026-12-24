@@ -401,6 +401,18 @@ impl<'g, 's> Compiler<'g, 's> {
                     _ => "false".into(),
                 }
             }
+            Term::Lexeme { class } if class == "TUML_OWN_VARIABLE" => {
+                match (
+                    self.types.access(ty, at.kind.as_deref(), v, "class")?,
+                    self.types.access(ty, at.kind.as_deref(), v, "variable")?,
+                ) {
+                    (Some(a), Some(b)) => format!(
+                        "({}) != &crate::tuml::transformation::variable({})",
+                        b.code, a.code
+                    ),
+                    _ => "false".into(),
+                }
+            }
             Term::Lexeme { class } if class == "TUML_COLLECTED" => match ty {
                 Ty::Struct(n) if n == "Collected" => {
                     format!("rt::written({out}, crate::tuml::collected({v}))")
@@ -440,9 +452,7 @@ impl<'g, 's> Compiler<'g, 's> {
                         parts.push(check);
                     }
                 }
-                for x in items {
-                    parts.push(self.term(x, &here)?);
-                }
+                parts.push(self.sequence(items, &here)?);
                 format!("({})", parts.join(" && "))
             }
             Term::Alternatives { options } if options.iter().any(must_fit) => {
@@ -509,6 +519,37 @@ impl<'g, 's> Compiler<'g, 's> {
                 term,
             } => self.assignment(attribute, operator, term, at)?,
         })
+    }
+
+    /// The items of a sequence in turn. A repetition followed by more
+    /// items takes all it can, then gives items back one at a time while
+    /// what follows does not fit: `{ "," items+=x } "and" items+=x` writes
+    /// `a, b and c` (step 56a), as the interpreter does.
+    fn sequence(&mut self, items: &[Term], at: &At) -> Result<String, String> {
+        let Some((first, rest)) = items.split_first() else {
+            return Ok("true".into());
+        };
+        match first {
+            Term::Repetition { term } if !rest.is_empty() && reads_object(term, &self.reads) => {
+                let states = self.name("states");
+                let before = self.name("before");
+                let len = self.name("len");
+                let ok = self.name("ok");
+                let body = self.term(term, at)?;
+                let after = self.sequence(rest, at)?;
+                Ok(format!(
+                    "{{ let mut {states} = vec![(*{c}, {out}.len())]; loop {{ let {before} = *{c}; let {len} = {out}.len(); if !{body} {{ *{c} = {before}; {out}.truncate({len}); break; }} {states}.push((*{c}, {out}.len())); if *{c} == {before} {{ break; }} }} let mut {ok} = false; while let Some(s) = {states}.pop() {{ *{c} = s.0; {out}.truncate(s.1); if {after} {{ {ok} = true; break; }} }} {ok} }}",
+                    c = at.c,
+                    out = at.out
+                ))
+            }
+            _ if rest.is_empty() => self.term(first, at),
+            _ => Ok(format!(
+                "{} && {}",
+                self.term(first, at)?,
+                self.sequence(rest, at)?
+            )),
+        }
     }
 
     /// `x=…`, `x?=…`, `x+=…`.

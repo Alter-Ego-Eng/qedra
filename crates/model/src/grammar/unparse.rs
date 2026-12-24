@@ -24,6 +24,9 @@ use serde_json::Value;
 
 use crate::grammars::{AssignOperator, LayoutKind, PrintingGrammar, Term};
 
+mod layout;
+pub use layout::{layout, marked};
+
 /// A token of the output, and whether it is a word of the grammar (a
 /// keyword or punctuation) rather than a value; or a layout mark of the
 /// grammar (`? newline ?`), with no text.
@@ -68,189 +71,6 @@ fn has_marks(t: &Term) -> bool {
     }
 }
 
-/// Tokens joined by the grammar's layout marks alone: one space between
-/// words on a line unless `? glue ?` is between them; `? newline ?` ends
-/// the line (two make an empty one); `? indent ?` and `? dedent ?` move the
-/// indentation of the lines after by `step` spaces (the grammar's
-/// `? indentation N ?`, two by default); `? flush ?` starts the next line
-/// at the left margin. A group (`? group N ?` … `? end ?`) is written on
-/// one line when it fits its width `N` and what follows it on its line
-/// fits `max` (`? width N ?`, 100 by default), else broken at its
-/// `? line ?` marks; of the layouts of an alternative that must fit
-/// (`? fits ?`), the first whose lines fit is written, else the last. No
-/// line ends in a space.
-pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
-    let mut st = Layout {
-        out: String::new(),
-        indent: 0,
-        line_start: true,
-        glue: false,
-        flush: false,
-        broken: false,
-    };
-    st.render(tokens, false, step, max);
-    st.out
-}
-
-/// The state of [`marked`] as it writes.
-struct Layout {
-    out: String,
-    indent: usize,
-    line_start: bool,
-    glue: bool,
-    flush: bool,
-    /// Whether a group was broken: an alternative that must fit then does
-    /// not.
-    broken: bool,
-}
-
-impl Layout {
-    /// A copy to try something on: only the current line of the output is
-    /// copied, with the offset it starts at in this one.
-    fn trial(&self) -> (Layout, usize) {
-        let cut = self.out.rfind('\n').map_or(0, |i| i + 1);
-        let one = Layout {
-            out: self.out[cut..].to_string(),
-            indent: self.indent,
-            line_start: self.line_start,
-            glue: self.glue,
-            flush: self.flush,
-            broken: self.broken,
-        };
-        (one, cut)
-    }
-
-    /// Takes what was tried on a copy made at `cut`.
-    fn adopt(&mut self, one: Layout, cut: usize) {
-        self.out.truncate(cut);
-        self.out += &one.out;
-        self.indent = one.indent;
-        self.line_start = one.line_start;
-        self.glue = one.glue;
-        self.flush = one.flush;
-        self.broken = one.broken;
-    }
-
-    /// The column the next character is written at.
-    fn column(&self) -> usize {
-        let line = self.out.rsplit('\n').next().unwrap_or_default();
-        line.chars().count()
-    }
-
-    /// Whether every line written since `from` (a byte offset) fits `max`.
-    fn fits_since(&self, from: usize, max: usize) -> bool {
-        let start = self.out[..from].rfind('\n').map_or(0, |i| i + 1);
-        self.out[start..]
-            .split('\n')
-            .all(|l| l.chars().count() <= max)
-    }
-
-    fn word(&mut self, text: &str, step: usize) {
-        let margin = " ".repeat(self.indent * step);
-        if self.line_start && self.flush {
-            self.flush = false;
-        } else if self.line_start {
-            self.out += &margin;
-        } else if !self.glue {
-            self.out.push(' ');
-        }
-        // The lines of a word after its first take the margin, empty lines
-        // none.
-        for (i, line) in text.split('\n').enumerate() {
-            if i > 0 {
-                self.out.push('\n');
-                if !line.is_empty() {
-                    self.out += &margin;
-                }
-            }
-            self.out += line;
-        }
-        self.line_start = false;
-        self.glue = false;
-    }
-
-    fn newline(&mut self) {
-        self.out.push('\n');
-        self.line_start = true;
-    }
-
-    /// Writes `tokens`; in a group written on one line, `flat`.
-    fn render(&mut self, tokens: &[Token], flat: bool, step: usize, max: usize) {
-        let mut i = 0;
-        while i < tokens.len() {
-            let t = &tokens[i];
-            if !t.choices.is_empty() {
-                self.choose(&t.choices, &tokens[i + 1..], flat, step, max);
-                i += 1;
-                continue;
-            }
-            match &t.mark {
-                Some(LayoutKind::Newline) => self.newline(),
-                Some(LayoutKind::Indent) => self.indent += 1,
-                Some(LayoutKind::Dedent) => self.indent = self.indent.saturating_sub(1),
-                Some(LayoutKind::Glue) => self.glue = true,
-                Some(LayoutKind::Flush) => self.flush = true,
-                Some(LayoutKind::Line) => {
-                    if !flat {
-                        self.newline();
-                    }
-                }
-                Some(LayoutKind::Fits | LayoutKind::End) => {}
-                Some(LayoutKind::Group) => {
-                    let end = group_end(tokens, i);
-                    let inner = &tokens[i + 1..end];
-                    let (mut one, cut) = self.trial();
-                    let before = one.column();
-                    one.render(inner, true, step, max);
-                    let width = one.column().saturating_sub(before);
-                    let fits = !one.out.contains('\n')
-                        && t.width.is_none_or(|w| width <= w)
-                        && one.column() + rest(&tokens[end + 1..], one.glue) <= max;
-                    if flat || fits {
-                        self.adopt(one, cut);
-                    } else {
-                        self.render(inner, false, step, max);
-                        self.broken = true;
-                    }
-                    i = end;
-                }
-                None => self.word(&t.text, step),
-            }
-            i += 1;
-        }
-    }
-
-    /// Writes the first of `choices` whose lines fit `max`, with what
-    /// follows it on its line, and whose groups are all on one line; else
-    /// the last.
-    fn choose(
-        &mut self,
-        choices: &[Vec<Token>],
-        after: &[Token],
-        flat: bool,
-        step: usize,
-        max: usize,
-    ) {
-        let broken = self.broken;
-        for (k, c) in choices.iter().enumerate() {
-            let (mut one, cut) = self.trial();
-            let from = one.out.len();
-            one.broken = false;
-            one.render(c, flat, step, max);
-            let last = k + 1 == choices.len();
-            if last
-                || (!one.broken
-                    && one.fits_since(from, max)
-                    && one.column() + rest(after, one.glue) <= max)
-            {
-                one.broken |= broken;
-                self.adopt(one, cut);
-                return;
-            }
-        }
-    }
-}
-
 /// Whether an alternative is taken only when its layout fits: it starts
 /// with `? fits ?`.
 fn must_fit(t: &Term) -> bool {
@@ -264,67 +84,13 @@ fn must_fit(t: &Term) -> bool {
     }
 }
 
-/// The index of the `? end ?` of the group that starts at `at`.
-fn group_end(tokens: &[Token], at: usize) -> usize {
-    let mut depth = 0;
-    for (i, t) in tokens.iter().enumerate().skip(at) {
-        match t.mark {
-            Some(LayoutKind::Group) => depth += 1,
-            Some(LayoutKind::End) => {
-                depth -= 1;
-                if depth == 0 {
-                    return i;
-                }
-            }
-            _ => {}
-        }
-    }
-    tokens.len().saturating_sub(1)
-}
-
-/// The width of what follows on its line, up to the first place it may
-/// end: a new line or a `? line ?`; groups and choices measured on one
-/// line (their first layout).
-fn rest(tokens: &[Token], glued: bool) -> usize {
-    let mut width = 0;
-    let mut glue = glued;
-    for t in tokens {
-        if let Some(c) = t.choices.first() {
-            width += rest(c, glue);
-            continue;
-        }
-        match t.mark {
-            Some(LayoutKind::Newline | LayoutKind::Line) => break,
-            Some(LayoutKind::Glue) => glue = true,
-            Some(_) => {}
-            None => {
-                if !glue {
-                    width += 1;
-                }
-                width += t
-                    .text
-                    .split('\n')
-                    .next()
-                    .unwrap_or_default()
-                    .chars()
-                    .count();
-                if t.text.contains('\n') {
-                    break;
-                }
-                glue = false;
-            }
-        }
-    }
-    width
-}
-
 /// The tokens of `value` printed by the rule `rule` of `g`.
 pub fn tokens(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<Vec<Token>, String> {
     let p = Printer::new(g)?;
     let body = p.rules.get(rule).ok_or(format!("no rule {rule}"))?;
     let mut out = Vec::new();
     let mut cursors = BTreeMap::new();
-    if p.emit(body, value, &mut cursors, &mut out, 0) {
+    if p.emit(body, value, &mut cursors, &mut out, 0) && all_taken(value, &cursors) {
         Ok(out)
     } else {
         Err(format!(
@@ -332,6 +98,32 @@ pub fn tokens(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<Vec<Toke
             describe(value)
         ))
     }
+}
+
+/// The lists a term takes items from itself (`x+=…`), so that a
+/// repetition that takes none still has them printed whole.
+fn taken_from(t: &Term) -> Vec<String> {
+    match t {
+        Term::Assignment {
+            attribute,
+            operator: AssignOperator::AddItem,
+            ..
+        } => vec![attribute.clone()],
+        Term::Sequence { items } => items.iter().flat_map(taken_from).collect(),
+        Term::Alternatives { options } => options.iter().flat_map(taken_from).collect(),
+        Term::Optional { term } | Term::Repetition { term } => taken_from(term),
+        _ => Vec::new(),
+    }
+}
+
+/// Whether each list of `v` that items were taken from has none left.
+fn all_taken(v: &Value, cursors: &BTreeMap<String, usize>) -> bool {
+    cursors.iter().all(|(attribute, at)| {
+        fields(v)
+            .and_then(|f| f.get(attribute))
+            .and_then(Value::as_array)
+            .is_none_or(|items| items.len() == *at)
+    })
 }
 
 fn describe(v: &Value) -> String {
@@ -419,6 +211,67 @@ impl<'a> Printer<'a> {
         ok
     }
 
+    /// Prints `v` with cursors of its own: it fits only when every list it
+    /// takes items from is printed whole, since a printing loses nothing
+    /// (step 56a).
+    fn whole(&self, t: &Term, v: &Value, out: &mut Vec<Token>, depth: usize) -> bool {
+        let len = out.len();
+        let mut cursors = BTreeMap::new();
+        if self.emit(t, v, &mut cursors, out, depth) && all_taken(v, &cursors) {
+            true
+        } else {
+            out.truncate(len);
+            false
+        }
+    }
+
+    /// The items of a sequence in turn. A repetition takes all it can, then
+    /// gives items back one at a time while what follows it does not fit:
+    /// `{ "," items+=x } "and" items+=x` writes `a, b and c` (step 56a).
+    fn sequence(
+        &self,
+        items: &[Term],
+        v: &Value,
+        cursors: &mut BTreeMap<String, usize>,
+        out: &mut Vec<Token>,
+        depth: usize,
+    ) -> bool {
+        let Some((first, rest)) = items.split_first() else {
+            return true;
+        };
+        let Term::Repetition { term } = first else {
+            return self.emit(first, v, cursors, out, depth + 1)
+                && self.sequence(rest, v, cursors, out, depth);
+        };
+        if rest.is_empty() || !reads_object(term, &self.reads) {
+            return self.emit(first, v, cursors, out, depth + 1)
+                && self.sequence(rest, v, cursors, out, depth);
+        }
+        for a in taken_from(term) {
+            cursors.entry(a).or_insert(0);
+        }
+        let mut states = vec![(cursors.clone(), out.len())];
+        loop {
+            let before = cursors.clone();
+            if !self.emit(term, v, cursors, out, depth + 1) {
+                break;
+            }
+            states.push((cursors.clone(), out.len()));
+            // A round that took nothing is written once, as before.
+            if *cursors == before {
+                break;
+            }
+        }
+        while let Some((c, len)) = states.pop() {
+            *cursors = c;
+            out.truncate(len);
+            if self.sequence(rest, v, cursors, out, depth) {
+                return true;
+            }
+        }
+        false
+    }
+
     fn emit_inner(
         &self,
         t: &Term,
@@ -445,6 +298,18 @@ impl<'a> Printer<'a> {
             // of its ends are the same value.
             Term::Lexeme { class } if class == "TUML_SAME_ENDS" => {
                 fields(v).is_some_and(|f| f.get("start") == f.get("end"))
+            }
+            // ... and the truth true (step 56a).
+            Term::Lexeme { class } if class == "TUML_TRUE" => v.as_bool() == Some(true),
+            // ... and a source of a mapping names its object otherwise
+            // than by its class (`a Unit (the part)`).
+            Term::Lexeme { class } if class == "TUML_OWN_VARIABLE" => {
+                fields(v).is_some_and(|f| match (f.get("class"), f.get("variable")) {
+                    (Some(Value::String(c)), Some(Value::String(x))) => {
+                        *x != crate::tuml::transformation::variable(c)
+                    }
+                    _ => false,
+                })
             }
             Term::Lexeme { class } => match word(class, v) {
                 Some(text) => {
@@ -481,9 +346,7 @@ impl<'a> Printer<'a> {
                 if !items.iter().all(|x| self.may_fit(x, v)) {
                     return false;
                 }
-                items
-                    .iter()
-                    .all(|x| self.emit(x, v, cursors, out, depth + 1))
+                self.sequence(items, v, cursors, out, depth)
             }
             // Alternatives that must fit (`? fits ?`): every layout that can
             // print the value, up to the first that need not fit, for
@@ -532,6 +395,9 @@ impl<'a> Printer<'a> {
                 if !reads_object(term, &self.reads) {
                     return true;
                 }
+                for a in taken_from(term) {
+                    cursors.entry(a).or_insert(0);
+                }
                 loop {
                     let before = cursors.clone();
                     if !self.emit(term, v, cursors, out, depth + 1) || *cursors == before {
@@ -544,16 +410,27 @@ impl<'a> Printer<'a> {
                 operator,
                 term,
             } => {
+                // `x=ABSENT` prints nothing and fits an attribute with no
+                // value (step 56a).
+                if matches!(&**term, Term::Lexeme { class } if class == "ABSENT") {
+                    return fields(v).is_some_and(|f| f.get(attribute).is_none_or(Value::is_null));
+                }
                 let Some(value) = fields(v).and_then(|f| f.get(attribute)) else {
                     return false;
                 };
                 match operator {
                     AssignOperator::SetValue => {
-                        !value.is_null()
-                            && self.emit(term, value, &mut BTreeMap::new(), out, depth + 1)
+                        !value.is_null() && self.whole(term, value, out, depth + 1)
                     }
                     AssignOperator::SetFlag => {
                         value == &Value::Bool(true) && self.emit(term, v, cursors, out, depth + 1)
+                    }
+                    // `x+=END` prints nothing and fits when no item of the
+                    // list is left: where a list must end (step 56a).
+                    AssignOperator::AddItem if matches!(&**term, Term::Lexeme { class } if class == "END") =>
+                    {
+                        let at = cursors.get(attribute).copied().unwrap_or(0);
+                        value.as_array().is_some_and(|a| a.len() == at)
                     }
                     AssignOperator::AddItem => {
                         let at = cursors.get(attribute).copied().unwrap_or(0);
@@ -561,7 +438,7 @@ impl<'a> Printer<'a> {
                             return false;
                         };
                         cursors.insert(attribute.clone(), at + 1);
-                        self.emit(term, item, &mut BTreeMap::new(), out, depth + 1)
+                        self.whole(term, item, out, depth + 1)
                     }
                 }
             }
@@ -698,6 +575,17 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             format!("{} {w}", crate::naming::article(&w, false))
         }
         "TUML_LAST" => crate::tuml::names::last_segment(&text).to_string(),
+        // Words of transformations (step 56a): a class after its article
+        // (`an Order`), and a text, or a new line or a blank line in
+        // words.
+        "TUML_FALSE" if text != "false" => return None,
+        "TUML_A_CLASS" => format!("{} {text}", crate::naming::article(&text, false)),
+        "TUML_TEXT" if text == "\n" => "a new line".to_string(),
+        "TUML_TEXT" if text == "\n\n" => "a blank line".to_string(),
+        "TUML_PLAIN_TEXT" if text == "\n" || text == "\n\n" => return None,
+        "TUML_TEXT" | "TUML_PLAIN_TEXT" => {
+            format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+        }
         "TUML_INTEGER" | "TUML_DECIMAL" => match text.strip_prefix('-') {
             Some(abs) => format!("negative {abs}"),
             None => text,
@@ -820,91 +708,25 @@ fn is_identifier(s: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// Tokens joined into text: a line after `{`, `;`, `}` and a documentation
-/// comment, the lines of a block indented by two spaces; no space before
-/// `,`, `;`, `)`, `]`, `.`, `->`, `::`, `..`, nor after `(`, `[`, `.`, `->`,
-/// `::`, `..`, `!`; none before `(` or `[` after a value (a call, a type).
-pub fn layout(tokens: &[Token]) -> String {
-    let mut out = String::new();
-    let mut indent = 0usize;
-    let mut line_start = true;
-    let mut prev: Option<&Token> = None;
-    // Whether `prev` is a `-` that negates (`= -18`), not one that
-    // subtracts (`a - b`): it follows no value.
-    let mut negates = false;
-    // Whether each open brace holds a sequence's elements (`Integer[]{1,
-    // 2}`, after `]`), written on its line, rather than a block.
-    let mut braces: Vec<bool> = Vec::new();
-    // The token before `prev`, and the one before that: `->select x (`.
-    let mut before: [Option<&Token>; 2] = [None, None];
-    for t in tokens {
-        let s = t.text.as_str();
-        let inline = match s {
-            "{" => prev.is_some_and(|p| p.text == "]"),
-            "}" => braces.pop().unwrap_or(false),
-            _ => false,
-        };
-        if s == "}" && !inline {
-            indent = indent.saturating_sub(1);
-            if !line_start {
-                out.push('\n');
-                line_start = true;
-            }
-        }
-        if line_start {
-            // A word that continues a block's statement (`} else {`).
-            let continues = matches!(s, "else" | "do" | "or") && out.ends_with("}\n");
-            if continues {
-                out.pop();
-                out.push(' ');
-            } else {
-                out += &"  ".repeat(indent);
-            }
-        } else {
-            let p = prev.map_or("", |p| p.text.as_str());
-            // The variable of a sequence expansion is not called:
-            // `->select x (…)`.
-            let expansion = s == "("
-                && before[1].is_some_and(|o| o.keyword)
-                && before[0].is_some_and(|a| a.text == "->");
-            let no_space_before = matches!(s, "," | ";" | ")" | "]" | "." | "->" | "::" | "..")
-                // A call or a multiplicity, also written as one word
-                // (`Integer[0..1]`).
-                || ((matches!(s, "(" | "[") || s.starts_with('['))
-                    && prev.is_some_and(|p| !p.keyword || p.text == "]")
-                    && !expansion)
-                || (inline && (s == "}" || p == "]"))
-                || matches!(p, "(" | "[" | "." | "->" | "::" | ".." | "!")
-                || (p == "{" && braces.last() == Some(&true))
-                || negates;
-            if !no_space_before {
-                out.push(' ');
-            }
-        }
-        // A word of several lines (a documentation comment) keeps the
-        // indentation of its first.
-        out += &s.replace('\n', &format!("\n{}", "  ".repeat(indent)));
-        line_start = false;
-        let breaks =
-            (matches!(s, "{" | ";" | "}") && !inline) || (!t.keyword && s.starts_with("/**"));
-        if s == "{" {
-            braces.push(inline);
-            if !inline {
-                indent += 1;
-            }
-        }
-        if breaks {
-            out.push('\n');
-            line_start = true;
-        }
-        negates = s == "-"
-            && t.keyword
-            && prev.is_none_or(|p| p.keyword && !matches!(p.text.as_str(), ")" | "]" | "this"));
-        before = [before[1], prev];
-        prev = Some(t);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A repetition gives items back to what follows it: the last item of
+    /// a list is written after `and` (step 56a).
+    #[test]
+    fn repetitions_give_items_back() {
+        let g = crate::grammar::printing::parse_ebnf(
+            "lists",
+            "list = items+=WORD { \",\" items+=WORD } \"and\" items+=WORD | items+=WORD ;",
+        )
+        .unwrap();
+        let list = |items: &[&str]| serde_json::json!({ "items": items });
+        assert_eq!(print(&g, "list", &list(&["a"])).unwrap(), "a\n");
+        assert_eq!(print(&g, "list", &list(&["a", "b"])).unwrap(), "a and b\n");
+        assert_eq!(
+            print(&g, "list", &list(&["a", "b", "c"])).unwrap(),
+            "a, b and c\n"
+        );
     }
-    if !line_start {
-        out.push('\n');
-    }
-    out
 }

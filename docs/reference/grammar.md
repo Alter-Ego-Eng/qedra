@@ -95,6 +95,13 @@ prints (`kind=#ClassUnit` for an attribute's value). One printer, the same
 for every target (`crates/model/src/grammar/unparse.rs`), walks the
 grammar with an object: a choice prints its first alternative that fits,
 an optional part prints when it fits, a repetition while it takes items.
+A repetition gives items back, one at a time, while what follows it does
+not fit, so `items+=x { "," items+=x } "and" items+=x` writes `a, b and
+c`. An object is printed whole: a rule that leaves items of a list it
+takes from does not fit, and `items+=END`, which prints nothing, fits only
+where no item is left, so an alternative that would end a list early is
+refused at once. `x=ABSENT` prints nothing and fits an attribute with no
+value.
 `qed grammar FILE.ebnf --check --metamodel MODEL.tuml` checks the mapping:
 every rule prints a class or enumeration of the metamodel, every
 assignment names one of its attributes with the operator its type calls

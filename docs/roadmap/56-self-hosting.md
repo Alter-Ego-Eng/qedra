@@ -155,7 +155,20 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   hand-written printer (some 2,000 lines of Rust) was deleted
   (2026-12-24): the tests now keep the compiled printer equal to the
   interpreted one, the canonical files fixed, and every part printed
-  alone written as in the print of its model. The transformation language gained what
+  alone written as in the print of its model. **Third part under way
+  (2026-12-24): transformations printed from a grammar.**
+  `model/grammar/transformation.print.ebnf` reads a transformation's IR
+  directly (no sentences model: the IR is close to what is written) and
+  prints every transformation of the repository and of the documentation
+  byte for byte as the hand-written printer
+  (`crates/model/tests/transformation_print.rs`), interpreted for now.
+  Where the hand-written printer decided parentheses with recursive
+  predicates, the grammar has layers: a value that ends with a `from`
+  list is `open`, a value before a comma `closed`. Printing grammars
+  gained what this needed (`a, b and c` by repetitions that give items
+  back, objects printed whole, `items+=END`, `x=ABSENT`). Next: the
+  compiled printer learns the same, then the hand-written transformation
+  printer goes. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

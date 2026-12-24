@@ -238,6 +238,9 @@ impl Checker<'_> {
         };
         let ok = match (term, target) {
             (Term::Lexeme { .. }, None) => true,
+            // Tests that print nothing, of any type: an attribute with no
+            // value, a list with no item left (step 56a).
+            (Term::Lexeme { class }, _) if class == "ABSENT" || class == "END" => true,
             // A reference holds an id, a text: a word prints it.
             (Term::Lexeme { .. }, Some(_)) if a.kind == crate::ir::AttrKind::Ref => true,
             // A word class that reads a whole object (step 56a).

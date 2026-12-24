@@ -1,0 +1,286 @@
+(* qed's transformation language as it is printed (step 56a): the printing
+   grammar of model/self/transformation.tuml, read from a transformation
+   as its IR. It writes the canonical form, the one `qed fmt` prints; the
+   grammar module model/grammar/qed/transformation.ebnf is the language
+   that is read. Layout as in tuml.print.ebnf: `? newline ?`, `? indent ?`,
+   `? dedent ?`, `? glue ?`.
+
+   Word classes: WORD and NATURAL as they are; TUML_DESCRIPTION each line
+   after `> `; TUML_WORDS a name in words (`boundedClass` is `bounded
+   class`), TUML_A_WORDS the same after its article; TUML_A_CLASS a class
+   after its article (`an Order`); TUML_INTEGER a number (`negative 3`);
+   TUML_STRING a text in quotes; TUML_TEXT a text in quotes, or `a new
+   line` or `a blank line`, and TUML_PLAIN_TEXT one that is neither. Tests
+   that print nothing: TUML_TRUE fits the truth true; TUML_OWN_VARIABLE a
+   source whose variable is not the one its class gives (`a Unit (the
+   part)`); ABSENT an attribute with no value; `x+=END` a list with no
+   item left, where a list must end.
+
+   Where a value ends decides its parentheses. A value is open when it
+   ends with a `from` list (`a Y from the z`), which would take a comma
+   after it as its own: `open` and `open_condition` print a value as
+   `term` and `condition` do, and fit only the open ones. A value before
+   a comma is `closed`; a value that more words follow is an `operand`; a
+   value where one value is read is a `primary`, with a join or a
+   difference in parentheses. *)
+
+transformation returns Transformation =
+    "Transformation" name=WORD ? glue ? "," "version" version=NATURAL ? glue ? ","
+    "from" sources+=WORD { "and" sources+=WORD } "to" target=WORD ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    { derived+=derived } { refusals+=refusal } { mappings+=mapping } ;
+
+(* `The chain of a Class are (…).` *)
+derived returns Derived =
+    ? newline ? "The" name=TUML_WORDS "of" class=TUML_A_CLASS [ "of" model=WORD ]
+    ( many?="are" | "is" ) value=term ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* `Refuse a Query if …: "…".` *)
+refusal returns Refusal =
+    ? newline ? "Refuse" class=TUML_A_CLASS [ "of" model=WORD ] [ "at" element=primary ]
+    "if" condition=condition ? glue ? ":" message=term ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* `Make a Table, the key, from a Class and a Unit (the part) when …:`
+   and its items, or `.` when it has none. *)
+mapping returns Mapping =
+    ? newline ? "Make" made=TUML_A_CLASS
+    [ ? glue ? "," "the" label=TUML_WORDS ? glue ? "," ]
+    "from" sources+=source { "and" sources+=source } [ "when" condition=condition ] ? glue ?
+    ( ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? items+=item { items+=item } ? dedent ?
+    | "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+source returns Source =
+    class=TUML_A_CLASS [ "of" model=WORD ]
+    [ TUML_OWN_VARIABLE "(" ? glue ? "the" variable=TUML_WORDS ? glue ? ")" ] ;
+
+item returns Item =
+    "-" field=TUML_WORDS ? glue ? ":" value=term ? newline ?
+    ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+(* Values. *)
+term returns Term =
+    var | nav | first | last | before | concatenation | decimal | count
+  | for_each | lookup | each | make | instance | integer | opposite
+  | difference | text | texts | truth | indented | nothing | join | named
+  | cases | "whether" condition_kind ;
+
+var returns Term = #Var "the" name=TUML_WORDS ;
+nav returns Term = #Nav "the" [ distinct?="distinct" ] name=TUML_WORDS "of" object=operand ;
+first returns Term = #First "the" "first" "of" list=operand ;
+last returns Term = #Last "the" "last" "of" list=operand ;
+before returns Term = #Before "the" "part" "of" list=operand "before" item=operand ;
+concatenation returns Term = #Concatenation "the" "concatenation" "of" list=operand ;
+decimal returns Term = #Decimal "the" "decimal" "of" count=operand "with" "decimals" decimals=operand ;
+count returns Term = #Count "the" "number" "of" list=operand ;
+lookup returns Term = #Lookup ( each?="each" | "the" ) class=WORD "identified" "by" ids=primary ;
+integer returns Term = #IntTerm value=TUML_INTEGER ;
+opposite returns Term = #Opposite "negative" part=operand ;
+text returns Term = #TextTerm value=TUML_TEXT ;
+truth returns Term = #TruthTerm value=WORD ;
+indented returns Term = #Indented text=operand "indented" "by" by=NATURAL ;
+nothing returns Term = #Nothing "nothing" ;
+named returns Term = #Named "the" naming=naming "of" text=primary ;
+
+naming returns Naming =
+    #SnakeCase "snake" "case" | #KebabCase "kebab" "case" | #CamelCase "camel" "case"
+  | #ConstantCase "constant" "case" | #Words "words" | #Plural "plural"
+  | #Article "article" | #CapitalArticle "capital" "article" ;
+
+(* A condition or an order before the comma ends where the `from` list of
+   a value would not: in parentheses when it is open. *)
+for_each returns Term =
+    #ForEach "for" "each" variable=TUML_WORDS "of" list=closed
+    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=closed ]
+    [ "such" "that" condition=closed_condition ] ? glue ? "," body=primary ;
+
+each returns Term =
+    #Each "each" variable=TUML_WORDS "of" list=primary
+    [ "such" "that" condition=condition ] [ "sorted" "by" key=primary ] ;
+
+(* A list chosen by a condition or put in order. *)
+each_bounded returns Term =
+    #Each "each" variable=TUML_WORDS "of" list=primary
+    "such" "that" condition=condition [ "sorted" "by" key=primary ]
+  | #Each "each" variable=TUML_WORDS "of" list=primary "sorted" "by" key=primary ;
+
+(* Sources before `, and` that end with a `from` list of their own are
+   closed. *)
+make returns Term =
+    #Make made=TUML_A_CLASS [ ? glue ? "," "the" label=TUML_WORDS ? glue ? "," ]
+    "from" { sources+=closed ? glue ? "," "and" } sources+=primary ;
+
+instance returns Term =
+    #Instance made=TUML_A_CLASS "with"
+    ( fields+=TUML_WORDS values+=setting { ? glue ? "," fields+=TUML_WORDS values+=setting }
+      "and" fields+=TUML_WORDS values+=setting
+    | fields+=TUML_WORDS values+=setting ) ;
+
+(* The value of a field of an instance: in parentheses unless it is a
+   single word, a text, a number or `the …`, which end where the next
+   field begins. *)
+setting returns Term =
+    "(" ? glue ? open ? glue ? ")"
+  | var | nav | named | first | last | count | integer | truth | nothing
+  | #TextTerm value=TUML_PLAIN_TEXT
+  | "(" ? glue ? term ? glue ? ")" ;
+
+(* Read from the left: `a minus b minus c` is `(a minus b) minus c`. *)
+difference returns Term =
+    #Difference left=difference "minus" right=operand
+  | #Difference left=operand "minus" right=operand ;
+
+texts returns Term =
+    #TextsTerm "the" "texts"
+    ( values+=TUML_STRING { ? glue ? "," values+=TUML_STRING } "and" values+=TUML_STRING
+    | values+=TUML_STRING ) ;
+
+(* A part in parentheses when it is a loop or a join, or when a condition
+   at its end would take the next part as its own. *)
+join returns Term = #Join { parts+=join_part "followed" "by" } parts+=join_end ;
+join_part returns Term =
+    "(" ? glue ? ( for_each | join ) ? glue ? ")"
+  | "(" ? glue ? runs_on ? glue ? ")"
+  | term ;
+join_end returns Term = "(" ? glue ? ( for_each | join ) ? glue ? ")" | term ;
+
+(* A value that ends with a condition or an order, which would take the
+   words after it as its own. *)
+runs_on returns Term =
+    each_bounded
+  | #Make made=TUML_A_CLASS [ ? glue ? "," "the" label=TUML_WORDS ? glue ? "," ]
+    "from" { sources+=closed ? glue ? "," "and" } sources+=runs_on sources+=END
+  | instance ;
+
+cases returns Term =
+    #Cases "(" ? glue ? values+=term "if" conditions+=closed_condition
+    { ? glue ? "," values+=term "if" conditions+=closed_condition }
+    ? glue ? "," "otherwise" other=term ? glue ? ")" ;
+
+(* Where values are read. *)
+primary returns Term = "(" ? glue ? ( join | difference ) ? glue ? ")" | term ;
+operand returns Term = "(" ? glue ? ( each_bounded | for_each ) ? glue ? ")" | primary ;
+closed returns Term = "(" ? glue ? open ? glue ? ")" | primary ;
+
+(* Open values: those that end with a `from` list. A value read as an
+   operand or a primary is open when what ends it is, unless it is in
+   parentheses there. *)
+open returns Term =
+    make | open_operand_kind | open_for_each | open_lookup | open_named | open_each
+  | open_instance ;
+open_operand returns Term =
+    make | open_operand_kind | open_lookup | open_named | open_each_plain | open_instance ;
+open_operand_kind returns Term =
+    #Nav "the" [ distinct?="distinct" ] name=TUML_WORDS "of" object=open_operand
+  | #First "the" "first" "of" list=open_operand
+  | #Last "the" "last" "of" list=open_operand
+  | #Concatenation "the" "concatenation" "of" list=open_operand
+  | #Count "the" "number" "of" list=open_operand
+  | #Before "the" "part" "of" list=operand "before" item=open_operand
+  | #Decimal "the" "decimal" "of" count=operand "with" "decimals" decimals=open_operand
+  | #Opposite "negative" part=open_operand ;
+open_for_each returns Term =
+    #ForEach "for" "each" variable=TUML_WORDS "of" list=closed
+    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=closed ]
+    [ "such" "that" condition=closed_condition ] ? glue ? "," body=open ;
+open_lookup returns Term = #Lookup ( each?="each" | "the" ) class=WORD "identified" "by" ids=open ;
+open_named returns Term = #Named "the" naming=naming "of" text=open ;
+open_each returns Term =
+    #Each "each" variable=TUML_WORDS "of" list=primary
+    [ "such" "that" condition=condition ] "sorted" "by" key=open
+  | #Each "each" variable=TUML_WORDS "of" list=primary
+    "such" "that" condition=open_condition_part key=ABSENT
+  | open_each_plain ;
+open_each_plain returns Term =
+    #Each "each" variable=TUML_WORDS "of" list=open condition=ABSENT key=ABSENT ;
+(* An instance whose last value is a word or `the …` that is open, then
+   in parentheses all the same. *)
+open_instance returns Term =
+    #Instance made=TUML_A_CLASS "with"
+    ( fields+=TUML_WORDS values+=setting { ? glue ? "," fields+=TUML_WORDS values+=setting }
+      "and" fields+=TUML_WORDS values+=open_setting
+    | fields+=TUML_WORDS values+=open_setting ) ;
+open_setting returns Term =
+    "(" ? glue ?
+    ( #Nav "the" [ distinct?="distinct" ] name=TUML_WORDS "of" object=open_operand
+    | #First "the" "first" "of" list=open_operand
+    | #Last "the" "last" "of" list=open_operand
+    | #Count "the" "number" "of" list=open_operand
+    | open_named ) ? glue ? ")" ;
+
+(* Conditions. A part of `and` or `or` is in parentheses when it is one
+   itself, or a `there is … such that` whose condition would take the
+   parts after it, or join them with the other word. *)
+condition returns Term = chain | condition_kind | term ;
+condition_kind returns Term = chain | negation | has | compare | is_a | exists ;
+chain returns Term = all | any ;
+
+all returns Term = #All { parts+=part_before "and" } parts+=all_end ;
+any returns Term = #Any { parts+=part_before "or" } parts+=any_end ;
+part_before returns Term =
+    "(" ? glue ? chain ? glue ? ")" | "(" ? glue ? exists_such ? glue ? ")" | condition ;
+all_end returns Term =
+    "(" ? glue ? chain ? glue ? ")" | "(" ? glue ? exists_such_any ? glue ? ")" | condition ;
+any_end returns Term =
+    "(" ? glue ? chain ? glue ? ")" | "(" ? glue ? exists_such_all ? glue ? ")" | condition ;
+
+negation returns Term = #Negation "not" "(" ? glue ? part=condition ? glue ? ")" ;
+has returns Term =
+    #Has object=term "has" ( present?=( name=TUML_A_WORDS ) | "no" name=TUML_WORDS ) ;
+compare returns Term = #Compare lhs=term "is" relation=relation rhs=term ;
+is_a returns Term = #IsA object=term "is" class=TUML_A_CLASS ;
+
+relation returns Relation =
+    #Equal "equal" "to" | #NotEqual "not" "equal" "to" | #Less "less" "than"
+  | #Greater "greater" "than" | #AtLeast "at" "least" | #AtMost "at" "most" ;
+
+(* `there is a Unit within the units`, or with `such that` and a
+   condition, in parentheses when it has several parts: how far `such
+   that` reaches is then plain to read. *)
+exists returns Term =
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=term condition=truth_true
+  | exists_such
+  | #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=truth_true "true"
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=truth_true "true" ;
+exists_such returns Term =
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such
+    class=ABSENT ;
+exists_such_any returns Term =
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such_any
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such_any
+    class=ABSENT ;
+exists_such_all returns Term =
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such_all
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such_all
+    class=ABSENT ;
+(* The condition of `such that` other than the truth true. *)
+such returns Term =
+    "(" ? glue ? chain ? glue ? ")" | negation | has | compare | is_a | exists | term_not_true ;
+such_any returns Term = "(" ? glue ? any ? glue ? ")" ;
+such_all returns Term = "(" ? glue ? all ? glue ? ")" ;
+truth_true returns Term = #TruthTerm value=TUML_TRUE ;
+term_not_true returns Term =
+    var | nav | first | last | before | concatenation | decimal | count
+  | for_each | lookup | each | make | instance | integer | opposite
+  | difference | text | texts | #TruthTerm value=TUML_FALSE | indented | nothing | join
+  | named | cases ;
+
+(* Open conditions: those whose last value is open. *)
+open_condition returns Term =
+    #All { parts+=part_before "and" } parts+=open_condition_part
+  | #Any { parts+=part_before "or" } parts+=open_condition_part
+  | open_condition_part ;
+open_condition_part returns Term =
+    #Compare lhs=term "is" relation=relation rhs=open
+  | #Exists "there" "is" class=TUML_A_CLASS "within" list=open condition=truth_true
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=open "such" "that"
+    condition=truth_true "true" class=ABSENT
+  | #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that"
+    condition=open_condition_part
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that"
+    condition=open_condition_part class=ABSENT
+  | open ;
+closed_condition returns Term = "(" ? glue ? open_condition ? glue ? ")" | condition ;
