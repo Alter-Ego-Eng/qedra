@@ -1,0 +1,18 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part Codegen has:
+  > The registry of cartridges and the writer of artifacts.
+    - path: "crates/codegen"
+    - making: Handwritten
+    - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-mcp", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/verilog", "crates/cartridges/wasm-component" and "crates/model"
+    - next: "56c"
+
+Add:
+  The Part PythonMcpCartridge has:
+  > Python MCP servers: a model's library operations served as tools,
+  > with their contracts, around a wrapper the team writes.
+    - path: "crates/cartridges/python-mcp"
+    - making: Handwritten
+    - uses: "crates/cartridge-api", "crates/mda" and "crates/model"
+    - next: "56c"

@@ -1,0 +1,1 @@
+A cartridge for Python MCP servers was added (crates/cartridges/python-mcp, profile mcp): list it as a part, and as one the registry of cartridges uses.

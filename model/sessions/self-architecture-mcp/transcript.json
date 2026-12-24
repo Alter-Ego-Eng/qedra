@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-mcp/before.tuml",
+  "change": "A cartridge for Python MCP servers was added (crates/cartridges/python-mcp, profile mcp): list it as a part, and as one the registry of cartridges uses.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Codegen has:\n  > The registry of cartridges and the writer of artifacts.\n    - path: \"crates/codegen\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/c-embedded\", \"crates/cartridges/deploy-compose\", \"crates/cartridges/deploy-k8s\", \"crates/cartridges/python-mcp\", \"crates/cartridges/rust-axum\", \"crates/cartridges/rust-no-std\", \"crates/cartridges/self\", \"crates/cartridges/sql-postgres\", \"crates/cartridges/verilog\", \"crates/cartridges/wasm-component\" and \"crates/model\"\n    - next: \"56c\"\n\nAdd:\n  The Part PythonMcpCartridge has:\n  > Python MCP servers: a model's library operations served as tools,\n  > with their contracts, around a wrapper the team writes.\n    - path: \"crates/cartridges/python-mcp\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/mda\" and \"crates/model\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
