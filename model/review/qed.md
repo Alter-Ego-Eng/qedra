@@ -62,6 +62,7 @@ classDiagram
     length: optional integer
     decimals: optional integer from 1 to 9
     synonyms: list of text
+    minimum length: optional integer
   }
   class Association {
     id: identifier
@@ -135,6 +136,7 @@ classDiagram
   Model *-- "*" Requirement : requirements
   Model *-- "*" Instance : instances
   Model *-- "*" Preference : preferences
+  Model *-- "*" TextFormat : formats
   Enum *-- "*" EnumLiteral : literals
   Class --> "0..1" Class : superclass
   Class *-- "*" Attribute : attrs
@@ -146,6 +148,7 @@ classDiagram
   Attribute *-- "0..1" Range : range
   Attribute *-- "0..1" Expr : initial
   Attribute *-- "0..1" Unit : unit
+  Attribute --> "0..1" TextFormat : format
   Association *-- "1..*" AssociationEnd : ends
   Association *-- "*" Reading : readings
   AssociationEnd --> "1" Class : participant
@@ -274,6 +277,12 @@ Attributes:
 - **preferences**: list of Preference
 
   Weighted conditions with their sources, evaluated on instances.
+
+- **formats**: list of TextFormat
+
+  The formats of texts the model declares (`A RunId is text written
+  as an uppercase letter then "-" then 2 digits.`), named by its
+  attributes and parameters.
 
 Rules:
 
@@ -428,6 +437,17 @@ Attributes:
   Other names the attribute is also called (`- email, also called mail
   address: text`), as the IR names them (`mailAddress`), read as the
   attribute wherever its name is (catalogue entry S.Synonym).
+
+- **minimum length**: optional integer
+
+  The fewest characters a text holds (`text of at least 3 and at most
+  40 characters`); with the same length, `text of exactly 64
+  characters`.
+
+- **format**: optional reference to TextFormat
+
+  The format a text is written in (`text written as a RunId`): the
+  whole text matches its pattern.
 
 Rules:
 

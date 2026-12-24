@@ -19,6 +19,14 @@ classDiagram
     String
     Id
   }
+  class CharacterKind {
+    <<enumeration>>
+    Digit
+    Letter
+    Uppercase
+    Lowercase
+    Any
+  }
   class Multiplicity {
     lower: integer
     upper: optional integer
@@ -40,6 +48,8 @@ classDiagram
     length: optional integer
     capacity: optional integer
     decimals: optional integer from 1 to 9
+    minimum length: optional integer
+    fewest: optional integer
   }
   class Unit {
     name: text
@@ -54,6 +64,27 @@ classDiagram
     numerator: integer from 1 to 1000000000000000
     denominator: integer from 1 to 1000000000000000
   }
+  class TextFormat {
+    id: identifier
+    name: text
+    description: optional text
+  }
+  class Pattern {
+    <<abstract>>
+  }
+  class PatternText {
+    text: text
+  }
+  class PatternCharacters {
+    kinds: list of CharacterKind
+    others: optional text
+  }
+  class PatternRepeat {
+    minimum: integer
+    maximum: optional integer
+  }
+  class PatternSequence
+  class PatternChoice
   TypeRef <|-- PrimTypeRef
   TypeRef <|-- EnumTypeRef
   EnumTypeRef --> "1" Enum : target
@@ -62,9 +93,27 @@ classDiagram
   Parameter *-- "1" TypeRef : type
   Parameter *-- "0..1" Range : range
   Parameter *-- "0..1" Unit : unit
+  Parameter --> "0..1" TextFormat : format
+  TextFormat *-- "1" Pattern : pattern
+  Pattern <|-- PatternText
+  Pattern <|-- PatternCharacters
+  Pattern <|-- PatternRepeat
+  PatternRepeat *-- "1" Pattern : pattern
+  Pattern <|-- PatternSequence
+  PatternSequence *-- "*" Pattern : parts
+  Pattern <|-- PatternChoice
+  PatternChoice *-- "*" Pattern : choices
+  click CharacterKind href "#characterkind" "The kinds of characters a format names: #96;digit#96; (0 to 9), #96;letter#96; (A to"
   click Range href "#range" "The inclusive bounds of an integer: #96;from 0 to 1200#96;."
   click TypeRef href "#typeref" "The type of an attribute or parameter."
   click Unit href "#unit" "The unit of a measure (#96;measure in square metres#96;, step 48): its name as"
+  click TextFormat href "#textformat" "A format of texts, declared once by name (#96;A RunId is text written as"
+  click Pattern href "#pattern" "What a format matches: a regular pattern without back references or"
+  click PatternText href "#patterntext" "#96;#quot;H-#quot;#96;: these characters, as written."
+  click PatternCharacters href "#patterncharacters" "#96;a digit#96;, #96;a letter or digit or character of #quot;_-.#quot;#96;: one character"
+  click PatternRepeat href "#patternrepeat" "#96;2 digits#96;, #96;1 to 3 letters#96;, #96;an optional #quot;-#quot;#96;, #96;any number of"
+  click PatternSequence href "#patternsequence" "Parts one after the other: #96;#quot;H-#quot; then 2 digits#96;."
+  click PatternChoice href "#patternchoice" "#96;(#quot;http#quot; or #quot;https#quot;)#96;: one of the alternatives."
 ```
 
 ## PrimType
@@ -76,6 +125,21 @@ classDiagram
 - **Decimal**
 - **String**
 - **Id**
+
+## CharacterKind
+
+*Enumeration.*
+
+The kinds of characters a format names: `digit` (0 to 9), `letter` (A to
+Z in either case), `uppercase letter`, `lowercase letter`, and
+`character`, any character but a line break. Letters are the Latin
+alphabet's on every target: no locale decides what a format accepts.
+
+- **Digit**
+- **Letter**
+- **Uppercase**
+- **Lowercase**
+- **Any**
 
 ## Multiplicity
 
@@ -169,6 +233,22 @@ Attributes:
   with 2 decimals`): its resolution is one unit divided by 10 to this
   power. Its range is in counts of the resolution, as an attribute's.
 
+- **minimum length**: optional integer
+
+  The fewest characters a text parameter holds (`text of at least 3
+  and at most 40 characters`); with the same length, `text of
+  exactly 64 characters`.
+
+- **fewest**: optional integer
+
+  The fewest values a list parameter of an operation holds (`list of
+  at least 1 and at most 20 integer`); none: no minimum.
+
+- **format**: optional reference to TextFormat
+
+  The format a text parameter is written in (`text written as a
+  RunId`): the whole text matches its pattern.
+
 Rules:
 
 - **the name of a parameter is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
@@ -212,4 +292,98 @@ Attributes:
 - **numerator**: integer from 1 to 1000000000000000
 
 - **denominator**: integer from 1 to 1000000000000000
+
+## TextFormat
+
+*Class.*
+
+A format of texts, declared once by name (`A RunId is text written as
+an uppercase letter then "-" then 2 digits.`) and named by attributes
+and parameters (`text written as a RunId`): a text written so matches
+its pattern, whole. Every target enforces it.
+
+Attributes:
+
+- **id**: identifier
+- **name**: text
+- **pattern**: Pattern
+- **description**: optional text
+
+Rules:
+
+- **the name of a text format is an identifier**: the name starts with a capital letter and the name has only letters and digits.
+
+  Like `RunId`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
+
+## Pattern
+
+*Abstract class.*
+
+What a format matches: a regular pattern without back references or
+look-around, so that an automaton decides it in linear time on every
+target.
+
+## PatternText
+
+*Class, a kind of [Pattern](#pattern).*
+
+`"H-"`: these characters, as written.
+
+Attributes:
+
+- **text**: text
+
+## PatternCharacters
+
+*Class, a kind of [Pattern](#pattern).*
+
+`a digit`, `a letter or digit or character of "_-."`: one character
+of the kinds listed, or among the characters of a text.
+
+Attributes:
+
+- **kinds**: list of CharacterKind
+
+- **others**: optional text
+
+  `character of "_-."`: any one of these characters.
+
+## PatternRepeat
+
+*Class, a kind of [Pattern](#pattern).*
+
+`2 digits`, `1 to 3 letters`, `an optional "-"`, `any number of
+(...)`: the pattern, at least its minimum of times and at most its
+maximum.
+
+Attributes:
+
+- **pattern**: Pattern
+
+- **minimum**: integer
+
+- **maximum**: optional integer
+
+  None: no limit (`any number of`, `one or more`, `at least 2`).
+
+## PatternSequence
+
+*Class, a kind of [Pattern](#pattern).*
+
+Parts one after the other: `"H-" then 2 digits`.
+
+Attributes:
+
+- **parts**: list of Pattern
+
+## PatternChoice
+
+*Class, a kind of [Pattern](#pattern).*
+
+`("http" or "https")`: one of the alternatives.
+
+Attributes:
+
+- **choices**: list of Pattern
 

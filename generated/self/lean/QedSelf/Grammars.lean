@@ -238,7 +238,9 @@ inductive TermList where
   | nil
   | cons (head : Term) (tail : TermList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Term, TermList
+deriving instance Repr, BEq, DecidableEq for Term, TermList
+instance : Inhabited TermList := ⟨.nil⟩
+deriving instance Inhabited for Term
 
 def TermList.toArray : TermList → Array Term
   | .nil => #[]

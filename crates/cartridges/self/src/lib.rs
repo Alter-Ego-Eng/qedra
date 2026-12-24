@@ -655,7 +655,9 @@ impl<'m> Meta<'m> {
                         "/-- A list of {an}, defined with it. -/\n\
                          inductive {n}List where\n  | nil\n  | cons (head : {n}) (tail : {n}List)\n\
                          end\n\
-                         deriving instance Repr, BEq, DecidableEq, Inhabited for {n}, {n}List\n\
+                         deriving instance Repr, BEq, DecidableEq for {n}, {n}List\n\
+                         instance : Inhabited {n}List := ⟨.nil⟩\n\
+                         deriving instance Inhabited for {n}\n\
                          \n\
                          def {n}List.toArray : {n}List → Array {n}\n  | .nil => #[]\n  | .cons h t => #[h] ++ t.toArray\n\
                          \n\

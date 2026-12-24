@@ -461,7 +461,9 @@ inductive PatternPhraseList where
   | nil
   | cons (head : PatternPhrase) (tail : PatternPhraseList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for PatternPhrase, PatternPhraseList
+deriving instance Repr, BEq, DecidableEq for PatternPhrase, PatternPhraseList
+instance : Inhabited PatternPhraseList := ⟨.nil⟩
+deriving instance Inhabited for PatternPhrase
 
 def PatternPhraseList.toArray : PatternPhraseList → Array PatternPhrase
   | .nil => #[]

@@ -31,7 +31,9 @@ inductive DatumList where
   | nil
   | cons (head : Datum) (tail : DatumList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Datum, DatumList
+deriving instance Repr, BEq, DecidableEq for Datum, DatumList
+instance : Inhabited DatumList := ⟨.nil⟩
+deriving instance Inhabited for Datum
 
 def DatumList.toArray : DatumList → Array Datum
   | .nil => #[]

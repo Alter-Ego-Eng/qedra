@@ -336,7 +336,9 @@ inductive ExpressionList where
   | nil
   | cons (head : Expression) (tail : ExpressionList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Expression, ExpressionList
+deriving instance Repr, BEq, DecidableEq for Expression, ExpressionList
+instance : Inhabited ExpressionList := ⟨.nil⟩
+deriving instance Inhabited for Expression
 
 def ExpressionList.toArray : ExpressionList → Array Expression
   | .nil => #[]
@@ -461,7 +463,9 @@ inductive StatementList where
   | nil
   | cons (head : Statement) (tail : StatementList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Statement, StatementList
+deriving instance Repr, BEq, DecidableEq for Statement, StatementList
+instance : Inhabited StatementList := ⟨.nil⟩
+deriving instance Inhabited for Statement
 
 def StatementList.toArray : StatementList → Array Statement
   | .nil => #[]

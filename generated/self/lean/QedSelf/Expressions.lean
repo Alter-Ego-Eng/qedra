@@ -512,7 +512,9 @@ inductive ExprList where
   | nil
   | cons (head : Expr) (tail : ExprList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Expr, ExprList
+deriving instance Repr, BEq, DecidableEq for Expr, ExprList
+instance : Inhabited ExprList := ⟨.nil⟩
+deriving instance Inhabited for Expr
 
 def ExprList.toArray : ExprList → Array Expr
   | .nil => #[]

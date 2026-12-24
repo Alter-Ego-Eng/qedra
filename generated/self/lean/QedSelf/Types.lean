@@ -295,7 +295,9 @@ inductive PatternList where
   | nil
   | cons (head : Pattern) (tail : PatternList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Pattern, PatternList
+deriving instance Repr, BEq, DecidableEq for Pattern, PatternList
+instance : Inhabited PatternList := ⟨.nil⟩
+deriving instance Inhabited for Pattern
 
 def PatternList.toArray : PatternList → Array Pattern
   | .nil => #[]

@@ -1,0 +1,1 @@
+- The self cartridge gives a recursive list of a union its `Inhabited` instance (`nil`) before deriving the union's, so a union whose only kind holds lists of itself (`PatternPhrase`) builds in Lean; CI downloads the Lean installer with retries, so a failed download stops the step.

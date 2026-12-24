@@ -82,7 +82,9 @@ inductive StatementList where
   | nil
   | cons (head : Statement) (tail : StatementList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Statement, StatementList
+deriving instance Repr, BEq, DecidableEq for Statement, StatementList
+instance : Inhabited StatementList := ⟨.nil⟩
+deriving instance Inhabited for Statement
 
 def StatementList.toArray : StatementList → Array Statement
   | .nil => #[]
@@ -154,7 +156,9 @@ inductive ItemList where
   | nil
   | cons (head : Item) (tail : ItemList)
 end
-deriving instance Repr, BEq, DecidableEq, Inhabited for Item, ItemList
+deriving instance Repr, BEq, DecidableEq for Item, ItemList
+instance : Inhabited ItemList := ⟨.nil⟩
+deriving instance Inhabited for Item
 
 def ItemList.toArray : ItemList → Array Item
   | .nil => #[]
