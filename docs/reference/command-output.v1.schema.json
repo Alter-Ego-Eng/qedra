@@ -1,0 +1,92 @@
+{
+  "$defs": {
+    "File": {
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "base64"
+            ]
+          },
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "not": {
+            "required": [
+              "text"
+            ]
+          },
+          "required": [
+            "base64"
+          ]
+        }
+      ],
+      "properties": {
+        "base64": {
+          "description": "The contents as bytes, in standard base64 with padding (RFC 4648).",
+          "type": "string"
+        },
+        "path": {
+          "description": "A relative path inside the output: parts separated by /, none empty, . or .., no backslash.",
+          "pattern": "^(?!\\.\\.?(/|$))(?!.*/\\.\\.?(/|$))[^/\\\\]+(/[^/\\\\]+)*$",
+          "type": "string"
+        },
+        "text": {
+          "description": "The contents as text (UTF-8).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "Refusal": {
+      "properties": {
+        "element": {
+          "description": "The model element refused: its name or its id in the input model.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why, in words a model author can act on.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "reason"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://qed.dev/schema/command-output.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a command cartridge writes on its standard output before it exits with 0. Within qed.command.v1 fields are only added; qed ignores the fields it does not know (command-test warns of them).",
+  "properties": {
+    "files": {
+      "description": "The files to write, each once, under the cartridge's output directory.",
+      "items": {
+        "$ref": "#/$defs/File"
+      },
+      "type": "array"
+    },
+    "format": {
+      "const": "qed.command.v1"
+    },
+    "refusals": {
+      "description": "What the program cannot generate; any refusal fails the generation and nothing is written.",
+      "items": {
+        "$ref": "#/$defs/Refusal"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "files"
+  ],
+  "title": "qed command cartridge output v1",
+  "type": "object"
+}

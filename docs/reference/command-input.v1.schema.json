@@ -1,0 +1,30 @@
+{
+  "$id": "https://qed.dev/schema/command-input.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What qed writes on a command cartridge's standard input, in canonical form (sorted keys). Within qed.command.v1 fields are only added: ignore the fields you do not know.",
+  "properties": {
+    "cartridge": {
+      "description": "The name the profile gives the command ([commands.NAME]).",
+      "type": "string"
+    },
+    "format": {
+      "const": "qed.command.v1"
+    },
+    "model": {
+      "$ref": "https://qed.dev/schema/ir.v1.schema.json",
+      "description": "The model, lowered, with the classes, enumerations, associations and instances of the models it uses."
+    },
+    "profile": {
+      "$ref": "https://qed.dev/schema/profile/v1.json",
+      "description": "The profile as a model; programs as written, `{profile_dir}` not replaced."
+    }
+  },
+  "required": [
+    "format",
+    "cartridge",
+    "model",
+    "profile"
+  ],
+  "title": "qed command cartridge input v1",
+  "type": "object"
+}

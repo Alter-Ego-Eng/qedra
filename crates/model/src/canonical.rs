@@ -125,15 +125,116 @@ pub fn ir_schema_files() -> serde_json::Result<Vec<(String, String)>> {
 }
 
 /// Every published schema, as `(path, text)` pairs relative to
-/// `docs/reference`: the IR in packages, the platform model, target models
-/// and bounded views (`qed schema --dir`).
+/// `docs/reference`: the IR in packages, the platform model, target models,
+/// bounded views, profiles and the two directions of command cartridges
+/// (`qed schema --dir`).
 pub fn schema_files() -> serde_json::Result<Vec<(String, String)>> {
     let mut files = ir_schema_files()?;
     files.push(("psm.v1.schema.json".into(), platform_schema()?));
     files.push(("target.v1.schema.json".into(), target_schema()?));
     files.push(("view.v1.schema.json".into(), view_schema()?));
     files.push(("profile.v1.schema.json".into(), profile_schema()?));
+    files.push((
+        "command-input.v1.schema.json".into(),
+        to_string(&command_input_schema())?,
+    ));
+    files.push((
+        "command-output.v1.schema.json".into(),
+        to_string(&command_output_schema())?,
+    ));
     Ok(files)
+}
+
+/// The format command cartridges read and write (step 49).
+pub const COMMAND_FORMAT: &str = "qed.command.v1";
+
+/// What a file's `path` must match in a command's output: relative, `/`
+/// between its parts, no empty part, no `.` or `..` part, no backslash.
+pub const COMMAND_PATH_PATTERN: &str = r"^(?!\.\.?(/|$))(?!.*/\.\.?(/|$))[^/\\]+(/[^/\\]+)*$";
+
+/// JSON Schema of what qed writes on a command cartridge's standard input
+/// (step 50). Within `qed.command.v1` fields are only added, never removed
+/// or changed, so a program ignores the fields it does not know.
+pub fn command_input_schema() -> serde_json::Value {
+    serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://qed.dev/schema/command-input.v1.schema.json",
+        "title": "qed command cartridge input v1",
+        "description": "What qed writes on a command cartridge's standard input, in canonical form (sorted keys). Within qed.command.v1 fields are only added: ignore the fields you do not know.",
+        "type": "object",
+        "required": ["format", "cartridge", "model", "profile"],
+        "properties": {
+            "format": {"const": COMMAND_FORMAT},
+            "cartridge": {
+                "type": "string",
+                "description": "The name the profile gives the command ([commands.NAME])."
+            },
+            "model": {
+                "$ref": "https://qed.dev/schema/ir.v1.schema.json",
+                "description": "The model, lowered, with the classes, enumerations, associations and instances of the models it uses."
+            },
+            "profile": {
+                "$ref": "https://qed.dev/schema/profile/v1.json",
+                "description": "The profile as a model; programs as written, `{profile_dir}` not replaced."
+            }
+        }
+    })
+}
+
+/// JSON Schema of what a command cartridge writes on its standard output
+/// (step 50); `qed command-test` checks a program against it.
+pub fn command_output_schema() -> serde_json::Value {
+    serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://qed.dev/schema/command-output.v1.schema.json",
+        "title": "qed command cartridge output v1",
+        "description": "What a command cartridge writes on its standard output before it exits with 0. Within qed.command.v1 fields are only added; qed ignores the fields it does not know (command-test warns of them).",
+        "type": "object",
+        "required": ["format", "files"],
+        "properties": {
+            "format": {"const": COMMAND_FORMAT},
+            "files": {
+                "type": "array",
+                "description": "The files to write, each once, under the cartridge's output directory.",
+                "items": {"$ref": "#/$defs/File"}
+            },
+            "refusals": {
+                "type": "array",
+                "description": "What the program cannot generate; any refusal fails the generation and nothing is written.",
+                "items": {"$ref": "#/$defs/Refusal"}
+            }
+        },
+        "$defs": {
+            "File": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "pattern": COMMAND_PATH_PATTERN,
+                        "description": "A relative path inside the output: parts separated by /, none empty, . or .., no backslash."
+                    },
+                    "text": {"type": "string", "description": "The contents as text (UTF-8)."},
+                    "base64": {"type": "string", "description": "The contents as bytes, in standard base64 with padding (RFC 4648)."}
+                },
+                "oneOf": [
+                    {"required": ["text"], "not": {"required": ["base64"]}},
+                    {"required": ["base64"], "not": {"required": ["text"]}}
+                ]
+            },
+            "Refusal": {
+                "type": "object",
+                "required": ["element", "reason"],
+                "properties": {
+                    "element": {
+                        "type": "string",
+                        "description": "The model element refused: its name or its id in the input model."
+                    },
+                    "reason": {"type": "string", "description": "Why, in words a model author can act on."}
+                }
+            }
+        }
+    })
 }
 
 /// JSON Schema (draft 2020-12) of the platform-specific model, in canonical form.
