@@ -287,6 +287,7 @@ State machine Life for a Logger:
 | --- | --- |
 | `list of at most 8 integer from 0 to 100` | at most 8 values (N at least 2; one value is `optional`), each in the range |
 | `text of at most 20 characters` | a text of at most 20 characters (also for parameters) |
+| `text of at least 3 and at most 20 characters`, `text written as a RunId` | fewest characters and formats: see [Text formats](text-formats.md) |
 | `the number of the readings` | how many values the list holds |
 | `the sum of the readings` | the sum of a list of integers |
 | `the largest of the readings`, `the smallest of the readings` | the largest (smallest) value of a list of integers with a range; with no values, the lowest (highest) value of the range |

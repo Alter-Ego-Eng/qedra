@@ -1089,3 +1089,23 @@ reserved words was older than the language model's).
   write, because only the server checks the contracts and keeps copies in
   step. Experiment idea: count the writes per update that copies cost on a
   real model (fan-out), against the reads a join-free query saves.
+- 2026-12-24, text formats. A downstream engineering application exposes
+  248 tools whose texts have shapes (workspace paths, run ids such as
+  `H-01`, steel grades). Decision: a format is a readable pattern in words
+  (`an uppercase letter then "-" then 2 digits`), declared once by name and
+  named by `written as`, not a regular expression in quotes. Reasons: a
+  reviewer who does not read regular expressions can check it; the pattern
+  is regular by construction (no back references, no look-around), so the
+  gate can compute its shortest and longest texts and refuse a format that
+  contradicts the length (`R.Format`), and every target matches it in
+  linear time; one function writes it in the regular-expression subset
+  Python, Rust, PostgreSQL and JSON Schema read alike. Alternatives
+  rejected: a quoted regex (unreadable, dialects differ, ReDoS), a fixed
+  library of formats (`email`, `uuid`; too closed for engineering ids).
+  Lengths gain `at least` and `exactly`, and lists `at least N and at most
+  M`, refusing the spellings that duplicate `one or more` and `optional`
+  so that each construct keeps one canonical spelling. The SQL checks are
+  added from the IR by the cartridge, as the transformation language cannot
+  compute a regex; moving them into the PSM is open. Experiment idea:
+  count, on the downstream tool set, the invalid inputs refused at the
+  boundary before and after formats.

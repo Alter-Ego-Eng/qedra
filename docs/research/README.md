@@ -37,6 +37,10 @@ are committed** (copyright and repository size): keep local copies under any
   between metamodels a validated transformation, a procedure metamodel
   shared by the fixed-size cartridges, rewrites for idioms and emulations,
   printers that only print (2026-12-11).
+- [Text formats](text-formats.md): what a text may contain, as a readable
+  regular pattern declared once by name; lengths and list sizes on both
+  sides; one regular-expression subset for Python, Rust, PostgreSQL and JSON
+  Schema (2026-12-24).
 
 ## Standards and languages
 

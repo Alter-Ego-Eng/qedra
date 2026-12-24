@@ -1,0 +1,51 @@
+[
+  {
+    "element": "Bad",
+    "hint": "write the format again, as `qed fmt` prints it",
+    "message": "the pattern of Bad is malformed: an empty text, a repetition that is not at least 0 and at most 1 or more times, or a group of fewer than two parts",
+    "rule": "S.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "start",
+    "hint": "write \"text of at least N and at most M characters\" with 1 \u2264 N < M, or \"exactly N\"",
+    "message": "the parameter title has a minimum length that is not on a text, below 1, or above its maximum length",
+    "rule": "R.TextBounds",
+    "severity": "Error"
+  },
+  {
+    "element": "Run.shortId",
+    "hint": "raise the maximum length to 4 or more, or change the format",
+    "message": "the short id has at most 3 characters, but a text written as RunId has at least 4",
+    "rule": "R.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "Run.longId",
+    "hint": "lower the minimum length to 4 or less, or change the format",
+    "message": "the long id has at least 6 characters, but a text written as RunId has at most 4",
+    "rule": "R.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "Run.count",
+    "hint": "only texts are written as a format: remove \"written as\"",
+    "message": "the count is written as RunId but is not a text",
+    "rule": "R.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "start",
+    "hint": "declare \"A Missing is text written as ...\", or name a format of the model",
+    "message": "the parameter code is written as Missing, which the model does not declare",
+    "rule": "R.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "start",
+    "hint": "write \"list of at least N and at most M\" with 1 \u2264 N < M, or \"list of exactly N\"",
+    "message": "the parameter tags holds at least some values, but not at least 1 and at most its maximum",
+    "rule": "R.ListMinimum",
+    "severity": "Error"
+  }
+]

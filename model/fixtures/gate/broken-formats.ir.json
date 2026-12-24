@@ -1,0 +1,256 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": "RunId",
+          "id": "Run.shortId",
+          "initial": null,
+          "kind": "Value",
+          "length": 3,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "shortId",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": "RunId",
+          "id": "Run.longId",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": 6,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "longId",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": "RunId",
+          "id": "Run.count",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "count",
+          "range": {
+            "max": 9,
+            "min": 0
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Run",
+      "invariants": [],
+      "name": "Run",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [
+    {
+      "description": null,
+      "id": "RunId",
+      "name": "RunId",
+      "pattern": {
+        "PatternSequence": {
+          "parts": [
+            {
+              "PatternCharacters": {
+                "kinds": [
+                  "Uppercase"
+                ],
+                "others": null
+              }
+            },
+            {
+              "PatternText": {
+                "text": "-"
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": 2,
+                "minimum": 2,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Digit"
+                    ],
+                    "others": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": null,
+      "id": "Bad",
+      "name": "Bad",
+      "pattern": {
+        "PatternSequence": {
+          "parts": [
+            {
+              "PatternText": {
+                "text": ""
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": 2,
+                "minimum": 5,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Digit"
+                    ],
+                    "others": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenFormats",
+  "operations": [
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "start",
+      "measure": null,
+      "name": "start",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": 9,
+          "minimumLength": 12,
+          "name": "title",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "capacity": 3,
+          "decimals": null,
+          "fewest": 5,
+          "format": null,
+          "length": 10,
+          "minimumLength": null,
+          "name": "tags",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": "Missing",
+          "length": 9,
+          "minimumLength": null,
+          "name": "code",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "range": {
+          "max": 9,
+          "min": 0
+        },
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    }
+  ],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}
