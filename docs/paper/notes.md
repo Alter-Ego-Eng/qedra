@@ -1109,3 +1109,26 @@ reserved words was older than the language model's).
   compute a regex; moving them into the PSM is open. Experiment idea:
   count, on the downstream tool set, the invalid inputs refused at the
   boundary before and after formats.
+- 2026-12-24, commands as a model (step 56d). The command line's usage,
+  the guide's table of commands and the MCP server's tool schemas were
+  three hand-kept copies, and had drifted: six flags the parser read were
+  in no help, one flag the help named was read by nothing, a summary sat
+  under the wrong command, and the agents' table missed two tools.
+  Decision: one model of instances (`model/self/commands.tuml`), its
+  classes generated into Rust types by the self cartridge, its instances
+  compiled in and decoded into those types, as the unit catalogue and the
+  verb lexicon are read. Everything that is text is generated from it
+  (help, tool list, both tables); the parsing of arguments stays
+  hand-written, since slice patterns in Rust are shorter and clearer than
+  any parser generated from the model, and tests compare the parser's
+  source with the model both ways (commands in the dispatching `match`,
+  flag literals per source file) instead. Alternatives rejected:
+  generating the parser (a large change of a part that works, for little
+  gain), and Rust constants generated from instances by the self cartridge
+  (it generates types, not data; decoding the instances needs no new
+  generator and keeps one path for every catalogue). The MCP tools are
+  kept byte for byte by a test against the list as served before. Shared
+  flags are one instance each (`--format` with the same choices),
+  so a flag's spelling and value are stated once. Experiment idea: count,
+  over the history, the commits that touched two of the three former
+  copies to keep them in step.

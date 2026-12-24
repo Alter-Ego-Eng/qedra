@@ -1,0 +1,1 @@
+The command line and the MCP server now take their commands, help texts and tools from the model of the command line (step 56d): the harness keeps a contract with model/self/commands.tuml, and its argument parsing stays hand-written, checked against that model by tests.

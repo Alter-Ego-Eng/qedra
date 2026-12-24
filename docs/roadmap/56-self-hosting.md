@@ -205,6 +205,26 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and
   `mcp.rs` each restate them by hand.
+  **Done (2026-12-24):** `model/self/commands.tuml` (self session
+  `self-commands`), a model of instances: 53 forms of commands with their
+  words, synopsis, summary and reference text, 17 arguments and 70 flags
+  (kind of value, choices, default, repeatable), shared between forms, and
+  the 10 MCP tools with 25 parameters and the command each runs. The self
+  cartridge generates its types; `qed help`, `tools/list`, the table of
+  `docs/guide/cli.md` and the agents' table of tools come from it (`qed
+  commands --docs FILE [--check]`, in CI's verify job), and the
+  hand-written usage (197 lines) and tool list (95 lines) are gone. The
+  parsing of arguments stays hand-written; tests keep it equal to the
+  model both ways, and the tools are listed as before, byte for byte.
+  Writing the model brought to light flags the help never named (`qed
+  conform --learn`, `--extra`, `--machine`; `qed grammar --certificates`,
+  `--metamodel`; `qed trace --coverage`), one it named that nothing read
+  (`qed lift --lang`), a summary of `qed gen` printed under `qed
+  command-test`, and two tools missing from the agents' table (`lift`,
+  `conform`). The harness keeps its contract with the model (session
+  `self-architecture-commands`). The measure after this step: 27%
+  generated or written in qed, 1% ports, 9% trusted base, 63%
+  hand-written (`qed architecture`, 2026-12-24).
 - **56e. Interpreters as ports.** The simulator, the transformation engine
   and the procedure interpreter stay hand-written. Their semantics are
   stated in the model and proved in Lean (`Qed.Refinement`), and each runs

@@ -1,0 +1,243 @@
+[
+  {
+    "description": "The model as an LLM should read it: structure (no descriptions), summary (first sentence of each description) or full.",
+    "inputSchema": {
+      "properties": {
+        "detail": {
+          "default": "summary",
+          "enum": [
+            "structure",
+            "summary",
+            "full"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "description": "the .tuml model, relative to the project",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "type": "object"
+    },
+    "name": "context"
+  },
+  {
+    "description": "The grammar (EBNF) of models or patches. With a model, patch targets are restricted to that model's names.",
+    "inputSchema": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "model",
+            "patch",
+            "target"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "description": "a .tuml model whose names the grammar uses",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "name": "grammar"
+  },
+  {
+    "description": "Run the Lean gate on a model: every problem, with its line, the rule broken and a fix. With profiles, also what their lowering, platform gate and generators refuse, in the same report.",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "the .tuml model (or IR JSON, platform or target model)",
+          "type": "string"
+        },
+        "profile_files": {
+          "description": "profile files to check against, kept anywhere in the project (as `qed gen --profile-file`)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "profiles": {
+          "description": "profiles to check against, such as embedded, hardware, wasm, local, cloud",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "type": "object"
+    },
+    "name": "check"
+  },
+  {
+    "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. dry_run returns the patched model without writing it.",
+    "inputSchema": {
+      "properties": {
+        "dry_run": {
+          "default": false,
+          "type": "boolean"
+        },
+        "model": {
+          "description": "the .tuml model to change",
+          "type": "string"
+        },
+        "patch": {
+          "description": "the patch text, starting with `Patch for NAME, version N.`",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "apply"
+  },
+  {
+    "description": "The review page of a patch, without applying it: every changed element as sentences, and diagrams before and after (Markdown with Mermaid).",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "the .tuml model",
+          "type": "string"
+        },
+        "patch": {
+          "description": "the patch text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "review"
+  },
+  {
+    "description": "The documentation page of a model (Markdown with Mermaid diagrams).",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "the .tuml model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "type": "object"
+    },
+    "name": "render"
+  },
+  {
+    "description": "Generate the artifacts of a profile (profiles/PROFILE.toml) into generated/; check compares with the committed files instead of writing.",
+    "inputSchema": {
+      "properties": {
+        "check": {
+          "default": false,
+          "type": "boolean"
+        },
+        "model": {
+          "description": "the .tuml model (for deployment profiles)",
+          "type": "string"
+        },
+        "profile": {
+          "description": "a profile name, such as local, cloud, embedded, hardware, wasm",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "type": "object"
+    },
+    "name": "generate"
+  },
+  {
+    "description": "Lift edits someone made to generated code (DIR, such as generated/embedded/pump) back into a patch of the model, checked by regeneration and the gate; edits with no counterpart in the model are refused with their model element. Apply the patch with the apply tool.",
+    "inputSchema": {
+      "properties": {
+        "dir": {
+          "description": "the generated directory, as generated/PROFILE/NAME",
+          "type": "string"
+        },
+        "model": {
+          "description": "the .tuml model it was generated from",
+          "type": "string"
+        },
+        "profile": {
+          "description": "the profile it was generated with",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "model",
+        "profile"
+      ],
+      "type": "object"
+    },
+    "name": "lift"
+  },
+  {
+    "description": "Run tests derived from the model on the embedded C in DIR (as generated, or edited) and on the model's interpreter; report the shortest test where they differ. Use it after an edit of generated C that the lift refuses: does the code still behave as the model?",
+    "inputSchema": {
+      "properties": {
+        "dir": {
+          "description": "the directory with the C, as generated/embedded/NAME",
+          "type": "string"
+        },
+        "model": {
+          "description": "the .tuml model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "model"
+      ],
+      "type": "object"
+    },
+    "name": "conform"
+  },
+  {
+    "description": "What the grammar allows at a position of a model or patch text (1-based line and column): words, symbols, and kinds of names.",
+    "inputSchema": {
+      "properties": {
+        "column": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "patch": {
+          "default": false,
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "line",
+        "column"
+      ],
+      "type": "object"
+    },
+    "name": "complete"
+  }
+]

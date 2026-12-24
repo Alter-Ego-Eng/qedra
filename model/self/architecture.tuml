@@ -120,11 +120,14 @@ The Part Language has:
   - next: "56a, 56b"
 
 The Part Harness has:
-> The `qed` command, the MCP server and the language server.
+> The `qed` command, the MCP server and the language server. The
+> commands, their help texts and the MCP tools come from the model of
+> the command line (step 56d); parsing the arguments is hand-written,
+> and tests keep it equal to that model.
   - path: "crates/harness"
   - making: Handwritten
+  - models: "model/self/commands.tuml"
   - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
-  - next: "56d"
 
 The Part Lowering has:
 > Runs the lowering to platforms written in qed.

@@ -7,6 +7,7 @@ mod architecture;
 mod change;
 mod command;
 mod command_test;
+mod commands;
 mod conform;
 mod contract;
 mod gatefix;
@@ -38,204 +39,6 @@ use patching::*;
 
 mod checking;
 use checking::*;
-
-const USAGE: &str = "\
-usage:
-  qed parse FILE.tuml       print the canonical IR JSON of a model
-  qed fmt [--canonical] FILE.tuml...
-                            rewrite models in canonical layout, keeping
-                            accepted phrases as written (--canonical: the
-                            canonical phrases too)
-  qed fmt --check [--canonical] FILE...
-                            fail if any model is not formatted so
-  qed ir fmt FILE           rewrite an IR JSON file in canonical form
-  qed ir check-fmt FILE...  fail if any IR JSON file is not canonical
-  qed ir compact FILE       print an IR JSON file compactly with sorted keys
-  qed ir expand FILE        the same with derived values and calls expanded
-  qed ir lower FILE         the model (.tuml or IR JSON) as the gate, the
-                            generators and the interpreter read it: measures
-                            with decimals as counts of their resolution, and
-                            derived values, calls, conversions and timed
-                            transitions expanded
-  qed gen PROFILE [--model MODEL] [--out DIR] [--check]
-                            generate artifacts for profiles/PROFILE.toml; a
-                            deployment profile lowers MODEL (gates included)
-                            into generated/PROFILE/<service>/<cartridge>/
-  qed gen --profile-file PATH [--model MODEL] [--out DIR] [--check]
-                            the same with a profile kept anywhere (in another
-                            repository); {profile_dir} in a command's program
-                            is the profile file's directory
-  qed command-test (PROFILE | --profile-file PATH) --model MODEL
-           [--cartridge NAME] [--format text|json]
-                            the conformance test of command cartridges: run
-                            each twice on MODEL, report every rule of
-                            qed.command.v1 broken (pin, schema, paths,
-                            refusals, determinism)
-                            (or DIR/<cartridge>/); --check: fail if the
-                            committed output differs
-  qed check FILE|DIR [--format text|json|markdown] [--profile P]...
-            [--profile-file PATH]...
-                            (a directory: every model, then the models together)
-                            run the Lean verification gate on a model
-                            (.tuml or IR JSON; *.psm.json: the platform gate;
-                            a target model or *.target.json: the target gate);
-                            exit 1 if any error. Each problem points at its
-                            line (--json = --format json). --profile P adds
-                            what P's lowering, platform gate and cartridges
-                            refuse, so one report holds every problem;
-                            --profile-file PATH the same for a profile kept
-                            anywhere
-  qed change MODEL.tuml (--request TEXT | --request-file FILE) SOURCE
-             [--rounds N] [--transcript FILE.json] [--review FILE.md] [--dry-run]
-             [--profile P]...
-                            the change loop: a source proposes a patch, the
-                            grammar and the Lean gate (and with --profile, the
-                            profile's generators) check it, every problem
-                            goes back to the source, up to N rounds (default
-                            3); MODEL is rewritten only by a patch that passes.
-                            SOURCE: --patches FILE... (recorded, one per round)
-                            | --command CMD (JSON request on stdin, patch on
-                            stdout) | --claude [--llm-model ID] [--effort E]
-  qed language [--format json|textmate|editor] [--check]
-                            the words of the language and their roles, from
-                            the grammar; editor support generated from them;
-                            --check runs the Lean language gate
-  qed lsp                   a language server for .tuml and .tpatch files
-                            (standard input and output): diagnostics,
-                            completion, hover, definition, outline
-  qed mcp                   a Model Context Protocol server for coding agents
-                            (standard input and output): context, grammar,
-                            check, apply, review, render, generate, complete
-  qed guard                 a hook for coding agents' file edits (JSON on
-                            standard input): refuses edits of generated files
-                            and existing models (exit 2, reason on stderr);
-                            QED_GUARD_EXEMPT=prefix:prefix allows some models
-  qed agent-files [--check] render integrations/instructions.md as the Claude
-                            Code skill, AGENTS.md and GEMINI.md
-  qed fix MODEL.tuml [--patch PATCH.tpatch] [--dry-run]
-                            apply the fixes that are the only plausible ones
-                            (a misspelled name with one nearest name of the
-                            right kind) to the model, or to the patch; then
-                            list the problems left, with suggested fixes
-  qed apply MODEL.tuml PATCH.tpatch [--fix] [--dry-run] [--format F] [--review FILE.md]
-                            apply a patch, run the gate, and rewrite the
-                            model only if the gate passes (--dry-run: print
-                            the patched model instead of writing it;
-                            --fix: correct misspelled names that have one
-                            plausible correction first; --review: write the
-                            review page of the change)
-  qed lower MODEL --profile NAME [--format json|markdown]
-                            run the gate, lower the model for
-                            profiles/NAME.toml to its platform-specific model,
-                            and run the platform gate on the result
-  qed render MODEL          print the documentation page of a model
-                            (Markdown with Mermaid diagrams)
-  qed diff OLD (NEW | --patch PATCH) [--format markdown|term|json]
-           [--color auto|always|never] [--impact] [--profile P]...
-           [--because TEXT]
-                            the review of a change: a badge, one sentence per
-                            change (renames and moves found), and the merged
-                            diagram (markdown, for GitHub and pages), coloured
-                            boxes (term), or the change set (json; --json);
-                            hazards first; --impact: the generated files each
-                            profile changes (or those of --profile); --because:
-                            the requester's rationale, labelled
-  qed view MODEL --target c|rust|systemverilog|wit [--procedures [--transformed]]
-                            print the bounded view of a model for a
-                            fixed-size target (JSON): what its cartridge
-                            generates from, or why the target refuses it;
-                            --procedures: what each event does (step 21),
-                            after the target's rewrites; --transformed: before
-  qed trace MODEL [FILE:LINE...]
-                            the model element a place in generated code comes
-                            from, and its line in MODEL; without places,
-                            each finding read from standard input (gcc,
-                            clippy, cppcheck, Verilator) followed by it
-  qed trace MODEL --dir DIR the trace of every file generated in DIR (JSON,
-                            model/self/trace.tuml): spans of lines and the
-                            model element each comes from
-  qed lift DIR [--lang L,..] the structure of a codebase (Python, Rust, C, C++)
-                            as a concept graph (canonical JSON; deterministic)
-  qed lift DIR --tuml OUT   one structure-level model per module; check them
-                            together with `qed check OUT`
-  qed lift DIR --check [--format text|json]
-                            imports that name nothing, functions declared and
-                            defined nowhere
-  qed lift DIR --outline FILE     signatures and docstrings of one file
-  qed lift DIR --impact FILE:LINE... [--depth N]
-                            the concepts and tests that depend on those lines
-  qed lift DIR --rank TEXTFILE [--top N]
-                            the files a text (an issue) is about, ranked
-  qed lift DIR --model MODEL --profile PROFILE [--out PATCH]
-                            lift edits of code generated into DIR back into
-                            a patch of MODEL, checked by regeneration and the
-                            gate; or refuse each edit, with its model element
-  qed lift --tokens FILE.json... [--theme NAME=FILE.json]... [--model NAME]
-          [--out MODEL.tuml | --check] [--format text|json]
-                            design tokens (W3C DTCG) as a model of instances
-                            of the design classes; checks that aliases
-                            resolve without cycles, colours are valid and the
-                            declared text and background pairs reach the WCAG
-                            2.2 contrast ratio
-  qed transform FILE.tuml --input JSON... [--entry LABEL]
-                            run a model transformation written in qed
-                            (model/transformations/) on canonical JSON
-                            instances of its source metamodels; --entry
-                            starts from the mapping labelled LABEL
-  qed export --alf FILE.tuml
-                            the model in OMG's Alf, made by the transformation
-                            model/transformations/alf.tuml and printed by the
-                            grammar model/grammar/alf.print.ebnf (step 54c)
-  qed export --ocl FILE.tuml
-                            print the model's rules, ranges, initial values,
-                            events and operation contracts as OCL 2.4
-  qed import --ocl FILE.ocl --model MODEL [--out PATCH]
-                            read OCL constraints back into a patch of MODEL
-                            (applied by qed apply); refuses OCL outside
-                            qed's two-valued subset, with the reason
-  qed translate SOURCE.c|SOURCE.py|SOURCE.rs [--out DIR] [--lift-only]
-                            translate hand-written embedded C, Python or Rust
-                            through the model: lift it (state idiom) into a
-                            model and a binding, gate the model, run the
-                            tests derived from it on the source, generate C
-                            and no_std Rust, run the tests on both;
-                            DIR/report.md lists assumptions and results;
-                            --lift-only stops after the gate (the source
-                            is never executed)
-  qed conform DIR --model MODEL [--binding BINDING.json]
-                            run tests derived from MODEL on the embedded C in
-                            DIR (generated or edited), or the no_std Rust
-                            crate DIR, and on the model; the first step where
-                            they differ (needs gcc or rustc); with --binding,
-                            hand-written C or Python (`qed translate`)
-  qed context MODEL [--detail structure|summary|full]
-                            print the model as an LLM should see it: without
-                            descriptions, with their first sentence, or in full
-  qed grammar model|patch|target|transformation|FILE.ebnf [--format ebnf|gbnf|lark|bnf] [--vocabulary MODEL.tuml] [--check]
-                            print the grammar for constrained decoding; with a
-                            vocabulary, patch targets must be the model's names
-                            (bnf: plain BNF as JSON, model/self/grammars.tuml);
-                            --check: the Lean grammar gate, rules that derive
-                            no text, and the choices the next word does not
-                            decide (LL(1) conflicts); FILE.ebnf: a grammar
-                            written in ISO EBNF, read into the printing form
-  qed schema [--platform|--target|--view]
-                            print the JSON Schema of the IR in one file (or of
-                            the platform-specific model, target models, or
-                            bounded views)
-  qed schema --dir DIR [--check]
-                            write every schema into DIR, the IR in one file per
-                            package (ir/*.v1.schema.json); --check compares
-  qed profile NAME          print profiles/NAME.toml as an instance of its
-                            metamodel (model/self/profile.tuml), canonical JSON
-  qed cartridges            list registered cartridges
-  qed architecture [--check] [--format text|markdown]
-                            measure how much of qed is generated or written in
-                            qed, a port, the trusted base or hand-written
-                            (model/self/architecture.tuml); --check: fail if a
-                            source file belongs to no part, a path or model is
-                            missing, or a crate's dependencies differ
-";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -272,7 +75,7 @@ fn main() -> ExitCode {
         ["apply", model, patch, flags @ ..] => match parse_flags(flags) {
             Some(f) => apply(model, patch, f),
             None => {
-                eprint!("{USAGE}");
+                eprint!("{}", commands::usage());
                 return ExitCode::from(2);
             }
         },
@@ -283,7 +86,7 @@ fn main() -> ExitCode {
         ["guard"] => agents::guard(),
         ["agent-files", rest @ ..] => agents::agent_files(rest),
         ["--help" | "-h" | "help"] => {
-            print!("{USAGE}");
+            print!("{}", commands::usage());
             Ok(())
         }
         ["--version" | "-V"] => {
@@ -292,6 +95,7 @@ fn main() -> ExitCode {
         }
         ["language", rest @ ..] => language(rest),
         ["rules", rest @ ..] => rules(rest),
+        ["commands", rest @ ..] => commands::run(rest),
         ["architecture", rest @ ..] => architecture::run(rest),
         ["render", file] => render_page(file),
         ["lower", file, "--profile", profile] => lower(file, profile, "json"),
@@ -329,7 +133,7 @@ fn main() -> ExitCode {
                 profiles,
             }) => check(file, format, &profiles),
             _ => {
-                eprint!("{USAGE}");
+                eprint!("{}", commands::usage());
                 return ExitCode::from(2);
             }
         },
@@ -358,7 +162,7 @@ fn main() -> ExitCode {
             Ok(())
         }
         _ => {
-            eprint!("{USAGE}");
+            eprint!("{}", commands::usage());
             return ExitCode::from(2);
         }
     };

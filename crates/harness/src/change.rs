@@ -23,7 +23,7 @@ use qed_model::tuml;
 use serde::Serialize;
 
 use crate::report::{self, Sources};
-use crate::{Rejected, Result, USAGE, profile_diagnostics, run_gate};
+use crate::{Rejected, Result, profile_diagnostics, run_gate};
 
 #[derive(Default)]
 struct Options<'a> {
@@ -74,19 +74,31 @@ fn options<'a>(args: &[&'a str]) -> Result<Options<'a>> {
             "--review" => o.review = Some(value(it.next(), flag)?),
             "--dry-run" => o.dry_run = true,
             "--profile" => o.profiles.push(value(it.next(), flag)?),
-            other => return Err(format!("unexpected argument {other:?}\n{USAGE}").into()),
+            other => {
+                return Err(format!(
+                    "unexpected argument {other:?}\n{}",
+                    crate::commands::usage()
+                )
+                .into());
+            }
         }
     }
     let sources = usize::from(!o.patches.is_empty())
         + usize::from(o.command.is_some())
         + usize::from(o.claude);
     if sources != 1 {
-        return Err(
-            format!("give exactly one source: --patches, --command or --claude\n{USAGE}").into(),
-        );
+        return Err(format!(
+            "give exactly one source: --patches, --command or --claude\n{}",
+            crate::commands::usage()
+        )
+        .into());
     }
     if o.change.is_none() {
-        return Err(format!("give the change: --request or --request-file\n{USAGE}").into());
+        return Err(format!(
+            "give the change: --request or --request-file\n{}",
+            crate::commands::usage()
+        )
+        .into());
     }
     Ok(o)
 }

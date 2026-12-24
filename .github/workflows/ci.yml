@@ -108,6 +108,10 @@ jobs:
         run: python3 scripts/check-file-sizes.py
       - name: The reference's tables of rules are the catalogue (model/self/diagnostics.tuml)
         run: target/debug/qed rules --docs docs/reference/diagnostics.md --check
+      - name: The reference of commands and the agents' table of tools are the model of the command line (model/self/commands.tuml)
+        run: |
+          target/debug/qed commands --docs docs/guide/cli.md --check
+          target/debug/qed commands --docs integrations/instructions.md --check
       - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
         run: scripts/check-generated.sh
       - name: qed's parts are as its architecture model says; self-hosting measured (job summary)

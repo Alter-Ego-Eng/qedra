@@ -458,6 +458,68 @@ that back a requirement name it, and a test checks that every software
 requirement of qed is cited by one and that every label cited is written
 (`crates/model/tests/self_rules.rs`).
 
+### The command line and the MCP tools
+
+The commands of `qed` and the tools of its MCP server are a model of
+instances, [`model/self/commands.tuml`](../../model/self/commands.tuml)
+(step 56d, self session `self-commands`): its classes say what a command
+is (its words, its synopsis, its positional arguments and flags with the
+kind of their values, their choices, defaults and whether they repeat, a
+summary for `qed help` and, as its description, the reference text of
+[the command line](cli.md)), and what a tool is (its description, the
+JSON Schema of each parameter, and the command it runs). Flags and
+arguments that are the same are one instance, shared by the commands
+that take them.
+
+```tuml
+Model Commands, version 1.
+
+A ValueKind is one of: Path, Name, Phrase, Count, Choice.
+
+A Flag has:
+  - spelling: text
+  - placeholder: optional text
+  - kind: optional ValueKind
+  - repeatable: boolean, initially false
+
+A Command has:
+  - words: text
+  - synopsis: text
+  - summary: text
+  - flags: list of Flag
+
+The Flag FlagDir has:
+  - spelling: "--dir"
+  - placeholder: "DIR"
+  - kind: Path
+
+The Command TraceDir has:
+> The trace of every file generated in `DIR` as JSON.
+  - words: "trace"
+  - synopsis: "MODEL --dir DIR"
+  - summary: "the trace of every file generated in DIR"
+  - flags: FlagDir
+```
+
+The self cartridge generates the classes' Rust types
+(`generated/self/rust/commands.rs`); the model is compiled into `qed`,
+and its instances are read into those types once. From them come:
+- the usage `qed help` prints, each summary filled from column 28;
+- the tools `tools/list` gives, with their input schemas;
+- the table of [the command line](cli.md) and the table of tools of the
+  agents' instructions (`integrations/instructions.md`), written by
+  `qed commands --docs FILE` between `qed commands` or `qed tools`
+  comments, and checked by CI with `--check`.
+
+Reading the arguments stays hand-written: it is a few `match`es on
+slices, which the action language does not need to express. Tests keep
+the two equal instead: every command the parser's `match` reads is a
+command of the model and the reverse, every flag a parser reads is a flag
+of the forms it serves and the reverse, every flag and argument of a form
+is in its synopsis, every tool is answered by the server, and the tools
+are listed byte for byte as before the model
+(`crates/harness/src/commands_tests.rs`).
+
 ## Transformations written in qed
 
 Model transformations are written in qed's own language

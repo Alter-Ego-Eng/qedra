@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-commands/before.tuml",
+  "change": "The command line and the MCP server now take their commands, help texts and tools from the model of the command line (step 56d): the harness keeps a contract with model/self/commands.tuml, and its argument parsing stays hand-written, checked against that model by tests.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Harness has:\n  > The `qed` command, the MCP server and the language server. The\n  > commands, their help texts and the MCP tools come from the model of\n  > the command line (step 56d); parsing the arguments is hand-written,\n  > and tests keep it equal to that model.\n    - path: \"crates/harness\"\n    - making: Handwritten\n    - models: \"model/self/commands.tuml\"\n    - uses: \"crates/adapters\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/lift\", \"crates/mda\", \"crates/model\", \"crates/ocl\", \"crates/review\", \"crates/roundtrip\", \"crates/sim\", \"crates/transform\" and \"crates/translate\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

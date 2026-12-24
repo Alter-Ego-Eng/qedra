@@ -59,6 +59,7 @@ deterministic generators after a Lean gate has verified the model.
 
 ## Tools
 
+<!-- qed tools -->
 | Tool | Does |
 | --- | --- |
 | `context` | the model as you should read it (`structure`, `summary`, `full`) |
@@ -67,5 +68,8 @@ deterministic generators after a Lean gate has verified the model.
 | `apply` | apply a patch; the model is rewritten only if the gate passes (`dry_run` to try) |
 | `review` | the review page of a patch: changed sentences, diagrams before and after |
 | `render` | the documentation page of a model |
-| `generate` | generate the artifacts of a profile (`--check`: compare with the committed ones) |
+| `generate` | generate the artifacts of a profile (`check`: compare with the committed ones) |
+| `lift` | lift edits of generated code back into a patch of the model, or refuse each with its model element |
+| `conform` | whether edited embedded C still behaves as the model, with the shortest test where it does not |
 | `complete` | what the grammar allows at a line and column of a model or patch |
+<!-- end qed tools -->

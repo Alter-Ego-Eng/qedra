@@ -4,10 +4,13 @@
 //! generated files as plain text.
 //!
 //! Each tool runs the matching `qed` command, so an agent sees exactly what a
-//! person sees on the command line. Paths are relative to the directory the
-//! server runs in (the project), and may not leave it. The instructions sent
-//! at initialisation are `integrations/instructions.md`, the same text as the
-//! skill, AGENTS.md and GEMINI.md (`qed agent-files`).
+//! person sees on the command line. The tools, their descriptions and the
+//! JSON Schemas of their parameters come from `model/self/commands.tuml`
+//! (`crate::commands`, step 56d); answering them is written here. Paths are
+//! relative to the directory the server runs in (the project), and may not
+//! leave it. The instructions sent at initialisation are
+//! `integrations/instructions.md`, the same text as the skill, AGENTS.md and
+//! GEMINI.md (`qed agent-files`).
 
 use std::io::{BufRead, Write};
 use std::path::{Component, Path};
@@ -19,98 +22,6 @@ use serde_json::{Value, json};
 use crate::Result;
 
 pub const INSTRUCTIONS: &str = include_str!("../../../integrations/instructions.md");
-
-/// The tools, with JSON Schemas of their arguments.
-fn tools() -> Value {
-    let path = |what: &str| json!({"type": "string", "description": what});
-    json!([
-        {
-            "name": "context",
-            "description": "The model as an LLM should read it: structure (no descriptions), summary (first sentence of each description) or full.",
-            "inputSchema": {"type": "object", "required": ["model"], "properties": {
-                "model": path("the .tuml model, relative to the project"),
-                "detail": {"type": "string", "enum": ["structure", "summary", "full"], "default": "summary"}
-            }}
-        },
-        {
-            "name": "grammar",
-            "description": "The grammar (EBNF) of models or patches. With a model, patch targets are restricted to that model's names.",
-            "inputSchema": {"type": "object", "required": ["kind"], "properties": {
-                "kind": {"type": "string", "enum": ["model", "patch", "target"]},
-                "model": path("a .tuml model whose names the grammar uses")
-            }}
-        },
-        {
-            "name": "check",
-            "description": "Run the Lean gate on a model: every problem, with its line, the rule broken and a fix. With profiles, also what their lowering, platform gate and generators refuse, in the same report.",
-            "inputSchema": {"type": "object", "required": ["model"], "properties": {
-                "model": path("the .tuml model (or IR JSON, platform or target model)"),
-                "profiles": {"type": "array", "items": {"type": "string"}, "description": "profiles to check against, such as embedded, hardware, wasm, local, cloud"},
-                "profile_files": {"type": "array", "items": {"type": "string"}, "description": "profile files to check against, kept anywhere in the project (as `qed gen --profile-file`)"}
-            }}
-        },
-        {
-            "name": "apply",
-            "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. dry_run returns the patched model without writing it.",
-            "inputSchema": {"type": "object", "required": ["model", "patch"], "properties": {
-                "model": path("the .tuml model to change"),
-                "patch": {"type": "string", "description": "the patch text, starting with `Patch for NAME, version N.`"},
-                "dry_run": {"type": "boolean", "default": false}
-            }}
-        },
-        {
-            "name": "review",
-            "description": "The review page of a patch, without applying it: every changed element as sentences, and diagrams before and after (Markdown with Mermaid).",
-            "inputSchema": {"type": "object", "required": ["model", "patch"], "properties": {
-                "model": path("the .tuml model"),
-                "patch": {"type": "string", "description": "the patch text"}
-            }}
-        },
-        {
-            "name": "render",
-            "description": "The documentation page of a model (Markdown with Mermaid diagrams).",
-            "inputSchema": {"type": "object", "required": ["model"], "properties": {
-                "model": path("the .tuml model")
-            }}
-        },
-        {
-            "name": "generate",
-            "description": "Generate the artifacts of a profile (profiles/PROFILE.toml) into generated/; check compares with the committed files instead of writing.",
-            "inputSchema": {"type": "object", "required": ["profile"], "properties": {
-                "profile": {"type": "string", "description": "a profile name, such as local, cloud, embedded, hardware, wasm"},
-                "model": path("the .tuml model (for deployment profiles)"),
-                "check": {"type": "boolean", "default": false}
-            }}
-        },
-        {
-            "name": "lift",
-            "description": "Lift edits someone made to generated code (DIR, such as generated/embedded/pump) back into a patch of the model, checked by regeneration and the gate; edits with no counterpart in the model are refused with their model element. Apply the patch with the apply tool.",
-            "inputSchema": {"type": "object", "required": ["dir", "model", "profile"], "properties": {
-                "dir": path("the generated directory, as generated/PROFILE/NAME"),
-                "model": path("the .tuml model it was generated from"),
-                "profile": {"type": "string", "description": "the profile it was generated with"}
-            }}
-        },
-        {
-            "name": "conform",
-            "description": "Run tests derived from the model on the embedded C in DIR (as generated, or edited) and on the model's interpreter; report the shortest test where they differ. Use it after an edit of generated C that the lift refuses: does the code still behave as the model?",
-            "inputSchema": {"type": "object", "required": ["dir", "model"], "properties": {
-                "dir": path("the directory with the C, as generated/embedded/NAME"),
-                "model": path("the .tuml model")
-            }}
-        },
-        {
-            "name": "complete",
-            "description": "What the grammar allows at a position of a model or patch text (1-based line and column): words, symbols, and kinds of names.",
-            "inputSchema": {"type": "object", "required": ["text", "line", "column"], "properties": {
-                "text": {"type": "string"},
-                "line": {"type": "integer", "minimum": 1},
-                "column": {"type": "integer", "minimum": 1},
-                "patch": {"type": "boolean", "default": false}
-            }}
-        }
-    ])
-}
 
 /// A path argument: relative, inside the project.
 fn inside(args: &Value, key: &str) -> std::result::Result<String, String> {
@@ -384,7 +295,11 @@ pub fn run() -> Result<()> {
                 }),
             )?,
             "ping" => respond(&mut out, id, json!({}))?,
-            "tools/list" => respond(&mut out, id, json!({"tools": tools()}))?,
+            "tools/list" => respond(
+                &mut out,
+                id,
+                json!({"tools": crate::commands::tools_json()}),
+            )?,
             "tools/call" => {
                 let name = params["name"].as_str().unwrap_or_default();
                 let args = if params["arguments"].is_object() {
