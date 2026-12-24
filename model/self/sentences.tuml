@@ -1,4 +1,4 @@
-Model Sentences, version 1.
+Model Sentences, version 1, uses Expressions.
 
 A Document has:
 > A model as qed's language prints it (step 56a): its head, then its
@@ -88,8 +88,8 @@ A Quantity has:
 
 An AttributeLine has:
 > `item count, also called quantity: integer from 0 to 99`, `width:
-> measure in metres with 2 decimals from 0.6 to 30`, `tags: list of
-> references to Tag`.
+> measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,
+> `tags: list of references to Tag`.
   - name: text
   - other names: list of text
   - multiplicity: Quantity
@@ -108,6 +108,8 @@ An AttributeLine has:
   - minimum under zero: boolean
   - maximum: optional text
   - maximum under zero: boolean
+  - initial: optional Expr
+    > Its value when an object is made, as the model wrote it.
   - description: optional text
 
 An AssociationDeclaration is a kind of Block and has:
@@ -132,3 +134,21 @@ A ReadingLine has:
   - subject: text
   - verb: text
   - object: text
+
+A DerivedDeclaration is a kind of Block and has:
+> `The excess of a Pump is the delivered minus 100.`
+  - name: text
+  - article: text
+    > `a` or `an`, before the class.
+  - class name: text
+  - value: Expr
+  - description: optional text
+
+A RuleDeclaration is a kind of Block and has:
+> `Rule "positive total" for an Order:` and its condition on the next
+> line.
+  - name: text
+  - article: text
+  - class name: text
+  - condition: Expr
+  - description: optional text

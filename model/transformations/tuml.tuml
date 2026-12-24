@@ -3,8 +3,9 @@ Transformation Tuml, version 1, from Qed to Sentences.
 > head and declarations, in the order and with the words of the canonical
 > form, printed by the printing grammar `model/grammar/tuml.print.ebnf`.
 > It makes the head of a model, its code elements, enumerations, classes
-> with their attributes, and associations; what it does not make yet is
-> refused. Until it makes every sentence, models are printed by
+> with their attributes and initial values, derived attributes, rules,
+> and associations; what it does not make yet is refused. Values and
+> conditions are the IR's own expressions, which the grammar prints. Until it makes every sentence, models are printed by
 > `crates/model/src/tuml/print.rs`, and the two printers are kept equal
 > on every model of the repository and of the documentation
 > (`crates/transform/src/tuml.rs`).
@@ -14,16 +15,19 @@ The scale of an Attribute is (the decimals of the attribute if the attribute has
 
 Refuse a Model if the number of the operations of the model is greater than 0 or the number of the queries of the model is greater than 0 or the number of the requirements of the model is greater than 0 or the number of the preferences of the model is greater than 0 or the number of the instances of the model is greater than 0: "operations, queries, requirements, preferences or instances, which this printer does not write yet".
 
-Refuse a Class if the class has a statemachine or the number of the invariants of the class is greater than 0 or the number of the derived of the class is greater than 0: "a state machine, a rule or a derived attribute, which this printer does not write yet".
+Refuse a Class if the class has a statemachine: "a state machine, which this printer does not write yet".
 
-Refuse an Attribute if the attribute has an initial: "an initial value, which this printer does not write yet".
+Refuse an Invariant if the number of the params of the invariant is greater than 0: "a rule with parameters, which this printer does not write yet".
+
+Refuse an Expr if the expr is a Formula or the expr is an Apply or the expr is a Slice or (the expr is a Binary and (the op of the expr is equal to "Div" or the op of the expr is equal to "Pow")): "a formula or characters of a text, which this printer does not write yet".
 
 Refuse a Multiplicity if the lower of the multiplicity is greater than 1 or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1): "only exactly one, optional, list of, list of at most N (2 or more), and one or more can be written".
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a ClassDeclaration from each class of the classes of the model followed by an AssociationDeclaration from each association of the associations of the model
-    > In the order the canonical form has.
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class)) followed by an AssociationDeclaration from each association of the associations of the model
+    > In the order the canonical form has: each class followed by its
+    > derived attributes and its rules.
 
 Make a Head from a Model:
   - name: the name of the model
@@ -85,6 +89,7 @@ Make an AttributeLine from an Attribute:
   - minimum under zero: whether the attribute has a range and the min of the range of the attribute is less than 0
   - maximum: (the decimal of (0 minus the max of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the max of the range of the attribute is less than 0, the decimal of the max of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
   - maximum under zero: whether the attribute has a range and the max of the range of the attribute is less than 0
+  - initial: the initial of the attribute
   - description: the description of the attribute
 
 Make an AssociationDeclaration from an Association:
@@ -104,3 +109,17 @@ Make a ReadingLine from a Reading:
   - subject: the words of the name of the AssociationEnd identified by the subject of the reading
   - verb: the verb of the reading
   - object: the words of the name of the AssociationEnd identified by the object of the reading
+
+Make a DerivedDeclaration from a Derived and a Class:
+  - name: the words of the name of the derived
+  - article: the article of the name of the class
+  - class name: the name of the class
+  - value: the value of the derived
+  - description: the description of the derived
+
+Make a RuleDeclaration from an Invariant and a Class:
+  - name: the words of the name of the invariant
+  - article: the article of the name of the class
+  - class name: the name of the class
+  - condition: the expr of the invariant
+  - description: the description of the invariant

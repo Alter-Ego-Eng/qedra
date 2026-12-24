@@ -87,10 +87,20 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   elements, enumerations, classes with their attributes, and
   associations, and is byte for byte the canonical printer on every
   model of the repository and of the documentation; a test keeps the two
-  printers equal. What it does not write yet is refused by name: initial
-  values, derived attributes, rules, state machines, operations,
-  queries, requirements, preferences and instances, most of which hold
-  expressions, the next part. The transformation language gained what
+  printers equal. Initial values, derived attributes and rules followed
+  (session `self-sentences-values`): their expressions are the IR's own,
+  copied into the sentences, which use the Expressions package, and
+  printed by grammar rules in layers (values: `plus`, then `times`, then
+  factors; conditions: chains of `and` or `or`, quantifiers in
+  parentheses before a connector). Names, numbers and texts are word
+  classes; two choices are a word class each: a number is written with
+  its unit only when the factor is 1, and a part of `are distinct` names
+  its path innermost first. 278 of the 286 values of the repository's and
+  documentation's models print byte for byte; formulas, characters of a
+  text and rules with parameters are refused by name, as are state
+  machines, operations, queries, requirements, preferences and
+  instances, the next part. The change loop now reads the models a
+  patch's `Use` adds, as `qed apply` does. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

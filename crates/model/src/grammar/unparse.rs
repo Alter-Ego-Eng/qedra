@@ -407,6 +407,9 @@ impl<'a> Printer<'a> {
                 });
                 true
             }
+            // A word class that only tests its value: the factor of a
+            // number written with its unit is 1 (step 56a).
+            Term::Lexeme { class } if class == "TUML_ONE" => v.as_i64() == Some(1),
             Term::Lexeme { class } => match word(class, v) {
                 Some(text) => {
                     out.push(Token {
@@ -589,6 +592,10 @@ fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
 
 /// A value written as a word of the class `class`.
 fn word(class: &str, v: &Value) -> Option<String> {
+    if class == "TUML_COLLECTED" {
+        let c: crate::ir::Collected = serde_json::from_value(v.clone()).ok()?;
+        return Some(crate::tuml::collected(&c));
+    }
     let text = match v {
         Value::String(s) => s.clone(),
         Value::Number(n) => n.to_string(),
@@ -629,6 +636,26 @@ fn word(class: &str, v: &Value) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        // Words of qed's language (step 56a): an element named by its id
+        // (`Pump.deliveredVolume` is `delivered volume`), a variable, a
+        // variable after its article, a value of an enumeration, an
+        // integer, a whole number not below zero, a decimal, a text in
+        // quotes, a name in quotes.
+        "TUML_NAME" => crate::tuml::names::words(crate::tuml::names::last_segment(&text)),
+        "TUML_WORDS" => crate::tuml::names::words(&text),
+        "TUML_A_WORDS" => {
+            let w = crate::tuml::names::words(&text);
+            format!("{} {w}", crate::naming::article(&w, false))
+        }
+        "TUML_LAST" => crate::tuml::names::last_segment(&text).to_string(),
+        "TUML_INTEGER" | "TUML_DECIMAL" => match text.strip_prefix('-') {
+            Some(abs) => format!("negative {abs}"),
+            None => text,
+        },
+        "TUML_UNSIGNED" if text.starts_with('-') => return None,
+        "TUML_UNSIGNED" => text,
+        "TUML_STRING" => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")),
+        "TUML_QUOTED" => format!("\"{text}\""),
         // A type defined in code: as it is when it is a name, in quotes
         // otherwise; an operation as words when its symbol is words
         // joined by underscores, in quotes otherwise.

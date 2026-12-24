@@ -224,9 +224,13 @@ impl<'a> Run<'a> {
                 }
                 // An object of the input is copied as it is when the input
                 // and the output have the same metamodel (a transformation
-                // from Qed to Qed keeps what it does not change).
+                // from Qed to Qed keeps what it does not change), or when
+                // its class is declared alike in both, from a package they
+                // share (the expressions of qed's sentences, step 56a).
                 (TypeRef::ClassTypeRef { target: c }, V::Obj(m, class, fields))
-                    if self.models[m].name == self.models[target].name
+                    if (self.models[m].name == self.models[target].name
+                        || self.class(m, class).is_some()
+                            && self.class(m, class) == self.class(target, class))
                         && self.is_a(target, class, c) =>
                 {
                     let abstract_ = self.class(target, c).is_some_and(|x| x.r#abstract);

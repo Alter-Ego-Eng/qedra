@@ -127,11 +127,19 @@ static SQL: LazyLock<Model> =
     LazyLock::new(|| parse("sql", include_str!("../../../model/self/sql.tuml"), &[]));
 
 static SENTENCES: LazyLock<Model> = LazyLock::new(|| {
-    parse(
+    let types = parse("types", include_str!("../../../model/self/types.tuml"), &[]);
+    let expressions = parse(
+        "expressions",
+        include_str!("../../../model/self/expressions.tuml"),
+        std::slice::from_ref(&types),
+    );
+    let packages = [expressions, types];
+    let sentences = parse(
         "sentences",
         include_str!("../../../model/self/sentences.tuml"),
-        &[],
-    )
+        &packages,
+    );
+    tuml::workspace::compose(&sentences, &packages)
 });
 
 /// qed's own language as sentences (`sentences.tuml`, step 56a).

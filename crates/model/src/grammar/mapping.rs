@@ -20,6 +20,10 @@ pub struct Finding {
 }
 
 /// The findings of `g`'s mapping to the metamodel `m`, in rule order.
+/// The word classes that print a whole object rather than a value: the
+/// part of `are distinct` that qed's language writes from its path.
+const OBJECT_WORDS: &[&str] = &["TUML_COLLECTED"];
+
 pub fn check(g: &PrintingGrammar, m: &Model) -> Vec<Finding> {
     let c = Checker { g, m };
     let mut out = Vec::new();
@@ -234,6 +238,10 @@ impl Checker<'_> {
         };
         let ok = match (term, target) {
             (Term::Lexeme { .. }, None) => true,
+            // A reference holds an id, a text: a word prints it.
+            (Term::Lexeme { .. }, Some(_)) if a.kind == crate::ir::AttrKind::Ref => true,
+            // A word class that reads a whole object (step 56a).
+            (Term::Lexeme { class }, Some(_)) if OBJECT_WORDS.contains(&class.as_str()) => true,
             (Term::Case { kind }, Some(t)) => self.cases(t).contains(kind),
             // A rule that prints the type, or one of its kinds (`activity
             // returns Operation` for a list of Member).

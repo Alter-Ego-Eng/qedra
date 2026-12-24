@@ -14,7 +14,7 @@ use crate::ir::{
 mod inventory;
 pub use inventory::*;
 
-mod conditions;
+pub(crate) mod conditions;
 mod formulas;
 pub use conditions::*;
 

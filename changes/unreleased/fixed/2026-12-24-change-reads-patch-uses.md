@@ -1,0 +1,1 @@
+- `qed change` reads the models a patch's `Use` adds, as `qed apply` does; a patch that used a new package passed `qed apply` but was refused by the change loop.

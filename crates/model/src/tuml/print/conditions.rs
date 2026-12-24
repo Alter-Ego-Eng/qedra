@@ -31,7 +31,7 @@ pub(super) fn condition(element: &str, e: &Expr) -> Result<String> {
 
 /// A part of `are distinct` or `is one of`: its key in the plural and its
 /// path from the innermost list out (`the ids of the literals of the enums`).
-fn collected(p: &crate::ir::Collected) -> String {
+pub(crate) fn collected(p: &crate::ir::Collected) -> String {
     let mut names: Vec<String> = Vec::new();
     if let Some(k) = &p.key {
         let w = words(last_segment(k));

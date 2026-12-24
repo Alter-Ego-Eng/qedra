@@ -153,7 +153,11 @@ forever.
 
 An input object is copied as it is when the input and the output have the
 same metamodel: a transformation from Qed to Qed writes `- associations:
-the associations of the model` and changes only what it makes. A reference
+the associations of the model` and changes only what it makes. It is
+copied too when its class is declared alike in both metamodels, from a
+package they share: qed's sentences use the IR's Expressions, so
+`- value: the value of the derived` keeps the expression as it is, for the
+printing grammar to write (step 56a). A reference
 holds an id, so a text fits it (`- target: the name of the state machine`
 for a `reference to Enum`).
 

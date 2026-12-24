@@ -969,3 +969,17 @@ reserved words was older than the language model's).
   count, per declaration kind, the lines of transformation and grammar
   against the lines of the Rust they replace.
 
+- 2026-12-24, step 56a, expressions printed from the IR itself. Decision:
+  the sentences carry the IR's expressions unchanged (they use the
+  Expressions package, and the engine copies an object whose class both
+  metamodels declare alike), and the printing grammar writes them in
+  layers of precedence, as the Alf grammar writes Alf's. Declarations
+  needed a sentence layer because the canonical form chooses words; an
+  expression's printing is structural, and its choices are lexical (the
+  words of a name, `negative 3`) or local (a number with its unit when
+  the factor is 1), which word classes hold. Result: about 200 lines of
+  grammar print 278 of the 286 values in the corpus byte for byte, with
+  no change to the 580-line Rust printer they mirror. The work found a
+  bug in the harness: `qed change` ignored the models a patch's `Use`
+  adds, which `qed apply` read.
+

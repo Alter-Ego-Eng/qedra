@@ -2,16 +2,13 @@
 -- Regenerate with `qed gen self`; CI checks that this file is a fixed point.
 
 import QedJson
+import QedSelf.Expressions
 
 namespace Qed.Sentences
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
+export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
 
-/-- Qualified-name element identifier, e.g. `Order.Lifecycle.Paid`. -/
-abbrev Id := String
-
-/-- Exact decimal literal, kept as text. -/
-abbrev Decimal := String
 
 /-- `Model Shop, version 2, uses Common, Units and the libraries Money and
   Time.`, then the model's description. -/
@@ -104,8 +101,8 @@ instance : FromJson Quantity where
       nonempty := (← j.getWith fromJson? "nonempty") }
 
 /-- `item count, also called quantity: integer from 0 to 99`, `width:
-  measure in metres with 2 decimals from 0.6 to 30`, `tags: list of
-  references to Tag`. -/
+  measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,
+  `tags: list of references to Tag`. -/
 structure AttributeLine where
   name : String
   otherNames : Array String
@@ -125,6 +122,8 @@ structure AttributeLine where
   minimumUnderZero : Bool
   maximum : Option String
   maximumUnderZero : Bool
+  /-- Its value when an object is made, as the model wrote it. -/
+  initial : Option Expr
   description : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
@@ -143,6 +142,7 @@ instance : ToJson AttributeLine where
     ("minimumUnderZero", toJson x.minimumUnderZero),
     ("maximum", (Json.ofOption toJson) x.maximum),
     ("maximumUnderZero", toJson x.maximumUnderZero),
+    ("initial", (Json.ofOption toJson) x.initial),
     ("description", (Json.ofOption toJson) x.description)]
 
 instance : FromJson AttributeLine where
@@ -161,6 +161,7 @@ instance : FromJson AttributeLine where
       minimumUnderZero := (← j.getWith fromJson? "minimumUnderZero"),
       maximum := (← j.getWith (Json.toOption fromJson?) "maximum"),
       maximumUnderZero := (← j.getWith fromJson? "maximumUnderZero"),
+      initial := (← j.getWith (Json.toOption fromJson?) "initial"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
 /-- `pets, also called animals: list of Pet`. -/
@@ -225,6 +226,11 @@ inductive Block where
   /-- `Association Ownership:` with its ends one a line, then its readings
     (`the owner holds the pets`). -/
   | AssociationDeclaration (name : String) (ends : Array EndLine) (readings : Array ReadingLine) (description : Option String)
+  /-- `The excess of a Pump is the delivered minus 100.` -/
+  | DerivedDeclaration (name : String) (article : String) (className : String) (value : Expr) (description : Option String)
+  /-- `Rule "positive total" for an Order:` and its condition on the next
+    line. -/
+  | RuleDeclaration (name : String) (article : String) (className : String) (condition : Expr) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Block.toJsonImpl : Block → Json
@@ -232,6 +238,8 @@ partial def Block.toJsonImpl : Block → Json
   | .CodeDeclaration operation article code place description => .obj #[("CodeDeclaration", .obj #[("operation", toJson operation), ("article", (Json.ofOption toJson) article), ("code", toJson code), ("place", toJson place), ("description", (Json.ofOption toJson) description)])]
   | .ClassDeclaration article name otherNames general abstract attributes description => .obj #[("ClassDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("otherNames", (Json.ofArray toJson) otherNames), ("general", (Json.ofOption toJson) general), ("abstract", toJson abstract), ("attributes", (Json.ofArray toJson) attributes), ("description", (Json.ofOption toJson) description)])]
   | .AssociationDeclaration name ends readings description => .obj #[("AssociationDeclaration", .obj #[("name", toJson name), ("ends", (Json.ofArray toJson) ends), ("readings", (Json.ofArray toJson) readings), ("description", (Json.ofOption toJson) description)])]
+  | .DerivedDeclaration name article className value description => .obj #[("DerivedDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("value", toJson value), ("description", (Json.ofOption toJson) description)])]
+  | .RuleDeclaration name article className condition description => .obj #[("RuleDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("description", (Json.ofOption toJson) description)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -242,6 +250,8 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "CodeDeclaration" => return .CodeDeclaration (← body.getWith fromJson? "operation") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith fromJson? "code") (← body.getWith fromJson? "place") (← body.getWith (Json.toOption fromJson?) "description")
   | "ClassDeclaration" => return .ClassDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "otherNames") (← body.getWith (Json.toOption fromJson?) "general") (← body.getWith fromJson? "abstract") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith (Json.toOption fromJson?) "description")
   | "AssociationDeclaration" => return .AssociationDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "ends") (← body.getWith (Json.toArray fromJson?) "readings") (← body.getWith (Json.toOption fromJson?) "description")
+  | "DerivedDeclaration" => return .DerivedDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "value") (← body.getWith (Json.toOption fromJson?) "description")
+  | "RuleDeclaration" => return .RuleDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

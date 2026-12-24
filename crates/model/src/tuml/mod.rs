@@ -352,6 +352,10 @@ pub fn print(model: &Model) -> Result<String, print::PrintError> {
     print::print(model)
 }
 
+/// A part of `are distinct` or `is one of`, as the language writes it
+/// (`the ids of the literals of the enums`): a word class of the printing
+/// grammar of the language (step 56a).
+pub(crate) use print::conditions::collected;
 pub use print::{
     Detail, Element, ElementKind, PrintError, article, attribute_type, condition_text, elements,
     end_line, guard_condition, instance_text, query_text, requirement_head, requirement_text,

@@ -193,26 +193,7 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
     if let Ok(Some(mv)) = tuml::moving::of_patch(&patch_text) {
         return apply_move(model_file, &model_text, &mv, &flags);
     }
-    // A model the patch creates uses nothing yet; `Use House.` adds to
-    // what the model uses before the patch is applied.
-    let exists = std::path::Path::new(model_file).exists();
-    let added = tuml::workspace::patch_uses(&patch_text);
-    let used = if added.is_empty() {
-        if exists {
-            used_of(model_file)?
-        } else {
-            Vec::new()
-        }
-    } else {
-        let mut names = if exists {
-            tuml::workspace::uses_of(&model_text)
-        } else {
-            Vec::new()
-        };
-        names.extend(added);
-        let header = format!("Model Patched, version 1, uses {}.\n", names.join(" and "));
-        tuml::workspace::used_models_of(std::path::Path::new(model_file), header)?
-    };
+    let used = used_with_patch(model_file, &model_text, &patch_text)?;
     let (model, map) = match tuml::apply_all_with(&model_text, &patch_text, &used) {
         Ok(m) => m,
         Err(problems) => {
@@ -367,4 +348,34 @@ fn new_model(model_file: &str, patch_text: &str) -> Result<String> {
     }
     eprintln!("qed: {model_file} does not exist: the patch creates the model {name}");
     Ok(format!("Model {name}, version {version}.\n"))
+}
+
+/// The models a model uses once a patch is applied: a model the patch
+/// creates uses nothing yet, and `Use House.` adds to what the model uses
+/// before the patch is applied. `qed apply` and `qed change` read the same.
+pub(crate) fn used_with_patch(
+    model_file: &str,
+    model_text: &str,
+    patch_text: &str,
+) -> Result<Vec<qed_model::ir::Model>> {
+    let exists = std::path::Path::new(model_file).exists();
+    let added = tuml::workspace::patch_uses(patch_text);
+    if added.is_empty() {
+        return if exists {
+            used_of(model_file)
+        } else {
+            Ok(Vec::new())
+        };
+    }
+    let mut names = if exists {
+        tuml::workspace::uses_of(model_text)
+    } else {
+        Vec::new()
+    };
+    names.extend(added);
+    let header = format!("Model Patched, version 1, uses {}.\n", names.join(" and "));
+    Ok(tuml::workspace::used_models_of(
+        std::path::Path::new(model_file),
+        header,
+    )?)
 }

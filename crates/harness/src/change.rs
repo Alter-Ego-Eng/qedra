@@ -203,6 +203,9 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         }
         // How many errors the grammar and the gates report: the event the
         // loop's state machine takes (`check with errors`).
+        // `Use House.` in the patch adds to what the model uses, as in
+        // `qed apply`.
+        let used = crate::patching::used_with_patch(model_file, &model_text, &patch)?;
         let (outcome, rules, fb, model, count) =
             match tuml::apply_all_with(&model_text, &patch, &used) {
                 Err(problems) => {
@@ -308,6 +311,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         eprintln!("qed: no patch passed; {model_file} is unchanged");
         return Err(Rejected.into());
     };
+    let used = crate::patching::used_with_patch(model_file, &model_text, &patch)?;
     let text = tuml::splice_with(&model_text, Some(&patch), &model, &used)?;
     if let Some(page) = o.review {
         // The request is the rationale, labelled as the requester's.

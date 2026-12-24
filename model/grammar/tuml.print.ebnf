@@ -9,7 +9,14 @@
    TUML_DESCRIPTION is a description, each of its lines after `> `;
    TUML_CODE_TYPE a symbol of code as it is when it is a name, in quotes
    otherwise; TUML_CODE_OPERATION one as words when it is words joined
-   by underscores, in quotes otherwise. *)
+   by underscores, in quotes otherwise. In values and conditions,
+   TUML_NAME is an element named by its id (`Pump.deliveredVolume` is
+   `delivered volume`), TUML_WORDS a variable in words, TUML_A_WORDS one
+   after its article, TUML_LAST a value of an enumeration, TUML_INTEGER
+   and TUML_DECIMAL numbers (`negative 3`), TUML_UNSIGNED a number not
+   below zero, TUML_STRING a text in quotes, TUML_QUOTED a name in quotes,
+   TUML_COLLECTED a part of `are distinct` (`the ids of the literals of
+   the enums`); TUML_ONE prints nothing and fits the number 1 only. *)
 
 document returns Document =
     head=head { ? newline ? blocks+=block } ;
@@ -31,6 +38,8 @@ block returns Block =
     #CodeDeclaration code_declaration
   | #Enumeration enumeration
   | #ClassDeclaration class_declaration
+  | #DerivedDeclaration derived_declaration
+  | #RuleDeclaration rule_declaration
   | #AssociationDeclaration association_declaration ;
 
 (* `A Basket is defined in code.`, `Operation place order is defined in
@@ -89,6 +98,7 @@ attribute_line returns AttributeLine =
     [ "of" "at" "most" length=NATURAL "characters" ]
     [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
       "to" [ maximumUnderZero?="negative" ] maximum=WORD ]
+    [ ? glue ? "," "initially" initial=value ]
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 quantity returns Quantity =
@@ -109,3 +119,175 @@ end_line returns EndLine =
 
 (* `the owner holds the pets`. *)
 reading_line returns ReadingLine = "the" subject=WORD verb=WORD "the" object=WORD ? newline ? ;
+
+(* `The excess of a Pump is the delivered minus 100.` *)
+derived_declaration returns DerivedDeclaration =
+    "The" name=WORD "of" article=WORD className=WORD "is" value=value ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* `Rule "positive total" for an Order:`, its condition on the next line. *)
+rule_declaration returns RuleDeclaration =
+    "Rule" name=TUML_QUOTED "for" article=WORD className=WORD ? glue ? ":" ? newline ?
+    ? indent ? condition=condition ? glue ? "." ? newline ? ? dedent ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* Conditions. `and` and `or` are never mixed without parentheses: a
+   chain of one continues on its left, the other is put in parentheses,
+   and so is a quantifier before a connector; on the right of a
+   connector, a connector or a quantifier is in parentheses. *)
+condition returns Expr = and_chain | or_chain | clause ;
+
+and_chain returns Expr = #Binary lhs=and_left op=and_operator rhs=connected ;
+
+or_chain returns Expr = #Binary lhs=or_left op=or_operator rhs=connected ;
+
+and_left returns Expr =
+    and_chain | "(" ? glue ? or_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
+
+or_left returns Expr =
+    or_chain | "(" ? glue ? and_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
+
+connected returns Expr = plain_clause | "(" ? glue ? condition ? glue ? ")" ;
+
+and_operator returns BinaryOp = #And "and" ;
+
+or_operator returns BinaryOp = #Or "or" ;
+
+clause returns Expr = quantifier | plain_clause ;
+
+(* `there is an item of the items such that …`, `for each item of the
+   items, …`, and the same over a list of an object and over the parts of
+   an expression. *)
+quantifier returns Expr =
+    #Exists "there" "is" var=TUML_A_WORDS "of" "the" list=TUML_NAME "such" "that" body=condition
+  | #ForAll "for" "each" var=TUML_WORDS "of" "the" list=TUML_NAME ? glue ? "," body=condition
+  | #ElementsOf
+    ( all?="for" "each" var=TUML_WORDS "of" "the" list=TUML_NAME "of" object=factor ? glue ? "," body=condition
+    | "there" "is" var=TUML_A_WORDS "of" "the" list=TUML_NAME "of" object=factor "such" "that" body=condition )
+  | #Parts
+    ( all?="for" "each" var=TUML_WORDS "of" "the" "parts" "of" object=factor ? glue ? "," body=condition
+    | "there" "is" var=TUML_A_WORDS "of" "the" "parts" "of" object=factor "such" "that" body=condition ) ;
+
+plain_clause returns Expr =
+    #Unary op=not_operator "(" ? glue ? operand=condition ? glue ? ")"
+  | #Reachable value=value "is" "reachable" "from" origin=value "through" "the" edges=TUML_NAME
+    "from" "the" source=TUML_NAME "to" "the" target=TUML_NAME
+  | #TextTest text=value shape=text_shape
+  | #Presence value=value "is" ( present?="present" | "absent" )
+  | #Contains text=value "contains" part=value
+  | #LinkedEach
+    ( all?="for" "each" var=TUML_WORDS "of" "the" end=TUML_NAME ? glue ? "," body=condition
+    | "there" "is" var=TUML_A_WORDS "of" "the" end=TUML_NAME "such" "that" body=condition )
+  | #Distinct "no" "two" list=TUML_NAME [ "such" "that" filter=condition ] "have" same=same_keys
+  | #AllDistinct parts+=TUML_COLLECTED { "followed" "by" parts+=TUML_COLLECTED } "are" "distinct"
+  | #OneOf value=value "is" "one" "of" parts+=TUML_COLLECTED "of" object=value
+    { "followed" "by" parts+=TUML_COLLECTED "of" object=value }
+  | #Consecutive "for" "each" var=TUML_WORDS "and" "the" next=TUML_WORDS "of" "the" list=TUML_NAME ? glue ? ","
+    body=condition
+  | #EachWord
+    ( all?="for" "each" "word" var=TUML_WORDS "of" text=factor ? glue ? "," body=condition
+    | "there" "is" "a" "word" var=TUML_WORDS "of" text=factor "such" "that" body=condition )
+  | #Binary lhs=value op=comparison rhs=value ;
+
+not_operator returns UnaryOp = #Not "not" ;
+
+comparison returns BinaryOp =
+    #Eq "is" "equal" "to" | #Ne "is" "not" "equal" "to" | #Gt "is" "greater" "than"
+  | #Lt "is" "less" "than" | #Ge "is" "at" "least" | #Le "is" "at" "most" ;
+
+text_shape returns TextShape =
+    #CapitalFirst "starts" "with" "a" "capital" "letter"
+  | #LowercaseFirst "starts" "with" "a" "lowercase" "letter"
+  | #LettersAndDigits "has" "only" "letters" "and" "digits"
+  | #DigitFirst "starts" "with" "a" "digit" ;
+
+(* `no two items have the same name and the same kind of the type`: each
+   key read from the first element, its attributes from the outermost. *)
+same_keys returns Expr =
+    #Binary lhs=same_keys op=and_operator rhs=same_keys
+  | #Binary lhs=same_key op=equal ;
+
+same_key returns Expr = "the" "same" key_path ;
+
+key_path returns Expr = #Member attr=TUML_NAME object=key_rest ;
+
+key_rest returns Expr = #ParamRef | #Member "of" "the" attr=TUML_NAME object=key_rest ;
+
+equal returns BinaryOp = #Eq ;
+
+(* Values in layers, from the loosest operator to the tightest: `plus`,
+   `minus` and `followed by`; then `times`, powers of two and conversions;
+   then single factors, and any other value in parentheses. A left
+   operand may be of its own layer, a right one of the next. *)
+value returns Expr =
+    #Binary lhs=value op=additive rhs=product
+  | #Concat first=value "followed" "by" second=product
+  | product ;
+
+additive returns BinaryOp = #Add "plus" | #Sub "minus" ;
+
+product returns Expr =
+    #Binary lhs=product op=multiplicative rhs=factor
+  | power_of_two
+  | literal_with_unit
+  | #Convert value=converted "in" unit=unit_name
+  | factor ;
+
+multiplicative returns BinaryOp = #Mul "times" ;
+
+power_of_two returns Expr = #PowerOfTwo "2" "to" "the" "power" "of" exponent=factor ;
+
+converted returns Expr = power_of_two | factor ;
+
+unit_name returns Unit = name=WORD ;
+
+factor returns Expr =
+    #BoolLit value=WORD
+  | #IntLit value=TUML_INTEGER
+  | #DecimalLit value=TUML_DECIMAL
+  | #StringLit value=TUML_STRING
+  | #EnumLit literal=TUML_LAST
+  | #AttrRef "the" attr=TUML_NAME
+  | #DerivedRef "the" derived=TUML_NAME
+  | #ParamRef "the" name=TUML_WORDS
+  | #Before "the" attr=TUML_NAME "before" "the" "event"
+  | #Count "the" "number" "of" "the" list=TUML_NAME
+  | #Sum "the" "sum" "of" "the" list=TUML_NAME
+  | #LinkedCount "the" "number" "of" "the" end=TUML_NAME
+  | #Member "the" attr=TUML_NAME "of" object=factor
+  | #Linked "the" end=TUML_NAME
+  | #LinkedFrom "the" end=TUML_NAME "of" object=factor
+  | #EndOf "the" which=list_end "of" "the" list=TUML_NAME
+  | #Extreme "the" extremum=extremum "of" "the" list=TUML_NAME
+  | #Length "the" "length" "of" text=factor
+  | #Lowercase "the" "lowercase" "of" text=factor
+  | #Invoke "the" "result" "of" operation=TUML_NAME
+    [ "with" "(" ? glue ? args+=value { ? glue ? "," args+=value } ? glue ? ")" ]
+  | #Unary op=negation operand=factor
+  | literal_with_unit
+  | #Choice "(" ? glue ? cases ? glue ? ")"
+  | #Accumulate "(" ? glue ? "the" "sum" ? glue ? "," "for" "each" var=TUML_WORDS "of" "the" list=TUML_NAME
+    ? glue ? "," "of" value=value ? glue ? ")"
+  | #LinkedSum "(" ? glue ? "the" "sum" ? glue ? "," "for" "each" var=TUML_WORDS "of" "the" end=TUML_NAME
+    ? glue ? "," "of" value=value ? glue ? ")"
+  | #Repeat "(" ? glue ? "starting" "at" start=value ? glue ? "," "the" var=TUML_WORDS "becomes" step=value
+    "until" stop=condition ? glue ? "," "at" "most" rounds=NATURAL "times" ? glue ? ")"
+  | #Spell "(" ? glue ? "the" "concatenation" ? glue ? "," "for" "each" "character" var=TUML_WORDS
+    "at" "position" index=TUML_WORDS "of" text=factor ? glue ? "," "of" value=value ? glue ? ")"
+  | "(" ? glue ? value ? glue ? ")" ;
+
+(* `(the first if …, the second if …, otherwise the third)`. *)
+cases returns Expr =
+    #Choice chosen=value "if" condition=condition ? glue ? "," other=cases
+  | "otherwise" value ;
+
+(* `1.8 square metres`: a number written with its unit. *)
+literal_with_unit returns Expr = #Convert value=unsigned factor=TUML_ONE unit=unit_name ;
+
+unsigned returns Expr = #IntLit value=TUML_UNSIGNED | #DecimalLit value=TUML_UNSIGNED ;
+
+negation returns UnaryOp = #Neg "negative" ;
+
+list_end returns ListEnd = #First "first" | #Last "last" ;
+
+extremum returns Extremum = #Largest "largest" | #Smallest "smallest" ;

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-values/before.tuml",
+  "change": "Add the values written in a model (step 56a): an attribute's initial value, derived attributes and rules. Their expressions are the IR's own, printed by the grammar, so the sentences use the Expressions package.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nUse Expressions.\n\nReplace:\n  An AttributeLine has:\n  > `item count, also called quantity: integer from 0 to 99`, `width:\n  > measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,\n  > `tags: list of references to Tag`.\n    - name: text\n    - other names: list of text\n    - multiplicity: Quantity\n    - reference: boolean\n    - references: boolean\n    - type name: optional text\n      > `text`, `integer`, `decimal`, `boolean`, `identifier`, or the\n      > enumeration or class; none for a measure.\n    - unit: optional text\n      > The unit of a measure.\n    - decimals: optional integer\n    - length: optional integer\n      > `of at most 80 characters`.\n    - minimum: optional text\n      > The bounds of the range as decimal numbers, without their sign.\n    - minimum under zero: boolean\n    - maximum: optional text\n    - maximum under zero: boolean\n    - initial: optional Expr\n      > Its value when an object is made, as the model wrote it.\n    - description: optional text\n\nAdd:\n  A DerivedDeclaration is a kind of Block and has:\n  > `The excess of a Pump is the delivered minus 100.`\n    - name: text\n    - article: text\n      > `a` or `an`, before the class.\n    - class name: text\n    - value: Expr\n    - description: optional text\n\n  A RuleDeclaration is a kind of Block and has:\n  > `Rule \"positive total\" for an Order:` and its condition on the next\n  > line.\n    - name: text\n    - article: text\n    - class name: text\n    - condition: Expr\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
