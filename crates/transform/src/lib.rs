@@ -14,10 +14,7 @@
 use std::collections::BTreeMap;
 
 use qed_model::ir::{AttrKind, Attribute, Class, Model, PrimType, TypeRef};
-use qed_model::naming;
-use qed_model::transformation::{
-    Derived, Mapping, Naming, Refusal, Relation, Term, Transformation,
-};
+use qed_model::transformation::{Derived, Mapping, Refusal, Relation, Term, Transformation};
 use qed_model::tuml::names::words;
 use qed_model::tuml::transformation::variable;
 use serde_json::{Map, Value};
@@ -26,6 +23,8 @@ mod check;
 mod lookup;
 mod make;
 mod refuse;
+mod text;
+pub mod tuml;
 
 use check::check_names;
 use make::join;
@@ -708,23 +707,10 @@ impl<'a> Run<'a> {
                 }
                 join(vs)?
             }
-            Term::Named { naming, text } => match self.eval(text, scope)? {
-                V::Text(t) => V::Text(match naming {
-                    Naming::SnakeCase => naming::snake(&t),
-                    Naming::KebabCase => naming::kebab(&t),
-                    Naming::CamelCase => naming::camel(&t),
-                    Naming::ConstantCase => naming::constant(&t),
-                    Naming::Words => naming::words(&t),
-                    Naming::Plural => naming::plural(&t),
-                }),
-                V::Null => V::Null,
-                other => {
-                    return Err(format!(
-                        "a naming convention needs a text, found {}",
-                        shape(&other)
-                    ));
-                }
-            },
+            Term::Decimal { count, decimals } => {
+                text::decimal(self.eval(count, scope)?, self.eval(decimals, scope)?)?
+            }
+            Term::Named { naming, text } => text::named(naming, self.eval(text, scope)?)?,
             Term::Cases {
                 values,
                 conditions,

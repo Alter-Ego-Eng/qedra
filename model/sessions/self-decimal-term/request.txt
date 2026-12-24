@@ -1,0 +1,1 @@
+Let a transformation write a count of hundredths, or of any power of ten, as a decimal number (step 56a): an attribute's range is written from 0.6 to 30 when it has 2 decimals.

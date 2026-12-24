@@ -68,7 +68,9 @@ def Relation.description : Relation → _root_.String
   the plural of `order_line` is `order_lines`; `Progress` in camel case is
   `progress`, as attributes are named; `itemCount` in constant case is
   `ITEM_COUNT`, as C names the values of its enumerations; the words of
-  `startInfusion` are `start infusion`, as models write it. -/
+  `startInfusion` are `start infusion`, as models write it. The article
+  of `Order` is `an` and of `User` `a`, as qed's language writes them
+  (step 56a); the capital article is `An` and `A`. -/
 inductive Naming where
   | SnakeCase
   | KebabCase
@@ -76,6 +78,8 @@ inductive Naming where
   | CamelCase
   | ConstantCase
   | Words
+  | Article
+  | CapitalArticle
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -86,6 +90,8 @@ instance : ToJson Naming where
     | .CamelCase => .str "CamelCase"
     | .ConstantCase => .str "ConstantCase"
     | .Words => .str "Words"
+    | .Article => .str "Article"
+    | .CapitalArticle => .str "CapitalArticle"
 
 instance : FromJson Naming where
   fromJson?
@@ -95,11 +101,13 @@ instance : FromJson Naming where
     | .str "CamelCase" => .ok .CamelCase
     | .str "ConstantCase" => .ok .ConstantCase
     | .str "Words" => .ok .Words
+    | .str "Article" => .ok .Article
+    | .str "CapitalArticle" => .ok .CapitalArticle
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -109,6 +117,8 @@ def Naming.name : Naming → _root_.String
   | .CamelCase => "CamelCase"
   | .ConstantCase => "ConstantCase"
   | .Words => "Words"
+  | .Article => "Article"
+  | .CapitalArticle => "CapitalArticle"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -118,6 +128,8 @@ def Naming.description : Naming → _root_.String
   | .CamelCase => ""
   | .ConstantCase => ""
   | .Words => ""
+  | .Article => ""
+  | .CapitalArticle => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a
@@ -199,6 +211,11 @@ inductive Term where
   | Before (list : Term) (item : Term)
   /-- `the capacity of the value minus 1`: an integer less another. -/
   | Difference (left : Term) (right : Term)
+  /-- `the decimal of the min of the range with decimals 2`: a count of
+    `10^-decimals` written as a decimal number, as models write a measure
+    with decimals (`60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is
+    `-0.05`); step 56a. -/
+  | Decimal (count : Term) (decimals : Term)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -232,6 +249,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Instance made fields values => .obj #[("Instance", .obj #[("made", toJson made), ("fields", (Json.ofArray toJson) fields), ("values", (Json.ofArray Term.toJsonImpl) values)])]
   | .Before list item => .obj #[("Before", .obj #[("list", Term.toJsonImpl list), ("item", Term.toJsonImpl item)])]
   | .Difference left right => .obj #[("Difference", .obj #[("left", Term.toJsonImpl left), ("right", Term.toJsonImpl right)])]
+  | .Decimal count decimals => .obj #[("Decimal", .obj #[("count", Term.toJsonImpl count), ("decimals", Term.toJsonImpl decimals)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -268,6 +286,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Instance" => return .Instance (← body.getWith fromJson? "made") (← body.getWith (Json.toArray fromJson?) "fields") (← body.getWith (Json.toArray Term.fromJsonImpl) "values")
   | "Before" => return .Before (← body.getWith Term.fromJsonImpl "list") (← body.getWith Term.fromJsonImpl "item")
   | "Difference" => return .Difference (← body.getWith Term.fromJsonImpl "left") (← body.getWith Term.fromJsonImpl "right")
+  | "Decimal" => return .Decimal (← body.getWith Term.fromJsonImpl "count") (← body.getWith Term.fromJsonImpl "decimals")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

@@ -68,6 +68,7 @@ pub const STOP: &[&str] = &[
     "to",
     "true",
     "whether",
+    "with",
     "within",
 ];
 
@@ -759,6 +760,15 @@ impl Parser {
                             list: Box::new(self.primary()?),
                         });
                     }
+                    if self.is_word("decimal") && self.is_word_at(1, "of") {
+                        self.words("decimal of")?;
+                        let count = self.primary()?;
+                        self.words("with decimals")?;
+                        return Ok(Term::Decimal {
+                            count: Box::new(count),
+                            decimals: Box::new(self.primary()?),
+                        });
+                    }
                     for (phrase, naming) in [
                         ("snake case of", Naming::SnakeCase),
                         ("kebab case of", Naming::KebabCase),
@@ -766,6 +776,8 @@ impl Parser {
                         ("camel case of", Naming::CamelCase),
                         ("constant case of", Naming::ConstantCase),
                         ("words of", Naming::Words),
+                        ("article of", Naming::Article),
+                        ("capital article of", Naming::CapitalArticle),
                     ] {
                         let ws: Vec<&str> = phrase.split(' ').collect();
                         if ws.iter().enumerate().all(|(k, w)| self.is_word_at(k, w)) {

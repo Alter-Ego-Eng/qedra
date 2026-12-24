@@ -1,0 +1,1 @@
+Let transformations write the article of a name as qed's language does (a Pump, an Order; A Pump, An Order), so that qed's own sentences can be made by a transformation (step 56a).

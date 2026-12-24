@@ -513,3 +513,17 @@ same reader as the printing grammars of the targets. `qed grammar` exports,
 checks and certifies the grammars from these files; the parser is still
 hand-written and follows the same modules (step 56b).
 
+
+The language is also being printed from a grammar, as SQL is (step 56a).
+[`model/self/sentences.tuml`](../../model/self/sentences.tuml) is a model
+as it is printed: its head and declarations, with the words and in the
+order of the canonical form. The transformation
+[`model/transformations/tuml.tuml`](../../model/transformations/tuml.tuml)
+makes these sentences from the IR, and the printing grammar
+[`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf)
+prints them (`qed_transform::tuml::print`). It writes the head, code
+elements, enumerations, classes with their attributes, and associations,
+and a test keeps it byte for byte equal to the hand-written printer on
+every model of the repository and of this documentation. What it does
+not write yet, mostly declarations holding expressions, it refuses by
+name.

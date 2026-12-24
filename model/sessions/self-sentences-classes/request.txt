@@ -1,0 +1,1 @@
+Add the sentences of code elements, classes with their attributes, and associations with their ends and readings (step 56a), as the canonical printer writes them; initial values, which are expressions, come later.

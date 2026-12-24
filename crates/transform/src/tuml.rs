@@ -1,0 +1,189 @@
+//! qed's own language printed by a transformation and a printing grammar
+//! (step 56a): the model is made into the sentences of
+//! `model/self/sentences.tuml` by `model/transformations/tuml.tuml`, and
+//! the sentences printed by `model/grammar/tuml.print.ebnf`. It prints the
+//! head of a model and its enumerations, equal to the canonical printer
+//! (`qed_model::tuml::print`) on every model of the repository; the other
+//! declarations follow, one kind at a time, until it prints them all.
+
+use std::sync::LazyLock;
+
+use qed_model::grammar::printing::parse_ebnf;
+use qed_model::grammar::unparse;
+use qed_model::grammars::PrintingGrammar;
+use qed_model::ir::Model;
+use qed_model::metamodels;
+use qed_model::sentences::Document;
+use qed_model::transformation::Transformation;
+
+static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
+    qed_model::tuml::transformation::parse(include_str!("../../../model/transformations/tuml.tuml"))
+        .unwrap_or_else(|e| panic!("model/transformations/tuml.tuml: {e}"))
+});
+
+static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
+    parse_ebnf(
+        "tuml.print",
+        include_str!("../../../model/grammar/tuml.print.ebnf"),
+    )
+    .unwrap_or_else(|e| panic!("model/grammar/tuml.print.ebnf: {e}"))
+});
+
+/// The sentences of `model`, as `model/self/sentences.tuml` types them.
+pub fn sentences(model: &Model) -> Result<Document, String> {
+    let input = serde_json::to_value(model).map_err(|e| e.to_string())?;
+    let out = crate::run(
+        &TRANSFORMATION,
+        &[metamodels::qed()],
+        metamodels::sentences(),
+        &[input],
+    )?;
+    serde_json::from_value(out).map_err(|e| e.to_string())
+}
+
+/// `model` as qed's language prints it: its head and its enumerations.
+pub fn print(model: &Model) -> Result<String, String> {
+    let value = serde_json::to_value(sentences(model)?).map_err(|e| e.to_string())?;
+    unparse::print(&GRAMMAR, "document", &value)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use qed_model::grammar::mapping;
+    use qed_model::tuml::workspace;
+
+    use super::*;
+
+    const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+    /// Every model of the repository, with the models it uses.
+    fn models() -> Vec<(PathBuf, Model)> {
+        let mut files = Vec::new();
+        for dir in ["model/domain", "model/self", "model/units", "model/lexicon"] {
+            let mut found: Vec<PathBuf> = std::fs::read_dir(Path::new(ROOT).join(dir))
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| p.extension().is_some_and(|x| x == "tuml"))
+                .collect();
+            found.sort();
+            files.extend(found);
+        }
+        files
+            .into_iter()
+            .filter_map(|f| {
+                let text = std::fs::read_to_string(&f).unwrap();
+                text.starts_with("Model ").then(|| {
+                    let used = workspace::used_models_of(&f, text.clone()).unwrap();
+                    let m = qed_model::tuml::parse_with(&text, &used)
+                        .unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+                    (f, m)
+                })
+            })
+            .collect()
+    }
+
+    /// The part of `m` this printer prints.
+    fn printed_part(m: &Model) -> Model {
+        let mut part = m.clone();
+        part.operations.clear();
+        part.queries.clear();
+        part.requirements.clear();
+        part.preferences.clear();
+        part.instances.clear();
+        for c in &mut part.classes {
+            c.invariants.clear();
+            c.derived.clear();
+            c.statemachine = None;
+            for a in &mut c.attrs {
+                a.initial = None;
+            }
+        }
+        part
+    }
+
+    /// The models of the documentation: each ```tuml block that is a
+    /// whole model.
+    fn documented() -> Vec<(PathBuf, Model)> {
+        let mut out = Vec::new();
+        let mut files = vec![Path::new(ROOT).join("README.md")];
+        let mut dirs = vec![Path::new(ROOT).join("docs")];
+        while let Some(dir) = dirs.pop() {
+            for e in std::fs::read_dir(dir).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    dirs.push(p);
+                } else if p.extension().is_some_and(|x| x == "md") {
+                    files.push(p);
+                }
+            }
+        }
+        files.sort();
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap();
+            for block in text.split("```tuml\n").skip(1) {
+                let block = block.split("```").next().unwrap_or_default();
+                if block.starts_with("Model ")
+                    && let Ok(m) = qed_model::tuml::parse(block)
+                {
+                    out.push((f.clone(), m));
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_printer_from_the_grammar_is_the_canonical_printer() {
+        let mut models = models();
+        assert!(models.len() > 30, "{} models", models.len());
+        let documented = documented();
+        assert!(documented.len() > 20, "{} documented", documented.len());
+        models.extend(documented);
+        let (mut enums, mut attributes) = (0, 0);
+        for (file, m) in &models {
+            let part = printed_part(m);
+            enums += part.enums.len();
+            attributes += part.classes.iter().map(|c| c.attrs.len()).sum::<usize>();
+            let expected = qed_model::tuml::print(&part).unwrap();
+            let got = print(&part).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            assert_eq!(got, expected, "{}", file.display());
+        }
+        assert!(enums > 50, "{enums} enumerations");
+        assert!(attributes > 500, "{attributes} attributes");
+    }
+
+    /// The forms no model of the repository has yet: libraries, other
+    /// names of values, a described value of an enumeration of one line.
+    #[test]
+    fn every_form_of_a_head_and_an_enumeration_prints_as_the_canonical_printer() {
+        let text = "Model Shop, version 3.\n\nA Mode is one of: Eco (also called Economy or Green), Normal (also called Standard).\n> How it runs.\n\nA Level is one of:\n  - Low (also called Weak)\n    > Barely.\n  - High\n";
+        let base = qed_model::tuml::parse(text).unwrap();
+        let names = |xs: &[&str]| xs.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        for (uses, libraries) in [
+            (vec![], vec![]),
+            (vec!["A"], vec![]),
+            (vec!["A", "B", "C"], vec![]),
+            (vec![], vec!["Money"]),
+            (vec![], vec!["Money", "Time", "Units"]),
+            (vec!["A"], vec!["Money"]),
+            (vec!["A", "B"], vec!["Money", "Time"]),
+        ] {
+            let mut m = base.clone();
+            m.uses = names(&uses);
+            m.libraries = names(&libraries);
+            assert_eq!(
+                print(&m).unwrap(),
+                qed_model::tuml::print(&m).unwrap(),
+                "{uses:?} {libraries:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_grammar_prints_every_sentence() {
+        let findings = mapping::check(&GRAMMAR, metamodels::sentences());
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+}

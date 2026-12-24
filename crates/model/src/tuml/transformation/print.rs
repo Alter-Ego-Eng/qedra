@@ -117,6 +117,11 @@ fn term(t: &Term) -> String {
             format!("the part of {} before {}", operand(list), operand(item))
         }
         Term::Concatenation { list } => format!("the concatenation of {}", operand(list)),
+        Term::Decimal { count, decimals } => format!(
+            "the decimal of {} with decimals {}",
+            operand(count),
+            operand(decimals)
+        ),
         Term::Count { list } => format!("the number of {}", operand(list)),
         Term::ForEach {
             variable,
@@ -257,6 +262,8 @@ fn term(t: &Term) -> String {
                 Naming::ConstantCase => "constant case",
                 Naming::Words => "words",
                 Naming::Plural => "plural",
+                Naming::Article => "article",
+                Naming::CapitalArticle => "capital article",
             },
             primary(text)
         ),
@@ -320,6 +327,7 @@ fn open(t: &Term) -> bool {
         | Term::Concatenation { list: x }
         | Term::Count { list: x }
         | Term::Before { item: x, .. }
+        | Term::Decimal { decimals: x, .. }
         | Term::Opposite { part: x } => after_operand(x),
         Term::ForEach { body: x, .. }
         | Term::Lookup { ids: x, .. }

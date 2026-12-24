@@ -79,6 +79,13 @@ pub mod alf;
 #[path = "../../../generated/self/rust/grammars.rs"]
 pub mod grammars;
 
+/// qed's own language as sentences (step 56a), generated from
+/// `model/self/sentences.tuml`: what the transformation
+/// `model/transformations/tuml.tuml` makes from a model and the printing
+/// grammar `model/grammar/tuml.print.ebnf` prints.
+#[path = "../../../generated/self/rust/sentences.rs"]
+pub mod sentences;
+
 /// The part of SQL qed writes (a PostgreSQL schema), generated from
 /// `model/self/sql.tuml`: what the `sql-postgres` cartridge prints with the
 /// printing grammar `model/grammar/sql.print.ebnf` (step 54d).

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-decimal-term/before.tuml",
+  "change": "Let a transformation write a count of hundredths, or of any power of ten, as a decimal number (step 56a): an attribute's range is written from 0.6 to 30 when it has 2 decimals.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nAdd:\n  A Decimal is a kind of Term and has:\n  > `the decimal of the min of the range with decimals 2`: a count of\n  > `10^-decimals` written as a decimal number, as models write a measure\n  > with decimals (`60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is\n  > `-0.05`); step 56a.\n    - count: Term\n    - decimals: Term\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

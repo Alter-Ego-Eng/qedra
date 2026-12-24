@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences/before.tuml",
+  "change": "Describe qed's own language as sentences (step 56a): a model as it is printed, its head and its declarations in the order and with the words the canonical printer writes, so that a transformation can make them from the IR and a printing grammar can print them. Start with the head of a model and its enumerations.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  A Document has:\n  > A model as qed's language prints it (step 56a): its head, then its\n  > declarations, a blank line between each. Made from the IR by the\n  > transformation `model/transformations/tuml.tuml` and printed by the\n  > printing grammar `model/grammar/tuml.print.ebnf`.\n    - head: Head\n    - blocks: list of Block\n\n  A Head has:\n  > `Model Shop, version 2, uses Common, Units and the libraries Money and\n  > Time.`, then the model's description.\n    - name: text\n    - version: integer\n    - models: list of text\n      > The models it uses, joined by commas, before an `and`: all but\n      > the last when the model uses no library, else all of them.\n    - last model: optional text\n      > The last model it uses, when it uses no library.\n    - libraries: list of text\n      > The libraries it uses but the last.\n    - last library: optional text\n    - one library: boolean\n      > `the library` rather than `the libraries`.\n    - description: optional text\n\n  A Block is abstract.\n  > A declaration as it is printed.\n\n  An Enumeration is a kind of Block and has:\n  > `A Mode is one of: Eco, Normal.`, or, when a value is described, one\n  > value per line with its description.\n    - article: text\n      > `A` or `An`, as the name begins.\n    - name: text\n    - values: one or more EnumerationValue\n    - listed: boolean\n      > One value per line: some value has a description.\n    - description: optional text\n\n  An EnumerationValue has:\n  > A value of an enumeration with its other names: `Eco (also called\n  > Economy or Green)`.\n    - name: text\n    - other names: list of text\n      > Written after `also called`, joined by `or`.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

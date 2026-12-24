@@ -76,7 +76,9 @@ impl Relation {
 /// the plural of `order_line` is `order_lines`; `Progress` in camel case is
 /// `progress`, as attributes are named; `itemCount` in constant case is
 /// `ITEM_COUNT`, as C names the values of its enumerations; the words of
-/// `startInfusion` are `start infusion`, as models write it.
+/// `startInfusion` are `start infusion`, as models write it. The article
+/// of `Order` is `an` and of `User` `a`, as qed's language writes them
+/// (step 56a); the capital article is `An` and `A`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Naming {
     SnakeCase,
@@ -85,18 +87,22 @@ pub enum Naming {
     CamelCase,
     ConstantCase,
     Words,
+    Article,
+    CapitalArticle,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
         Self::CamelCase,
         Self::ConstantCase,
         Self::Words,
+        Self::Article,
+        Self::CapitalArticle,
     ];
 
     /// The value's name in the model.
@@ -108,6 +114,8 @@ impl Naming {
             Self::CamelCase => "CamelCase",
             Self::ConstantCase => "ConstantCase",
             Self::Words => "Words",
+            Self::Article => "Article",
+            Self::CapitalArticle => "CapitalArticle",
         }
     }
 
@@ -120,6 +128,8 @@ impl Naming {
             Self::CamelCase => "",
             Self::ConstantCase => "",
             Self::Words => "",
+            Self::Article => "",
+            Self::CapitalArticle => "",
         }
     }
 }
@@ -371,6 +381,14 @@ pub enum Term {
         left: Box<Term>,
         right: Box<Term>,
     },
+    /// `the decimal of the min of the range with decimals 2`: a count of
+    /// `10^-decimals` written as a decimal number, as models write a measure
+    /// with decimals (`60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is
+    /// `-0.05`); step 56a.
+    Decimal {
+        count: Box<Term>,
+        decimals: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -423,6 +441,7 @@ impl Term {
             Term::Instance { values, .. } => values.iter().collect(),
             Term::Before { list, item, .. } => vec![&**list, &**item],
             Term::Difference { left, right, .. } => vec![&**left, &**right],
+            Term::Decimal { count, decimals, .. } => vec![&**count, &**decimals],
             _ => Vec::new(),
         }
     }
@@ -455,6 +474,7 @@ impl Term {
             Term::Instance { values, .. } => values.iter_mut().collect(),
             Term::Before { list, item, .. } => vec![&mut **list, &mut **item],
             Term::Difference { left, right, .. } => vec![&mut **left, &mut **right],
+            Term::Decimal { count, decimals, .. } => vec![&mut **count, &mut **decimals],
             _ => Vec::new(),
         }
     }

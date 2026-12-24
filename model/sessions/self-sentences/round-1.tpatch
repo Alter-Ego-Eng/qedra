@@ -1,0 +1,49 @@
+Patch for Sentences, version 1.
+
+Add:
+  A Document has:
+  > A model as qed's language prints it (step 56a): its head, then its
+  > declarations, a blank line between each. Made from the IR by the
+  > transformation `model/transformations/tuml.tuml` and printed by the
+  > printing grammar `model/grammar/tuml.print.ebnf`.
+    - head: Head
+    - blocks: list of Block
+
+  A Head has:
+  > `Model Shop, version 2, uses Common, Units and the libraries Money and
+  > Time.`, then the model's description.
+    - name: text
+    - version: integer
+    - models: list of text
+      > The models it uses, joined by commas, before an `and`: all but
+      > the last when the model uses no library, else all of them.
+    - last model: optional text
+      > The last model it uses, when it uses no library.
+    - libraries: list of text
+      > The libraries it uses but the last.
+    - last library: optional text
+    - one library: boolean
+      > `the library` rather than `the libraries`.
+    - description: optional text
+
+  A Block is abstract.
+  > A declaration as it is printed.
+
+  An Enumeration is a kind of Block and has:
+  > `A Mode is one of: Eco, Normal.`, or, when a value is described, one
+  > value per line with its description.
+    - article: text
+      > `A` or `An`, as the name begins.
+    - name: text
+    - values: one or more EnumerationValue
+    - listed: boolean
+      > One value per line: some value has a description.
+    - description: optional text
+
+  An EnumerationValue has:
+  > A value of an enumeration with its other names: `Eco (also called
+  > Economy or Green)`.
+    - name: text
+    - other names: list of text
+      > Written after `also called`, joined by `or`.
+    - description: optional text

@@ -1,0 +1,111 @@
+(* qed's own language as it is printed (step 56a): the printing grammar of
+   model/self/sentences.tuml, made from a model by the transformation
+   model/transformations/tuml.tuml. It writes the canonical form, the one
+   `qed fmt` prints; the grammar models of model/grammar/qed/ are the
+   language that is read. Its layout is written with ISO EBNF's special
+   sequences: `? newline ?` ends a line, `? indent ?` and `? dedent ?` move
+   the lines after by two spaces, and `? glue ?` writes two words with no
+   space between them. WORD and NATURAL are written as they are;
+   TUML_DESCRIPTION is a description, each of its lines after `> `;
+   TUML_CODE_TYPE a symbol of code as it is when it is a name, in quotes
+   otherwise; TUML_CODE_OPERATION one as words when it is words joined
+   by underscores, in quotes otherwise. *)
+
+document returns Document =
+    head=head { ? newline ? blocks+=block } ;
+
+(* `Model Shop, version 2, uses Common and the library Money.`: commas
+   between the models used, one `and`, before the last of them or before
+   the libraries. *)
+head returns Head =
+    "Model" name=WORD ? glue ? "," "version" version=NATURAL
+    [ ? glue ? "," "uses"
+      ( [ models+=WORD { ? glue ? "," models+=WORD } "and" ] lastModel=WORD
+      | [ models+=WORD { ? glue ? "," models+=WORD } "and" ]
+        "the" ( oneLibrary?="library" | "libraries" )
+        [ libraries+=WORD { ? glue ? "," libraries+=WORD } "and" ] lastLibrary=WORD ) ]
+    ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+block returns Block =
+    #CodeDeclaration code_declaration
+  | #Enumeration enumeration
+  | #ClassDeclaration class_declaration
+  | #AssociationDeclaration association_declaration ;
+
+(* `A Basket is defined in code.`, `Operation place order is defined in
+   code.` *)
+code_declaration returns CodeDeclaration =
+    ( operation?="Operation" code=TUML_CODE_OPERATION "is" "defined" "in" "code"
+    | article=WORD code=TUML_CODE_TYPE "is" "defined" "in" place=WORD ) ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* `A Mode is one of: Eco, Normal.`, or one value a line when a value is
+   described. *)
+enumeration returns Enumeration =
+    article=WORD name=WORD "is" "one" "of" ? glue ?
+    ( listed?=":" ? newline ?
+      [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? { "-" values+=listed_value } ? dedent ?
+    | ":" values+=value_name { ? glue ? "," values+=value_name } ? glue ? "." ? newline ?
+      [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+listed_value returns EnumerationValue =
+    value_name ? newline ?
+    ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+(* `Eco (also called Economy or Green)`. *)
+value_name returns EnumerationValue =
+    name=WORD [ "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
+
+(* `An Order, also called Purchase, has:`, `An Expr is abstract.`, `A Pump
+   is a kind of Device and has:`, `A Tag has no attributes.`: the
+   attributes one a line, after the description. *)
+class_declaration returns ClassDeclaration =
+    article=WORD name=WORD
+    [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? "," ]
+    ( class_kind "and" "has" ? glue ? ":" ? newline ? class_body
+    | "has" ? glue ? ":" ? newline ? class_body
+    | class_kind ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | "has" "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+class_kind returns ClassDeclaration =
+    abstract?="is" "an" "abstract" "kind" "of" general=WORD
+  | abstract?="is" "abstract"
+  | "is" "a" "kind" "of" general=WORD ;
+
+class_body returns ClassDeclaration =
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? "-" attributes+=attribute_line { "-" attributes+=attribute_line } ? dedent ? ;
+
+(* `item count, also called quantity: list of at most 4 integer from 0 to
+   99`, `width: measure in metres with 2 decimals from 0.6 to 30`. *)
+attribute_line returns AttributeLine =
+    name=WORD [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ]
+    ? glue ? ":" multiplicity=quantity
+    [ references?=( "references" "to" ) | reference?=( "reference" "to" ) ]
+    ( "measure" "in" unit=WORD | typeName=WORD )
+    [ "with" decimals=NATURAL "decimals" ]
+    [ "of" "at" "most" length=NATURAL "characters" ]
+    [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
+      "to" [ maximumUnderZero?="negative" ] maximum=WORD ]
+    ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+quantity returns Quantity =
+    [ optional?="optional"
+    | nonempty?=( "one" "or" "more" )
+    | list?=( "list" "of" ) [ "at" "most" limit=NATURAL ] ] ;
+
+(* `Association Ownership:`, its ends one a line, then its readings. *)
+association_declaration returns AssociationDeclaration =
+    "Association" name=WORD ? glue ? ":" ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? { "-" ends+=end_line } { "-" readings+=reading_line } ? dedent ? ;
+
+end_line returns EndLine =
+    name=WORD [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ]
+    ? glue ? ":" multiplicity=quantity participant=WORD ? newline ?
+    ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+(* `the owner holds the pets`. *)
+reading_line returns ReadingLine = "the" subject=WORD verb=WORD "the" object=WORD ? newline ? ;

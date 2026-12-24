@@ -1,0 +1,134 @@
+Model Sentences, version 1.
+
+A Document has:
+> A model as qed's language prints it (step 56a): its head, then its
+> declarations, a blank line between each. Made from the IR by the
+> transformation `model/transformations/tuml.tuml` and printed by the
+> printing grammar `model/grammar/tuml.print.ebnf`.
+  - head: Head
+  - blocks: list of Block
+
+A Head has:
+> `Model Shop, version 2, uses Common, Units and the libraries Money and
+> Time.`, then the model's description.
+  - name: text
+  - version: integer
+  - models: list of text
+    > The models it uses, joined by commas, before an `and`: all but
+    > the last when the model uses no library, else all of them.
+  - last model: optional text
+    > The last model it uses, when it uses no library.
+  - libraries: list of text
+    > The libraries it uses but the last.
+  - last library: optional text
+  - one library: boolean
+    > `the library` rather than `the libraries`.
+  - description: optional text
+
+A Block is abstract.
+> A declaration as it is printed.
+
+An Enumeration is a kind of Block and has:
+> `A Mode is one of: Eco, Normal.`, or, when a value is described, one
+> value per line with its description.
+  - article: text
+    > `A` or `An`, as the name begins.
+  - name: text
+  - values: one or more EnumerationValue
+  - listed: boolean
+    > One value per line: some value has a description.
+  - description: optional text
+
+An EnumerationValue has:
+> A value of an enumeration with its other names: `Eco (also called
+> Economy or Green)`.
+  - name: text
+  - other names: list of text
+    > Written after `also called`, joined by `or`.
+  - description: optional text
+
+A CodeDeclaration is a kind of Block and has:
+> `A Basket is defined in code.`, `A Money is defined in Payments.`, or
+> `Operation place order is defined in code.`
+  - operation: boolean
+  - article: optional text
+    > `A` or `An` before a type, as its first letter begins.
+  - code: text
+    > The symbol in code: a type is written as it is when it is a name,
+    > in quotes otherwise; an operation as words when its symbol is
+    > words joined by underscores, in quotes otherwise.
+  - place: text
+    > `code`, or the model it is declared in.
+  - description: optional text
+
+A ClassDeclaration is a kind of Block and has:
+> `An Order has:` with its attributes one a line, `An Expr is
+> abstract.`, `A Pump is a kind of Device and has:`, `A Shape is an
+> abstract kind of Figure.`, or `A Tag has no attributes.`
+  - article: text
+  - name: text
+  - other names: list of text
+    > Written after `also called`, joined by `or`.
+  - general: optional text
+    > The class it is a kind of.
+  - abstract: boolean
+  - attributes: list of AttributeLine
+  - description: optional text
+
+A Quantity has:
+> How many values an attribute or an end holds, written before its
+> type: nothing for exactly one, `optional`, `list of`, `list of at most
+> 4`, or `one or more`.
+  - optional: boolean
+  - list: boolean
+  - limit: optional integer
+    > `list of at most 4`.
+  - nonempty: boolean
+    > `one or more`: a list that is never empty.
+
+An AttributeLine has:
+> `item count, also called quantity: integer from 0 to 99`, `width:
+> measure in metres with 2 decimals from 0.6 to 30`, `tags: list of
+> references to Tag`.
+  - name: text
+  - other names: list of text
+  - multiplicity: Quantity
+  - reference: boolean
+  - references: boolean
+  - type name: optional text
+    > `text`, `integer`, `decimal`, `boolean`, `identifier`, or the
+    > enumeration or class; none for a measure.
+  - unit: optional text
+    > The unit of a measure.
+  - decimals: optional integer
+  - length: optional integer
+    > `of at most 80 characters`.
+  - minimum: optional text
+    > The bounds of the range as decimal numbers, without their sign.
+  - minimum under zero: boolean
+  - maximum: optional text
+  - maximum under zero: boolean
+  - description: optional text
+
+An AssociationDeclaration is a kind of Block and has:
+> `Association Ownership:` with its ends one a line, then its readings
+> (`the owner holds the pets`).
+  - name: text
+  - ends: list of EndLine
+  - readings: list of ReadingLine
+  - description: optional text
+
+An EndLine has:
+> `pets, also called animals: list of Pet`.
+  - name: text
+  - other names: list of text
+  - multiplicity: Quantity
+  - participant: text
+  - description: optional text
+
+A ReadingLine has:
+> `the owner holds the pets`: the names of two ends and the verb
+> between them.
+  - subject: text
+  - verb: text
+  - object: text

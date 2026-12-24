@@ -616,6 +616,35 @@ fn word(class: &str, v: &Value) -> Option<String> {
                 }
             }
         }
+        // A description of qed's language (step 56a): each line after
+        // `> `, an empty one `>`.
+        "TUML_DESCRIPTION" => text
+            .lines()
+            .map(|l| {
+                if l.is_empty() {
+                    ">".to_string()
+                } else {
+                    format!("> {l}")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        // A type defined in code: as it is when it is a name, in quotes
+        // otherwise; an operation as words when its symbol is words
+        // joined by underscores, in quotes otherwise.
+        "TUML_CODE_TYPE" => {
+            if text.starts_with(|c: char| c.is_ascii_uppercase())
+                && text.chars().all(|c| c.is_ascii_alphanumeric())
+            {
+                text
+            } else {
+                format!("\"{text}\"")
+            }
+        }
+        "TUML_CODE_OPERATION" => match crate::tuml::code_words(&text) {
+            Some(words) => words.join(" "),
+            None => format!("\"{text}\""),
+        },
         // SQL's words (step 54d): a delimited identifier (`"order"`, a
         // reserved word), a string literal, a comment line by line; a quote
         // inside is doubled.

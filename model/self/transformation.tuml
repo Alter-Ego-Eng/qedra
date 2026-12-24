@@ -9,13 +9,15 @@ Model Transformation, version 1.
 
 A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
 
-A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words.
+A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words, Article, CapitalArticle.
 > The naming conventions of the platform (`docs/guide/lowering.md`):
 > `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 > the plural of `order_line` is `order_lines`; `Progress` in camel case is
 > `progress`, as attributes are named; `itemCount` in constant case is
 > `ITEM_COUNT`, as C names the values of its enumerations; the words of
-> `startInfusion` are `start infusion`, as models write it.
+> `startInfusion` are `start infusion`, as models write it. The article
+> of `Order` is `an` and of `User` `a`, as qed's language writes them
+> (step 56a); the capital article is `An` and `A`.
 
 A Transformation has:
   - name: text
@@ -276,3 +278,11 @@ A Difference is a kind of Term and has:
 > `the capacity of the value minus 1`: an integer less another.
   - left: Term
   - right: Term
+
+A Decimal is a kind of Term and has:
+> `the decimal of the min of the range with decimals 2`: a count of
+> `10^-decimals` written as a decimal number, as models write a measure
+> with decimals (`60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is
+> `-0.05`); step 56a.
+  - count: Term
+  - decimals: Term

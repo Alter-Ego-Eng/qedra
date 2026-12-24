@@ -950,3 +950,22 @@ functions of formulas). Comments moved with their rules, those inside a
 rule placed before the alternative they describe. The hand-kept
 `tuml.ebnf` reference went away: it had already drifted (its list of
 reserved words was older than the language model's).
+
+- 2026-12-24, step 56a, the canonical printer of the model language from a
+  grammar. Decision: a sentence metamodel (`model/self/sentences.tuml`)
+  between the IR and the printing grammar, made by a transformation, as
+  for SQL, rather than a printing grammar over the IR itself. The IR is
+  shaped for checking (ids, multiplicities as numbers, ranges as counts);
+  the canonical form chooses words from it (`list of at most 4`, `a` or
+  `an`, `0.6` for 60 hundredths, the single `and` before libraries). A
+  grammar over the IR would hide those choices in lexical classes; the
+  transformation states them in qed, and the grammar keeps only layout
+  and keywords. The migration runs back to back: the new printer covers
+  a growing part of the model, refuses the rest by name, and a test
+  compares it with the hand printer on every model of the repository
+  and of the documentation (about 100 models). What the transformation
+  language lacked came out at once: the article of a name, a count as a
+  decimal, and `with` as a word that ends a name. Experiment idea:
+  count, per declaration kind, the lines of transformation and grammar
+  against the lines of the Rust they replace.
+

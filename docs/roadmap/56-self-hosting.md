@@ -78,6 +78,26 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   `? time units ?`). Every export, check and certificate is byte for byte
   as before. A patch's head and operations, which name the model a patch
   changes, and target models stay in Rust.
+  **Second part under way (2026-12-24): the model language printed from
+  a grammar.** `model/self/sentences.tuml` is the language as it is
+  printed (sessions `self-sentences`, `self-sentences-classes`); the
+  transformation `model/transformations/tuml.tuml` makes those sentences
+  from the IR and `model/grammar/tuml.print.ebnf` prints them
+  (`qed_transform::tuml`). It writes the head of a model, its code
+  elements, enumerations, classes with their attributes, and
+  associations, and is byte for byte the canonical printer on every
+  model of the repository and of the documentation; a test keeps the two
+  printers equal. What it does not write yet is refused by name: initial
+  values, derived attributes, rules, state machines, operations,
+  queries, requirements, preferences and instances, most of which hold
+  expressions, the next part. The transformation language gained what
+  the printer needs: the article of a name (`the article of`, `the
+  capital article of`; self session `self-naming-article`), a count
+  written as a decimal (`the decimal of ... with decimals ...`; session
+  `self-decimal-term`), and `with` ends a name. The printer lives with
+  the engine, which depends on the model crate; for it to replace the
+  hand-written one, the engine moves into the model crate or the
+  printer's callers move to the engine.
 - **56b. Parsers from the same grammars.** Rust parsers generated from the
   grammar models (step 54, "the same grammar parses"), qed's own language
   first. They are kept back to back with the hand-written parser on every

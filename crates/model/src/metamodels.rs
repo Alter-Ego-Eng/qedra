@@ -126,6 +126,19 @@ pub fn target() -> &'static Model {
 static SQL: LazyLock<Model> =
     LazyLock::new(|| parse("sql", include_str!("../../../model/self/sql.tuml"), &[]));
 
+static SENTENCES: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "sentences",
+        include_str!("../../../model/self/sentences.tuml"),
+        &[],
+    )
+});
+
+/// qed's own language as sentences (`sentences.tuml`, step 56a).
+pub fn sentences() -> &'static Model {
+    &SENTENCES
+}
+
 /// The part of SQL qed writes (`sql.tuml`, step 54d).
 pub fn sql() -> &'static Model {
     &SQL

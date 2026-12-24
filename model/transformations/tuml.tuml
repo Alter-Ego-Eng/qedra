@@ -1,0 +1,106 @@
+Transformation Tuml, version 1, from Qed to Sentences.
+> A model as qed's language prints it (step 56a): the sentences of its
+> head and declarations, in the order and with the words of the canonical
+> form, printed by the printing grammar `model/grammar/tuml.print.ebnf`.
+> It makes the head of a model, its code elements, enumerations, classes
+> with their attributes, and associations; what it does not make yet is
+> refused. Until it makes every sentence, models are printed by
+> `crates/model/src/tuml/print.rs`, and the two printers are kept equal
+> on every model of the repository and of the documentation
+> (`crates/transform/src/tuml.rs`).
+
+The scale of an Attribute is (the decimals of the attribute if the attribute has a decimals, otherwise 0).
+> The bounds of a measure with decimals are counts of its resolution.
+
+Refuse a Model if the number of the operations of the model is greater than 0 or the number of the queries of the model is greater than 0 or the number of the requirements of the model is greater than 0 or the number of the preferences of the model is greater than 0 or the number of the instances of the model is greater than 0: "operations, queries, requirements, preferences or instances, which this printer does not write yet".
+
+Refuse a Class if the class has a statemachine or the number of the invariants of the class is greater than 0 or the number of the derived of the class is greater than 0: "a state machine, a rule or a derived attribute, which this printer does not write yet".
+
+Refuse an Attribute if the attribute has an initial: "an initial value, which this printer does not write yet".
+
+Refuse a Multiplicity if the lower of the multiplicity is greater than 1 or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1): "only exactly one, optional, list of, list of at most N (2 or more), and one or more can be written".
+
+Make a Document from a Model:
+  - head: a Head from the model
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a ClassDeclaration from each class of the classes of the model followed by an AssociationDeclaration from each association of the associations of the model
+    > In the order the canonical form has.
+
+Make a Head from a Model:
+  - name: the name of the model
+  - version: the version of the model
+  - models: (the uses of the model if the number of the libraries of the model is greater than 0, the part of the uses of the model before the last of the uses of the model if the number of the uses of the model is greater than 0, otherwise nothing)
+    > `uses A, B and C`, or, with libraries, `uses A, B and the library
+    > X`: one `and`, before the libraries.
+  - last model: (the last of the uses of the model if the number of the libraries of the model is equal to 0 and the number of the uses of the model is greater than 0, otherwise nothing)
+  - libraries: (the part of the libraries of the model before the last of the libraries of the model if the number of the libraries of the model is greater than 0, otherwise nothing)
+  - last library: (the last of the libraries of the model if the number of the libraries of the model is greater than 0, otherwise nothing)
+  - one library: whether the number of the libraries of the model is equal to 1
+  - description: the description of the model
+
+Make an Enumeration from an Enum:
+  - article: the capital article of the name of the enum
+  - name: the name of the enum
+  - values: an EnumerationValue from each literal of the literals of the enum
+  - listed: whether there is a literal of the literals of the enum such that the literal has a description
+  - description: the description of the enum
+
+Make an EnumerationValue from an EnumLiteral:
+  - name: the name of the enum literal
+  - other names: the synonyms of the enum literal
+  - description: the description of the enum literal
+
+Make a CodeDeclaration from a CodeElement:
+  - operation: whether the kind of the code element is equal to "Operation"
+  - article: (the capital article of the code of the code element if the kind of the code element is equal to "Type", otherwise nothing)
+  - code: the code of the code element
+  - place: (the model of the code element if the code element has a model, otherwise "code")
+  - description: the description of the code element
+
+Make a ClassDeclaration from a Class:
+  - article: the capital article of the name of the class
+  - name: the name of the class
+  - other names: the synonyms of the class
+  - general: the superclass of the class
+  - abstract: the abstract of the class
+  - attributes: an AttributeLine from each attribute of the attrs of the class
+  - description: the description of the class
+
+Make a Quantity from a Multiplicity:
+  - optional: whether the lower of the multiplicity is equal to 0 and the multiplicity has an upper and the upper of the multiplicity is equal to 1
+  - list: whether the lower of the multiplicity is equal to 0 and (the multiplicity has no upper or the upper of the multiplicity is greater than 1)
+  - limit: (the upper of the multiplicity if the lower of the multiplicity is equal to 0 and the multiplicity has an upper and the upper of the multiplicity is greater than 1, otherwise nothing)
+  - nonempty: whether the lower of the multiplicity is equal to 1 and the multiplicity has no upper
+
+Make an AttributeLine from an Attribute:
+  - name: the words of the name of the attribute
+  - other names: for each synonym of the synonyms of the attribute, the words of the synonym
+  - multiplicity: a Quantity from the multiplicity of the attribute
+  - reference: whether the kind of the attribute is equal to "Ref" and the multiplicity of the attribute has an upper and the upper of the multiplicity of the attribute is equal to 1
+  - references: whether the kind of the attribute is equal to "Ref" and (the multiplicity of the attribute has no upper or the upper of the multiplicity of the attribute is not equal to 1)
+  - type name: (nothing if the attribute has a unit, "boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "decimal" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "identifier" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id", "text" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
+  - unit: (the name of the unit of the attribute if the attribute has a unit, otherwise nothing)
+  - decimals: the decimals of the attribute
+  - length: the length of the attribute
+  - minimum: (the decimal of (0 minus the min of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the min of the range of the attribute is less than 0, the decimal of the min of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
+  - minimum under zero: whether the attribute has a range and the min of the range of the attribute is less than 0
+  - maximum: (the decimal of (0 minus the max of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the max of the range of the attribute is less than 0, the decimal of the max of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
+  - maximum under zero: whether the attribute has a range and the max of the range of the attribute is less than 0
+  - description: the description of the attribute
+
+Make an AssociationDeclaration from an Association:
+  - name: the name of the association
+  - ends: an EndLine from each end of the ends of the association
+  - readings: a ReadingLine from each reading of the readings of the association
+  - description: the description of the association
+
+Make an EndLine from an AssociationEnd:
+  - name: the words of the name of the association end
+  - other names: for each synonym of the synonyms of the association end, the words of the synonym
+  - multiplicity: a Quantity from the multiplicity of the association end
+  - participant: the participant of the association end
+  - description: the description of the association end
+
+Make a ReadingLine from a Reading:
+  - subject: the words of the name of the AssociationEnd identified by the subject of the reading
+  - verb: the verb of the reading
+  - object: the words of the name of the AssociationEnd identified by the object of the reading

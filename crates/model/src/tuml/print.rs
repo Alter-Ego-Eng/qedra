@@ -47,25 +47,9 @@ fn err<T>(element: &str, message: impl Into<String>) -> Result<T> {
     })
 }
 
-/// "a" or "an", decided from spelling only (deterministic): "an" before a vowel,
-/// except before a "you" or "w" sound spelled U+consonant+vowel (Unary, Unit,
-/// User), "Eu" (Euro) or "One".
+/// "a" or "an" before a name ([`crate::naming::article`]).
 pub fn article(name: &str, capital: bool) -> &'static str {
-    let l: Vec<char> = name.chars().map(|c| c.to_ascii_lowercase()).collect();
-    let vowel = |c: Option<&char>| matches!(c, Some('a' | 'e' | 'i' | 'o' | 'u'));
-    let an = match l.first() {
-        Some('a' | 'i') => true,
-        Some('e') => l.get(1) != Some(&'u'),
-        Some('o') => !l.starts_with(&['o', 'n', 'e']),
-        Some('u') => !(!vowel(l.get(1)) && l.get(1).is_some() && vowel(l.get(2))),
-        _ => false,
-    };
-    match (an, capital) {
-        (true, true) => "An",
-        (false, true) => "A",
-        (true, false) => "an",
-        (false, false) => "a",
-    }
+    crate::naming::article(name, capital)
 }
 
 /// How much of each description to print.
@@ -163,11 +147,8 @@ pub fn code_line(d: &crate::ir::CodeElement) -> String {
             } else {
                 format!("\"{}\"", d.code)
             };
-            let first = d
-                .code
-                .trim_start_matches(|c: char| !c.is_ascii_alphabetic());
             let place = d.model.as_deref().unwrap_or("code");
-            format!("{} {name} is defined in {place}.", article(first, true))
+            format!("{} {name} is defined in {place}.", article(&d.code, true))
         }
         crate::ir::CodeKind::Operation => match code_words(&d.code) {
             Some(w) => format!("Operation {} is defined in code.", w.join(" ")),

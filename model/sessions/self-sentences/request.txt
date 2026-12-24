@@ -1,0 +1,1 @@
+Describe qed's own language as sentences (step 56a): a model as it is printed, its head and its declarations in the order and with the words the canonical printer writes, so that a transformation can make them from the IR and a printing grammar can print them. Start with the head of a model and its enumerations.
