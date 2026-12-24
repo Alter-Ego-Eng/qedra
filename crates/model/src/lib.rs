@@ -31,6 +31,12 @@ pub mod instances;
 #[path = "../../../generated/self/rust/profile.rs"]
 pub mod profile;
 
+/// The commands of `qed` and the tools of its MCP server, generated from
+/// `model/self/commands.tuml` (step 56d); the instances of that model are
+/// read by the harness.
+#[path = "../../../generated/self/rust/commands.rs"]
+pub mod commands;
+
 /// The platform-specific model (PSM) that MDA lowering produces, generated
 /// from `model/self/psm.tuml` in the same way as the IR.
 #[path = "../../../generated/self/rust/psm.rs"]
