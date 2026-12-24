@@ -31,6 +31,25 @@ fn agree(a: &str, b: &str) -> bool {
     a == b || crate::naming::plural(a) == b || crate::naming::plural(b) == a
 }
 
+/// The verb as a singular subject takes it. A reading whose subject is
+/// written as the plural of its class (`the spaces lie in the house`) is
+/// kept as `lies in`, so it prints with its subject in the singular, as
+/// every reading does (`the space lies in the house`; asked by ink).
+fn singular_verb(subject_words: &[String], end: &AssociationEnd, verb: &[String]) -> String {
+    let written = crate::naming::snake(&camel(subject_words));
+    let class = crate::naming::snake(&end.participant);
+    let first = &verb[0];
+    let plural_subject = written == end.name && crate::naming::plural(&class) == end.name;
+    if plural_subject && (!first.ends_with('s') || first.ends_with("ss")) {
+        std::iter::once(crate::naming::plural(first))
+            .chain(verb[1..].iter().cloned())
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        verb.join(" ")
+    }
+}
+
 /// Whether a verb as written is the declared verb, its first word in
 /// either number (`the spaces that the houses contain`, `the house that
 /// contains the space` for `the house contains the spaces`).
@@ -75,12 +94,12 @@ pub(super) fn declared(
                 }
                 ends.iter().filter(|o| o.id != s.id).find_map(|o| {
                     (k + 1..w.len()).rev().find_map(|t| {
-                        (w[t] == "the" && names(&w[t + 1..], o)).then(|| (s, &w[k..t], o))
+                        (w[t] == "the" && names(&w[t + 1..], o)).then(|| (s, k, &w[k..t], o))
                     })
                 })
             })
         });
-        let Some((subject, verb, object)) = split else {
+        let Some((subject, k, verb, object)) = split else {
             let names: Vec<String> = ends.iter().map(|e| words(&e.name)).collect();
             return Err(Error::at(
                 d.pos,
@@ -110,7 +129,7 @@ pub(super) fn declared(
         }
         let reading = Reading {
             subject: subject.id.clone(),
-            verb: verb.join(" "),
+            verb: singular_verb(&w[..k], subject, verb),
             object: object.id.clone(),
         };
         if out

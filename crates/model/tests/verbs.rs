@@ -239,3 +239,57 @@ fn verbs_agree_and_read_in_the_passive() {
     assert!(matches!(&m.classes[0].invariants[1].expr,
         Expr::LinkedEach { end, .. } if end == "Planted.trees"));
 }
+
+/// A many-to-many association and a quantifier over one of its ends
+/// inside an `or` (asked by ink): the canonical print names a list end
+/// that is the plural of its class in the singular as the reading's
+/// subject (`the door opens onto the halls`, never `the doors opens`),
+/// and keeps the parentheses around a quantifier between connectors, so
+/// the gate reads its own print as written.
+#[test]
+fn many_to_many_readings_and_quantifiers_between_connectors_print_as_they_read() {
+    let written = "Model Rooms, version 1.
+
+A Hall has:
+  - size: integer from 0 to 10, initially 0
+
+Rule \"reachable\" for a Hall:
+  the size is equal to 1 or (there is a door of the doors such that the width of the door is equal to 2 and the size is equal to 3) or the size is equal to 4.
+
+A Door has:
+  - width: integer from 0 to 10, initially 0
+
+Association Opens:
+  - doors: list of Door
+  - halls: list of Hall
+  - the door opens onto the hall
+";
+    let m = tuml::parse(written).unwrap();
+    let printed = tuml::print(&m).unwrap();
+    assert!(
+        printed.contains("  - the door opens onto the halls\n"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(
+            "the size is equal to 1 or (there is a door of the doors such that the width of the door is equal to 2 and the size is equal to 3) or the size is equal to 4."
+        ),
+        "{printed}"
+    );
+    assert_eq!(tuml::parse(&printed).unwrap(), m);
+    assert_eq!(tuml::format(written).unwrap(), written);
+    // A reading written with its subject in the plural keeps its verb in
+    // the singular, so the canonical print agrees.
+    let plural = written.replace(
+        "  - the door opens onto the hall\n",
+        "  - the doors open onto the halls\n",
+    );
+    let m = tuml::parse(&plural).unwrap();
+    assert_eq!(m.associations[0].readings[0].verb, "opens onto");
+    let printed = tuml::print(&m).unwrap();
+    assert!(
+        printed.contains("  - the door opens onto the halls\n"),
+        "{printed}"
+    );
+    assert_eq!(tuml::parse(&printed).unwrap(), m);
+}

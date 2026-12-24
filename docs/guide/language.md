@@ -1263,6 +1263,11 @@ Association SitedOn:
   declared `the spaces lie in the house` reads `the house that the space
   lies in` on a space, and `for each space that lies in the house, …` on a
   house.
+- A reading is kept with its verb as a singular subject takes it, and the
+  canonical form (`qed fmt --canonical`) names a list end that is the
+  plural of its class in the singular: `the spaces lie in the house` and
+  `the space lies in the house` are the same reading, printed the second
+  way; a many-to-many reading prints as `the door opens onto the halls`.
 - A reading reads in the passive from the object's side: `the space that
   is contained by the house`, `there is a bus that is stopped at by the
   house such that …`. A regular participle is formed by spelling

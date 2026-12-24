@@ -1,0 +1,1 @@
+- `qed fmt` keeps the parentheses around a quantifier over an association end (and over consecutive items or the words of a text) between connectors, so the gate reads its print as written; a reading whose subject is a list end prints with its subject and verb in the singular (`the door opens onto the halls`, never `the doors opens onto the halls`). Reported by ink.
