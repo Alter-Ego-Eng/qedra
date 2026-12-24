@@ -17,10 +17,16 @@ A Band is one of: Red, Green, Blue, Infrared.
 A Kind is one of: Camera, Spectrograph.
 > What an instrument records.
 
+A CampaignCode is text written as "C-" then 2 to 6 digits.
+> The code of a campaign within its telescope: `C-07`.
+
+A Digest is text written as 64 digits or characters of "abcdef".
+> A SHA-256 in lower-case hexadecimal.
+
 A Telescope has:
 > A telescope of the observatory, known by its code (`T-01`).
   - code: identifier
-  - name: text of at most 60 characters
+  - name: text of at least 2 and at most 60 characters
   - site: Site
   - aperture: measure in millimetres from 50 to 10000
   - active: boolean, initially true
@@ -29,7 +35,7 @@ A Telescope has:
 A Campaign has:
 > A series of observations of one telescope, known by a short code (`C-07`)
 > unique within the telescope.
-  - code: text of at most 8 characters
+  - code: text written as a CampaignCode
   - title: text of at most 120 characters
   - status: Status, initially Planned
   - priority: integer from 1 to 5, initially 3
@@ -39,12 +45,12 @@ A Campaign has:
 An Exposure has:
 > One image or spectrum, known by the SHA-256 of its data (64 hexadecimal
 > digits). An exposure is never changed once recorded.
-  - digest: text of at most 64 characters
+  - digest: text of exactly 64 characters written as a Digest
   - band: Band
   - seconds: measure in seconds from 1 to 3600
   - seeing: measure in metres with 2 decimals from 0.1 to 10
   - comment: optional text of at most 200 characters
-  - tags: list of at most 4 text of at most 20 characters
+  - tags: list of at least 1 and at most 4 text of at least 1 and at most 20 characters
 
 A Note has:
 > A remark on a campaign; notes have no natural key.

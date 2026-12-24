@@ -77,6 +77,7 @@ class Emulator(unittest.TestCase):
             band="Red",
             seconds=30,
             seeing=1.25,
+            tags=("m31",),
             instrument="instruments/CAM-1",
         )
         fields.update(values)
@@ -116,6 +117,25 @@ class Emulator(unittest.TestCase):
         with self.assertRaises(self.c.InvalidError):
             s.campaigns.update("T-01", "C-07", {"priority": 9}, token=None)
         self.assertEqual(s.exposures.list("T-01", "C-07"), [])
+
+    def test_formats_and_fewest_write_nothing(self) -> None:
+        s, m = self.store, self.m
+        refused = [
+            lambda: s.exposures.create("T-01", "C-07", self.exposure(digest="AB" * 32)),
+            lambda: s.exposures.create("T-01", "C-07", self.exposure(tags=())),
+            lambda: s.campaigns.create("T-01", m.Campaign(code="C-1", title="Short")),
+            lambda: s.telescopes.create(
+                m.Telescope(code="T-03", name="N", site="North", aperture=300)
+            ),
+        ]
+        for write in refused:
+            with self.assertRaises(self.c.InvalidError):
+                write()
+        self.assertEqual(s.exposures.list("T-01", "C-07"), [])
+        self.assertEqual([r.key for r in s.campaigns.list("T-01")], ["C-07"])
+        self.assertEqual([r.key for r in s.telescopes.list()], ["T-01", "T-02"])
+        with self.assertRaises(self.c.InvalidError):
+            s.exposures.get("T-01", "C-07", "AB" * 32)
 
     def test_optimistic_concurrency(self) -> None:
         s = self.store

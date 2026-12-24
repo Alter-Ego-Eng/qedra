@@ -66,10 +66,11 @@ A Comment has:
 | `- threads: list of Thread` in `Project` | the subcollection `projects/{project}/threads/{thread}`; a part is created only in an existing whole |
 | an attribute | a field, named in snake case (`maxLoad` is `max_load`) |
 | `integer from 1 to 9999`, `measure in metres with 2 decimals from 0.1 to 10` | an integer, a number in its unit; checked against the range and the resolution |
-| `text of at most 120 characters` | a text, checked against the length |
+| `text of at most 120 characters`, `text of at least 3 and at most 40 characters`, `text of exactly 64 characters` | a text, checked against its lengths (`has fewer than 3 characters`) |
+| `text written as a Digest` ([text formats](text-formats.md)) | a text the format's pattern matches whole (`re.fullmatch`; `is not written as Digest`) |
 | an enumeration | the name of the value (`"Observing"`), one of the values |
 | `optional …` | the field is `null` when absent |
-| `list of at most 4 text` | an array of at most 4 values, each checked |
+| `list of at most 4 text`, `list of at least 1 and at most 4 text` | an array of so many values, each checked (`needs at least 1 values`) |
 | `, initially true` | the default of the dataclass's field |
 | an association with one end to one object, `reference to …` | a field holding the path of the referenced document (`instruments/CAM-1`), which must exist when written |
 
@@ -77,15 +78,18 @@ A document's id is the model's identifier of the object. By default it is the
 class's one `identifier` attribute (`code` above). The language cannot yet
 mark another attribute as the key, so the profile does, with an optional
 pattern: a natural key such as `H-01`, or a run's SHA-256 in hexadecimal.
-`generated` lets Firestore make the ids (comments, notes):
+A key written as a text format (`- digest: text written as a Digest`) has
+the format's pattern already: the profile need not repeat it, and a
+`key_pattern` other than the format's is refused. `generated` lets
+Firestore make the ids (comments, notes):
 
 ```toml
 [firestore.classes.Revision]
 key = "number"
 
 [firestore.classes.Run]
-key = "digest"
-key_pattern = "[0-9a-f]{64}"
+key = "digest"                 # written as a Digest: the format's pattern
+                               # serves; else key_pattern = "[0-9a-f]{64}"
 
 [firestore.classes.Comment]
 key = "generated"
@@ -95,8 +99,9 @@ A key is one text, identifier or integer, never optional, and never changes.
 Keys are also checked as Firestore checks document ids (no `/`, not `.` or
 `..`, not `__…__`, at most 1,500 bytes), and against the profile's pattern:
 by writes and by the path functions alike, with the same error
-(`InvalidError: campaign does not match C-[0-9]{2,6}`), so a path to a
-document that could never exist is never built.
+(`InvalidError: campaign does not match C-[0-9]{2,6}`, or `exposure is not
+written as Digest` for a key with a format), so a path to a document that
+could never exist is never built.
 
 Paths are functions (`paths.comment_path(project, thread, comment)`), and
 repositories take the keys of the parents first:
@@ -119,8 +124,9 @@ the `token` an update gives back.
 ## Writes
 
 Every write is checked before the call (`contract.InvalidError`, nothing written):
-types, ranges, resolutions, lengths, list sizes, enumerations, key patterns
-and the shape of references. It then runs in a transaction, which also
+types, ranges, resolutions, lengths (most and fewest characters), text
+formats, list sizes (most and fewest values), enumerations, key patterns and
+the shape of references. It then runs in a transaction, which also
 checks what Firestore holds:
 
 | Write | Refused when |
@@ -276,7 +282,7 @@ package = "observatory_firestore"          # optional: <model>_firestore
 
 [firestore.classes.Exposure]
 key = "digest"                             # or "generated"; default: the identifier
-key_pattern = "[0-9a-f]{64}"
+key_pattern = "[0-9a-f]{64}"               # optional: default, the key's format
 immutable = true
 collection = "exposures"                   # optional: the plural in snake case
                                            # (spelling only: name irregular
@@ -292,7 +298,8 @@ write = ["Campaign", "Exposure", "Note"]
 ```
 
 A class, role or attribute the model does not have, a key that is optional or
-not a text, identifier or integer, a pattern with quotes, a context that is
+not a text, identifier or integer, a pattern with quotes, a pattern other
+than the one of the key's text format, a context that is
 not `module:function`, or `clients = "read"` without roles are refused.
 
 What the cartridge refuses in the model, until it stores it: inheritance,

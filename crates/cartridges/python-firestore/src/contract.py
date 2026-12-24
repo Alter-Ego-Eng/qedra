@@ -47,8 +47,10 @@ class Value:
     """The contract of a field or of a parameter.
 
     `kind` is integer, number, boolean, text, choice or reference (the path of
-    a document of the class `target`). Bounds are in `unit`. A list holds from
-    `fewest` to `capacity` values, each within the contract.
+    a document of the class `target`). Bounds are in `unit`. A text has from
+    `min_length` to `length` characters and matches `pattern` whole: the
+    pattern of its `format`, of a key, or of the paths a reference holds. A
+    list holds from `fewest` to `capacity` values, each within the contract.
     """
 
     name: str
@@ -62,8 +64,10 @@ class Value:
     maximum: int | float | None = None
     decimals: int | None = None
     length: int | None = None
+    min_length: int | None = None
     choices: tuple[str, ...] = ()
     pattern: str | None = None
+    format: str | None = None
     target: str | None = None
 
 
@@ -144,10 +148,18 @@ def _single(v: Value, x: Any, what: str) -> None:
         raise InvalidError(f"{what} must be a text")
     if v.length is not None and len(x) > v.length:
         raise InvalidError(f"{what} has more than {v.length} characters")
+    if v.min_length is not None and len(x) < v.min_length:
+        raise InvalidError(f"{what} has fewer than {v.min_length} characters")
     if v.pattern is not None and re.fullmatch(v.pattern, x) is None:
         if v.kind == "reference":
             raise InvalidError(f"{what} is not the path of a document it may refer to")
-        raise InvalidError(f"{what} does not match {v.pattern}")
+        raise InvalidError(_mismatch(what, v.pattern, v.format))
+
+
+def _mismatch(what: str, pattern: str, format: str | None) -> str:
+    if format is not None:
+        return f"{what} is not written as {format}"
+    return f"{what} does not match {pattern}"
 
 
 def check(v: Value, x: Any, what: str | None = None) -> None:
@@ -170,9 +182,11 @@ def check(v: Value, x: Any, what: str | None = None) -> None:
         _single(v, item, f"{what}[{i}]")
 
 
-def check_key(key: Any, what: str, pattern: str | None = None) -> str:
+def check_key(
+    key: Any, what: str, pattern: str | None = None, format: str | None = None
+) -> str:
     """The text of a document id, refused when Firestore would refuse it or
-    when a text key does not match the key's pattern."""
+    when a text key does not match the key's pattern (that of its format)."""
     if isinstance(key, bool) or not isinstance(key, (str, int)):
         raise InvalidError(f"{what} must be a text or a whole number")
     if (
@@ -180,7 +194,7 @@ def check_key(key: Any, what: str, pattern: str | None = None) -> str:
         and isinstance(key, str)
         and re.fullmatch(pattern, key) is None
     ):
-        raise InvalidError(f"{what} does not match {pattern}")
+        raise InvalidError(_mismatch(what, pattern, format))
     text = str(key)
     if (
         not text
@@ -209,9 +223,8 @@ def key_of(shape: Shape, value: Any) -> str | None:
     """The document id of a new object; None when Firestore makes it."""
     if shape.key is None:
         return None
-    return check_key(
-        getattr(value, shape.key), shape.key, shape.field(shape.key).pattern
-    )
+    f = shape.field(shape.key)
+    return check_key(getattr(value, shape.key), shape.key, f.pattern, f.format)
 
 
 def changes(shape: Shape, given: Mapping[str, Any]) -> dict[str, Any]:

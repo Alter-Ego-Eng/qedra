@@ -176,11 +176,16 @@ pub(crate) struct Value {
     pub maximum: Option<String>,
     pub decimals: Option<u32>,
     pub length: Option<i64>,
+    /// The fewest characters of a text.
+    pub min_length: Option<i64>,
+    /// The name of the text format the whole text is written as; its
+    /// regular expression is the `pattern`.
+    pub format: Option<String>,
     pub choices: Vec<String>,
     /// The enumeration of a choice.
     pub enumeration: Option<String>,
-    /// A regular expression every text matches (a key's, or a reference's
-    /// path).
+    /// A regular expression every text matches (a format's, a key's, or a
+    /// reference's path).
     pub pattern: Option<String>,
     /// The class a reference refers to.
     pub target: Option<String>,
@@ -504,18 +509,31 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
         }
     };
     if let Some(k) = key {
+        let id = fields[k].id.clone();
         let v = &mut fields[k].value;
         if v.optional || v.list || !matches!(v.kind, Kind::Text | Kind::Integer) {
             return Err(unsupported(
-                &fields[k].id,
+                &id,
                 "a key is one text, identifier or integer, never optional",
             ));
         }
         if let Some(p) = &settings.key_pattern {
             if v.kind != Kind::Text || !is_plain_pattern(p) {
                 return Err(unsupported(
-                    &fields[k].id,
+                    &id,
                     "a key pattern is a regular expression on a text key, without quotes",
+                ));
+            }
+            // A key with a format has the format's pattern already: the
+            // profile may repeat it, never contradict it.
+            if let (Some(f), Some(own)) = (&v.format, &v.pattern)
+                && own != p
+            {
+                return Err(unsupported(
+                    &id,
+                    format!(
+                        "the key is written as {f} (`{own}`), and `key_pattern` gives another pattern: leave `key_pattern` out, the format serves as the key's pattern"
+                    ),
                 ));
             }
             v.pattern = Some(p.clone());
@@ -676,6 +694,8 @@ impl Value {
             maximum: None,
             decimals: None,
             length: None,
+            min_length: None,
+            format: None,
             choices: Vec::new(),
             enumeration: None,
             pattern: None,
@@ -692,7 +712,8 @@ fn attribute(model: &Model, a: &Attribute) -> Result<Value, CartridgeError> {
         &a.name,
         &a.r#type,
         a.range.as_ref().map(|r| (r.min, r.max)),
-        a.length,
+        (a.minimum_length, a.length),
+        a.format.as_deref(),
         a.decimals,
         a.unit.as_ref().map(|u| u.name.as_str()),
     )?;
@@ -720,7 +741,8 @@ pub(crate) fn parameter(
         &p.name,
         &p.r#type,
         p.range.as_ref().map(|r| (r.min, r.max)),
-        p.length,
+        (p.minimum_length, p.length),
+        p.format.as_deref(),
         p.decimals,
         p.unit.as_ref().map(|u| u.name.as_str()),
     )?;
@@ -744,7 +766,8 @@ fn typed(
     name: &str,
     ty: &TypeRef,
     range: Option<(i64, i64)>,
-    length: Option<i64>,
+    (min_length, length): (Option<i64>, Option<i64>),
+    format: Option<&str>,
     decimals: Option<i64>,
     unit: Option<&str>,
 ) -> Result<Value, CartridgeError> {
@@ -763,6 +786,17 @@ fn typed(
     });
     v.decimals = decimals;
     v.length = length;
+    v.min_length = min_length;
+    if let Some(id) = format {
+        let Some(f) = qed_cartridge_api::pattern::find(model, id) else {
+            return Err(unsupported(
+                element,
+                format!("`{name}`: its text format {id} is not in the model"),
+            ));
+        };
+        v.format = Some(f.name.clone());
+        v.pattern = Some(qed_cartridge_api::pattern::regex(&f.pattern));
+    }
     match ty {
         TypeRef::PrimTypeRef { prim } => match prim {
             PrimType::Int | PrimType::Decimal => {

@@ -37,7 +37,7 @@ TELESCOPE = Shape(
     collection="telescopes",
     fields=(
         Value(name="code", kind="text"),
-        Value(name="name", kind="text", length=60),
+        Value(name="name", kind="text", length=60, min_length=2),
         Value(name="site", kind="choice", choices=("North", "South")),
         Value(
             name="aperture",
@@ -73,7 +73,7 @@ CAMPAIGN = Shape(
     name="Campaign",
     collection="campaigns",
     fields=(
-        Value(name="code", kind="text", length=8, pattern=r"C-[0-9]{2,6}"),
+        Value(name="code", kind="text", pattern=r"C-[0-9]{2,6}", format="CampaignCode"),
         Value(name="title", kind="text", length=120),
         Value(name="status", kind="choice", choices=("Planned", "Observing", "Closed")),
         Value(name="priority", kind="integer", minimum=1, maximum=5),
@@ -108,7 +108,14 @@ EXPOSURE = Shape(
     name="Exposure",
     collection="exposures",
     fields=(
-        Value(name="digest", kind="text", length=64, pattern=r"[0-9a-f]{64}"),
+        Value(
+            name="digest",
+            kind="text",
+            length=64,
+            min_length=64,
+            pattern=r"[0-9abcdef]{64}",
+            format="Digest",
+        ),
         Value(name="band", kind="choice", choices=("Red", "Green", "Blue", "Infrared")),
         Value(name="seconds", kind="integer", unit="seconds", minimum=1, maximum=3600),
         Value(
@@ -120,7 +127,15 @@ EXPOSURE = Shape(
             decimals=2,
         ),
         Value(name="comment", kind="text", optional=True, length=200),
-        Value(name="tags", kind="text", list=True, capacity=4, length=20),
+        Value(
+            name="tags",
+            kind="text",
+            list=True,
+            fewest=1,
+            capacity=4,
+            length=20,
+            min_length=1,
+        ),
         Value(
             name="instrument",
             kind="reference",

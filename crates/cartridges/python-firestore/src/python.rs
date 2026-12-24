@@ -209,17 +209,33 @@ pub(crate) fn value(v: &Value) -> Py {
     if let Some(n) = v.length {
         args.push(keyword("length", n.to_string()));
     }
+    if let Some(n) = v.min_length {
+        args.push(keyword("min_length", n.to_string()));
+    }
     if !v.choices.is_empty() {
         let c: Vec<String> = v.choices.iter().map(|c| lit(c)).collect();
         args.push(keyword("choices", tuple(&c)));
     }
     if let Some(p) = &v.pattern {
-        args.push(keyword("pattern", format!("r\"{p}\"")));
+        args.push(keyword("pattern", pattern(p)));
+    }
+    if let Some(f) = &v.format {
+        args.push(keyword("format", lit(f)));
     }
     if let Some(t) = &v.target {
         args.push(keyword("target", lit(t)));
     }
     layout::call("Value", args)
+}
+
+/// A regular expression as a Python literal: a raw string when it holds no
+/// quote and does not end in a backslash, else an escaped one.
+pub(crate) fn pattern(p: &str) -> String {
+    if p.contains(['"', '\n']) || p.ends_with('\\') {
+        lit(p)
+    } else {
+        format!("r\"{p}\"")
+    }
 }
 
 /// `telescopes/{telescope}/campaigns/{campaign}`.
@@ -417,10 +433,15 @@ pub(crate) fn paths(s: &Schema) -> String {
                 "parent + \"/".to_string()
             }
         };
-        // The key checked as writes check it: its pattern too.
+        // The key checked as writes check it: its pattern (or format) too.
         let mut args = vec![c.var.clone(), lit(&c.var)];
-        if let Some(p) = c.key.and_then(|k| c.fields[k].value.pattern.as_ref()) {
-            args.push(format!("r\"{p}\""));
+        if let Some(key) = c.key.map(|k| &c.fields[k].value) {
+            if let Some(p) = &key.pattern {
+                args.push(pattern(p));
+            }
+            if let Some(f) = &key.format {
+                args.push(lit(f));
+            }
         }
         let one = format!(
             "    return {head}{}/\" + check_key({})",

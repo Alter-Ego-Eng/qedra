@@ -71,19 +71,50 @@ def bounds():
         "list size": (exposure(tags=("a", "b", "c", "d", "e")), "more than 4"),
         "length in a list": (exposure(tags=("x" * 21,)), "more than 20 characters"),
         "optional length": (exposure(comment="x" * 201), "more than 200"),
-        "key pattern": (exposure(digest="AB" * 32), "does not match"),
+        "key format": (exposure(digest="AB" * 32), "digest is not written as Digest"),
+        "exact length": (exposure(digest="ab" * 31), "fewer than 64 characters"),
+        "fewest values": (exposure(tags=()), "needs at least 1 values"),
+        "fewest characters in a list": (exposure(tags=("",)), "fewer than 1 char"),
         "reference": (exposure(instrument="telescopes/T-01"), "path of a document"),
         "required": (exposure(instrument=None), "required"),
     }
     for what, (value, message) in cases.items():
         reason = refused(what, lambda v=value: contract.document(E, v))
         assert message in reason, (what, reason)
-    # A campaign's key follows the profile's pattern.
+    # A campaign's key follows its format, which the profile repeats.
     reason = refused(
         "campaign key",
         lambda: contract.document(model.CAMPAIGN, Campaign(code="X1", title="t")),
     )
-    assert "does not match" in reason, reason
+    assert reason == "code is not written as CampaignCode", reason
+    # The fewest characters of a text.
+    short = Telescope(code="T-01", name="N", site="North", aperture=800)
+    reason = refused("short name", lambda: contract.document(model.TELESCOPE, short))
+    assert reason == "name has fewer than 2 characters", reason
+    reason = refused(
+        "short name update",
+        lambda: contract.changes(model.TELESCOPE, {"name": "N"}),
+    )
+    assert reason == "name has fewer than 2 characters", reason
+
+
+def formats():
+    # The contract carries the format's name and its pattern, as
+    # cartridge-api/src/pattern.rs writes it, with the lengths.
+    code = model.CAMPAIGN.field("code")
+    assert (code.format, code.pattern) == ("CampaignCode", "C-[0-9]{2,6}"), code
+    digest = model.EXPOSURE.field("digest")
+    assert digest.format == "Digest" and digest.pattern == "[0-9abcdef]{64}", digest
+    assert (digest.min_length, digest.length) == (64, 64), digest
+    tags = model.EXPOSURE.field("tags")
+    assert (tags.fewest, tags.capacity, tags.min_length) == (1, 4, 1), tags
+    assert model.TELESCOPE.field("name").min_length == 2
+    # The whole text matches, never a part of it.
+    for bad in ["C-1", "C-1234567", "c-07", " C-07", "C-07\n", "XC-07"]:
+        reason = refused(repr(bad), lambda b=bad: contract.check(code, b))
+        assert reason == "code is not written as CampaignCode", (bad, reason)
+    for good in ["C-07", "C-123456"]:
+        contract.check(code, good)
 
 
 def updates():
@@ -121,15 +152,20 @@ def path_building():
         reason = refused(repr(bad), lambda b=bad: paths.telescope_path(b))
         assert "document id" in reason or "text or a whole number" in reason, reason
     # Keys follow the profile's pattern in paths as in writes, with the same error.
+    # A key with a format: the format is its pattern (the profile gives
+    # none for the exposure, and the campaign's own repeats it).
     reason = refused("campaign key", lambda: paths.campaign_path("T-01", "X1"))
-    assert reason == "campaign does not match C-[0-9]{2,6}", reason
+    assert reason == "campaign is not written as CampaignCode", reason
     reason = refused("digest", lambda: paths.exposure_path("T-01", "C-07", "AB" * 32))
-    assert reason.startswith("exposure does not match"), reason
+    assert reason == "exposure is not written as Digest", reason
     write = refused(
         "campaign write",
         lambda: contract.key_of(model.CAMPAIGN, Campaign(code="X1", title="t")),
     )
-    assert write == "code does not match C-[0-9]{2,6}", write
+    assert write == "code is not written as CampaignCode", write
+    # A pattern without a format keeps its own message.
+    reason = refused("pattern", lambda: contract.check_key("x", "k", "[0-9]+"))
+    assert reason == "k does not match [0-9]+", reason
 
 
 def roles_and_tenants():
@@ -152,7 +188,15 @@ def compiles():
     compile(store.read_text(), str(store), "exec")
 
 
-for check in [documents, bounds, updates, path_building, roles_and_tenants, compiles]:
+for check in [
+    documents,
+    bounds,
+    formats,
+    updates,
+    path_building,
+    roles_and_tenants,
+    compiles,
+]:
     check()
     print("ok:", check.__name__)
 print("the pure parts of the generated store hold")

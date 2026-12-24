@@ -101,18 +101,25 @@ fn classes_become_collections_and_composition_subcollections() {
         paths.contains("def exposure_path(telescope: str, campaign: str, exposure: str) -> str:\n"),
         "{paths}"
     );
+    // A key written as a format: the format is its pattern, and names the
+    // error.
     assert!(
         paths.contains(
-            "    return parent + \"/exposures/\" + check_key(exposure, \"exposure\", r\"[0-9a-f]{64}\")\n"
+            "    key = check_key(exposure, \"exposure\", r\"[0-9abcdef]{64}\", \"Digest\")\n"
         ),
         "{paths}"
     );
     let model = file(&out, "observatory_firestore/model.py");
-    // A natural key with the profile's pattern; an identifier as the key.
+    // A natural key with its format and lengths; an identifier as the key.
     assert!(
         model.contains(
-            "Value(name=\"digest\", kind=\"text\", length=64, pattern=r\"[0-9a-f]{64}\"),"
+            "            length=64,\n            min_length=64,\n            pattern=r\"[0-9abcdef]{64}\",\n            format=\"Digest\",\n"
         ),
+        "{model}"
+    );
+    // The fewest values of a list, the fewest characters of its texts.
+    assert!(
+        model.contains("            fewest=1,\n            capacity=4,\n            length=20,\n            min_length=1,\n"),
         "{model}"
     );
     assert!(model.contains("    key=\"code\",\n"), "{model}");
@@ -169,7 +176,7 @@ fn classes_become_collections_and_composition_subcollections() {
         "{paths}"
     );
     assert!(
-        paths.contains("check_key(campaign, \"campaign\", r\"C-[0-9]{2,6}\")"),
+        paths.contains("check_key(campaign, \"campaign\", r\"C-[0-9]{2,6}\", \"CampaignCode\")"),
         "{paths}"
     );
     // Errors end in `Error` (ruff's N818).
@@ -432,6 +439,24 @@ fn the_profile_is_checked() {
     ] {
         let r = refusal(m, settings);
         assert!(r.contains(reason), "{settings}: {r}");
+    }
+    // A key with a format: the profile may repeat its pattern, never give
+    // another.
+    let coded = "Model M, version 1.\n\nA Code is text written as 2 digits.\n\nA Box has:\n  - code: text written as a Code\n";
+    let keyed = "[firestore.classes.Box]\nkey = \"code\"\n";
+    let r = refusal(coded, &format!("{keyed}key_pattern = \"[0-9]{{3}}\"\n"));
+    assert!(r.contains("the format serves as the key's pattern"), "{r}");
+    for settings in [
+        keyed.to_string(),
+        format!("{keyed}key_pattern = \"[0-9]{{2}}\"\n"),
+    ] {
+        let p = profile(&format!("{BASE}{settings}"));
+        let out = generate_with(coded, Some(&p)).unwrap();
+        let paths = file(&out, "m_firestore/paths.py");
+        assert!(
+            paths.contains("check_key(box, \"box\", r\"[0-9]{2}\", \"Code\")"),
+            "{paths}"
+        );
     }
     assert!(qed_mda::Profile::parse(&format!("{BASE}concurrency = \"optimistic\"\n")).is_err());
     assert!(matches!(
