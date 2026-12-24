@@ -1054,3 +1054,10 @@ reserved words was older than the language model's).
   sentences model per language would copy every kind of term. Experiment
   idea: count the alternatives tried per token, interpreted, to see what
   giving items back costs on large models.
+- 2026-12-24, step 56a, the transformation printer deleted. The compiled
+  printer needed one change to agree with the interpreter on lists taken
+  whole: a cursor's high bit marks a list as taken from, since a fixed
+  array of cursors cannot otherwise tell "untouched" from "at 0". Evidence
+  that the grammar is complete: every test that held a transformation's
+  canonical text (the transform crate's procedures and values, the
+  lowering oracle, the documentation) passed unchanged against it.

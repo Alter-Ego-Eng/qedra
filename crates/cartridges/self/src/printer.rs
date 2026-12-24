@@ -392,6 +392,10 @@ impl<'g, 's> Compiler<'g, 's> {
                 Ty::Int => format!("*{v} == 1"),
                 _ => "false".into(),
             },
+            Term::Lexeme { class } if class == "TUML_TRUE" => match ty {
+                Ty::Bool => format!("*{v}"),
+                _ => "false".into(),
+            },
             Term::Lexeme { class } if class == "TUML_SAME_ENDS" => {
                 match (
                     self.types.access(ty, at.kind.as_deref(), v, "start")?,
@@ -508,8 +512,9 @@ impl<'g, 's> Compiler<'g, 's> {
                 let before = self.name("before");
                 let len = self.name("len");
                 let body = self.term(term, at)?;
+                let marks = self.marks(term, &at.c);
                 format!(
-                    "{{ loop {{ let {before} = *{c}; let {len} = {out}.len(); if !{body} {{ *{c} = {before}; {out}.truncate({len}); break; }} if *{c} == {before} {{ break; }} }} true }}",
+                    "{{ {marks}loop {{ let {before} = *{c}; let {len} = {out}.len(); if !{body} {{ *{c} = {before}; {out}.truncate({len}); break; }} if *{c} == {before} {{ break; }} }} true }}",
                     c = at.c
                 )
             }
@@ -519,6 +524,74 @@ impl<'g, 's> Compiler<'g, 's> {
                 term,
             } => self.assignment(attribute, operator, term, at)?,
         })
+    }
+
+    /// Whether the object `v` of type `ty` was printed whole: each list
+    /// taken from (its cursor's high bit) has no item left (step 56a).
+    fn whole(&self, ty: &Ty, v: &str, c: &str) -> String {
+        let check = |this: &Self, fields: &[Field], at: &dyn Fn(&str) -> String| {
+            let parts: Vec<String> = fields
+                .iter()
+                .filter(|f| f.shape == Shape::Many)
+                .filter_map(|f| {
+                    let k = this.cursors.iter().position(|n| *n == f.name)?;
+                    Some(format!(
+                        "({c}[{k}] & 0x8000 == 0 || {}.len() == ({c}[{k}] & 0x7fff) as usize)",
+                        at(&rust_ident(&snake(&f.name)))
+                    ))
+                })
+                .collect();
+            parts
+        };
+        match ty {
+            Ty::Struct(n) => {
+                let parts = check(self, &self.types.records[n.as_str()].fields, &|f| {
+                    format!("{v}.{f}")
+                });
+                if parts.is_empty() {
+                    "true".into()
+                } else {
+                    format!("({})", parts.join(" && "))
+                }
+            }
+            Ty::Union(n) => {
+                let mut arms = Vec::new();
+                for k in &self.types.records[n.as_str()].variants {
+                    let parts = check(self, &k.fields, &|f| f.to_string());
+                    if parts.is_empty() {
+                        continue;
+                    }
+                    let names: Vec<String> = k
+                        .fields
+                        .iter()
+                        .filter(|f| f.shape == Shape::Many && self.cursors.contains(&f.name))
+                        .map(|f| rust_ident(&snake(&f.name)))
+                        .collect();
+                    arms.push(format!(
+                        "{n}::{} {{ {}, .. }} => {}",
+                        k.name,
+                        names.join(", "),
+                        parts.join(" && ")
+                    ));
+                }
+                if arms.is_empty() {
+                    "true".into()
+                } else {
+                    format!("(match {v} {{ {}, _ => true }})", arms.join(", "))
+                }
+            }
+            _ => "true".into(),
+        }
+    }
+
+    /// Marks the lists `t` takes items from as taken from, so that a
+    /// repetition that takes none still has them printed whole.
+    fn marks(&self, t: &Term, c: &str) -> String {
+        taken_from(t)
+            .iter()
+            .filter_map(|a| self.cursors.iter().position(|n| n == a))
+            .map(|k| format!("{c}[{k}] |= 0x8000; "))
+            .collect()
     }
 
     /// The items of a sequence in turn. A repetition followed by more
@@ -537,8 +610,9 @@ impl<'g, 's> Compiler<'g, 's> {
                 let ok = self.name("ok");
                 let body = self.term(term, at)?;
                 let after = self.sequence(rest, at)?;
+                let marks = self.marks(term, &at.c);
                 Ok(format!(
-                    "{{ let mut {states} = vec![(*{c}, {out}.len())]; loop {{ let {before} = *{c}; let {len} = {out}.len(); if !{body} {{ *{c} = {before}; {out}.truncate({len}); break; }} {states}.push((*{c}, {out}.len())); if *{c} == {before} {{ break; }} }} let mut {ok} = false; while let Some(s) = {states}.pop() {{ *{c} = s.0; {out}.truncate(s.1); if {after} {{ {ok} = true; break; }} }} {ok} }}",
+                    "{{ {marks}let mut {states} = vec![(*{c}, {out}.len())]; loop {{ let {before} = *{c}; let {len} = {out}.len(); if !{body} {{ *{c} = {before}; {out}.truncate({len}); break; }} {states}.push((*{c}, {out}.len())); if *{c} == {before} {{ break; }} }} let mut {ok} = false; while let Some(s) = {states}.pop() {{ *{c} = s.0; {out}.truncate(s.1); if {after} {{ {ok} = true; break; }} }} {ok} }}",
                     c = at.c,
                     out = at.out
                 ))
@@ -560,10 +634,24 @@ impl<'g, 's> Compiler<'g, 's> {
         term: &Term,
         at: &At,
     ) -> Result<String, String> {
-        let Some(a) = self
+        let found = self
             .types
-            .access(&at.ty, at.kind.as_deref(), &at.v, attribute)?
-        else {
+            .access(&at.ty, at.kind.as_deref(), &at.v, attribute)?;
+        // `x=ABSENT` fits an attribute with no value, or a kind without it.
+        if matches!(term, Term::Lexeme { class } if class == "ABSENT") {
+            return Ok(match found {
+                None => "true".into(),
+                Some(a) => match (a.shape, a.plain) {
+                    (Shape::Optional, true) => format!("({}).is_none()", a.code),
+                    (Shape::Optional, false) => {
+                        format!("({}).is_none_or(|x| x.is_none())", a.code)
+                    }
+                    (_, true) => "false".into(),
+                    (_, false) => format!("({}).is_none()", a.code),
+                },
+            });
+        }
+        let Some(a) = found else {
             return Ok("false".into());
         };
         let x = self.name("x");
@@ -581,7 +669,8 @@ impl<'g, 's> Compiler<'g, 's> {
                 },
             )?;
             Ok(if body.contains(c.as_str()) {
-                format!("{{ let {c} = &mut [0u16; CURSORS]; {body} }}")
+                let whole = this.whole(&a.ty, x, &c);
+                format!("{{ let {c} = &mut [0u16; CURSORS]; {body} && {whole} }}")
             } else {
                 body
             })
@@ -635,18 +724,36 @@ impl<'g, 's> Compiler<'g, 's> {
                     .iter()
                     .position(|n| n == attribute)
                     .expect("every attribute that takes items has a cursor");
+                // A cursor's high bit says its list was taken from (an
+                // object is printed whole); `x+=END` fits where no item is
+                // left (step 56a).
+                if matches!(term, Term::Lexeme { class } if class == "END") {
+                    return Ok(if a.plain {
+                        format!(
+                            "(({}).len() == ({c}[{k}] & 0x7fff) as usize)",
+                            a.code,
+                            c = at.c
+                        )
+                    } else {
+                        format!(
+                            "({}).is_some_and(|l| l.len() == ({c}[{k}] & 0x7fff) as usize)",
+                            a.code,
+                            c = at.c
+                        )
+                    });
+                }
                 let body = inner(self, &x)?;
                 let list = if a.plain {
-                    format!("({}).get({c}[{k}] as usize)", a.code, c = at.c)
+                    format!("({}).get(({c}[{k}] & 0x7fff) as usize)", a.code, c = at.c)
                 } else {
                     format!(
-                        "({}).and_then(|l| l.get({c}[{k}] as usize))",
+                        "({}).and_then(|l| l.get(({c}[{k}] & 0x7fff) as usize))",
                         a.code,
                         c = at.c
                     )
                 };
                 format!(
-                    "match {list} {{ Some({x}) => {{ {c}[{k}] += 1; let {x}: &{rust} = {x}; {body} }} None => false }}",
+                    "match {list} {{ Some({x}) => {{ {c}[{k}] = (({c}[{k}] & 0x7fff) + 1) | 0x8000; let {x}: &{rust} = {x}; {body} }} None => false }}",
                     c = at.c
                 )
             }
@@ -694,7 +801,13 @@ impl<'g, 's> Compiler<'g, 's> {
         }))
     }
 
-    fn compile(mut self, entry: &str, source: &str) -> Result<String, String> {
+    fn compile(
+        mut self,
+        entry: &str,
+        source: &str,
+        module: &str,
+        fragments: &[(&str, &str)],
+    ) -> Result<String, String> {
         let mut s = format!(
             "// @generated by qed cartridge `self` from {source}. Do not edit.\n\
              // Regenerate with `qed gen self`; CI checks that this file is a fixed point.\n\
@@ -705,7 +818,7 @@ impl<'g, 's> Compiler<'g, 's> {
         s += "use crate::grammar::compiled::{self as rt, DEPTH};\n";
         s += "use crate::grammar::unparse::Token;\n";
         s += "use crate::grammars::LayoutKind;\n";
-        s += "use crate::sentences::*;\n\n";
+        s += &format!("use crate::{module}::*;\n\n");
         s += &format!(
             "/// The places of the items taken from each list: {}.\nconst CURSORS: usize = {};\n\n",
             if self.cursors.is_empty() {
@@ -721,22 +834,24 @@ impl<'g, 's> Compiler<'g, 's> {
             .map(|t| t.0.clone())
             .ok_or_else(|| format!("no rule {entry}"))?;
         s += &format!(
-            "/// The text of a {t}, as the grammar prints it.\npub fn print(v: &{t}) -> Option<String> {{\n    let mut out = Vec::new();\n    if r_{entry}(v, &mut [0u16; CURSORS], &mut out, 0) {{\n        Some(crate::grammar::unparse::marked(&out, {}, {}))\n    }} else {{\n        None\n    }}\n}}\n",
+            "/// The text of a {t}, as the grammar prints it.\npub fn print(v: &{t}) -> Option<String> {{\n    let mut out = Vec::new();\n    let c = &mut [0u16; CURSORS];\n    if r_{entry}(v, c, &mut out, 0) && {whole} {{\n        Some(crate::grammar::unparse::marked(&out, {}, {}))\n    }} else {{\n        None\n    }}\n}}\n",
             self.g.indentation.unwrap_or(2),
             self.g.width.unwrap_or(100),
             t = Types::rust(&entry_ty),
+            whole = self.whole(&entry_ty, "v", "c"),
         );
         // Parts of the language printed alone (a condition, a value), for
         // reviews, diagrams and generators: every rule of a class the
         // grammar shares with its model's source.
-        for (name, f) in FRAGMENTS {
+        for (name, f) in fragments {
             let Some((ty, _)) = self.rule_ty.get(*name).cloned() else {
                 continue;
             };
             s += &format!(
-                "\n/// A {t} alone, as the rule `{name}` prints it.\npub fn {f}(v: &{t}) -> Option<String> {{\n    let mut out = Vec::new();\n    if r_{name}(v, &mut [0u16; CURSORS], &mut out, 0) {{\n        Some(crate::grammar::unparse::marked(&out, {}, usize::MAX))\n    }} else {{\n        None\n    }}\n}}\n",
+                "\n/// A {t} alone, as the rule `{name}` prints it.\npub fn {f}(v: &{t}) -> Option<String> {{\n    let mut out = Vec::new();\n    let c = &mut [0u16; CURSORS];\n    if r_{name}(v, c, &mut out, 0) && {whole} {{\n        Some(crate::grammar::unparse::marked(&out, {}, usize::MAX))\n    }} else {{\n        None\n    }}\n}}\n",
                 self.g.indentation.unwrap_or(2),
                 t = Types::rust(&ty),
+                whole = self.whole(&ty, "v", "c"),
             );
         }
         let rules: Vec<(&str, &Term)> = self
@@ -775,10 +890,27 @@ pub fn compile(
     structures: &[Structure],
     entry: &str,
     source: &str,
+    module: &str,
+    fragments: &[(&str, &str)],
 ) -> Result<String, CartridgeError> {
     Compiler::new(grammar, structures)
-        .and_then(|c| c.compile(entry, source))
+        .and_then(|c| c.compile(entry, source, module, fragments))
         .map_err(|e| CartridgeError::Transformation(format!("{}: {e}", grammar.name)))
+}
+
+/// The lists a term takes items from itself (`x+=…`).
+fn taken_from(t: &Term) -> Vec<String> {
+    match t {
+        Term::Assignment {
+            attribute,
+            operator: AssignOperator::AddItem,
+            ..
+        } => vec![attribute.clone()],
+        Term::Sequence { items } => items.iter().flat_map(taken_from).collect(),
+        Term::Alternatives { options } => options.iter().flat_map(taken_from).collect(),
+        Term::Optional { term } | Term::Repetition { term } => taken_from(term),
+        _ => Vec::new(),
+    }
 }
 
 /// qed's own language as `model/grammar/tuml.print.ebnf` prints it, over
@@ -812,5 +944,26 @@ pub fn tuml() -> Result<String, CartridgeError> {
         &[structure],
         "document",
         "model/grammar/tuml.print.ebnf",
+        "sentences",
+        FRAGMENTS,
+    )
+}
+
+/// The transformation language as `model/grammar/transformation.print.ebnf`
+/// prints it, over the IR of `model/self/transformation.tuml` itself.
+pub fn transformation(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(
+        "transformation.print",
+        include_str!("../../../../model/grammar/transformation.print.ebnf"),
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    compile(
+        &grammar,
+        &[structure],
+        "transformation",
+        "model/grammar/transformation.print.ebnf",
+        "transformation",
+        &[],
     )
 }

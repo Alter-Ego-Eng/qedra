@@ -1,6 +1,8 @@
 //! Transformations printed from their printing grammar (step 56a):
-//! `model/grammar/transformation.print.ebnf` writes every transformation of
-//! the repository and of the documentation as the canonical printer does.
+//! `model/grammar/transformation.print.ebnf`, interpreted and compiled to
+//! Rust (`tuml::transformation_printer`, qed's printer since the
+//! hand-written one was deleted), writes every transformation of the
+//! repository and of the documentation as it is written.
 
 use tuml::grammar::{printing::parse_ebnf, unparse::print};
 
@@ -65,7 +67,8 @@ fn transformations_are_printed_from_their_grammar() {
     let mut wrong = Vec::new();
     for (at, text) in &corpus {
         let t = tuml::tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{at}: {e}"));
-        let expected = tuml::tuml::transformation::print(&t);
+        // The files and the documentation are canonical: printed as written.
+        let expected = text.clone();
         let value: serde_json::Value =
             serde_json::from_str(&tuml::canonical::to_string(&t).unwrap()).unwrap();
         match print(&g, "transformation", &value) {
@@ -87,6 +90,12 @@ fn transformations_are_printed_from_their_grammar() {
                 wrong.push(format!("{at}: {line}"));
             }
             Err(e) => wrong.push(format!("{at}: {e}")),
+        }
+        // The same grammar compiled to Rust by the self cartridge.
+        match tuml::transformation_printer::print(&t) {
+            Some(printed) if printed == expected => {}
+            Some(_) => wrong.push(format!("{at}: compiled: not as written")),
+            None => wrong.push(format!("{at}: compiled: not printed")),
         }
     }
     assert!(

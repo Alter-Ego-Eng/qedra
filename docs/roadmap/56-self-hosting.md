@@ -166,9 +166,14 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   predicates, the grammar has layers: a value that ends with a `from`
   list is `open`, a value before a comma `closed`. Printing grammars
   gained what this needed (`a, b and c` by repetitions that give items
-  back, objects printed whole, `items+=END`, `x=ABSENT`). Next: the
-  compiled printer learns the same, then the hand-written transformation
-  printer goes. The transformation language gained what
+  back, objects printed whole, `items+=END`, `x=ABSENT`). The compiled
+  printer learnt the same (a cursor's high bit marks a list taken from),
+  the self cartridge compiles the grammar
+  (`generated/self/rust/transformation_printer.rs`), and the hand-written
+  transformation printer (527 lines) was deleted the same day: every test
+  that held a transformation's canonical text now checks the compiled
+  printer. What remains for 56a: patches, whose head and operations are
+  still printed in Rust. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

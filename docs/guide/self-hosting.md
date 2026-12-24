@@ -546,3 +546,15 @@ inventory) is made by its mapping, alone or within its model, and printed
 by a rule of its own. There is no hand-written printer any more; a test
 checks that every part printed alone is written as it is in the print
 of its model.
+
+Transformations are printed the same way, from
+[`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf)
+compiled by the self cartridge (`generated/self/rust/transformation_printer.rs`).
+The grammar reads a transformation's IR as it is: what is written follows
+the IR closely, so no sentences model stands between them. Where a value
+needs parentheses depends on how the value ends (a `from` list would take
+a comma after it as its own), and the grammar states that in layers:
+`open` values, `closed` ones before a comma, operands and primaries. A
+test prints every transformation of the repository and of the
+documentation, interpreted and compiled, and compares it with the text as
+written.

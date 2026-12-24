@@ -19,8 +19,17 @@
 use super::Error;
 use super::lexer::{Pos, Tok, Token, tokenize};
 use super::names::{camel, words};
-mod print;
-pub use print::print;
+/// The canonical text of a transformation, as the printing grammar
+/// `model/grammar/transformation.print.ebnf` writes it (step 56a); the
+/// grammar prints every transformation the parser reads.
+pub fn print(t: &Transformation) -> String {
+    crate::transformation_printer::print(t).unwrap_or_else(|| {
+        panic!(
+            "the printing grammar cannot print the transformation {}",
+            t.name
+        )
+    })
+}
 
 use crate::transformation::{
     Derived, Item, Mapping, Naming, Refusal, Relation, Source, Term, Transformation,
