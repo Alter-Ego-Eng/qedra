@@ -281,9 +281,6 @@ impl<'a> Printer<'a> {
         depth: usize,
     ) -> bool {
         match t {
-            // A word assigned (`what="operation"`) is written for that
-            // value only (step 56b).
-            Term::Literal { text } if v.as_str().is_some_and(|s| s != text) => false,
             Term::Literal { text } => {
                 out.push(Token {
                     text: text.clone(),
@@ -422,6 +419,12 @@ impl<'a> Printer<'a> {
                     return false;
                 };
                 match operator {
+                    // A word assigned (`what="operation"`) is written for
+                    // that value only (step 56b).
+                    AssignOperator::SetValue if matches!(&**term, Term::Literal { .. }) => {
+                        matches!(&**term, Term::Literal { text } if value.as_str() == Some(text))
+                            && self.whole(term, value, out, depth + 1)
+                    }
                     AssignOperator::SetValue => {
                         !value.is_null() && self.whole(term, value, out, depth + 1)
                     }

@@ -380,10 +380,6 @@ impl<'g, 's> Compiler<'g, 's> {
         let v = &at.v;
         let out = &at.out;
         Ok(match t {
-            // A word assigned (`what="operation"`): for that value only.
-            Term::Literal { text } if *ty == Ty::Text => {
-                format!("({v}.as_str() == {text:?} && rt::keyword({out}, {text:?}))")
-            }
             Term::Literal { text } => format!("rt::keyword({out}, {text:?})"),
             Term::Layout { kind, width } => format!(
                 "rt::mark({out}, LayoutKind::{kind:?}, {})",
@@ -667,6 +663,11 @@ impl<'g, 's> Compiler<'g, 's> {
         let x = self.name("x");
         // A value printed by `term` with cursors of its own.
         let inner = |this: &mut Self, x: &str| -> Result<String, String> {
+            // A word assigned (`what="operation"`): for that value only.
+            if let (Term::Literal { text }, Ty::Text) = (term, &a.ty) {
+                let k = format!("rt::keyword({}, {text:?})", at.out);
+                return Ok(format!("({x}.as_str() == {text:?} && {k})"));
+            }
             let c = this.name("c");
             let body = this.term(
                 term,
