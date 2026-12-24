@@ -156,7 +156,7 @@ Make an EndLine from an AssociationEnd:
   - description: the description of the association end
 
 Make a ReadingLine from a Reading:
-  - subject: the words of the name of the AssociationEnd identified by the subject of the reading
+  - subject: (the words of the snake case of the participant of the AssociationEnd identified by the subject of the reading if the plural of the snake case of the participant of the AssociationEnd identified by the subject of the reading is equal to the name of the AssociationEnd identified by the subject of the reading, otherwise the words of the name of the AssociationEnd identified by the subject of the reading)
   - verb: the verb of the reading
   - object: the words of the name of the AssociationEnd identified by the object of the reading
 

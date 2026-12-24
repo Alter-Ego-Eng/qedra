@@ -190,17 +190,25 @@ rule_declaration returns RuleDeclaration =
    connector, a connector or a quantifier is in parentheses. *)
 condition returns Expr = and_chain | or_chain | clause ;
 
-and_chain returns Expr = #Binary lhs=and_left op=and_operator rhs=connected ;
+and_chain returns Expr = #Binary lhs=and_left op=and_operator rhs=last_connected ;
 
-or_chain returns Expr = #Binary lhs=or_left op=or_operator rhs=connected ;
+and_inner returns Expr = #Binary lhs=and_left op=and_operator rhs=connected ;
+
+or_chain returns Expr = #Binary lhs=or_left op=or_operator rhs=last_connected ;
+
+or_inner returns Expr = #Binary lhs=or_left op=or_operator rhs=connected ;
 
 and_left returns Expr =
-    and_chain | "(" ? glue ? or_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
+    and_inner | "(" ? glue ? or_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
 
 or_left returns Expr =
-    or_chain | "(" ? glue ? and_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
+    or_inner | "(" ? glue ? and_chain ? glue ? ")" | "(" ? glue ? quantifier ? glue ? ")" | plain_clause ;
 
 connected returns Expr = plain_clause | "(" ? glue ? condition ? glue ? ")" ;
+
+(* The last operand of a chain: nothing follows it, so a clause whose
+   condition comes last may stand bare, as it is written. *)
+last_connected returns Expr = plain_clause | open_clause | "(" ? glue ? condition ? glue ? ")" ;
 
 and_operator returns BinaryOp = #And "and" ;
 
@@ -209,8 +217,10 @@ or_operator returns BinaryOp = #Or "or" ;
 clause returns Expr = quantifier | plain_clause ;
 
 (* `there is an item of the items such that …`, `for each item of the
-   items, …`, and the same over a list of an object and over the parts of
-   an expression. *)
+   items, …`, and the same over a list of an object, over the parts of an
+   expression, over an association end, over consecutive items and over
+   the words of a text: every clause whose condition comes last, so a
+   connector after it would be read inside it. *)
 quantifier returns Expr =
     #Exists "there" "is" var=TUML_A_WORDS "of" "the" list=TUML_NAME "such" "that" body=condition
   | #ForAll "for" "each" var=TUML_WORDS "of" "the" list=TUML_NAME ? glue ? "," body=condition
@@ -219,7 +229,20 @@ quantifier returns Expr =
     | "there" "is" var=TUML_A_WORDS "of" "the" list=TUML_NAME "of" object=factor "such" "that" body=condition )
   | #Parts
     ( all?="for" "each" var=TUML_WORDS "of" "the" "parts" "of" object=factor ? glue ? "," body=condition
-    | "there" "is" var=TUML_A_WORDS "of" "the" "parts" "of" object=factor "such" "that" body=condition ) ;
+    | "there" "is" var=TUML_A_WORDS "of" "the" "parts" "of" object=factor "such" "that" body=condition )
+  | open_clause ;
+
+(* Clauses over an association end, consecutive items and the words of a
+   text, whose condition comes last. *)
+open_clause returns Expr =
+    #LinkedEach
+    ( all?="for" "each" var=TUML_WORDS "of" "the" end=TUML_NAME ? glue ? "," body=condition
+    | "there" "is" var=TUML_A_WORDS "of" "the" end=TUML_NAME "such" "that" body=condition )
+  | #Consecutive "for" "each" var=TUML_WORDS "and" "the" next=TUML_WORDS "of" "the" list=TUML_NAME ? glue ? ","
+    body=condition
+  | #EachWord
+    ( all?="for" "each" "word" var=TUML_WORDS "of" text=factor ? glue ? "," body=condition
+    | "there" "is" "a" "word" var=TUML_WORDS "of" text=factor "such" "that" body=condition ) ;
 
 plain_clause returns Expr =
     #Unary op=not_operator "(" ? glue ? operand=condition ? glue ? ")"
@@ -228,18 +251,10 @@ plain_clause returns Expr =
   | #TextTest text=value shape=text_shape
   | #Presence value=value "is" ( present?="present" | "absent" )
   | #Contains text=value "contains" part=value
-  | #LinkedEach
-    ( all?="for" "each" var=TUML_WORDS "of" "the" end=TUML_NAME ? glue ? "," body=condition
-    | "there" "is" var=TUML_A_WORDS "of" "the" end=TUML_NAME "such" "that" body=condition )
   | #Distinct "no" "two" list=TUML_NAME [ "such" "that" filter=condition ] "have" same=same_keys
   | #AllDistinct parts+=TUML_COLLECTED { "followed" "by" parts+=TUML_COLLECTED } "are" "distinct"
   | #OneOf value=value "is" "one" "of" parts+=TUML_COLLECTED "of" object=value
     { "followed" "by" parts+=TUML_COLLECTED "of" object=value }
-  | #Consecutive "for" "each" var=TUML_WORDS "and" "the" next=TUML_WORDS "of" "the" list=TUML_NAME ? glue ? ","
-    body=condition
-  | #EachWord
-    ( all?="for" "each" "word" var=TUML_WORDS "of" text=factor ? glue ? "," body=condition
-    | "there" "is" "a" "word" var=TUML_WORDS "of" text=factor "such" "that" body=condition )
   | #Binary lhs=value op=comparison rhs=value ;
 
 not_operator returns UnaryOp = #Not "not" ;
