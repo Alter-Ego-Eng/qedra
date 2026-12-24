@@ -47,6 +47,21 @@ pub struct Mcp {
     /// Parameters added to every tool, given to the wrapper only.
     #[serde(default)]
     pub options: Vec<McpOption>,
+    /// A factory `module:function` called once per tool call, before the
+    /// wrapper and the library, with the tool: what it gives (the caller's
+    /// workspace, say) goes to the library as the keyword `context_keyword`
+    /// and to the wrapper as `call.context`. None: no context.
+    pub context: Option<String>,
+    /// The library's keyword for the context; `context` by default.
+    pub context_keyword: Option<String>,
+    /// Named tool sets (`[mcp.sets] core = ["…"]`): which tools a server
+    /// built for the set serves.
+    #[serde(default)]
+    pub sets: std::collections::BTreeMap<String, Vec<String>>,
+    /// The tools a gateway forwards to a worker process; the others run in
+    /// the gateway.
+    #[serde(default)]
+    pub worker_tools: Vec<String>,
     /// Per tool, by its name (`rectangle_area`).
     #[serde(default)]
     pub tools: std::collections::BTreeMap<String, McpTool>,
@@ -79,6 +94,11 @@ pub struct McpTool {
     /// name, when they differ.
     #[serde(default)]
     pub arguments: std::collections::BTreeMap<String, String>,
+    /// Whether the result may be absent ("not found"): the library's `None`
+    /// is then a normal result, not a refusal. The language cannot say it
+    /// of an operation yet.
+    #[serde(default)]
+    pub optional_result: bool,
 }
 
 /// The effect of a tool, as MCP annotations state it.

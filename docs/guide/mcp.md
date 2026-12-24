@@ -15,6 +15,7 @@ qed gen mcp --model model/fixtures/calculator.tuml
 #   calculator_mcp/server.py     the server: one function per tool
 #   calculator_mcp/tools.py      the contract of each tool, as data
 #   calculator_mcp/contract.py   the checks and the call within the contract
+#   calculator_mcp/routing.py    where each tool runs, the tool sets, as data
 #   pyproject.toml               a package needing mcp and pydantic
 ```
 
@@ -44,6 +45,7 @@ Operation tank area with width (measure in metres with 2 decimals from 0.1 to 10
 | a text's length, a list's size | `maxLength`, `maxItems` |
 | an enumeration | the names of its values (`enum`), its description |
 | `or refuses` | the library may give `None`: the client gets an input error |
+| (profile) `optional_result` | the library's `None` is the result: "not found" |
 
 Every parameter gets a one-line description built from its contract:
 `Width: from 0.1 to 100, with at most 2 decimals, in metres.` A number with
@@ -63,7 +65,8 @@ contract on both sides, because a library is not proved:
   resolution are refused before the call, as an input error (`ValueError`,
   which the SDK gives the client as a tool error it can act on);
 - a library function returns `None` to refuse; that is an input error for
-  an operation that `or refuses`, and a broken contract otherwise;
+  an operation that `or refuses`, and a broken contract otherwise, unless
+  the result is optional (below);
 - a result outside the contract raises `ContractBroken`: an error of the
   library, never passed on as a result.
 
@@ -79,6 +82,13 @@ cartridges = ["python-mcp"]
 library = "calculator_library"   # the module implementing the operations
 wrapper = "calculator_wrapper"   # optional: called around every tool
 server = "Calculator"            # optional: the server's name (the model's)
+context = "calculator_context:workspace"  # optional: a factory per tool call
+context_keyword = "workspace"    # the library's keyword for it (`context`)
+worker_tools = ["mean_load"]     # forwarded by a gateway to a worker
+
+[mcp.sets]                       # named tool sets
+core = ["rectangle_area", "filling_time", "label"]
+log = ["record_reading", "last_level", "mean_load"]
 
 [[mcp.options]]                  # a parameter every tool takes, for the wrapper
 name = "detail"
@@ -91,12 +101,81 @@ function = "time_to_fill"        # the library's name, when it differs
 arguments = { flow = "flow_rate" }
 effect = "read-only"             # or writer, or destructive
 open_world = false               # true: it calls a service outside
+
+[mcp.tools.last_level]
+optional_result = true           # None is "not found", not a refusal
 ```
 
 `effect` sets the MCP annotations: read-only tools are read-only and
 idempotent; a writer adds or changes things without removing what it did not
 write; a destructive tool may overwrite or remove. A key that names no tool
-of the model, or no parameter of the tool, is refused.
+of the model, or no parameter of the tool, is refused; so is a set or
+`worker_tools` naming a tool the model does not have (the error lists the
+tools), a tool named twice, and an empty set.
+
+### The context of a tool call
+
+A library whose functions read or write the caller's workspace needs it on
+every call; in a cloud deployment it is bound per request (a `ContextVar`).
+`context = "module:function"` names a factory the server calls once per
+tool call, before the wrapper and the library, with the `contract.Tool`:
+
+```python
+# calculator_context.py
+from contextvars import ContextVar
+
+CURRENT: ContextVar[Workspace] = ContextVar("workspace")
+
+def workspace(tool):
+    return CURRENT.get()
+```
+
+What the factory gives goes to the library as one more keyword argument,
+`context_keyword` (`context` when the profile does not say), after the
+tool's parameters: `last_level(tank="T1", workspace=ws)`. The library stays
+a module of functions; a library made per request (a class built around the
+workspace) is not generated: one keyword keeps the functions testable alone
+and lets the wrapper see the same object. A parameter whose library keyword
+is the context's is refused. The wrapper receives the context as
+`call.context` (below). Without `context`, the library gets its parameters
+only, as before.
+
+### Tool sets and routing
+
+`[mcp.sets]` names sets of tools, in the order given. `server_of("core")`
+in `server.py` builds the server of one set, `create_server(names)` that of
+any list of tools, and `python -m calculator_mcp core` (or the package's
+script) serves a set on standard input and output; with no argument, every
+tool.
+
+`worker_tools` lists the tools a gateway forwards to a worker process; every
+other tool runs in the gateway. The generated `routing.py` holds both as
+data, importing nothing, so a gateway reads it without the SDK:
+
+```python
+ROUTES = {"filling_time": "gateway", "mean_load": "worker", ...}
+SETS = {"core": ("rectangle_area", "filling_time", "label"), ...}
+
+routing.tools_of("core")       # the tools of a set; ValueError if unknown
+routing.forwarded(names)       # those of `names` a gateway forwards
+```
+
+Each `contract.Tool` also says `runs` (`gateway` or `worker`), so a wrapper
+can forward the call; forwarding itself is the team's.
+
+### A result that may be absent
+
+A tool that looks something up may find nothing, which is an answer, not a
+refusal. `optional_result = true` on a tool makes the library's `None` its
+result: the tool's `Value` says `optional=True`, and without a wrapper the
+tool's signature gives `T | None` (`-> int | None`). With a wrapper, what
+a tool gives is the wrapper's (`-> Any`). An operation that is optional and
+`or refuses` refuses by raising `ValueError` in the library, since `None` is
+then the absent result. The language cannot say yet that an operation's
+result may be absent, so this is a profile setting for now.
+
+Tool functions are registered with `structured_output=False`: the result
+type in the signature documents the call and gives no output schema.
 
 ## The wrapper: what a team adds
 
@@ -108,27 +187,33 @@ by `wrapper` and calls, for every tool:
 ```python
 def around(tool, arguments, options, call):
     # tool: contract.Tool (name, title, description, effect, open_world,
-    #       parameters and result, each a contract.Value with its unit,
-    #       range, decimals, length, size and description)
+    #       runs, parameters and result, each a contract.Value with its
+    #       unit, range, decimals, length, size, description and, for the
+    #       result, whether it is optional)
     # arguments: the parameters, by their public names
     # options: the profile's options, by name
-    # call(arguments): runs the library within the contract, gives its result
+    # call(arguments): runs the library within the contract, gives its
+    #       result; call.context is what the context factory made for this
+    #       tool call (None without one)
     result = call(arguments)
     return {"tool": tool.name, "result": result}
 ```
 
 The wrapper may change the arguments, refuse them (raise `ValueError`), run
 the call elsewhere, or shape the result. `create_server(names)` builds a
-server with a subset of the tools, for tool sets.
+server with a subset of the tools; `server_of(set)` that of a tool set.
 
 ## Checks
 
 - `cargo test -p qedra-cartridge-python-mcp` regenerates the server of the
   calculator and compares it with `generated/mcp/calculator/python-mcp/`.
-- `scripts/check-mcp.sh` (CI, or any machine with `pip install
-  'mcp>=1.10,<2'`) imports the server with a made-up library and wrapper,
-  lists its tools, checks that every number has a range and every parameter
-  a description, and calls the tools inside and outside their contracts.
+- `scripts/check-mcp.sh` checks with plain python3 the contract, the call
+  with the context of a tool call, optional results, the routing table and
+  the tool sets (`check_contract.py`); then (CI, or any machine with `pip
+  install 'mcp>=1.10,<2'`) it imports the server with a made-up library,
+  wrapper and context factory, lists its tools, checks that every number has
+  a range and every parameter a description, serves a tool set, and calls
+  the tools inside and outside their contracts.
 
 ## Not yet
 
@@ -144,9 +229,13 @@ server with a subset of the tools, for tool sets.
   output schema for what the wrapper returns.
 - A text has a maximum length only: no minimum length and no pattern (such
   as an identifier of 64 hexadecimal digits).
-- `None` from the library is a refusal; a tool that answers "not found" as
-  a normal result must say so in its library's value for now.
-- The library is a module of functions: a library object made per request
-  (bound to a workspace, for example) is the wrapper's to arrange.
+- Whether a result may be absent is in the profile (`optional_result`): the
+  language could say it of the operation (`gives … or nothing`), which needs
+  a field of the metamodel's `Operation` and the gate's reading of it.
+- The context goes to every tool's library function: no tool can go without
+  it, and a library made per request (a class around the workspace) is not
+  generated.
+- Tool sets, routing and the context are not in the profile metamodel
+  (`model/self/profile.tuml`), as the rest of `[mcp]`.
 - Errors the SDK finds while validating the input schema are reported by
   the SDK before the wrapper runs.

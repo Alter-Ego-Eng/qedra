@@ -6,7 +6,7 @@ import json
 import sys
 
 from calculator_mcp import contract
-from calculator_mcp.server import create_server
+from calculator_mcp.server import create_server, server_of
 
 
 def numbers(schema):
@@ -22,7 +22,8 @@ async def main() -> int:
     tools = await server.list_tools()
     names = sorted(t.name for t in tools)
     print("tools:", ", ".join(names))
-    assert names == ["filling_time", "label", "mean_load", "record_reading", "rectangle_area"], names
+    assert names == ["filling_time", "label", "last_level", "mean_load", "record_reading",
+                     "rectangle_area"], names
     for t in tools:
         schema = t.inputSchema
         for name, prop in schema["properties"].items():
@@ -68,6 +69,21 @@ async def main() -> int:
         raise AssertionError("a result outside the contract was accepted")
     subset = await create_server(["label"]).list_tools()
     assert [t.name for t in subset] == ["label"]
+    core = sorted(t.name for t in await server_of("core").list_tools())
+    assert core == ["filling_time", "label", "rectangle_area"], core
+    try:
+        server_of("nightly")
+    except ValueError as e:
+        print("refused:", e)
+    else:
+        raise AssertionError("an unknown tool set was accepted")
+    # The workspace of the tool call reaches the library; "not found" is a
+    # result, not an error.
+    await server.call_tool("record_reading", {"tank": "T1", "level": 120})
+    found = json.dumps(await server.call_tool("last_level", {"tank": "T1"}), default=str)
+    assert "120" in found and "default" in found, found
+    missing = json.dumps(await server.call_tool("last_level", {"tank": "T9"}), default=str)
+    assert "found" in missing, missing
     print("ok")
     return 0
 

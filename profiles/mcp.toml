@@ -13,6 +13,20 @@ library = "calculator_library"
 # A module whose `around(tool, arguments, options, call)` runs around every
 # tool: limits, envelopes, dispatch. Leave it out to call the library directly.
 wrapper = "calculator_wrapper"
+# A factory called once per tool call, before the wrapper and the library,
+# with the tool: what it gives (here the caller's workspace) goes to every
+# library function as the keyword `context_keyword`, and to the wrapper as
+# `call.context`. Leave it out for a library without context.
+context = "calculator_context:workspace"
+context_keyword = "workspace"
+# The tools a gateway forwards to a worker process; the others run in the
+# gateway (`routing.ROUTES`).
+worker_tools = ["mean_load"]
+
+# Named tool sets: `server_of("core")` serves the tools of `core`.
+[mcp.sets]
+core = ["rectangle_area", "filling_time", "label"]
+log = ["record_reading", "last_level", "mean_load"]
 
 # Parameters every tool takes, given to the wrapper only.
 [[mcp.options]]
@@ -22,10 +36,14 @@ values = ["brief", "full"]
 default = "brief"
 
 # Per tool: its effect (read-only by default, writer, destructive), whether it
-# reaches outside the server, and the library's own names when they differ.
+# reaches outside the server, the library's own names when they differ, and
+# whether its result may be absent ("not found", the library's None).
 [mcp.tools.filling_time]
 function = "time_to_fill"
 arguments = { flow = "flow_rate" }
 
 [mcp.tools.record_reading]
 effect = "writer"
+
+[mcp.tools.last_level]
+optional_result = true

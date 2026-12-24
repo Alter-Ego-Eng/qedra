@@ -21,3 +21,7 @@ Operation label with value (integer from negative 1000 to 1000) and rounding (Ro
 Operation record reading with tank (text of at most 20 characters) and level (measure in millimetres from 0 to 5000) gives integer from 1 to 100000.
 > Records the level of a tank in the reading log, and gives how many readings
 > the log holds.
+
+Operation last level with tank (text of at most 20 characters) gives measure in millimetres from 0 to 5000.
+> The level last recorded for a tank in the reading log; absent when the log
+> has no reading of the tank, which is an answer, not a refusal.

@@ -44,6 +44,7 @@ TOOLS: dict[str, Tool] = {
         refuses=False,
         effect="read-only",
         open_world=False,
+        runs="gateway",
     ),
     "filling_time": Tool(
         name="filling_time",
@@ -83,6 +84,7 @@ TOOLS: dict[str, Tool] = {
         refuses=True,
         effect="read-only",
         open_world=False,
+        runs="gateway",
     ),
     "mean_load": Tool(
         name="mean_load",
@@ -114,6 +116,7 @@ TOOLS: dict[str, Tool] = {
         refuses=True,
         effect="read-only",
         open_world=False,
+        runs="worker",
     ),
     "label": Tool(
         name="label",
@@ -155,6 +158,7 @@ TOOLS: dict[str, Tool] = {
         refuses=False,
         effect="read-only",
         open_world=False,
+        runs="gateway",
     ),
     "record_reading": Tool(
         name="record_reading",
@@ -191,5 +195,36 @@ TOOLS: dict[str, Tool] = {
         refuses=False,
         effect="writer",
         open_world=False,
+        runs="gateway",
+    ),
+    "last_level": Tool(
+        name="last_level",
+        title="Last level",
+        description="The level last recorded for a tank in the reading log; absent when the log has no reading of the tank, which is an answer, not a refusal.",
+        operation="lastLevel",
+        function="last_level",
+        parameters=(
+            Value(
+                name="tank",
+                keyword="tank",
+                kind="text",
+                description="Tank: at most 20 characters.",
+                length=20,
+            ),
+        ),
+        result=Value(
+            name="result",
+            keyword="result",
+            kind="integer",
+            description="Result: from 0 to 5000, in millimetres.",
+            unit="millimetres",
+            minimum=0,
+            maximum=5000,
+            optional=True,
+        ),
+        refuses=False,
+        effect="read-only",
+        open_world=False,
+        runs="gateway",
     ),
 }

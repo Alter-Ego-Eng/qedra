@@ -142,3 +142,14 @@ cartridges: lines written, mistakes caught, time to the first file.
   operation in the language (in the profile meanwhile), the `[mcp]` section
   in the profile metamodel, path types, values sent in another unit of the
   same dimension, operations with a body as tools, and per-tool options.
+- 2026-12-24: `python-mcp` settings for a deployment with many tools: a
+  context factory per tool call (`[mcp] context`), given to the library as
+  one keyword (`context_keyword`) and to the wrapper as `call.context`;
+  tool sets (`[mcp.sets]`) and gateway routing (`worker_tools`), generated
+  as data in `routing.py`; and an optional result (`optional_result`):
+  `None` is "not found", not a refusal, and `T | None` in the signature.
+  Decisions: the context is a keyword, not a library class built per
+  request, so library functions stay plain and the wrapper sees the same
+  object; the factory receives the `Tool`. Open: optional results in the
+  language (`gives … or nothing`, a metamodel and gate change), tools that
+  take no context, and these settings in the profile metamodel.

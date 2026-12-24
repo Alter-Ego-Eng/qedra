@@ -5,9 +5,13 @@ The library `calculator_library` implements the operations.
 The wrapper `calculator_wrapper` is called around every tool as
 `around(tool, arguments, options, call)`, where `call(arguments)` calls
 the library within the tool's contract and gives its result.
+The factory `calculator_context:workspace` is called once per tool call, before the
+wrapper and the library, with the tool; what it gives goes to the library
+as the keyword `workspace` (and is `call.context`).
 """
 
-from collections.abc import Iterable, Mapping
+import sys
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -16,8 +20,10 @@ from pydantic import Field
 
 import calculator_library as library
 import calculator_wrapper as wrapper
+from calculator_context import workspace as make_context
 
 from . import contract
+from .routing import tools_of
 from .tools import TOOLS
 
 SERVER = "Calculator"
@@ -26,10 +32,7 @@ INSTRUCTIONS = "A unit-aware calculator: a few operations of a small engineering
 
 def _run(name: str, arguments: dict[str, Any], options: dict[str, Any]) -> Any:
     tool = TOOLS[name]
-
-    def call(given: Mapping[str, Any]) -> Any:
-        return contract.call(tool, library, given)
-
+    call = contract.Call(tool, library, make_context(tool), "workspace")
     return wrapper.around(tool, arguments, options, call)
 
 
@@ -37,7 +40,7 @@ def _tool_rectangle_area(
     width: Annotated[float, Field(ge=0.1, le=100, description="Width: from 0.1 to 100, with at most 2 decimals, in metres.", json_schema_extra={"x-unit": "metres"})],
     depth: Annotated[float, Field(ge=0.1, le=100, description="Depth: from 0.1 to 100, with at most 2 decimals, in metres.", json_schema_extra={"x-unit": "metres"})],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
-):
+) -> Any:
     return _run("rectangle_area", {"width": width, "depth": depth}, {"detail": detail})
 
 
@@ -45,14 +48,14 @@ def _tool_filling_time(
     volume: Annotated[int, Field(ge=1, le=100000, description="Volume: from 1 to 100000, in litres.", json_schema_extra={"x-unit": "litres"})],
     flow: Annotated[int, Field(ge=1, le=5000, description="Flow: from 1 to 5000, in litres per hour.", json_schema_extra={"x-unit": "litres per hour"})],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
-):
+) -> Any:
     return _run("filling_time", {"volume": volume, "flow": flow}, {"detail": detail})
 
 
 def _tool_mean_load(
     loads: Annotated[list[Annotated[int, Field(ge=0, le=50000)]], Field(max_length=8, description="Loads: a list of at most 8 values, each from 0 to 50000, in newtons.", json_schema_extra={"x-unit": "newtons"})],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
-):
+) -> Any:
     return _run("mean_load", {"loads": loads}, {"detail": detail})
 
 
@@ -61,7 +64,7 @@ def _tool_label(
     rounding: Annotated[Literal["Down", "Nearest", "Up"], Field(description="Rounding: how a label rounds its value; one of Down, Nearest, Up.")],
     prefix: Annotated[str, Field(max_length=12, description="Prefix: at most 12 characters.")],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
-):
+) -> Any:
     return _run("label", {"value": value, "rounding": rounding, "prefix": prefix}, {"detail": detail})
 
 
@@ -69,8 +72,15 @@ def _tool_record_reading(
     tank: Annotated[str, Field(max_length=20, description="Tank: at most 20 characters.")],
     level: Annotated[int, Field(ge=0, le=5000, description="Level: from 0 to 5000, in millimetres.", json_schema_extra={"x-unit": "millimetres"})],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
-):
+) -> Any:
     return _run("record_reading", {"tank": tank, "level": level}, {"detail": detail})
+
+
+def _tool_last_level(
+    tank: Annotated[str, Field(max_length=20, description="Tank: at most 20 characters.")],
+    detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
+) -> Any:
+    return _run("last_level", {"tank": tank}, {"detail": detail})
 
 
 FUNCTIONS = {
@@ -79,6 +89,7 @@ FUNCTIONS = {
     "mean_load": _tool_mean_load,
     "label": _tool_label,
     "record_reading": _tool_record_reading,
+    "last_level": _tool_last_level,
 }
 
 
@@ -107,10 +118,18 @@ def create_server(names: Iterable[str] | None = None) -> FastMCP:
             name=tool.name,
             description=tool.description,
             annotations=annotations(tool),
+            structured_output=False,
         )
     return server
 
 
+def server_of(tool_set: str) -> FastMCP:
+    """The server of a tool set of the profile (`routing.SETS`)."""
+    return create_server(tools_of(tool_set))
+
+
 def main() -> None:
-    """Serve every tool on standard input and output."""
-    create_server().run()
+    """Serve on standard input and output the tool set the first argument
+    names, every tool when none is named."""
+    sets = sys.argv[1:]
+    (server_of(sets[0]) if sets else create_server()).run()

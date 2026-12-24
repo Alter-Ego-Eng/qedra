@@ -5,12 +5,17 @@
 # (crates/cartridges/python-mcp/tests/python/): it must list its tools, every
 # number with a range and every parameter with a description, refuse
 # arguments outside the contract, and call the library within it.
-# Needs python3 with the `mcp` package (`pip install 'mcp>=1.10,<2'`); without
-# it the import is skipped, with a message, unless QED_REQUIRE_MCP=1.
+# The contract, the routing table and the tool sets are checked with plain
+# python3 first (check_contract.py: they do not import the SDK). The server
+# needs the `mcp` package (`pip install 'mcp>=1.10,<2'`); without it the
+# import is skipped, with a message, unless QED_REQUIRE_MCP=1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 qed=${QED:-target/debug/qed}
 "$qed" gen mcp --model model/fixtures/calculator.tuml --check
+export PYTHONPATH="$PWD/generated/mcp/calculator/python-mcp:$PWD/crates/cartridges/python-mcp/tests/python"
+export PYTHONDONTWRITEBYTECODE=1
+python3 crates/cartridges/python-mcp/tests/python/check_contract.py
 if ! python3 -c 'import mcp' 2>/dev/null; then
   if [ "${QED_REQUIRE_MCP:-0}" = 1 ]; then
     echo "FAIL: python3 has no mcp package" >&2; exit 1
@@ -18,6 +23,4 @@ if ! python3 -c 'import mcp' 2>/dev/null; then
   echo "skipped: python3 has no mcp package (pip install 'mcp>=1.10,<2')"
   exit 0
 fi
-export PYTHONPATH="$PWD/generated/mcp/calculator/python-mcp:$PWD/crates/cartridges/python-mcp/tests/python"
-export PYTHONDONTWRITEBYTECODE=1
 python3 crates/cartridges/python-mcp/tests/python/check_server.py

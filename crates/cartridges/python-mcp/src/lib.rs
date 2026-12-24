@@ -19,8 +19,12 @@
 //! library module, a wrapper module called around every tool (envelopes,
 //! limits, dispatch belong to the team, not to qed), parameters added to
 //! every tool for that wrapper, and per tool its effect (read-only, writer,
-//! destructive), whether it reaches outside the server, and the library's own
-//! names of the function and its keywords.
+//! destructive), whether it reaches outside the server, the library's own
+//! names of the function and its keywords, and whether its result may be
+//! absent. A deployment's facts are profile settings too: a context factory
+//! called once per tool call (the caller's workspace), passed to the library
+//! and shown to the wrapper; named tool sets; and which tools a gateway
+//! forwards to a worker (`routing.py`, data without the SDK).
 //!
 //! Library operations with a body and operations of a class are not tools:
 //! they are part of the model's behaviour, not of a library.
@@ -67,6 +71,7 @@ impl Cartridge for PythonMcp {
         out.emit(format!("{package}/__main__.py"), python::main_module())?;
         out.emit(format!("{package}/contract.py"), python::CONTRACT)?;
         out.emit(format!("{package}/tools.py"), python::tools(&server))?;
+        out.emit(format!("{package}/routing.py"), python::routing(&server))?;
         out.emit(format!("{package}/server.py"), python::server(&server))?;
         Ok(())
     }
@@ -86,7 +91,18 @@ pub(crate) struct Server {
     pub library: String,
     pub wrapper: Option<String>,
     pub options: Vec<Option_>,
+    pub context: Option<Context>,
+    /// Named tool sets, by name, each with its tools in the profile's order.
+    pub sets: Vec<(String, Vec<String>)>,
     pub tools: Vec<Tool>,
+}
+
+/// The per-request context: `from module import function`, given to the
+/// library as `keyword`.
+pub(crate) struct Context {
+    pub module: String,
+    pub function: String,
+    pub keyword: String,
 }
 
 /// A parameter added to every tool, given to the wrapper.
@@ -110,6 +126,8 @@ pub(crate) struct Tool {
     pub refuses: bool,
     pub effect: McpEffect,
     pub open_world: bool,
+    /// Forwarded by a gateway to a worker, rather than run in the gateway.
+    pub worker: bool,
 }
 
 /// What a value is, as JSON gives it.
@@ -139,6 +157,8 @@ pub(crate) struct Value {
     pub capacity: Option<i64>,
     pub choices: Vec<String>,
     pub description: String,
+    /// A result that may be absent (`None`, "not found").
+    pub optional: bool,
 }
 
 /// A name as Python writes it: snake case, escaped if it is a reserved word
@@ -227,13 +247,24 @@ impl Server {
                 "options are given to the wrapper: name a `wrapper` module in `[mcp]`",
             ));
         }
+        let context = settings
+            .context
+            .as_deref()
+            .map(|c| context(&model.name, c, settings.context_keyword.as_deref()))
+            .transpose()?;
+        if context.is_none() && settings.context_keyword.is_some() {
+            return Err(unsupported(
+                &model.name,
+                "`context_keyword` names the library's keyword for the context: name the factory too (`context = \"module:function\"`)",
+            ));
+        }
         let mut tools = Vec::new();
         for op in model
             .operations
             .iter()
             .filter(|o| o.cases.is_empty() && o.context.is_none())
         {
-            tools.push(tool(model, op, settings, &options)?);
+            tools.push(tool(model, op, settings, &options, context.as_ref())?);
         }
         if tools.is_empty() {
             return Err(unsupported(
@@ -241,7 +272,7 @@ impl Server {
                 "the model has no operation to serve: a tool is an operation of a library (`Operation NAME with … gives ….`)",
             ));
         }
-        let names: BTreeSet<&str> = tools.iter().map(|t| t.name.as_str()).collect();
+        let names: BTreeSet<String> = tools.iter().map(|t| t.name.clone()).collect();
         if names.len() != tools.len() {
             return Err(unsupported(
                 &model.name,
@@ -253,9 +284,69 @@ impl Server {
                 &model.name,
                 format!(
                     "the profile binds the tool `{unknown}`, which the model does not have; tools: {}",
-                    names.into_iter().collect::<Vec<_>>().join(", ")
+                    names
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
             ));
+        }
+        let known = |what: &str, name: &str| {
+            if names.contains(name) {
+                Ok(())
+            } else {
+                Err(unsupported(
+                    &model.name,
+                    format!(
+                        "{what} names the tool `{name}`, which the model does not have; tools: {}",
+                        names
+                            .iter()
+                            .map(String::as_str)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                ))
+            }
+        };
+        let mut sets = Vec::new();
+        for (set, members) in &settings.sets {
+            if !is_identifier(set) {
+                return Err(unsupported(
+                    &model.name,
+                    format!("the tool set `{set}` is not a Python name"),
+                ));
+            }
+            if members.is_empty() {
+                return Err(unsupported(
+                    &model.name,
+                    format!("the tool set `{set}` has no tools"),
+                ));
+            }
+            let mut seen = BTreeSet::new();
+            for m in members {
+                known(&format!("the tool set `{set}`"), m)?;
+                if !seen.insert(m.as_str()) {
+                    return Err(unsupported(
+                        &model.name,
+                        format!("the tool set `{set}` names `{m}` twice"),
+                    ));
+                }
+            }
+            sets.push((set.clone(), members.clone()));
+        }
+        let mut seen = BTreeSet::new();
+        for w in &settings.worker_tools {
+            known("`worker_tools`", w)?;
+            if !seen.insert(w.as_str()) {
+                return Err(unsupported(
+                    &model.name,
+                    format!("`worker_tools` names `{w}` twice"),
+                ));
+            }
+        }
+        for t in &mut tools {
+            t.worker = seen.contains(t.name.as_str());
         }
         let package = format!("{}_mcp", py_name(&model.name).trim_end_matches('_'));
         Ok(Server {
@@ -274,6 +365,8 @@ impl Server {
             library: settings.library.clone(),
             wrapper: settings.wrapper.clone(),
             options,
+            context,
+            sets,
             tools,
         })
     }
@@ -285,6 +378,7 @@ fn tool(
     op: &Operation,
     settings: &Mcp,
     options: &[Option_],
+    context: Option<&Context>,
 ) -> Result<Tool, CartridgeError> {
     let name = py_name(&op.name);
     let Some(description) = op.description.as_deref().map(one_line) else {
@@ -305,6 +399,15 @@ fn tool(
                 ));
             }
             v.keyword = k.clone();
+        }
+        if let Some(c) = context.filter(|c| c.keyword == v.keyword) {
+            return Err(unsupported(
+                &op.id,
+                format!(
+                    "the parameter `{}` is given to the library as `{}`, the keyword of the context: rename one (`context_keyword`, or `arguments` of the tool)",
+                    v.name, c.keyword
+                ),
+            ));
         }
         if options.iter().any(|o| o.name == v.name) {
             return Err(unsupported(
@@ -340,6 +443,7 @@ fn tool(
     };
     let mut result = value(model, op, &op.result)?;
     result.name = "result".into();
+    result.optional = binding.is_some_and(|b| b.optional_result);
     Ok(Tool {
         title: capitalised(&words(&op.name)),
         name,
@@ -351,6 +455,35 @@ fn tool(
         refuses: op.refuses,
         effect: binding.map(|b| b.effect).unwrap_or_default(),
         open_world: binding.is_some_and(|b| b.open_world),
+        worker: false,
+    })
+}
+
+/// The context factory `module:function`, and the library's keyword for
+/// what it gives.
+fn context(model: &str, text: &str, keyword: Option<&str>) -> Result<Context, CartridgeError> {
+    let Some((module, function)) = text
+        .split_once(':')
+        .filter(|(m, f)| is_module(m) && is_identifier(f))
+    else {
+        return Err(unsupported(
+            model,
+            format!(
+                "the context `{text}` is not a factory `module:function` (for example `my_app.workspace:current`)"
+            ),
+        ));
+    };
+    let keyword = keyword.unwrap_or("context");
+    if !is_identifier(keyword) || targets::is_reserved(targets::python(), keyword) {
+        return Err(unsupported(
+            model,
+            format!("the context keyword `{keyword}` is not a Python name"),
+        ));
+    }
+    Ok(Context {
+        module: module.to_string(),
+        function: function.to_string(),
+        keyword: keyword.to_string(),
     })
 }
 
@@ -424,6 +557,7 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
         capacity: p.capacity,
         choices,
         description: String::new(),
+        optional: false,
     };
     let enum_text = match &p.r#type {
         TypeRef::EnumTypeRef { target } => model

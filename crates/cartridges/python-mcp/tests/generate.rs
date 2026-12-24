@@ -59,6 +59,7 @@ fn output_is_deterministic_and_committed() {
             "calculator_mcp/__init__.py",
             "calculator_mcp/__main__.py",
             "calculator_mcp/contract.py",
+            "calculator_mcp/routing.py",
             "calculator_mcp/server.py",
             "calculator_mcp/tools.py",
             "pyproject.toml"
@@ -147,6 +148,26 @@ fn without_a_wrapper_the_library_is_called_directly() {
     let server = &out.files()["calculator_mcp/server.py"];
     assert!(!server.contains("as wrapper"), "{server}");
     assert!(server.contains("    return call(arguments)\n"), "{server}");
+    // No context: the library gets its parameters only.
+    assert!(!server.contains("make_context"), "{server}");
+    assert!(
+        server.contains("    call = contract.Call(tool, library)\n"),
+        "{server}"
+    );
+    // Without a wrapper the tool gives the library's result: its type.
+    assert!(
+        server.contains(") -> float:\n    return _run(\"rectangle_area\""),
+        "{server}"
+    );
+    let routing = &out.files()["calculator_mcp/routing.py"];
+    assert!(
+        routing.contains("SETS: dict[str, tuple[str, ...]] = {}\n"),
+        "{routing}"
+    );
+    assert!(
+        routing.contains("    \"mean_load\": \"gateway\",\n"),
+        "{routing}"
+    );
     assert!(server.contains("SERVER = \"Calculator\"\n"), "{server}");
 }
 
@@ -206,5 +227,108 @@ fn reserved_words_of_python_are_escaped() {
     assert!(
         server.contains("def _tool_pass_(\n    lambda_: Annotated[int"),
         "{server}"
+    );
+}
+
+#[test]
+fn the_context_reaches_the_library_and_the_wrapper() {
+    let out = generate_with(&calculator(), Some(&shipped())).unwrap();
+    let server = &out.files()["calculator_mcp/server.py"];
+    assert!(
+        server.contains("from calculator_context import workspace as make_context\n"),
+        "{server}"
+    );
+    assert!(
+        server.contains(
+            "    tool = TOOLS[name]\n    call = contract.Call(tool, library, make_context(tool), \"workspace\")\n    return wrapper.around(tool, arguments, options, call)\n"
+        ),
+        "{server}"
+    );
+    // With a wrapper, what a tool gives is the wrapper's.
+    assert!(
+        server.contains(") -> Any:\n    return _run(\"last_level\""),
+        "{server}"
+    );
+    assert!(
+        server.contains("            structured_output=False,\n"),
+        "{server}"
+    );
+    let contract = &out.files()["calculator_mcp/contract.py"];
+    assert!(!contract.contains("import mcp") && !contract.contains("from mcp"));
+    assert!(contract.contains("class Call:"), "{contract}");
+}
+
+#[test]
+fn sets_routes_and_optional_results() {
+    let out = generate_with(&calculator(), Some(&shipped())).unwrap();
+    let routing = &out.files()["calculator_mcp/routing.py"];
+    assert!(
+        !routing.contains("\nimport ") && !routing.contains("\nfrom "),
+        "{routing}"
+    );
+    assert!(
+        routing.contains("    \"mean_load\": \"worker\",\n"),
+        "{routing}"
+    );
+    assert!(
+        routing.contains("    \"label\": \"gateway\",\n"),
+        "{routing}"
+    );
+    assert!(
+        routing.contains("    \"core\": (\n        \"rectangle_area\",\n        \"filling_time\",\n        \"label\",\n    ),\n"),
+        "{routing}"
+    );
+    let tools = &out.files()["calculator_mcp/tools.py"];
+    assert!(tools.contains("        runs=\"worker\",\n"), "{tools}");
+    assert!(tools.contains("            optional=True,\n"), "{tools}");
+    let server = &out.files()["calculator_mcp/server.py"];
+    assert!(
+        server.contains("def server_of(tool_set: str) -> FastMCP:"),
+        "{server}"
+    );
+    // Without a wrapper, an optional result is `T | None` in the signature.
+    let p = profile(
+        "name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"calc\"\n\n[mcp.tools.last_level]\noptional_result = true\n",
+    );
+    let out = generate_with(&calculator(), Some(&p)).unwrap();
+    let server = &out.files()["calculator_mcp/server.py"];
+    assert!(
+        server.contains(") -> int | None:\n    return _run(\"last_level\""),
+        "{server}"
+    );
+}
+
+#[test]
+fn unknown_sets_tools_and_contexts_are_refused() {
+    let r = refusal(
+        &calculator(),
+        "\n[mcp.sets]\ncore = [\"label\", \"lable\"]\n",
+    );
+    assert!(
+        r.contains("tool set `core`") && r.contains("`lable`") && r.contains("tools: filling_time"),
+        "{r}"
+    );
+    let r = refusal(
+        &calculator(),
+        "\n[mcp.sets]\ncore = [\"label\", \"label\"]\n",
+    );
+    assert!(r.contains("twice"), "{r}");
+    let r = refusal(&calculator(), "\n[mcp.sets]\nnone = []\n");
+    assert!(r.contains("has no tools"), "{r}");
+    let r = refusal(&calculator(), "\n[mcp.sets]\n\"core set\" = [\"label\"]\n");
+    assert!(r.contains("not a Python name"), "{r}");
+    let r = refusal(&calculator(), "worker_tools = [\"solve\"]\n");
+    assert!(r.contains("`worker_tools`") && r.contains("`solve`"), "{r}");
+    let r = refusal(&calculator(), "context = \"workspace\"\n");
+    assert!(r.contains("module:function"), "{r}");
+    let r = refusal(&calculator(), "context_keyword = \"ws\"\n");
+    assert!(r.contains("name the factory too"), "{r}");
+    let r = refusal(
+        &calculator(),
+        "context = \"app:current\"\ncontext_keyword = \"tank\"\n",
+    );
+    assert!(
+        r.contains("`tank`") && r.contains("keyword of the context"),
+        "{r}"
     );
 }
