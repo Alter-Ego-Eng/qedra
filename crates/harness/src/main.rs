@@ -6,6 +6,7 @@ mod agents;
 mod architecture;
 mod change;
 mod command;
+mod command_test;
 mod conform;
 mod contract;
 mod gatefix;
@@ -16,6 +17,7 @@ mod mcp;
 mod preferences;
 mod report;
 mod roundtrip;
+mod sha256;
 mod trace;
 mod transform;
 mod translate;
@@ -58,6 +60,16 @@ usage:
                             generate artifacts for profiles/PROFILE.toml; a
                             deployment profile lowers MODEL (gates included)
                             into generated/PROFILE/<service>/<cartridge>/
+  qed gen --profile-file PATH [--model MODEL] [--out DIR] [--check]
+                            the same with a profile kept anywhere (in another
+                            repository); {profile_dir} in a command's program
+                            is the profile file's directory
+  qed command-test (PROFILE | --profile-file PATH) --model MODEL
+           [--cartridge NAME] [--format text|json]
+                            the conformance test of command cartridges: run
+                            each twice on MODEL, report every rule of
+                            qed.command.v1 broken (pin, schema, paths,
+                            refusals, determinism)
                             (or DIR/<cartridge>/); --check: fail if the
                             committed output differs
   qed check FILE|DIR [--format text|json|markdown] [--profile P]...
@@ -240,7 +252,12 @@ fn main() -> ExitCode {
         ["ir", "compact", file] => ir_compact(file),
         ["ir", "expand", file] => ir_expand(file),
         ["ir", "lower", file] => ir_lower(file),
-        ["gen", profile, rest @ ..] => gen_command(profile, rest),
+        ["gen", "--profile-file", path, rest @ ..] => load_profile_file(path)
+            .and_then(|p| gen_command(&p, &format!("--profile-file {path}"), rest)),
+        ["gen", profile, rest @ ..] => {
+            load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
+        }
+        ["command-test", rest @ ..] => command_test::run(rest),
         ["apply", model, patch, flags @ ..] => match parse_flags(flags) {
             Some(f) => apply(model, patch, f),
             None => {
@@ -528,7 +545,7 @@ fn fmt(files: &[&str], check: bool, canonical: bool) -> Result<()> {
 /// metamodels into its `output`; a deployment profile lowers `model` and writes
 /// each cartridge's files to `generated/<profile>/<service>/<cartridge>/`.
 /// `qed gen PROFILE [--model MODEL] [--out DIR] [--check]`.
-fn gen_command(profile: &str, args: &[&str]) -> Result<()> {
+fn gen_command(p: &qed_mda::Profile, profile: &str, args: &[&str]) -> Result<()> {
     let (mut model, mut out, mut check) = (None, None, false);
     let mut i = 0;
     while i < args.len() {
@@ -546,11 +563,17 @@ fn gen_command(profile: &str, args: &[&str]) -> Result<()> {
         }
         i += 1;
     }
-    generate(profile, model, out, check)
+    generate(p, profile, model, out, check)
 }
 
-fn generate(profile: &str, model: Option<&str>, out: Option<&str>, check: bool) -> Result<()> {
-    let p = load_profile(profile)?;
+/// `profile` is how the command line named the profile, for messages.
+fn generate(
+    p: &qed_mda::Profile,
+    profile: &str,
+    model: Option<&str>,
+    out: Option<&str>,
+    check: bool,
+) -> Result<()> {
     command::CHECKING.store(check, std::sync::atomic::Ordering::Relaxed);
     let mut stale = Vec::new();
     if let Some(output) = &p.output {
@@ -563,7 +586,7 @@ fn generate(profile: &str, model: Option<&str>, out: Option<&str>, check: bool) 
             let model = tuml::parse_with(&std::fs::read_to_string(model_path)?, &used)
                 .map_err(|e| format!("{model_path}: {e}"))?;
             for id in &p.cartridges {
-                let files = run_cartridge(id, &model, &used, profile, None, &p.cartridges)?;
+                let files = run_cartridge(id, &model, &used, p, None, &p.cartridges)?;
                 sync_files(&files, std::path::Path::new(output), check, &mut stale)?;
             }
         }
@@ -580,11 +603,11 @@ fn generate(profile: &str, model: Option<&str>, out: Option<&str>, check: bool) 
         let base = match out {
             Some(dir) => std::path::PathBuf::from(dir),
             None => std::path::Path::new("generated")
-                .join(profile)
+                .join(&p.name)
                 .join(qed_cartridge_api::rust::snake(&model.name)),
         };
         for id in &p.cartridges {
-            let files = run_cartridge(id, &model, &[], profile, None, &p.cartridges)?;
+            let files = run_cartridge(id, &model, &[], p, None, &p.cartridges)?;
             sync_files(&files, &base.join(id), check, &mut stale)?;
         }
     } else {
@@ -593,15 +616,15 @@ fn generate(profile: &str, model: Option<&str>, out: Option<&str>, check: bool) 
                 format!("profile `{profile}` lowers a domain model: add --model FILE").into(),
             );
         };
-        let (model, platform) = lower_checked(model_path, &p)?;
+        let (model, platform) = lower_checked(model_path, p)?;
         let base = match out {
             Some(dir) => std::path::PathBuf::from(dir),
             None => std::path::Path::new("generated")
-                .join(profile)
+                .join(&p.name)
                 .join(&platform.name),
         };
         for id in &p.cartridges {
-            let files = run_cartridge(id, &model, &[], profile, Some(&platform), &p.cartridges)?;
+            let files = run_cartridge(id, &model, &[], p, Some(&platform), &p.cartridges)?;
             sync_files(&files, &base.join(id), check, &mut stale)?;
         }
     }
@@ -620,11 +643,11 @@ fn run_cartridge(
     id: &str,
     model: &Model,
     used: &[Model],
-    profile: &str,
+    p: &qed_mda::Profile,
     platform: Option<&qed_model::psm::Platform>,
     cartridges: &[String],
 ) -> Result<command::Files> {
-    let p = load_profile(profile)?;
+    let profile = p.name.as_str();
     if let Some(c) = p.commands.get(id) {
         if qed_codegen::find(id).is_some() {
             return Err(format!(
@@ -633,7 +656,7 @@ fn run_cartridge(
             .into());
         }
         let model = qed_model::lowering::lower(&tuml::workspace::compose(model, used));
-        return command::run(id, c, &model, &p);
+        return command::run(id, c, &model, p);
     }
     let cartridge = qed_codegen::find(id).ok_or_else(|| format!("unknown cartridge `{id}`"))?;
     let mut out = qed_cartridge_api::Emitter::default();
@@ -759,9 +782,20 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
 }
 
 fn load_profile(name: &str) -> Result<qed_mda::Profile> {
-    let path = format!("profiles/{name}.toml");
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
-    Ok(qed_mda::Profile::parse(&text).map_err(|e| format!("{path}: {e}"))?)
+    load_profile_file(&format!("profiles/{name}.toml"))
+}
+
+/// A profile read from any file (`qed gen --profile-file PATH`, step 50):
+/// `{profile_dir}` in its commands stands for the file's directory.
+fn load_profile_file(path: &str) -> Result<qed_mda::Profile> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let mut p = qed_mda::Profile::parse(&text).map_err(|e| format!("{path}: {e}"))?;
+    let dir = match std::path::Path::new(path).parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => std::path::Path::new("."),
+    };
+    p.dir = Some(std::fs::canonicalize(dir).map_err(|e| format!("{path}: {e}"))?);
+    Ok(p)
 }
 
 fn lower(file: &str, profile: &str, format: &str) -> Result<()> {

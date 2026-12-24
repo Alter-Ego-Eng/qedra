@@ -22,6 +22,10 @@ pub struct Profile {
     /// gives them (step 49).
     #[serde(default)]
     pub commands: std::collections::BTreeMap<String, Command>,
+    /// The directory of the profile's file, set by whoever reads it: what
+    /// `{profile_dir}` in a command's program stands for (step 50).
+    #[serde(skip)]
+    pub dir: Option<std::path::PathBuf>,
 }
 
 /// A program outside qed that generates files from the model.
@@ -35,7 +39,16 @@ pub struct Command {
     /// When the second run that checks determinism happens.
     #[serde(default)]
     pub rerun: Rerun,
+    /// The SHA-256 of the pinned file (64 lower-case hexadecimal digits):
+    /// qed refuses to run the program when the file has another (step 50).
+    pub sha256: Option<String>,
+    /// The file `sha256` pins; by default the program itself
+    /// (`program[0]`), which must then be a path.
+    pub pinned: Option<String>,
 }
+
+/// What `{profile_dir}` stands for in a command's program and `pinned`.
+pub const PROFILE_DIR: &str = "{profile_dir}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -60,6 +73,24 @@ impl Profile {
             if c.timeout_seconds.is_some_and(|t| t < 1) {
                 return Err(format!(
                     "command `{name}`: a timeout is at least one second"
+                ));
+            }
+            if let Some(h) = &c.sha256
+                && (h.len() != 64 || !h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+            {
+                return Err(format!(
+                    "command `{name}`: sha256 is 64 lower-case hexadecimal digits, as `sha256sum` prints them"
+                ));
+            }
+            if c.pinned.is_some() && c.sha256.is_none() {
+                return Err(format!(
+                    "command `{name}`: `pinned` names the file `sha256` pins; add `sha256`"
+                ));
+            }
+            if c.sha256.is_some() && c.pinned.is_none() && !c.program[0].contains('/') {
+                return Err(format!(
+                    "command `{name}`: sha256 pins the program file, but `{}` is not a path; name the file with `pinned` (for instance `pinned = \"{PROFILE_DIR}/tool.py\"`)",
+                    c.program[0]
                 ));
             }
         }

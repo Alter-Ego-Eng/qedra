@@ -25,7 +25,7 @@ fn files(model: &Model, profile: &str) -> std::result::Result<BTreeMap<String, S
     let mut out = BTreeMap::new();
     for id in &p.cartridges {
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            run_cartridge(id, model, &[], profile, platform.as_ref(), &p.cartridges)
+            run_cartridge(id, model, &[], &p, platform.as_ref(), &p.cartridges)
                 .map_err(|e| e.to_string())
         }));
         match run {

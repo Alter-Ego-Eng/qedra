@@ -246,6 +246,7 @@ pub fn run(source: &str, args: &[&str]) -> Result<()> {
     // The target, generated from the model.
     let generated = out.join("generated");
     crate::generate(
+        &crate::load_profile("embedded")?,
         "embedded",
         Some(&model_path),
         Some(&generated.to_string_lossy()),

@@ -95,3 +95,40 @@ cartridges: lines written, mistakes caught, time to the first file.
 ## Progress
 
 - 2026-12-18: planned. Command cartridges (the boundary) exist since step 49.
+- 2026-12-24: items 1 and 2 done, except the refusal shown in the editor
+  and the program's version. Decisions:
+  - Two schemas, one per direction (`command-input.v1.schema.json`,
+    `command-output.v1.schema.json`), rather than one file with both:
+    each validates one message on its own, without a `oneOf` to pick the
+    direction. They are written by `qed schema --dir` like the others,
+    from `qed_model::canonical`, and refer to the IR and profile schemas
+    by `$id`. The checker of the output (`crates/harness/src/command.rs`)
+    is hand-written, with no JSON Schema dependency; a test keeps its keys
+    equal to the schema's.
+  - Compatibility: within `qed.command.v1` fields are only added. Readers
+    ignore what they do not know; `qed command-test` warns of unknown
+    output fields (`command.unknown-field`), since a typo there would
+    otherwise pass unseen.
+  - Program paths: a `{profile_dir}` placeholder, not relative paths
+    resolved against the profile. It keeps every existing profile
+    meaning what it meant (`["python3", "tools/plates.py"]` still runs from
+    the current directory) and keeps `python3` found on `PATH`. The
+    placeholder is replaced only when running; the input shows the program
+    as written, so it is the same on every machine.
+  - Pinning: `sha256` of a file, `pinned` naming it (by default
+    `program[0]`, which must then be a path: hashing an interpreter's name
+    would pin nothing). SHA-256 is computed by a few lines in
+    `crates/harness/src/sha256.rs`, checked against the FIPS vectors,
+    rather than a new dependency. `sha256` and `pinned` are not part of
+    the profile model (`model/self/profile.tuml`), so the program does not
+    see them; adding them there is a metamodel change left for later.
+    Pinning by version (a `--version` the program answers) is left open:
+    the hash already decides.
+  - `qed command-test` always runs twice, whatever `rerun` says, builds
+    the input as `qed gen` does (the gate included), and reports every
+    problem with a rule `command.*`, where it is in the output
+    (`files[2].path`) and a message; refusals are errors
+    (`command.refusal`), and one that names no name or id of the input
+    model is reported too (`command.refusal-element`). These rules are
+    not yet in the catalogue of diagnostics (`model/self/diagnostics.tuml`,
+    `qed rules`), nor shown in the editor: both are left open.

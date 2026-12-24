@@ -36,7 +36,9 @@ json.dump({"format": "qed.command.v1", "files": files, "refusals": refusals}, sy
 "#;
 
 fn gate() -> Option<String> {
-    let g = format!("{ROOT}/lean/.lake/build/bin/qed-check");
+    let g = std::env::var("QED_CHECK")
+        .ok()
+        .unwrap_or_else(|| format!("{ROOT}/lean/.lake/build/bin/qed-check"));
     Path::new(&g).exists().then_some(g)
 }
 

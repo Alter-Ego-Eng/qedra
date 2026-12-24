@@ -21,7 +21,7 @@ fn generate(model: &Model, p: &qed_mda::Profile) -> std::result::Result<Files, S
     };
     let mut files = Files::new();
     for id in &p.cartridges {
-        let out = crate::run_cartridge(id, model, &[], &p.name, platform.as_ref(), &p.cartridges)
+        let out = crate::run_cartridge(id, model, &[], p, platform.as_ref(), &p.cartridges)
             .map_err(|e| e.to_string())?;
         for (path, bytes) in out {
             files.insert(
