@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use qed_mda::firestore::Concurrency;
 
+use crate::layout::{self, Py, keyword};
 use crate::{Collection, Kind, Schema, Value};
 
 pub(crate) const HEADER: &str =
@@ -128,92 +129,97 @@ pub(crate) fn doc(text: &str, indent: &str) -> String {
     out
 }
 
-/// A statement ending in a call, as ruff formats it: on one line when it
-/// fits, else its arguments on one indented line, else one per line.
+/// A statement ending in a call, as ruff formats it ([`layout`]).
 pub(crate) fn wrapped(indent: &str, head: &str, args: &[String]) -> String {
-    let one = format!("{indent}{head}({})", args.join(", "));
+    let args = args.iter().map(|a| Py::from(a.clone())).collect();
+    layout::statement(indent, "", &layout::call(head, args))
+}
+
+/// A function's `def` line at `indent`, as ruff formats it: on one line
+/// when it fits, else its parameters on one indented line, else one per
+/// line with a trailing comma.
+pub(crate) fn def(indent: &str, name: &str, params: &[String], result: &str) -> String {
+    let one = format!("{indent}def {name}({}) -> {result}:", params.join(", "));
     if one.chars().count() <= 88 {
         return one + "\n";
     }
-    let inner = format!("{indent}    {}", args.join(", "));
-    if inner.chars().count() <= 88 {
-        return format!("{indent}{head}(\n{inner}\n{indent})\n");
+    let inner = format!("{indent}    {}", params.join(", "));
+    let close = format!("{indent}) -> {result}:");
+    if inner.chars().count() <= 88 && close.chars().count() <= 88 {
+        return format!("{indent}def {name}(\n{inner}\n{close}\n");
     }
-    let mut s = format!("{indent}{head}(\n");
-    for a in args {
-        let _ = writeln!(s, "{indent}    {a},");
+    let mut s = format!("{indent}def {name}(\n");
+    for p in params {
+        let _ = writeln!(s, "{indent}    {p},");
     }
-    let _ = writeln!(s, "{indent})");
+    let _ = writeln!(s, "{close}");
     s
 }
 
-/// A tuple literal: `("a", "b")`, `("a",)`.
-pub(crate) fn tuple(items: &[String]) -> String {
-    match items {
-        [one] => format!("({one},)"),
-        _ => format!("({})", items.join(", ")),
+/// `from MODULE import A, B` as ruff formats and sorts it: on one line
+/// when it fits, else one name per line in parentheses.
+pub(crate) fn import_from(module: &str, names: &[String]) -> String {
+    let one = format!("from {module} import {}", names.join(", "));
+    if one.chars().count() <= 88 {
+        return one + "\n";
     }
+    let mut s = format!("from {module} import (\n");
+    for n in names {
+        let _ = writeln!(s, "    {n},");
+    }
+    s.push_str(")\n");
+    s
 }
 
-/// A call printed on one line when it fits, else one argument per line.
-fn call(name: &str, args: &[String], indent: &str) -> String {
-    let one = format!("{name}({})", args.join(", "));
-    if indent.len() + one.len() < 88 {
-        return one;
-    }
-    let mut s = format!("{name}(\n");
-    for a in args {
-        let _ = writeln!(s, "{indent}    {a},");
-    }
-    s.push_str(indent);
-    s.push(')');
-    s
+/// A tuple of texts: `("a", "b")`, `("a",)`.
+pub(crate) fn tuple(items: &[String]) -> Py {
+    layout::tuple(items.iter().map(|i| Py::from(i.clone())).collect())
 }
 
 /// `Value(name="seconds", kind="integer", …)`, defaults left out.
-pub(crate) fn value(v: &Value, indent: &str) -> String {
+pub(crate) fn value(v: &Value) -> Py {
     let mut args = vec![
-        format!("name={}", lit(&v.name)),
-        format!("kind={}", lit(kind(v.kind))),
+        keyword("name", lit(&v.name)),
+        keyword("kind", lit(kind(v.kind))),
     ];
     if v.optional {
-        args.push("optional=True".into());
+        args.push(keyword("optional", "True"));
     }
     if v.list {
-        args.push("list=True".into());
+        args.push(keyword("list", "True"));
         if v.fewest > 0 {
-            args.push(format!("fewest={}", v.fewest));
+            args.push(keyword("fewest", v.fewest.to_string()));
         }
         if let Some(c) = v.capacity {
-            args.push(format!("capacity={c}"));
+            args.push(keyword("capacity", c.to_string()));
         }
     }
     if let Some(u) = &v.unit {
-        args.push(format!("unit={}", lit(u)));
+        args.push(keyword("unit", lit(u)));
     }
     if let Some(m) = &v.minimum {
-        args.push(format!("minimum={m}"));
+        args.push(keyword("minimum", m.clone()));
     }
     if let Some(m) = &v.maximum {
-        args.push(format!("maximum={m}"));
+        args.push(keyword("maximum", m.clone()));
     }
     if let Some(d) = v.decimals {
-        args.push(format!("decimals={d}"));
+        args.push(keyword("decimals", d.to_string()));
     }
     if let Some(n) = v.length {
-        args.push(format!("length={n}"));
+        args.push(keyword("length", n.to_string()));
     }
     if !v.choices.is_empty() {
         let c: Vec<String> = v.choices.iter().map(|c| lit(c)).collect();
-        args.push(format!("choices={}", tuple(&c)));
+        args.push(keyword("choices", tuple(&c)));
     }
     if let Some(p) = &v.pattern {
-        args.push(format!("pattern=r\"{p}\""));
+        args.push(keyword("pattern", format!("r\"{p}\"")));
     }
     if let Some(t) = &v.target {
-        args.push(format!("target={}", lit(t)));
+        args.push(keyword("target", lit(t)));
     }
-    call("Value", &args, indent)
+    layout::call("Value", args)
 }
 
 /// `telescopes/{telescope}/campaigns/{campaign}`.
@@ -271,8 +277,12 @@ pub(crate) fn model(s: &Schema) -> String {
         out.push('\n');
     }
     for (name, choices) in &enums {
-        let c: Vec<String> = choices.iter().map(|c| lit(c)).collect();
-        let _ = writeln!(out, "{name} = Literal[{}]", c.join(", "));
+        let c = choices.iter().map(|c| Py::from(lit(c))).collect();
+        out.push_str(&layout::statement(
+            "",
+            &format!("{name} = "),
+            &layout::subscript("Literal", c),
+        ));
     }
     for (i, c) in s.collections.iter().enumerate() {
         out.push_str("\n\n@dataclass(frozen=True, kw_only=True)\n");
@@ -311,7 +321,7 @@ pub(crate) fn model(s: &Schema) -> String {
         let _ = writeln!(out, "    collection={},", lit(&c.name));
         out.push_str("    fields=(\n");
         for f in &c.fields {
-            let _ = writeln!(out, "        {},", value(&f.value, "        "));
+            out.push_str(&layout::lines(&value(&f.value), "        ", "", ","));
         }
         out.push_str("    ),\n");
         let _ = writeln!(
@@ -335,18 +345,21 @@ pub(crate) fn model(s: &Schema) -> String {
                 .iter()
                 .map(|p| lit(&s.collections[*p].name))
                 .collect();
-            let _ = writeln!(out, "    parts={},", tuple(&parts));
+            out.push_str(&layout::lines(&tuple(&parts), "    ", "parts=", ","));
         }
         if !c.copies.is_empty() {
             out.push_str("    copies=(\n");
             for x in &c.copies {
-                let args = [
-                    format!("field={}", lit(&x.field)),
-                    format!("reference={}", lit(&x.reference)),
-                    format!("source={}", lit(&s.collections[x.source].class)),
-                    format!("attr={}", lit(&x.attr)),
-                ];
-                let _ = writeln!(out, "        {},", call("Copy", &args, "        "));
+                let copy = layout::call(
+                    "Copy",
+                    vec![
+                        keyword("field", lit(&x.field)),
+                        keyword("reference", lit(&x.reference)),
+                        keyword("source", lit(&s.collections[x.source].class)),
+                        keyword("attr", lit(&x.attr)),
+                    ],
+                );
+                out.push_str(&layout::lines(&copy, "        ", "", ","));
             }
             out.push_str("    ),\n");
         }
@@ -378,12 +391,8 @@ pub(crate) fn paths(s: &Schema) -> String {
                 format!("{}: {}", p.var, key_type(p))
             })
             .collect();
-        let _ = write!(
-            out,
-            "\n\ndef {}_path({}) -> str:\n",
-            c.var,
-            params.join(", ")
-        );
+        out.push_str("\n\n");
+        out.push_str(&def("", &format!("{}_path", c.var), &params, "str"));
         out.push_str(&doc(
             &format!(
                 "The path of {} {}: `{}`.",
@@ -396,26 +405,34 @@ pub(crate) fn paths(s: &Schema) -> String {
         let head = match c.parent {
             None => "\"".to_string(),
             Some(p) => {
-                let parents: Vec<&str> = chain[..chain.len() - 1]
+                let parents: Vec<String> = chain[..chain.len() - 1]
                     .iter()
-                    .map(|j| s.collections[*j].var.as_str())
+                    .map(|j| s.collections[*j].var.clone())
                     .collect();
-                let _ = writeln!(
-                    out,
-                    "    parent = {}_path({})",
-                    s.collections[p].var,
-                    parents.join(", ")
-                );
+                out.push_str(&wrapped(
+                    "    ",
+                    &format!("parent = {}_path", s.collections[p].var),
+                    &parents,
+                ));
                 "parent + \"/".to_string()
             }
         };
-        let _ = writeln!(
-            out,
-            "    return {head}{}/\" + check_key({}, {})",
+        // The key checked as writes check it: its pattern too.
+        let mut args = vec![c.var.clone(), lit(&c.var)];
+        if let Some(p) = c.key.and_then(|k| c.fields[k].value.pattern.as_ref()) {
+            args.push(format!("r\"{p}\""));
+        }
+        let one = format!(
+            "    return {head}{}/\" + check_key({})",
             c.name,
-            c.var,
-            lit(&c.var)
+            args.join(", ")
         );
+        if one.chars().count() <= 88 {
+            let _ = writeln!(out, "{one}");
+        } else {
+            out.push_str(&wrapped("    ", "key = check_key", &args));
+            let _ = writeln!(out, "    return {head}{}/\" + key", c.name);
+        }
     }
     out
 }
@@ -433,7 +450,7 @@ pub(crate) fn access(s: &Schema) -> String {
          from __future__ import annotations\n\n\
          from dataclasses import dataclass\n\
          from typing import Any\n\n\
-         from .contract import Denied\n\n\n",
+         from .contract import DeniedError\n\n\n",
     );
     out.push_str(
         "@dataclass(frozen=True)\n\
@@ -499,7 +516,7 @@ def resolve(given: Any, default: str = DEFAULT_DATABASE) -> Tenant:
 
 
 def authorize(tenant: Tenant, cls: str, action: str) -> None:
-    """Raise Denied when the tenant's roles do not allow the call."""
+    """Raise DeniedError when the tenant's roles do not allow the call."""
     if tenant.roles is not None and not allowed(tenant.roles, cls, action):
-        raise Denied(f"no role of the caller may {action} {cls}")
+        raise DeniedError(f"no role of the caller may {action} {cls}")
 "#;

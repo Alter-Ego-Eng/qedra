@@ -17,7 +17,7 @@ def telescope_path(telescope: str) -> str:
 def campaign_path(telescope: str, campaign: str) -> str:
     """The path of a Campaign: `telescopes/{telescope}/campaigns/{campaign}`."""
     parent = telescope_path(telescope)
-    return parent + "/campaigns/" + check_key(campaign, "campaign")
+    return parent + "/campaigns/" + check_key(campaign, "campaign", r"C-[0-9]{2,6}")
 
 
 def exposure_path(telescope: str, campaign: str, exposure: str) -> str:
@@ -25,7 +25,7 @@ def exposure_path(telescope: str, campaign: str, exposure: str) -> str:
     `telescopes/{telescope}/campaigns/{campaign}/exposures/{exposure}`.
     """
     parent = campaign_path(telescope, campaign)
-    return parent + "/exposures/" + check_key(exposure, "exposure")
+    return parent + "/exposures/" + check_key(exposure, "exposure", r"[0-9a-f]{64}")
 
 
 def note_path(telescope: str, campaign: str, note: str) -> str:

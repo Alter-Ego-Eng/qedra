@@ -18,11 +18,14 @@ State machine Life for a Lamp:
 ";
 
 fn gate() -> Option<String> {
-    let g = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../lean/.lake/build/bin/qed-check"
-    );
-    std::path::Path::new(g).exists().then(|| g.to_string())
+    let g = std::env::var("QED_CHECK").unwrap_or_else(|_| {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../lean/.lake/build/bin/qed-check"
+        )
+        .to_string()
+    });
+    std::path::Path::new(&g).exists().then_some(g)
 }
 
 #[test]
@@ -122,9 +125,27 @@ fn an_agent_session() {
     );
     assert!(text.contains("not a profile name"), "{text}");
 
-    // Paths stay inside the project.
+    // Paths stay inside the project, profile files too.
     let (text, err) = call(&mut request, "check", json!({"model": "../lamp.tuml"}));
     assert!(err && text.contains("stay inside"), "{text}");
+    let (text, err) = call(
+        &mut request,
+        "check",
+        json!({"model": "lamp.tuml", "profile_files": ["../store.toml"]}),
+    );
+    assert!(err && text.contains("stay inside"), "{text}");
+    // A profile file kept anywhere in the project: what it refuses.
+    std::fs::write(
+        dir.join("store.toml"),
+        "name = \"store\"\ncartridges = [\"python-firestore\"]\n\n[firestore]\n",
+    )
+    .unwrap();
+    let (text, _) = call(
+        &mut request,
+        "check",
+        json!({"model": "lamp.tuml", "profile_files": ["store.toml"]}),
+    );
+    assert!(text.contains("Gen.python-firestore"), "{text}");
 
     // A patch the gate refuses: every problem comes back, the model is unchanged.
     let bad = "Patch for Lamp, version 1.\n\nAdd:\n  State machine Life for a Lamp:\n    - on boost, Lit becomes Lit, then set the level to the level plus 5\n";

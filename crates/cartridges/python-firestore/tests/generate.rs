@@ -102,7 +102,9 @@ fn classes_become_collections_and_composition_subcollections() {
         "{paths}"
     );
     assert!(
-        paths.contains("    return parent + \"/exposures/\" + check_key(exposure, \"exposure\")\n"),
+        paths.contains(
+            "    return parent + \"/exposures/\" + check_key(exposure, \"exposure\", r\"[0-9a-f]{64}\")\n"
+        ),
         "{paths}"
     );
     let model = file(&out, "observatory_firestore/model.py");
@@ -153,7 +155,55 @@ fn classes_become_collections_and_composition_subcollections() {
     let exposures = &store[store.find("class ExposureRepository").unwrap()..];
     let exposures = &exposures[..exposures.find("class NoteRepository").unwrap()];
     assert!(!exposures.contains("def update("), "{exposures}");
-    assert!(store.contains("from observatory_tenancy import tenant as _context\n"));
+    // The context module is first-party code: after the third-party
+    // imports, before the package's own, each section apart.
+    assert!(
+        store.contains(
+            "from google.cloud.firestore_v1.base_query import FieldFilter\n\nfrom observatory_tenancy import tenant as _context\n\nfrom . import access"
+        ),
+        "{store}"
+    );
+    // Paths check a key's pattern as writes do.
+    assert!(
+        paths.contains("    return \"telescopes/\" + check_key(telescope, \"telescope\")\n"),
+        "{paths}"
+    );
+    assert!(
+        paths.contains("check_key(campaign, \"campaign\", r\"C-[0-9]{2,6}\")"),
+        "{paths}"
+    );
+    // Errors end in `Error` (ruff's N818).
+    let contract = file(&out, "observatory_firestore/contract.py");
+    for e in [
+        "InvalidError(ValueError)",
+        "NotFoundError(LookupError)",
+        "ConflictError(RuntimeError)",
+        "RefusedError(RuntimeError)",
+        "DeniedError(PermissionError)",
+    ] {
+        assert!(contract.contains(&format!("class {e}:")), "{e}");
+    }
+}
+
+#[test]
+fn texts_name_collections_as_the_profile_does() {
+    let m = "Model Lab, version 1.\n\nA Hypothesis has:\n  - code: identifier\n  - uses: list of Use\n\nA Use has:\n  - code: identifier\n";
+    let named = profile(&format!(
+        "{BASE}\n[firestore.classes.Hypothesis]\ncollection = \"hypotheses\"\n"
+    ));
+    let out = generate_with(m, Some(&named)).unwrap();
+    let all: String = out.files().values().cloned().collect();
+    assert!(!all.contains("hypothesises"), "{all}");
+    let store = file(&out, "lab_firestore/store.py");
+    assert!(
+        store.contains("    \"\"\"The hypotheses at `hypotheses/{hypothesis}`.\"\"\"\n"),
+        "{store}"
+    );
+    assert!(store.contains("The uses at `hypotheses/{hypothesis}/uses/{use}`."));
+    // Without the profile's name, the shared plural (spelling only).
+    let out = generate_with(m, Some(&profile(BASE))).unwrap();
+    let store = file(&out, "lab_firestore/store.py");
+    assert!(store.contains(&format!("The {} at", qed_mda::plural("hypothesis"))));
 }
 
 #[test]
@@ -169,6 +219,9 @@ fn queries_become_methods_indexes_and_copies() {
         "        return contract.distinct(snap.get(\"band\") for snap in query.stream())\n",
         "    def pinned_notes(self, telescope: str, campaign: str) -> Sequence[Read[Note]]:\n",
         "        query = client.collection(parent + \"/notes\")\n",
+        // A query over a composed list reads the copy as a finder does.
+        "    def campaign_spectra(\n        self, telescope: str, campaign: str\n    ) -> Sequence[Read[Exposure]]:\n",
+        "        query = client.collection(parent + \"/exposures\")\n",
     ] {
         assert!(store.contains(line), "{line}\n{store}");
     }
@@ -179,8 +232,20 @@ fn queries_become_methods_indexes_and_copies() {
     );
     let indexes: serde_json::Value =
         serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap();
+    // Composite indexes only where Firestore needs one: an equality with an
+    // order or a range (long exposures, urgent campaigns, active
+    // telescopes); not for equalities alone (red spectra, retired cameras).
     let composite = indexes["indexes"].as_array().unwrap();
     assert_eq!(composite.len(), 3, "{indexes}");
+    let groups: Vec<&str> = composite
+        .iter()
+        .map(|i| i["collectionGroup"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        groups,
+        ["campaigns", "exposures", "telescopes"],
+        "{indexes}"
+    );
     assert_eq!(
         composite[1],
         serde_json::json!({
@@ -199,7 +264,104 @@ fn queries_become_methods_indexes_and_copies() {
         .iter()
         .map(|o| o["fieldPath"].as_str().unwrap())
         .collect();
+    // Collection-group indexes: the fields of queries across parents (bands
+    // in use, spectra, red spectra), and the reference held in a
+    // subcollection, which deletes and copies look up across parents.
     assert_eq!(overrides, ["band", "instrument", "instrument__kind"]);
+}
+
+fn index_of(model: &str) -> serde_json::Value {
+    let out = generate_with(model, Some(&profile(BASE))).unwrap();
+    serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap()
+}
+
+#[test]
+fn indexes_are_made_only_where_firestore_needs_them() {
+    let head = "Model M, version 1.\n\nA Shelf has:\n  - code: identifier\n  - boxes: list of Box\n\nA Box has:\n  - code: identifier\n  - size: integer from 0 to 9\n  - weight: integer from 0 to 9\n  - open: boolean\n\nA Maker has:\n  - code: identifier\n  - city: text\n\nAssociation Makes:\n  - boxes: list of Box\n  - maker: Maker\n\nA Crate has:\n  - code: identifier\n  - size: integer from 0 to 9\n  - open: boolean\n\nAssociation Ships:\n  - crates: list of Crate\n  - maker: Maker\n\n";
+    // Equalities alone: merged single-field indexes; across parents, those
+    // of the collection group.
+    let i = index_of(&format!(
+        "{head}Query open small:\n  each Box such that the size is equal to 3 and the open is equal to true.\n\nQuery open crates:\n  each Crate such that the size is equal to 3 and the open is equal to true.\n"
+    ));
+    assert_eq!(i["indexes"], serde_json::json!([]), "{i}");
+    let overrides: Vec<(&str, &str)> = i["fieldOverrides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| {
+            (
+                o["collectionGroup"].as_str().unwrap(),
+                o["fieldPath"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    // The reference of a part (`boxes.maker`) is looked up across parents;
+    // that of a top-level class (`crates.maker`) is not.
+    assert_eq!(
+        overrides,
+        [("boxes", "maker"), ("boxes", "open"), ("boxes", "size")],
+        "{i}"
+    );
+    // An equality with an order, or a range: a composite index.
+    for tail in [
+        "Query open by weight:\n  each Crate such that the open is equal to true, ordered by the size.\n",
+        "Query open heavy:\n  each Box such that the open is equal to true and the weight is at least 3.\n",
+        "Query heaviest:\n  each Crate such that the size is at least 1, ordered by the size, highest first.\n",
+    ] {
+        let i = index_of(&format!("{head}{tail}"));
+        assert_eq!(i["indexes"].as_array().unwrap().len(), 1, "{tail}: {i}");
+    }
+    // One range alone: the automatic index of the collection.
+    let i = index_of(&format!(
+        "{head}Query small crates:\n  each Crate such that the size is at most 3.\n"
+    ));
+    assert_eq!(i["indexes"], serde_json::json!([]), "{i}");
+}
+
+#[test]
+fn list_queries_read_copies_through_their_element() {
+    let m = "Model Lab, version 1.\n\nA Hypothesis has:\n  - code: identifier\n  - uses: list of Use\n\nA Use has:\n  - code: identifier\n  - weight: integer from 1 to 9\n\nA Study has:\n  - code: identifier\n  - owner: text of at most 40 characters\n\nA Team has:\n  - code: identifier\n  - name: text of at most 40 characters\n\nAssociation Cites:\n  - uses: list of Use\n  - study: Study\n\nAssociation Leads:\n  - studies: list of Study\n  - team: Team\n\nAssociation Reviews:\n  - uses: list of Use\n  - reviewer: optional Team\n\n";
+    let ok = format!(
+        "{m}Query uses by owner for a Hypothesis with owner (text of at most 40 characters):\n  each use of the uses such that the owner of the study of the use is equal to the owner.\n\nQuery heavy uses by owner with owner (text of at most 40 characters):\n  each Use such that the owner of the study is equal to the owner and the weight is at least 5.\n"
+    );
+    let out = generate_with(&ok, Some(&profile(BASE))).unwrap();
+    let model = file(&out, "lab_firestore/model.py");
+    // One copy for both queries, kept in step by the writes of studies.
+    assert_eq!(
+        model.matches("field=\"study__owner\"").count(),
+        1,
+        "{model}"
+    );
+    assert!(
+        model.contains(
+            "Copy(field=\"study__owner\", reference=\"study\", source=\"Study\", attr=\"owner\")"
+        ),
+        "{model}"
+    );
+    let store = file(&out, "lab_firestore/store.py");
+    assert!(
+        store.contains("        query = client.collection(parent + \"/uses\")\n        query = query.where(filter=FieldFilter(\"study__owner\", \"==\", owner))\n"),
+        "{store}"
+    );
+    // Through two associations, or through one that may be absent: refused.
+    for (tail, reason) in [
+        (
+            "Query by team for a Hypothesis:\n  each use of the uses such that the name of the team of the study of the use is equal to \"x\".\n",
+            "more than one association",
+        ),
+        (
+            "Query reviewed for a Hypothesis:\n  each use of the uses such that the name of the reviewer of the use is equal to \"x\".\n",
+            "may be absent",
+        ),
+    ] {
+        let p = profile(BASE);
+        let r = match generate_with(&format!("{m}{tail}"), Some(&p)) {
+            Err(CartridgeError::Unsupported { reason, .. }) => reason,
+            Ok(_) => panic!("{tail}: not refused"),
+            Err(e) => panic!("{tail}: {e:?}"),
+        };
+        assert!(r.contains(reason), "{tail}: {r}");
+    }
 }
 
 #[test]

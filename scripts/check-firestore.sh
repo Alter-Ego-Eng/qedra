@@ -3,7 +3,8 @@
 # (model/fixtures/observatory.tuml, profile `firestore`) is regenerated and
 # compared with the committed one; its plain-Python parts (checks of writes,
 # paths, roles, tenants) are checked with python3 alone
-# (crates/cartridges/python-firestore/tests/python/check_pure.py).
+# (crates/cartridges/python-firestore/tests/python/check_pure.py), and the
+# package with ruff when it is installed.
 #
 # The conformance suite (test_emulator.py) runs only against the Firestore
 # emulator: set FIRESTORE_EMULATOR_HOST to a running emulator (host:port), on
@@ -19,6 +20,21 @@ qed=${QED:-target/debug/qed}
 export PYTHONPATH="$PWD/generated/firestore/observatory/python-firestore:$PWD/crates/cartridges/python-firestore/tests/python"
 export PYTHONDONTWRITEBYTECODE=1
 python3 crates/cartridges/python-firestore/tests/python/check_pure.py
+# Lint-clean and in `ruff format` layout as generated (no formatter runs at
+# generation time): checked when ruff is installed, never installed here.
+# Magic trailing commas are ignored, so the layout is ruff's own.
+if command -v ruff >/dev/null; then
+  (
+    cd generated/firestore/observatory/python-firestore
+    ruff check --isolated --no-cache --target-version py310 \
+      --select E,F,W,I,N,UP,B \
+      --config "lint.isort.known-first-party=['observatory_tenancy']" .
+    ruff format --isolated --no-cache --check \
+      --config "format.skip-magic-trailing-comma=true" .
+  )
+else
+  echo "skipped: ruff is not installed (the lint and layout checks)"
+fi
 if [ -z "${FIRESTORE_EMULATOR_HOST:-}" ]; then
   if [ "${QED_REQUIRE_EMULATOR:-0}" = 1 ]; then
     echo "FAIL: FIRESTORE_EMULATOR_HOST is not set" >&2; exit 1

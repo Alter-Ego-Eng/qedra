@@ -15,10 +15,19 @@ from typing import Any, TypeVar
 
 from google.cloud import firestore
 from google.cloud.firestore_v1.base_query import FieldFilter
+
 from observatory_tenancy import tenant as _context
 
 from . import access, contract, model, paths
-from .contract import Conflict, Invalid, NotFound, Read, Refused, Shape, Value
+from .contract import (
+    ConflictError,
+    InvalidError,
+    NotFoundError,
+    Read,
+    RefusedError,
+    Shape,
+    Value,
+)
 from .model import Band, Campaign, Exposure, Instrument, Note, Telescope
 
 T = TypeVar("T")
@@ -31,9 +40,7 @@ MAX_COPIES = 499
 PARAMETERS: dict[str, tuple[Value, ...]] = {
     "long_exposures": (
         Value(
-            name="wanted",
-            kind="choice",
-            choices=("Red", "Green", "Blue", "Infrared"),
+            name="wanted", kind="choice", choices=("Red", "Green", "Blue", "Infrared")
         ),
         Value(name="minimum", kind="integer", unit="seconds", minimum=1, maximum=3600),
     ),
@@ -42,6 +49,9 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
     "active_telescopes": (),
     "bands_in_use": (),
     "pinned_notes": (),
+    "campaign_spectra": (),
+    "red_spectra": (),
+    "retired_cameras": (),
 }
 
 
@@ -58,7 +68,7 @@ def _require(client: Any, tx: Any, path: str) -> dict[str, Any]:
     """The data of a document that must exist."""
     snap = client.document(path).get(transaction=tx)
     if not snap.exists:
-        raise NotFound(f"no document at {path}")
+        raise NotFoundError(f"no document at {path}")
     return snap.to_dict() or {}
 
 
@@ -103,7 +113,7 @@ def _dependents(
     client: Any, tx: Any, shape: Shape, path: str, data: Mapping[str, Any]
 ) -> list[tuple[Any, dict[str, Any]]]:
     """The documents keeping copies of values `data` changes, with their new
-    copies; Refused when there are more than a transaction can write."""
+    copies; RefusedError when there are more than a transaction can write."""
     out: list[tuple[Any, dict[str, Any]]] = []
     for other in model.SHAPES.values():
         mine = [c for c in other.copies if c.source == shape.name]
@@ -118,7 +128,7 @@ def _dependents(
             for doc in _referrers(client, tx, other, reference, path, MAX_COPIES + 1):
                 out.append((doc.reference, change))
             if len(out) > MAX_COPIES:
-                raise Refused(
+                raise RefusedError(
                     f"{path}: more than {MAX_COPIES} documents copy what this changes"
                 )
     return out
@@ -167,10 +177,10 @@ class Store:
     def create_document(
         self, shape: Shape, cls: type[T], parent: str | None, value: T
     ) -> Read[T]:
-        """Create a document; Conflict if it exists, NotFound without its parent
-        or a document it refers to."""
+        """Create a document; ConflictError if it exists, NotFoundError without
+        its parent or a document it refers to."""
         if not isinstance(value, cls):
-            raise Invalid(f"a {shape.name} is made from a {cls.__name__}")
+            raise InvalidError(f"a {shape.name} is made from a {cls.__name__}")
         data = contract.document(shape, value)
         key = contract.key_of(shape, value)
         client = self.client(shape.name, "write")
@@ -183,7 +193,7 @@ class Store:
                 _require(client, tx, parent)
             _fill(client, tx, shape, data)
             if ref.get(transaction=tx).exists:
-                raise Conflict(f"{ref.path} exists already")
+                raise ConflictError(f"{ref.path} exists already")
             tx.create(ref, data)
 
         run(client.transaction())
@@ -210,8 +220,8 @@ class Store:
         given: Mapping[str, Any],
         token: Any,
     ) -> Read[T]:
-        """Change some values; Conflict if the document changed since `token`
-        was read, NotFound if it does not exist."""
+        """Change some values; ConflictError if the document changed since `token`
+        was read, NotFoundError if it does not exist."""
         data = contract.changes(shape, given)
         client = self.client(shape.name, "write")
         ref = client.document(path)
@@ -220,7 +230,7 @@ class Store:
         def run(tx: Any) -> None:
             snap = ref.get(transaction=tx)
             if not snap.exists:
-                raise NotFound(f"no document at {path}")
+                raise NotFoundError(f"no document at {path}")
             contract.check_token(shape, token, _token(shape, snap))
             _fill(client, tx, shape, data)
             copies = _dependents(client, tx, shape, path, data)
@@ -235,8 +245,8 @@ class Store:
         return _wrap(shape, cls, ref.get())
 
     def delete_document(self, shape: Shape, path: str, token: Any) -> bool:
-        """Delete a document: False when there is none. Refused while it has
-        parts or another document refers to it; Conflict if it changed since
+        """Delete a document: False when there is none. RefusedError while it has
+        parts or another document refers to it; ConflictError if it changed since
         `token` (when given) was read."""
         client = self.client(shape.name, "write")
         ref = client.document(path)
@@ -250,13 +260,13 @@ class Store:
                 contract.check_token(shape, token, _token(shape, snap))
             for part in shape.parts:
                 if list(ref.collection(part).limit(1).get(transaction=tx)):
-                    raise Refused(f"{path} has {part}: delete them first")
+                    raise RefusedError(f"{path} has {part}: delete them first")
             for other in model.SHAPES.values():
                 for f in other.fields:
                     if f.target == shape.name and _referrers(
                         client, tx, other, f.name, path, 1
                     ):
-                        raise Refused(f"a {other.name} refers to {path}")
+                        raise RefusedError(f"a {other.name} refers to {path}")
             tx.delete(ref)
             return True
 
@@ -270,7 +280,7 @@ class TelescopeRepository:
         self._store = store
 
     def create(self, value: Telescope) -> Read[Telescope]:
-        """Create a Telescope; Conflict if it exists."""
+        """Create a Telescope; ConflictError if it exists."""
         return self._store.create_document(model.TELESCOPE, Telescope, None, value)
 
     def get(self, telescope: str) -> Read[Telescope] | None:
@@ -283,14 +293,10 @@ class TelescopeRepository:
         return self._store.list_documents(model.TELESCOPE, Telescope, None)
 
     def update(
-        self,
-        telescope: str,
-        changes: Mapping[str, Any],
-        *,
-        token: Any = None,
+        self, telescope: str, changes: Mapping[str, Any], *, token: Any = None
     ) -> Read[Telescope]:
-        """Change some values, with the token `get` gave; Conflict if the document
-        changed since.
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
         """
         path = paths.telescope_path(telescope)
         return self._store.update_document(
@@ -318,7 +324,7 @@ class CampaignRepository:
         self._store = store
 
     def create(self, telescope: str, value: Campaign) -> Read[Campaign]:
-        """Create a Campaign; Conflict if it exists."""
+        """Create a Campaign; ConflictError if it exists."""
         parent = paths.telescope_path(telescope)
         return self._store.create_document(model.CAMPAIGN, Campaign, parent, value)
 
@@ -340,8 +346,8 @@ class CampaignRepository:
         *,
         token: Any = None,
     ) -> Read[Campaign]:
-        """Change some values, with the token `get` gave; Conflict if the document
-        changed since.
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
         """
         path = paths.campaign_path(telescope, campaign)
         return self._store.update_document(
@@ -375,6 +381,22 @@ class CampaignRepository:
         query = query.where(filter=FieldFilter("pinned", "==", True))
         return [_wrap(model.NOTE, Note, snap) for snap in query.stream()]
 
+    def campaign_spectra(
+        self, telescope: str, campaign: str
+    ) -> Sequence[Read[Exposure]]:
+        """The exposures of one campaign taken with a spectrograph: a query over a
+        composed list reads the same copy of the instrument's kind as a finder (query
+        `campaign spectra`).
+        """
+        client = self._store.client("Exposure", "read")
+        parent = paths.campaign_path(telescope, campaign)
+        _require(client, None, parent)
+        query = client.collection(parent + "/exposures")
+        query = query.where(
+            filter=FieldFilter("instrument__kind", "==", "Spectrograph")
+        )
+        return [_wrap(model.EXPOSURE, Exposure, snap) for snap in query.stream()]
+
 
 class ExposureRepository:
     """The exposures at
@@ -386,15 +408,12 @@ class ExposureRepository:
         self._store = store
 
     def create(self, telescope: str, campaign: str, value: Exposure) -> Read[Exposure]:
-        """Create an Exposure; Conflict if it exists."""
+        """Create an Exposure; ConflictError if it exists."""
         parent = paths.campaign_path(telescope, campaign)
         return self._store.create_document(model.EXPOSURE, Exposure, parent, value)
 
     def get(
-        self,
-        telescope: str,
-        campaign: str,
-        exposure: str,
+        self, telescope: str, campaign: str, exposure: str
     ) -> Read[Exposure] | None:
         """The Exposure, or None."""
         path = paths.exposure_path(telescope, campaign, exposure)
@@ -406,12 +425,7 @@ class ExposureRepository:
         return self._store.list_documents(model.EXPOSURE, Exposure, parent)
 
     def delete(
-        self,
-        telescope: str,
-        campaign: str,
-        exposure: str,
-        *,
-        token: Any = None,
+        self, telescope: str, campaign: str, exposure: str, *, token: Any = None
     ) -> bool:
         """Delete the Exposure: False when there is none."""
         path = paths.exposure_path(telescope, campaign, exposure)
@@ -451,6 +465,18 @@ class ExposureRepository:
         query = query.select(["band"])
         return contract.distinct(snap.get("band") for snap in query.stream())
 
+    def red_spectra(self) -> Sequence[Read[Exposure]]:
+        """The red exposures taken with a spectrograph, across every campaign: two
+        equalities, answered by merging single-field indexes (query `red spectra`).
+        """
+        client = self._store.client("Exposure", "read")
+        query = client.collection_group("exposures")
+        query = query.where(filter=FieldFilter("band", "==", "Red"))
+        query = query.where(
+            filter=FieldFilter("instrument__kind", "==", "Spectrograph")
+        )
+        return [_wrap(model.EXPOSURE, Exposure, snap) for snap in query.stream()]
+
 
 class NoteRepository:
     """The notes at `telescopes/{telescope}/campaigns/{campaign}/notes/{note}`."""
@@ -459,7 +485,7 @@ class NoteRepository:
         self._store = store
 
     def create(self, telescope: str, campaign: str, value: Note) -> Read[Note]:
-        """Create a Note; Conflict if it exists."""
+        """Create a Note; ConflictError if it exists."""
         parent = paths.campaign_path(telescope, campaign)
         return self._store.create_document(model.NOTE, Note, parent, value)
 
@@ -482,19 +508,14 @@ class NoteRepository:
         *,
         token: Any = None,
     ) -> Read[Note]:
-        """Change some values, with the token `get` gave; Conflict if the document
-        changed since.
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
         """
         path = paths.note_path(telescope, campaign, note)
         return self._store.update_document(model.NOTE, Note, path, changes, token)
 
     def delete(
-        self,
-        telescope: str,
-        campaign: str,
-        note: str,
-        *,
-        token: Any = None,
+        self, telescope: str, campaign: str, note: str, *, token: Any = None
     ) -> bool:
         """Delete the Note: False when there is none."""
         path = paths.note_path(telescope, campaign, note)
@@ -508,7 +529,7 @@ class InstrumentRepository:
         self._store = store
 
     def create(self, value: Instrument) -> Read[Instrument]:
-        """Create an Instrument; Conflict if it exists."""
+        """Create an Instrument; ConflictError if it exists."""
         return self._store.create_document(model.INSTRUMENT, Instrument, None, value)
 
     def get(self, instrument: str) -> Read[Instrument] | None:
@@ -521,14 +542,10 @@ class InstrumentRepository:
         return self._store.list_documents(model.INSTRUMENT, Instrument, None)
 
     def update(
-        self,
-        instrument: str,
-        changes: Mapping[str, Any],
-        *,
-        token: Any = None,
+        self, instrument: str, changes: Mapping[str, Any], *, token: Any = None
     ) -> Read[Instrument]:
-        """Change some values, with the token `get` gave; Conflict if the document
-        changed since.
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
         """
         path = paths.instrument_path(instrument)
         return self._store.update_document(
@@ -539,3 +556,13 @@ class InstrumentRepository:
         """Delete the Instrument: False when there is none."""
         path = paths.instrument_path(instrument)
         return self._store.delete_document(model.INSTRUMENT, path, token)
+
+    def retired_cameras(self) -> Sequence[Read[Instrument]]:
+        """The cameras out of service: two equalities need no composite index (query
+        `retired cameras`).
+        """
+        client = self._store.client("Instrument", "read")
+        query = client.collection("instruments")
+        query = query.where(filter=FieldFilter("kind", "==", "Camera"))
+        query = query.where(filter=FieldFilter("retired", "==", True))
+        return [_wrap(model.INSTRUMENT, Instrument, snap) for snap in query.stream()]

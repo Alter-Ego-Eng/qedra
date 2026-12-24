@@ -7,7 +7,7 @@ emulator: `scripts/check-firestore.sh` runs it everywhere.
 from pathlib import Path
 
 from observatory_firestore import access, contract, model, paths
-from observatory_firestore.contract import Conflict, Denied, Invalid
+from observatory_firestore.contract import ConflictError, DeniedError, InvalidError
 from observatory_firestore.model import Campaign, Exposure, Note, Telescope
 
 DIGEST = "ab" * 32
@@ -16,7 +16,7 @@ DIGEST = "ab" * 32
 def refused(what, call):
     try:
         call()
-    except (Invalid, Conflict, Denied) as e:
+    except (InvalidError, ConflictError, DeniedError) as e:
         return str(e)
     raise AssertionError(f"not refused: {what}")
 
@@ -120,6 +120,16 @@ def path_building():
     for bad in ["a/b", "", ".", "..", "__x__", True, 1.5]:
         reason = refused(repr(bad), lambda b=bad: paths.telescope_path(b))
         assert "document id" in reason or "text or a whole number" in reason, reason
+    # Keys follow the profile's pattern in paths as in writes, with the same error.
+    reason = refused("campaign key", lambda: paths.campaign_path("T-01", "X1"))
+    assert reason == "campaign does not match C-[0-9]{2,6}", reason
+    reason = refused("digest", lambda: paths.exposure_path("T-01", "C-07", "AB" * 32))
+    assert reason.startswith("exposure does not match"), reason
+    write = refused(
+        "campaign write",
+        lambda: contract.key_of(model.CAMPAIGN, Campaign(code="X1", title="t")),
+    )
+    assert write == "code does not match C-[0-9]{2,6}", write
 
 
 def roles_and_tenants():

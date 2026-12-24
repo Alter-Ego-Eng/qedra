@@ -21,24 +21,24 @@ INT64_MAX = 2**63 - 1
 VERSION = "_version"
 
 
-class Invalid(ValueError):
+class InvalidError(ValueError):
     """A write or a query outside the model's contract; nothing was written."""
 
 
-class NotFound(LookupError):
+class NotFoundError(LookupError):
     """The document, or a document it needs, does not exist."""
 
 
-class Conflict(RuntimeError):
+class ConflictError(RuntimeError):
     """The document exists already, or changed since it was read."""
 
 
-class Refused(RuntimeError):
+class RefusedError(RuntimeError):
     """The store refused the write to keep the model's integrity: the document
     has parts or is referred to, or too many copies would change at once."""
 
 
-class Denied(PermissionError):
+class DeniedError(PermissionError):
     """The caller's roles do not allow this."""
 
 
@@ -98,7 +98,7 @@ class Shape:
         for f in self.fields:
             if f.name == name:
                 return f
-        raise Invalid(f"{self.name} has no {name}")
+        raise InvalidError(f"{self.name} has no {name}")
 
 
 @dataclass(frozen=True)
@@ -115,65 +115,72 @@ class Read(Generic[T]):
 def _single(v: Value, x: Any, what: str) -> None:
     if v.kind == "boolean":
         if not isinstance(x, bool):
-            raise Invalid(f"{what} must be true or false")
+            raise InvalidError(f"{what} must be true or false")
         return
     if v.kind in ("integer", "number"):
         if isinstance(x, bool) or not isinstance(x, (int, float)):
-            raise Invalid(f"{what} must be a number")
+            raise InvalidError(f"{what} must be a number")
         if v.kind == "integer" and not isinstance(x, int):
-            raise Invalid(f"{what} must be a whole number")
+            raise InvalidError(f"{what} must be a whole number")
         if isinstance(x, float) and not math.isfinite(x):
-            raise Invalid(f"{what} must be a finite number")
+            raise InvalidError(f"{what} must be a finite number")
         if isinstance(x, int) and not INT64_MIN <= x <= INT64_MAX:
-            raise Invalid(f"{what} does not fit in 64 bits")
+            raise InvalidError(f"{what} does not fit in 64 bits")
         unit = f" {v.unit}" if v.unit else ""
         if (v.minimum is not None and x < v.minimum) or (
             v.maximum is not None and x > v.maximum
         ):
-            raise Invalid(f"{what} must be from {v.minimum} to {v.maximum}{unit}")
+            raise InvalidError(f"{what} must be from {v.minimum} to {v.maximum}{unit}")
         if v.decimals is not None:
             scaled = x * 10**v.decimals
             if abs(scaled - round(scaled)) > 1e-9 * max(1.0, abs(scaled)):
-                raise Invalid(f"{what} has more than {v.decimals} decimals")
+                raise InvalidError(f"{what} has more than {v.decimals} decimals")
         return
     if v.kind == "choice":
         if x not in v.choices:
-            raise Invalid(f"{what} must be one of {', '.join(v.choices)}")
+            raise InvalidError(f"{what} must be one of {', '.join(v.choices)}")
         return
     if not isinstance(x, str):
-        raise Invalid(f"{what} must be a text")
+        raise InvalidError(f"{what} must be a text")
     if v.length is not None and len(x) > v.length:
-        raise Invalid(f"{what} has more than {v.length} characters")
+        raise InvalidError(f"{what} has more than {v.length} characters")
     if v.pattern is not None and re.fullmatch(v.pattern, x) is None:
         if v.kind == "reference":
-            raise Invalid(f"{what} is not the path of a document it may refer to")
-        raise Invalid(f"{what} does not match {v.pattern}")
+            raise InvalidError(f"{what} is not the path of a document it may refer to")
+        raise InvalidError(f"{what} does not match {v.pattern}")
 
 
 def check(v: Value, x: Any, what: str | None = None) -> None:
-    """Raise Invalid when `x` is outside the contract `v`."""
+    """Raise InvalidError when `x` is outside the contract `v`."""
     what = what or v.name
     if x is None:
         if v.optional:
             return
-        raise Invalid(f"{what} is required")
+        raise InvalidError(f"{what} is required")
     if not v.list:
         _single(v, x, what)
         return
     if not isinstance(x, (list, tuple)):
-        raise Invalid(f"{what} must be a list")
+        raise InvalidError(f"{what} must be a list")
     if len(x) < v.fewest:
-        raise Invalid(f"{what} needs at least {v.fewest} values")
+        raise InvalidError(f"{what} needs at least {v.fewest} values")
     if v.capacity is not None and len(x) > v.capacity:
-        raise Invalid(f"{what} has more than {v.capacity} values")
+        raise InvalidError(f"{what} has more than {v.capacity} values")
     for i, item in enumerate(x):
         _single(v, item, f"{what}[{i}]")
 
 
-def check_key(key: Any, what: str) -> str:
-    """The text of a document id, refused when Firestore would refuse it."""
+def check_key(key: Any, what: str, pattern: str | None = None) -> str:
+    """The text of a document id, refused when Firestore would refuse it or
+    when a text key does not match the key's pattern."""
     if isinstance(key, bool) or not isinstance(key, (str, int)):
-        raise Invalid(f"{what} must be a text or a whole number")
+        raise InvalidError(f"{what} must be a text or a whole number")
+    if (
+        pattern is not None
+        and isinstance(key, str)
+        and re.fullmatch(pattern, key) is None
+    ):
+        raise InvalidError(f"{what} does not match {pattern}")
     text = str(key)
     if (
         not text
@@ -182,7 +189,7 @@ def check_key(key: Any, what: str) -> str:
         or (text.startswith("__") and text.endswith("__"))
         or len(text.encode()) > 1500
     ):
-        raise Invalid(f"{what} is not a document id: {text!r}")
+        raise InvalidError(f"{what} is not a document id: {text!r}")
     return text
 
 
@@ -202,33 +209,35 @@ def key_of(shape: Shape, value: Any) -> str | None:
     """The document id of a new object; None when Firestore makes it."""
     if shape.key is None:
         return None
-    return check_key(getattr(value, shape.key), shape.key)
+    return check_key(
+        getattr(value, shape.key), shape.key, shape.field(shape.key).pattern
+    )
 
 
 def changes(shape: Shape, given: Mapping[str, Any]) -> dict[str, Any]:
     """The fields an update writes, each checked; the key never changes."""
     if shape.immutable:
-        raise Invalid(f"{shape.name} is never updated")
+        raise InvalidError(f"{shape.name} is never updated")
     if not given:
-        raise Invalid("an update changes at least one value")
+        raise InvalidError("an update changes at least one value")
     data: dict[str, Any] = {}
     for name, x in given.items():
         f = shape.field(name)
         if name == shape.key:
-            raise Invalid(f"{name} is the key of {shape.name}: it never changes")
+            raise InvalidError(f"{name} is the key of {shape.name}: it never changes")
         check(f, x)
         data[name] = list(x) if f.list else x
     return data
 
 
 def check_token(shape: Shape, token: Any, current: Any) -> None:
-    """Raise Conflict when the document changed since `token` was read."""
+    """Raise ConflictError when the document changed since `token` was read."""
     if shape.concurrency == "none":
         return
     if token is None:
-        raise Invalid(f"an update of {shape.name} gives the token it read")
+        raise InvalidError(f"an update of {shape.name} gives the token it read")
     if token != current:
-        raise Conflict(f"the {shape.name} changed since it was read")
+        raise ConflictError(f"the {shape.name} changed since it was read")
 
 
 def value_of(shape: Shape, cls: type[T], data: Mapping[str, Any]) -> T:

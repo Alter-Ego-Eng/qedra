@@ -45,7 +45,8 @@ fn tools() -> Value {
             "description": "Run the Lean gate on a model: every problem, with its line, the rule broken and a fix. With profiles, also what their lowering, platform gate and generators refuse, in the same report.",
             "inputSchema": {"type": "object", "required": ["model"], "properties": {
                 "model": path("the .tuml model (or IR JSON, platform or target model)"),
-                "profiles": {"type": "array", "items": {"type": "string"}, "description": "profiles to check against, such as embedded, hardware, wasm, local, cloud"}
+                "profiles": {"type": "array", "items": {"type": "string"}, "description": "profiles to check against, such as embedded, hardware, wasm, local, cloud"},
+                "profile_files": {"type": "array", "items": {"type": "string"}, "description": "profile files to check against, kept anywhere in the project (as `qed gen --profile-file`)"}
             }}
         },
         {
@@ -116,6 +117,11 @@ fn inside(args: &Value, key: &str) -> std::result::Result<String, String> {
     let p = args[key]
         .as_str()
         .ok_or(format!("the argument {key:?} is required"))?;
+    relative(p)
+}
+
+/// A path relative to the project that stays inside it.
+fn relative(p: &str) -> std::result::Result<String, String> {
     let path = Path::new(p);
     if path.is_absolute() || path.components().any(|c| matches!(c, Component::ParentDir)) {
         return Err(format!(
@@ -207,6 +213,10 @@ fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String>
                     return Err(format!("{p:?} is not a profile name"));
                 }
                 a.extend(["--profile".into(), p.to_string()]);
+            }
+            for f in args["profile_files"].as_array().into_iter().flatten() {
+                let f = f.as_str().ok_or("a profile file is a path")?;
+                a.extend(["--profile-file".into(), relative(f)?]);
             }
             let a: Vec<&str> = a.iter().map(String::as_str).collect();
             qed(&a)

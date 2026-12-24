@@ -7,12 +7,14 @@
 //!
 //! A condition is a conjunction of comparisons of a stored value with a
 //! parameter or a literal: Firestore's filters. A value read through an
-//! association (`the kind of the instrument`) is copied into the queried
-//! documents (`instrument__kind`), and kept in step by the repositories:
-//! Firestore has no joins. Anything else is refused, with the reason: a
-//! disjunction, a negation, arithmetic, lists, optional values, a second
-//! field compared by inequality, an inequality on one field and an order
-//! on another (Firestore would order by the inequality's field first).
+//! association (`the kind of the instrument`, or `the kind of the
+//! instrument of the exposure` in a query over a list) is copied into the
+//! queried documents (`instrument__kind`), wherever they are, and kept in
+//! step by the repositories: Firestore has no joins. Anything else is
+//! refused, with the reason: a disjunction, a negation, arithmetic, lists,
+//! optional values, a value read through two associations, a second field
+//! compared by inequality, an inequality on one field and an order on
+//! another (Firestore would order by the inequality's field first).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -282,14 +284,20 @@ fn stored(
     let refuse = |reason: String| unsupported(&q.id, reason);
     let attr = match e {
         Expr::AttrRef { attr } => attr,
-        Expr::Member { object, attr } if matches!(object.as_ref(), Expr::ParamRef { name } if q.element.as_deref() == Some(name.as_str())) => {
-            attr
-        }
+        Expr::Member { object, attr } if is_element(q, object) => attr,
+        // `the kind of the instrument` in a finder, `the code of the
+        // hypothesis of the use` in a query over a list: a value of the
+        // document one reference of the element leads to.
         Expr::Member { object, attr } => {
-            let Expr::Linked { end } = object.as_ref() else {
-                return Err(refuse(
-                    "a value read through more than one association is not copied yet".into(),
-                ));
+            let end = match object.as_ref() {
+                Expr::Linked { end } => end,
+                Expr::LinkedFrom { end, object } if is_element(q, object) => end,
+                Expr::Member { object, attr: end } if is_element(q, object) => end,
+                _ => {
+                    return Err(refuse(
+                        "a value read through more than one association is not copied yet: a copy of a copy would have to be kept in step at every step".into(),
+                    ));
+                }
             };
             return copy(schema, q, target, end, attr).map(Some);
         }
@@ -320,6 +328,11 @@ fn stored(
     };
     check_filterable(&f.value).map_err(refuse)?;
     Ok(Some(f.value.clone()))
+}
+
+/// Whether an expression is the element a query ranges over (`the use`).
+fn is_element(q: &qed_model::ir::Query, e: &Expr) -> bool {
+    matches!(e, Expr::ParamRef { name } if q.element.as_deref() == Some(name.as_str()))
 }
 
 fn check_filterable(v: &Value) -> Result<(), String> {
@@ -390,8 +403,9 @@ fn copy(
     Ok(value)
 }
 
-/// The fields of the index a query needs, with their order; empty when it
-/// needs none.
+/// The fields a query reads by index, with their order: its equalities
+/// (by name), then the order it is given in (an inequality's field
+/// included) and, highest first, the documents' path.
 pub(crate) fn index_fields(q: &Query) -> Vec<(String, &'static str)> {
     let mut fields: Vec<(String, &'static str)> = q
         .filters
@@ -420,6 +434,16 @@ pub(crate) fn index_fields(q: &Query) -> Vec<(String, &'static str)> {
     fields
 }
 
+/// Whether a query needs a composite index: an equality with an order (or
+/// an inequality, which orders), or several orders. Equalities alone are
+/// served by merging single-field indexes.
+pub(crate) fn needs_composite(q: &Query) -> bool {
+    let orders = usize::from(q.order.is_some())
+        + usize::from(q.order.as_ref().is_some_and(|(_, descending)| *descending));
+    let fields = index_fields(q).len();
+    orders > 1 || (orders == 1 && fields > 1)
+}
+
 fn scope_name(scope: Scope) -> &'static str {
     match scope {
         Scope::Group => "COLLECTION_GROUP",
@@ -437,20 +461,19 @@ pub(crate) fn indexes(schema: &Schema) -> String {
     for q in &schema.queries {
         let group = schema.collections[q.target].name.clone();
         let fields = index_fields(q);
-        match &fields[..] {
-            [] => {}
-            [(f, order)] => {
-                if q.scope == Scope::Group {
-                    single.entry((group, f.clone())).or_default().insert(order);
-                }
-            }
-            _ => {
-                composite.insert((group, scope_name(q.scope), fields));
+        if needs_composite(q) {
+            composite.insert((group, scope_name(q.scope), fields));
+        } else if q.scope == Scope::Group {
+            // Automatic single-field indexes serve one collection only.
+            for (f, order) in fields {
+                single.entry((group.clone(), f)).or_default().insert(order);
             }
         }
     }
-    // A reference is looked up across parents when a document is deleted
-    // or a copied value changes.
+    // The store looks a reference up across parents: when a document is
+    // deleted (is it referred to?) and when a copied value changes (which
+    // documents copy it?). A reference held in a top-level collection is
+    // served by its automatic index.
     for i in 0..schema.collections.len() {
         for (j, f) in schema.referrers(i) {
             if schema.collections[j].parent.is_some() {

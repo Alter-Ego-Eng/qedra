@@ -2,8 +2,9 @@
 //! program named in the profile, with the model and the profile as JSON on
 //! its standard input, and writes the files it answers, text or bytes.
 //! Programs that are not deterministic, take too long, write outside the
-//! output or refuse the model are refused. Needs python3 and the Lean gate;
-//! skipped without them.
+//! output or refuse the model are refused. A profile kept anywhere is read
+//! by `qed check --profile-file` as by `qed gen --profile-file`. Needs
+//! python3 and the Lean gate; skipped without them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -145,5 +146,54 @@ fn a_rerun_on_check_only_runs_once_otherwise() {
     assert!(ok, "{out}");
     let (ok, out) = generate(&dir, &gate, &["--check"]);
     assert!(!ok && out.contains("is not deterministic"), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn check_reports_the_refusals_of_a_profile_kept_anywhere() {
+    let Some(gate) = gate() else {
+        eprintln!("skipped: the Lean gate is not built");
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("qed-check-profile-file-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("elsewhere")).unwrap();
+    std::fs::write(
+        dir.join("box.tuml"),
+        "Model Boxes, version 1.\n\nA Box has:\n> A box.\n  - size: integer from 0 to 9\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("elsewhere/store.toml"),
+        "name = \"store\"\ncartridges = [\"python-firestore\"]\n\n[firestore]\n",
+    )
+    .unwrap();
+    let check = |extra: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_qed"))
+            .args(["check", "box.tuml"])
+            .args(extra)
+            .current_dir(&dir)
+            .env("QED_CHECK", &gate)
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    };
+    let (ok, out) = check(&[]);
+    assert!(ok, "{out}");
+    let (ok, out) = check(&["--profile-file", "elsewhere/store.toml"]);
+    assert!(!ok, "{out}");
+    assert!(
+        out.contains("Gen.python-firestore") && out.contains("the class has no key"),
+        "{out}"
+    );
+    let (ok, out) = check(&["--profile-file", "elsewhere/missing.toml"]);
+    assert!(!ok && out.contains("elsewhere/missing.toml"), "{out}");
     std::fs::remove_dir_all(&dir).unwrap();
 }

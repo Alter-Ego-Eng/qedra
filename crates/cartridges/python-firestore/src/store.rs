@@ -6,9 +6,14 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use crate::Schema;
-use crate::py_name;
-use crate::python::{HEADER, doc, key_type, lit, path_text, py_type, tuple, value, wrapped};
+use crate::layout::{self, Py};
+use crate::python::{
+    HEADER, def, doc, import_from, key_type, lit, path_text, py_type, tuple, value, wrapped,
+};
 use crate::queries::{Query, Scope};
+
+/// The clause of the comprehensions that read a query's answers.
+const STREAM: &str = "snap in query.stream()";
 
 const METHODS: [&str; 5] = ["create", "get", "list", "update", "delete"];
 
@@ -29,29 +34,30 @@ pub(crate) fn store(s: &Schema) -> String {
     out.push_str("\nfrom __future__ import annotations\n\n");
     out.push_str("from collections.abc import Callable, Iterable, Mapping, Sequence\n");
     out.push_str("from typing import Any, TypeVar\n\n");
-    // Third-party modules, sorted by name as isort sorts them.
-    let mut third = vec![
-        (
-            "google.cloud".to_string(),
-            "from google.cloud import firestore".to_string(),
-        ),
-        (
-            "google.cloud.firestore_v1.base_query".to_string(),
-            "from google.cloud.firestore_v1.base_query import FieldFilter".to_string(),
-        ),
-    ];
+    out.push_str("from google.cloud import firestore\n");
+    out.push_str("from google.cloud.firestore_v1.base_query import FieldFilter\n\n");
+    // The profile's context module is the application's own: first party,
+    // after the third-party modules, as isort sorts them.
     if let Some((m, f)) = &s.context {
-        third.push((m.clone(), format!("from {m} import {f} as _context")));
+        out.push_str(&import_from(m, &[format!("{f} as _context")]));
+        out.push('\n');
     }
-    third.sort();
-    for (_, line) in third {
-        let _ = writeln!(out, "{line}");
-    }
-    out.push_str("\nfrom . import access, contract, model, paths\n");
-    out.push_str(
-        "from .contract import Conflict, Invalid, NotFound, Read, Refused, Shape, Value\n",
-    );
-    let _ = writeln!(out, "from .model import {}\n", imports(s).join(", "));
+    out.push_str("from . import access, contract, model, paths\n");
+    out.push_str(&import_from(
+        ".contract",
+        &[
+            "ConflictError",
+            "InvalidError",
+            "NotFoundError",
+            "Read",
+            "RefusedError",
+            "Shape",
+            "Value",
+        ]
+        .map(String::from),
+    ));
+    out.push_str(&import_from(".model", &imports(s)));
+    out.push('\n');
     let _ = writeln!(
         out,
         "T = TypeVar(\"T\")\n\n\
@@ -99,22 +105,9 @@ fn parameters(s: &Schema, out: &mut String) {
          PARAMETERS: dict[str, tuple[Value, ...]] = {\n",
     );
     for q in &s.queries {
-        if q.params.is_empty() {
-            let _ = writeln!(out, "    {}: (),", lit(&q.name));
-            continue;
-        }
-        if let [p] = &q.params[..] {
-            let one = format!("    {}: ({},),", lit(&q.name), value(p, "        "));
-            if one.chars().count() <= 88 && !one.contains('\n') {
-                let _ = writeln!(out, "{one}");
-                continue;
-            }
-        }
-        let _ = writeln!(out, "    {}: (", lit(&q.name));
-        for p in &q.params {
-            let _ = writeln!(out, "        {},", value(p, "        "));
-        }
-        out.push_str("    ),\n");
+        let values = layout::tuple(q.params.iter().map(value).collect());
+        let key = format!("{}: ", lit(&q.name));
+        out.push_str(&layout::lines(&values, "    ", &key, ","));
     }
     if s.queries.is_empty() {
         out.truncate(out.len() - 2);
@@ -137,7 +130,7 @@ def _require(client: Any, tx: Any, path: str) -> dict[str, Any]:
     """The data of a document that must exist."""
     snap = client.document(path).get(transaction=tx)
     if not snap.exists:
-        raise NotFound(f"no document at {path}")
+        raise NotFoundError(f"no document at {path}")
     return snap.to_dict() or {}
 
 
@@ -182,7 +175,7 @@ def _dependents(
     client: Any, tx: Any, shape: Shape, path: str, data: Mapping[str, Any]
 ) -> list[tuple[Any, dict[str, Any]]]:
     """The documents keeping copies of values `data` changes, with their new
-    copies; Refused when there are more than a transaction can write."""
+    copies; RefusedError when there are more than a transaction can write."""
     out: list[tuple[Any, dict[str, Any]]] = []
     for other in model.SHAPES.values():
         mine = [c for c in other.copies if c.source == shape.name]
@@ -197,7 +190,7 @@ def _dependents(
             for doc in _referrers(client, tx, other, reference, path, MAX_COPIES + 1):
                 out.append((doc.reference, change))
             if len(out) > MAX_COPIES:
-                raise Refused(
+                raise RefusedError(
                     f"{path}: more than {MAX_COPIES} documents copy what this changes"
                 )
     return out
@@ -258,10 +251,10 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
     def create_document(
         self, shape: Shape, cls: type[T], parent: str | None, value: T
     ) -> Read[T]:
-        """Create a document; Conflict if it exists, NotFound without its parent
-        or a document it refers to."""
+        """Create a document; ConflictError if it exists, NotFoundError without
+        its parent or a document it refers to."""
         if not isinstance(value, cls):
-            raise Invalid(f"a {shape.name} is made from a {cls.__name__}")
+            raise InvalidError(f"a {shape.name} is made from a {cls.__name__}")
         data = contract.document(shape, value)
         key = contract.key_of(shape, value)
         client = self.client(shape.name, "write")
@@ -274,7 +267,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
                 _require(client, tx, parent)
             _fill(client, tx, shape, data)
             if ref.get(transaction=tx).exists:
-                raise Conflict(f"{ref.path} exists already")
+                raise ConflictError(f"{ref.path} exists already")
             tx.create(ref, data)
 
         run(client.transaction())
@@ -301,8 +294,8 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         given: Mapping[str, Any],
         token: Any,
     ) -> Read[T]:
-        """Change some values; Conflict if the document changed since `token`
-        was read, NotFound if it does not exist."""
+        """Change some values; ConflictError if the document changed since `token`
+        was read, NotFoundError if it does not exist."""
         data = contract.changes(shape, given)
         client = self.client(shape.name, "write")
         ref = client.document(path)
@@ -311,7 +304,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         def run(tx: Any) -> None:
             snap = ref.get(transaction=tx)
             if not snap.exists:
-                raise NotFound(f"no document at {path}")
+                raise NotFoundError(f"no document at {path}")
             contract.check_token(shape, token, _token(shape, snap))
             _fill(client, tx, shape, data)
             copies = _dependents(client, tx, shape, path, data)
@@ -326,8 +319,8 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         return _wrap(shape, cls, ref.get())
 
     def delete_document(self, shape: Shape, path: str, token: Any) -> bool:
-        """Delete a document: False when there is none. Refused while it has
-        parts or another document refers to it; Conflict if it changed since
+        """Delete a document: False when there is none. RefusedError while it has
+        parts or another document refers to it; ConflictError if it changed since
         `token` (when given) was read."""
         client = self.client(shape.name, "write")
         ref = client.document(path)
@@ -341,13 +334,13 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
                 contract.check_token(shape, token, _token(shape, snap))
             for part in shape.parts:
                 if list(ref.collection(part).limit(1).get(transaction=tx)):
-                    raise Refused(f"{path} has {part}: delete them first")
+                    raise RefusedError(f"{path} has {part}: delete them first")
             for other in model.SHAPES.values():
                 for f in other.fields:
                     if f.target == shape.name and _referrers(
                         client, tx, other, f.name, path, 1
                     ):
-                        raise Refused(f"a {other.name} refers to {path}")
+                        raise RefusedError(f"a {other.name} refers to {path}")
             tx.delete(ref)
             return True
 
@@ -378,16 +371,7 @@ fn signature(name: &str, params: &[String], result: &str) -> String {
     let all: Vec<String> = std::iter::once("self".to_string())
         .chain(params.iter().cloned())
         .collect();
-    let one = format!("    def {name}({}) -> {result}:\n", all.join(", "));
-    if one.len() <= 89 {
-        return one;
-    }
-    let mut s = format!("    def {name}(\n");
-    for p in &all {
-        let _ = writeln!(s, "        {p},");
-    }
-    let _ = writeln!(s, "    ) -> {result}:");
-    s
+    def("    ", name, &all, result)
 }
 
 fn repository(s: &Schema, i: usize) -> String {
@@ -417,7 +401,9 @@ fn repository(s: &Schema, i: usize) -> String {
     out.push_str(&doc(
         &format!(
             "The {} at `{}`.{}",
-            qed_model::naming::plural(&py_name(cls)).replace('_', " "),
+            // The profile's collection name when it gives one: the default
+            // plural is spelling only (`hypothesises`).
+            c.name.replace('_', " "),
             path_text(s, i),
             if c.immutable {
                 " Created once, never updated."
@@ -435,7 +421,7 @@ fn repository(s: &Schema, i: usize) -> String {
     out.push_str(&signature("create", &with_value, &format!("Read[{cls}]")));
     let article = qed_model::naming::article(cls, false);
     out.push_str(&doc(
-        &format!("Create {article} {cls}; Conflict if it exists."),
+        &format!("Create {article} {cls}; ConflictError if it exists."),
         "        ",
     ));
     out.push_str(&parent);
@@ -490,7 +476,7 @@ fn repository(s: &Schema, i: usize) -> String {
             if c.concurrency == qed_mda::firestore::Concurrency::None {
                 "Change some values (the last write wins: no token)."
             } else {
-                "Change some values, with the token `get` gave; Conflict if the document changed since."
+                "Change some values, with the token `get` gave; ConflictError if the document changed since."
             },
             "        ",
         ));
@@ -573,52 +559,55 @@ fn query_method(s: &Schema, q: &Query) -> String {
     ));
     if !q.params.is_empty() {
         let given: Vec<String> = q.params.iter().map(|p| p.name.clone()).collect();
-        out.push_str(&wrapped(
-            "        ",
-            "_check",
-            &[lit(&q.name), tuple(&given)],
-        ));
+        let check = layout::call("_check", vec![lit(&q.name).into(), tuple(&given)]);
+        out.push_str(&layout::statement("        ", "", &check));
     }
-    let _ = writeln!(
-        out,
-        "        client = self._store.client({}, \"read\")",
-        lit(&t.class)
-    );
+    out.push_str(&wrapped(
+        "        ",
+        "client = self._store.client",
+        &[lit(&t.class), lit("read")],
+    ));
     match q.scope {
         Scope::Collection => {
-            let _ = writeln!(out, "        query = client.collection({})", lit(&t.name));
+            out.push_str(&wrapped(
+                "        ",
+                "query = client.collection",
+                &[lit(&t.name)],
+            ));
         }
         Scope::Group => {
-            let _ = writeln!(
-                out,
-                "        query = client.collection_group({})",
-                lit(&t.name)
-            );
+            out.push_str(&wrapped(
+                "        ",
+                "query = client.collection_group",
+                &[lit(&t.name)],
+            ));
         }
         Scope::Parent => {
             let owner = &s.collections[q.owner];
-            let _ = writeln!(
-                out,
-                "        parent = paths.{}_path({})\n\
-                 \x20       _require(client, None, parent)\n\
-                 \x20       query = client.collection(parent + {})",
-                owner.var,
-                names.join(", "),
-                lit(&format!("/{}", t.name))
-            );
+            out.push_str(&wrapped(
+                "        ",
+                &format!("parent = paths.{}_path", owner.var),
+                &names,
+            ));
+            out.push_str("        _require(client, None, parent)\n");
+            out.push_str(&wrapped(
+                "        ",
+                "query = client.collection",
+                &[format!("parent + {}", lit(&format!("/{}", t.name)))],
+            ));
         }
     }
     for f in &q.filters {
-        out.push_str(&wrapped(
-            "        ",
-            "query = query.where",
-            &[format!(
-                "filter=FieldFilter({}, {}, {})",
-                lit(&f.field),
-                lit(f.op),
-                f.operand
-            )],
-        ));
+        let filter = layout::call(
+            "FieldFilter",
+            vec![
+                lit(&f.field).into(),
+                lit(f.op).into(),
+                f.operand.clone().into(),
+            ],
+        );
+        let call = layout::call("query.where", vec![layout::keyword("filter", filter)]);
+        out.push_str(&layout::statement("        ", "query = ", &call));
     }
     if let Some((key, descending)) = &q.order {
         if *descending {
@@ -634,21 +623,29 @@ fn query_method(s: &Schema, q: &Query) -> String {
     }
     match &q.projection {
         Some((field, distinct)) => {
-            let _ = writeln!(out, "        query = query.select([{}])", lit(field));
-            let values = format!("snap.get({}) for snap in query.stream()", lit(field));
-            if *distinct {
-                let _ = writeln!(out, "        return contract.distinct({values})\n");
+            let select = layout::call("query.select", vec![layout::list(vec![lit(field).into()])]);
+            out.push_str(&layout::statement("        ", "query = ", &select));
+            let get = Py::from(format!("snap.get({})", lit(field)));
+            let values = if *distinct {
+                layout::call_for("contract.distinct", get, STREAM)
             } else {
-                let _ = writeln!(out, "        return [{values}]\n");
-            }
+                layout::list_for(get, STREAM)
+            };
+            out.push_str(&layout::statement("        ", "return ", &values));
         }
         None => {
-            let _ = writeln!(
-                out,
-                "        return [_wrap(model.{}, {}, snap) for snap in query.stream()]\n",
-                t.shape, t.class
+            let wrap = layout::call(
+                "_wrap",
+                vec![
+                    format!("model.{}", t.shape).into(),
+                    t.class.clone().into(),
+                    "snap".into(),
+                ],
             );
+            let values = layout::list_for(wrap, STREAM);
+            out.push_str(&layout::statement("        ", "return ", &values));
         }
     }
+    out.push('\n');
     out
 }

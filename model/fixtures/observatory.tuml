@@ -88,3 +88,17 @@ Query bands in use:
 Query pinned notes for a Campaign:
   each note of the notes such that the pinned of the note is equal to true.
 > The notes of a campaign pinned to its top.
+
+Query campaign spectra for a Campaign:
+  each exposure of the exposures such that the kind of the instrument of the exposure is equal to Spectrograph.
+> The exposures of one campaign taken with a spectrograph: a query over a
+> composed list reads the same copy of the instrument's kind as a finder.
+
+Query red spectra:
+  each Exposure such that the band is equal to Red and the kind of the instrument is equal to Spectrograph.
+> The red exposures taken with a spectrograph, across every campaign: two
+> equalities, answered by merging single-field indexes.
+
+Query retired cameras:
+  each Instrument such that the kind is equal to Camera and the retired is equal to true.
+> The cameras out of service: two equalities need no composite index.

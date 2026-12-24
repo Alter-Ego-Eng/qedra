@@ -72,3 +72,13 @@ once that migration exists.
   and immutability in the language (in the profile meanwhile), the class's
   rules checked on writes, proposals of indexes and constraints, cascades
   of composition stated in the model.
+- 2026-12-24: the Firestore store after its first downstream model: list
+  queries over a composed list or a collection group read copied values as
+  finders do (kept in step in the same transaction, 499 copies at most);
+  key patterns checked by the path functions too; composite indexes only
+  where Firestore needs one (equalities alone merge single-field indexes),
+  and collection-group overrides only for group queries and the lookups of
+  references held in subcollections; texts name collections as the profile
+  does; the generated Python passes `ruff format` and `ruff check` (`N`,
+  `I`); `qed check --profile-file PATH`. Open: the default plural is
+  spelling only (`hypothesises`), in `model/self/naming.tuml`.

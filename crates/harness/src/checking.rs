@@ -2,7 +2,35 @@
 
 use super::*;
 
-pub(super) fn check(file: &str, format: Format, profiles: &[&str]) -> Result<()> {
+/// A profile `qed check` adds the refusals of: by name (`--profile NAME`,
+/// `profiles/NAME.toml`) or by file (`--profile-file PATH`, a profile kept
+/// anywhere, as `qed gen --profile-file`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Chosen<'a> {
+    Name(&'a str),
+    File(&'a str),
+}
+
+impl Chosen<'_> {
+    /// The profile and the name its diagnostics carry.
+    fn load(self) -> Result<(String, qed_mda::Profile)> {
+        match self {
+            Chosen::Name(name) => Ok((name.to_string(), load_profile(name)?)),
+            Chosen::File(path) => {
+                let p = load_profile_file(path)?;
+                Ok((p.name.clone(), p))
+            }
+        }
+    }
+}
+
+pub(super) fn check(file: &str, format: Format, profiles: &[Chosen<'_>]) -> Result<()> {
+    // A profile that cannot be read fails before the gate runs.
+    let profiles = profiles
+        .iter()
+        .map(|c| c.load())
+        .collect::<Result<Vec<_>>>()?;
+    let profiles = &profiles[..];
     if std::path::Path::new(file).is_dir() {
         return check_assembly(file, format, profiles);
     }
@@ -50,8 +78,8 @@ pub(super) fn check(file: &str, format: Format, profiles: &[&str]) -> Result<()>
             .map_err(|e| format!("{file}: {e}"))?;
         let composed = tuml::workspace::compose(&model, &used);
         let mut diagnostics = run_gate(&composed)?;
-        for p in profiles {
-            diagnostics.extend(profile_diagnostics(&model, p)?);
+        for (name, p) in profiles {
+            diagnostics.extend(diagnostics_of(&model, name, p)?);
         }
         // Preferences on instances (step 49), once the model passes.
         let evaluations = if diagnostics.iter().any(|d| d.severity == Severity::Error) {
@@ -100,7 +128,11 @@ pub(super) fn check(file: &str, format: Format, profiles: &[&str]) -> Result<()>
 /// codebase or system) through the gate, then the assembly gate on them
 /// together: `uses` names a model of the assembly, names are unique, and
 /// models that depend on each other in a cycle are reported.
-pub(super) fn check_assembly(dir: &str, format: Format, profiles: &[&str]) -> Result<()> {
+pub(super) fn check_assembly(
+    dir: &str,
+    format: Format,
+    profiles: &[(String, qed_mda::Profile)],
+) -> Result<()> {
     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) -> std::io::Result<()> {
         for e in std::fs::read_dir(dir)? {
             let p = e?.path();
@@ -147,8 +179,8 @@ pub(super) fn check_assembly(dir: &str, format: Format, profiles: &[&str]) -> Re
         tuml::workspace::forward_declarations_hold(&model, &used)
             .map_err(|e| format!("{path}: {e}"))?;
         let mut found = run_gate(&tuml::workspace::compose(&model, &used))?;
-        for p in profiles {
-            found.extend(profile_diagnostics(&model, p)?);
+        for (name, p) in profiles {
+            found.extend(diagnostics_of(&model, name, p)?);
         }
         locations.extend(found.iter().map(|d| sources.locate(d)));
         diagnostics.extend(found);
@@ -197,8 +229,12 @@ pub(super) fn check_assembly(dir: &str, format: Format, profiles: &[&str]) -> Re
 /// holds every problem. Cartridges also run when the Lean gate rejects the
 /// model (a cartridge that fails on such a model is skipped).
 pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagnostic>> {
+    diagnostics_of(model, name, &load_profile(name)?)
+}
+
+/// [`profile_diagnostics`] of a profile already read, named `name`.
+fn diagnostics_of(model: &Model, name: &str, p: &qed_mda::Profile) -> Result<Vec<Diagnostic>> {
     let model = &qed_model::lowering::lower(model);
-    let p = load_profile(name)?;
     let mut out = Vec::new();
     let error = |element: &str, rule: String, message: String| Diagnostic {
         element: element.to_string(),
@@ -208,7 +244,7 @@ pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagn
         hint: None,
     };
     let platform = if p.deployment.is_some() {
-        match qed_mda::lower(model, &p) {
+        match qed_mda::lower(model, p) {
             Ok(platform) => {
                 out.extend(run_platform_gate(&platform)?);
                 Some(platform)
@@ -241,7 +277,7 @@ pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagn
                     profile: name,
                     platform: platform.as_ref(),
                     cartridges: &p.cartridges,
-                    settings: Some(&p),
+                    settings: Some(p),
                 },
                 &mut emitter,
             )

@@ -26,6 +26,7 @@
 //! What the model does not say is in the profile (`[firestore]`,
 //! `qed_mda::firestore`).
 
+mod layout;
 mod python;
 mod queries;
 mod rules;

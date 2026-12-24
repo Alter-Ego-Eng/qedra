@@ -98,22 +98,22 @@ class Emulator(unittest.TestCase):
         self.assertFalse(s.telescopes.delete("T-02"))
 
     def test_a_part_needs_its_whole(self) -> None:
-        with self.assertRaises(self.c.NotFound):
+        with self.assertRaises(self.c.NotFoundError):
             self.store.campaigns.create("T-09", self.m.Campaign(code="C-01", title="x"))
 
     def test_immutable_documents_are_created_once(self) -> None:
         s = self.store
         s.exposures.create("T-01", "C-07", self.exposure())
-        with self.assertRaises(self.c.Conflict):
+        with self.assertRaises(self.c.ConflictError):
             s.exposures.create("T-01", "C-07", self.exposure(band="Blue"))
         self.assertEqual(s.exposures.get("T-01", "C-07", DIGEST).value.band, "Red")
         self.assertFalse(hasattr(s.exposures, "update"))
 
     def test_writes_outside_the_model_write_nothing(self) -> None:
         s = self.store
-        with self.assertRaises(self.c.Invalid):
+        with self.assertRaises(self.c.InvalidError):
             s.exposures.create("T-01", "C-07", self.exposure(seconds=0))
-        with self.assertRaises(self.c.Invalid):
+        with self.assertRaises(self.c.InvalidError):
             s.campaigns.update("T-01", "C-07", {"priority": 9}, token=None)
         self.assertEqual(s.exposures.list("T-01", "C-07"), [])
 
@@ -121,18 +121,18 @@ class Emulator(unittest.TestCase):
         s = self.store
         first = s.campaigns.get("T-01", "C-07")
         s.campaigns.update("T-01", "C-07", {"priority": 4}, token=first.token)
-        with self.assertRaises(self.c.Conflict):
+        with self.assertRaises(self.c.ConflictError):
             s.campaigns.update("T-01", "C-07", {"priority": 5}, token=first.token)
         note = s.notes.create("T-01", "C-07", self.m.Note(author="ann", body="cloudy"))
         self.assertEqual(note.token, 1)
         again = s.notes.update("T-01", "C-07", note.key, {"pinned": True}, token=1)
         self.assertEqual((again.token, again.value.pinned), (2, True))
-        with self.assertRaises(self.c.Conflict):
+        with self.assertRaises(self.c.ConflictError):
             s.notes.update("T-01", "C-07", note.key, {"body": "clear"}, token=1)
 
     def test_references_exist_and_copies_follow(self) -> None:
         s = self.store
-        with self.assertRaises(self.c.NotFound):
+        with self.assertRaises(self.c.NotFoundError):
             s.exposures.create(
                 "T-01", "C-07", self.exposure(instrument="instruments/NONE")
             )
@@ -142,12 +142,47 @@ class Emulator(unittest.TestCase):
         s.instruments.update("CAM-1", {"kind": "Spectrograph"}, token=cam.token)
         self.assertEqual([r.key for r in s.exposures.spectra()], [DIGEST])
 
+    def test_list_queries_read_copies_kept_in_step(self) -> None:
+        s, m = self.store, self.m
+        s.campaigns.create("T-01", m.Campaign(code="C-08", title="Orion"))
+        s.exposures.create("T-01", "C-07", self.exposure())
+        s.exposures.create(
+            "T-01", "C-07", self.exposure(OTHER, instrument="instruments/SPEC-1")
+        )
+        s.exposures.create(
+            "T-01", "C-08", self.exposure(OTHER, instrument="instruments/SPEC-1")
+        )
+        # One campaign's subcollection, from the copy of the instrument's kind.
+        spectra = s.campaigns.campaign_spectra("T-01", "C-07")
+        self.assertEqual(
+            [r.path for r in spectra], [s.exposures.get("T-01", "C-07", OTHER).path]
+        )
+        self.assertEqual(len(s.campaigns.campaign_spectra("T-01", "C-08")), 1)
+        with self.assertRaises(self.c.NotFoundError):
+            s.campaigns.campaign_spectra("T-01", "C-99")
+        # Across parents: two equalities, no composite index.
+        self.assertEqual(len(s.exposures.red_spectra()), 2)
+        # The copies follow the instrument, in every campaign, in one write.
+        cam = s.instruments.get("CAM-1")
+        s.instruments.update("CAM-1", {"kind": "Spectrograph"}, token=cam.token)
+        keys = [r.key for r in s.campaigns.campaign_spectra("T-01", "C-07")]
+        self.assertEqual(sorted(keys), sorted([DIGEST, OTHER]))
+        self.assertEqual(len(s.exposures.red_spectra()), 3)
+        spec = s.instruments.get("SPEC-1")
+        s.instruments.update("SPEC-1", {"kind": "Camera"}, token=spec.token)
+        self.assertEqual(len(s.campaigns.campaign_spectra("T-01", "C-08")), 0)
+        # Two equalities on a top-level collection.
+        self.assertEqual([r.key for r in s.instruments.retired_cameras()], [])
+        spec = s.instruments.get("SPEC-1")
+        s.instruments.update("SPEC-1", {"retired": True}, token=spec.token)
+        self.assertEqual([r.key for r in s.instruments.retired_cameras()], ["SPEC-1"])
+
     def test_deletes_keep_integrity(self) -> None:
         s = self.store
         s.exposures.create("T-01", "C-07", self.exposure())
-        with self.assertRaises(self.c.Refused):
+        with self.assertRaises(self.c.RefusedError):
             s.instruments.delete("CAM-1")
-        with self.assertRaises(self.c.Refused):
+        with self.assertRaises(self.c.RefusedError):
             s.campaigns.delete("T-01", "C-07")
         self.assertTrue(s.exposures.delete("T-01", "C-07", DIGEST))
         self.assertTrue(s.instruments.delete("CAM-1"))
@@ -166,7 +201,7 @@ class Emulator(unittest.TestCase):
         self.assertEqual([r.value.seconds for r in both], [600, 30])
         self.assertEqual([r.key for r in s.exposures.spectra()], [OTHER])
         self.assertEqual(list(s.exposures.bands_in_use()), ["Red"])
-        with self.assertRaises(self.c.Invalid):
+        with self.assertRaises(self.c.InvalidError):
             s.exposures.long_exposures("Purple", 1)
         cur = s.campaigns.get("T-01", "C-07")
         s.campaigns.update(
@@ -180,7 +215,7 @@ class Emulator(unittest.TestCase):
         s.notes.create("T-01", "C-07", m.Note(author="a", body="c"))
         pinned = s.campaigns.pinned_notes("T-01", "C-07")
         self.assertEqual([r.value.body for r in pinned], ["b"])
-        with self.assertRaises(self.c.NotFound):
+        with self.assertRaises(self.c.NotFoundError):
             s.campaigns.pinned_notes("T-01", "C-99")
 
     def test_tenants_and_roles(self) -> None:
@@ -192,7 +227,7 @@ class Emulator(unittest.TestCase):
         self.assertIsNone(s.instruments.get("CAM-9"))
         self.tenancy.CURRENT.set(self.Tenant(roles=frozenset({"observer"})))
         self.assertEqual(len(s.instruments.list()), 2)
-        with self.assertRaises(self.c.Denied):
+        with self.assertRaises(self.c.DeniedError):
             s.notes.create("T-01", "C-07", m.Note(author="a", body="b"))
 
 

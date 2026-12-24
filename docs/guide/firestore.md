@@ -24,6 +24,13 @@ qed gen firestore --model model/fixtures/observatory.tuml
 Only `store.py` imports Firestore; the other modules are plain Python, so the
 checks of writes can be tested anywhere.
 
+The package is printed in `ruff format` layout (88 columns) and passes `ruff
+check` with the naming (`N`) and import-sorting (`I`) rules: errors end in
+`Error`, and the profile's context module is imported as first-party code,
+after the third-party imports. No formatter runs when generating; the layout
+is part of the output, the same on every machine. Texts name collections as
+the profile does (`collection = "hypotheses"`: "The hypotheses at …").
+
 ## Classes, composition and keys
 
 A class is a collection of documents, its attributes their fields. A class
@@ -86,7 +93,10 @@ key = "generated"
 
 A key is one text, identifier or integer, never optional, and never changes.
 Keys are also checked as Firestore checks document ids (no `/`, not `.` or
-`..`, not `__…__`, at most 1,500 bytes).
+`..`, not `__…__`, at most 1,500 bytes), and against the profile's pattern:
+by writes and by the path functions alike, with the same error
+(`InvalidError: campaign does not match C-[0-9]{2,6}`), so a path to a
+document that could never exist is never built.
 
 Paths are functions (`paths.comment_path(project, thread, comment)`), and
 repositories take the keys of the parents first:
@@ -108,17 +118,22 @@ the `token` an update gives back.
 
 ## Writes
 
-Every write is checked before the call (`contract.Invalid`, nothing written):
+Every write is checked before the call (`contract.InvalidError`, nothing written):
 types, ranges, resolutions, lengths, list sizes, enumerations, key patterns
 and the shape of references. It then runs in a transaction, which also
 checks what Firestore holds:
 
 | Write | Refused when |
 | --- | --- |
-| create | the document exists (`Conflict`), its parent or a referenced document does not (`NotFound`) |
-| update | the class is immutable, the key would change, the document changed since its token was read (`Conflict`) |
-| delete | the document has parts, or another document refers to it (`Refused`): integrity is never given up silently |
-| any | the caller's roles do not allow it (`Denied`, when the context gives roles) |
+| create | the document exists (`ConflictError`), its parent or a referenced document does not (`NotFoundError`) |
+| update | the class is immutable, the key would change, the document changed since its token was read (`ConflictError`) |
+| delete | the document has parts, or another document refers to it (`RefusedError`): integrity is never given up silently |
+| any | the caller's roles do not allow it (`DeniedError`, when the context gives roles) |
+
+The errors are those of `contract`, each a subclass of a built-in error:
+`InvalidError` (`ValueError`), `NotFoundError` (`LookupError`),
+`ConflictError` and `RefusedError` (`RuntimeError`), `DeniedError`
+(`PermissionError`).
 
 **Immutable classes** are create-only: the repository has no `update`, and a
 second create of the same key fails, so a run recorded once stays as it was.
@@ -140,26 +155,56 @@ it reads.
 | --- | --- |
 | `each Telescope such that the active is equal to true, ordered by the name` | `collection("telescopes").where(active == True).order_by("name")` |
 | `each Exposure such that …` (a part of another class) | a collection-group query across every campaign |
-| `Query pinned notes for a Campaign: each note of the notes such that …` | the subcollection of one campaign (`NotFound` without it) |
+| `Query pinned notes for a Campaign: each note of the notes such that …` | the subcollection of one campaign (`NotFoundError` without it) |
 | `the distinct band of each Exposure` | the values of one field, each once, in order |
 | `ordered by the seconds, highest first` | `order_by("seconds", DESCENDING)`, then by path, so that equal keys keep the documents' order as on every target |
 
-Parameters are checked against their contracts before the query runs. The
-composite indexes the queries need are written to `firestore.indexes.json`:
-equalities first (by field name), then the range or the order; a query across
-parents on one field gets a collection-group single-field index. The file is
-sorted and has no repeats; deploy it with `firebase deploy --only
-firestore:indexes` or `gcloud firestore indexes composite create`.
+Parameters are checked against their contracts before the query runs.
+
+**Indexes.** `firestore.indexes.json` holds the indexes the queries and the
+store's own lookups need, and no others; the file is sorted and has no
+repeats. Deploy it with `firebase deploy --only firestore:indexes` or
+`gcloud firestore indexes composite create`. JSON has no comments, so the
+reasons are here:
+
+- **Composite indexes** (`indexes`), only for a query that needs one: an
+  equality with an inequality or an order (`the band is equal to the wanted
+  and the seconds is at least the minimum`), or several orders (`highest
+  first` orders by the key, then by the path). Fields come as Firestore
+  wants them: equalities first (by field name), then the range or the order.
+  Equalities alone need none: Firestore answers them by merging single-field
+  indexes.
+- **Single-field overrides** (`fieldOverrides`) add collection-group
+  indexes, which Firestore never makes on its own (its automatic indexes
+  serve one collection):
+  - for each field a query across parents (a collection group) filters by
+    equality or orders by, when it needs no composite index (`the distinct
+    band of each Exposure`, `the kind of the instrument is equal to
+    Spectrograph`);
+  - for each reference held in a subcollection, because the store looks it
+    up across every parent: a delete asks whether any document refers to the
+    deleted one, and an update of a copied value finds the documents that
+    copy it. A reference in a top-level collection is looked up with its
+    automatic index, and gets no override.
+
+  An override replaces the field's automatic indexes, so each keeps them
+  (ascending, descending and array-contains in the collection) besides the
+  collection-group ones.
 
 **Values of another document.** Firestore has no joins. A query that reads a
 value through an association (`each Exposure such that the kind of the
 instrument is equal to Spectrograph`) is answered from a copy kept in the
-queried documents (`instrument__kind`). The repositories keep the copies in
-step: a create or an update that sets the reference reads the referenced
-document in the same transaction; an update of the copied value rewrites
-every copy in the same transaction, or refuses (`Refused`) when more than 499
-documents hold one, since a transaction writes at most 500. Copies are only
-made for the queries that need them, and never written by clients.
+queried documents (`instrument__kind`). Finders, queries over a composed list
+(`each exposure of the exposures such that the kind of the instrument of the
+exposure is equal to Spectrograph`: one campaign's subcollection) and queries
+across parents (collection groups) read copies alike. The repositories keep
+the copies in step: a create or an update that sets the reference reads the
+referenced document in the same transaction; an update of the copied value
+rewrites every copy in the same transaction, wherever the copying documents
+are (a subcollection is searched across parents), or refuses (`RefusedError`)
+when more than 499 documents hold one, since a transaction writes at most
+500. Copies are only made for the queries that need them, and never written
+by clients.
 
 What Firestore cannot answer as the model means it is refused when
 generating, with the reason:
@@ -169,7 +214,9 @@ generating, with the reason:
   it, the model does not), or an ordering by one;
 - an inequality on two fields, or an inequality on one field and an order by
   another (Firestore would order by the first);
-- a value read through two associations, or through one that may be absent;
+- a value read through two associations (`the code of the owner of the
+  hypothesis of the use`: a copy of a copy, kept in step at every step), or
+  through one that may be absent, or a reference itself;
 - a query that follows an association again and again, or reads a list of
   values.
 
@@ -232,6 +279,8 @@ key = "digest"                             # or "generated"; default: the identi
 key_pattern = "[0-9a-f]{64}"
 immutable = true
 collection = "exposures"                   # optional: the plural in snake case
+                                           # (spelling only: name irregular
+                                           # plurals, `hypotheses`)
 concurrency = "update-time"                # optional: the profile's
 
 [firestore.roles.observer]

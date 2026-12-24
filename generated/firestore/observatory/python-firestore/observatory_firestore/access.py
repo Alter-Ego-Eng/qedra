@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .contract import Denied
+from .contract import DeniedError
 
 
 @dataclass(frozen=True)
@@ -78,6 +78,6 @@ def resolve(given: Any, default: str = DEFAULT_DATABASE) -> Tenant:
 
 
 def authorize(tenant: Tenant, cls: str, action: str) -> None:
-    """Raise Denied when the tenant's roles do not allow the call."""
+    """Raise DeniedError when the tenant's roles do not allow the call."""
     if tenant.roles is not None and not allowed(tenant.roles, cls, action):
-        raise Denied(f"no role of the caller may {action} {cls}")
+        raise DeniedError(f"no role of the caller may {action} {cls}")

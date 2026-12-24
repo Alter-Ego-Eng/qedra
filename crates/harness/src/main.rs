@@ -74,6 +74,7 @@ usage:
                             (or DIR/<cartridge>/); --check: fail if the
                             committed output differs
   qed check FILE|DIR [--format text|json|markdown] [--profile P]...
+            [--profile-file PATH]...
                             (a directory: every model, then the models together)
                             run the Lean verification gate on a model
                             (.tuml or IR JSON; *.psm.json: the platform gate;
@@ -81,7 +82,9 @@ usage:
                             exit 1 if any error. Each problem points at its
                             line (--json = --format json). --profile P adds
                             what P's lowering, platform gate and cartridges
-                            refuse, so one report holds every problem
+                            refuse, so one report holds every problem;
+                            --profile-file PATH the same for a profile kept
+                            anywhere
   qed change MODEL.tuml (--request TEXT | --request-file FILE) SOURCE
              [--rounds N] [--transcript FILE.json] [--review FILE.md] [--dry-run]
              [--profile P]...
@@ -761,9 +764,9 @@ struct Flags<'a> {
     dry_run: bool,
     /// `apply --fix`: correct what has one plausible correction first.
     fix: bool,
-    /// `check --profile P` (repeatable): also what P's lowering, platform
-    /// gate and cartridges refuse.
-    profiles: Vec<&'a str>,
+    /// `check --profile P` and `--profile-file PATH` (repeatable): also
+    /// what the profile's lowering, platform gate and cartridges refuse.
+    profiles: Vec<Chosen<'a>>,
     review: Option<&'a str>,
     format: Format,
 }
@@ -781,7 +784,8 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
         match *f {
             "--dry-run" => out.dry_run = true,
             "--fix" => out.fix = true,
-            "--profile" => out.profiles.push(*it.next()?),
+            "--profile" => out.profiles.push(Chosen::Name(it.next()?)),
+            "--profile-file" => out.profiles.push(Chosen::File(it.next()?)),
             "--json" => out.format = Format::Json,
             "--format" => out.format = Format::parse(it.next()?)?,
             "--review" => out.review = Some(*it.next()?),
