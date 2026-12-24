@@ -45,9 +45,7 @@ fn method(q: &Query) -> String {
 }
 
 fn checked(q: &Query) -> bool {
-    q.params
-        .iter()
-        .any(|p| p.range.is_some() || p.length.is_some())
+    q.params.iter().any(crate::formats::checked)
 }
 
 fn param_ident(p: &Parameter) -> String {
@@ -101,29 +99,37 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
             ));
             for p in &q.params {
                 let name = param_ident(p);
-                let (test, message) = match (&p.range, p.length) {
-                    (Some(r), _) => (
+                let mut checks = match (&p.range, p.length) {
+                    (Some(r), _) => vec![(
                         format!("!{}.contains(&self.{name})", range_expr(r)),
                         range_message(&p.name, r),
-                    ),
-                    (None, Some(n)) => (
+                    )],
+                    (None, Some(n)) => vec![(
                         format!("self.{name}.chars().count() > {n}"),
                         format!(
                             "the {} must have at most {n} characters",
                             crate::domain::tuml_words(&p.name)
                         ),
-                    ),
-                    (None, None) => continue,
+                    )],
+                    (None, None) => Vec::new(),
                 };
-                s.push_str(&format!("        if {test} {{\n"));
-                let call = layout::list(
-                    12,
-                    "return refuse(",
-                    &[rust::string(&q.id), rust::string(&message)],
-                    ");",
-                    CALL,
-                );
-                s.push_str(&format!("            {call}\n        }}\n"));
+                checks.extend(crate::formats::text_checks(
+                    &format!("self.{name}.as_str()"),
+                    p.minimum_length,
+                    p.format.as_deref(),
+                    &crate::domain::tuml_words(&p.name),
+                ));
+                for (test, message) in checks {
+                    s.push_str(&format!("        if {test} {{\n"));
+                    let call = layout::list(
+                        12,
+                        "return refuse(",
+                        &[rust::string(&q.id), rust::string(&message)],
+                        ");",
+                        CALL,
+                    );
+                    s.push_str(&format!("            {call}\n        }}\n"));
+                }
             }
             s.push_str("        Ok(())\n    }\n}\n");
         }

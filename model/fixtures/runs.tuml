@@ -1,0 +1,20 @@
+Model Runs, version 1.
+> Runs of a study bench: text formats, fewest characters and fewest values
+> (docs/guide/text-formats.md), enforced by every service generator.
+
+A RunId is text written as an uppercase letter then "-" then 2 digits.
+> A run of the bench: `H-01`, `K-42`.
+
+A Path is text written as 1 to 64 letters or digits or characters of "_.-" then any number of ("/" then 1 to 64 letters or digits or characters of "_.-").
+> A path in the workspace, relative to its root: `cases/beam/mesh.inp`.
+
+A Run has:
+> One run of a study.
+  - run id: text of at most 4 characters written as a RunId
+  - designation: text of at least 3 and at most 40 characters
+  - folder: optional text of at most 200 characters written as a Path
+  - cases: list of at least 1 and at most 20 integer from 1 to 99
+
+State machine Life for a Run:
+  - states: Planned (initial), Done (final)
+  - on finish with note (text of at least 1 and at most 80 characters) and output (text of at most 200 characters written as a Path), Planned becomes Done

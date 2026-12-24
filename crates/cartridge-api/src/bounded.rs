@@ -211,6 +211,14 @@ fn operation(o: &Operation, target: &Target) -> Result<OperationView, CartridgeE
     let mut params = Vec::new();
     for p in &o.params {
         let what = format!("the parameter {} of {name}", words(&p.name));
+        if p.fewest.is_some() {
+            return Err(unsupported(
+                &o.id,
+                format!(
+                    "{what} holds a minimum of values, which fixed-size targets do not check yet"
+                ),
+            ));
+        }
         params.push(Param {
             name: p.name.clone(),
             kind: kind(&o.id, &what, &p.r#type, p.range.as_ref(), target)?,
@@ -367,6 +375,14 @@ fn class(c: &Class, target: &Target) -> Result<ClassView, CartridgeError> {
             }
             // A list with a maximum: an array and a count; it starts empty.
             (0, Some(n)) => Some(n),
+            (k, Some(_)) if k > 0 => {
+                return Err(unsupported(
+                    &a.id,
+                    format!(
+                        "{what} holds at least {k} values: a list of a fixed-size target starts empty, and a minimum of values is not generated yet"
+                    ),
+                ));
+            }
             _ => return Err(refuse(target, Construct::UnboundedList, &a.id, &what)),
         };
         if capacity.is_none() && a.initial.is_none() {

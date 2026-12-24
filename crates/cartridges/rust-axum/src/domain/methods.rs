@@ -116,7 +116,11 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
         .iter()
         .filter_map(|f| {
             let a = f.attr?;
-            (f.column.max_elements.is_some() || f.column.max_length.is_some()).then_some((f, a))
+            (f.column.max_elements.is_some()
+                || f.column.max_length.is_some()
+                || a.minimum_length.is_some()
+                || a.format.is_some())
+            .then_some((f, a))
         })
         .collect();
     let local_rules = c.rules.iter().any(|r| !reads_linked(&r.expr));
@@ -131,17 +135,26 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
                     format!("self.{}.len() > {n}", f.ident),
                     format!("the {} must hold at most {n} values", tuml_words(&a.name)),
                 ));
+                let k = a.multiplicity.lower;
+                if k > 0 {
+                    checks.push((
+                        format!("self.{}.len() < {k}", f.ident),
+                        format!(
+                            "the {} must hold at least {k} value{}",
+                            tuml_words(&a.name),
+                            if k == 1 { "" } else { "s" }
+                        ),
+                    ));
+                }
             }
             if let Some(n) = f.column.max_length {
                 let cond = match (f.column.max_elements.is_some(), f.column.nullable) {
                     (true, _) => {
                         format!("self.{}.iter().any(|v| v.chars().count() > {n})", f.ident)
                     }
+                    // A let chain: rustfmt keeps it on one line when it fits.
                     (false, true) => {
-                        format!(
-                            "self.{}.as_ref().is_some_and(|v| v.chars().count() > {n})",
-                            f.ident
-                        )
+                        format!("let Some(v) = &self.{} && v.chars().count() > {n}", f.ident)
                     }
                     (false, false) => format!("self.{}.chars().count() > {n}", f.ident),
                 };
@@ -153,8 +166,31 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
                     ),
                 ));
             }
+            // The fewest characters and the format of each text.
+            let each = crate::formats::text_checks(
+                "v.as_str()",
+                a.minimum_length,
+                a.format.as_deref(),
+                &tuml_words(&a.name),
+            );
+            for (cond, message) in each {
+                let cond = match (f.column.max_elements.is_some(), f.column.nullable) {
+                    (true, _) => format!("self.{}.iter().any(|v| {cond})", f.ident),
+                    (false, true) => format!("let Some(v) = &self.{} && {cond}", f.ident),
+                    (false, false) => {
+                        cond.replace("v.as_str()", &format!("self.{}.as_str()", f.ident))
+                    }
+                };
+                checks.push((cond, message));
+            }
             for (cond, message) in checks {
-                s.push_str(&format!("        if {cond} {{\n"));
+                // rustfmt writes a let chain one condition a line.
+                match cond.split_once(" && ") {
+                    Some((head, rest)) if head.starts_with("let ") => s.push_str(&format!(
+                        "        if {head}\n            && {rest}\n        {{\n"
+                    )),
+                    _ => s.push_str(&format!("        if {cond} {{\n")),
+                }
                 let call = layout::list(
                     12,
                     "violations.push(Violation::rule(",
@@ -265,8 +301,7 @@ pub(super) fn gen_event(
     for p in e.params {
         let (ty, _) = prim_type(view.model, &p.r#type)
             .ok_or_else(|| unsupported(&m.id, format!("parameter {} has a class type", p.name)))?;
-        let used = p.range.is_some()
-            || p.length.is_some()
+        let used = crate::formats::checked(p)
             || e.transitions.iter().any(|t| {
                 t.guard.as_ref().is_some_and(|g| uses_param(g, &p.name))
                     || t.effect.iter().any(|a| uses_param(&a.value, &p.name))
@@ -313,25 +348,37 @@ pub(super) fn gen_event(
         );
         s.push_str(&format!("            {call}\n        }}\n"));
     }
-    // Texts longer than their length are refused too.
+    // Texts longer than their length, shorter than their minimum or not
+    // written as their format are refused too.
     for p in e.params {
-        let Some(n) = p.length else { continue };
         let name = rust::ident(&rust::snake(&p.name));
-        s.push_str(&format!("        if {name}.chars().count() > {n} {{\n"));
-        let call = layout::list(
-            12,
-            "return refuse(",
-            &[
-                rust::string(&e.transitions[0].id),
-                rust::string(&format!(
+        let mut checks = Vec::new();
+        if let Some(n) = p.length {
+            checks.push((
+                format!("{name}.chars().count() > {n}"),
+                format!(
                     "the {} must have at most {n} characters",
                     tuml_words(&p.name)
-                )),
-            ],
-            ");",
-            CALL,
-        );
-        s.push_str(&format!("            {call}\n        }}\n"));
+                ),
+            ));
+        }
+        checks.extend(crate::formats::text_checks(
+            &format!("{name}.as_str()"),
+            p.minimum_length,
+            p.format.as_deref(),
+            &tuml_words(&p.name),
+        ));
+        for (cond, message) in checks {
+            s.push_str(&format!("        if {cond} {{\n"));
+            let call = layout::list(
+                12,
+                "return refuse(",
+                &[rust::string(&e.transitions[0].id), rust::string(&message)],
+                ");",
+                CALL,
+            );
+            s.push_str(&format!("            {call}\n        }}\n"));
+        }
     }
     s.push_str(&format!("        match self.{state} {{\n"));
     let scope = ClassScope {

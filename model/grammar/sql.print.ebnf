@@ -34,11 +34,16 @@ column_definition returns ColumnDefinition =
 check returns Check = "CHECK" "(" ? glue ?
     ( #CardinalityCheck "cardinality" ? glue ? "(" ? glue ? column=SQL_NAME ? glue ? ")"
         "<=" limit=NATURAL
+    | #FewestCheck "cardinality" ? glue ? "(" ? glue ? column=SQL_NAME ? glue ? ")"
+        ">=" minimum=NATURAL
+    | #LengthCheck "char_length" ? glue ? "(" ? glue ? column=SQL_NAME ? glue ? ")"
+        ">=" minimum=NATURAL
     | column=SQL_NAME
         ( #ValuesCheck "IN" "(" ? glue ?
             values+=SQL_STRING { ? glue ? "," values+=SQL_STRING } ? glue ? ")"
         | #ArrayValuesCheck "<@" "ARRAY" ? glue ? "[" ? glue ?
-            values+=SQL_STRING { ? glue ? "," values+=SQL_STRING } ? glue ? "]" ? glue ? "::text[]" ) )
+            values+=SQL_STRING { ? glue ? "," values+=SQL_STRING } ? glue ? "]" ? glue ? "::text[]"
+        | #PatternCheck "~" pattern=SQL_STRING ) )
     ? glue ? ")" ;
 
 primary_key returns PrimaryKey =

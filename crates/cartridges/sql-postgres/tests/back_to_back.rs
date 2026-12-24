@@ -212,3 +212,31 @@ fn the_grammar_prints_what_the_hand_written_printer_printed() {
     .collect();
     assert!(missing.is_empty(), "never compared: {missing:?}");
 }
+
+/// The fewest characters, the fewest values and the format of an attribute
+/// are checked by the schema, from the domain model (`schema_of`).
+#[test]
+fn formats_and_lower_bounds_are_checked() {
+    let model = qed_model::tuml::parse(
+        "Model Runs, version 1.\n\nA RunId is text written as an uppercase letter then \"-\" then 2 digits.\n\nA Run has:\n  - code: text of at most 4 characters written as a RunId\n  - title: text of at least 3 and at most 40 characters\n  - tags: list of at least 1 and at most 3 integer from 0 to 9\n",
+    )
+    .unwrap();
+    let text = std::fs::read_to_string(format!("{ROOT}/profiles/local.toml")).unwrap();
+    let platform = qed_mda::lower(&model, &qed_mda::Profile::parse(&text).unwrap()).unwrap();
+    let sql = qed_cartridge_sql_postgres::schema_of(&platform, &model).unwrap();
+    assert!(
+        sql.contains(r#"CHECK ("code" ~ '^(?:[A-Z]-[0-9]{2})$')"#),
+        "{sql}"
+    );
+    assert!(
+        sql.contains(r#"CHECK (char_length("title") >= 3)"#),
+        "{sql}"
+    );
+    assert!(sql.contains(r#"CHECK (cardinality("tags") >= 1)"#), "{sql}");
+    // Without the domain model, the schema is the platform's alone.
+    assert!(
+        !qed_cartridge_sql_postgres::schema(&platform)
+            .unwrap()
+            .contains("~")
+    );
+}

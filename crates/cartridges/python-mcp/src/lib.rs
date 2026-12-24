@@ -7,8 +7,9 @@
 //! - its name is the operation's in snake case, its description the
 //!   operation's `>` lines (required);
 //! - each parameter is typed from the model, with its range (`minimum`,
-//!   `maximum`), its unit, its length or the size of its list in the input
-//!   schema, and a one-line description built from them;
+//!   `maximum`), its unit, its lengths, its format (a pattern the whole
+//!   text matches) or the sizes of its list in the input schema, and a
+//!   one-line description built from them;
 //! - the call goes to the function of the same name in the Python module the
 //!   profile names (`[mcp] library`), within the contract: arguments are
 //!   checked before the call, a refusal (`None`) of an operation that `or
@@ -153,8 +154,15 @@ pub(crate) struct Value {
     pub maximum: Option<String>,
     pub decimals: Option<u32>,
     pub length: Option<i64>,
+    /// The fewest characters of a text.
+    pub min_length: Option<i64>,
+    /// The format of a text: its name, and its pattern as a regular
+    /// expression the whole text matches.
+    pub format: Option<(String, String)>,
     /// A list of at most this many values.
     pub capacity: Option<i64>,
+    /// A list of at least this many values.
+    pub fewest: Option<i64>,
     pub choices: Vec<String>,
     pub description: String,
     /// A result that may be absent (`None`, "not found").
@@ -554,7 +562,21 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
         maximum,
         decimals,
         length: p.length,
+        min_length: p.minimum_length,
+        format: match &p.format {
+            Some(id) => {
+                let Some(f) = qed_cartridge_api::pattern::find(model, id) else {
+                    return Err(refuse("its text format is not in the model"));
+                };
+                Some((
+                    f.name.clone(),
+                    qed_cartridge_api::pattern::regex(&f.pattern),
+                ))
+            }
+            None => None,
+        },
         capacity: p.capacity,
+        fewest: p.fewest,
         choices,
         description: String::new(),
         optional: false,
@@ -582,8 +604,15 @@ fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
     if let Some(d) = v.decimals {
         each.push(format!("with at most {d} decimals"));
     }
-    if let Some(n) = v.length {
-        each.push(format!("at most {n} characters"));
+    match (v.min_length, v.length) {
+        (Some(k), Some(n)) if k == n => each.push(format!("exactly {n} characters")),
+        (Some(k), Some(n)) => each.push(format!("at least {k} and at most {n} characters")),
+        (Some(k), None) => each.push(format!("at least {k} characters")),
+        (None, Some(n)) => each.push(format!("at most {n} characters")),
+        (None, None) => {}
+    }
+    if let Some((name, _)) = &v.format {
+        each.push(format!("written as {name}"));
     }
     if !v.choices.is_empty() {
         each.push(format!("one of {}", v.choices.join(", ")));
@@ -593,10 +622,15 @@ fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
     }
     let mut body = each.join(", ");
     if let Some(c) = v.capacity {
+        let size = match v.fewest {
+            Some(k) if k == c => format!("exactly {c}"),
+            Some(k) => format!("at least {k} and at most {c}"),
+            None => format!("at most {c}"),
+        };
         body = if body.is_empty() {
-            format!("a list of at most {c} values")
+            format!("a list of {size} values")
         } else {
-            format!("a list of at most {c} values, each {body}")
+            format!("a list of {size} values, each {body}")
         };
     }
     if let Some(t) = enum_text {

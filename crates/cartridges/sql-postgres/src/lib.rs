@@ -2,6 +2,12 @@
 //! model. Every decision (tables, types, keys, allowed values, comments) was
 //! made by the lowering; this cartridge only spells it in SQL, by a
 //! transformation and a printing grammar written in qed (step 54d).
+//!
+//! The lower bounds and the formats of texts are checked from the domain
+//! model's attributes ([`schema_of`]): `char_length` for a minimum length,
+//! `cardinality` for a minimum of values, and `~` with the format's pattern
+//! anchored at both ends, written by `qed_cartridge_api::pattern` as every
+//! target reads it.
 
 use std::sync::LazyLock;
 
@@ -9,9 +15,10 @@ use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammar::unparse::print;
 use qed_model::grammars::PrintingGrammar;
+use qed_model::ir::Model;
 use qed_model::metamodels;
 use qed_model::psm::Platform;
-use qed_model::sql::Script;
+use qed_model::sql::{Check, Script};
 use qed_model::transformation::Transformation;
 use qed_model::tuml;
 
@@ -28,7 +35,7 @@ impl Cartridge for SqlPostgres {
         &["local", "cloud"]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
-        out.emit("schema.sql", schema(input.platform()?)?)
+        out.emit("schema.sql", schema_of(input.platform()?, input.model)?)
     }
 }
 
@@ -56,6 +63,90 @@ static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
 /// then comments), typed by SQL's metamodel (`model/self/sql.tuml`) and
 /// printed by the printing grammar `model/grammar/sql.print.ebnf`.
 pub fn schema(p: &Platform) -> Result<String, CartridgeError> {
+    let script = script(p)?;
+    let fail = |e: String| CartridgeError::Transformation(format!("sql-postgres: {e}"));
+    let value = serde_json::to_value(&script).map_err(|e| fail(e.to_string()))?;
+    print(&GRAMMAR, "script", &value).map_err(fail)
+}
+
+/// The schema, with the checks of the lower bounds and the formats of the
+/// model's attributes on the columns that store them.
+pub fn schema_of(p: &Platform, model: &Model) -> Result<String, CartridgeError> {
+    let mut script = script(p)?;
+    bounds(&mut script, p, model)?;
+    let fail = |e: String| CartridgeError::Transformation(format!("sql-postgres: {e}"));
+    let value = serde_json::to_value(&script).map_err(|e| fail(e.to_string()))?;
+    print(&GRAMMAR, "script", &value).map_err(fail)
+}
+
+/// The largest count PostgreSQL reads in a regular expression (`{n,m}`).
+const MOST_COUNT: i64 = 255;
+
+/// The checks of the fewest characters, the fewest values and the format
+/// of each column that stores an attribute with them.
+fn bounds(script: &mut Script, p: &Platform, model: &Model) -> Result<(), CartridgeError> {
+    use qed_cartridge_api::pattern;
+    let refuse = |element: &str, reason: String| CartridgeError::Unsupported {
+        element: element.to_string(),
+        reason,
+    };
+    for (table, made) in p.database.tables.iter().zip(script.tables.iter_mut()) {
+        for (column, def) in table.columns.iter().zip(made.columns.iter_mut()) {
+            let Some(a) = column.source.as_ref().and_then(|s| {
+                model
+                    .classes
+                    .iter()
+                    .flat_map(|c| c.attrs.iter())
+                    .find(|a| &a.id == s)
+            }) else {
+                continue;
+            };
+            let array = column.max_elements.is_some();
+            if array && a.multiplicity.lower > 0 {
+                def.checks.push(Check::FewestCheck {
+                    column: column.name.clone(),
+                    minimum: a.multiplicity.lower,
+                });
+            }
+            if array && (a.minimum_length.is_some() || a.format.is_some()) {
+                return Err(refuse(
+                    &a.id,
+                    "a list of texts with a minimum length or a format: PostgreSQL checks each value of an array only through a function, which is not generated yet".into(),
+                ));
+            }
+            if let Some(k) = a.minimum_length {
+                def.checks.push(Check::LengthCheck {
+                    column: column.name.clone(),
+                    minimum: k,
+                });
+            }
+            if let Some(id) = &a.format {
+                let Some(f) = pattern::find(model, id) else {
+                    return Err(refuse(
+                        &a.id,
+                        format!("the text format {id} is not in the model"),
+                    ));
+                };
+                if pattern::largest_count(&f.pattern) > MOST_COUNT {
+                    return Err(refuse(
+                        &f.id,
+                        format!(
+                            "PostgreSQL counts repetitions up to {MOST_COUNT}: write a larger count as \"one or more\" with a maximum length"
+                        ),
+                    ));
+                }
+                def.checks.push(Check::PatternCheck {
+                    column: column.name.clone(),
+                    pattern: pattern::anchored(&f.pattern),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The schema as SQL's metamodel holds it, before it is printed.
+fn script(p: &Platform) -> Result<Script, CartridgeError> {
     let fail = |e: String| CartridgeError::Transformation(format!("sql-postgres: {e}"));
     let input = serde_json::to_value(p).map_err(|e| fail(e.to_string()))?;
     let out = qed_transform::run(
@@ -66,9 +157,7 @@ pub fn schema(p: &Platform) -> Result<String, CartridgeError> {
     )
     .map_err(fail)?;
     // A result SQL's metamodel does not allow is refused here, not printed.
-    let script: Script = serde_json::from_value(out).map_err(|e| fail(e.to_string()))?;
-    let value = serde_json::to_value(&script).map_err(|e| fail(e.to_string()))?;
-    print(&GRAMMAR, "script", &value).map_err(fail)
+    serde_json::from_value(out).map_err(|e| fail(e.to_string()))
 }
 
 /// What a condition's names are in SQL: a column of the selected table, a

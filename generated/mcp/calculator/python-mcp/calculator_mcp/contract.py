@@ -10,6 +10,7 @@ Nothing in this module imports the MCP SDK.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -23,8 +24,10 @@ class Value:
     """The contract of a parameter or of a result.
 
     `kind` is integer, number, boolean, text or choice; bounds are in `unit`.
-    A list holds at most `capacity` values, each within the contract. An
-    `optional` result may be absent (None: "not found"), which is no refusal.
+    A text has from `min_length` to `length` characters and, with a
+    `format`, matches its `pattern` whole. A list holds from `fewest` to
+    `capacity` values, each within the contract.
+    An `optional` result may be absent (None: "not found"), which is no refusal.
     """
 
     name: str
@@ -36,7 +39,11 @@ class Value:
     maximum: int | float | None = None
     decimals: int | None = None
     length: int | None = None
+    min_length: int | None = None
+    format: str | None = None
+    pattern: str | None = None
     capacity: int | None = None
+    fewest: int | None = None
     choices: tuple[str, ...] = ()
     optional: bool = False
 
@@ -88,6 +95,10 @@ def _check_single(v: Value, x: Any, what: str) -> None:
             raise ValueError(f"{what} must be a text")
         if v.length is not None and len(x) > v.length:
             raise ValueError(f"{what} has more than {v.length} characters")
+        if v.min_length is not None and len(x) < v.min_length:
+            raise ValueError(f"{what} has fewer than {v.min_length} characters")
+        if v.pattern is not None and re.fullmatch(v.pattern, x) is None:
+            raise ValueError(f"{what} is not written as {v.format}")
     elif v.kind == "choice":
         if x not in v.choices:
             raise ValueError(f"{what} must be one of {', '.join(v.choices)}")
@@ -102,6 +113,8 @@ def check(v: Value, x: Any, what: str) -> None:
         raise ValueError(f"{what} must be a list")
     if len(x) > v.capacity:
         raise ValueError(f"{what} has more than {v.capacity} values")
+    if v.fewest is not None and len(x) < v.fewest:
+        raise ValueError(f"{what} has fewer than {v.fewest} values")
     for i, item in enumerate(x):
         _check_single(v, item, f"{what}[{i}]")
 

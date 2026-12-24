@@ -332,3 +332,28 @@ fn unknown_sets_tools_and_contexts_are_refused() {
         "{r}"
     );
 }
+
+#[test]
+fn formats_lengths_and_list_minimums_are_checked() {
+    let out = generate_with(
+        "Model Runs, version 1.\n\nA RunId is text written as an uppercase letter then \"-\" then 2 digits.\n> A run of the bench.\n\nOperation start with run (text of at most 4 characters written as a RunId) and title (text of at least 3 and at most 40 characters) and checksum (text of exactly 64 characters) and cases (list of at least 1 and at most 20 integer from 1 to 99) gives integer from 0 to 9.\n> Starts a run.\n",
+        Some(&profile("name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"calc\"\n")),
+    )
+    .unwrap();
+    let server = &out.files()["runs_mcp/server.py"];
+    assert!(
+        server.contains("    run: Annotated[str, Field(max_length=4, pattern=\"^(?:[A-Z]-[0-9]{2})$\", description=\"Run: at most 4 characters, written as RunId.\")],"),
+        "{server}"
+    );
+    assert!(
+        server.contains("title: Annotated[str, Field(min_length=3, max_length=40, "),
+        "{server}"
+    );
+    assert!(server.contains("exactly 64 characters"), "{server}");
+    assert!(
+        server.contains("Field(min_length=1, max_length=20, "),
+        "{server}"
+    );
+    let contract = &out.files()["runs_mcp/contract.py"];
+    assert!(contract.contains("re.fullmatch("), "{contract}");
+}

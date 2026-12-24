@@ -886,11 +886,11 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         c.events
             .iter()
             .any(|e| e.params.iter().any(|p| p.range.is_some()))
-    }) || view.model.queries.iter().any(|q| {
-        q.params
-            .iter()
-            .any(|p| p.range.is_some() || p.length.is_some())
-    });
+    }) || view
+        .model
+        .queries
+        .iter()
+        .any(|q| q.params.iter().any(crate::formats::checked));
     if any_range || view.classes.iter().any(|c| !c.rules.is_empty()) {
         s.push_str(RULE);
     }
@@ -910,6 +910,7 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         s.push_str(&gen_enum(e));
     }
     s.push_str(&functions::gen_functions(view)?);
+    s.push_str(&crate::formats::functions(view.model));
     for c in &view.classes {
         s.push_str(&gen_struct(c));
         s.push_str(&gen_params(view, c)?);
