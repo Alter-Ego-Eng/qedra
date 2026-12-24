@@ -29,6 +29,8 @@ static SYSTEMVERILOG: LazyLock<Target> = LazyLock::new(|| {
 });
 static LEAN: LazyLock<Target> =
     LazyLock::new(|| load("lean", include_str!("../../../model/targets/lean.tuml")));
+static PYTHON: LazyLock<Target> =
+    LazyLock::new(|| load("python", include_str!("../../../model/targets/python.tuml")));
 static WIT: LazyLock<Target> =
     LazyLock::new(|| load("wit", include_str!("../../../model/targets/wit.tuml")));
 
@@ -50,6 +52,12 @@ pub fn systemverilog() -> &'static Target {
 /// `model/targets/wit.tuml`.
 pub fn wit() -> &'static Target {
     &WIT
+}
+
+/// `model/targets/python.tuml`: a language with no storage types, whose
+/// reserved words the `python-mcp` cartridge escapes.
+pub fn python() -> &'static Target {
+    &PYTHON
 }
 
 /// `model/targets/lean.tuml`.
@@ -160,5 +168,6 @@ mod tests {
         assert_eq!(escape(c(), "int"), "int_");
         assert_eq!(escape(wit(), "flags"), "%flags");
         assert_eq!(escape(lean(), "class"), "«class»");
+        assert_eq!(escape(python(), "lambda"), "lambda_");
     }
 }

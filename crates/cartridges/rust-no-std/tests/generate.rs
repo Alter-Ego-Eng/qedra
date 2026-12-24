@@ -21,6 +21,7 @@ fn generate_text(text: &str) -> Result<Emitter, CartridgeError> {
             profile: "embedded",
             platform: None,
             cartridges: &["rust-no-std".to_string()],
+            settings: None,
         },
         &mut out,
     )?;

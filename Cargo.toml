@@ -16,6 +16,7 @@ members = [
     "crates/cartridges/verilog",
     "crates/cartridges/rust-no-std",
     "crates/cartridges/wasm-component",
+    "crates/cartridges/python-mcp",
     "crates/review",
     "crates/bench",
     "crates/lift",
@@ -55,6 +56,7 @@ qed-cartridge-c-embedded = { package = "qedra-cartridge-c-embedded", path = "cra
 qed-cartridge-verilog = { package = "qedra-cartridge-verilog", path = "crates/cartridges/verilog", version = "0.1.0" }
 qed-cartridge-rust-no-std = { package = "qedra-cartridge-rust-no-std", path = "crates/cartridges/rust-no-std", version = "0.1.0" }
 qed-cartridge-wasm-component = { package = "qedra-cartridge-wasm-component", path = "crates/cartridges/wasm-component", version = "0.1.0" }
+qed-cartridge-python-mcp = { package = "qedra-cartridge-python-mcp", path = "crates/cartridges/python-mcp", version = "0.1.0" }
 qed-review = { package = "tuml-review", path = "crates/review", version = "0.1.0" }
 qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.1.0" }
 qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.1.0" }

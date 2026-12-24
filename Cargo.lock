@@ -489,6 +489,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-cartridge-python-mcp"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-mda",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-cartridge-rust-axum"
 version = "0.1.0"
 dependencies = [
@@ -556,6 +566,7 @@ dependencies = [
  "qedra-cartridge-c-embedded",
  "qedra-cartridge-deploy-compose",
  "qedra-cartridge-deploy-k8s",
+ "qedra-cartridge-python-mcp",
  "qedra-cartridge-rust-axum",
  "qedra-cartridge-rust-no-std",
  "qedra-cartridge-self",

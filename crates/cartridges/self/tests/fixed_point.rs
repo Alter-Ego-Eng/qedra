@@ -30,6 +30,7 @@ fn generated_self_is_a_fixed_point() {
                     profile: "self",
                     platform: None,
                     cartridges: &[],
+                    settings: None,
                 },
                 &mut out,
             )

@@ -26,6 +26,7 @@ fn generate_model(model: &qed_model::ir::Model) -> Result<Emitter, CartridgeErro
             profile: "embedded",
             platform: None,
             cartridges: &["c-embedded".to_string()],
+            settings: None,
         },
         &mut out,
     )?;

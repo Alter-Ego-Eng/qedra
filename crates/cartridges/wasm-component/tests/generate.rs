@@ -22,6 +22,7 @@ fn generate_with(text: &str, cartridges: &[&str]) -> Result<Emitter, CartridgeEr
             profile: "wasm",
             platform: None,
             cartridges: &cartridges,
+            settings: None,
         },
         &mut out,
     )?;

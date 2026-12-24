@@ -1,0 +1,31 @@
+# Target profile: a Python server of the Model Context Protocol (the official
+# `mcp` SDK). No platform model: each operation of a library in the model
+# (`Operation NAME with … gives ….`) becomes a tool, with the ranges, units
+# and lengths of its parameters in the input schema; the call goes to a
+# Python module the team writes, within the operation's contract.
+# `qed gen mcp --model model/fixtures/calculator.tuml`; docs/guide/mcp.md.
+name = "mcp"
+cartridges = ["python-mcp"]
+
+[mcp]
+# The Python module implementing the operations: one function per tool.
+library = "calculator_library"
+# A module whose `around(tool, arguments, options, call)` runs around every
+# tool: limits, envelopes, dispatch. Leave it out to call the library directly.
+wrapper = "calculator_wrapper"
+
+# Parameters every tool takes, given to the wrapper only.
+[[mcp.options]]
+name = "detail"
+description = "How much the answer says: brief or full."
+values = ["brief", "full"]
+default = "brief"
+
+# Per tool: its effect (read-only by default, writer, destructive), whether it
+# reaches outside the server, and the library's own names when they differ.
+[mcp.tools.filling_time]
+function = "time_to_fill"
+arguments = { flow = "flow_rate" }
+
+[mcp.tools.record_reading]
+effect = "writer"

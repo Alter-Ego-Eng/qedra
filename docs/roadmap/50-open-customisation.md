@@ -132,3 +132,13 @@ cartridges: lines written, mistakes caught, time to the first file.
     model is reported too (`command.refusal-element`). These rules are
     not yet in the catalogue of diagnostics (`model/self/diagnostics.tuml`,
     `qed rules`), nor shown in the editor: both are left open.
+- 2026-12-24: a built-in cartridge customised from outside: `python-mcp`
+  (profile `mcp`, [MCP servers](../guide/mcp.md)) serves a model's library
+  operations as the tools of a Python MCP server, and calls a wrapper
+  module the team writes around every tool (its envelope, limits and
+  dispatch stay outside qed); per-tool bindings and options are profile
+  settings (`[mcp]`), which cartridges now receive (`Input.settings`).
+  Open: descriptions of parameters and the read-only or writer effect of an
+  operation in the language (in the profile meanwhile), the `[mcp]` section
+  in the profile metamodel, path types, values sent in another unit of the
+  same dimension, operations with a body as tools, and per-tool options.

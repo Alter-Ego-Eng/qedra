@@ -21,6 +21,7 @@ fn generate_text(text: &str) -> Result<Emitter, CartridgeError> {
             profile: "hardware",
             platform: None,
             cartridges: &["verilog".to_string()],
+            settings: None,
         },
         &mut out,
     )?;

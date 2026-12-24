@@ -241,6 +241,7 @@ pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagn
                     profile: name,
                     platform: platform.as_ref(),
                     cartridges: &p.cartridges,
+                    settings: Some(&p),
                 },
                 &mut emitter,
             )

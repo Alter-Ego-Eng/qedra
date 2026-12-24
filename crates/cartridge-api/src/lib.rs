@@ -34,6 +34,10 @@ pub struct Input<'a> {
     /// each model on its own (the self cartridge); empty when the model
     /// was composed with them before generation.
     pub used: &'a [Model],
+    /// The profile as read from `profiles/NAME.toml`, for a cartridge with
+    /// settings of its own (`[mcp]` for `python-mcp`); none when a model is
+    /// generated without one (tests).
+    pub settings: Option<&'a qed_mda::Profile>,
 }
 
 impl Input<'_> {

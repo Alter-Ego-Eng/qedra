@@ -26,6 +26,72 @@ pub struct Profile {
     /// `{profile_dir}` in a command's program stands for (step 50).
     #[serde(skip)]
     pub dir: Option<std::path::PathBuf>,
+    /// The settings of the `python-mcp` cartridge (`[mcp]`): how the
+    /// model's operations are bound to Python and served as tools. Not yet
+    /// in the profile metamodel (`model/self/profile.tuml`).
+    pub mcp: Option<Mcp>,
+}
+
+/// How an MCP server serves the model's operations (`[mcp]`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mcp {
+    /// The Python module that implements the operations: one function per
+    /// operation, named as the tool unless `function` says otherwise.
+    pub library: String,
+    /// A Python module with `around(tool, arguments, options, call)`, called
+    /// around every tool; none: the library is called directly.
+    pub wrapper: Option<String>,
+    /// The server's name, as clients see it; none: the model's name.
+    pub server: Option<String>,
+    /// Parameters added to every tool, given to the wrapper only.
+    #[serde(default)]
+    pub options: Vec<McpOption>,
+    /// Per tool, by its name (`rectangle_area`).
+    #[serde(default)]
+    pub tools: std::collections::BTreeMap<String, McpTool>,
+}
+
+/// A parameter every tool takes, for the wrapper (`[[mcp.options]]`): one
+/// of a few words, with a default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpOption {
+    pub name: String,
+    pub description: String,
+    pub values: Vec<String>,
+    pub default: String,
+}
+
+/// The binding of one tool (`[mcp.tools.NAME]`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpTool {
+    /// What the tool does to the world; read-only by default.
+    #[serde(default)]
+    pub effect: McpEffect,
+    /// Whether it reaches outside the server (another service).
+    #[serde(default)]
+    pub open_world: bool,
+    /// The library's function, when its name differs from the tool's.
+    pub function: Option<String>,
+    /// The library's keyword for a parameter, by the parameter's public
+    /// name, when they differ.
+    #[serde(default)]
+    pub arguments: std::collections::BTreeMap<String, String>,
+}
+
+/// The effect of a tool, as MCP annotations state it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum McpEffect {
+    /// Changes nothing.
+    #[default]
+    ReadOnly,
+    /// Adds or changes things, never removing what it did not write.
+    Writer,
+    /// May overwrite or remove what exists.
+    Destructive,
 }
 
 /// A program outside qed that generates files from the model.

@@ -34,6 +34,7 @@ fn generate(model_path: &str, profile: &str) -> Emitter {
                 profile,
                 platform: Some(&platform),
                 cartridges: &["rust-axum".to_string()],
+                settings: None,
             },
             &mut out,
         )
@@ -123,6 +124,7 @@ fn every_fixture_generates_rustfmt_clean_rust() {
             profile: "local",
             platform: Some(&platform),
             cartridges: &["rust-axum".to_string()],
+            settings: None,
         };
         if RustAxum.generate(&input, &mut out).is_err() {
             continue;

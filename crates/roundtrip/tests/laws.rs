@@ -36,6 +36,7 @@ fn generator(p: &qed_mda::Profile) -> impl Fn(&Model) -> Result<Files, String> +
                     profile: &p.name,
                     platform: platform.as_ref(),
                     cartridges: &p.cartridges,
+                    settings: None,
                 },
                 &mut out,
             )

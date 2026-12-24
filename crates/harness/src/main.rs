@@ -678,6 +678,7 @@ fn run_cartridge(
                 profile,
                 platform,
                 cartridges,
+                settings: Some(&p),
             },
             &mut out,
         )

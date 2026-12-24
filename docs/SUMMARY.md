@@ -31,6 +31,7 @@
 - [Embedded targets](guide/embedded.md)
 - [Hardware targets](guide/hardware.md)
 - [WebAssembly components](guide/wasm.md)
+- [MCP servers](guide/mcp.md)
 - [Target models](guide/targets.md)
 - [Model transformations](guide/transformations.md)
 - [qed and OCL](guide/ocl.md)

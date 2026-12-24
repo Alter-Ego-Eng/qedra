@@ -45,6 +45,7 @@ fn check(name: &str) {
             profile: "embedded",
             platform: None,
             cartridges: &["c-embedded".to_string()],
+            settings: None,
         },
         &mut out,
     )

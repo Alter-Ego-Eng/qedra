@@ -38,6 +38,7 @@ fn generate(file: &std::path::Path) -> std::collections::BTreeMap<String, String
                 profile: "self",
                 platform: None,
                 cartridges: &[],
+                settings: None,
             },
             &mut out,
         )
