@@ -1,0 +1,90 @@
+Model Observatory, version 1.
+> A made-up observatory: telescopes run observing campaigns, which hold
+> exposures and notes; exposures are taken with instruments. The fixture of
+> the `python-firestore` cartridge (docs/guide/firestore.md): documents from
+> classes, subcollections from composition, natural keys, queries and the
+> copies a query needs from another document.
+
+A Site is one of: North, South.
+> Where a telescope stands.
+
+A Status is one of: Planned, Observing, Closed.
+> Where a campaign is in its life.
+
+A Band is one of: Red, Green, Blue, Infrared.
+> The filter an exposure was taken through.
+
+A Kind is one of: Camera, Spectrograph.
+> What an instrument records.
+
+A Telescope has:
+> A telescope of the observatory, known by its code (`T-01`).
+  - code: identifier
+  - name: text of at most 60 characters
+  - site: Site
+  - aperture: measure in millimetres from 50 to 10000
+  - active: boolean, initially true
+  - campaigns: list of Campaign
+
+A Campaign has:
+> A series of observations of one telescope, known by a short code (`C-07`)
+> unique within the telescope.
+  - code: text of at most 8 characters
+  - title: text of at most 120 characters
+  - status: Status, initially Planned
+  - priority: integer from 1 to 5, initially 3
+  - exposures: list of Exposure
+  - notes: list of Note
+
+An Exposure has:
+> One image or spectrum, known by the SHA-256 of its data (64 hexadecimal
+> digits). An exposure is never changed once recorded.
+  - digest: text of at most 64 characters
+  - band: Band
+  - seconds: measure in seconds from 1 to 3600
+  - seeing: measure in metres with 2 decimals from 0.1 to 10
+  - comment: optional text of at most 200 characters
+  - tags: list of at most 4 text of at most 20 characters
+
+A Note has:
+> A remark on a campaign; notes have no natural key.
+  - author: text of at most 40 characters
+  - body: text of at most 2000 characters
+  - pinned: boolean, initially false
+
+An Instrument has:
+> A camera or a spectrograph, known by its serial number.
+  - serial: identifier
+  - kind: Kind
+  - retired: boolean, initially false
+
+Association Records:
+> Each exposure is taken with one instrument.
+  - exposures: list of Exposure
+  - instrument: Instrument
+
+Query long exposures with wanted (Band) and minimum (measure in seconds from 1 to 3600):
+  each Exposure such that the band is equal to the wanted and the seconds is at least the minimum, ordered by the seconds, highest first.
+> The exposures in a band of at least the given length, the longest first,
+> across every campaign.
+
+Query spectra:
+  each Exposure such that the kind of the instrument is equal to Spectrograph.
+> The exposures taken with a spectrograph: the kind is read from the
+> instrument, so each exposure keeps a copy of it.
+
+Query urgent campaigns with lowest (integer from 1 to 5):
+  each Campaign such that the status is equal to Observing and the priority is at least the lowest, ordered by the priority, highest first.
+> The campaigns observing now with at least the given priority.
+
+Query active telescopes:
+  each Telescope such that the active is equal to true, ordered by the name.
+> The telescopes in service, by name.
+
+Query bands in use:
+  the distinct band of each Exposure.
+> Every band some exposure was taken through, each once.
+
+Query pinned notes for a Campaign:
+  each note of the notes such that the pinned of the note is equal to true.
+> The notes of a campaign pinned to its top.

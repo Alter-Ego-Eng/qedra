@@ -1,0 +1,496 @@
+//! Queries of the model as Firestore queries, and the indexes they need.
+//!
+//! A finder (`each Exposure such that …`) queries the class's collection,
+//! or, for a class composed in another, every collection of that name (a
+//! collection group). A query for a class over a composed list (`each note
+//! of the notes such that …`) queries the subcollection of one document.
+//!
+//! A condition is a conjunction of comparisons of a stored value with a
+//! parameter or a literal: Firestore's filters. A value read through an
+//! association (`the kind of the instrument`) is copied into the queried
+//! documents (`instrument__kind`), and kept in step by the repositories:
+//! Firestore has no joins. Anything else is refused, with the reason: a
+//! disjunction, a negation, arithmetic, lists, optional values, a second
+//! field compared by inequality, an inequality on one field and an order
+//! on another (Firestore would order by the inequality's field first).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use qed_cartridge_api::CartridgeError;
+use qed_cartridge_api::bounded::unsupported;
+use qed_model::ir::{BinaryOp, Expr, Model};
+
+use crate::{Copy, Schema, Value, py_name};
+
+/// Where a query looks.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Scope {
+    /// A top-level collection.
+    Collection,
+    /// Every collection of that name, wherever its parents are.
+    Group,
+    /// The subcollection of the owner's document.
+    Parent,
+}
+
+pub(crate) struct Query {
+    /// The repository method (`long_exposures`).
+    pub name: String,
+    /// The query's name in words, for the docstring.
+    pub words: String,
+    pub description: Option<String>,
+    /// The collection whose repository has the method.
+    pub owner: usize,
+    /// The collection queried.
+    pub target: usize,
+    pub scope: Scope,
+    pub params: Vec<Value>,
+    pub filters: Vec<Filter>,
+    /// The field ordered by, and whether the highest come first.
+    pub order: Option<(String, bool)>,
+    /// The field given instead of the document, and whether once each.
+    pub projection: Option<(String, bool)>,
+}
+
+pub(crate) struct Filter {
+    pub field: String,
+    /// Firestore's operator (`==`, `>=`, …).
+    pub op: &'static str,
+    /// A Python expression: a parameter's name or a literal.
+    pub operand: String,
+}
+
+impl Filter {
+    fn inequality(&self) -> bool {
+        self.op != "=="
+    }
+}
+
+fn op(o: &BinaryOp, flipped: bool) -> Option<&'static str> {
+    Some(match (o, flipped) {
+        (BinaryOp::Eq, _) => "==",
+        (BinaryOp::Ne, _) => "!=",
+        (BinaryOp::Lt, false) | (BinaryOp::Gt, true) => "<",
+        (BinaryOp::Le, false) | (BinaryOp::Ge, true) => "<=",
+        (BinaryOp::Gt, false) | (BinaryOp::Lt, true) => ">",
+        (BinaryOp::Ge, false) | (BinaryOp::Le, true) => ">=",
+        _ => return None,
+    })
+}
+
+fn conjuncts<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
+    match e {
+        Expr::Binary {
+            op: BinaryOp::And,
+            lhs,
+            rhs,
+        } => {
+            conjuncts(lhs, out);
+            conjuncts(rhs, out);
+        }
+        other => out.push(other),
+    }
+}
+
+pub(crate) fn query(
+    model: &Model,
+    schema: &mut Schema,
+    q: &qed_model::ir::Query,
+) -> Result<Query, CartridgeError> {
+    let refuse = |reason: &str| unsupported(&q.id, reason);
+    if q.follows.is_some() {
+        return Err(refuse(
+            "a query that follows an association again and again has no Firestore form: it would read one document per step",
+        ));
+    }
+    let (owner, target, scope) = match (&q.selects, &q.context, &q.list) {
+        (Some(class), _, _) => {
+            let t = schema
+                .find(class)
+                .ok_or_else(|| refuse("its class is not stored"))?;
+            let scope = if schema.collections[t].parent.is_some() {
+                Scope::Group
+            } else {
+                Scope::Collection
+            };
+            (t, t, scope)
+        }
+        (None, Some(context), Some(list)) => {
+            let o = schema
+                .find(context)
+                .ok_or_else(|| refuse("its class is not stored"))?;
+            let class = model.classes.iter().find(|c| &c.id == context);
+            let attr = class.and_then(|c| c.attrs.iter().find(|a| &a.id == list));
+            let Some(qed_model::ir::TypeRef::ClassTypeRef { target }) = attr.map(|a| &a.r#type)
+            else {
+                return Err(refuse(
+                    "a query of a list of values reads one document: not generated yet, read the document",
+                ));
+            };
+            let t = schema
+                .find(target)
+                .ok_or_else(|| refuse("its class is not stored"))?;
+            (o, t, Scope::Parent)
+        }
+        _ => return Err(refuse("it selects nothing stored")),
+    };
+    let mut params = Vec::new();
+    for p in &q.params {
+        params.push(crate::parameter(model, &q.id, p)?);
+    }
+    let mut filters = Vec::new();
+    if let Some(c) = &q.condition {
+        let mut parts = Vec::new();
+        conjuncts(c, &mut parts);
+        for part in parts {
+            filters.push(filter(model, schema, q, target, part)?);
+        }
+    }
+    let unequal: BTreeSet<&str> = filters
+        .iter()
+        .filter(|f| f.inequality())
+        .map(|f| f.field.as_str())
+        .collect();
+    if unequal.len() > 1 {
+        return Err(refuse(
+            "it compares two fields by inequality: Firestore filters one field by range (write one of them as an equality)",
+        ));
+    }
+    let field_of = |id: &str| {
+        schema.collections[target]
+            .fields
+            .iter()
+            .find(|f| f.id == id)
+            .map(|f| &f.value)
+    };
+    let mut order = match &q.ordering {
+        None => None,
+        Some(o) => {
+            let Some(v) = o.key.as_deref().and_then(field_of) else {
+                return Err(refuse("it is ordered by something not stored"));
+            };
+            if v.optional || v.list {
+                return Err(refuse(
+                    "it is ordered by an optional value or a list: Firestore leaves out documents without the value",
+                ));
+            }
+            Some((v.name.clone(), o.descending))
+        }
+    };
+    if let (Some((key, _)), Some(field)) = (&order, unequal.first())
+        && key != field
+    {
+        return Err(refuse(&format!(
+            "it filters `{field}` by inequality and is ordered by `{key}`: Firestore orders by `{field}` first"
+        )));
+    }
+    if order.is_none()
+        && let Some(field) = unequal.first()
+    {
+        // Firestore orders by the inequality's field; say so.
+        order = Some((field.to_string(), false));
+    }
+    let projection = match &q.projection {
+        None => None,
+        Some(id) => {
+            let Some(v) = field_of(id) else {
+                return Err(refuse("it gives a value that is not stored"));
+            };
+            if q.distinct && order.is_none() {
+                // Distinct values come in their own order, as services give them.
+                order = Some((v.name.clone(), false));
+            }
+            Some((v.name.clone(), q.distinct))
+        }
+    };
+    Ok(Query {
+        name: py_name(&q.name),
+        words: py_name(&q.name).replace('_', " "),
+        description: q.description.as_deref().map(crate::one_line),
+        owner,
+        target,
+        scope,
+        params,
+        filters,
+        order,
+        projection,
+    })
+}
+
+/// One comparison as a filter.
+fn filter(
+    model: &Model,
+    schema: &mut Schema,
+    q: &qed_model::ir::Query,
+    target: usize,
+    e: &Expr,
+) -> Result<Filter, CartridgeError> {
+    let refuse = |reason: String| unsupported(&q.id, reason);
+    let Expr::Binary { op: o, lhs, rhs } = e else {
+        return Err(refuse(
+            "its condition is not a comparison of a stored value with a value: Firestore filters compare a field with a value"
+                .into(),
+        ));
+    };
+    if matches!(o, BinaryOp::Or) {
+        return Err(refuse(
+            "a disjunction (`or`) is not translated to Firestore filters yet: write two queries"
+                .into(),
+        ));
+    }
+    let (field, value, flipped) = match (
+        stored(schema, q, target, lhs)?,
+        stored(schema, q, target, rhs)?,
+    ) {
+        (Some(f), None) => (f, rhs, false),
+        (None, Some(f)) => (f, lhs, true),
+        _ => {
+            return Err(refuse(
+                "a comparison compares one stored value with a parameter or a literal".into(),
+            ));
+        }
+    };
+    let Some(op) = op(o, flipped) else {
+        return Err(refuse("arithmetic is not a Firestore filter".into()));
+    };
+    let operand = match value.as_ref() {
+        Expr::ParamRef { name } if q.element.as_deref() != Some(name.as_str()) => {
+            if !q.params.iter().any(|p| &p.name == name) {
+                return Err(refuse(format!("`{name}` is not a parameter")));
+            }
+            py_name(name)
+        }
+        lit => crate::literal(model, lit, field.decimals).ok_or_else(|| {
+            refuse("a filter compares with a parameter or a literal, not a computed value".into())
+        })?,
+    };
+    Ok(Filter {
+        field: field.name,
+        op,
+        operand,
+    })
+}
+
+/// The stored field an operand reads, when it reads one: an attribute of
+/// the queried document, or a value of a referenced one (copied).
+fn stored(
+    schema: &mut Schema,
+    q: &qed_model::ir::Query,
+    target: usize,
+    e: &Expr,
+) -> Result<Option<Value>, CartridgeError> {
+    let refuse = |reason: String| unsupported(&q.id, reason);
+    let attr = match e {
+        Expr::AttrRef { attr } => attr,
+        Expr::Member { object, attr } if matches!(object.as_ref(), Expr::ParamRef { name } if q.element.as_deref() == Some(name.as_str())) => {
+            attr
+        }
+        Expr::Member { object, attr } => {
+            let Expr::Linked { end } = object.as_ref() else {
+                return Err(refuse(
+                    "a value read through more than one association is not copied yet".into(),
+                ));
+            };
+            return copy(schema, q, target, end, attr).map(Some);
+        }
+        Expr::ParamRef { .. }
+        | Expr::IntLit { .. }
+        | Expr::DecimalLit { .. }
+        | Expr::BoolLit { .. }
+        | Expr::StringLit { .. }
+        | Expr::EnumLit { .. } => return Ok(None),
+        Expr::Unary { operand, .. } if matches!(operand.as_ref(), Expr::IntLit { .. }) => {
+            return Ok(None);
+        }
+        _ => {
+            return Err(refuse(
+                "a filter compares a stored value with a parameter or a literal, not a computed value"
+                    .into(),
+            ));
+        }
+    };
+    let Some(f) = schema.collections[target]
+        .fields
+        .iter()
+        .find(|f| &f.id == attr)
+    else {
+        return Err(refuse(format!(
+            "{attr} is not stored in the queried documents"
+        )));
+    };
+    check_filterable(&f.value).map_err(refuse)?;
+    Ok(Some(f.value.clone()))
+}
+
+fn check_filterable(v: &Value) -> Result<(), String> {
+    if v.list {
+        return Err(format!(
+            "`{}` is a list: membership is not a filter yet",
+            v.name
+        ));
+    }
+    if v.optional {
+        return Err(format!(
+            "`{}` is optional: Firestore's comparisons leave out documents without it, which the model's do not",
+            v.name
+        ));
+    }
+    Ok(())
+}
+
+/// A value of the document an association end refers to, copied into the
+/// queried documents.
+fn copy(
+    schema: &mut Schema,
+    q: &qed_model::ir::Query,
+    target: usize,
+    end: &str,
+    attr: &str,
+) -> Result<Value, CartridgeError> {
+    let refuse = |reason: String| unsupported(&q.id, reason);
+    let Some(reference) = schema.collections[target]
+        .fields
+        .iter()
+        .find(|f| f.id == end && f.reference.is_some())
+    else {
+        return Err(refuse(format!(
+            "{end} is not a reference the queried documents hold"
+        )));
+    };
+    if reference.value.optional {
+        return Err(refuse(format!(
+            "{end} may be absent: a copy of a value of no object is not filtered yet"
+        )));
+    }
+    let source = reference.reference.expect("a reference");
+    let reference_name = reference.value.name.clone();
+    let Some(read) = schema.collections[source]
+        .fields
+        .iter()
+        .find(|f| f.id == attr)
+    else {
+        return Err(refuse(format!("{attr} is not stored")));
+    };
+    if read.reference.is_some() {
+        return Err(refuse(format!("{attr} is a reference: not copied")));
+    }
+    check_filterable(&read.value).map_err(refuse)?;
+    let mut value = read.value.clone();
+    let attr_name = value.name.clone();
+    value.name = format!("{reference_name}__{attr_name}");
+    let c = &mut schema.collections[target];
+    if !c.copies.iter().any(|x| x.field == value.name) {
+        c.copies.push(Copy {
+            field: value.name.clone(),
+            reference: reference_name,
+            source,
+            attr: attr_name,
+        });
+    }
+    Ok(value)
+}
+
+/// The fields of the index a query needs, with their order; empty when it
+/// needs none.
+pub(crate) fn index_fields(q: &Query) -> Vec<(String, &'static str)> {
+    let mut fields: Vec<(String, &'static str)> = q
+        .filters
+        .iter()
+        .filter(|f| !f.inequality())
+        .map(|f| f.field.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|f| q.order.as_ref().is_none_or(|(k, _)| k != f))
+        .map(|f| (f, "ASCENDING"))
+        .collect();
+    if let Some((key, descending)) = &q.order {
+        fields.push((
+            key.clone(),
+            if *descending {
+                "DESCENDING"
+            } else {
+                "ASCENDING"
+            },
+        ));
+        if *descending {
+            // Equal keys keep the documents' order, as on every target.
+            fields.push(("__name__".into(), "ASCENDING"));
+        }
+    }
+    fields
+}
+
+fn scope_name(scope: Scope) -> &'static str {
+    match scope {
+        Scope::Group => "COLLECTION_GROUP",
+        Scope::Collection | Scope::Parent => "COLLECTION",
+    }
+}
+
+/// `firestore.indexes.json`: the composite indexes of the queries, and the
+/// collection-group single-field indexes that queries across parents and
+/// the checks on references need, sorted and without repeats.
+pub(crate) fn indexes(schema: &Schema) -> String {
+    use serde_json::{Value as J, json};
+    let mut composite = BTreeSet::new();
+    let mut single: BTreeMap<(String, String), BTreeSet<&'static str>> = BTreeMap::new();
+    for q in &schema.queries {
+        let group = schema.collections[q.target].name.clone();
+        let fields = index_fields(q);
+        match &fields[..] {
+            [] => {}
+            [(f, order)] => {
+                if q.scope == Scope::Group {
+                    single.entry((group, f.clone())).or_default().insert(order);
+                }
+            }
+            _ => {
+                composite.insert((group, scope_name(q.scope), fields));
+            }
+        }
+    }
+    // A reference is looked up across parents when a document is deleted
+    // or a copied value changes.
+    for i in 0..schema.collections.len() {
+        for (j, f) in schema.referrers(i) {
+            if schema.collections[j].parent.is_some() {
+                single
+                    .entry((schema.collections[j].name.clone(), f.value.name.clone()))
+                    .or_default()
+                    .insert("ASCENDING");
+            }
+        }
+    }
+    let indexes: Vec<J> = composite
+        .into_iter()
+        .map(|(group, scope, fields)| {
+            json!({
+                "collectionGroup": group,
+                "queryScope": scope,
+                "fields": fields
+                    .into_iter()
+                    .map(|(f, o)| json!({"fieldPath": f, "order": o}))
+                    .collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let overrides: Vec<J> = single
+        .into_iter()
+        .map(|((group, field), orders)| {
+            // An override replaces the field's automatic indexes: keep them.
+            let mut each = vec![
+                json!({"order": "ASCENDING", "queryScope": "COLLECTION"}),
+                json!({"order": "DESCENDING", "queryScope": "COLLECTION"}),
+                json!({"arrayConfig": "CONTAINS", "queryScope": "COLLECTION"}),
+            ];
+            for o in orders {
+                each.push(json!({"order": o, "queryScope": "COLLECTION_GROUP"}));
+            }
+            json!({"collectionGroup": group, "fieldPath": field, "indexes": each})
+        })
+        .collect();
+    let doc = json!({"indexes": indexes, "fieldOverrides": overrides});
+    let mut text = serde_json::to_string_pretty(&doc).expect("JSON");
+    text.push('\n');
+    text
+}

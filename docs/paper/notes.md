@@ -1070,3 +1070,22 @@ reserved words was older than the language model's).
   printed without resolving it in its model. What was hand-written in
   three places (the head, the operation words, the indentation) is now
   one grammar.
+- 2026-12-24, a Firestore store cartridge (`python-firestore`). Decisions:
+  composition, not associations, decides the document tree (a class
+  composed in another is its subcollection), since composition already
+  means "a part lives and dies with its whole", which is what a
+  subcollection path says; associations with one end to one object become
+  paths checked to exist in the write's transaction. A query that reads
+  another document is answered from copies the repositories keep in step
+  in the same transaction, and a write that would rewrite more copies than
+  one transaction holds is refused rather than split, so the copies are
+  never stale: correctness over availability, as everywhere in qed. What
+  Firestore cannot answer with the model's meaning (`or`, optional values,
+  inequalities on two fields, an order other than the inequality's field)
+  is refused when generating, with the reason, never approximated. Keys,
+  immutability and roles are profile settings because the language has no
+  words for them yet; each is recorded as a language change to make (steps
+  36, 41, 45). Clients may read under rules made from roles but never
+  write, because only the server checks the contracts and keeps copies in
+  step. Experiment idea: count the writes per update that copies cost on a
+  real model (fan-out), against the reads a join-free query saves.

@@ -1,7 +1,8 @@
 Target Python, version 1.
 > Python 3: a source language of `qed translate` (step 20d), which lifts
 > classes in the state idiom into models, and the language of the MCP servers
-> the `python-mcp` cartridge writes, which escapes these reserved words.
+> and Firestore stores the `python-mcp` and `python-firestore` cartridges
+> write, which escape these reserved words.
 > The reserved words are the keywords of Python 3.12 (`keyword.kwlist`).
 
 Language:

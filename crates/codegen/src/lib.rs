@@ -15,6 +15,7 @@ pub fn registry() -> Vec<Box<dyn Cartridge>> {
         Box::new(qed_cartridge_rust_no_std::RustNoStd),
         Box::new(qed_cartridge_wasm_component::WasmComponent),
         Box::new(qed_cartridge_python_mcp::PythonMcp),
+        Box::new(qed_cartridge_python_firestore::PythonFirestore),
     ]
 }
 

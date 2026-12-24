@@ -1,0 +1,1 @@
+A cartridge for Firestore stores was added (crates/cartridges/python-firestore, profile firestore): list it as a part, and as one the registry of cartridges uses.

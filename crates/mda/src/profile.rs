@@ -30,6 +30,10 @@ pub struct Profile {
     /// model's operations are bound to Python and served as tools. Not yet
     /// in the profile metamodel (`model/self/profile.tuml`).
     pub mcp: Option<Mcp>,
+    /// The settings of the `python-firestore` cartridge (`[firestore]`):
+    /// keys, immutability, concurrency, tenancy and roles of a Firestore
+    /// store. Not yet in the profile metamodel either.
+    pub firestore: Option<crate::firestore::Firestore>,
 }
 
 /// How an MCP server serves the model's operations (`[mcp]`).

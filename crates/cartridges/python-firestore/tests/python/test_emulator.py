@@ -1,0 +1,200 @@
+"""The conformance suite of the store generated for the Observatory fixture,
+against the Firestore emulator only.
+
+It runs when FIRESTORE_EMULATOR_HOST names a running emulator (host:port) and
+is skipped otherwise; it never reaches production: the project is a `demo-`
+project, which Google Cloud never serves, the credentials are anonymous, and
+the suite refuses to start without the emulator variable. It clears the
+emulator's documents before each test. Needs `google-cloud-firestore`
+(`pip install 'google-cloud-firestore>=2.16,<3'`); `scripts/check-firestore.sh`
+runs it: `python3 -m unittest test_emulator`.
+"""
+
+import os
+import unittest
+import urllib.request
+
+EMULATOR = os.environ.get("FIRESTORE_EMULATOR_HOST")
+PROJECT = "demo-qed-observatory"
+DATABASES = ["(default)", "team-a"]
+DIGEST = "ab" * 32
+OTHER = "cd" * 32
+
+
+def clear() -> None:
+    for database in DATABASES:
+        url = (
+            f"http://{EMULATOR}/emulator/v1/projects/{PROJECT}"
+            f"/databases/{database}/documents"
+        )
+        with urllib.request.urlopen(urllib.request.Request(url, method="DELETE")):
+            pass
+
+
+@unittest.skipUnless(EMULATOR, "FIRESTORE_EMULATOR_HOST is not set: no emulator")
+class Emulator(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        assert EMULATOR and PROJECT.startswith("demo-")
+        from google.auth.credentials import AnonymousCredentials
+        from google.cloud import firestore
+        from observatory_firestore import contract, model
+        from observatory_firestore.access import Tenant
+        from observatory_firestore.store import Store
+
+        import observatory_tenancy
+
+        def client(database: str) -> firestore.Client:
+            return firestore.Client(
+                project=PROJECT,
+                database=database,
+                credentials=AnonymousCredentials(),
+            )
+
+        cls.c = contract
+        cls.m = model
+        cls.Tenant = Tenant
+        cls.tenancy = observatory_tenancy
+        cls.store = Store(PROJECT, client_factory=client)
+
+    def setUp(self) -> None:
+        clear()
+        self.tenancy.CURRENT.set(None)
+        s, m = self.store, self.m
+        s.telescopes.create(
+            m.Telescope(code="T-01", name="North 1", site="North", aperture=800)
+        )
+        s.telescopes.create(
+            m.Telescope(code="T-02", name="Auxiliary", site="South", aperture=200)
+        )
+        s.campaigns.create("T-01", m.Campaign(code="C-07", title="Andromeda"))
+        s.instruments.create(m.Instrument(serial="CAM-1", kind="Camera"))
+        s.instruments.create(m.Instrument(serial="SPEC-1", kind="Spectrograph"))
+
+    def exposure(self, digest: str = DIGEST, **values):
+        fields = dict(
+            digest=digest,
+            band="Red",
+            seconds=30,
+            seeing=1.25,
+            instrument="instruments/CAM-1",
+        )
+        fields.update(values)
+        return self.m.Exposure(**fields)
+
+    def test_documents_and_subcollections(self) -> None:
+        s = self.store
+        read = s.campaigns.get("T-01", "C-07")
+        self.assertEqual(read.path, "telescopes/T-01/campaigns/C-07")
+        self.assertEqual((read.value.status, read.value.priority), ("Planned", 3))
+        self.assertEqual([r.key for r in s.telescopes.list()], ["T-01", "T-02"])
+        self.assertEqual([r.key for r in s.campaigns.list("T-02")], [])
+        self.assertIsNone(s.campaigns.get("T-02", "C-07"))
+        changed = s.campaigns.update(
+            "T-01", "C-07", {"status": "Observing"}, token=read.token
+        )
+        self.assertEqual(changed.value.status, "Observing")
+        self.assertTrue(s.telescopes.delete("T-02"))
+        self.assertFalse(s.telescopes.delete("T-02"))
+
+    def test_a_part_needs_its_whole(self) -> None:
+        with self.assertRaises(self.c.NotFound):
+            self.store.campaigns.create("T-09", self.m.Campaign(code="C-01", title="x"))
+
+    def test_immutable_documents_are_created_once(self) -> None:
+        s = self.store
+        s.exposures.create("T-01", "C-07", self.exposure())
+        with self.assertRaises(self.c.Conflict):
+            s.exposures.create("T-01", "C-07", self.exposure(band="Blue"))
+        self.assertEqual(s.exposures.get("T-01", "C-07", DIGEST).value.band, "Red")
+        self.assertFalse(hasattr(s.exposures, "update"))
+
+    def test_writes_outside_the_model_write_nothing(self) -> None:
+        s = self.store
+        with self.assertRaises(self.c.Invalid):
+            s.exposures.create("T-01", "C-07", self.exposure(seconds=0))
+        with self.assertRaises(self.c.Invalid):
+            s.campaigns.update("T-01", "C-07", {"priority": 9}, token=None)
+        self.assertEqual(s.exposures.list("T-01", "C-07"), [])
+
+    def test_optimistic_concurrency(self) -> None:
+        s = self.store
+        first = s.campaigns.get("T-01", "C-07")
+        s.campaigns.update("T-01", "C-07", {"priority": 4}, token=first.token)
+        with self.assertRaises(self.c.Conflict):
+            s.campaigns.update("T-01", "C-07", {"priority": 5}, token=first.token)
+        note = s.notes.create("T-01", "C-07", self.m.Note(author="ann", body="cloudy"))
+        self.assertEqual(note.token, 1)
+        again = s.notes.update("T-01", "C-07", note.key, {"pinned": True}, token=1)
+        self.assertEqual((again.token, again.value.pinned), (2, True))
+        with self.assertRaises(self.c.Conflict):
+            s.notes.update("T-01", "C-07", note.key, {"body": "clear"}, token=1)
+
+    def test_references_exist_and_copies_follow(self) -> None:
+        s = self.store
+        with self.assertRaises(self.c.NotFound):
+            s.exposures.create(
+                "T-01", "C-07", self.exposure(instrument="instruments/NONE")
+            )
+        s.exposures.create("T-01", "C-07", self.exposure())
+        self.assertEqual(s.exposures.spectra(), [])
+        cam = s.instruments.get("CAM-1")
+        s.instruments.update("CAM-1", {"kind": "Spectrograph"}, token=cam.token)
+        self.assertEqual([r.key for r in s.exposures.spectra()], [DIGEST])
+
+    def test_deletes_keep_integrity(self) -> None:
+        s = self.store
+        s.exposures.create("T-01", "C-07", self.exposure())
+        with self.assertRaises(self.c.Refused):
+            s.instruments.delete("CAM-1")
+        with self.assertRaises(self.c.Refused):
+            s.campaigns.delete("T-01", "C-07")
+        self.assertTrue(s.exposures.delete("T-01", "C-07", DIGEST))
+        self.assertTrue(s.instruments.delete("CAM-1"))
+
+    def test_queries(self) -> None:
+        s, m = self.store, self.m
+        s.exposures.create("T-01", "C-07", self.exposure(seconds=30))
+        s.exposures.create(
+            "T-01",
+            "C-07",
+            self.exposure(OTHER, seconds=600, instrument="instruments/SPEC-1"),
+        )
+        long = s.exposures.long_exposures("Red", 60)
+        self.assertEqual([r.key for r in long], [OTHER])
+        both = s.exposures.long_exposures("Red", 1)
+        self.assertEqual([r.value.seconds for r in both], [600, 30])
+        self.assertEqual([r.key for r in s.exposures.spectra()], [OTHER])
+        self.assertEqual(list(s.exposures.bands_in_use()), ["Red"])
+        with self.assertRaises(self.c.Invalid):
+            s.exposures.long_exposures("Purple", 1)
+        cur = s.campaigns.get("T-01", "C-07")
+        s.campaigns.update(
+            "T-01", "C-07", {"status": "Observing", "priority": 5}, token=cur.token
+        )
+        self.assertEqual([r.key for r in s.campaigns.urgent_campaigns(4)], ["C-07"])
+        self.assertEqual(
+            [r.key for r in s.telescopes.active_telescopes()], ["T-02", "T-01"]
+        )
+        s.notes.create("T-01", "C-07", m.Note(author="a", body="b", pinned=True))
+        s.notes.create("T-01", "C-07", m.Note(author="a", body="c"))
+        pinned = s.campaigns.pinned_notes("T-01", "C-07")
+        self.assertEqual([r.value.body for r in pinned], ["b"])
+        with self.assertRaises(self.c.NotFound):
+            s.campaigns.pinned_notes("T-01", "C-99")
+
+    def test_tenants_and_roles(self) -> None:
+        s, m = self.store, self.m
+        self.tenancy.CURRENT.set(self.Tenant("team-a"))
+        s.instruments.create(m.Instrument(serial="CAM-9", kind="Camera"))
+        self.assertIsNotNone(s.instruments.get("CAM-9"))
+        self.tenancy.CURRENT.set(None)
+        self.assertIsNone(s.instruments.get("CAM-9"))
+        self.tenancy.CURRENT.set(self.Tenant(roles=frozenset({"observer"})))
+        self.assertEqual(len(s.instruments.list()), 2)
+        with self.assertRaises(self.c.Denied):
+            s.notes.create("T-01", "C-07", m.Note(author="a", body="b"))
+
+
+if __name__ == "__main__":
+    unittest.main()

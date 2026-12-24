@@ -32,6 +32,7 @@
 - [Hardware targets](guide/hardware.md)
 - [WebAssembly components](guide/wasm.md)
 - [MCP servers](guide/mcp.md)
+- [Firestore stores](guide/firestore.md)
 - [Target models](guide/targets.md)
 - [Model transformations](guide/transformations.md)
 - [qed and OCL](guide/ocl.md)

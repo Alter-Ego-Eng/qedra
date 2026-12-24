@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-firestore/before.tuml",
+  "change": "A cartridge for Firestore stores was added (crates/cartridges/python-firestore, profile firestore): list it as a part, and as one the registry of cartridges uses.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Codegen has:\n  > The registry of cartridges and the writer of artifacts.\n    - path: \"crates/codegen\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/c-embedded\", \"crates/cartridges/deploy-compose\", \"crates/cartridges/deploy-k8s\", \"crates/cartridges/python-firestore\", \"crates/cartridges/python-mcp\", \"crates/cartridges/rust-axum\", \"crates/cartridges/rust-no-std\", \"crates/cartridges/self\", \"crates/cartridges/sql-postgres\", \"crates/cartridges/verilog\", \"crates/cartridges/wasm-component\" and \"crates/model\"\n    - next: \"56c\"\n\nAdd:\n  The Part PythonFirestoreCartridge has:\n  > Firestore stores: Python repositories of a model's classes, composition\n  > as subcollections, queries with their indexes, checked writes, tenants\n  > and rules from roles.\n    - path: \"crates/cartridges/python-firestore\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/mda\" and \"crates/model\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

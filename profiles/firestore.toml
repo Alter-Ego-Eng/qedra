@@ -1,0 +1,57 @@
+# Target profile: Python repositories storing a model's classes in Google
+# Cloud Firestore (the official `google-cloud-firestore` client). No platform
+# model: each class is a collection, a class composed in another its
+# subcollection, each query of the model a repository method with the
+# composite indexes it needs. What the language cannot say yet (keys,
+# immutability, roles) is said here.
+# `qed gen firestore --model model/fixtures/observatory.tuml`;
+# docs/guide/firestore.md.
+name = "firestore"
+cartridges = ["python-firestore"]
+
+[firestore]
+# The database used when the context names none.
+database = "(default)"
+# Called on every repository call with the request (class, read or write):
+# gives the database's id (one named database per team, each with its own
+# CMEK key), or a Tenant with the database and the caller's roles. Leave it
+# out to use the default database and trust every caller.
+context = "observatory_tenancy:tenant"
+# Who reads Firestore directly: "none" (rules deny every client, a server
+# does everything) or "read" (rules from the roles below). Clients never
+# write.
+clients = "read"
+# The custom claim of a client's token listing its roles.
+claim = "roles"
+# How updates prove they saw the latest document, unless a class says
+# otherwise: "update-time", "version" or "none".
+concurrency = "update-time"
+
+# Per class: the key (an attribute, or "generated"; by default the class's
+# one `identifier` attribute), a pattern every key matches, the collection's
+# id, whether documents are created once and never updated, and concurrency.
+[firestore.classes.Campaign]
+key = "code"
+key_pattern = "C-[0-9]{2,6}"
+
+[firestore.classes.Exposure]
+key = "digest"
+key_pattern = "[0-9a-f]{64}"
+immutable = true
+
+[firestore.classes.Note]
+key = "generated"
+concurrency = "version"
+
+# Roles: the classes each reads, and those it writes (writing implies
+# reading). Clients read under these rules; the server checks them when the
+# context gives the caller's roles.
+[firestore.roles.observer]
+read = ["Telescope", "Campaign", "Exposure", "Instrument"]
+
+[firestore.roles.astronomer]
+read = ["Telescope", "Instrument"]
+write = ["Campaign", "Exposure", "Note"]
+
+[firestore.roles.operator]
+write = ["Telescope", "Instrument"]

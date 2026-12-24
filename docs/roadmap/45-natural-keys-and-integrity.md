@@ -58,3 +58,17 @@ Existing services use a generated `id`. A model that adds an identifying
 key keeps the `id` column until a migration (step 30) moves references to
 the natural key; the generators refuse a stored class without a key only
 once that migration exists.
+
+## Progress
+
+- 2026-12-24: a first target with natural keys and integrity on every
+  write: the `python-firestore` cartridge ([Firestore stores](../guide/firestore.md)).
+  A document's id is the class's `identifier` attribute or a key the
+  profile names, with a pattern (a SHA-256 in hexadecimal, `H-01`), or ids
+  Firestore generates when the profile says so; keys never change.
+  References are checked to exist on every write, a document is not deleted
+  while it has parts or another refers to it (refused, never cascaded), and
+  the composite indexes are derived from the model's queries. Open: the key
+  and immutability in the language (in the profile meanwhile), the class's
+  rules checked on writes, proposals of indexes and constraints, cascades
+  of composition stated in the model.

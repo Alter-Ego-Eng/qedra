@@ -1,0 +1,21 @@
+[package]
+name = "qedra-cartridge-python-firestore"
+description = "qed cartridge: Python repositories storing a model's classes in Google Cloud Firestore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_cartridge_python_firestore"
+
+[dependencies]
+qed-model.workspace = true
+qed-mda.workspace = true
+qed-cartridge-api.workspace = true
+serde_json.workspace = true

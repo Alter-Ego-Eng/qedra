@@ -16,6 +16,7 @@
 //! which [`lower`] runs; [`oracle`] is the same lowering written in Rust,
 //! kept back to back with it by the tests on every model of the repository.
 
+pub mod firestore;
 pub mod oracle;
 pub mod profile;
 pub use profile::Profile;

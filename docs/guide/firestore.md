@@ -1,0 +1,308 @@
+# Firestore stores
+
+The `firestore` profile stores the classes of a model in
+[Google Cloud Firestore](https://cloud.google.com/firestore), from Python, on
+the official `google-cloud-firestore` client. qed generates typed repositories
+(create, get, list, update, delete per collection, and one method per query of
+the model), the composite indexes the queries need, and the security rules.
+Every write is checked against the model before it reaches Firestore.
+
+```sh
+qed check model/fixtures/observatory.tuml
+qed gen firestore --model model/fixtures/observatory.tuml
+# writes generated/firestore/observatory/python-firestore/
+#   observatory_firestore/model.py     a dataclass per class, the contract of each field
+#   observatory_firestore/contract.py  the checks of every write (plain Python)
+#   observatory_firestore/paths.py     the path of each document
+#   observatory_firestore/access.py    roles and tenants (plain Python)
+#   observatory_firestore/store.py     the Store and its repositories (Firestore)
+#   firestore.indexes.json             the indexes the queries need
+#   firestore.rules                    who may read Firestore directly
+#   pyproject.toml                     a package needing google-cloud-firestore
+```
+
+Only `store.py` imports Firestore; the other modules are plain Python, so the
+checks of writes can be tested anywhere.
+
+## Classes, composition and keys
+
+A class is a collection of documents, its attributes their fields. A class
+composed in another (a `list of` objects, not of references) is a
+subcollection of each of its documents:
+
+```tuml
+Model Reviews, version 1.
+
+A Project has:
+  - code: identifier
+  - title: text of at most 120 characters
+  - revisions: list of Revision
+  - threads: list of Thread
+
+A Revision has:
+  - number: integer from 1 to 9999
+  - summary: text of at most 400 characters
+
+A Thread has:
+  - subject: text of at most 120 characters
+  - open: boolean, initially true
+  - comments: list of Comment
+
+A Comment has:
+  - author: text of at most 60 characters
+  - body: text of at most 4000 characters
+```
+
+| In the model | In Firestore |
+| --- | --- |
+| a class `Project` | the collection `projects` (the profile may name it) |
+| `- threads: list of Thread` in `Project` | the subcollection `projects/{project}/threads/{thread}`; a part is created only in an existing whole |
+| an attribute | a field, named in snake case (`maxLoad` is `max_load`) |
+| `integer from 1 to 9999`, `measure in metres with 2 decimals from 0.1 to 10` | an integer, a number in its unit; checked against the range and the resolution |
+| `text of at most 120 characters` | a text, checked against the length |
+| an enumeration | the name of the value (`"Observing"`), one of the values |
+| `optional …` | the field is `null` when absent |
+| `list of at most 4 text` | an array of at most 4 values, each checked |
+| `, initially true` | the default of the dataclass's field |
+| an association with one end to one object, `reference to …` | a field holding the path of the referenced document (`instruments/CAM-1`), which must exist when written |
+
+A document's id is the model's identifier of the object. By default it is the
+class's one `identifier` attribute (`code` above). The language cannot yet
+mark another attribute as the key, so the profile does, with an optional
+pattern: a natural key such as `H-01`, or a run's SHA-256 in hexadecimal.
+`generated` lets Firestore make the ids (comments, notes):
+
+```toml
+[firestore.classes.Revision]
+key = "number"
+
+[firestore.classes.Run]
+key = "digest"
+key_pattern = "[0-9a-f]{64}"
+
+[firestore.classes.Comment]
+key = "generated"
+```
+
+A key is one text, identifier or integer, never optional, and never changes.
+Keys are also checked as Firestore checks document ids (no `/`, not `.` or
+`..`, not `__…__`, at most 1,500 bytes).
+
+Paths are functions (`paths.comment_path(project, thread, comment)`), and
+repositories take the keys of the parents first:
+
+```python
+from observatory_firestore.store import Store
+from observatory_firestore.model import Campaign
+
+store = Store("my-project")
+read = store.campaigns.create("T-01", Campaign(code="C-07", title="Andromeda"))
+read.value.status          # "Planned": the model's initial value
+read.path                  # "telescopes/T-01/campaigns/C-07"
+store.campaigns.update("T-01", "C-07", {"status": "Observing"}, token=read.token)
+store.campaigns.list("T-01")
+```
+
+Each read gives a `Read`: the dataclass (`value`), the `key`, the `path`, and
+the `token` an update gives back.
+
+## Writes
+
+Every write is checked before the call (`contract.Invalid`, nothing written):
+types, ranges, resolutions, lengths, list sizes, enumerations, key patterns
+and the shape of references. It then runs in a transaction, which also
+checks what Firestore holds:
+
+| Write | Refused when |
+| --- | --- |
+| create | the document exists (`Conflict`), its parent or a referenced document does not (`NotFound`) |
+| update | the class is immutable, the key would change, the document changed since its token was read (`Conflict`) |
+| delete | the document has parts, or another document refers to it (`Refused`): integrity is never given up silently |
+| any | the caller's roles do not allow it (`Denied`, when the context gives roles) |
+
+**Immutable classes** are create-only: the repository has no `update`, and a
+second create of the same key fails, so a run recorded once stays as it was.
+The language cannot say it yet (no stereotype in the metamodel,
+`model/self/qed.tuml`): `immutable = true` in the profile says it.
+
+**Optimistic concurrency** is per class: `update-time` (the update gives the
+update time it read, compared inside the transaction), `version` (the
+document holds `_version`, raised by every update) or `none` (the last write
+wins). Deletes check the token when one is given.
+
+## Queries
+
+Each [query](language.md#queries) of the model becomes a method of a
+repository: a finder of a class's, a query for a class of the class whose list
+it reads.
+
+| Query | Firestore |
+| --- | --- |
+| `each Telescope such that the active is equal to true, ordered by the name` | `collection("telescopes").where(active == True).order_by("name")` |
+| `each Exposure such that …` (a part of another class) | a collection-group query across every campaign |
+| `Query pinned notes for a Campaign: each note of the notes such that …` | the subcollection of one campaign (`NotFound` without it) |
+| `the distinct band of each Exposure` | the values of one field, each once, in order |
+| `ordered by the seconds, highest first` | `order_by("seconds", DESCENDING)`, then by path, so that equal keys keep the documents' order as on every target |
+
+Parameters are checked against their contracts before the query runs. The
+composite indexes the queries need are written to `firestore.indexes.json`:
+equalities first (by field name), then the range or the order; a query across
+parents on one field gets a collection-group single-field index. The file is
+sorted and has no repeats; deploy it with `firebase deploy --only
+firestore:indexes` or `gcloud firestore indexes composite create`.
+
+**Values of another document.** Firestore has no joins. A query that reads a
+value through an association (`each Exposure such that the kind of the
+instrument is equal to Spectrograph`) is answered from a copy kept in the
+queried documents (`instrument__kind`). The repositories keep the copies in
+step: a create or an update that sets the reference reads the referenced
+document in the same transaction; an update of the copied value rewrites
+every copy in the same transaction, or refuses (`Refused`) when more than 499
+documents hold one, since a transaction writes at most 500. Copies are only
+made for the queries that need them, and never written by clients.
+
+What Firestore cannot answer as the model means it is refused when
+generating, with the reason:
+
+- a disjunction (`or`), a negation, arithmetic, lists, quantifiers;
+- a comparison of an optional value (Firestore leaves out documents without
+  it, the model does not), or an ordering by one;
+- an inequality on two fields, or an inequality on one field and an order by
+  another (Firestore would order by the first);
+- a value read through two associations, or through one that may be absent;
+- a query that follows an association again and again, or reads a list of
+  values.
+
+## Tenants: one database per team
+
+A project can hold several Firestore databases, each with its own CMEK key
+(set up outside qed). The profile names a context function, `module:function`
+as `[mcp] context` does; the store calls it on every repository call with an
+`access.Request` (the class, and `read` or `write`). It gives the database's
+id, an `access.Tenant` (the database and the caller's roles), or `None` for
+the default database (`database` in the profile, `(default)` unless it says
+otherwise):
+
+```python
+# observatory_tenancy.py
+from contextvars import ContextVar
+from observatory_firestore.access import Request, Tenant
+
+CURRENT: ContextVar[Tenant | None] = ContextVar("tenant", default=None)
+
+def tenant(request: Request) -> Tenant | None:
+    return CURRENT.get()      # bound per request by the server
+```
+
+Clients are made once per database. A `Tenant` with roles has every call
+checked against the roles of the profile; without roles the caller is trusted
+(a server acting on its own).
+
+## Rules from roles
+
+`firestore.rules` follows `clients`:
+
+- `clients = "none"` (the default): rules deny every client; all access goes
+  through a server with a service account, which rules do not govern.
+- `clients = "read"`: a client reads the classes one of its roles may read,
+  its roles listed in a custom claim of its token (`claim`, `roles` by
+  default). Clients never write: only the server checks the contracts and
+  keeps copies and references in step. The same rules serve every database.
+
+Roles cannot be declared in the language yet ([step 36](../roadmap/36-use-cases-and-roles.md)
+plans actors and use cases), so they are in the profile: the classes each
+role reads and writes (writing implies reading).
+
+## The profile
+
+```toml
+name = "firestore"
+cartridges = ["python-firestore"]
+
+[firestore]
+database = "(default)"                     # when the context names none
+context = "observatory_tenancy:tenant"     # optional: the database per call
+clients = "read"                           # or "none" (the default)
+claim = "roles"                            # the token's claim listing roles
+concurrency = "update-time"                # or "version", or "none"
+package = "observatory_firestore"          # optional: <model>_firestore
+
+[firestore.classes.Exposure]
+key = "digest"                             # or "generated"; default: the identifier
+key_pattern = "[0-9a-f]{64}"
+immutable = true
+collection = "exposures"                   # optional: the plural in snake case
+concurrency = "update-time"                # optional: the profile's
+
+[firestore.roles.observer]
+read = ["Telescope", "Campaign", "Exposure", "Instrument"]
+
+[firestore.roles.astronomer]
+read = ["Telescope", "Instrument"]
+write = ["Campaign", "Exposure", "Note"]
+```
+
+A class, role or attribute the model does not have, a key that is optional or
+not a text, identifier or integer, a pattern with quotes, a context that is
+not `module:function`, or `clients = "read"` without roles are refused.
+
+What the cartridge refuses in the model, until it stores it: inheritance,
+state machines (their events are writes of their own), a single contained
+object, a class composed in two classes or in itself, lists of references,
+one-to-one and many-to-many associations.
+
+## Checks
+
+- `cargo test -p qedra-cartridge-python-firestore` regenerates the store of
+  the Observatory and compares it with
+  `generated/firestore/observatory/python-firestore/` (`QED_BLESS=1`
+  records it), and checks the mapping, indexes, rules and refusals.
+- `scripts/check-firestore.sh` checks the plain-Python parts with `python3`
+  alone (`tests/python/check_pure.py`: writes inside and outside the model,
+  paths, roles, tenants), everywhere.
+- With `FIRESTORE_EMULATOR_HOST` set to a running Firestore emulator (CI, or
+  a remote machine), the same script runs the conformance suite
+  (`tests/python/test_emulator.py`): documents and subcollections, create-only
+  classes, concurrency, references and copies, deletes that keep integrity,
+  every query, tenants and roles. Without the variable it is skipped. It
+  uses a `demo-` project and anonymous credentials, so it never reaches
+  production; it starts no emulator itself.
+
+## Next: a TypeScript client and change feeds
+
+Not in this increment, designed so that the Python store already fits it:
+
+- **A TypeScript client** generated from the same shapes: the interfaces of
+  the documents, the paths, and read-only repositories on the Firebase web
+  SDK, for clients that read directly under the rules (`clients = "read"`).
+  The database comes from the same tenant (`getFirestore(app, database)`).
+- **Live listeners**: per repository, `watch(parents…, on_change)` for a
+  document or a collection, and per query `watch_QUERY(…)`, built on
+  `on_snapshot` (Python) and `onSnapshot` (TypeScript). Each delivers
+  `Change(kind, read)` with `kind` one of `added`, `modified`, `removed`,
+  in the query's order, and the `Read` of the document (its token included,
+  so an update can follow). The indexes are those of the queries; copies make
+  the queries that read other documents listenable; the rules decide which
+  listeners a client may open.
+- **Immutable classes as an append-only feed**: since they never change, a
+  listener of an immutable collection only sees `added`, which a client can
+  resume from the last key it saw.
+
+## Not yet
+
+Language changes this cartridge would like, kept in the profile meanwhile:
+
+- **Keys**: an attribute marked as the identifier, with a pattern (`Identified
+  by the digest`, [step 45](../roadmap/45-natural-keys-and-integrity.md)).
+- **Immutability**: a class whose objects never change after creation (step
+  41's stereotypes).
+- **Roles**: actors and what each may read and write (step 36).
+- **Denormalisation hints**: which values to copy and how many copies a write
+  may rewrite; today the cartridge copies exactly what queries read, and
+  refuses past one transaction.
+- **Optional results**: a query that gives at most one document.
+
+Also open: the class's rules (`Rule … for a …`) are not checked on writes yet
+(only types and bounds are); derived values are not stored; composition is
+not deleted in cascade (a whole with parts is refused); copies of values
+through optional references; `or` as several queries merged.

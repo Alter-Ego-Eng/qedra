@@ -27,3 +27,4 @@ qed-cartridge-verilog.workspace = true
 qed-cartridge-rust-no-std.workspace = true
 qed-cartridge-wasm-component.workspace = true
 qed-cartridge-python-mcp.workspace = true
+qed-cartridge-python-firestore.workspace = true
