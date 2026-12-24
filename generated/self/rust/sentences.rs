@@ -113,11 +113,13 @@ pub enum Block {
         description: Option<String>,
     },
     /// `Rule "positive total" for an Order:` and its condition on the next
-    /// line.
+    /// line; `with source (Model)` before the colon when it relates the
+    /// object to others.
     RuleDeclaration {
         name: String,
         article: String,
         class_name: String,
+        params: Vec<ParameterText>,
         condition: Expr,
         description: Option<String>,
     },

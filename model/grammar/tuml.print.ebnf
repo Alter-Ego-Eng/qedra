@@ -17,7 +17,10 @@
    below zero, TUML_STRING a text in quotes, TUML_QUOTED a name in quotes,
    TUML_COLLECTED a part of `are distinct` (`the ids of the literals of
    the enums`); TUML_ONE prints nothing and fits the number 1 only;
-   TUML_DURATION is a delay in milliseconds as words (`30 seconds`). *)
+   TUML_DURATION is a delay in milliseconds as words (`30 seconds`). In
+   formulas, TUML_MINUS is a negative number after its sign (`−3`) and
+   TUML_SUPERSCRIPT an integer exponent (`²`). TUML_SAME_ENDS prints
+   nothing and fits characters of a text whose two ends are the same. *)
 
 document returns Document =
     head=head { ? newline ? blocks+=block } ;
@@ -134,7 +137,8 @@ derived_declaration returns DerivedDeclaration =
 
 (* `Rule "positive total" for an Order:`, its condition on the next line. *)
 rule_declaration returns RuleDeclaration =
-    "Rule" name=TUML_QUOTED "for" article=WORD className=WORD ? glue ? ":" ? newline ?
+    "Rule" name=TUML_QUOTED "for" article=WORD className=WORD
+    [ "with" params+=named_parameter { "and" params+=named_parameter } ] ? glue ? ":" ? newline ?
     ? indent ? condition=condition ? glue ? "." ? newline ? ? dedent ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
@@ -222,13 +226,16 @@ key_rest returns Expr = #ParamRef | #Member "of" "the" attr=TUML_NAME object=key
 
 equal returns BinaryOp = #Eq ;
 
-(* Values in layers, from the loosest operator to the tightest: `plus`,
+(* Values in layers, from the loosest operator to the tightest: a formula
+   (below), which is in parentheses inside any other layer; `plus`,
    `minus` and `followed by`; then `times`, powers of two and conversions;
    then single factors, and any other value in parentheses. A left
    operand may be of its own layer, a right one of the next. *)
-value returns Expr =
-    #Binary lhs=value op=additive rhs=product
-  | #Concat first=value "followed" "by" second=product
+value returns Expr = #Formula body=formula | formula_written | sum ;
+
+sum returns Expr =
+    #Binary lhs=sum op=additive rhs=product
+  | #Concat first=sum "followed" "by" second=product
   | product ;
 
 additive returns BinaryOp = #Add "plus" | #Sub "minus" ;
@@ -268,6 +275,8 @@ factor returns Expr =
   | #Extreme "the" extremum=extremum "of" "the" list=TUML_NAME
   | #Length "the" "length" "of" text=factor
   | #Lowercase "the" "lowercase" "of" text=factor
+  | #Slice TUML_SAME_ENDS "the" "character" start=position "of" text=factor
+  | #Slice "the" "characters" start=position "to" end=position "of" text=factor
   | invocation
   | #Unary op=negation operand=factor
   | literal_with_unit
@@ -431,3 +440,89 @@ datum returns Datum =
   | #BoolDatum value=WORD
   | #LiteralDatum literal=TUML_LAST
   | #ObjectDatum instance=WORD ;
+
+(* `the character 1 of the name`: a whole number or `the NAME` as it is,
+   any other value in parentheses, so that the `of` after it is never
+   read as part of it. *)
+position returns Expr =
+    #IntLit value=TUML_UNSIGNED
+  | #AttrRef "the" attr=TUML_NAME
+  | #DerivedRef "the" derived=TUML_NAME
+  | #ParamRef "the" name=TUML_WORDS
+  | "(" ? glue ? value ? glue ? ")" ;
+
+(* Formulas (step 57), in their notation: `+`, `−`, `·`, `/`, exponents
+   in superscript or after `^`, `√(…)`, `|…|`, `⌊…⌋`, `⌈…⌉` and `min(…)`,
+   in layers: sums, products, signed values, powers, atoms. A division, a
+   power or a function written without parentheses is a formula too. Any
+   other value is a factor of the words. *)
+formula_written returns Expr =
+    #Binary lhs=formula_product op=division rhs=formula_signed
+  | power
+  | function ;
+
+formula returns Expr =
+    #Binary lhs=formula op=formula_additive rhs=formula_product
+  | formula_product ;
+
+formula_additive returns BinaryOp = #Add "+" | #Sub "−" ;
+
+formula_product returns Expr =
+    #Binary lhs=formula_product op=formula_multiplicative rhs=formula_signed
+  | formula_signed ;
+
+formula_multiplicative returns BinaryOp = #Mul "·" | #Div "/" ;
+
+division returns BinaryOp = #Div "/" ;
+
+formula_signed returns Expr =
+    #Unary op=formula_negation ? glue ? operand=formula_signed
+  | #IntLit value=TUML_MINUS
+  | #DecimalLit value=TUML_MINUS
+  | formula_power ;
+
+formula_negation returns UnaryOp = #Neg "−" ;
+
+formula_power returns Expr = power | formula_atom ;
+
+power returns Expr = #Binary lhs=formula_atom op=raised ? glue ? rhs=exponent ;
+
+raised returns BinaryOp = #Pow ;
+
+exponent returns Expr = #IntLit value=TUML_SUPERSCRIPT | "^" ? glue ? formula_signed ;
+
+formula_atom returns Expr =
+    #Formula "(" ? glue ? body=formula ? glue ? ")"
+  | function
+  | "(" ? glue ? formula_operation ? glue ? ")"
+  | factor ;
+
+(* What the formula's own notation writes, in parentheses inside a
+   higher layer. *)
+formula_operation returns Expr =
+    #Binary lhs=formula op=formula_additive rhs=formula_product
+  | #Binary lhs=formula_product op=formula_multiplicative rhs=formula_signed
+  | #Unary op=formula_negation ? glue ? operand=formula_signed
+  | #IntLit value=TUML_MINUS
+  | #DecimalLit value=TUML_MINUS
+  | power ;
+
+function returns Expr =
+    #Apply
+    ( function=root ? glue ? "(" ? glue ? argument=formula ? glue ? ")"
+    | function=absolute ? glue ? argument=formula ? glue ? "|"
+    | function=floor ? glue ? argument=formula ? glue ? "⌋"
+    | function=ceiling ? glue ? argument=formula ? glue ? "⌉"
+    | function=named_function ? glue ? "(" ? glue ? argument=formula
+      { ? glue ? "," others+=formula } ? glue ? ")" ) ;
+
+root returns Function = #Sqrt "√" ;
+
+absolute returns Function = #Abs "|" ;
+
+floor returns Function = #Floor "⌊" ;
+
+ceiling returns Function = #Ceiling "⌈" ;
+
+named_function returns Function =
+    #Min "min" | #Max "max" | #Exp "exp" | #Ln "ln" | #Sin "sin" | #Cos "cos" | #Tan "tan" ;

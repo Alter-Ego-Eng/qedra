@@ -15,6 +15,8 @@ use qed_model::ir::Model;
 use qed_model::metamodels;
 use qed_model::sentences::Document;
 use qed_model::transformation::Transformation;
+use qed_model::tuml::{Detail, summary};
+use serde_json::Value;
 
 static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
     qed_model::tuml::transformation::parse(include_str!("../../../model/transformations/tuml.tuml"))
@@ -31,7 +33,10 @@ static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
 
 /// The sentences of `model`, as `model/self/sentences.tuml` types them.
 pub fn sentences(model: &Model) -> Result<Document, String> {
-    let input = serde_json::to_value(model).map_err(|e| e.to_string())?;
+    sentences_of(serde_json::to_value(model).map_err(|e| e.to_string())?)
+}
+
+fn sentences_of(input: Value) -> Result<Document, String> {
     let out = crate::run(
         &TRANSFORMATION,
         &[metamodels::qed()],
@@ -41,10 +46,50 @@ pub fn sentences(model: &Model) -> Result<Document, String> {
     serde_json::from_value(out).map_err(|e| e.to_string())
 }
 
-/// `model` as qed's language prints it: its head and its enumerations.
+/// `model` as qed's language prints it, its descriptions in full: the
+/// canonical form.
 pub fn print(model: &Model) -> Result<String, String> {
-    let value = serde_json::to_value(sentences(model)?).map_err(|e| e.to_string())?;
+    print_with(model, Detail::Full)
+}
+
+/// `model` with its descriptions in full, as a summary (the first
+/// sentence of each), or not at all; below full, an operation is its
+/// contract, without its cases. The model is cut down so before it is
+/// printed: every description, at any depth, and the cases of its
+/// operations.
+pub fn print_with(model: &Model, detail: Detail) -> Result<String, String> {
+    let mut input = serde_json::to_value(model).map_err(|e| e.to_string())?;
+    if detail != Detail::Full {
+        descriptions(&mut input, detail);
+        if let Some(Value::Array(operations)) = input.get_mut("operations") {
+            for o in operations {
+                o["cases"] = Value::Array(Vec::new());
+            }
+        }
+    }
+    let value = serde_json::to_value(sentences_of(input)?).map_err(|e| e.to_string())?;
     unparse::print(&GRAMMAR, "document", &value)
+}
+
+/// Every description in `v` summarised, or removed for the structure.
+fn descriptions(v: &mut Value, detail: Detail) {
+    match v {
+        Value::Object(fields) => {
+            for (k, x) in fields.iter_mut() {
+                match x {
+                    Value::String(text) if k == "description" => {
+                        *x = match detail {
+                            Detail::Summary => Value::String(summary(text)),
+                            _ => Value::Null,
+                        };
+                    }
+                    _ => descriptions(x, detail),
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|x| descriptions(x, detail)),
+        _ => {}
+    }
 }
 
 #[cfg(test)]
@@ -82,65 +127,6 @@ mod tests {
                 })
             })
             .collect()
-    }
-
-    /// The part of `m` this printer prints: all but what it refuses. The
-    /// values and rules of a model it refuses as a whole are tried one by
-    /// one, and those it refuses left out.
-    fn printed_part(m: &Model) -> Model {
-        let mut part = m.clone();
-        for c in &mut part.classes {
-            c.invariants.retain(|i| i.params.is_empty());
-        }
-        if print(&part).is_ok() {
-            return part;
-        }
-        let mut kept = part.clone();
-        kept.operations.clear();
-        for c in &mut kept.classes {
-            c.statemachine = None;
-            c.invariants.clear();
-            c.derived.clear();
-            for a in &mut c.attrs {
-                a.initial = None;
-            }
-        }
-        let refused = |m: &Model| match print(m) {
-            Ok(_) => false,
-            Err(e) if e.contains("does not write yet") => true,
-            Err(e) => panic!("{}: {e}", m.name),
-        };
-        for o in &part.operations {
-            kept.operations.push(o.clone());
-            if refused(&kept) {
-                kept.operations.pop();
-            }
-        }
-        for (k, c) in part.classes.iter().enumerate() {
-            kept.classes[k].statemachine = c.statemachine.clone();
-            if refused(&kept) {
-                kept.classes[k].statemachine = None;
-            }
-            for (j, a) in c.attrs.iter().enumerate() {
-                kept.classes[k].attrs[j].initial = a.initial.clone();
-                if refused(&kept) {
-                    kept.classes[k].attrs[j].initial = None;
-                }
-            }
-            for d in &c.derived {
-                kept.classes[k].derived.push(d.clone());
-                if refused(&kept) {
-                    kept.classes[k].derived.pop();
-                }
-            }
-            for i in &c.invariants {
-                kept.classes[k].invariants.push(i.clone());
-                if refused(&kept) {
-                    kept.classes[k].invariants.pop();
-                }
-            }
-        }
-        kept
     }
 
     /// The models of the documentation: each ```tuml block that is a
@@ -185,7 +171,7 @@ mod tests {
         let (mut machines, mut all_machines, mut operations, mut all_operations) = (0, 0, 0, 0);
         let mut others = [0; 4];
         for (file, m) in &models {
-            let part = printed_part(m);
+            let part = m.clone();
             machines += part
                 .classes
                 .iter()
@@ -222,9 +208,12 @@ mod tests {
                         + c.invariants.len()
                 })
                 .sum::<usize>();
-            let expected = qed_model::tuml::print(&part).unwrap();
-            let got = print(&part).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-            assert_eq!(got, expected, "{}", file.display());
+            for detail in [Detail::Full, Detail::Summary, Detail::Structure] {
+                let expected = qed_model::tuml::print_with(&part, detail).unwrap();
+                let got = print_with(&part, detail)
+                    .unwrap_or_else(|e| panic!("{} ({detail:?}): {e}", file.display()));
+                assert_eq!(got, expected, "{} ({detail:?})", file.display());
+            }
         }
         assert!(enums > 50, "{enums} enumerations");
         assert!(attributes > 500, "{attributes} attributes");
@@ -263,6 +252,48 @@ mod tests {
                 print(&m).unwrap(),
                 qed_model::tuml::print(&m).unwrap(),
                 "{uses:?} {libraries:?}"
+            );
+        }
+    }
+
+    /// The forms of formulas, as the canonical printer's own tests write
+    /// them, with words around and inside them.
+    #[test]
+    fn formulas_print_as_the_canonical_printer() {
+        for value in [
+            "the x · the y + 1",
+            "the x × the y - 1",
+            "(the x + the y)²",
+            "(the x plus the y)^2",
+            "−the x²",
+            "the x^(1 / 2)",
+            "the x⁻¹",
+            "2^the x^the y",
+            "(2^the x)^the y",
+            "the x − (the y − 1)",
+            "|the x - the y|",
+            "⌊the x / 2⌋",
+            "⌈the x / 2⌉ + 1",
+            "sqrt(the x)",
+            "abs(the x − the y)",
+            "min(the x, the y, 3)",
+            "max(the x, 1) · 2",
+            "ln(the x) / exp(the y)",
+            "the x · −2",
+            "the x plus the y times 2",
+            "the x plus (the y · 2)",
+            "(the x · 2) plus 1",
+            "the character 1 of the name",
+            "the characters 2 to (the x plus 1) of the name",
+        ] {
+            let text = format!(
+                "Model M, version 1.\n\nA Motor has:\n  - x: integer from 0 to 100, initially 0\n  - y: integer from 0 to 100, initially 0\n  - name: text\n\nThe c of a Motor is {value}.\n"
+            );
+            let m = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{value}: {e}"));
+            assert_eq!(
+                print(&m).unwrap_or_else(|e| panic!("{value}: {e}")),
+                qed_model::tuml::print(&m).unwrap(),
+                "{value}"
             );
         }
     }

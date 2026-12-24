@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-rule-params/before.tuml",
+  "change": "Give rules their parameters (step 56a): Rule \"name\" for a Trace with source (Model):, as the canonical printer writes a rule of qed's own models.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A RuleDeclaration is a kind of Block and has:\n  > `Rule \"positive total\" for an Order:` and its condition on the next\n  > line; `with source (Model)` before the colon when it relates the\n  > object to others.\n    - name: text\n    - article: text\n    - class name: text\n    - params: list of ParameterText\n    - condition: Expr\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

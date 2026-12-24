@@ -109,9 +109,18 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   printing grammar takes all it can. On the corpus: 36 of 37 state
   machines, 25 of 29 operations, 23 queries, 18 requirements, 6
   preferences and 239 instances print byte for byte; what is refused holds
-  a formula. Left for 56a: formulas, characters of a text, rules with
-  parameters, the summary and structure levels of `qed context`, and the
-  switch, after which the hand-written printer goes. The transformation language gained what
+  a formula. Then formulas, in their own layers (sums, products, signed
+  values, powers, atoms, with superscript exponents and `√(…)`, `|…|`,
+  `⌊…⌋`, `⌈…⌉` as word classes and literals), characters of a text, rules
+  with parameters (session `self-sentences-rule-params`), and the summary
+  and structure levels of `qed context`, made by cutting the model down
+  before it is printed. **The generated printer now covers the whole
+  language**: nothing is refused, and every model of the repository and
+  the documentation prints byte for byte as the hand-written printer at
+  all three levels. Left for 56a: the switch, after which the
+  hand-written printer goes; its many fragments (a condition, a
+  transition's label, an attribute's type) used by reviews, diagrams and
+  the editor are rules of the same grammar. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

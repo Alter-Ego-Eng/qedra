@@ -410,6 +410,11 @@ impl<'a> Printer<'a> {
             // A word class that only tests its value: the factor of a
             // number written with its unit is 1 (step 56a).
             Term::Lexeme { class } if class == "TUML_ONE" => v.as_i64() == Some(1),
+            // ... and the characters of a text are one character when both
+            // of its ends are the same value.
+            Term::Lexeme { class } if class == "TUML_SAME_ENDS" => {
+                fields(v).is_some_and(|f| f.get("start") == f.get("end"))
+            }
             Term::Lexeme { class } => match word(class, v) {
                 Some(text) => {
                     out.push(Token {
@@ -656,6 +661,25 @@ fn word(class: &str, v: &Value) -> Option<String> {
         "TUML_UNSIGNED" => text,
         "TUML_STRING" => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")),
         "TUML_QUOTED" => format!("\"{text}\""),
+        // A formula's words (step 57): a negative number after its sign
+        // (`−3`), an integer exponent in superscript (`²`, `⁻¹`).
+        "TUML_MINUS" => format!("−{}", text.strip_prefix('-')?),
+        "TUML_SUPERSCRIPT" => text
+            .chars()
+            .map(|c| match c {
+                '-' => '⁻',
+                '0' => '⁰',
+                '1' => '¹',
+                '2' => '²',
+                '3' => '³',
+                '4' => '⁴',
+                '5' => '⁵',
+                '6' => '⁶',
+                '7' => '⁷',
+                '8' => '⁸',
+                _ => '⁹',
+            })
+            .collect(),
         "TUML_DURATION" => crate::tuml::names::duration_words(text.parse().ok()?),
         // A type defined in code: as it is when it is a name, in quotes
         // otherwise; an operation as words when its symbol is words

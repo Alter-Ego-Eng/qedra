@@ -529,5 +529,6 @@ test keeps it
 byte for byte equal to the hand-written printer on every model of the
 repository and of this documentation. Values and conditions are the IR's
 own expressions, copied into the sentences and printed by grammar rules
-in layers of precedence. What it does not write yet (formulas,
-characters of a text, rules with parameters) it refuses by name.
+in layers of precedence, formulas in their notation. It covers the whole
+language, at the three levels of `qed context` (descriptions in full, as
+a summary, or none).

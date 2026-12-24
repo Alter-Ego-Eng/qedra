@@ -983,3 +983,13 @@ reserved words was older than the language model's).
   bug in the harness: `qed change` ignored the models a patch's `Use`
   adds, which `qed apply` read.
 
+- 2026-12-24, step 56a, coverage reached. The generated printer
+  (transformation `tuml.tuml`, 260 lines; printing grammar
+  `tuml.print.ebnf`, 530 lines; sentence metamodel, 320 lines; about 120
+  lines of word classes in Rust) prints every model of the corpus byte
+  for byte as the 3,200-line hand-written printer, at three levels of
+  detail. Six increments, each refusing by name what it did not write
+  yet, kept a byte-for-byte test green throughout. What the languages
+  lacked came out on the way: an article, a decimal, `with` and `by` in
+  names, copying objects of a shared package, and a bug in `qed change`.
+

@@ -146,10 +146,12 @@ A DerivedDeclaration is a kind of Block and has:
 
 A RuleDeclaration is a kind of Block and has:
 > `Rule "positive total" for an Order:` and its condition on the next
-> line.
+> line; `with source (Model)` before the colon when it relates the
+> object to others.
   - name: text
   - article: text
   - class name: text
+  - params: list of ParameterText
   - condition: Expr
   - description: optional text
 

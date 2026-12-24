@@ -1,0 +1,1 @@
+Give rules their parameters (step 56a): Rule "name" for a Trace with source (Model):, as the canonical printer writes a rule of qed's own models.

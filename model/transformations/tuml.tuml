@@ -5,8 +5,7 @@ Transformation Tuml, version 1, from Qed to Sentences.
 > It makes every declaration of a model: its head, code elements,
 > enumerations, operations, classes with their attributes and initial
 > values, derived attributes, rules, state machines, associations,
-> queries, requirements, preferences and instances. What it does not
-> write yet is refused by name. Values and
+> queries, requirements, preferences and instances. Values and
 > conditions are the IR's own expressions, which the grammar prints. Until it makes every sentence, models are printed by
 > `crates/model/src/tuml/print.rs`, and the two printers are kept equal
 > on every model of the repository and of the documentation
@@ -26,10 +25,6 @@ Refuse a Query if the query has no selects and (the query has no element or the 
 Refuse a Query if the query has an ordering and the ordering of the query has no key and the query has no element: "an ordering of stored objects needs a key".
 
 Refuse a ListUpdate if (the op of the list update is equal to "Append" and the list update has no value) or (the op of the list update is equal to "Clear" and the list update has a value): "add takes a value, clear does not".
-
-Refuse an Invariant if the number of the params of the invariant is greater than 0: "a rule with parameters, which this printer does not write yet".
-
-Refuse an Expr if the expr is a Formula or the expr is an Apply or the expr is a Slice or (the expr is a Binary and (the op of the expr is equal to "Div" or the op of the expr is equal to "Pow")): "a formula or characters of a text, which this printer does not write yet".
 
 Refuse a Multiplicity if the lower of the multiplicity is greater than 1 or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1): "only exactly one, optional, list of, list of at most N (2 or more), and one or more can be written".
 
@@ -132,6 +127,7 @@ Make a RuleDeclaration from an Invariant and a Class:
   - name: the words of the name of the invariant
   - article: the article of the name of the class
   - class name: the name of the class
+  - params: a ParameterText from each parameter of the params of the invariant
   - condition: the expr of the invariant
   - description: the description of the invariant
 
