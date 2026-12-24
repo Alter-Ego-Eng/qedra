@@ -38,10 +38,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.email",
           "initial": null,
           "kind": "Value",
           "length": 80,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -63,6 +65,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.credit",
           "initial": {
             "IntLit": {
@@ -71,6 +74,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -155,6 +159,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.total",
           "initial": {
             "IntLit": {
@@ -163,6 +168,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -194,6 +200,7 @@
   "declared": [],
   "description": null,
   "enums": [],
+  "formats": [],
   "instances": [
     {
       "class": "Customer",

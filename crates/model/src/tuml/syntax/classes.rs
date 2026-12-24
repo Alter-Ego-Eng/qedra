@@ -1,5 +1,6 @@
 //! Enumerations, classes, attributes, types and ranges, derived values and rules.
 
+use super::formats::Bounds;
 use super::*;
 
 impl<'t> Parser<'t> {
@@ -59,6 +60,12 @@ impl<'t> Parser<'t> {
             });
         }
         self.word("is")?;
+        if self.is_word("text") {
+            if let Some(s) = synonyms.first() {
+                return Err(Error::at(s.pos, "a text format has no other names"));
+            }
+            return self.format_declaration(name);
+        }
         if self.eat_word("one") {
             self.word("of")?;
             self.punct(Tok::Colon)?;
@@ -111,7 +118,9 @@ impl<'t> Parser<'t> {
             self.word("of")?;
             (is_abstract, Some(self.upper("a type name")?))
         } else {
-            return self.error("\"one of\", \"abstract\", \"a kind of\" or \"defined in code\"");
+            return self.error(
+                "\"one of\", \"abstract\", \"a kind of\", \"text written as\" or \"defined in code\"",
+            );
         };
         let (attrs, description) = if self.eat_word("and") {
             self.word("has")?;
@@ -263,30 +272,6 @@ impl<'t> Parser<'t> {
         }
     }
 
-    /// `at most N`, after `list of` or `text of`: a whole number, at least
-    /// `least`.
-    pub(super) fn at_most(&mut self, least: i64, what: &str) -> Result<i64, Error> {
-        self.word("at")?;
-        self.word("most")?;
-        let pos = self.pos();
-        let n = self.bound(0)?;
-        if n < least {
-            return Err(Error::at(pos, format!("{what} holds at least {least}")));
-        }
-        Ok(n)
-    }
-
-    /// `of at most N characters`, after `text`.
-    pub(super) fn text_length(&mut self) -> Result<Option<i64>, Error> {
-        if !self.is_word("of") {
-            return Ok(None);
-        }
-        self.bump();
-        let n = self.at_most(1, "a text")?;
-        self.word("characters")?;
-        Ok(Some(n))
-    }
-
     pub(super) fn multiplicity(&mut self) -> Result<Mult, Error> {
         if self.eat_word("optional") {
             Ok(Mult::Optional)
@@ -359,11 +344,11 @@ impl<'t> Parser<'t> {
 
     pub(super) fn type_spec(&mut self) -> Result<TypeSpec, Error> {
         let mult = self.multiplicity()?;
-        let max = if mult == Mult::List && self.is_word("at") {
-            // A list of at most 1 is an optional value.
-            Some(self.at_most(2, "a list (write \"optional\" for at most one)")?)
+        let (least, max) = if mult == Mult::List && (self.is_word("at") || self.is_word("exactly"))
+        {
+            self.list_bounds(false)?
         } else {
-            None
+            (None, None)
         };
         let plural = matches!(mult, Mult::List | Mult::OneOrMore);
         let reference = if self.is_word("reference") || self.is_word("references") {
@@ -380,10 +365,16 @@ impl<'t> Parser<'t> {
             false
         };
         let ty = self.type_name()?;
-        let length = if ty.text == "text" {
-            self.text_length()?
+        let (length, format) = if ty.text == "text" {
+            (self.text_length()?, self.written_as()?)
         } else {
-            None
+            (
+                Bounds {
+                    least: None,
+                    most: None,
+                },
+                None,
+            )
         };
         let unit = self.measure_unit(&ty)?;
         let decimals = if unit.is_some() {
@@ -393,10 +384,13 @@ impl<'t> Parser<'t> {
         };
         Ok(TypeSpec {
             mult,
+            least,
             max,
             reference,
             ty,
-            length,
+            length: length.most,
+            min_length: length.least,
+            format,
             unit,
             decimals,
         })

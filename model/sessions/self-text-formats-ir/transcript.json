@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-text-formats-ir/before.tuml",
+  "change": "Let a model declare text formats and its attributes state what a text may contain: a minimum length next to the maximum (text of at least 3 and at most 40 characters, text of exactly 64 characters), and a format declared once by name (text written as a RunId).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  A Model has:\n    - formats: list of TextFormat\n      > The formats of texts the model declares (`A RunId is text written\n      > as an uppercase letter then \"-\" then 2 digits.`), named by its\n      > attributes and parameters.\n\n  An Attribute has:\n    - minimum length: optional integer\n      > The fewest characters a text holds (`text of at least 3 and at most\n      > 40 characters`); with the same length, `text of exactly 64\n      > characters`.\n    - format: optional reference to TextFormat\n      > The format a text is written in (`text written as a RunId`): the\n      > whole text matches its pattern.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

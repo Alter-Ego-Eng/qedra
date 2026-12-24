@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Calendar.day",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Calendar.weekday",
           "initial": {
             "IntLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -231,6 +235,7 @@
   "declared": [],
   "description": "An operation that calls itself (step 35b): the gate proves that its\nmeasure decreases and its contract by induction; services compute it with a\nfunction, fixed-size targets refuse it.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -297,7 +302,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "n",
           "range": {
             "max": 1000,
@@ -315,7 +323,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 6,
@@ -367,7 +378,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "day",
           "range": {
             "max": 1000,
@@ -385,7 +399,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 7,
@@ -493,7 +510,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "n",
           "range": {
             "max": 200,
@@ -511,7 +531,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 200,

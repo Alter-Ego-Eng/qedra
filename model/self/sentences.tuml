@@ -85,6 +85,11 @@ A Quantity has:
     > `list of at most 4`.
   - nonempty: boolean
     > `one or more`: a list that is never empty.
+  - fewest: optional integer
+    > `list of at least 2`, or `list of at least 1 and at most 20` with
+    > the limit.
+  - exactly: optional integer
+    > `list of exactly 3`.
 
 An AttributeLine has:
 > `item count, also called quantity: integer from 0 to 99`, `width:
@@ -111,6 +116,15 @@ An AttributeLine has:
   - initial: optional Expr
     > Its value when an object is made, as the model wrote it.
   - description: optional text
+  - minimum length: optional integer
+    > `of at least 3 characters`, or `of at least 3 and at most 40
+    > characters` with the length.
+  - exact length: optional integer
+    > `of exactly 64 characters`.
+  - format: optional text
+    > `written as a RunId`: the format of the text.
+  - format article: optional text
+    > `a` or `an`, before the format.
 
 An AssociationDeclaration is a kind of Block and has:
 > `Association Ownership:` with its ends one a line, then its readings
@@ -169,6 +183,14 @@ A ParameterText has:
   - minimum under zero: boolean
   - maximum: optional text
   - maximum under zero: boolean
+  - fewest: optional integer
+    > `list of at least 1 and at most 8`, with the limit.
+  - exactly: optional integer
+    > `list of exactly 3`.
+  - minimum length: optional integer
+  - exact length: optional integer
+  - format: optional text
+  - format article: optional text
 
 A StateMachineDeclaration is a kind of Block and has:
 > `State machine Lifecycle for an Order:`, its states on one line, or
@@ -320,3 +342,46 @@ A SlotLine has:
   - values: list of Datum
     > The values but the last.
   - last value: optional Datum
+
+A FormatDeclaration is a kind of Block and has:
+> `A RunId is text written as an uppercase letter then "-" then 2
+> digits.`: its parts joined by `then`, then its description.
+  - article: text
+  - name: text
+  - parts: one or more PatternPhrase
+  - description: optional text
+
+A PatternPhrase is abstract.
+> A part of a format in words.
+
+A PatternWords is a kind of PatternPhrase and has:
+> A part of a format in words: how many times it comes (nothing for
+> once, `an optional`, `any number of`, `one or more`, `2`, `1 to 3`,
+> `at least 2`, `at most 3`), then a text in quotes, characters (`a
+> digit`, `letters or digits or characters of "_-."`) or a group in
+> parentheses, of parts joined by `then` or of alternatives joined by
+> `or`.
+  - article: optional text
+    > `a` or `an`, before characters that come once.
+  - optional: boolean
+  - any: boolean
+  - several: boolean
+    > `one or more`.
+  - minimum: optional integer
+    > `at least 2`, or `1 to 3` with the maximum.
+  - maximum: optional integer
+    > `at most 3`, or `1 to 3` with the minimum.
+  - exactly: optional integer
+    > `2`: exactly this many times, 2 or more.
+  - text: optional text
+  - kinds: list of text
+    > The kinds of characters in words, singular or plural as the
+    > count is (`digit`, `uppercase letters`), joined by `or`.
+  - others: optional text
+    > `character of "_-."`, after the kinds.
+  - plural: boolean
+    > `characters of` rather than `character of`.
+  - parts: list of PatternPhrase
+    > A group of parts joined by `then`.
+  - choices: list of PatternPhrase
+    > A group of alternatives joined by `or`.

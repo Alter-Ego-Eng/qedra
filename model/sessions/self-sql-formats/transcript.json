@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sql-formats/before.tuml",
+  "change": "Let the PostgreSQL schema check the new bounds and the text formats of a model: a text holds at least so many characters, an array at least so many values, and a text matches its format whole.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sql, version 1.\n\nAdd:\n  A LengthCheck is a kind of Check and has:\n  > `CHECK (char_length(\"code\") >= 3)`: a text holds at least so many\n  > characters.\n    - minimum: integer\n\n  A FewestCheck is a kind of Check and has:\n  > `CHECK (cardinality(\"tags\") >= 1)`: an array holds at least so many\n  > values.\n    - minimum: integer\n\n  A PatternCheck is a kind of Check and has:\n  > `CHECK (\"run\" ~ '^(?:[A-Z]-[0-9]{2})$')`: a text matches its format\n  > whole, written as a regular expression that PostgreSQL reads as the\n  > other targets do (`qed_cartridge_api::pattern`).\n    - pattern: text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

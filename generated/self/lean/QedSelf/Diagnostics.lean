@@ -363,6 +363,27 @@ inductive ModelRule where
     measure of the same quantity, and its factor is the whole number of
     the new unit that one of the old makes -/
   | UConvert
+  /-- Element: text format.
+    the pattern is well formed: a text in quotes or a list of characters
+    is not empty, a repetition comes at most once or more and never
+    fewer times than its fewest, a group in parentheses has two parts or
+    alternatives or more, and the format's name is given to no other
+    type of the model -/
+  | SFormat
+  /-- Element: attribute, operation, transition.
+    `written as` is on a text and names a format of the model, and some
+    text of the format can have the text's length: the shortest text the
+    pattern matches is not above the maximum length, and the longest, when
+    there is one, is not below the minimum -/
+  | RFormat
+  /-- Element: attribute, operation, transition.
+    a minimum length (`of at least N characters`) is on a text, at least
+    1, and not above the maximum length -/
+  | RTextBounds
+  /-- Element: operation.
+    the fewest values of a list parameter (`list of at least N and at
+    most M`) are at least 1 and not above its maximum -/
+  | RListMinimum
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -451,6 +472,10 @@ instance : ToJson ModelRule where
     | .PConflict => .str "PConflict"
     | .PFix => .str "PFix"
     | .UConvert => .str "UConvert"
+    | .SFormat => .str "SFormat"
+    | .RFormat => .str "RFormat"
+    | .RTextBounds => .str "RTextBounds"
+    | .RListMinimum => .str "RListMinimum"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -538,11 +563,15 @@ instance : FromJson ModelRule where
     | .str "PConflict" => .ok .PConflict
     | .str "PFix" => .ok .PFix
     | .str "UConvert" => .ok .UConvert
+    | .str "SFormat" => .ok .SFormat
+    | .str "RFormat" => .ok .RFormat
+    | .str "RTextBounds" => .ok .RTextBounds
+    | .str "RListMinimum" => .ok .RListMinimum
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -630,6 +659,10 @@ def ModelRule.name : ModelRule → _root_.String
   | .PConflict => "PConflict"
   | .PFix => "PFix"
   | .UConvert => "UConvert"
+  | .SFormat => "SFormat"
+  | .RFormat => "RFormat"
+  | .RTextBounds => "RTextBounds"
+  | .RListMinimum => "RListMinimum"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -717,6 +750,10 @@ def ModelRule.description : ModelRule → _root_.String
   | .PConflict => "Element: preference.\na preference conflicts only with other preferences of the model"
   | .PFix => "Element: preference.\nthe fix of a preference sets single-valued attributes of its class to\nvalues of their type and range"
   | .UConvert => "Element: rule, transition, derived value.\na value converted to another unit (`the width in millimetres`) is a\nmeasure of the same quantity, and its factor is the whole number of\nthe new unit that one of the old makes"
+  | .SFormat => "Element: text format.\nthe pattern is well formed: a text in quotes or a list of characters\nis not empty, a repetition comes at most once or more and never\nfewer times than its fewest, a group in parentheses has two parts or\nalternatives or more, and the format's name is given to no other\ntype of the model"
+  | .RFormat => "Element: attribute, operation, transition.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
+  | .RTextBounds => "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
+  | .RListMinimum => "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

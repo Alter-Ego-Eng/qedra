@@ -9,7 +9,15 @@ impl Resolver {
         // below, stripped at the end.
         let mut imported_enums = Vec::new();
         let mut imported_classes = Vec::new();
+        let mut imported_formats = Vec::new();
         for m in used {
+            for f in &m.formats {
+                if r.names.insert(f.name.clone()) {
+                    r.origin.insert(f.name.clone(), m.name.clone());
+                    r.formats.insert(f.name.clone());
+                    imported_formats.push(f.clone());
+                }
+            }
             for e in &m.enums {
                 if r.names.insert(e.name.clone()) {
                     r.origin.insert(e.name.clone(), m.name.clone());
@@ -89,6 +97,7 @@ impl Resolver {
             }
         }
         let (n_enums, n_classes) = (imported_enums.len(), imported_classes.len());
+        let n_formats = imported_formats.len();
         r.declare_types(doc, n_classes);
         for decl in &doc.decls {
             if let Decl::Derived { name, context, .. } = decl {
@@ -97,6 +106,7 @@ impl Resolver {
             }
         }
         let mut model = Model {
+            formats: imported_formats,
             ir_version: IR_VERSION,
             name: doc.name.text.clone(),
             version: doc.version,
@@ -142,6 +152,16 @@ impl Resolver {
                     e.description = description.clone();
                     model.enums.push(e);
                 }
+                Decl::Format {
+                    name,
+                    pattern,
+                    description,
+                } => model.formats.push(crate::ir::TextFormat {
+                    id: name.text.clone(),
+                    name: name.text.clone(),
+                    pattern: pattern.clone(),
+                    description: description.clone(),
+                }),
                 Decl::Class {
                     name,
                     synonyms,
@@ -389,7 +409,7 @@ impl Resolver {
                         id: format!("{}.{}", name.text, end_name),
                         name: end_name,
                         participant,
-                        multiplicity: multiplicity(end.mult, None),
+                        multiplicity: multiplicity(end.mult, None, None),
                         description: end.description.clone(),
                         synonyms,
                     });
@@ -551,6 +571,7 @@ impl Resolver {
                 }
                 Decl::Association { .. }
                 | Decl::Enum { .. }
+                | Decl::Format { .. }
                 | Decl::Class { .. }
                 | Decl::Operation { .. }
                 | Decl::Query(_)
@@ -604,6 +625,7 @@ impl Resolver {
         model.instances = r.instances(&model, used, doc);
         model.preferences = r.preferences(&model, used, doc);
         model.enums.drain(..n_enums);
+        model.formats.drain(..n_formats);
         model.classes.drain(..n_classes);
         model
     }

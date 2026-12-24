@@ -19,10 +19,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Leaf.value",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -56,10 +58,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Pair.left",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -77,10 +81,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Pair.right",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -111,10 +117,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Group.items",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 0,
             "upper": null
@@ -145,10 +153,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Other.value",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -180,6 +190,7 @@
   "declared": [],
   "description": "A case that tests whether a Node is an Other, which is not a kind of Node (L.Body).",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -280,7 +291,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "n",
           "range": null,
           "type": {
@@ -293,7 +307,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "v",
           "range": {
             "max": 100,
@@ -311,7 +328,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": null,
         "type": {
@@ -406,7 +426,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "n",
           "range": null,
           "type": {
@@ -419,7 +442,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "v",
           "range": {
             "max": 100,
@@ -437,7 +463,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": null,
         "type": {

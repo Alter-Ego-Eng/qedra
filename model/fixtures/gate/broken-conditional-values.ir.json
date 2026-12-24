@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Tank.level",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Tank.fee",
           "initial": {
             "IntLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -136,7 +140,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "amount",
                   "range": {
                     "max": 20,
@@ -268,7 +275,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "amount",
                   "range": {
                     "max": 20,
@@ -298,6 +308,7 @@
   "declared": [],
   "description": "Conditional values: each case's condition narrows the values it reads, so\nthe gate shows that a saturating effect stays within its range.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

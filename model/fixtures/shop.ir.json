@@ -38,10 +38,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,10 +61,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.email",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -80,6 +84,7 @@
         {
           "decimals": null,
           "description": "A blocked customer cannot place orders.",
+          "format": null,
           "id": "Customer.blocked",
           "initial": {
             "BoolLit": {
@@ -88,6 +93,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -105,6 +111,7 @@
         {
           "decimals": null,
           "description": "The most the customer's orders may be worth together.",
+          "format": null,
           "id": "Customer.creditLimit",
           "initial": {
             "IntLit": {
@@ -113,6 +120,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -130,6 +138,7 @@
         {
           "decimals": null,
           "description": "The most orders the customer may have.",
+          "format": null,
           "id": "Customer.orderLimit",
           "initial": {
             "IntLit": {
@@ -138,6 +147,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -225,10 +235,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.total",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -246,10 +258,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.itemCount",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -267,10 +281,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.paidAmount",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -288,10 +304,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.currency",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -479,7 +497,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "amount",
                   "range": null,
                   "type": {
@@ -588,6 +609,7 @@
       "name": "Currency"
     }
   ],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -624,7 +646,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "minimum",
           "range": null,
           "type": {

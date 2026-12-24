@@ -24,12 +24,25 @@ inductive Check where
   /-- `CHECK ("tags" <@ ARRAY['A', 'B']::text[])`: the only values each
     element of an array may hold. -/
   | ArrayValuesCheck (column : String) (values : Array String)
+  /-- `CHECK (char_length("code") >= 3)`: a text holds at least so many
+    characters. -/
+  | LengthCheck (column : String) (minimum : Int)
+  /-- `CHECK (cardinality("tags") >= 1)`: an array holds at least so many
+    values. -/
+  | FewestCheck (column : String) (minimum : Int)
+  /-- `CHECK ("run" ~ '^(?:[A-Z]-[0-9]{2})$')`: a text matches its format
+    whole, written as a regular expression that PostgreSQL reads as the
+    other targets do (`qed_cartridge_api::pattern`). -/
+  | PatternCheck (column : String) (pattern : String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Check.toJsonImpl : Check → Json
   | .CardinalityCheck column limit => .obj #[("CardinalityCheck", .obj #[("column", toJson column), ("limit", toJson limit)])]
   | .ValuesCheck column values => .obj #[("ValuesCheck", .obj #[("column", toJson column), ("values", (Json.ofArray toJson) values)])]
   | .ArrayValuesCheck column values => .obj #[("ArrayValuesCheck", .obj #[("column", toJson column), ("values", (Json.ofArray toJson) values)])]
+  | .LengthCheck column minimum => .obj #[("LengthCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
+  | .FewestCheck column minimum => .obj #[("FewestCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
+  | .PatternCheck column pattern => .obj #[("PatternCheck", .obj #[("column", toJson column), ("pattern", toJson pattern)])]
 
 instance : ToJson Check := ⟨Check.toJsonImpl⟩
 
@@ -39,6 +52,9 @@ partial def Check.fromJsonImpl (j : Json) : Except String Check := do
   | "CardinalityCheck" => return .CardinalityCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "limit")
   | "ValuesCheck" => return .ValuesCheck (← body.getWith fromJson? "column") (← body.getWith (Json.toArray fromJson?) "values")
   | "ArrayValuesCheck" => return .ArrayValuesCheck (← body.getWith fromJson? "column") (← body.getWith (Json.toArray fromJson?) "values")
+  | "LengthCheck" => return .LengthCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
+  | "FewestCheck" => return .FewestCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
+  | "PatternCheck" => return .PatternCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "pattern")
   | t => throw s!"unknown Check variant {t}"
 
 instance : FromJson Check := ⟨Check.fromJsonImpl⟩
@@ -212,6 +228,9 @@ def Check.column : Check → String
   | .CardinalityCheck column .. => column
   | .ValuesCheck column .. => column
   | .ArrayValuesCheck column .. => column
+  | .LengthCheck column .. => column
+  | .FewestCheck column .. => column
+  | .PatternCheck column .. => column
 
 /-- Rule "lengths are positive": the length is absent or the length is at least 1.
 

@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Box.level",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Box.name",
           "initial": {
             "StringLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": 4,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -60,10 +64,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Box.items",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 0,
             "upper": 5
@@ -84,6 +90,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Box.flag",
           "initial": {
             "BoolLit": {
@@ -92,6 +99,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -157,7 +165,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "x",
                   "range": {
                     "max": 9000,
@@ -203,7 +214,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "y",
                   "range": {
                     "max": 5,
@@ -267,6 +281,7 @@
   "declared": [],
   "description": null,
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -283,7 +298,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "raw",
           "range": null,
           "type": {
@@ -296,7 +314,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "label",
           "range": null,
           "type": {
@@ -311,7 +332,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 5000,
@@ -336,7 +360,10 @@
         {
           "capacity": 3,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "values",
           "range": {
             "max": 10,
@@ -354,7 +381,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 10,

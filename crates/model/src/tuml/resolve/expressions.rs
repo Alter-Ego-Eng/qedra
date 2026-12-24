@@ -760,6 +760,9 @@ impl Resolver {
             .unwrap_or_default();
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: v.clone(),

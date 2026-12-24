@@ -574,10 +574,16 @@ impl<'g, 's> Compiler<'g, 's> {
                         parts.join(" && ")
                     ));
                 }
+                // A union whose every kind has lists is matched whole.
+                let rest = if arms.len() < self.types.records[n.as_str()].variants.len() {
+                    ", _ => true"
+                } else {
+                    ""
+                };
                 if arms.is_empty() {
                     "true".into()
                 } else {
-                    format!("(match {v} {{ {}, _ => true }})", arms.join(", "))
+                    format!("(match {v} {{ {}{rest} }})", arms.join(", "))
                 }
             }
             _ => "true".into(),

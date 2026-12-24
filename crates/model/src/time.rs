@@ -75,7 +75,7 @@ pub fn lower(model: &Model) -> Model {
             continue;
         };
         let counter = format!("{}.{COUNTER}", c.name);
-        c.attrs.push(Attribute {
+        c.attrs.push(Attribute { minimum_length: None, format: None,
             synonyms: Vec::new(),
             unit: None,
             decimals: None,
@@ -101,6 +101,9 @@ pub fn lower(model: &Model) -> Model {
         let tick = Event {
             name: TICK.to_string(),
             params: vec![Parameter {
+                minimum_length: None,
+                fewest: None,
+                format: None,
                 decimals: None,
                 unit: None,
                 name: ELAPSED.to_string(),

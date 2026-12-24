@@ -376,12 +376,33 @@ pub enum ModelRule {
     /// measure of the same quantity, and its factor is the whole number of
     /// the new unit that one of the old makes
     UConvert,
+    /// Element: text format.
+    /// the pattern is well formed: a text in quotes or a list of characters
+    /// is not empty, a repetition comes at most once or more and never
+    /// fewer times than its fewest, a group in parentheses has two parts or
+    /// alternatives or more, and the format's name is given to no other
+    /// type of the model
+    SFormat,
+    /// Element: attribute, operation, transition.
+    /// `written as` is on a text and names a format of the model, and some
+    /// text of the format can have the text's length: the shortest text the
+    /// pattern matches is not above the maximum length, and the longest, when
+    /// there is one, is not below the minimum
+    RFormat,
+    /// Element: attribute, operation, transition.
+    /// a minimum length (`of at least N characters`) is on a text, at least
+    /// 1, and not above the maximum length
+    RTextBounds,
+    /// Element: operation.
+    /// the fewest values of a list parameter (`list of at least N and at
+    /// most M`) are at least 1 and not above its maximum
+    RListMinimum,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 84] = [
+    pub const ALL: [Self; 88] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -466,6 +487,10 @@ impl ModelRule {
         Self::PConflict,
         Self::PFix,
         Self::UConvert,
+        Self::SFormat,
+        Self::RFormat,
+        Self::RTextBounds,
+        Self::RListMinimum,
     ];
 
     /// The value's name in the model.
@@ -555,6 +580,10 @@ impl ModelRule {
             Self::PConflict => "PConflict",
             Self::PFix => "PFix",
             Self::UConvert => "UConvert",
+            Self::SFormat => "SFormat",
+            Self::RFormat => "RFormat",
+            Self::RTextBounds => "RTextBounds",
+            Self::RListMinimum => "RListMinimum",
         }
     }
 
@@ -788,6 +817,18 @@ impl ModelRule {
             }
             Self::UConvert => {
                 "Element: rule, transition, derived value.\na value converted to another unit (`the width in millimetres`) is a\nmeasure of the same quantity, and its factor is the whole number of\nthe new unit that one of the old makes"
+            }
+            Self::SFormat => {
+                "Element: text format.\nthe pattern is well formed: a text in quotes or a list of characters\nis not empty, a repetition comes at most once or more and never\nfewer times than its fewest, a group in parentheses has two parts or\nalternatives or more, and the format's name is given to no other\ntype of the model"
+            }
+            Self::RFormat => {
+                "Element: attribute, operation, transition.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
+            }
+            Self::RTextBounds => {
+                "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
+            }
+            Self::RListMinimum => {
+                "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
             }
         }
     }

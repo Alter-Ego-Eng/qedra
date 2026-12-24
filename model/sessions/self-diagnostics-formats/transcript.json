@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-formats/before.tuml",
+  "change": "Name the rules the model gate checks on text formats and the new bounds: a format is well formed, a format is used on a text and can be met within its lengths, a minimum length is at least 1 and not above the maximum, and a list parameter's minimum is at least 1 and not above its maximum.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SFormat\n      > Element: text format.\n      > the pattern is well formed: a text in quotes or a list of characters\n      > is not empty, a repetition comes at most once or more and never\n      > fewer times than its fewest, a group in parentheses has two parts or\n      > alternatives or more, and the format's name is given to no other\n      > type of the model\n    - RFormat\n      > Element: attribute, operation, transition.\n      > `written as` is on a text and names a format of the model, and some\n      > text of the format can have the text's length: the shortest text the\n      > pattern matches is not above the maximum length, and the longest, when\n      > there is one, is not below the minimum\n    - RTextBounds\n      > Element: attribute, operation, transition.\n      > a minimum length (`of at least N characters`) is on a text, at least\n      > 1, and not above the maximum length\n    - RListMinimum\n      > Element: operation.\n      > the fewest values of a list parameter (`list of at least N and at\n      > most M`) are at least 1 and not above its maximum\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

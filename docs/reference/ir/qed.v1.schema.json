@@ -100,6 +100,13 @@
             "null"
           ]
         },
+        "format": {
+          "description": "The format a text is written in (`text written as a RunId`): the\nwhole text matches its pattern.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "id": {
           "type": "string"
         },
@@ -119,6 +126,14 @@
         },
         "length": {
           "description": "The most characters a text holds (`text of at most 80 characters`).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minimumLength": {
+          "description": "The fewest characters a text holds (`text of at least 3 and at most\n40 characters`); with the same length, `text of exactly 64\ncharacters`.",
           "format": "int64",
           "type": [
             "integer",
@@ -483,6 +498,13 @@
           },
           "type": "array"
         },
+        "formats": {
+          "description": "The formats of texts the model declares (`A RunId is text written\nas an uppercase letter then \"-\" then 2 digits.`), named by its\nattributes and parameters.",
+          "items": {
+            "$ref": "types.v1.schema.json#/$defs/TextFormat"
+          },
+          "type": "array"
+        },
         "instances": {
           "description": "Objects written in the model, checked against its classes.",
           "items": {
@@ -560,7 +582,8 @@
         "queries",
         "requirements",
         "instances",
-        "preferences"
+        "preferences",
+        "formats"
       ],
       "title": "Model",
       "type": "object"

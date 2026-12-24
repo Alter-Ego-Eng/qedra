@@ -41,6 +41,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "instance",
             "description",
             "enumeration",
+            "format_declaration",
             "class",
             "rule",
             "derived",
@@ -152,6 +153,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             "patch_declaration",
             alt(vec![
                 r("enumeration"),
+                r("format_declaration"),
                 r("class"),
                 r("rule"),
                 r("derived"),
@@ -180,6 +182,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                 "replacement",
                 alt(vec![
                     r("enumeration"),
+                    r("format_declaration"),
                     r("class"),
                     r("rule"),
                     r("derived"),

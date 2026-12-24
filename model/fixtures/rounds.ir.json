@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Counter.count",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Counter.position",
           "initial": {
             "IntLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -251,6 +255,7 @@
   "declared": [],
   "description": "Values computed in rounds (step 35c): the gate follows the rounds, interval\nby interval, so it proves the result's range and that the stated number of\nrounds suffices; services compute them with a bounded loop.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -313,7 +318,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "n",
           "range": {
             "max": 1000,
@@ -331,7 +339,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 6,

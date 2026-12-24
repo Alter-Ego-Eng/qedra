@@ -59,6 +59,55 @@ def PrimType.description : PrimType → _root_.String
   | .String => ""
   | .Id => ""
 
+/-- The kinds of characters a format names: `digit` (0 to 9), `letter` (A to
+  Z in either case), `uppercase letter`, `lowercase letter`, and
+  `character`, any character but a line break. Letters are the Latin
+  alphabet's on every target: no locale decides what a format accepts. -/
+inductive CharacterKind where
+  | Digit
+  | Letter
+  | Uppercase
+  | Lowercase
+  | Any
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson CharacterKind where
+  toJson
+    | .Digit => .str "Digit"
+    | .Letter => .str "Letter"
+    | .Uppercase => .str "Uppercase"
+    | .Lowercase => .str "Lowercase"
+    | .Any => .str "Any"
+
+instance : FromJson CharacterKind where
+  fromJson?
+    | .str "Digit" => .ok .Digit
+    | .str "Letter" => .ok .Letter
+    | .str "Uppercase" => .ok .Uppercase
+    | .str "Lowercase" => .ok .Lowercase
+    | .str "Any" => .ok .Any
+    | _ => .error "expected a CharacterKind"
+
+/-- Every value, in the order of the model. -/
+def CharacterKind.all : _root_.List CharacterKind :=
+  [.Digit, .Letter, .Uppercase, .Lowercase, .Any]
+
+/-- The value's name in the model. -/
+def CharacterKind.name : CharacterKind → _root_.String
+  | .Digit => "Digit"
+  | .Letter => "Letter"
+  | .Uppercase => "Uppercase"
+  | .Lowercase => "Lowercase"
+  | .Any => "Any"
+
+/-- The value's description in the model (empty if it has none). -/
+def CharacterKind.description : CharacterKind → _root_.String
+  | .Digit => ""
+  | .Letter => ""
+  | .Uppercase => ""
+  | .Lowercase => ""
+  | .Any => ""
+
 structure Multiplicity where
   lower : Int
   upper : Option Int
@@ -184,6 +233,16 @@ structure Parameter where
     with 2 decimals`): its resolution is one unit divided by 10 to this
     power. Its range is in counts of the resolution, as an attribute's. -/
   decimals : Option Int
+  /-- The fewest characters a text parameter holds (`text of at least 3
+    and at most 40 characters`); with the same length, `text of
+    exactly 64 characters`. -/
+  minimumLength : Option Int
+  /-- The fewest values a list parameter of an operation holds (`list of
+    at least 1 and at most 20 integer`); none: no minimum. -/
+  fewest : Option Int
+  /-- The format a text parameter is written in (`text written as a
+    RunId`): the whole text matches its pattern. -/
+  format : Option Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Parameter where
@@ -194,7 +253,10 @@ instance : ToJson Parameter where
     ("length", (Json.ofOption toJson) x.length),
     ("capacity", (Json.ofOption toJson) x.capacity),
     ("unit", (Json.ofOption toJson) x.unit),
-    ("decimals", (Json.ofOption toJson) x.decimals)]
+    ("decimals", (Json.ofOption toJson) x.decimals),
+    ("minimumLength", (Json.ofOption toJson) x.minimumLength),
+    ("fewest", (Json.ofOption toJson) x.fewest),
+    ("format", (Json.ofOption toJson) x.format)]
 
 instance : FromJson Parameter where
   fromJson? j := do
@@ -205,7 +267,92 @@ instance : FromJson Parameter where
       length := (← j.getWith (Json.toOption fromJson?) "length"),
       capacity := (← j.getWith (Json.toOption fromJson?) "capacity"),
       unit := (← j.getWith (Json.toOption fromJson?) "unit"),
-      decimals := (← j.getWith (Json.toOption fromJson?) "decimals") }
+      decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
+      minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
+      fewest := (← j.getWith (Json.toOption fromJson?) "fewest"),
+      format := (← j.getWith (Json.toOption fromJson?) "format") }
+
+mutual
+/-- What a format matches: a regular pattern without back references or
+  look-around, so that an automaton decides it in linear time on every
+  target. -/
+inductive Pattern where
+  /-- `"H-"`: these characters, as written. -/
+  | PatternText (text : String)
+  /-- `a digit`, `a letter or digit or character of "_-."`: one character
+    of the kinds listed, or among the characters of a text. -/
+  | PatternCharacters (kinds : Array CharacterKind) (others : Option String)
+  /-- `2 digits`, `1 to 3 letters`, `an optional "-"`, `any number of
+    (...)`: the pattern, at least its minimum of times and at most its
+    maximum. -/
+  | PatternRepeat (pattern : Pattern) (minimum : Int) (maximum : Option Int)
+  /-- Parts one after the other: `"H-" then 2 digits`. -/
+  | PatternSequence (parts : PatternList)
+  /-- `("http" or "https")`: one of the alternatives. -/
+  | PatternChoice (choices : PatternList)
+/-- A list of a Pattern, defined with it. -/
+inductive PatternList where
+  | nil
+  | cons (head : Pattern) (tail : PatternList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for Pattern, PatternList
+
+def PatternList.toArray : PatternList → Array Pattern
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def PatternList.ofList : List Pattern → PatternList
+  | [] => .nil
+  | h :: t => .cons h (PatternList.ofList t)
+
+def PatternList.ofArray (xs : Array Pattern) : PatternList := PatternList.ofList xs.toList
+
+partial def Pattern.toJsonImpl : Pattern → Json
+  | .PatternText text => .obj #[("PatternText", .obj #[("text", toJson text)])]
+  | .PatternCharacters kinds others => .obj #[("PatternCharacters", .obj #[("kinds", (Json.ofArray toJson) kinds), ("others", (Json.ofOption toJson) others)])]
+  | .PatternRepeat pattern minimum maximum => .obj #[("PatternRepeat", .obj #[("pattern", Pattern.toJsonImpl pattern), ("minimum", toJson minimum), ("maximum", (Json.ofOption toJson) maximum)])]
+  | .PatternSequence parts => .obj #[("PatternSequence", .obj #[("parts", (fun xs => Json.ofArray Pattern.toJsonImpl (PatternList.toArray xs)) parts)])]
+  | .PatternChoice choices => .obj #[("PatternChoice", .obj #[("choices", (fun xs => Json.ofArray Pattern.toJsonImpl (PatternList.toArray xs)) choices)])]
+
+instance : ToJson Pattern := ⟨Pattern.toJsonImpl⟩
+
+partial def Pattern.fromJsonImpl (j : Json) : Except String Pattern := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "PatternText" => return .PatternText (← body.getWith fromJson? "text")
+  | "PatternCharacters" => return .PatternCharacters (← body.getWith (Json.toArray fromJson?) "kinds") (← body.getWith (Json.toOption fromJson?) "others")
+  | "PatternRepeat" => return .PatternRepeat (← body.getWith Pattern.fromJsonImpl "pattern") (← body.getWith fromJson? "minimum") (← body.getWith (Json.toOption fromJson?) "maximum")
+  | "PatternSequence" => return .PatternSequence (← body.getWith (fun j => PatternList.ofArray <$> Json.toArray Pattern.fromJsonImpl j) "parts")
+  | "PatternChoice" => return .PatternChoice (← body.getWith (fun j => PatternList.ofArray <$> Json.toArray Pattern.fromJsonImpl j) "choices")
+  | t => throw s!"unknown Pattern variant {t}"
+
+instance : FromJson Pattern := ⟨Pattern.fromJsonImpl⟩
+
+/-- A format of texts, declared once by name (`A RunId is text written as
+  an uppercase letter then "-" then 2 digits.`) and named by attributes
+  and parameters (`text written as a RunId`): a text written so matches
+  its pattern, whole. Every target enforces it. -/
+structure TextFormat where
+  id : Id
+  name : String
+  pattern : Pattern
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson TextFormat where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("name", toJson x.name),
+    ("pattern", toJson x.pattern),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson TextFormat where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      name := (← j.getWith fromJson? "name"),
+      pattern := (← j.getWith fromJson? "pattern"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
 
 /-! ## Rules -/
 
@@ -228,5 +375,15 @@ def Parameter.theNameOfAParameterIsAnIdentifier (x : Parameter) : Prop :=
 
 instance (x : Parameter) : Decidable (Parameter.theNameOfAParameterIsAnIdentifier x) := by
   unfold Parameter.theNameOfAParameterIsAnIdentifier; infer_instance
+
+/-- Rule "the name of a text format is an identifier": the name starts with a capital letter and the name has only letters and digits.
+
+  Like `RunId`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def TextFormat.theNameOfATextFormatIsAnIdentifier (x : TextFormat) : Prop :=
+  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : TextFormat) : Decidable (TextFormat.theNameOfATextFormatIsAnIdentifier x) := by
+  unfold TextFormat.theNameOfATextFormatIsAnIdentifier; infer_instance
 
 end Qed.Types

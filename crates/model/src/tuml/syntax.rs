@@ -13,6 +13,7 @@ pub use tree::*;
 mod elements;
 
 mod classes;
+mod formats;
 
 mod machines;
 

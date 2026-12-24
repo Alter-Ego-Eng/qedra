@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.target",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,10 +37,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.label",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,6 +63,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.power",
           "initial": {
             "IntLit": {
@@ -67,6 +72,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -87,6 +93,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.level",
           "initial": {
             "StringLit": {
@@ -95,6 +102,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -115,6 +123,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.energy",
           "initial": {
             "IntLit": {
@@ -123,6 +132,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -143,10 +153,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.spare",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -220,7 +232,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "step",
                   "range": {
                     "max": 20,
@@ -290,7 +305,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "factor",
                   "range": {
                     "max": 2000000000,
@@ -362,7 +380,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "step",
                   "range": {
                     "max": 1,
@@ -392,6 +413,7 @@
   "declared": [],
   "description": null,
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

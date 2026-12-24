@@ -1,5 +1,6 @@
 (* Module `declarations` of qed's languages (step 56). Declarations: what a
-   model is made of, uses, libraries, queries, requirements, bridges. *)
+   model is made of, uses, libraries, queries, requirements, bridges, text
+   formats. *)
 ? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, condition, value, decimal_measure, typename, range ?
 
 (* A description: lines starting with `>`. *)
@@ -15,6 +16,7 @@ code_element = ( article UPPER "is" "defined" "in" UPPER "." | article ( UPPER |
 
 declaration =
     enumeration
+  | format_declaration
   | class
   | rule
   | derived
@@ -66,8 +68,33 @@ kind_test = "the" name "is" small_article UPPER ;
 
 bridge_parameter = name "(" bridge_type ")" ;
 
-bridge_type = [ "list" "of" "at" "most" NUMBER ] ( decimal_measure | typename ) [ range ] ;
+bridge_type = [ "list" "of" ( "exactly" NUMBER | [ "at" "least" NUMBER "and" ] "at" "most" NUMBER ) ] ( decimal_measure | typename ) [ range ] ;
+
+small_article = "a" | "an" ;
 
 article = "A" | "An" ;
 
-small_article = "a" | "an" ;
+(* A text format (`A RunId is text written as an uppercase letter then "-"
+   then 2 digits.`): a pattern the whole text matches, its parts joined by
+   `then`. *)
+format_declaration = article UPPER "is" "text" "written" "as" pattern "." [ description ] ;
+
+pattern = pattern_part { "then" pattern_part } ;
+
+(* How many times, then a text in quotes, a group, or characters. *)
+pattern_part = plain_part | characters_part ;
+
+plain_part = [ count ] ( STRING | pattern_group ) ;
+
+characters_part = [ count ] characters ;
+
+(* Parts joined by `then`, or alternatives joined by `or`, never both;
+   characters come last among the alternatives, since `or` after them adds
+   a kind of characters. *)
+pattern_group = "(" ( plain_part ( { "then" pattern_part } | "or" { plain_part "or" } pattern_part ) | characters_part { "then" pattern_part } ) ")" ;
+
+count = small_article [ "optional" ] | "any" "number" "of" | "one" "or" "more" | "at" "least" NUMBER | "at" "most" NUMBER | NUMBER [ "to" NUMBER ] ;
+
+characters = character_kind { "or" character_kind } [ "or" ( "character" | "characters" ) "of" STRING ] | ( "character" | "characters" ) "of" STRING ;
+
+character_kind = "digit" | "digits" | "letter" | "letters" | ( "uppercase" | "lowercase" ) ( "letter" | "letters" ) | "character" | "characters" ;

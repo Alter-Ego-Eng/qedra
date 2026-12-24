@@ -41,6 +41,7 @@ head returns Head =
 block returns Block =
     #CodeDeclaration code_declaration
   | #Enumeration enumeration
+  | #FormatDeclaration format_declaration
   | #OperationDeclaration operation_declaration
   | #ClassDeclaration class_declaration
   | #DerivedDeclaration derived_declaration
@@ -77,6 +78,30 @@ listed_value returns EnumerationValue =
 value_name returns EnumerationValue =
     name=WORD [ "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
 
+(* `A RunId is text written as an uppercase letter then "-" then 2
+   digits.`: the parts of its pattern joined by `then`. *)
+format_declaration returns FormatDeclaration =
+    article=WORD name=WORD "is" "text" "written" "as"
+    parts+=pattern_words { "then" parts+=pattern_words } ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* A part of a format: how many times, then a text in quotes, characters
+   (`a digit`, `1 to 3 letters or digits or characters of "_-."`) or a
+   group in parentheses, of parts joined by `then` or of alternatives
+   joined by `or`. *)
+pattern_words returns PatternPhrase =
+    #PatternWords
+    [ optional?=( "an" "optional" ) | any?=( "any" "number" "of" ) | several?=( "one" "or" "more" )
+    | minimum=NATURAL "to" maximum=NATURAL | "at" "least" minimum=NATURAL | "at" "most" maximum=NATURAL
+    | exactly=NATURAL ]
+    ( text=TUML_STRING
+    | "(" ? glue ? parts+=pattern_words { "then" parts+=pattern_words } ? glue ? ")"
+    | "(" ? glue ? choices+=pattern_words "or" choices+=pattern_words { "or" choices+=pattern_words } ? glue ? ")"
+    | [ article=WORD ] kinds+=WORD { "or" kinds+=WORD } [ "or" pattern_others ]
+    | [ article=WORD ] pattern_others ) ;
+
+pattern_others returns PatternWords = ( plural?="characters" | "character" ) "of" others=TUML_STRING ;
+
 (* `An Order, also called Purchase, has:`, `An Expr is abstract.`, `A Pump
    is a kind of Device and has:`, `A Tag has no attributes.`: the
    attributes one a line, after the description. *)
@@ -111,14 +136,24 @@ attribute_type returns AttributeLine =
     [ references?=( "references" "to" ) | reference?=( "reference" "to" ) ]
     ( "measure" "in" unit=WORD | typeName=WORD )
     [ "with" decimals=NATURAL "decimals" ]
-    [ "of" "at" "most" length=NATURAL "characters" ]
+    [ "of" text_length "characters" ]
+    [ "written" "as" formatArticle=WORD format=WORD ]
     [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
       "to" [ maximumUnderZero?="negative" ] maximum=WORD ] ;
+
+(* `exactly 64`, `at least 3 and at most 40`, `at least 3`, `at most 40`. *)
+text_length returns AttributeLine =
+    "exactly" exactLength=NATURAL
+  | "at" "least" minimumLength=NATURAL [ "and" "at" "most" length=NATURAL ]
+  | "at" "most" length=NATURAL ;
 
 quantity returns Quantity =
     [ optional?="optional"
     | nonempty?=( "one" "or" "more" )
-    | list?=( "list" "of" ) [ "at" "most" limit=NATURAL ] ] ;
+    | list?=( "list" "of" )
+      [ "exactly" exactly=NATURAL
+      | "at" "least" fewest=NATURAL [ "and" "at" "most" limit=NATURAL ]
+      | "at" "most" limit=NATURAL ] ] ;
 
 (* `Association Ownership:`, its ends one a line, then its readings. *)
 association_declaration returns AssociationDeclaration =
@@ -340,12 +375,19 @@ case_line returns CaseLine =
 named_parameter returns ParameterText = name=WORD "(" ? glue ? parameter_type ? glue ? ")" ;
 
 parameter_type returns ParameterText =
-    [ "list" "of" "at" "most" limit=NATURAL ]
+    [ "list" "of"
+      ( "exactly" exactly=NATURAL | [ "at" "least" fewest=NATURAL "and" ] "at" "most" limit=NATURAL ) ]
     ( "measure" "in" unit=WORD | typeName=WORD )
     [ "with" decimals=NATURAL "decimals" ]
-    [ "of" "at" "most" length=NATURAL "characters" ]
+    [ "of" parameter_length "characters" ]
+    [ "written" "as" formatArticle=WORD format=WORD ]
     [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
       "to" [ maximumUnderZero?="negative" ] maximum=WORD ] ;
+
+parameter_length returns ParameterText =
+    "exactly" exactLength=NATURAL
+  | "at" "least" minimumLength=NATURAL [ "and" "at" "most" length=NATURAL ]
+  | "at" "most" length=NATURAL ;
 
 (* `State machine Lifecycle for an Order:`, its states, its transitions. *)
 state_machine_declaration returns StateMachineDeclaration =

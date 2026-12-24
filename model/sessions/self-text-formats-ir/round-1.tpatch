@@ -1,0 +1,17 @@
+Patch for Qed, version 1.
+
+Add:
+  A Model has:
+    - formats: list of TextFormat
+      > The formats of texts the model declares (`A RunId is text written
+      > as an uppercase letter then "-" then 2 digits.`), named by its
+      > attributes and parameters.
+
+  An Attribute has:
+    - minimum length: optional integer
+      > The fewest characters a text holds (`text of at least 3 and at most
+      > 40 characters`); with the same length, `text of exactly 64
+      > characters`.
+    - format: optional reference to TextFormat
+      > The format a text is written in (`text written as a RunId`): the
+      > whole text matches its pattern.

@@ -31,9 +31,9 @@ except the heads and operations of patches and target models, still in Rust
 | Module | Rules for |
 | --- | --- |
 | `model`, `patch` | the head of a model, or of a patch (Rust) |
-| `declarations` | what a model is made of: uses, libraries, queries, requirements, bridges |
+| `declarations` | what a model is made of: uses, libraries, queries, requirements, bridges, text formats and their patterns |
 | `classes` | classes and enumerations with their attributes |
-| `types` | ranges, measures with units, multiplicities, text lengths |
+| `types` | ranges, measures with units, multiplicities and list sizes, text lengths, `written as` |
 | `instances` | derived values, instances, preferences |
 | `machines` | rules and state machines |
 | `associations` | associations, readings, verbs, relative clauses |

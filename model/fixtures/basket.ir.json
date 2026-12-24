@@ -7,10 +7,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Basket.items",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 0,
             "upper": 8
@@ -31,6 +33,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Basket.heavy",
           "initial": {
             "IntLit": {
@@ -39,6 +42,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,6 +63,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Basket.load",
           "initial": {
             "IntLit": {
@@ -67,6 +72,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -145,7 +151,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "weight",
                   "range": {
                     "max": 50,
@@ -310,6 +319,7 @@
   "declared": [],
   "description": "Sums over a list (step 35c): the gate bounds a sum by the number of\nelements times the interval of each element's value.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

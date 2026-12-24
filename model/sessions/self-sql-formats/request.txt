@@ -1,0 +1,1 @@
+Let the PostgreSQL schema check the new bounds and the text formats of a model: a text holds at least so many characters, an array at least so many values, and a text matches its format whole.

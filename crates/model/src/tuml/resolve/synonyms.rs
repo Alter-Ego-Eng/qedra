@@ -140,7 +140,7 @@ pub(super) fn canonical(doc: &Document, used: &[Model]) -> (Document, Vec<Error>
             }
             Decl::Instance(i) => fix(&mut i.class),
             Decl::Preference(p) => fix(&mut p.context),
-            Decl::Enum { .. } | Decl::Code { .. } => {}
+            Decl::Enum { .. } | Decl::Code { .. } | Decl::Format { .. } => {}
         }
     }
     (doc, errors)

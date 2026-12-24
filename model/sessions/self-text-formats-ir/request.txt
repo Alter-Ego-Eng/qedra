@@ -1,0 +1,1 @@
+Let a model declare text formats and its attributes state what a text may contain: a minimum length next to the maximum (text of at least 3 and at most 40 characters, text of exactly 64 characters), and a format declared once by name (text written as a RunId).

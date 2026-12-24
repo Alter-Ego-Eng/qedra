@@ -56,6 +56,10 @@ A Model has:
     > Objects written in the model, checked against its classes.
   - preferences: list of Preference
     > Weighted conditions with their sources, evaluated on instances.
+  - formats: list of TextFormat
+    > The formats of texts the model declares (`A RunId is text written
+    > as an uppercase letter then "-" then 2 digits.`), named by its
+    > attributes and parameters.
 
 Rule "a superclass is a class" for a Model:
   for each class of the classes, the superclass of the class is absent or (there is a parent of the classes such that the id of the parent is equal to the superclass of the class).
@@ -150,6 +154,13 @@ An Attribute has:
     > Other names the attribute is also called (`- email, also called mail
     > address: text`), as the IR names them (`mailAddress`), read as the
     > attribute wherever its name is (catalogue entry S.Synonym).
+  - minimum length: optional integer
+    > The fewest characters a text holds (`text of at least 3 and at most
+    > 40 characters`); with the same length, `text of exactly 64
+    > characters`.
+  - format: optional reference to TextFormat
+    > The format a text is written in (`text written as a RunId`): the
+    > whole text matches its pattern.
 
 Rule "the name of an attribute is an identifier" for an Attribute:
   the name starts with a lowercase letter and the name has only letters and digits.

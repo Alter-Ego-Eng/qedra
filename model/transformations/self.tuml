@@ -57,6 +57,7 @@ Make a Model from a Model:
   - requirements: the requirements of the model
   - instances: the instances of the model
   - preferences: the preferences of the model
+  - formats: the formats of the model
 
 Make an Enum from a Class:
 > The states of the machine.
@@ -95,6 +96,8 @@ Make an Attribute from a StateMachine and a Class:
   - initial: an EnumLit from the state machine
   - description: "Where the " followed by the name of the class followed by " is in " followed by the name of the state machine followed by "."
   - length: nothing
+  - minimum length: nothing
+  - format: nothing
   - unit: nothing
   - decimals: nothing
   - synonyms: nothing

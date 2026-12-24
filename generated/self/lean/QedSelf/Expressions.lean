@@ -7,7 +7,7 @@ import QedSelf.Types
 namespace Qed.Expressions
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Types (Id Decimal PrimType Multiplicity Range TypeRef Parameter Unit Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier)
+export Qed.Types (Id Decimal PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier TextFormat.theNameOfATextFormatIsAnIdentifier)
 
 
 inductive UnaryOp where

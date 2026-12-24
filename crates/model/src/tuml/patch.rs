@@ -12,8 +12,11 @@ use super::names::{camel, trigger_words};
 use super::syntax::{Decl, Document, Ident, MachineItem, Name, Op, Patch, TraceItem, TypeItem};
 
 mod instances;
+mod kinds;
 mod other_names;
 mod preferences;
+
+use kinds::{kind, top_name};
 
 pub fn apply(doc: Document, patch: &Patch) -> Result<Document, Error> {
     let (doc, mut errors) = apply_all(doc, patch);
@@ -150,33 +153,6 @@ fn list(items: impl IntoIterator<Item = String>) -> String {
         "none".into()
     } else {
         v.join(", ")
-    }
-}
-
-/// The top-level name of a declaration, for enumerations, classes and associations.
-fn top_name(d: &Decl) -> Option<&str> {
-    match d {
-        Decl::Enum { name, .. } | Decl::Class { name, .. } | Decl::Association { name, .. } => {
-            Some(&name.text)
-        }
-        _ => None,
-    }
-}
-
-fn kind(d: &Decl) -> &'static str {
-    match d {
-        Decl::Enum { .. } => "an enumeration",
-        Decl::Class { .. } => "a class",
-        Decl::Association { .. } => "an association",
-        Decl::Rule { .. } => "a rule",
-        Decl::StateMachine { .. } => "a state machine",
-        Decl::Operation { .. } => "an operation",
-        Decl::Query(_) => "a query",
-        Decl::Requirement(_) => "a requirement",
-        Decl::Derived { .. } => "a derived value",
-        Decl::Code { .. } => "an element defined in code",
-        Decl::Instance(_) => "an instance",
-        Decl::Preference(_) => "a preference",
     }
 }
 
@@ -327,6 +303,10 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
     match d {
         Decl::Instance(new) => instances::add(doc, new, d)?,
         Decl::Preference(_) => preferences::add(doc, d)?,
+        Decl::Format { name, .. } => match find_top(doc, &name.text) {
+            None => doc.decls.push(d.clone()),
+            Some(i) => return Err(already(name, &doc.decls[i])),
+        },
         Decl::Code { name, pos, .. } => {
             if doc.decls.iter().any(|e| same_code(e, d)) {
                 return Err(Error::at(
@@ -674,7 +654,10 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             *pos,
             format!("\"{name}\" defined in code"),
         ),
-        Decl::Enum { name, .. } | Decl::Class { name, .. } | Decl::Association { name, .. } => (
+        Decl::Enum { name, .. }
+        | Decl::Class { name, .. }
+        | Decl::Association { name, .. }
+        | Decl::Format { name, .. } => (
             find_top(doc, &name.text)
                 .filter(|&i| std::mem::discriminant(&doc.decls[i]) == std::mem::discriminant(d)),
             name.pos,

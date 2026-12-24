@@ -135,6 +135,7 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
         }
         None => (
             Model {
+                formats: Vec::new(),
                 ir_version: source.ir_version,
                 name: mv.to.clone(),
                 version: 1,
@@ -483,9 +484,10 @@ fn elements(m: &Model) -> BTreeMap<String, String> {
 fn owner(d: &syntax::Decl) -> Option<&str> {
     use syntax::Decl;
     match d {
-        Decl::Enum { name, .. } | Decl::Class { name, .. } | Decl::Association { name, .. } => {
-            Some(&name.text)
-        }
+        Decl::Enum { name, .. }
+        | Decl::Class { name, .. }
+        | Decl::Association { name, .. }
+        | Decl::Format { name, .. } => Some(&name.text),
         Decl::Rule { context, .. }
         | Decl::StateMachine { context, .. }
         | Decl::Derived { context, .. } => Some(&context.text),

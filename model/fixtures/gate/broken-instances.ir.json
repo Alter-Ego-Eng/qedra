@@ -98,10 +98,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "House.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -119,10 +121,12 @@
         {
           "decimals": null,
           "description": "The area of the plot the house stands on.",
+          "format": null,
           "id": "House.plotArea",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -242,10 +246,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Room.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -263,10 +269,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Room.use",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -284,10 +292,12 @@
         {
           "decimals": null,
           "description": "The floor area.",
+          "format": null,
           "id": "Room.area",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -308,6 +318,7 @@
         {
           "decimals": null,
           "description": "The floor the room is on; 0 is the ground floor.",
+          "format": null,
           "id": "Room.level",
           "initial": {
             "IntLit": {
@@ -316,6 +327,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -432,10 +444,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Opening.kind",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -453,10 +467,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Opening.facing",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -474,10 +490,12 @@
         {
           "decimals": null,
           "description": "The clear width.",
+          "format": null,
           "id": "Opening.width",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -681,6 +699,7 @@
       "name": "Passage"
     }
   ],
+  "formats": [],
   "instances": [
     {
       "class": "House",

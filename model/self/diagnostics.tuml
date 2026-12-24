@@ -358,6 +358,27 @@ A ModelRule is one of:
     > a value converted to another unit (`the width in millimetres`) is a
     > measure of the same quantity, and its factor is the whole number of
     > the new unit that one of the old makes
+  - SFormat
+    > Element: text format.
+    > the pattern is well formed: a text in quotes or a list of characters
+    > is not empty, a repetition comes at most once or more and never
+    > fewer times than its fewest, a group in parentheses has two parts or
+    > alternatives or more, and the format's name is given to no other
+    > type of the model
+  - RFormat
+    > Element: attribute, operation, transition.
+    > `written as` is on a text and names a format of the model, and some
+    > text of the format can have the text's length: the shortest text the
+    > pattern matches is not above the maximum length, and the longest, when
+    > there is one, is not below the minimum
+  - RTextBounds
+    > Element: attribute, operation, transition.
+    > a minimum length (`of at least N characters`) is on a text, at least
+    > 1, and not above the maximum length
+  - RListMinimum
+    > Element: operation.
+    > the fewest values of a list parameter (`list of at least N and at
+    > most M`) are at least 1 and not above its maximum
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

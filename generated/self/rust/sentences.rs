@@ -29,6 +29,7 @@ pub const DECLARED: &[&str] = &[
     "Effect",
     "CaseLine",
     "SlotLine",
+    "PatternPhrase",
 ];
 
 /// A model as qed's language prints it (step 56a): its head, then its
@@ -199,6 +200,14 @@ pub enum Block {
         slots: Vec<SlotLine>,
         description: Option<String>,
     },
+    /// `A RunId is text written as an uppercase letter then "-" then 2
+    /// digits.`: its parts joined by `then`, then its description.
+    FormatDeclaration {
+        article: String,
+        name: String,
+        parts: Vec<PatternPhrase>,
+        description: Option<String>,
+    },
 }
 
 /// A value of an enumeration with its other names: `Eco (also called
@@ -224,6 +233,11 @@ pub struct Quantity {
     pub limit: Option<i64>,
     /// `one or more`: a list that is never empty.
     pub nonempty: bool,
+    /// `list of at least 2`, or `list of at least 1 and at most 20` with
+    /// the limit.
+    pub fewest: Option<i64>,
+    /// `list of exactly 3`.
+    pub exactly: Option<i64>,
 }
 
 /// `item count, also called quantity: integer from 0 to 99`, `width:
@@ -253,6 +267,15 @@ pub struct AttributeLine {
     /// Its value when an object is made, as the model wrote it.
     pub initial: Option<Expr>,
     pub description: Option<String>,
+    /// `of at least 3 characters`, or `of at least 3 and at most 40
+    /// characters` with the length.
+    pub minimum_length: Option<i64>,
+    /// `of exactly 64 characters`.
+    pub exact_length: Option<i64>,
+    /// `written as a RunId`: the format of the text.
+    pub format: Option<String>,
+    /// `a` or `an`, before the format.
+    pub format_article: Option<String>,
 }
 
 /// `pets, also called animals: list of Pet`.
@@ -292,6 +315,14 @@ pub struct ParameterText {
     pub minimum_under_zero: bool,
     pub maximum: Option<String>,
     pub maximum_under_zero: bool,
+    /// `list of at least 1 and at most 8`, with the limit.
+    pub fewest: Option<i64>,
+    /// `list of exactly 3`.
+    pub exactly: Option<i64>,
+    pub minimum_length: Option<i64>,
+    pub exact_length: Option<i64>,
+    pub format: Option<String>,
+    pub format_article: Option<String>,
 }
 
 /// `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
@@ -366,4 +397,49 @@ pub struct SlotLine {
     /// The values but the last.
     pub values: Vec<Datum>,
     pub last_value: Option<Datum>,
+}
+
+/// A part of a format in words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum PatternPhrase {
+    /// A part of a format in words: how many times it comes (nothing for
+    /// once, `an optional`, `any number of`, `one or more`, `2`, `1 to 3`,
+    /// `at least 2`, `at most 3`), then a text in quotes, characters (`a
+    /// digit`, `letters or digits or characters of "_-."`) or a group in
+    /// parentheses, of parts joined by `then` or of alternatives joined by
+    /// `or`.
+    PatternWords {
+        article: Option<String>,
+        optional: bool,
+        any: bool,
+        several: bool,
+        minimum: Option<i64>,
+        maximum: Option<i64>,
+        exactly: Option<i64>,
+        text: Option<String>,
+        kinds: Vec<String>,
+        others: Option<String>,
+        plural: bool,
+        parts: Vec<PatternPhrase>,
+        choices: Vec<PatternPhrase>,
+    },
+}
+
+impl PatternPhrase {
+    /// The direct parts of this value that are a PatternPhrase too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&PatternPhrase> {
+        match self {
+            PatternPhrase::PatternWords { parts, choices, .. } => parts.iter().chain(choices.iter()).collect(),
+        }
+    }
+
+    /// The direct parts of this value that are a PatternPhrase too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut PatternPhrase> {
+        match self {
+            PatternPhrase::PatternWords { parts, choices, .. } => parts.iter_mut().chain(choices.iter_mut()).collect(),
+        }
+    }
 }

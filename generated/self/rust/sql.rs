@@ -77,6 +77,16 @@ pub enum Check {
     /// `CHECK ("tags" <@ ARRAY['A', 'B']::text[])`: the only values each
     /// element of an array may hold.
     ArrayValuesCheck { column: String, values: Vec<String> },
+    /// `CHECK (char_length("code") >= 3)`: a text holds at least so many
+    /// characters.
+    LengthCheck { column: String, minimum: i64 },
+    /// `CHECK (cardinality("tags") >= 1)`: an array holds at least so many
+    /// values.
+    FewestCheck { column: String, minimum: i64 },
+    /// `CHECK ("run" ~ '^(?:[A-Z]-[0-9]{2})$')`: a text matches its format
+    /// whole, written as a regular expression that PostgreSQL reads as the
+    /// other targets do (`qed_cartridge_api::pattern`).
+    PatternCheck { column: String, pattern: String },
 }
 
 /// `CONSTRAINT "order_pkey" PRIMARY KEY ("id")`.
@@ -121,7 +131,7 @@ pub struct Comment {
 impl Check {
     /// The column of every kind.
     pub fn column(&self) -> &String {
-        match self { Check::CardinalityCheck { column, .. } | Check::ValuesCheck { column, .. } | Check::ArrayValuesCheck { column, .. } => column }
+        match self { Check::CardinalityCheck { column, .. } | Check::ValuesCheck { column, .. } | Check::ArrayValuesCheck { column, .. } | Check::LengthCheck { column, .. } | Check::FewestCheck { column, .. } | Check::PatternCheck { column, .. } => column }
     }
 }
 

@@ -1,0 +1,1 @@
+Name the rules the model gate checks on text formats and the new bounds: a format is well formed, a format is used on a text and can be met within its lengths, a minimum length is at least 1 and not above the maximum, and a list parameter's minimum is at least 1 and not above its maximum.

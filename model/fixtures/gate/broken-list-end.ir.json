@@ -7,10 +7,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Sensor.readings",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 0,
             "upper": 8
@@ -31,6 +33,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Sensor.latest",
           "initial": {
             "IntLit": {
@@ -39,6 +42,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,6 +63,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Sensor.firstSeen",
           "initial": {
             "IntLit": {
@@ -67,6 +72,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -169,7 +175,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "value",
                   "range": {
                     "max": 100,
@@ -299,6 +308,7 @@
   "declared": [],
   "description": "The first and last readings of a sensor (step 27).",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

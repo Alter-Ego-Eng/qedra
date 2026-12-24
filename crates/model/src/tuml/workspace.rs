@@ -170,7 +170,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
         use super::syntax::Decl;
         let names = pass(
             |d| match d {
-                Decl::Enum { .. } => Some(d.clone()),
+                Decl::Enum { .. } | Decl::Format { .. } => Some(d.clone()),
                 Decl::Class {
                     name,
                     synonyms,
@@ -191,7 +191,13 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
             &BTreeMap::new(),
         )?;
         let shapes = pass(
-            |d| matches!(d, Decl::Enum { .. } | Decl::Class { .. }).then(|| d.clone()),
+            |d| {
+                matches!(
+                    d,
+                    Decl::Enum { .. } | Decl::Class { .. } | Decl::Format { .. }
+                )
+                .then(|| d.clone())
+            },
             &names,
         )?;
         let first = pass(|d| Some(d.clone()), &shapes)?;

@@ -38,10 +38,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Person.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,6 +61,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Person.away",
           "initial": {
             "BoolLit": {
@@ -67,6 +70,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -97,10 +101,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Task.title",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -118,6 +124,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Task.urgent",
           "initial": {
             "BoolLit": {
@@ -126,6 +133,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -287,6 +295,7 @@
   "declared": [],
   "description": "An end that may be empty (step 28d): a task may have no assignee yet, and\n`is present` says whether it has one.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

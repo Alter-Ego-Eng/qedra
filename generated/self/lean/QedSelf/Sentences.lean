@@ -85,6 +85,11 @@ structure Quantity where
   limit : Option Int
   /-- `one or more`: a list that is never empty. -/
   nonempty : Bool
+  /-- `list of at least 2`, or `list of at least 1 and at most 20` with
+    the limit. -/
+  fewest : Option Int
+  /-- `list of exactly 3`. -/
+  exactly : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Quantity where
@@ -92,7 +97,9 @@ instance : ToJson Quantity where
     ("optional", toJson x.optional),
     ("list", toJson x.list),
     ("limit", (Json.ofOption toJson) x.limit),
-    ("nonempty", toJson x.nonempty)]
+    ("nonempty", toJson x.nonempty),
+    ("fewest", (Json.ofOption toJson) x.fewest),
+    ("exactly", (Json.ofOption toJson) x.exactly)]
 
 instance : FromJson Quantity where
   fromJson? j := do
@@ -100,7 +107,9 @@ instance : FromJson Quantity where
       optional := (← j.getWith fromJson? "optional"),
       list := (← j.getWith fromJson? "list"),
       limit := (← j.getWith (Json.toOption fromJson?) "limit"),
-      nonempty := (← j.getWith fromJson? "nonempty") }
+      nonempty := (← j.getWith fromJson? "nonempty"),
+      fewest := (← j.getWith (Json.toOption fromJson?) "fewest"),
+      exactly := (← j.getWith (Json.toOption fromJson?) "exactly") }
 
 /-- `item count, also called quantity: integer from 0 to 99`, `width:
   measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,
@@ -127,6 +136,15 @@ structure AttributeLine where
   /-- Its value when an object is made, as the model wrote it. -/
   initial : Option Expr
   description : Option String
+  /-- `of at least 3 characters`, or `of at least 3 and at most 40
+    characters` with the length. -/
+  minimumLength : Option Int
+  /-- `of exactly 64 characters`. -/
+  exactLength : Option Int
+  /-- `written as a RunId`: the format of the text. -/
+  format : Option String
+  /-- `a` or `an`, before the format. -/
+  formatArticle : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AttributeLine where
@@ -145,7 +163,11 @@ instance : ToJson AttributeLine where
     ("maximum", (Json.ofOption toJson) x.maximum),
     ("maximumUnderZero", toJson x.maximumUnderZero),
     ("initial", (Json.ofOption toJson) x.initial),
-    ("description", (Json.ofOption toJson) x.description)]
+    ("description", (Json.ofOption toJson) x.description),
+    ("minimumLength", (Json.ofOption toJson) x.minimumLength),
+    ("exactLength", (Json.ofOption toJson) x.exactLength),
+    ("format", (Json.ofOption toJson) x.format),
+    ("formatArticle", (Json.ofOption toJson) x.formatArticle)]
 
 instance : FromJson AttributeLine where
   fromJson? j := do
@@ -164,7 +186,11 @@ instance : FromJson AttributeLine where
       maximum := (← j.getWith (Json.toOption fromJson?) "maximum"),
       maximumUnderZero := (← j.getWith fromJson? "maximumUnderZero"),
       initial := (← j.getWith (Json.toOption fromJson?) "initial"),
-      description := (← j.getWith (Json.toOption fromJson?) "description") }
+      description := (← j.getWith (Json.toOption fromJson?) "description"),
+      minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
+      exactLength := (← j.getWith (Json.toOption fromJson?) "exactLength"),
+      format := (← j.getWith (Json.toOption fromJson?) "format"),
+      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle") }
 
 /-- `pets, also called animals: list of Pet`. -/
 structure EndLine where
@@ -227,6 +253,14 @@ structure ParameterText where
   minimumUnderZero : Bool
   maximum : Option String
   maximumUnderZero : Bool
+  /-- `list of at least 1 and at most 8`, with the limit. -/
+  fewest : Option Int
+  /-- `list of exactly 3`. -/
+  exactly : Option Int
+  minimumLength : Option Int
+  exactLength : Option Int
+  format : Option String
+  formatArticle : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ParameterText where
@@ -240,7 +274,13 @@ instance : ToJson ParameterText where
     ("minimum", (Json.ofOption toJson) x.minimum),
     ("minimumUnderZero", toJson x.minimumUnderZero),
     ("maximum", (Json.ofOption toJson) x.maximum),
-    ("maximumUnderZero", toJson x.maximumUnderZero)]
+    ("maximumUnderZero", toJson x.maximumUnderZero),
+    ("fewest", (Json.ofOption toJson) x.fewest),
+    ("exactly", (Json.ofOption toJson) x.exactly),
+    ("minimumLength", (Json.ofOption toJson) x.minimumLength),
+    ("exactLength", (Json.ofOption toJson) x.exactLength),
+    ("format", (Json.ofOption toJson) x.format),
+    ("formatArticle", (Json.ofOption toJson) x.formatArticle)]
 
 instance : FromJson ParameterText where
   fromJson? j := do
@@ -254,7 +294,13 @@ instance : FromJson ParameterText where
       minimum := (← j.getWith (Json.toOption fromJson?) "minimum"),
       minimumUnderZero := (← j.getWith fromJson? "minimumUnderZero"),
       maximum := (← j.getWith (Json.toOption fromJson?) "maximum"),
-      maximumUnderZero := (← j.getWith fromJson? "maximumUnderZero") }
+      maximumUnderZero := (← j.getWith fromJson? "maximumUnderZero"),
+      fewest := (← j.getWith (Json.toOption fromJson?) "fewest"),
+      exactly := (← j.getWith (Json.toOption fromJson?) "exactly"),
+      minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
+      exactLength := (← j.getWith (Json.toOption fromJson?) "exactLength"),
+      format := (← j.getWith (Json.toOption fromJson?) "format"),
+      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle") }
 
 /-- `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
   also called Waiting)`. -/
@@ -400,6 +446,46 @@ instance : FromJson SlotLine where
       values := (← j.getWith (Json.toArray fromJson?) "values"),
       lastValue := (← j.getWith (Json.toOption fromJson?) "lastValue") }
 
+mutual
+/-- A part of a format in words. -/
+inductive PatternPhrase where
+  /-- A part of a format in words: how many times it comes (nothing for
+    once, `an optional`, `any number of`, `one or more`, `2`, `1 to 3`,
+    `at least 2`, `at most 3`), then a text in quotes, characters (`a
+    digit`, `letters or digits or characters of "_-."`) or a group in
+    parentheses, of parts joined by `then` or of alternatives joined by
+    `or`. -/
+  | PatternWords (article : Option String) (optional : Bool) (any : Bool) (several : Bool) (minimum : Option Int) (maximum : Option Int) (exactly : Option Int) (text : Option String) (kinds : Array String) (others : Option String) (plural : Bool) (parts : PatternPhraseList) (choices : PatternPhraseList)
+/-- A list of a PatternPhrase, defined with it. -/
+inductive PatternPhraseList where
+  | nil
+  | cons (head : PatternPhrase) (tail : PatternPhraseList)
+end
+deriving instance Repr, BEq, DecidableEq, Inhabited for PatternPhrase, PatternPhraseList
+
+def PatternPhraseList.toArray : PatternPhraseList → Array PatternPhrase
+  | .nil => #[]
+  | .cons h t => #[h] ++ t.toArray
+
+def PatternPhraseList.ofList : List PatternPhrase → PatternPhraseList
+  | [] => .nil
+  | h :: t => .cons h (PatternPhraseList.ofList t)
+
+def PatternPhraseList.ofArray (xs : Array PatternPhrase) : PatternPhraseList := PatternPhraseList.ofList xs.toList
+
+partial def PatternPhrase.toJsonImpl : PatternPhrase → Json
+  | .PatternWords article optional any several minimum maximum exactly text kinds others plural parts choices => .obj #[("PatternWords", .obj #[("article", (Json.ofOption toJson) article), ("optional", toJson optional), ("any", toJson any), ("several", toJson several), ("minimum", (Json.ofOption toJson) minimum), ("maximum", (Json.ofOption toJson) maximum), ("exactly", (Json.ofOption toJson) exactly), ("text", (Json.ofOption toJson) text), ("kinds", (Json.ofArray toJson) kinds), ("others", (Json.ofOption toJson) others), ("plural", toJson plural), ("parts", (fun xs => Json.ofArray PatternPhrase.toJsonImpl (PatternPhraseList.toArray xs)) parts), ("choices", (fun xs => Json.ofArray PatternPhrase.toJsonImpl (PatternPhraseList.toArray xs)) choices)])]
+
+instance : ToJson PatternPhrase := ⟨PatternPhrase.toJsonImpl⟩
+
+partial def PatternPhrase.fromJsonImpl (j : Json) : Except String PatternPhrase := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "PatternWords" => return .PatternWords (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith fromJson? "optional") (← body.getWith fromJson? "any") (← body.getWith fromJson? "several") (← body.getWith (Json.toOption fromJson?) "minimum") (← body.getWith (Json.toOption fromJson?) "maximum") (← body.getWith (Json.toOption fromJson?) "exactly") (← body.getWith (Json.toOption fromJson?) "text") (← body.getWith (Json.toArray fromJson?) "kinds") (← body.getWith (Json.toOption fromJson?) "others") (← body.getWith fromJson? "plural") (← body.getWith (fun j => PatternPhraseList.ofArray <$> Json.toArray PatternPhrase.fromJsonImpl j) "parts") (← body.getWith (fun j => PatternPhraseList.ofArray <$> Json.toArray PatternPhrase.fromJsonImpl j) "choices")
+  | t => throw s!"unknown PatternPhrase variant {t}"
+
+instance : FromJson PatternPhrase := ⟨PatternPhrase.fromJsonImpl⟩
+
 /-- A declaration as it is printed. -/
 inductive Block where
   /-- `A Mode is one of: Eco, Normal.`, or, when a value is described, one
@@ -439,6 +525,9 @@ inductive Block where
   | PreferenceDeclaration (name : String) (article : String) (className : String) (condition : Expr) (weight : Int) (applies : Option Expr) (conflicts : Array String) (lastConflict : Option String) (source : String) (fixes : Array Effect) (description : Option String)
   /-- `The House Home has:` with its values one a line, or `The Room Den.` -/
   | InstanceDeclaration (className : String) (name : String) (slots : Array SlotLine) (description : Option String)
+  /-- `A RunId is text written as an uppercase letter then "-" then 2
+    digits.`: its parts joined by `then`, then its description. -/
+  | FormatDeclaration (article : String) (name : String) (parts : Array PatternPhrase) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Block.toJsonImpl : Block → Json
@@ -454,6 +543,7 @@ partial def Block.toJsonImpl : Block → Json
   | .RequirementDeclaration name article context refines items description => .obj #[("RequirementDeclaration", .obj #[("name", toJson name), ("article", (Json.ofOption toJson) article), ("context", (Json.ofOption toJson) context), ("refines", (Json.ofArray toJson) refines), ("items", (Json.ofArray toJson) items), ("description", (Json.ofOption toJson) description)])]
   | .PreferenceDeclaration name article className condition weight applies conflicts lastConflict source fixes description => .obj #[("PreferenceDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("weight", toJson weight), ("applies", (Json.ofOption toJson) applies), ("conflicts", (Json.ofArray toJson) conflicts), ("lastConflict", (Json.ofOption toJson) lastConflict), ("source", toJson source), ("fixes", (Json.ofArray toJson) fixes), ("description", (Json.ofOption toJson) description)])]
   | .InstanceDeclaration className name slots description => .obj #[("InstanceDeclaration", .obj #[("className", toJson className), ("name", toJson name), ("slots", (Json.ofArray toJson) slots), ("description", (Json.ofOption toJson) description)])]
+  | .FormatDeclaration article name parts description => .obj #[("FormatDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("parts", (Json.ofArray toJson) parts), ("description", (Json.ofOption toJson) description)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -472,6 +562,7 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "RequirementDeclaration" => return .RequirementDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "context") (← body.getWith (Json.toArray fromJson?) "refines") (← body.getWith (Json.toArray fromJson?) "items") (← body.getWith (Json.toOption fromJson?) "description")
   | "PreferenceDeclaration" => return .PreferenceDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "weight") (← body.getWith (Json.toOption fromJson?) "applies") (← body.getWith (Json.toArray fromJson?) "conflicts") (← body.getWith (Json.toOption fromJson?) "lastConflict") (← body.getWith fromJson? "source") (← body.getWith (Json.toArray fromJson?) "fixes") (← body.getWith (Json.toOption fromJson?) "description")
   | "InstanceDeclaration" => return .InstanceDeclaration (← body.getWith fromJson? "className") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "slots") (← body.getWith (Json.toOption fromJson?) "description")
+  | "FormatDeclaration" => return .FormatDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parts") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

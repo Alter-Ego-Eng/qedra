@@ -1,0 +1,387 @@
+Model Sentences, version 1, uses Expressions and Instances.
+
+A Document has:
+> A model as qed's language prints it (step 56a): its head, then its
+> declarations, a blank line between each. Made from the IR by the
+> transformation `model/transformations/tuml.tuml` and printed by the
+> printing grammar `model/grammar/tuml.print.ebnf`.
+  - head: Head
+  - blocks: list of Block
+
+A Head has:
+> `Model Shop, version 2, uses Common, Units and the libraries Money and
+> Time.`, then the model's description.
+  - name: text
+  - version: integer
+  - models: list of text
+    > The models it uses, joined by commas, before an `and`: all but
+    > the last when the model uses no library, else all of them.
+  - last model: optional text
+    > The last model it uses, when it uses no library.
+  - libraries: list of text
+    > The libraries it uses but the last.
+  - last library: optional text
+  - one library: boolean
+    > `the library` rather than `the libraries`.
+  - description: optional text
+
+A Block is abstract.
+> A declaration as it is printed.
+
+An Enumeration is a kind of Block and has:
+> `A Mode is one of: Eco, Normal.`, or, when a value is described, one
+> value per line with its description.
+  - article: text
+    > `A` or `An`, as the name begins.
+  - name: text
+  - values: one or more EnumerationValue
+  - listed: boolean
+    > One value per line: some value has a description.
+  - description: optional text
+
+An EnumerationValue has:
+> A value of an enumeration with its other names: `Eco (also called
+> Economy or Green)`.
+  - name: text
+  - other names: list of text
+    > Written after `also called`, joined by `or`.
+  - description: optional text
+
+A CodeDeclaration is a kind of Block and has:
+> `A Basket is defined in code.`, `A Money is defined in Payments.`, or
+> `Operation place order is defined in code.`
+  - operation: boolean
+  - article: optional text
+    > `A` or `An` before a type, as its first letter begins.
+  - code: text
+    > The symbol in code: a type is written as it is when it is a name,
+    > in quotes otherwise; an operation as words when its symbol is
+    > words joined by underscores, in quotes otherwise.
+  - place: text
+    > `code`, or the model it is declared in.
+  - description: optional text
+
+A ClassDeclaration is a kind of Block and has:
+> `An Order has:` with its attributes one a line, `An Expr is
+> abstract.`, `A Pump is a kind of Device and has:`, `A Shape is an
+> abstract kind of Figure.`, or `A Tag has no attributes.`
+  - article: text
+  - name: text
+  - other names: list of text
+    > Written after `also called`, joined by `or`.
+  - general: optional text
+    > The class it is a kind of.
+  - abstract: boolean
+  - attributes: list of AttributeLine
+  - description: optional text
+
+A Quantity has:
+> How many values an attribute or an end holds, written before its
+> type: nothing for exactly one, `optional`, `list of`, `list of at most
+> 4`, or `one or more`.
+  - optional: boolean
+  - list: boolean
+  - limit: optional integer
+    > `list of at most 4`.
+  - nonempty: boolean
+    > `one or more`: a list that is never empty.
+  - fewest: optional integer
+    > `list of at least 2`, or `list of at least 1 and at most 20` with
+    > the limit.
+  - exactly: optional integer
+    > `list of exactly 3`.
+
+An AttributeLine has:
+> `item count, also called quantity: integer from 0 to 99`, `width:
+> measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,
+> `tags: list of references to Tag`.
+  - name: text
+  - other names: list of text
+  - multiplicity: Quantity
+  - reference: boolean
+  - references: boolean
+  - type name: optional text
+    > `text`, `integer`, `decimal`, `boolean`, `identifier`, or the
+    > enumeration or class; none for a measure.
+  - unit: optional text
+    > The unit of a measure.
+  - decimals: optional integer
+  - length: optional integer
+    > `of at most 80 characters`.
+  - minimum: optional text
+    > The bounds of the range as decimal numbers, without their sign.
+  - minimum under zero: boolean
+  - maximum: optional text
+  - maximum under zero: boolean
+  - initial: optional Expr
+    > Its value when an object is made, as the model wrote it.
+  - description: optional text
+  - minimum length: optional integer
+    > `of at least 3 characters`, or `of at least 3 and at most 40
+    > characters` with the length.
+  - exact length: optional integer
+    > `of exactly 64 characters`.
+  - format: optional text
+    > `written as a RunId`: the format of the text.
+  - format article: optional text
+    > `a` or `an`, before the format.
+
+An AssociationDeclaration is a kind of Block and has:
+> `Association Ownership:` with its ends one a line, then its readings
+> (`the owner holds the pets`).
+  - name: text
+  - ends: list of EndLine
+  - readings: list of ReadingLine
+  - description: optional text
+
+An EndLine has:
+> `pets, also called animals: list of Pet`.
+  - name: text
+  - other names: list of text
+  - multiplicity: Quantity
+  - participant: text
+  - description: optional text
+
+A ReadingLine has:
+> `the owner holds the pets`: the names of two ends and the verb
+> between them.
+  - subject: text
+  - verb: text
+  - object: text
+
+A DerivedDeclaration is a kind of Block and has:
+> `The excess of a Pump is the delivered minus 100.`
+  - name: text
+  - article: text
+    > `a` or `an`, before the class.
+  - class name: text
+  - value: Expr
+  - description: optional text
+
+A RuleDeclaration is a kind of Block and has:
+> `Rule "positive total" for an Order:` and its condition on the next
+> line; `with source (Model)` before the colon when it relates the
+> object to others.
+  - name: text
+  - article: text
+  - class name: text
+  - params: list of ParameterText
+  - condition: Expr
+  - description: optional text
+
+A ParameterText has:
+> A parameter of an event or an operation, `amount (decimal)`, or the
+> type an operation gives: `list of at most 8 integer from 0 to 1000`.
+  - name: optional text
+  - limit: optional integer
+    > `list of at most 8`.
+  - type name: optional text
+  - unit: optional text
+  - decimals: optional integer
+  - length: optional integer
+  - minimum: optional text
+  - minimum under zero: boolean
+  - maximum: optional text
+  - maximum under zero: boolean
+  - fewest: optional integer
+    > `list of at least 1 and at most 8`, with the limit.
+  - exactly: optional integer
+    > `list of exactly 3`.
+  - minimum length: optional integer
+  - exact length: optional integer
+  - format: optional text
+  - format article: optional text
+
+A StateMachineDeclaration is a kind of Block and has:
+> `State machine Lifecycle for an Order:`, its states on one line, or
+> one a line when a state is described, then its transitions.
+  - name: text
+  - article: text
+  - class name: text
+  - states: one or more StateLine
+  - listed: boolean
+  - transitions: list of TransitionLine
+  - description: optional text
+
+A StateLine has:
+> `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
+> also called Waiting)`.
+  - name: text
+  - initial: boolean
+  - final: boolean
+  - other names: list of text
+  - description: optional text
+
+A TransitionLine has:
+> `on pay with amount (decimal), Placed becomes Paid if the amount is
+> at least the total, then set the paid to the amount`, or `after 30
+> seconds, Alarmed becomes Idle`.
+  - after: optional integer
+    > The delay of a timed transition, in milliseconds.
+  - event: optional text
+  - params: list of ParameterText
+  - source: text
+  - target: text
+  - guard: optional Expr
+  - effects: list of Effect
+  - afterwards: optional Expr
+  - description: optional text
+
+An Effect is abstract.
+> What a transition does, after `then`, joined by `and`.
+
+A SetEffect is a kind of Effect and has:
+> `set the paid to the amount`.
+  - target: text
+  - value: Expr
+
+A CallEffect is a kind of Effect and has:
+> `set the median to the result of median with (the samples) or
+> refuse`.
+  - target: text
+  - operation: text
+  - args: list of Expr
+  - refuse: boolean
+
+An UpdateEffect is a kind of Effect and has:
+> `add the reading to the readings`, `clear the readings`.
+  - clear: boolean
+  - value: optional Expr
+  - list: text
+
+An OperationDeclaration is a kind of Block and has:
+> `Operation median with values (list of at most 8 integer) gives
+> integer or refuses.`, then its cases one a line.
+  - name: text
+  - article: optional text
+  - context: optional text
+    > The class it is an operation of.
+  - params: list of ParameterText
+  - result: ParameterText
+  - refuses: boolean
+  - measure: optional text
+    > `decreasing the e`: the parameter that decreases.
+  - cases: list of CaseLine
+  - description: optional text
+
+A CaseLine has:
+> `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is
+> a Literal`.
+  - result: optional Expr
+  - kind: optional text
+  - article: optional text
+  - measure: optional text
+  - condition: optional Expr
+
+A QueryDeclaration is a kind of Block and has:
+> `Query open orders for a Customer:` and, on the next line, what it
+> selects: `each Order such that the status of the order is equal to
+> Open, ordered by the placed, highest first.`
+  - name: text
+  - article: optional text
+  - context: optional text
+  - params: list of ParameterText
+  - projection: optional text
+    > `the name of each Customer`: the attribute it answers.
+  - unique: boolean
+    > `the distinct name of …`: each answer once.
+  - selects: optional text
+  - follows: optional text
+    > `reachable through the parent`.
+  - element: optional text
+  - list: optional text
+    > `each item of the items`: a list it selects from.
+  - condition: optional Expr
+  - order key: optional text
+  - order element: optional text
+    > The element itself is the key when the list holds values.
+  - descending: boolean
+    > `, highest first`.
+  - description: optional text
+
+A RequirementDeclaration is a kind of Block and has:
+> `Requirement "pay before shipping" for an Order, refining "safe
+> orders":` and the elements that meet it, one a line.
+  - name: text
+  - article: optional text
+  - context: optional text
+  - refines: list of text
+    > The names of the requirements it refines.
+  - items: list of text
+    > The elements that meet it, as it names them: `Order`, `operation
+    > place order`, `Rule "positive total"`, `the total`.
+  - description: optional text
+
+A PreferenceDeclaration is a kind of Block and has:
+> `Preference "quiet nights" for a Room:` with its condition, weight,
+> conditions of application, conflicts, source and fix.
+  - name: text
+  - article: text
+  - class name: text
+  - condition: Expr
+  - weight: integer
+  - applies: optional Expr
+  - conflicts: list of text
+    > The preferences it conflicts with but the last.
+  - last conflict: optional text
+  - source: text
+  - fixes: list of Effect
+    > `set the X to …`, joined by `and`.
+  - description: optional text
+
+An InstanceDeclaration is a kind of Block and has:
+> `The House Home has:` with its values one a line, or `The Room Den.`
+  - class name: text
+  - name: text
+  - slots: list of SlotLine
+  - description: optional text
+
+A SlotLine has:
+> `plot area: 300`, `rooms: Galley, Den and Hall`.
+  - feature: text
+  - values: list of Datum
+    > The values but the last.
+  - last value: optional Datum
+
+A FormatDeclaration is a kind of Block and has:
+> `A RunId is text written as an uppercase letter then "-" then 2
+> digits.`: its parts joined by `then`, then its description.
+  - article: text
+  - name: text
+  - parts: one or more PatternPhrase
+  - description: optional text
+
+A PatternPhrase is abstract.
+> A part of a format in words.
+
+A PatternWords is a kind of PatternPhrase and has:
+> A part of a format in words: how many times it comes (nothing for
+> once, `an optional`, `any number of`, `one or more`, `2`, `1 to 3`,
+> `at least 2`, `at most 3`), then a text in quotes, characters (`a
+> digit`, `letters or digits or characters of "_-."`) or a group in
+> parentheses, of parts joined by `then` or of alternatives joined by
+> `or`.
+  - article: optional text
+    > `a` or `an`, before characters that come once.
+  - optional: boolean
+  - any: boolean
+  - several: boolean
+    > `one or more`.
+  - minimum: optional integer
+    > `at least 2`, or `1 to 3` with the maximum.
+  - maximum: optional integer
+    > `at most 3`, or `1 to 3` with the minimum.
+  - exactly: optional integer
+    > `2`: exactly this many times, 2 or more.
+  - text: optional text
+  - kinds: list of text
+    > The kinds of characters in words, singular or plural as the
+    > count is (`digit`, `uppercase letters`), joined by `or`.
+  - others: optional text
+    > `character of "_-."`, after the kinds.
+  - plural: boolean
+    > `characters of` rather than `character of`.
+  - parts: list of PatternPhrase
+    > A group of parts joined by `then`.
+  - choices: list of PatternPhrase
+    > A group of alternatives joined by `or`.

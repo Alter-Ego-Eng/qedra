@@ -7,10 +7,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Label.code",
           "initial": null,
           "kind": "Value",
           "length": 20,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -28,10 +30,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Label.slug",
           "initial": null,
           "kind": "Value",
           "length": 20,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -86,6 +90,7 @@
   "declared": [],
   "description": "Texts made from texts (step 35e): joined, cut, lowercased, and made\ncharacter by character. The gate bounds their lengths.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -151,7 +156,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": 40,
+          "minimumLength": null,
           "name": "name",
           "range": null,
           "type": {
@@ -166,7 +174,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": 80,
+        "minimumLength": null,
         "name": "result",
         "range": null,
         "type": {
@@ -265,7 +276,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": 40,
+          "minimumLength": null,
           "name": "name",
           "range": null,
           "type": {
@@ -280,7 +294,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": 45,
+        "minimumLength": null,
         "name": "result",
         "range": null,
         "type": {

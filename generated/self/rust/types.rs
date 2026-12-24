@@ -14,11 +14,14 @@ pub type Decimal = String;
 #[rustfmt::skip]
 pub const DECLARED: &[&str] = &[
     "PrimType",
+    "CharacterKind",
     "Multiplicity",
     "Range",
     "TypeRef",
     "Parameter",
     "Unit",
+    "TextFormat",
+    "Pattern",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -60,6 +63,53 @@ impl PrimType {
             Self::Decimal => "",
             Self::String => "",
             Self::Id => "",
+        }
+    }
+}
+
+/// The kinds of characters a format names: `digit` (0 to 9), `letter` (A to
+/// Z in either case), `uppercase letter`, `lowercase letter`, and
+/// `character`, any character but a line break. Letters are the Latin
+/// alphabet's on every target: no locale decides what a format accepts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum CharacterKind {
+    Digit,
+    Letter,
+    Uppercase,
+    Lowercase,
+    Any,
+}
+
+impl CharacterKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::Digit,
+        Self::Letter,
+        Self::Uppercase,
+        Self::Lowercase,
+        Self::Any,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Digit => "Digit",
+            Self::Letter => "Letter",
+            Self::Uppercase => "Uppercase",
+            Self::Lowercase => "Lowercase",
+            Self::Any => "Any",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Digit => "",
+            Self::Letter => "",
+            Self::Uppercase => "",
+            Self::Lowercase => "",
+            Self::Any => "",
         }
     }
 }
@@ -108,6 +158,16 @@ pub struct Parameter {
     /// with 2 decimals`): its resolution is one unit divided by 10 to this
     /// power. Its range is in counts of the resolution, as an attribute's.
     pub decimals: Option<i64>,
+    /// The fewest characters a text parameter holds (`text of at least 3
+    /// and at most 40 characters`); with the same length, `text of
+    /// exactly 64 characters`.
+    pub minimum_length: Option<i64>,
+    /// The fewest values a list parameter of an operation holds (`list of
+    /// at least 1 and at most 20 integer`); none: no minimum.
+    pub fewest: Option<i64>,
+    /// The format a text parameter is written in (`text written as a
+    /// RunId`): the whole text matches its pattern.
+    pub format: Option<Id>,
 }
 
 /// The unit of a measure (`measure in square metres`, step 48): its name as
@@ -133,6 +193,71 @@ pub struct Unit {
     pub denominator: i64,
 }
 
+/// A format of texts, declared once by name (`A RunId is text written as
+/// an uppercase letter then "-" then 2 digits.`) and named by attributes
+/// and parameters (`text written as a RunId`): a text written so matches
+/// its pattern, whole. Every target enforces it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TextFormat {
+    pub id: Id,
+    pub name: String,
+    pub pattern: Pattern,
+    pub description: Option<String>,
+}
+
+/// What a format matches: a regular pattern without back references or
+/// look-around, so that an automaton decides it in linear time on every
+/// target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Pattern {
+    /// `"H-"`: these characters, as written.
+    PatternText { text: String },
+    /// `a digit`, `a letter or digit or character of "_-."`: one character
+    /// of the kinds listed, or among the characters of a text.
+    PatternCharacters {
+        kinds: Vec<CharacterKind>,
+        others: Option<String>,
+    },
+    /// `2 digits`, `1 to 3 letters`, `an optional "-"`, `any number of
+    /// (...)`: the pattern, at least its minimum of times and at most its
+    /// maximum.
+    PatternRepeat {
+        pattern: Box<Pattern>,
+        minimum: i64,
+        maximum: Option<i64>,
+    },
+    /// Parts one after the other: `"H-" then 2 digits`.
+    PatternSequence { parts: Vec<Pattern> },
+    /// `("http" or "https")`: one of the alternatives.
+    PatternChoice { choices: Vec<Pattern> },
+}
+
+impl Pattern {
+    /// The direct parts of this value that are a Pattern too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Pattern> {
+        match self {
+            Pattern::PatternRepeat { pattern, .. } => vec![&**pattern],
+            Pattern::PatternSequence { parts, .. } => parts.iter().collect(),
+            Pattern::PatternChoice { choices, .. } => choices.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are a Pattern too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Pattern> {
+        match self {
+            Pattern::PatternRepeat { pattern, .. } => vec![&mut **pattern],
+            Pattern::PatternSequence { parts, .. } => parts.iter_mut().collect(),
+            Pattern::PatternChoice { choices, .. } => choices.iter_mut().collect(),
+            _ => Vec::new(),
+        }
+    }
+}
+
 #[rustfmt::skip]
 impl Multiplicity {
     /// Rule "a multiplicity is a range": the lower is at least 0 and (the upper is absent or (the upper is at least 1 and the lower is at most the upper)).
@@ -146,5 +271,13 @@ impl Parameter {
     /// Rule "the name of a parameter is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
     pub fn the_name_of_a_parameter_is_an_identifier(&self) -> bool {
         crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl TextFormat {
+    /// Rule "the name of a text format is an identifier": the name starts with a capital letter and the name has only letters and digits.
+    pub fn the_name_of_a_text_format_is_an_identifier(&self) -> bool {
+        crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
     }
 }

@@ -158,10 +158,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Country.code",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -179,6 +181,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Country.open",
           "initial": {
             "BoolLit": {
@@ -187,6 +190,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -217,10 +221,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -238,6 +244,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.blocked",
           "initial": {
             "BoolLit": {
@@ -246,6 +253,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -263,6 +271,7 @@
         {
           "decimals": null,
           "description": "The heaviest delivery the customer accepts.",
+          "format": null,
           "id": "Customer.heaviest",
           "initial": {
             "IntLit": {
@@ -271,6 +280,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -291,10 +301,12 @@
         {
           "decimals": null,
           "description": "The weights the customer asked for lately.",
+          "format": null,
           "id": "Customer.recentWeights",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 0,
             "upper": 8
@@ -488,6 +500,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Delivery.weight",
           "initial": {
             "IntLit": {
@@ -496,6 +509,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -516,6 +530,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Delivery.destination",
           "initial": {
             "StringLit": {
@@ -524,6 +539,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -541,6 +557,7 @@
         {
           "decimals": null,
           "description": "The heaviest weight the customer accepted when the delivery shipped.",
+          "format": null,
           "id": "Delivery.allowance",
           "initial": {
             "IntLit": {
@@ -549,6 +566,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -929,6 +947,7 @@
   "declared": [],
   "description": "Navigation through associations (step 28d): a delivery reads its\ncustomer and the country the customer lives in, in a guard, an effect,\na postcondition and a finder; rules read the customer, the country of\nthe customer, and the customer's deliveries, their number and the sum of\ntheir weights. Rules also read two objects of one class (the origin, the\nborder and the country of the customer) and one of their own class (the\nsponsor of a customer). Queries of a list read other objects too.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -1094,7 +1113,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "margin",
           "range": {
             "max": 1000,

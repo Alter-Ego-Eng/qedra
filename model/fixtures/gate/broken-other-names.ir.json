@@ -78,6 +78,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "House.mode",
           "initial": {
             "EnumLit": {
@@ -86,6 +87,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -103,6 +105,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "House.storeys",
           "initial": {
             "IntLit": {
@@ -111,6 +114,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -244,6 +248,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Space.area",
           "initial": {
             "IntLit": {
@@ -252,6 +257,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -285,6 +291,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Heater.level",
           "initial": {
             "IntLit": {
@@ -293,6 +300,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -434,6 +442,7 @@
       "name": "Mode"
     }
   ],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

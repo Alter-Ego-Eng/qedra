@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Pool.slots",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Pool.tenants",
           "initial": {
             "IntLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -63,6 +67,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Pool.reserved",
           "initial": {
             "IntLit": {
@@ -71,6 +76,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -162,7 +168,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "amount",
                   "range": {
                     "max": 100,
@@ -283,6 +292,7 @@
   "declared": [],
   "description": "Operations of a class (step 35d): their bodies read the attributes of the\nobject, and the class's rules and transitions call them.",
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -365,7 +375,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "extra",
           "range": {
             "max": 9,
@@ -383,7 +396,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 18,
@@ -429,7 +445,10 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "fewest": null,
+        "format": null,
         "length": null,
+        "minimumLength": null,
         "name": "result",
         "range": {
           "max": 1000,

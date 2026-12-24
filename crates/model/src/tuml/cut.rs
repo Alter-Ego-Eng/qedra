@@ -77,7 +77,9 @@ impl Cut {
 pub(crate) fn key(d: &Decl) -> String {
     let words = |n: &syntax::Name| n.words.join(" ");
     match d {
-        Decl::Enum { name, .. } | Decl::Class { name, .. } => format!("type {}", name.text),
+        Decl::Enum { name, .. } | Decl::Class { name, .. } | Decl::Format { name, .. } => {
+            format!("type {}", name.text)
+        }
         Decl::Association { name, .. } => format!("association {}", name.text),
         Decl::Rule { name, context, .. } => format!("rule {} \"{name}\"", context.text),
         Decl::StateMachine { name, context, .. } => {

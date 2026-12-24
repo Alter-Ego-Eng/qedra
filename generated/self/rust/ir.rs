@@ -167,6 +167,10 @@ pub struct Model {
     pub instances: Vec<Instance>,
     /// Weighted conditions with their sources, evaluated on instances.
     pub preferences: Vec<Preference>,
+    /// The formats of texts the model declares (`A RunId is text written
+    /// as an uppercase letter then "-" then 2 digits.`), named by its
+    /// attributes and parameters.
+    pub formats: Vec<TextFormat>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -238,6 +242,13 @@ pub struct Attribute {
     /// address: text`), as the IR names them (`mailAddress`), read as the
     /// attribute wherever its name is (catalogue entry S.Synonym).
     pub synonyms: Vec<String>,
+    /// The fewest characters a text holds (`text of at least 3 and at most
+    /// 40 characters`); with the same length, `text of exactly 64
+    /// characters`.
+    pub minimum_length: Option<i64>,
+    /// The format a text is written in (`text written as a RunId`): the
+    /// whole text matches its pattern.
+    pub format: Option<Id>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

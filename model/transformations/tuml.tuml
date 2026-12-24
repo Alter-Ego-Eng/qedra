@@ -20,19 +20,29 @@ The chain of a Class are (the chain of the Class identified by the superclass of
 > The class and the classes it is a kind of: a requirement names their
 > attributes alike.
 
+The inner of a Pattern is (the pattern of the pattern if the pattern is a PatternRepeat, otherwise the pattern).
+> What a part repeats, or the part itself.
+
+The multiple of a Pattern is (true if the pattern is a PatternRepeat and not (the minimum of the pattern is equal to 0 and the pattern has a maximum and the maximum of the pattern is equal to 1), otherwise false).
+> Characters that come more than once, or any number of times, are
+> written in the plural (`2 digits`); once or optionally, in the
+> singular (`an optional digit`).
+
 Refuse a Query if the query has no selects and (the query has no element or the query has no list): "a query selects a class or the elements of a list".
 
 Refuse a Query if the query has an ordering and the ordering of the query has no key and the query has no element: "an ordering of stored objects needs a key".
 
 Refuse a ListUpdate if (the op of the list update is equal to "Append" and the list update has no value) or (the op of the list update is equal to "Clear" and the list update has a value): "add takes a value, clear does not".
 
-Refuse a Multiplicity if the lower of the multiplicity is greater than 1 or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1): "only exactly one, optional, list of, list of at most N (2 or more), and one or more can be written".
+Refuse a Multiplicity if the lower of the multiplicity is less than 0 or (the multiplicity has an upper and (the upper of the multiplicity is less than 1 or the upper of the multiplicity is less than the lower of the multiplicity)): "a multiplicity holds 0 values or more, at most 1 or more, and no more than its most".
+
+Refuse a Parameter if the parameter has a fewest and the parameter has no capacity: "a list parameter with a minimum has a maximum: list of at least N and at most M".
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model
-    > In the order the canonical form has: the operations of the library
-    > before the classes, and each class followed by its operations,
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a FormatDeclaration from each format of the formats of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model
+    > In the order the canonical form has: the formats of texts after the
+    > enumerations, the operations of the library before the classes, and each class followed by its operations,
     > derived attributes, rules and state machine.
 
 Make a Head from a Model:
@@ -59,6 +69,32 @@ Make an EnumerationValue from an EnumLiteral:
   - other names: the synonyms of the enum literal
   - description: the description of the enum literal
 
+Make a FormatDeclaration from a TextFormat:
+  - article: the capital article of the name of the text format
+  - name: the name of the text format
+  - parts: (a PatternWords from each part of the parts of the pattern of the text format if the pattern of the text format is a PatternSequence, otherwise a PatternWords from the pattern of the text format)
+    > The parts of a sequence joined by `then`, without parentheses.
+  - description: the description of the text format
+
+Make a PatternWords from a Pattern:
+  - article: ("an" if the pattern is a PatternCharacters and the number of the kinds of the pattern is greater than 0 and the first of the kinds of the pattern is equal to "Uppercase", "a" if the pattern is a PatternCharacters, otherwise nothing)
+  - optional: whether the pattern is a PatternRepeat and the minimum of the pattern is equal to 0 and the pattern has a maximum and the maximum of the pattern is equal to 1
+  - any: whether the pattern is a PatternRepeat and the minimum of the pattern is equal to 0 and the pattern has no maximum
+  - several: whether the pattern is a PatternRepeat and the minimum of the pattern is equal to 1 and the pattern has no maximum
+  - minimum: (the minimum of the pattern if the pattern is a PatternRepeat and the minimum of the pattern is greater than 0 and ((the pattern has no maximum and the minimum of the pattern is greater than 1) or (the pattern has a maximum and the maximum of the pattern is greater than the minimum of the pattern)), otherwise nothing)
+    > `at least 2`, or `1 to 3` with the maximum.
+  - maximum: (the maximum of the pattern if the pattern is a PatternRepeat and the pattern has a maximum and the maximum of the pattern is greater than 1 and the maximum of the pattern is greater than the minimum of the pattern, otherwise nothing)
+  - exactly: (the minimum of the pattern if the pattern is a PatternRepeat and the pattern has a maximum and the maximum of the pattern is equal to the minimum of the pattern and the minimum of the pattern is greater than 1, otherwise nothing)
+  - text: (the text of the inner of the pattern if the inner of the pattern is a PatternText, otherwise nothing)
+  - kinds: (for each kind of the kinds of the inner of the pattern, ("digits" if the kind is equal to "Digit" and the multiple of the pattern is equal to true, "digit" if the kind is equal to "Digit", "letters" if the kind is equal to "Letter" and the multiple of the pattern is equal to true, "letter" if the kind is equal to "Letter", "uppercase letters" if the kind is equal to "Uppercase" and the multiple of the pattern is equal to true, "uppercase letter" if the kind is equal to "Uppercase", "lowercase letters" if the kind is equal to "Lowercase" and the multiple of the pattern is equal to true, "lowercase letter" if the kind is equal to "Lowercase", "characters" if the multiple of the pattern is equal to true, otherwise "character") if the inner of the pattern is a PatternCharacters, otherwise nothing)
+    > Each kind of characters in words, in the singular or the plural.
+  - others: (the others of the inner of the pattern if the inner of the pattern is a PatternCharacters, otherwise nothing)
+  - plural: whether the inner of the pattern is a PatternCharacters and the multiple of the pattern is equal to true
+  - parts: (a PatternWords from each part of the parts of the inner of the pattern if the inner of the pattern is a PatternSequence, a PatternWords from the inner of the pattern if the inner of the pattern is a PatternRepeat, otherwise nothing)
+    > A sequence in parentheses, or a repetition repeated again: `an
+    > optional (2 digits)`.
+  - choices: (a PatternWords from each choice of the choices of the inner of the pattern if the inner of the pattern is a PatternChoice, otherwise nothing)
+
 Make a CodeDeclaration from a CodeElement:
   - operation: whether the kind of the code element is equal to "Operation"
   - article: (the capital article of the code of the code element if the kind of the code element is equal to "Type", otherwise nothing)
@@ -77,8 +113,11 @@ Make a ClassDeclaration from a Class:
 
 Make a Quantity from a Multiplicity:
   - optional: whether the lower of the multiplicity is equal to 0 and the multiplicity has an upper and the upper of the multiplicity is equal to 1
-  - list: whether the lower of the multiplicity is equal to 0 and (the multiplicity has no upper or the upper of the multiplicity is greater than 1)
-  - limit: (the upper of the multiplicity if the lower of the multiplicity is equal to 0 and the multiplicity has an upper and the upper of the multiplicity is greater than 1, otherwise nothing)
+  - list: whether (the lower of the multiplicity is equal to 0 and (the multiplicity has no upper or the upper of the multiplicity is greater than 1)) or the lower of the multiplicity is greater than 1 or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1)
+  - limit: (the upper of the multiplicity if the multiplicity has an upper and the upper of the multiplicity is greater than 1 and the upper of the multiplicity is not equal to the lower of the multiplicity, otherwise nothing)
+  - fewest: (the lower of the multiplicity if (the lower of the multiplicity is greater than 1 and (the multiplicity has no upper or the upper of the multiplicity is not equal to the lower of the multiplicity)) or (the lower of the multiplicity is equal to 1 and the multiplicity has an upper and the upper of the multiplicity is greater than 1), otherwise nothing)
+    > `list of at least 2`, `list of at least 1 and at most 20`.
+  - exactly: (the lower of the multiplicity if the lower of the multiplicity is greater than 1 and the multiplicity has an upper and the upper of the multiplicity is equal to the lower of the multiplicity, otherwise nothing)
   - nonempty: whether the lower of the multiplicity is equal to 1 and the multiplicity has no upper
 
 Make an AttributeLine from an Attribute:
@@ -90,7 +129,12 @@ Make an AttributeLine from an Attribute:
   - type name: (nothing if the attribute has a unit, "boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "decimal" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "identifier" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id", "text" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
   - unit: (the name of the unit of the attribute if the attribute has a unit, otherwise nothing)
   - decimals: the decimals of the attribute
-  - length: the length of the attribute
+  - length: (the length of the attribute if the attribute has a length and not (the attribute has a minimum length and the minimum length of the attribute is equal to the length of the attribute), otherwise nothing)
+  - minimum length: (the minimum length of the attribute if the attribute has a minimum length and not (the attribute has a length and the minimum length of the attribute is equal to the length of the attribute), otherwise nothing)
+  - exact length: (the length of the attribute if the attribute has a length and the attribute has a minimum length and the minimum length of the attribute is equal to the length of the attribute, otherwise nothing)
+    > `of exactly 64 characters`: the two bounds are the same.
+  - format: the format of the attribute
+  - format article: (the article of the format of the attribute if the attribute has a format, otherwise nothing)
   - minimum: (the decimal of (0 minus the min of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the min of the range of the attribute is less than 0, the decimal of the min of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
   - minimum under zero: whether the attribute has a range and the min of the range of the attribute is less than 0
   - maximum: (the decimal of (0 minus the max of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the max of the range of the attribute is less than 0, the decimal of the max of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
@@ -133,11 +177,17 @@ Make a RuleDeclaration from an Invariant and a Class:
 
 Make a ParameterText from a Parameter:
   - name: the words of the name of the parameter
-  - limit: the capacity of the parameter
+  - limit: (the capacity of the parameter if the parameter has a capacity and not (the parameter has a fewest and the fewest of the parameter is equal to the capacity of the parameter), otherwise nothing)
+  - fewest: (the fewest of the parameter if the parameter has a fewest and not (the parameter has a capacity and the fewest of the parameter is equal to the capacity of the parameter), otherwise nothing)
+  - exactly: (the capacity of the parameter if the parameter has a capacity and the parameter has a fewest and the fewest of the parameter is equal to the capacity of the parameter, otherwise nothing)
   - type name: (nothing if the parameter has a unit, "boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "decimal" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "identifier" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Id", "text" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter)
   - unit: (the name of the unit of the parameter if the parameter has a unit, otherwise nothing)
   - decimals: the decimals of the parameter
-  - length: the length of the parameter
+  - length: (the length of the parameter if the parameter has a length and not (the parameter has a minimum length and the minimum length of the parameter is equal to the length of the parameter), otherwise nothing)
+  - minimum length: (the minimum length of the parameter if the parameter has a minimum length and not (the parameter has a length and the minimum length of the parameter is equal to the length of the parameter), otherwise nothing)
+  - exact length: (the length of the parameter if the parameter has a length and the parameter has a minimum length and the minimum length of the parameter is equal to the length of the parameter, otherwise nothing)
+  - format: the format of the parameter
+  - format article: (the article of the format of the parameter if the parameter has a format, otherwise nothing)
   - minimum: (the decimal of (0 minus the min of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the min of the range of the parameter is less than 0, the decimal of the min of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
   - minimum under zero: whether the parameter has a range and the min of the range of the parameter is less than 0
   - maximum: (the decimal of (0 minus the max of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the max of the range of the parameter is less than 0, the decimal of the max of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)

@@ -147,6 +147,9 @@ impl Resolver {
                     return None;
                 }
                 scope_params.push(Parameter {
+                    minimum_length: None,
+                    fewest: None,
+                    format: None,
                     decimals: None,
                     unit: None,
                     name: v.clone(),
@@ -388,6 +391,9 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: v.clone(),
@@ -455,6 +461,9 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: v.clone(),
@@ -574,6 +583,9 @@ impl Resolver {
             }
         }
         let param = |name: &str| Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: name.to_string(),
@@ -654,6 +666,9 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: v.clone(),
@@ -706,6 +721,9 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            minimum_length: None,
+            fewest: None,
+            format: None,
             decimals: None,
             unit: None,
             name: v.clone(),
@@ -773,6 +791,9 @@ impl Resolver {
             (&i, crate::ir::PrimType::Int),
         ] {
             params.push(Parameter {
+                minimum_length: None,
+                fewest: None,
+                format: None,
                 decimals: None,
                 unit: None,
                 name: name.clone(),

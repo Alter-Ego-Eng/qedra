@@ -97,7 +97,8 @@ The Choice Declarations has:
 > (a derived value, an instance) or `Operation` (a bridge, an operation
 > defined in code): the words after the name (`has`, `is defined in
 > code`) tell them apart. After `A Pump`, an enumeration goes on `is one
-> of` and a kind of class `is a kind of`: the word after `is` decides.
+> of`, a kind of class `is a kind of` and a text format `is text written
+> as`: the word after `is` decides.
   - grammars: "model"
   - rules: "declaration"
 
@@ -106,6 +107,25 @@ The Choice PatchDeclarations has:
 > article, `The` or `Operation`: the words after the name decide.
   - grammars: "patch"
   - rules: "patch_declaration" and "replacement"
+
+The Choice PatternGroups has:
+> A part of a format's pattern begins with how many times it comes, then
+> what comes (`2 digits`, `2 "ab"`): the word after the count decides
+> between characters and the rest. A group holds parts joined by `then`
+> or alternatives joined by `or`, which both begin with a part (`("H"
+> then 2 digits)`, `("JR" or "J0")`): the word after the part decides, as
+> it does after each alternative (`or`, or `)` after the last).
+> Characters come last among alternatives, so that `or` after them always
+> adds a kind of characters.
+  - grammars: "model" and "patch"
+  - rules: "pattern_part", "pattern_group.1" and "pattern_group.6"
+
+The Choice CharacterKinds has:
+> `or` between characters adds a kind (`letters or digits`) or the
+> characters of a text (`letters or characters of "_-"`), and `character`
+> is a kind as well: the word after `character` decides, `of` or another.
+  - grammars: "model" and "patch"
+  - rules: "characters.1"
 
 The Choice CallsAndValues has:
 > An effect that calls an operation and one that sets a value may both

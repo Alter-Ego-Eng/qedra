@@ -12,7 +12,7 @@ namespace Qed.IR
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Types (PrimType Multiplicity Range TypeRef Parameter Unit Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier)
+export Qed.Types (PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier TextFormat.theNameOfATextFormatIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
 export Qed.Instances (Instance Slot Datum Preference)
 
@@ -182,6 +182,13 @@ structure Attribute where
     address: text`), as the IR names them (`mailAddress`), read as the
     attribute wherever its name is (catalogue entry S.Synonym). -/
   synonyms : Array String
+  /-- The fewest characters a text holds (`text of at least 3 and at most
+    40 characters`); with the same length, `text of exactly 64
+    characters`. -/
+  minimumLength : Option Int
+  /-- The format a text is written in (`text written as a RunId`): the
+    whole text matches its pattern. -/
+  format : Option Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Attribute where
@@ -197,7 +204,9 @@ instance : ToJson Attribute where
     ("length", (Json.ofOption toJson) x.length),
     ("unit", (Json.ofOption toJson) x.unit),
     ("decimals", (Json.ofOption toJson) x.decimals),
-    ("synonyms", (Json.ofArray toJson) x.synonyms)]
+    ("synonyms", (Json.ofArray toJson) x.synonyms),
+    ("minimumLength", (Json.ofOption toJson) x.minimumLength),
+    ("format", (Json.ofOption toJson) x.format)]
 
 instance : FromJson Attribute where
   fromJson? j := do
@@ -213,7 +222,9 @@ instance : FromJson Attribute where
       length := (← j.getWith (Json.toOption fromJson?) "length"),
       unit := (← j.getWith (Json.toOption fromJson?) "unit"),
       decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
-      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms") }
+      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
+      minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
+      format := (← j.getWith (Json.toOption fromJson?) "format") }
 
 structure Invariant where
   id : Id
@@ -673,6 +684,10 @@ structure Model where
   instances : Array Instance
   /-- Weighted conditions with their sources, evaluated on instances. -/
   preferences : Array Preference
+  /-- The formats of texts the model declares (`A RunId is text written
+    as an uppercase letter then "-" then 2 digits.`), named by its
+    attributes and parameters. -/
+  formats : Array TextFormat
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Model where
@@ -691,7 +706,8 @@ instance : ToJson Model where
     ("queries", (Json.ofArray toJson) x.queries),
     ("requirements", (Json.ofArray toJson) x.requirements),
     ("instances", (Json.ofArray toJson) x.instances),
-    ("preferences", (Json.ofArray toJson) x.preferences)]
+    ("preferences", (Json.ofArray toJson) x.preferences),
+    ("formats", (Json.ofArray toJson) x.formats)]
 
 instance : FromJson Model where
   fromJson? j := do
@@ -710,7 +726,8 @@ instance : FromJson Model where
       queries := (← j.getWith (Json.toArray fromJson?) "queries"),
       requirements := (← j.getWith (Json.toArray fromJson?) "requirements"),
       instances := (← j.getWith (Json.toArray fromJson?) "instances"),
-      preferences := (← j.getWith (Json.toArray fromJson?) "preferences") }
+      preferences := (← j.getWith (Json.toArray fromJson?) "preferences"),
+      formats := (← j.getWith (Json.toArray fromJson?) "formats") }
 
 /-- A gate finding, phrased with model words. -/
 structure Diagnostic where

@@ -7,6 +7,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Flat.rooms",
           "initial": {
             "IntLit": {
@@ -15,6 +16,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -35,6 +37,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Flat.floor",
           "initial": {
             "IntLit": {
@@ -43,6 +46,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -75,6 +79,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Flat.width",
           "initial": {
             "IntLit": {
@@ -83,6 +88,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -128,6 +134,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Studio.loft",
           "initial": {
             "BoolLit": {
@@ -136,6 +143,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -164,6 +172,7 @@
   "declared": [],
   "description": null,
   "enums": [],
+  "formats": [],
   "instances": [
     {
       "class": "Flat",

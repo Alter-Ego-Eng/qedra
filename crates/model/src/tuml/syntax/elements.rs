@@ -1,5 +1,6 @@
 //! Requirements and their traces, queries and operations.
 
+use super::formats::Bounds;
 use super::*;
 
 impl<'t> Parser<'t> {
@@ -427,18 +428,24 @@ impl<'t> Parser<'t> {
     /// The type of a parameter or result: `[list of at most N] TYPE [of at
     /// most N characters] [from MIN to MAX]`; lists only where `list`.
     pub(super) fn param_type(&mut self, name: Name, list: bool) -> Result<ParamDecl, Error> {
-        let capacity = if list && self.is_word("list") {
+        let (fewest, capacity) = if list && self.is_word("list") {
             self.bump();
             self.word("of")?;
-            Some(self.at_most(2, "a list")?)
+            self.list_bounds(true)?
         } else {
-            None
+            (None, None)
         };
         let ty = self.type_name()?;
-        let length = if ty.text == "text" {
-            self.text_length()?
+        let (length, format) = if ty.text == "text" {
+            (self.text_length()?, self.written_as()?)
         } else {
-            None
+            (
+                Bounds {
+                    least: None,
+                    most: None,
+                },
+                None,
+            )
         };
         let unit = self.measure_unit(&ty)?;
         let decimals = if unit.is_some() {
@@ -451,7 +458,10 @@ impl<'t> Parser<'t> {
             name,
             ty,
             range,
-            length,
+            length: length.most,
+            min_length: length.least,
+            format,
+            fewest,
             capacity,
             unit,
             decimals,

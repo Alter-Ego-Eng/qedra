@@ -122,7 +122,7 @@ Make a Parameter from a Parameter:
   - name: the name of the parameter
   - direction: "In"
   - type name: the alf type of the parameter
-  - lower: (0 if the parameter has a capacity, otherwise 1)
+  - lower: (the fewest of the parameter if the parameter has a fewest, 0 if the parameter has a capacity, otherwise 1)
   - upper: (the capacity of the parameter if the parameter has a capacity, otherwise 1)
 
 Make an IfStatement, the cases, from an Operation and a Model:

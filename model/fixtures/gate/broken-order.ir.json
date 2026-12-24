@@ -68,10 +68,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Part.name",
           "initial": null,
           "kind": "Value",
           "length": 40,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -89,6 +91,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Part.stock",
           "initial": {
             "IntLit": {
@@ -97,6 +100,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -117,6 +121,7 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Part.weight",
           "initial": {
             "IntLit": {
@@ -125,6 +130,7 @@
           },
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -156,6 +162,7 @@
   "declared": [],
   "description": null,
   "enums": [],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],
@@ -207,7 +214,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "needed",
           "range": {
             "max": 100,
@@ -300,7 +310,10 @@
         {
           "capacity": null,
           "decimals": null,
+          "fewest": null,
+          "format": null,
           "length": null,
+          "minimumLength": null,
           "name": "minimum",
           "range": {
             "max": 10000,

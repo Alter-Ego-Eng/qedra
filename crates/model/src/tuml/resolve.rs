@@ -117,6 +117,8 @@ struct Resolver {
     classes: BTreeMap<String, usize>,
     /// Superclass of each class, by name.
     supers: BTreeMap<String, Option<String>>,
+    /// The names of the text formats.
+    formats: BTreeSet<String>,
     /// Every top-level name (types and associations share one namespace).
     names: BTreeSet<String>,
     /// Problems found so far, in the order found.
@@ -248,11 +250,11 @@ fn item_pos(item: &syntax::TraceItem) -> Pos {
     }
 }
 
-fn multiplicity(m: Mult, max: Option<i64>) -> Multiplicity {
+fn multiplicity(m: Mult, least: Option<i64>, max: Option<i64>) -> Multiplicity {
     let (lower, upper) = match m {
         Mult::One => (1, Some(1)),
         Mult::Optional => (0, Some(1)),
-        Mult::List => (0, max),
+        Mult::List => (least.unwrap_or(0), max),
         Mult::OneOrMore => (1, None),
     };
     Multiplicity { lower, upper }
@@ -335,6 +337,12 @@ impl Resolver {
         let mut class_count = imported;
         for decl in &doc.decls {
             match decl {
+                Decl::Format { name, .. } => {
+                    if let Err(e) = self.declare_unique(&name.text, name.pos) {
+                        self.note(e);
+                    }
+                    self.formats.insert(name.text.clone());
+                }
                 Decl::Enum { name, literals, .. } => {
                     if let Err(e) = self.declare_unique(&name.text, name.pos) {
                         self.note(e);
@@ -405,6 +413,9 @@ impl Resolver {
                 max: r.max,
             }),
             length: p.length,
+            minimum_length: p.min_length,
+            format: self.format(p.format.as_ref())?,
+            fewest: p.fewest,
             capacity: p.capacity,
         })
     }
@@ -459,6 +470,19 @@ impl Resolver {
         }
     }
 
+    /// The format a text is written as: one the model declares or uses.
+    fn format(&self, written: Option<&Ident>) -> Result<Option<String>, Error> {
+        let Some(f) = written else {
+            return Ok(None);
+        };
+        if self.formats.contains(&f.text) {
+            Ok(Some(f.text.clone()))
+        } else {
+            Err(Error::at(f.pos, format!("unknown text format {}", f.text))
+                .about(&f.text, self.formats.iter().cloned()))
+        }
+    }
+
     fn type_ref(&self, ty: &Ident) -> Result<TypeRef, Error> {
         let prim = match ty.text.as_str() {
             "text" => Some(PrimType::String),
@@ -499,10 +523,13 @@ impl Resolver {
         let name = self.name(&decl.name)?;
         let TypeSpec {
             mult,
+            least,
             max,
             reference,
             ty,
             length,
+            min_length,
+            format,
             unit: written_unit,
             decimals,
         } = &decl.spec;
@@ -520,6 +547,8 @@ impl Resolver {
             ));
         }
         Ok(Attribute {
+            minimum_length: *min_length,
+            format: self.format(format.as_ref())?,
             synonyms: decl
                 .synonyms
                 .iter()
@@ -534,7 +563,7 @@ impl Resolver {
                 AttrKind::Value
             },
             r#type,
-            multiplicity: multiplicity(*mult, *max),
+            multiplicity: multiplicity(*mult, *least, *max),
             range: decl.range.map(|r| Range {
                 min: r.min,
                 max: r.max,

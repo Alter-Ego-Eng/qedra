@@ -50,6 +50,13 @@ pub struct LiteralDecl {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decl {
+    /// `A RunId is text written as an uppercase letter then "-" then 2
+    /// digits.`: a format of texts.
+    Format {
+        name: Ident,
+        pattern: crate::ir::Pattern,
+        description: Option<String>,
+    },
     Enum {
         name: Ident,
         literals: Vec<LiteralDecl>,
@@ -347,12 +354,18 @@ pub enum Mult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeSpec {
     pub mult: Mult,
+    /// `list of at least N`: the fewest elements a list holds.
+    pub least: Option<i64>,
     /// `list of at most N`: the most elements a list holds.
     pub max: Option<i64>,
     pub reference: bool,
     pub ty: Ident,
     /// `text of at most N characters`.
     pub length: Option<i64>,
+    /// `text of at least N characters`.
+    pub min_length: Option<i64>,
+    /// `written as a RunId`: the format of a text.
+    pub format: Option<Ident>,
     /// `measure in UNIT`: the unit's words.
     pub unit: Option<UnitPhrase>,
     /// `with N decimals`, after the unit.
@@ -393,6 +406,12 @@ pub struct ParamDecl {
     pub range: Option<RangeDecl>,
     /// `text of at most N characters`.
     pub length: Option<i64>,
+    /// `text of at least N characters`.
+    pub min_length: Option<i64>,
+    /// `written as a RunId`: the format of a text.
+    pub format: Option<Ident>,
+    /// `list of at least N and at most M ...`: operations only.
+    pub fewest: Option<i64>,
     /// `list of at most N ...`: operations only.
     pub capacity: Option<i64>,
     /// `measure in UNIT`: the unit's words.

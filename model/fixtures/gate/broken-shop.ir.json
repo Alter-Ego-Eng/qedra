@@ -38,10 +38,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.name",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -59,10 +61,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Customer.email",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -93,10 +97,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.total",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -114,10 +120,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.itemCount",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -135,10 +143,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.paidAmount",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -156,10 +166,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.currency",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -177,10 +189,12 @@
         {
           "decimals": null,
           "description": null,
+          "format": null,
           "id": "Order.priority",
           "initial": null,
           "kind": "Value",
           "length": null,
+          "minimumLength": null,
           "multiplicity": {
             "lower": 1,
             "upper": 1
@@ -339,7 +353,10 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "fewest": null,
+                  "format": null,
                   "length": null,
+                  "minimumLength": null,
                   "name": "amount",
                   "range": null,
                   "type": {
@@ -470,6 +487,7 @@
       "name": "Currency"
     }
   ],
+  "formats": [],
   "instances": [],
   "irVersion": 1,
   "libraries": [],

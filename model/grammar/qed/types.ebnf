@@ -1,6 +1,6 @@
 (* Module `types` of qed's languages (step 56). Types: ranges, measures with
-   units, multiplicities, text lengths. *)
-? uses name ?
+   units, multiplicities, text lengths, `written as`. *)
+? uses name, small_article ?
 
 range = "from" bound "to" bound ;
 
@@ -13,10 +13,14 @@ type = [ multiplicity ] [ ( "reference" | "references" ) "to" ] ( decimal_measur
 (* A measure with decimals (attributes and parameters): its resolution. *)
 decimal_measure = measure "with" NUMBER "decimals" ;
 
-multiplicity = "optional" | "list" "of" [ "at" "most" NUMBER ] | "one" "or" "more" ;
+multiplicity = "optional" | "list" "of" [ bounds ] | "one" "or" "more" ;
+
+(* `exactly 3`, `at least 1 and at most 20`, `at least 2`, `at most 8`:
+   equal bounds are written with `exactly`. *)
+bounds = "exactly" NUMBER | "at" "least" NUMBER [ "and" "at" "most" NUMBER ] | "at" "most" NUMBER ;
 
 typename =
-    "text" [ text_length ]
+    "text" [ text_length ] [ written_as ]
   | "integer"
   | "decimal"
   | "boolean"
@@ -33,4 +37,7 @@ unit = [ unit_power ] name [ "per" [ unit_power ] name ] ;
 
 unit_power = "square" | "cubic" ;
 
-text_length = "of" "at" "most" NUMBER "characters" ;
+text_length = "of" bounds "characters" ;
+
+(* `written as a RunId`: the text format the whole text matches. *)
+written_as = "written" "as" small_article UPPER ;

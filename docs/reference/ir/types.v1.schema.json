@@ -1,5 +1,16 @@
 {
   "$defs": {
+    "CharacterKind": {
+      "description": "The kinds of characters a format names: `digit` (0 to 9), `letter` (A to\nZ in either case), `uppercase letter`, `lowercase letter`, and\n`character`, any character but a line break. Letters are the Latin\nalphabet's on every target: no locale decides what a format accepts.",
+      "enum": [
+        "Digit",
+        "Letter",
+        "Uppercase",
+        "Lowercase",
+        "Any"
+      ],
+      "type": "string"
+    },
     "Multiplicity": {
       "additionalProperties": false,
       "properties": {
@@ -39,8 +50,31 @@
             "null"
           ]
         },
+        "fewest": {
+          "description": "The fewest values a list parameter of an operation holds (`list of\nat least 1 and at most 20 integer`); none: no minimum.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "format": {
+          "description": "The format a text parameter is written in (`text written as a\nRunId`): the whole text matches its pattern.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "length": {
           "description": "The most characters a text parameter holds.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minimumLength": {
+          "description": "The fewest characters a text parameter holds (`text of at least 3\nand at most 40 characters`); with the same length, `text of\nexactly 64 characters`.",
           "format": "int64",
           "type": [
             "integer",
@@ -82,6 +116,148 @@
       ],
       "type": "object"
     },
+    "Pattern": {
+      "description": "What a format matches: a regular pattern without back references or\nlook-around, so that an automaton decides it in linear time on every\ntarget.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "`\"H-\"`: these characters, as written.",
+          "properties": {
+            "PatternText": {
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "PatternText"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`a digit`, `a letter or digit or character of \"_-.\"`: one character\nof the kinds listed, or among the characters of a text.",
+          "properties": {
+            "PatternCharacters": {
+              "additionalProperties": false,
+              "properties": {
+                "kinds": {
+                  "items": {
+                    "$ref": "#/$defs/CharacterKind"
+                  },
+                  "type": "array"
+                },
+                "others": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kinds"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "PatternCharacters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`2 digits`, `1 to 3 letters`, `an optional \"-\"`, `any number of\n(...)`: the pattern, at least its minimum of times and at most its\nmaximum.",
+          "properties": {
+            "PatternRepeat": {
+              "additionalProperties": false,
+              "properties": {
+                "maximum": {
+                  "format": "int64",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "minimum": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "pattern": {
+                  "$ref": "#/$defs/Pattern"
+                }
+              },
+              "required": [
+                "pattern",
+                "minimum"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "PatternRepeat"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Parts one after the other: `\"H-\" then 2 digits`.",
+          "properties": {
+            "PatternSequence": {
+              "additionalProperties": false,
+              "properties": {
+                "parts": {
+                  "items": {
+                    "$ref": "#/$defs/Pattern"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "parts"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "PatternSequence"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`(\"http\" or \"https\")`: one of the alternatives.",
+          "properties": {
+            "PatternChoice": {
+              "additionalProperties": false,
+              "properties": {
+                "choices": {
+                  "items": {
+                    "$ref": "#/$defs/Pattern"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "choices"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "PatternChoice"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "PrimType": {
       "enum": [
         "Bool",
@@ -108,6 +284,33 @@
       "required": [
         "min",
         "max"
+      ],
+      "type": "object"
+    },
+    "TextFormat": {
+      "additionalProperties": false,
+      "description": "A format of texts, declared once by name (`A RunId is text written as\nan uppercase letter then \"-\" then 2 digits.`) and named by attributes\nand parameters (`text written as a RunId`): a text written so matches\nits pattern, whole. Every target enforces it.",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pattern": {
+          "$ref": "#/$defs/Pattern"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "pattern"
       ],
       "type": "object"
     },
