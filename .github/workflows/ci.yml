@@ -86,11 +86,11 @@ jobs:
           target/debug/qed grammar model/grammar/c.print.ebnf --check --metamodel model/self/c.tuml
           target/debug/qed grammar model/grammar/system-verilog.print.ebnf --check --metamodel model/self/system-verilog.tuml
           target/debug/qed grammar model/grammar/rust.print.ebnf --check --metamodel model/self/rust.tuml
-      - name: Englib proves the grammars' certificates (step 54f; every rule used, and unambiguous where LL(1) or LALR(1) without conflict)
+      - name: Englib proves the grammars' certificates (step 54f; every rule used, and unambiguous: LL(1), or LR(1) for the rewritten grammars)
         env:
           # The checker of a pinned Englib release, checked against its SHA-256.
-          ENGLIB_VERSION: "0.9.3"
-          ENGLIB_SHA256: "5b4eb60d0cacfd62f3a7633eb6d58a738db2a4424798ee6bbf0f0aca08cdf96c"
+          ENGLIB_VERSION: "0.9.4"
+          ENGLIB_SHA256: "a5ecaecfc0916591acd6caca5bf84511b38ad163f2aa059162185c44aad65586"
           GH_TOKEN: ${{ github.token }}
         run: |
           name="englib-check-$ENGLIB_VERSION-linux-x86_64"
@@ -101,19 +101,7 @@ jobs:
           for k in model patch target transformation model/grammar/alf.ebnf model/grammar/sql.print.ebnf model/grammar/wit.print.ebnf; do
             target/debug/qed grammar $k --certificates "$certs"
           done
-          # cfg-lr1 is on Englib's main branch, not yet in a release: until
-          # the pinned checker knows the kind, it is reported, not proved.
-          lr1=$(ls "$certs"/*.cfg-lr1.json 2>/dev/null || true)
-          "$RUNNER_TEMP/$name/englib-check" $(ls "$certs"/*.json | grep -v '\.cfg-lr1\.json$')
-          for c in $lr1; do
-            if out=$("$RUNNER_TEMP/$name/englib-check" "$c" 2>&1); then
-              echo "$out"
-            elif echo "$out" | grep -q "unknown certificate kind cfg-lr1"; then
-              echo "::warning::$(basename "$c"): englib-check $ENGLIB_VERSION does not know cfg-lr1 yet; not proved (qed's own LALR(1) check passed)"
-            else
-              echo "$out"; exit 1
-            fi
-          done
+          "$RUNNER_TEMP/$name/englib-check" "$certs"/*.json
       - name: Changelog fragments are well formed
         run: python3 scripts/changelog.py --check
       - name: No source file above 1000 lines (scripts/file-sizes.allow lists exceptions)

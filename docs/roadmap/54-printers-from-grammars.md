@@ -729,7 +729,9 @@ it turns a property qed hopes for into one it can check:
     automata. With this, every grammar qed reads text with is shown
     unambiguous; Englib's checker from its main branch accepts the four
     `cfg-lr1` certificates (released `englib-check` 0.9.3 does not know the
-    kind yet). Next: `cfg-ambiguous` witnesses for printing grammars.
+    kind yet). Since 2026-12-24 CI pins Englib 0.9.4, which does: the
+    `cfg-lr1` certificates are proved in every run. Next: `cfg-ambiguous`
+    witnesses for printing grammars.
 - **54e. Round trip.** Every generated file is parsed back with the
   target's grammar. In CI it is also parsed with an independent grammar
   where one exists (antlr/grammars-v4, tree-sitter), so a mistake in our
