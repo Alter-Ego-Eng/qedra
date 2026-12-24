@@ -65,7 +65,7 @@ pub enum Detail {
 
 /// One instance as the language writes it (`The Room Galley has: …`), for a
 /// patch that replaces it.
-pub fn instance_text(i: &crate::ir::Instance) -> Result<String> {
+pub fn hand_instance_text(i: &crate::ir::Instance) -> Result<String> {
     instance_block(i, Detail::Full)
 }
 
@@ -219,7 +219,7 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String> {
         let mut s = format!("Association {}:\n", a.name);
         desc(&mut s, &a.description, "", detail);
         for end in &a.ends {
-            s.push_str(&format!("  - {}\n", end_line(end)?));
+            s.push_str(&format!("  - {}\n", hand_end_line(end)?));
             desc(&mut s, &end.description, "    ", detail);
         }
         for r in &a.readings {
@@ -234,7 +234,7 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String> {
         blocks.push(s);
     }
     for q in &model.queries {
-        let mut s = format!("{}\n", query_text(q)?);
+        let mut s = format!("{}\n", hand_query_text(q)?);
         desc(&mut s, &q.description, "", detail);
         blocks.push(s);
     }
@@ -242,7 +242,7 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String> {
         let mut s = format!("{}\n", requirement_head(r));
         desc(&mut s, &r.description, "", detail);
         for id in &r.satisfied_by {
-            s.push_str(&format!("  - {}\n", trace_item(model, r, id)?));
+            s.push_str(&format!("  - {}\n", hand_trace_item(model, r, id)?));
         }
         blocks.push(s);
     }
@@ -292,7 +292,7 @@ pub fn requirement_head(r: &Requirement) -> String {
 }
 
 /// An element that meets a requirement, as the requirement names it.
-pub fn trace_item(model: &Model, r: &Requirement, id: &str) -> Result<String> {
+pub fn hand_trace_item(model: &Model, r: &Requirement, id: &str) -> Result<String> {
     if model.classes.iter().any(|c| c.id == id)
         || model.enums.iter().any(|e| e.id == id)
         || model.associations.iter().any(|a| a.id == id)
@@ -355,7 +355,7 @@ pub fn trace_item(model: &Model, r: &Requirement, id: &str) -> Result<String> {
 }
 
 /// A query as written: its head, then its result on the next line.
-pub fn query_text(q: &Query) -> Result<String> {
+pub fn hand_query_text(q: &Query) -> Result<String> {
     let mut s = format!("Query {}", words(&q.name));
     if let Some(c) = &q.context {
         s.push_str(&format!(" for {} {c}", article(c, false)));
@@ -481,7 +481,7 @@ fn rule_head(c: &Class, inv: &Invariant) -> String {
 
 /// A rule's condition as the language spells it.
 pub fn rule_condition(inv: &Invariant) -> Result<String> {
-    condition(&inv.id, &inv.expr)
+    super::printed::condition(&inv.id, &inv.expr)
 }
 
 /// An attribute line without its dash, e.g. `item count: integer`.
@@ -787,20 +787,23 @@ fn transition_line(t: &Transition) -> Result<String> {
 /// states, e.g. `place if the item count is greater than 0`.
 /// The `if` condition of a transition, in controlled natural language.
 pub fn guard_condition(t: &Transition) -> Result<Option<String>> {
-    t.guard.as_ref().map(|g| condition(&t.id, g)).transpose()
+    t.guard
+        .as_ref()
+        .map(|g| super::printed::condition(&t.id, g))
+        .transpose()
 }
 
-pub fn transition_label(t: &Transition) -> Result<String> {
+pub fn hand_transition_label(t: &Transition) -> Result<String> {
     Ok(format!("{}{}", event_text(t), guard_and_effects(t)?))
 }
 
 /// The type of an attribute as the language spells it, e.g. `list of Order`.
-pub fn attribute_type(a: &Attribute) -> Result<String> {
+pub fn hand_attribute_type(a: &Attribute) -> Result<String> {
     attr_type(a)
 }
 
 /// The multiplicity of an association end as the language spells it.
-pub fn end_line(e: &AssociationEnd) -> Result<String> {
+pub fn hand_end_line(e: &AssociationEnd) -> Result<String> {
     // `spaces, also called rooms` (step 37a).
     let others = if e.synonyms.is_empty() {
         String::new()

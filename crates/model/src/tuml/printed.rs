@@ -5,8 +5,10 @@
 
 use serde_json::Value;
 
-use super::print::{Detail, PrintError, summary};
-use crate::ir::Model;
+use super::names::last_segment;
+use super::print::{Detail, Element, ElementKind, PrintError, article, summary};
+use crate::ir::{AssociationEnd, Attribute, Expr, Instance, Model, Query, Requirement, Transition};
+use crate::sentences_of as made;
 
 /// `model` as the language writes it, with descriptions to `detail`.
 pub fn print_with(model: &Model, detail: Detail) -> Result<String, PrintError> {
@@ -18,6 +20,86 @@ pub fn print_with(model: &Model, detail: Detail) -> Result<String, PrintError> {
     crate::printer::print(&document).ok_or_else(|| PrintError {
         element: model.name.clone(),
         message: "the printing grammar has no sentence for a part of this model".into(),
+    })
+}
+
+/// A condition as the language writes it: `the remaining is at most 100`.
+pub fn condition_text(e: &Expr) -> Result<String, PrintError> {
+    condition("", e)
+}
+
+/// A value as the language writes it: `the delivered plus the remaining`.
+pub fn value_text(e: &Expr) -> Result<String, PrintError> {
+    crate::printer::value(e).ok_or_else(|| PrintError {
+        element: String::new(),
+        message: "the printing grammar has no sentence for this value".into(),
+    })
+}
+
+/// The type of an attribute as the language spells it, e.g. `list of Order`.
+pub fn attribute_type(a: &Attribute) -> Result<String, PrintError> {
+    part(
+        &a.id,
+        made::attribute_line(a),
+        crate::printer::attribute_type,
+    )
+}
+
+/// An association end as the language writes it: `pets: list of Pet`.
+pub fn end_line(e: &AssociationEnd) -> Result<String, PrintError> {
+    part(&e.id, made::end_line(e), crate::printer::end_text)
+}
+
+/// A transition as a diagram label: the event, guard and effects without
+/// the states, e.g. `place if the item count is greater than 0`.
+pub fn transition_label(t: &Transition) -> Result<String, PrintError> {
+    part(
+        &t.id,
+        made::transition_line(t),
+        crate::printer::transition_label,
+    )
+}
+
+/// A query as written: its head, then its result on the next line.
+pub fn query_text(q: &Query) -> Result<String, PrintError> {
+    part(
+        &q.id,
+        made::query_declaration(q),
+        crate::printer::query_text,
+    )
+}
+
+/// One instance as the language writes it (`The Room Galley has: …`), for a
+/// patch that replaces it.
+pub fn instance_text(i: &Instance) -> Result<String, PrintError> {
+    part(
+        &i.name,
+        made::instance_declaration(i),
+        crate::printer::instance,
+    )
+}
+
+/// A part of a model: its sentence made alone, then printed by one rule.
+fn part<T>(
+    element: &str,
+    sentence: Result<T, String>,
+    print: fn(&T) -> Option<String>,
+) -> Result<String, PrintError> {
+    let sentence = sentence.map_err(|message| PrintError {
+        element: element.to_string(),
+        message,
+    })?;
+    print(&sentence).ok_or_else(|| PrintError {
+        element: element.to_string(),
+        message: "the printing grammar has no sentence for it".into(),
+    })
+}
+
+/// The condition of `element`.
+pub(crate) fn condition(element: &str, e: &Expr) -> Result<String, PrintError> {
+    crate::printer::condition(e).ok_or_else(|| PrintError {
+        element: element.to_string(),
+        message: "a condition must be a comparison".into(),
     })
 }
 
@@ -70,5 +152,171 @@ fn descriptions(v: &mut Value, detail: Detail) {
         }
         Value::Array(items) => items.iter_mut().for_each(|x| descriptions(x, detail)),
         _ => {}
+    }
+}
+
+/// Every element of a model, in canonical order, each as the language
+/// writes it without its description: the unit of review diffs. Each is
+/// made by its mapping within the model, then printed by its rule.
+pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
+    let bare = without_descriptions(model)?;
+    let w = made::within_input(&bare);
+    let mut out = Vec::new();
+    let mut push = |id: &str, owner: &str, kind, text: String, d: &Option<String>| {
+        out.push(Element {
+            id: id.to_string(),
+            owner: owner.to_string(),
+            kind,
+            text,
+            description: d.clone(),
+        });
+    };
+    let first = |t: String| t.lines().next().unwrap_or("").to_string();
+    let whole = |t: String| t.trim_end().to_string();
+    // A head and its result on the next line, read as one sentence.
+    let joined = |t: String| t.lines().map(str::trim).collect::<Vec<_>>().join(" ");
+    let p = crate::printer::block;
+    push(
+        &model.name,
+        "",
+        ElementKind::Model,
+        first(part(&model.name, w.head(&bare), crate::printer::head)?),
+        &model.description,
+    );
+    for (d, b) in model.declared.iter().zip(&bare.declared) {
+        let t = part(&d.id, w.code_declaration(b), p)?;
+        push(&d.id, "", ElementKind::Code, first(t), &d.description);
+    }
+    for e in &model.enums {
+        let head = format!("{} {} is one of:", article(&e.name, true), e.name);
+        push(&e.id, &e.name, ElementKind::Enum, head, &e.description);
+        for l in &e.literals {
+            let (id, name) = (&l.id, l.name.clone());
+            push(id, &e.name, ElementKind::Literal, name, &l.description);
+        }
+    }
+    for (o, b) in model.operations.iter().zip(&bare.operations) {
+        let t = whole(part(&o.id, w.operation_declaration(b), p)?);
+        push(&o.id, &o.id, ElementKind::Operation, t, &o.description);
+    }
+    for (c, bc) in model.classes.iter().zip(&bare.classes) {
+        let t = first(part(&c.id, w.class_declaration(bc), p)?);
+        push(&c.id, &c.name, ElementKind::Class, t, &c.description);
+        for (a, b) in c.attrs.iter().zip(&bc.attrs) {
+            let t = part(&a.id, w.attribute_line(b), crate::printer::attribute_line)?;
+            push(
+                &a.id,
+                &c.name,
+                ElementKind::Attribute,
+                whole(t),
+                &a.description,
+            );
+        }
+        for (d, b) in c.derived.iter().zip(&bc.derived) {
+            let t = whole(part(&d.id, w.derived_declaration(b, bc), p)?);
+            push(&d.id, &c.name, ElementKind::Derived, t, &d.description);
+        }
+        for (i, b) in c.invariants.iter().zip(&bc.invariants) {
+            let t = joined(part(&i.id, w.rule_declaration(b, bc), p)?);
+            push(&i.id, &c.name, ElementKind::Rule, t, &i.description);
+        }
+        if let (Some(sm), Some(bm)) = (&c.statemachine, &bc.statemachine) {
+            let t = first(part(&sm.id, w.state_machine_declaration(bm, bc), p)?);
+            push(
+                &sm.id,
+                &c.name,
+                ElementKind::StateMachine,
+                t,
+                &sm.description,
+            );
+            for (st, b) in sm.states.iter().zip(&bm.states) {
+                let t = part(&st.id, w.state_line(b, bm), crate::printer::state_name)?;
+                push(&st.id, &c.name, ElementKind::State, t, &st.description);
+            }
+            for (t, b) in sm.transitions.iter().zip(&bm.transitions) {
+                let text = part(&t.id, w.transition_line(b), crate::printer::transition_line)?;
+                push(
+                    &t.id,
+                    &c.name,
+                    ElementKind::Transition,
+                    whole(text),
+                    &t.description,
+                );
+            }
+        }
+    }
+    for (a, ba) in model.associations.iter().zip(&bare.associations) {
+        let head = format!("Association {}:", a.name);
+        push(
+            &a.id,
+            &a.name,
+            ElementKind::Association,
+            head,
+            &a.description,
+        );
+        for (e, b) in a.ends.iter().zip(&ba.ends) {
+            let t = part(&e.id, w.end_line(b), crate::printer::end_text)?;
+            push(&e.id, &a.name, ElementKind::End, t, &e.description);
+        }
+    }
+    for (q, b) in model.queries.iter().zip(&bare.queries) {
+        let t = part(&q.id, w.query_declaration(b), crate::printer::query_text)?;
+        push(&q.id, &q.id, ElementKind::Query, t, &q.description);
+    }
+    for (r, b) in model.requirements.iter().zip(&bare.requirements) {
+        let t = whole(part(&r.id, w.requirement_declaration(b, &bare), p)?);
+        push(&r.id, &r.id, ElementKind::Requirement, t, &r.description);
+    }
+    // Instances, then each value written, so that a review reads a changed
+    // value as one sentence.
+    for (i, bi) in model.instances.iter().zip(&bare.instances) {
+        let head = format!("The {} {}.", last_segment(&i.class), i.name);
+        push(
+            &i.name,
+            &i.name,
+            ElementKind::Instance,
+            head,
+            &i.description,
+        );
+        for (slot, b) in i.slots.iter().zip(&bi.slots) {
+            let id = format!("{}.{}", i.name, last_segment(&slot.feature));
+            let t = whole(part(&id, w.slot_line(b), crate::printer::slot_line)?);
+            push(&id, &i.name, ElementKind::Slot, t, &None);
+        }
+    }
+    Ok(out)
+}
+
+/// `model` with every description removed, everything else kept.
+fn without_descriptions(model: &Model) -> Result<Model, PrintError> {
+    let fail = |e: serde_json::Error| PrintError {
+        element: model.name.clone(),
+        message: e.to_string(),
+    };
+    let mut input = serde_json::to_value(model).map_err(fail)?;
+    descriptions(&mut input, Detail::Structure);
+    serde_json::from_value(input).map_err(fail)
+}
+
+/// An element that meets a requirement, as the requirement names it
+/// (`operation place order`, `Rule "positive total"`): the item the
+/// requirement's mapping makes of it within `model`.
+pub fn trace_item(model: &Model, r: &Requirement, id: &str) -> Result<String, PrintError> {
+    let mut one = r.clone();
+    one.satisfied_by = vec![id.to_string()];
+    one.refines.clear();
+    one.description = None;
+    let w = made::within_input(model);
+    let fail = |message: String| PrintError {
+        element: r.id.clone(),
+        message,
+    };
+    match w.requirement_declaration(&one, model).map_err(fail)? {
+        crate::sentences::Block::RequirementDeclaration { mut items, .. } if items.len() == 1 => {
+            Ok(items.remove(0))
+        }
+        _ => Err(fail(format!(
+            "\"{id}\" is not an element this requirement can name"
+        ))),
     }
 }

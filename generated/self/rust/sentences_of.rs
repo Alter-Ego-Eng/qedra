@@ -736,17 +736,7 @@ struct Run<'a> {
 /// What the transformation makes of `input`, or why it refuses it.
 pub fn run(input: &src::Model) -> Result<dst::Document, String> {
     let root = Val::Obj(O::Model(input));
-    let mut all = Vec::new();
-    within(&root, &mut all);
-    let mut ids: HashMap<&'static str, HashMap<&str, V>> = HashMap::new();
-    for o in &all {
-        if let Some(id) = id_of(o) {
-            for c in src_ancestors(class_of(o)) {
-                ids.entry(*c).or_default().entry(id).or_insert_with(|| Val::Obj(o.clone()));
-            }
-        }
-    }
-    let r = Run { g_model: root.clone(), ids, depth: std::cell::Cell::new(0) };
+    let (r, all) = Run::of(input);
     let refused = r.refusals(&all)?;
     match r.map_0(vec![root]) {
         _ if !refused.is_empty() => Err(refused.join("\n")),
@@ -757,6 +747,22 @@ pub fn run(input: &src::Model) -> Result<dst::Document, String> {
 }
 
 impl<'a> Run<'a> {
+    /// A run over `input`: its objects indexed by id.
+    fn of(input: &'a src::Model) -> (Self, Vec<O<'a>>) {
+        let root = Val::Obj(O::Model(input));
+        let mut all = Vec::new();
+        within(&root, &mut all);
+        let mut ids: HashMap<&'static str, HashMap<&'a str, V<'a>>> = HashMap::new();
+        for o in &all {
+            if let Some(id) = id_of(o) {
+                for c in src_ancestors(class_of(o)) {
+                    ids.entry(*c).or_default().entry(id).or_insert_with(|| Val::Obj(o.clone()));
+                }
+            }
+        }
+        (Run { g_model: root, ids, depth: std::cell::Cell::new(0) }, all)
+    }
+
     fn find(&self, class: &str, id: &V<'a>) -> R<'a> {
         match id {
             Val::Text(t) => self.ids.get(class).and_then(|m| m.get(t.as_ref())).cloned().ok_or_else(|| format!("no {class} has the id \"{t}\"")),
@@ -4803,6 +4809,405 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"weight\"", made_class(&m))),
             },
             other => Err(format!("\"the weight of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+}
+
+/// The  head made of a Model alone.
+pub fn head(x: &src::Model) -> Result<dst::Head, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_1(vec![Val::Obj(O::Model(x))])? {
+        Val::Made(m) => match *m { M::Head(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  enumeration made of a Enum alone.
+pub fn enumeration(x: &src::Enum) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_2(vec![Val::Obj(O::Enum(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  enumeration value made of a EnumLiteral alone.
+pub fn enumeration_value(x: &src::EnumLiteral) -> Result<dst::EnumerationValue, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_3(vec![Val::Obj(O::EnumLiteral(x))])? {
+        Val::Made(m) => match *m { M::EnumerationValue(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  code declaration made of a CodeElement alone.
+pub fn code_declaration(x: &src::CodeElement) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_4(vec![Val::Obj(O::CodeElement(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  class declaration made of a Class alone.
+pub fn class_declaration(x: &src::Class) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_5(vec![Val::Obj(O::Class(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  quantity made of a Multiplicity alone.
+pub fn quantity(x: &src::Multiplicity) -> Result<dst::Quantity, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_6(vec![Val::Obj(O::Multiplicity(x))])? {
+        Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  attribute line made of a Attribute alone.
+pub fn attribute_line(x: &src::Attribute) -> Result<dst::AttributeLine, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_7(vec![Val::Obj(O::Attribute(x))])? {
+        Val::Made(m) => match *m { M::AttributeLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  association declaration made of a Association alone.
+pub fn association_declaration(x: &src::Association) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_8(vec![Val::Obj(O::Association(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  end line made of a AssociationEnd alone.
+pub fn end_line(x: &src::AssociationEnd) -> Result<dst::EndLine, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_9(vec![Val::Obj(O::AssociationEnd(x))])? {
+        Val::Made(m) => match *m { M::EndLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  reading line made of a Reading alone.
+pub fn reading_line(x: &src::Reading) -> Result<dst::ReadingLine, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_10(vec![Val::Obj(O::Reading(x))])? {
+        Val::Made(m) => match *m { M::ReadingLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  parameter text made of a Parameter alone.
+pub fn parameter_text(x: &src::Parameter) -> Result<dst::ParameterText, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_13(vec![Val::Obj(O::Parameter(x))])? {
+        Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  operation declaration made of a Operation alone.
+pub fn operation_declaration(x: &src::Operation) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_14(vec![Val::Obj(O::Operation(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  transition line made of a Transition alone.
+pub fn transition_line(x: &src::Transition) -> Result<dst::TransitionLine, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_18(vec![Val::Obj(O::Transition(x))])? {
+        Val::Made(m) => match *m { M::TransitionLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  set effect made of a Assignment alone.
+pub fn set_effect(x: &src::Assignment) -> Result<dst::Effect, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_19(vec![Val::Obj(O::Assignment(x))])? {
+        Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  call effect made of a Call alone.
+pub fn call_effect(x: &src::Call) -> Result<dst::Effect, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_20(vec![Val::Obj(O::Call(x))])? {
+        Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  update effect made of a ListUpdate alone.
+pub fn update_effect(x: &src::ListUpdate) -> Result<dst::Effect, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_21(vec![Val::Obj(O::ListUpdate(x))])? {
+        Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  query declaration made of a Query alone.
+pub fn query_declaration(x: &src::Query) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_22(vec![Val::Obj(O::Query(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  preference declaration made of a Preference alone.
+pub fn preference_declaration(x: &src::Preference) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_24(vec![Val::Obj(O::Preference(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  instance declaration made of a Instance alone.
+pub fn instance_declaration(x: &src::Instance) -> Result<dst::Block, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_25(vec![Val::Obj(O::Instance(x))])? {
+        Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The  slot line made of a Slot alone.
+pub fn slot_line(x: &src::Slot) -> Result<dst::SlotLine, String> {
+    let r = Run { g_model: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) };
+    match r.map_26(vec![Val::Obj(O::Slot(x))])? {
+        Val::Made(m) => match *m { M::SlotLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+        other => Err(format!("the mapping made {}", other.shape())),
+    }
+}
+
+/// The mappings, run on parts of one Model.
+pub struct Within<'a>(Run<'a>);
+
+/// The mappings within `input`.
+pub fn within_input(input: &src::Model) -> Within<'_> {
+    Within(Run::of(input).0)
+}
+
+impl<'a> Within<'a> {
+    /// The  head made of its sources.
+    pub fn head(&self, x0: &'a src::Model) -> Result<dst::Head, String> {
+        match self.0.map_1(vec![Val::Obj(O::Model(x0))])? {
+            Val::Made(m) => match *m { M::Head(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  enumeration made of its sources.
+    pub fn enumeration(&self, x0: &'a src::Enum) -> Result<dst::Block, String> {
+        match self.0.map_2(vec![Val::Obj(O::Enum(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  enumeration value made of its sources.
+    pub fn enumeration_value(&self, x0: &'a src::EnumLiteral) -> Result<dst::EnumerationValue, String> {
+        match self.0.map_3(vec![Val::Obj(O::EnumLiteral(x0))])? {
+            Val::Made(m) => match *m { M::EnumerationValue(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  code declaration made of its sources.
+    pub fn code_declaration(&self, x0: &'a src::CodeElement) -> Result<dst::Block, String> {
+        match self.0.map_4(vec![Val::Obj(O::CodeElement(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  class declaration made of its sources.
+    pub fn class_declaration(&self, x0: &'a src::Class) -> Result<dst::Block, String> {
+        match self.0.map_5(vec![Val::Obj(O::Class(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  quantity made of its sources.
+    pub fn quantity(&self, x0: &'a src::Multiplicity) -> Result<dst::Quantity, String> {
+        match self.0.map_6(vec![Val::Obj(O::Multiplicity(x0))])? {
+            Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  attribute line made of its sources.
+    pub fn attribute_line(&self, x0: &'a src::Attribute) -> Result<dst::AttributeLine, String> {
+        match self.0.map_7(vec![Val::Obj(O::Attribute(x0))])? {
+            Val::Made(m) => match *m { M::AttributeLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  association declaration made of its sources.
+    pub fn association_declaration(&self, x0: &'a src::Association) -> Result<dst::Block, String> {
+        match self.0.map_8(vec![Val::Obj(O::Association(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  end line made of its sources.
+    pub fn end_line(&self, x0: &'a src::AssociationEnd) -> Result<dst::EndLine, String> {
+        match self.0.map_9(vec![Val::Obj(O::AssociationEnd(x0))])? {
+            Val::Made(m) => match *m { M::EndLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  reading line made of its sources.
+    pub fn reading_line(&self, x0: &'a src::Reading) -> Result<dst::ReadingLine, String> {
+        match self.0.map_10(vec![Val::Obj(O::Reading(x0))])? {
+            Val::Made(m) => match *m { M::ReadingLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  derived declaration made of its sources.
+    pub fn derived_declaration(&self, x0: &'a src::Derived, x1: &'a src::Class) -> Result<dst::Block, String> {
+        match self.0.map_11(vec![Val::Obj(O::Derived(x0)), Val::Obj(O::Class(x1))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  rule declaration made of its sources.
+    pub fn rule_declaration(&self, x0: &'a src::Invariant, x1: &'a src::Class) -> Result<dst::Block, String> {
+        match self.0.map_12(vec![Val::Obj(O::Invariant(x0)), Val::Obj(O::Class(x1))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  parameter text made of its sources.
+    pub fn parameter_text(&self, x0: &'a src::Parameter) -> Result<dst::ParameterText, String> {
+        match self.0.map_13(vec![Val::Obj(O::Parameter(x0))])? {
+            Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  operation declaration made of its sources.
+    pub fn operation_declaration(&self, x0: &'a src::Operation) -> Result<dst::Block, String> {
+        match self.0.map_14(vec![Val::Obj(O::Operation(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  case line made of its sources.
+    pub fn case_line(&self, x0: &'a src::Case, x1: &'a src::Operation) -> Result<dst::CaseLine, String> {
+        match self.0.map_15(vec![Val::Obj(O::Case(x0)), Val::Obj(O::Operation(x1))])? {
+            Val::Made(m) => match *m { M::CaseLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  state machine declaration made of its sources.
+    pub fn state_machine_declaration(&self, x0: &'a src::StateMachine, x1: &'a src::Class) -> Result<dst::Block, String> {
+        match self.0.map_16(vec![Val::Obj(O::StateMachine(x0)), Val::Obj(O::Class(x1))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  state line made of its sources.
+    pub fn state_line(&self, x0: &'a src::State, x1: &'a src::StateMachine) -> Result<dst::StateLine, String> {
+        match self.0.map_17(vec![Val::Obj(O::State(x0)), Val::Obj(O::StateMachine(x1))])? {
+            Val::Made(m) => match *m { M::StateLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  transition line made of its sources.
+    pub fn transition_line(&self, x0: &'a src::Transition) -> Result<dst::TransitionLine, String> {
+        match self.0.map_18(vec![Val::Obj(O::Transition(x0))])? {
+            Val::Made(m) => match *m { M::TransitionLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  set effect made of its sources.
+    pub fn set_effect(&self, x0: &'a src::Assignment) -> Result<dst::Effect, String> {
+        match self.0.map_19(vec![Val::Obj(O::Assignment(x0))])? {
+            Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  call effect made of its sources.
+    pub fn call_effect(&self, x0: &'a src::Call) -> Result<dst::Effect, String> {
+        match self.0.map_20(vec![Val::Obj(O::Call(x0))])? {
+            Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  update effect made of its sources.
+    pub fn update_effect(&self, x0: &'a src::ListUpdate) -> Result<dst::Effect, String> {
+        match self.0.map_21(vec![Val::Obj(O::ListUpdate(x0))])? {
+            Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  query declaration made of its sources.
+    pub fn query_declaration(&self, x0: &'a src::Query) -> Result<dst::Block, String> {
+        match self.0.map_22(vec![Val::Obj(O::Query(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  requirement declaration made of its sources.
+    pub fn requirement_declaration(&self, x0: &'a src::Requirement, x1: &'a src::Model) -> Result<dst::Block, String> {
+        match self.0.map_23(vec![Val::Obj(O::Requirement(x0)), Val::Obj(O::Model(x1))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  preference declaration made of its sources.
+    pub fn preference_declaration(&self, x0: &'a src::Preference) -> Result<dst::Block, String> {
+        match self.0.map_24(vec![Val::Obj(O::Preference(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  instance declaration made of its sources.
+    pub fn instance_declaration(&self, x0: &'a src::Instance) -> Result<dst::Block, String> {
+        match self.0.map_25(vec![Val::Obj(O::Instance(x0))])? {
+            Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
+        }
+    }
+
+    /// The  slot line made of its sources.
+    pub fn slot_line(&self, x0: &'a src::Slot) -> Result<dst::SlotLine, String> {
+        match self.0.map_26(vec![Val::Obj(O::Slot(x0))])? {
+            Val::Made(m) => match *m { M::SlotLine(x) => Ok(x), _ => Err("the mapping made another object".into()) },
+            other => Err(format!("the mapping made {}", other.shape())),
         }
     }
 

@@ -685,6 +685,19 @@ impl<'g, 's> Compiler<'g, 's> {
             self.g.width.unwrap_or(100),
             t = Types::rust(&entry_ty),
         );
+        // Parts of the language printed alone (a condition, a value), for
+        // reviews, diagrams and generators: every rule of a class the
+        // grammar shares with its model's source.
+        for (name, f) in FRAGMENTS {
+            let Some((ty, _)) = self.rule_ty.get(*name).cloned() else {
+                continue;
+            };
+            s += &format!(
+                "\n/// A {t} alone, as the rule `{name}` prints it.\npub fn {f}(v: &{t}) -> Option<String> {{\n    let mut out = Vec::new();\n    if r_{name}(v, &mut [0u16; CURSORS], &mut out, 0) {{\n        Some(crate::grammar::unparse::marked(&out, {}, usize::MAX))\n    }} else {{\n        None\n    }}\n}}\n",
+                self.g.indentation.unwrap_or(2),
+                t = Types::rust(&ty),
+            );
+        }
         let rules: Vec<(&str, &Term)> = self
             .g
             .rules
@@ -729,6 +742,23 @@ pub fn compile(
 
 /// qed's own language as `model/grammar/tuml.print.ebnf` prints it, over
 /// the sentences of `model/self/sentences.tuml`.
+/// The rules printed alone, and the function each is printed by.
+const FRAGMENTS: &[(&str, &str)] = &[
+    ("condition", "condition"),
+    ("value", "value"),
+    ("attribute_type", "attribute_type"),
+    ("end_text", "end_text"),
+    ("transition_label", "transition_label"),
+    ("query_text", "query_text"),
+    ("instance_declaration", "instance"),
+    ("head", "head"),
+    ("block", "block"),
+    ("attribute_line", "attribute_line"),
+    ("state_name", "state_name"),
+    ("transition_line", "transition_line"),
+    ("slot_line", "slot_line"),
+];
+
 pub fn tuml() -> Result<String, CartridgeError> {
     let grammar = qed_model::grammar::printing::parse_ebnf(
         "tuml.print",

@@ -259,6 +259,101 @@ mod tests {
 
     /// The forms no model of the repository has yet: libraries, other
     /// names of values, a described value of an enumeration of one line.
+    /// Conditions and values printed alone by the compiled grammar
+    /// (`qed_model::printer::condition`, `value`), as the hand-written
+    /// printer prints them, on every model of the repository.
+    #[test]
+    fn fragments_print_as_the_canonical_printer() {
+        use qed_model::tuml::{
+            hand_condition_text as condition_text, hand_value_text as value_text,
+        };
+        let mut count = 0;
+        for (file, m) in models() {
+            for c in &m.classes {
+                let mut conditions: Vec<&qed_model::ir::Expr> =
+                    c.invariants.iter().map(|i| &i.expr).collect();
+                if let Some(sm) = &c.statemachine {
+                    conditions.extend(sm.transitions.iter().filter_map(|t| t.guard.as_ref()));
+                }
+                for e in conditions {
+                    count += 1;
+                    assert_eq!(
+                        qed_model::printer::condition(e),
+                        condition_text(e).ok(),
+                        "{}: {e:?}",
+                        file.display()
+                    );
+                }
+                let values = c
+                    .derived
+                    .iter()
+                    .map(|d| &d.value)
+                    .chain(c.attrs.iter().filter_map(|a| a.initial.as_ref()));
+                for e in values {
+                    count += 1;
+                    assert_eq!(
+                        qed_model::printer::value(e),
+                        value_text(e).ok(),
+                        "{}: {e:?}",
+                        file.display()
+                    );
+                }
+            }
+        }
+        assert!(count > 100, "{count}");
+    }
+
+    /// The other parts printed alone (an attribute's type, an end, a
+    /// transition's label, a query, an instance) as the hand-written
+    /// printer prints them, on every model of the repository.
+    #[test]
+    fn parts_print_as_the_canonical_printer() {
+        use qed_model::tuml as t;
+        let mut count = 0;
+        for (file, m) in models() {
+            let f = file.display();
+            let mut same = |a: Result<String, t::PrintError>, b: Result<String, t::PrintError>| {
+                count += 1;
+                let a = a.unwrap_or_else(|e| panic!("{f}: {e}"));
+                assert_eq!(Some(a), b.ok(), "{f}");
+            };
+            for c in &m.classes {
+                for a in &c.attrs {
+                    same(t::attribute_type(a), t::hand_attribute_type(a));
+                }
+                if let Some(sm) = &c.statemachine {
+                    for x in &sm.transitions {
+                        same(t::transition_label(x), t::hand_transition_label(x));
+                    }
+                }
+            }
+            for a in &m.associations {
+                for e in &a.ends {
+                    same(t::end_line(e), t::hand_end_line(e));
+                }
+            }
+            for q in &m.queries {
+                same(t::query_text(q), t::hand_query_text(q));
+            }
+            for i in &m.instances {
+                same(t::instance_text(i), t::hand_instance_text(i));
+            }
+            for r in &m.requirements {
+                for id in &r.satisfied_by {
+                    same(t::trace_item(&m, r, id), t::hand_trace_item(&m, r, id));
+                }
+                assert!(t::trace_item(&m, r, "no such element").is_err(), "{f}");
+            }
+            let got = t::elements(&m).unwrap_or_else(|e| panic!("{f}: {e}"));
+            let expected = t::hand_elements(&m).unwrap();
+            assert_eq!(got.len(), expected.len(), "{f}");
+            for (a, b) in got.iter().zip(&expected) {
+                assert_eq!(a, b, "{f}");
+            }
+        }
+        assert!(count > 300, "{count}");
+    }
+
     #[test]
     fn every_form_of_a_head_and_an_enumeration_prints_as_the_canonical_printer() {
         let text = "Model Shop, version 3.\n\nA Mode is one of: Eco (also called Economy or Green), Normal (also called Standard).\n> How it runs.\n\nA Level is one of:\n  - Low (also called Weak)\n    > Barely.\n  - High\n";

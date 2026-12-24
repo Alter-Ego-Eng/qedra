@@ -608,12 +608,108 @@ impl Compiler<'_, '_> {
         let g = global(&variable(&root));
         let _ = write!(
             s,
-            "struct Run<'a> {{\n    {g}: V<'a>,\n    ids: HashMap<&'static str, HashMap<&'a str, V<'a>>>,\n    depth: std::cell::Cell<usize>,\n}}\n\n/// What the transformation makes of `input`, or why it refuses it.\npub fn run(input: &src::{root}) -> Result<dst::{made}, String> {{\n    let root = Val::Obj(O::{root}(input));\n    let mut all = Vec::new();\n    within(&root, &mut all);\n    let mut ids: HashMap<&'static str, HashMap<&str, V>> = HashMap::new();\n    for o in &all {{\n        if let Some(id) = id_of(o) {{\n            for c in src_ancestors(class_of(o)) {{\n                ids.entry(*c).or_default().entry(id).or_insert_with(|| Val::Obj(o.clone()));\n            }}\n        }}\n    }}\n    let r = Run {{ {g}: root.clone(), ids, depth: std::cell::Cell::new(0) }};\n    let refused = r.refusals(&all)?;\n    match r.map_0(vec![root]) {{\n        _ if !refused.is_empty() => Err(refused.join(\"\\n\")),\n        Ok(Val::Made(m)) => match *m {{ M::{made}(x) => Ok(x), _ => Err(\"the entry mapping made another object\".into()) }},\n        Ok(other) => Err(format!(\"the entry mapping made {{}}\", other.shape())),\n        Err(e) => Err(e),\n    }}\n}}\n\nimpl<'a> Run<'a> {{\n    fn find(&self, class: &str, id: &V<'a>) -> R<'a> {{\n        match id {{\n            Val::Text(t) => self.ids.get(class).and_then(|m| m.get(t.as_ref())).cloned().ok_or_else(|| format!(\"no {{class}} has the id \\\"{{t}}\\\"\")),\n            Val::Null => Ok(Val::Null),\n            other => Err(format!(\"an id is a text, found {{}}\", other.shape())),\n        }}\n    }}\n\n"
+            "struct Run<'a> {{\n    {g}: V<'a>,\n    ids: HashMap<&'static str, HashMap<&'a str, V<'a>>>,\n    depth: std::cell::Cell<usize>,\n}}\n\n/// What the transformation makes of `input`, or why it refuses it.\npub fn run(input: &src::{root}) -> Result<dst::{made}, String> {{\n    let root = Val::Obj(O::{root}(input));\n    let (r, all) = Run::of(input);\n    let refused = r.refusals(&all)?;\n    match r.map_0(vec![root]) {{\n        _ if !refused.is_empty() => Err(refused.join(\"\\n\")),\n        Ok(Val::Made(m)) => match *m {{ M::{made}(x) => Ok(x), _ => Err(\"the entry mapping made another object\".into()) }},\n        Ok(other) => Err(format!(\"the entry mapping made {{}}\", other.shape())),\n        Err(e) => Err(e),\n    }}\n}}\n\nimpl<'a> Run<'a> {{\n    /// A run over `input`: its objects indexed by id.\n    fn of(input: &'a src::{root}) -> (Self, Vec<O<'a>>) {{\n        let root = Val::Obj(O::{root}(input));\n        let mut all = Vec::new();\n        within(&root, &mut all);\n        let mut ids: HashMap<&'static str, HashMap<&'a str, V<'a>>> = HashMap::new();\n        for o in &all {{\n            if let Some(id) = id_of(o) {{\n                for c in src_ancestors(class_of(o)) {{\n                    ids.entry(*c).or_default().entry(id).or_insert_with(|| Val::Obj(o.clone()));\n                }}\n            }}\n        }}\n        (Run {{ {g}: root, ids, depth: std::cell::Cell::new(0) }}, all)\n    }}\n\n    fn find(&self, class: &str, id: &V<'a>) -> R<'a> {{\n        match id {{\n            Val::Text(t) => self.ids.get(class).and_then(|m| m.get(t.as_ref())).cloned().ok_or_else(|| format!(\"no {{class}} has the id \\\"{{t}}\\\"\")),\n            Val::Null => Ok(Val::Null),\n            other => Err(format!(\"an id is a text, found {{}}\", other.shape())),\n        }}\n    }}\n\n"
         );
         s += &body;
         s += &refusals;
         s += &makes;
         s += &navs;
+        s += "}\n\n";
+        s += &self.alone(&g)?;
+        s += &self.context(&root)?;
+        Ok(s)
+    }
+}
+
+impl Compiler<'_, '_> {
+    /// One function for each mapping of one source and no label: what it
+    /// makes of that object alone, outside any model (the model is
+    /// nothing, and nothing is found by id), for parts of the target made
+    /// on their own.
+    fn alone(&self, g: &str) -> Result<String, String> {
+        let mut s = String::new();
+        let mut names = std::collections::BTreeMap::new();
+        for m in &self.t.mappings {
+            if m.sources.len() == 1 && m.label.is_none() {
+                *names.entry(snake_field(&m.made)).or_insert(0) += 1;
+            }
+        }
+        for (k, m) in self.t.mappings.iter().enumerate() {
+            if m.sources.len() != 1 || m.label.is_some() || k == 0 {
+                continue;
+            }
+            let source = &m.sources[0].class;
+            if self.src.class(source).is_none() || self.src.union_of.contains_key(source) {
+                continue;
+            }
+            let Some((record, _)) = self.dst.holder(&m.made) else {
+                continue;
+            };
+            let r = record.name.clone();
+            let mut name = snake_field(&m.made);
+            if names[&name] > 1 {
+                name = format!("{name}_from_{}", snake_field(source));
+            }
+            let _ = writeln!(
+                s,
+                "/// The {} made of a {source} alone.\npub fn {name}(x: &src::{source}) -> Result<dst::{r}, String> {{\n    let r = Run {{ {g}: Val::Null, ids: HashMap::new(), depth: std::cell::Cell::new(0) }};\n    match r.map_{k}(vec![Val::Obj(O::{source}(x))])? {{\n        Val::Made(m) => match *m {{ M::{r}(x) => Ok(x), _ => Err(\"the mapping made another object\".into()) }},\n        other => Err(format!(\"the mapping made {{}}\", other.shape())),\n    }}\n}}\n",
+                qed_model::naming::words(&m.made)
+            );
+        }
+        Ok(s)
+    }
+}
+
+impl Compiler<'_, '_> {
+    /// `Within`: the mappings run on parts of one input, with its objects
+    /// found by id, for parts of the target made on their own.
+    fn context(&self, root: &str) -> Result<String, String> {
+        let mut s = format!(
+            "/// The mappings, run on parts of one {root}.\npub struct Within<'a>(Run<'a>);\n\n/// The mappings within `input`.\npub fn within_input(input: &src::{root}) -> Within<'_> {{\n    Within(Run::of(input).0)\n}}\n\nimpl<'a> Within<'a> {{\n"
+        );
+        let mut names = std::collections::BTreeMap::new();
+        for m in &self.t.mappings {
+            if m.label.is_none() {
+                *names.entry(snake_field(&m.made)).or_insert(0) += 1;
+            }
+        }
+        for (k, m) in self.t.mappings.iter().enumerate() {
+            if m.label.is_some() || k == 0 {
+                continue;
+            }
+            if m.sources.iter().any(|x| {
+                self.src.class(&x.class).is_none() || self.src.union_of.contains_key(&x.class)
+            }) {
+                continue;
+            }
+            let Some((record, _)) = self.dst.holder(&m.made) else {
+                continue;
+            };
+            let r = record.name.clone();
+            let mut name = snake_field(&m.made);
+            if names[&name] > 1 {
+                name = format!("{name}_from_{}", snake_field(&m.sources[0].class));
+            }
+            let params: Vec<String> = m
+                .sources
+                .iter()
+                .enumerate()
+                .map(|(i, x)| format!("x{i}: &'a src::{}", x.class))
+                .collect();
+            let args: Vec<String> = m
+                .sources
+                .iter()
+                .enumerate()
+                .map(|(i, x)| format!("Val::Obj(O::{}(x{i}))", x.class))
+                .collect();
+            let _ = writeln!(
+                s,
+                "    /// The {} made of its sources.\n    pub fn {name}(&self, {}) -> Result<dst::{r}, String> {{\n        match self.0.map_{k}(vec![{}])? {{\n            Val::Made(m) => match *m {{ M::{r}(x) => Ok(x), _ => Err(\"the mapping made another object\".into()) }},\n            other => Err(format!(\"the mapping made {{}}\", other.shape())),\n        }}\n    }}\n",
+                qed_model::naming::words(&m.made),
+                params.join(", "),
+                args.join(", ")
+            );
+        }
         s += "}\n";
         Ok(s)
     }

@@ -364,9 +364,14 @@ pub fn hand_print_with(model: &Model, detail: Detail) -> Result<String, print::P
 /// grammar of the language (step 56a).
 pub(crate) use print::conditions::collected;
 pub use print::{
-    Detail, Element, ElementKind, PrintError, article, attribute_type, condition_text, elements,
-    end_line, guard_condition, instance_text, query_text, requirement_head, requirement_text,
-    rule_condition, summary, trace_item, transition_label, value_text,
+    Detail, Element, ElementKind, PrintError, article, guard_condition, hand_attribute_type,
+    hand_condition_text, hand_elements, hand_end_line, hand_instance_text, hand_query_text,
+    hand_trace_item, hand_transition_label, hand_value_text, requirement_head, requirement_text,
+    rule_condition, summary,
+};
+pub use printed::{
+    attribute_type, condition_text, elements, end_line, instance_text, query_text, trace_item,
+    transition_label, value_text,
 };
 
 /// Print an IR model with descriptions in full, as a summary, or not at all.

@@ -71,7 +71,7 @@ pub struct Element {
 }
 
 /// Every element of a model, in canonical order.
-pub fn elements(model: &Model) -> Result<Vec<Element>> {
+pub fn hand_elements(model: &Model) -> Result<Vec<Element>> {
     let mut out = Vec::new();
     let mut push = |id: &str, owner: &str, kind, text: String, d: &Option<String>| {
         out.push(Element {
@@ -190,7 +190,7 @@ pub fn elements(model: &Model) -> Result<Vec<Element>> {
                 &e.id,
                 &a.name,
                 ElementKind::End,
-                end_line(e)?,
+                hand_end_line(e)?,
                 &e.description,
             );
         }
@@ -200,7 +200,7 @@ pub fn elements(model: &Model) -> Result<Vec<Element>> {
             &q.id,
             &q.id,
             ElementKind::Query,
-            query_text(q)?,
+            hand_query_text(q)?,
             &q.description,
         );
     }
@@ -241,7 +241,7 @@ pub fn elements(model: &Model) -> Result<Vec<Element>> {
 pub fn requirement_text(model: &Model, r: &Requirement) -> Result<String> {
     let mut s = requirement_head(r);
     for id in &r.satisfied_by {
-        s.push_str(&format!("\n  - {}", trace_item(model, r, id)?));
+        s.push_str(&format!("\n  - {}", hand_trace_item(model, r, id)?));
     }
     Ok(s)
 }

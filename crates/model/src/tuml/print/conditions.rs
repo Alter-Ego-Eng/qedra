@@ -300,13 +300,14 @@ pub(super) fn clause(element: &str, e: &Expr) -> Result<String> {
     }
 }
 
-/// A condition as the language writes it: `the remaining is at most 100`.
-pub fn condition_text(e: &Expr) -> Result<String> {
+/// A condition as the hand-written printer writes it (a second opinion
+/// in the tests; [`super::super::printed::condition_text`] prints them).
+pub fn hand_condition_text(e: &Expr) -> Result<String> {
     condition("", e)
 }
 
-/// A value as the language writes it: `the delivered plus the remaining`.
-pub fn value_text(e: &Expr) -> Result<String> {
+/// A value as the hand-written printer writes it.
+pub fn hand_value_text(e: &Expr) -> Result<String> {
     value("", e, 0)
 }
 

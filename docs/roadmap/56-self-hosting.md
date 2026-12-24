@@ -137,10 +137,22 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   25M interpreted and 1.5M for the hand-written printer. Since then
   every model qed prints (`qed fmt`, `qed apply`, the editor) is printed
   this way (`qed_model::tuml::printed`); the hand-written printer stays
-  as a second opinion, kept equal by the corpus test. Left for 56a: its
-  many fragments (a condition, a transition's label, an attribute's type)
-  used by reviews, diagrams and the editor, printed as rules of the same
-  grammar, after which the hand-written printer goes. The transformation language gained what
+  as a second opinion, kept equal by the corpus test. Conditions and
+  values printed alone (a rule's or a guard's condition, for reviews,
+  diagrams and generators) come from the rules `condition` and `value`
+  of the same grammar, compiled as functions of their own, and so do an
+  attribute's type, an association's end, a transition's label, a query
+  and an instance: each made alone by its mapping (the transformation
+  compiles one function per mapping of one source, outside any model)
+  and printed by a rule of its own (`attribute_type`, `end_text`,
+  `transition_label`, `query_text`). The inventory of elements (each
+  element as one sentence, for review diffs and the editor) and the
+  items of requirements follow: each declaration made by its mapping
+  within the model (`Within`, the mappings of any number of sources run
+  on parts of one input, its objects found by id) and printed by its
+  rule. Every public printing function of qed now runs from the models,
+  each kept equal to the hand-written printer by the tests. Left for
+  56a: the hand-written printer itself, to delete. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

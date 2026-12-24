@@ -22,6 +22,136 @@ pub fn print(v: &Document) -> Option<String> {
     }
 }
 
+/// A Expr alone, as the rule `condition` prints it.
+pub fn condition(v: &Expr) -> Option<String> {
+    let mut out = Vec::new();
+    if r_condition(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A Expr alone, as the rule `value` prints it.
+pub fn value(v: &Expr) -> Option<String> {
+    let mut out = Vec::new();
+    if r_value(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A AttributeLine alone, as the rule `attribute_type` prints it.
+pub fn attribute_type(v: &AttributeLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_attribute_type(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A EndLine alone, as the rule `end_text` prints it.
+pub fn end_text(v: &EndLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_end_text(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A TransitionLine alone, as the rule `transition_label` prints it.
+pub fn transition_label(v: &TransitionLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_transition_label(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A Block alone, as the rule `query_text` prints it.
+pub fn query_text(v: &Block) -> Option<String> {
+    let mut out = Vec::new();
+    if r_query_text(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A Block alone, as the rule `instance_declaration` prints it.
+pub fn instance(v: &Block) -> Option<String> {
+    let mut out = Vec::new();
+    if r_instance_declaration(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A Head alone, as the rule `head` prints it.
+pub fn head(v: &Head) -> Option<String> {
+    let mut out = Vec::new();
+    if r_head(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A Block alone, as the rule `block` prints it.
+pub fn block(v: &Block) -> Option<String> {
+    let mut out = Vec::new();
+    if r_block(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A AttributeLine alone, as the rule `attribute_line` prints it.
+pub fn attribute_line(v: &AttributeLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_attribute_line(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A StateLine alone, as the rule `state_name` prints it.
+pub fn state_name(v: &StateLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_state_name(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A TransitionLine alone, as the rule `transition_line` prints it.
+pub fn transition_line(v: &TransitionLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_transition_line(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
+/// A SlotLine alone, as the rule `slot_line` prints it.
+pub fn slot_line(v: &SlotLine) -> Option<String> {
+    let mut out = Vec::new();
+    if r_slot_line(v, &mut [0u16; CURSORS], &mut out, 0) {
+        Some(crate::grammar::unparse::marked(&out, 2, usize::MAX))
+    } else {
+        None
+    }
+}
+
 fn r_document(v: &Document, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
     d <= DEPTH && ({ let x1: &Head = &v.head; { let c2 = &mut [0u16; CURSORS]; r_head(x1, c2, out, d + 1) } } && { loop { let before3 = *c; let len4 = out.len(); if !(rt::mark(out, LayoutKind::Newline, None) && match (&v.blocks).get(c[2] as usize) { Some(x5) => { c[2] += 1; let x5: &Block = x5; { let c6 = &mut [0u16; CURSORS]; r_block(x5, c6, out, d + 1) } } None => false }) { *c = before3; out.truncate(len4); break; } if *c == before3 { break; } } true })
 }
@@ -63,7 +193,11 @@ fn r_class_body(v: &Block, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usiz
 }
 
 fn r_attribute_line(v: &AttributeLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
-    d <= DEPTH && ({ let x1: &String = &v.name; rt::word(out, "WORD", x1.clone()) } && { let _ = { let s9 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "also") && rt::keyword(out, "called") && match (&v.other_names).get(c[11] as usize) { Some(x3) => { c[11] += 1; let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && { loop { let before5 = *c; let len6 = out.len(); if !(rt::keyword(out, "or") && match (&v.other_names).get(c[11] as usize) { Some(x7) => { c[11] += 1; let x7: &String = x7; rt::word(out, "WORD", x7.clone()) } None => false }) { *c = before5; out.truncate(len6); break; } if *c == before5 { break; } } true })) || { *c = s9.0; out.truncate(s9.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && { let x10: &Quantity = &v.multiplicity; { let c11 = &mut [0u16; CURSORS]; r_quantity(x10, c11, out, d + 1) } } && { let _ = { let s16 = (*c, out.len()); (({ let s13 = (*c, out.len()); ((*&v.references && (rt::keyword(out, "references") && rt::keyword(out, "to")))) || { *c = s13.0; out.truncate(s13.1); false } } || { let s15 = (*c, out.len()); ((*&v.reference && (rt::keyword(out, "reference") && rt::keyword(out, "to")))) || { *c = s15.0; out.truncate(s15.1); false } })) || { *c = s16.0; out.truncate(s16.1); false } }; true } && ({ let s19 = (*c, out.len()); ((rt::keyword(out, "measure") && rt::keyword(out, "in") && match (&v.unit).as_ref() { Some(x17) => { let x17: &String = x17; rt::word(out, "WORD", x17.clone()) } None => false })) || { *c = s19.0; out.truncate(s19.1); false } } || { let s22 = (*c, out.len()); (match (&v.type_name).as_ref() { Some(x20) => { let x20: &String = x20; rt::word(out, "WORD", x20.clone()) } None => false }) || { *c = s22.0; out.truncate(s22.1); false } }) && { let _ = { let s25 = (*c, out.len()); ((rt::keyword(out, "with") && match (&v.decimals).as_ref() { Some(x23) => { let x23: &i64 = x23; rt::word(out, "NATURAL", x23.to_string()) } None => false } && rt::keyword(out, "decimals"))) || { *c = s25.0; out.truncate(s25.1); false } }; true } && { let _ = { let s28 = (*c, out.len()); ((rt::keyword(out, "of") && rt::keyword(out, "at") && rt::keyword(out, "most") && match (&v.length).as_ref() { Some(x26) => { let x26: &i64 = x26; rt::word(out, "NATURAL", x26.to_string()) } None => false } && rt::keyword(out, "characters"))) || { *c = s28.0; out.truncate(s28.1); false } }; true } && { let _ = { let s37 = (*c, out.len()); ((rt::keyword(out, "from") && { let _ = { let s30 = (*c, out.len()); ((*&v.minimum_under_zero && rt::keyword(out, "negative"))) || { *c = s30.0; out.truncate(s30.1); false } }; true } && match (&v.minimum).as_ref() { Some(x31) => { let x31: &String = x31; rt::word(out, "WORD", x31.clone()) } None => false } && rt::keyword(out, "to") && { let _ = { let s34 = (*c, out.len()); ((*&v.maximum_under_zero && rt::keyword(out, "negative"))) || { *c = s34.0; out.truncate(s34.1); false } }; true } && match (&v.maximum).as_ref() { Some(x35) => { let x35: &String = x35; rt::word(out, "WORD", x35.clone()) } None => false })) || { *c = s37.0; out.truncate(s37.1); false } }; true } && { let _ = { let s40 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "initially") && match (&v.initial).as_ref() { Some(x38) => { let x38: &Expr = x38; { let c39 = &mut [0u16; CURSORS]; r_value(x38, c39, out, d + 1) } } None => false })) || { *c = s40.0; out.truncate(s40.1); false } }; true } && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s43 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x41) => { let x41: &String = x41; rt::word(out, "TUML_DESCRIPTION", x41.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s43.0; out.truncate(s43.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+    d <= DEPTH && ({ let x1: &String = &v.name; rt::word(out, "WORD", x1.clone()) } && { let _ = { let s9 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "also") && rt::keyword(out, "called") && match (&v.other_names).get(c[11] as usize) { Some(x3) => { c[11] += 1; let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && { loop { let before5 = *c; let len6 = out.len(); if !(rt::keyword(out, "or") && match (&v.other_names).get(c[11] as usize) { Some(x7) => { c[11] += 1; let x7: &String = x7; rt::word(out, "WORD", x7.clone()) } None => false }) { *c = before5; out.truncate(len6); break; } if *c == before5 { break; } } true })) || { *c = s9.0; out.truncate(s9.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && r_attribute_type(v, c, out, d + 1) && { let _ = { let s12 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "initially") && match (&v.initial).as_ref() { Some(x10) => { let x10: &Expr = x10; { let c11 = &mut [0u16; CURSORS]; r_value(x10, c11, out, d + 1) } } None => false })) || { *c = s12.0; out.truncate(s12.1); false } }; true } && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s15 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x13) => { let x13: &String = x13; rt::word(out, "TUML_DESCRIPTION", x13.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s15.0; out.truncate(s15.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+}
+
+fn r_attribute_type(v: &AttributeLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && ({ let x1: &Quantity = &v.multiplicity; { let c2 = &mut [0u16; CURSORS]; r_quantity(x1, c2, out, d + 1) } } && { let _ = { let s7 = (*c, out.len()); (({ let s4 = (*c, out.len()); ((*&v.references && (rt::keyword(out, "references") && rt::keyword(out, "to")))) || { *c = s4.0; out.truncate(s4.1); false } } || { let s6 = (*c, out.len()); ((*&v.reference && (rt::keyword(out, "reference") && rt::keyword(out, "to")))) || { *c = s6.0; out.truncate(s6.1); false } })) || { *c = s7.0; out.truncate(s7.1); false } }; true } && ({ let s10 = (*c, out.len()); ((rt::keyword(out, "measure") && rt::keyword(out, "in") && match (&v.unit).as_ref() { Some(x8) => { let x8: &String = x8; rt::word(out, "WORD", x8.clone()) } None => false })) || { *c = s10.0; out.truncate(s10.1); false } } || { let s13 = (*c, out.len()); (match (&v.type_name).as_ref() { Some(x11) => { let x11: &String = x11; rt::word(out, "WORD", x11.clone()) } None => false }) || { *c = s13.0; out.truncate(s13.1); false } }) && { let _ = { let s16 = (*c, out.len()); ((rt::keyword(out, "with") && match (&v.decimals).as_ref() { Some(x14) => { let x14: &i64 = x14; rt::word(out, "NATURAL", x14.to_string()) } None => false } && rt::keyword(out, "decimals"))) || { *c = s16.0; out.truncate(s16.1); false } }; true } && { let _ = { let s19 = (*c, out.len()); ((rt::keyword(out, "of") && rt::keyword(out, "at") && rt::keyword(out, "most") && match (&v.length).as_ref() { Some(x17) => { let x17: &i64 = x17; rt::word(out, "NATURAL", x17.to_string()) } None => false } && rt::keyword(out, "characters"))) || { *c = s19.0; out.truncate(s19.1); false } }; true } && { let _ = { let s28 = (*c, out.len()); ((rt::keyword(out, "from") && { let _ = { let s21 = (*c, out.len()); ((*&v.minimum_under_zero && rt::keyword(out, "negative"))) || { *c = s21.0; out.truncate(s21.1); false } }; true } && match (&v.minimum).as_ref() { Some(x22) => { let x22: &String = x22; rt::word(out, "WORD", x22.clone()) } None => false } && rt::keyword(out, "to") && { let _ = { let s25 = (*c, out.len()); ((*&v.maximum_under_zero && rt::keyword(out, "negative"))) || { *c = s25.0; out.truncate(s25.1); false } }; true } && match (&v.maximum).as_ref() { Some(x26) => { let x26: &String = x26; rt::word(out, "WORD", x26.clone()) } None => false })) || { *c = s28.0; out.truncate(s28.1); false } }; true })
 }
 
 fn r_quantity(v: &Quantity, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
@@ -75,7 +209,11 @@ fn r_association_declaration(v: &Block, c: &mut [u16; CURSORS], out: &mut Vec<To
 }
 
 fn r_end_line(v: &EndLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
-    d <= DEPTH && ({ let x1: &String = &v.name; rt::word(out, "WORD", x1.clone()) } && { let _ = { let s9 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "also") && rt::keyword(out, "called") && match (&v.other_names).get(c[11] as usize) { Some(x3) => { c[11] += 1; let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && { loop { let before5 = *c; let len6 = out.len(); if !(rt::keyword(out, "or") && match (&v.other_names).get(c[11] as usize) { Some(x7) => { c[11] += 1; let x7: &String = x7; rt::word(out, "WORD", x7.clone()) } None => false }) { *c = before5; out.truncate(len6); break; } if *c == before5 { break; } } true })) || { *c = s9.0; out.truncate(s9.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && { let x10: &Quantity = &v.multiplicity; { let c11 = &mut [0u16; CURSORS]; r_quantity(x10, c11, out, d + 1) } } && { let x12: &String = &v.participant; rt::word(out, "WORD", x12.clone()) } && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s16 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x14) => { let x14: &String = x14; rt::word(out, "TUML_DESCRIPTION", x14.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s16.0; out.truncate(s16.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+    d <= DEPTH && (r_end_text(v, c, out, d + 1) && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s3 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x1) => { let x1: &String = x1; rt::word(out, "TUML_DESCRIPTION", x1.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s3.0; out.truncate(s3.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+}
+
+fn r_end_text(v: &EndLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && ({ let x1: &String = &v.name; rt::word(out, "WORD", x1.clone()) } && { let _ = { let s9 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "also") && rt::keyword(out, "called") && match (&v.other_names).get(c[11] as usize) { Some(x3) => { c[11] += 1; let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && { loop { let before5 = *c; let len6 = out.len(); if !(rt::keyword(out, "or") && match (&v.other_names).get(c[11] as usize) { Some(x7) => { c[11] += 1; let x7: &String = x7; rt::word(out, "WORD", x7.clone()) } None => false }) { *c = before5; out.truncate(len6); break; } if *c == before5 { break; } } true })) || { *c = s9.0; out.truncate(s9.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && { let x10: &Quantity = &v.multiplicity; { let c11 = &mut [0u16; CURSORS]; r_quantity(x10, c11, out, d + 1) } } && { let x12: &String = &v.participant; rt::word(out, "WORD", x12.clone()) })
 }
 
 fn r_reading_line(v: &ReadingLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
@@ -259,7 +397,19 @@ fn r_state_name(v: &StateLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: 
 }
 
 fn r_transition_line(v: &TransitionLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
-    d <= DEPTH && (({ let s3 = (*c, out.len()); ((rt::keyword(out, "after") && match (&v.after).as_ref() { Some(x1) => { let x1: &i64 = x1; rt::word(out, "TUML_DURATION", x1.to_string()) } None => false })) || { *c = s3.0; out.truncate(s3.1); false } } || { let s13 = (*c, out.len()); ((rt::keyword(out, "on") && match (&v.event).as_ref() { Some(x4) => { let x4: &String = x4; rt::word(out, "TUML_WORDS", x4.clone()) } None => false } && { let _ = { let s12 = (*c, out.len()); ((rt::keyword(out, "with") && match (&v.params).get(c[13] as usize) { Some(x6) => { c[13] += 1; let x6: &ParameterText = x6; { let c7 = &mut [0u16; CURSORS]; r_named_parameter(x6, c7, out, d + 1) } } None => false } && { loop { let before8 = *c; let len9 = out.len(); if !(rt::keyword(out, "and") && match (&v.params).get(c[13] as usize) { Some(x10) => { c[13] += 1; let x10: &ParameterText = x10; { let c11 = &mut [0u16; CURSORS]; r_named_parameter(x10, c11, out, d + 1) } } None => false }) { *c = before8; out.truncate(len9); break; } if *c == before8 { break; } } true })) || { *c = s12.0; out.truncate(s12.1); false } }; true })) || { *c = s13.0; out.truncate(s13.1); false } }) && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && { let x14: &String = &v.source; rt::word(out, "TUML_LAST", x14.clone()) } && rt::keyword(out, "becomes") && { let x16: &String = &v.target; rt::word(out, "TUML_LAST", x16.clone()) } && { let _ = { let s21 = (*c, out.len()); ((match (&v.guard).as_ref() { Some(k18) => { let k18: &Expr = k18; matches!(k18, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } None => false } && rt::keyword(out, "if") && match (&v.guard).as_ref() { Some(x19) => { let x19: &Expr = x19; { let c20 = &mut [0u16; CURSORS]; r_condition(x19, c20, out, d + 1) } } None => false })) || { *c = s21.0; out.truncate(s21.1); false } }; true } && { let _ = { let s28 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "then") && match (&v.effects).get(c[5] as usize) { Some(x22) => { c[5] += 1; let x22: &Effect = x22; { let c23 = &mut [0u16; CURSORS]; r_effect(x22, c23, out, d + 1) } } None => false } && { loop { let before24 = *c; let len25 = out.len(); if !(rt::keyword(out, "and") && match (&v.effects).get(c[5] as usize) { Some(x26) => { c[5] += 1; let x26: &Effect = x26; { let c27 = &mut [0u16; CURSORS]; r_effect(x26, c27, out, d + 1) } } None => false }) { *c = before24; out.truncate(len25); break; } if *c == before24 { break; } } true })) || { *c = s28.0; out.truncate(s28.1); false } }; true } && { let _ = { let s32 = (*c, out.len()); ((match (&v.afterwards).as_ref() { Some(k29) => { let k29: &Expr = k29; matches!(k29, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } None => false } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "afterwards") && match (&v.afterwards).as_ref() { Some(x30) => { let x30: &Expr = x30; { let c31 = &mut [0u16; CURSORS]; r_condition(x30, c31, out, d + 1) } } None => false })) || { *c = s32.0; out.truncate(s32.1); false } }; true } && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s35 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x33) => { let x33: &String = x33; rt::word(out, "TUML_DESCRIPTION", x33.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s35.0; out.truncate(s35.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+    d <= DEPTH && (({ let s3 = (*c, out.len()); ((rt::keyword(out, "after") && match (&v.after).as_ref() { Some(x1) => { let x1: &i64 = x1; rt::word(out, "TUML_DURATION", x1.to_string()) } None => false })) || { *c = s3.0; out.truncate(s3.1); false } } || { let s4 = (*c, out.len()); ((rt::keyword(out, "on") && r_transition_event(v, c, out, d + 1))) || { *c = s4.0; out.truncate(s4.1); false } }) && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && { let x5: &String = &v.source; rt::word(out, "TUML_LAST", x5.clone()) } && rt::keyword(out, "becomes") && { let x7: &String = &v.target; rt::word(out, "TUML_LAST", x7.clone()) } && r_transition_outcome(v, c, out, d + 1) && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s11 = (*c, out.len()); ((match (&v.description).as_ref() { Some(x9) => { let x9: &String = x9; rt::word(out, "TUML_DESCRIPTION", x9.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s11.0; out.truncate(s11.1); false } }; true } && rt::mark(out, LayoutKind::Dedent, None))
+}
+
+fn r_transition_label(v: &TransitionLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && (({ let s3 = (*c, out.len()); ((rt::keyword(out, "after") && match (&v.after).as_ref() { Some(x1) => { let x1: &i64 = x1; rt::word(out, "TUML_DURATION", x1.to_string()) } None => false })) || { *c = s3.0; out.truncate(s3.1); false } } || { let s4 = (*c, out.len()); (r_transition_event(v, c, out, d + 1)) || { *c = s4.0; out.truncate(s4.1); false } }) && r_transition_outcome(v, c, out, d + 1))
+}
+
+fn r_transition_event(v: &TransitionLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && (match (&v.event).as_ref() { Some(x1) => { let x1: &String = x1; rt::word(out, "TUML_WORDS", x1.clone()) } None => false } && { let _ = { let s9 = (*c, out.len()); ((rt::keyword(out, "with") && match (&v.params).get(c[13] as usize) { Some(x3) => { c[13] += 1; let x3: &ParameterText = x3; { let c4 = &mut [0u16; CURSORS]; r_named_parameter(x3, c4, out, d + 1) } } None => false } && { loop { let before5 = *c; let len6 = out.len(); if !(rt::keyword(out, "and") && match (&v.params).get(c[13] as usize) { Some(x7) => { c[13] += 1; let x7: &ParameterText = x7; { let c8 = &mut [0u16; CURSORS]; r_named_parameter(x7, c8, out, d + 1) } } None => false }) { *c = before5; out.truncate(len6); break; } if *c == before5 { break; } } true })) || { *c = s9.0; out.truncate(s9.1); false } }; true })
+}
+
+fn r_transition_outcome(v: &TransitionLine, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && ({ let _ = { let s4 = (*c, out.len()); ((match (&v.guard).as_ref() { Some(k1) => { let k1: &Expr = k1; matches!(k1, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } None => false } && rt::keyword(out, "if") && match (&v.guard).as_ref() { Some(x2) => { let x2: &Expr = x2; { let c3 = &mut [0u16; CURSORS]; r_condition(x2, c3, out, d + 1) } } None => false })) || { *c = s4.0; out.truncate(s4.1); false } }; true } && { let _ = { let s11 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "then") && match (&v.effects).get(c[5] as usize) { Some(x5) => { c[5] += 1; let x5: &Effect = x5; { let c6 = &mut [0u16; CURSORS]; r_effect(x5, c6, out, d + 1) } } None => false } && { loop { let before7 = *c; let len8 = out.len(); if !(rt::keyword(out, "and") && match (&v.effects).get(c[5] as usize) { Some(x9) => { c[5] += 1; let x9: &Effect = x9; { let c10 = &mut [0u16; CURSORS]; r_effect(x9, c10, out, d + 1) } } None => false }) { *c = before7; out.truncate(len8); break; } if *c == before7 { break; } } true })) || { *c = s11.0; out.truncate(s11.1); false } }; true } && { let _ = { let s15 = (*c, out.len()); ((match (&v.afterwards).as_ref() { Some(k12) => { let k12: &Expr = k12; matches!(k12, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } None => false } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "afterwards") && match (&v.afterwards).as_ref() { Some(x13) => { let x13: &Expr = x13; { let c14 = &mut [0u16; CURSORS]; r_condition(x13, c14, out, d + 1) } } None => false })) || { *c = s15.0; out.truncate(s15.1); false } }; true })
 }
 
 fn r_effect(v: &Effect, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
@@ -271,7 +421,11 @@ fn r_set_value(v: &Expr, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize)
 }
 
 fn r_query_declaration(v: &Block, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
-    d <= DEPTH && (rt::keyword(out, "Query") && match match v { Block::QueryDeclaration { name, .. } => Some(name), _ => None } { Some(x1) => { let x1: &String = x1; rt::word(out, "WORD", x1.clone()) } None => false } && { let _ = { let s7 = (*c, out.len()); ((rt::keyword(out, "for") && match (match v { Block::QueryDeclaration { article, .. } => Some(article), _ => None }).and_then(|x3| x3.as_ref()) { Some(x3) => { let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && match (match v { Block::QueryDeclaration { context, .. } => Some(context), _ => None }).and_then(|x5| x5.as_ref()) { Some(x5) => { let x5: &String = x5; rt::word(out, "WORD", x5.clone()) } None => false })) || { *c = s7.0; out.truncate(s7.1); false } }; true } && { let _ = { let s14 = (*c, out.len()); ((rt::keyword(out, "with") && match (match v { Block::QueryDeclaration { params, .. } => Some(params), _ => None }).and_then(|l| l.get(c[13] as usize)) { Some(x8) => { c[13] += 1; let x8: &ParameterText = x8; { let c9 = &mut [0u16; CURSORS]; r_named_parameter(x8, c9, out, d + 1) } } None => false } && { loop { let before10 = *c; let len11 = out.len(); if !(rt::keyword(out, "and") && match (match v { Block::QueryDeclaration { params, .. } => Some(params), _ => None }).and_then(|l| l.get(c[13] as usize)) { Some(x12) => { c[13] += 1; let x12: &ParameterText = x12; { let c13 = &mut [0u16; CURSORS]; r_named_parameter(x12, c13, out, d + 1) } } None => false }) { *c = before10; out.truncate(len11); break; } if *c == before10 { break; } } true })) || { *c = s14.0; out.truncate(s14.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s19 = (*c, out.len()); ((rt::keyword(out, "the") && { let _ = { let s16 = (*c, out.len()); ((matches!(match v { Block::QueryDeclaration { unique, .. } => Some(unique), _ => None }, Some(true)) && rt::keyword(out, "distinct"))) || { *c = s16.0; out.truncate(s16.1); false } }; true } && match (match v { Block::QueryDeclaration { projection, .. } => Some(projection), _ => None }).and_then(|x17| x17.as_ref()) { Some(x17) => { let x17: &String = x17; rt::word(out, "TUML_NAME", x17.clone()) } None => false } && rt::keyword(out, "of"))) || { *c = s19.0; out.truncate(s19.1); false } }; true } && ({ let s25 = (*c, out.len()); ((rt::keyword(out, "each") && match (match v { Block::QueryDeclaration { selects, .. } => Some(selects), _ => None }).and_then(|x20| x20.as_ref()) { Some(x20) => { let x20: &String = x20; rt::word(out, "WORD", x20.clone()) } None => false } && { let _ = { let s24 = (*c, out.len()); ((rt::keyword(out, "reachable") && rt::keyword(out, "through") && rt::keyword(out, "the") && match (match v { Block::QueryDeclaration { follows, .. } => Some(follows), _ => None }).and_then(|x22| x22.as_ref()) { Some(x22) => { let x22: &String = x22; rt::word(out, "TUML_NAME", x22.clone()) } None => false })) || { *c = s24.0; out.truncate(s24.1); false } }; true })) || { *c = s25.0; out.truncate(s25.1); false } } || { let s30 = (*c, out.len()); ((rt::keyword(out, "each") && match (match v { Block::QueryDeclaration { element, .. } => Some(element), _ => None }).and_then(|x26| x26.as_ref()) { Some(x26) => { let x26: &String = x26; rt::word(out, "TUML_WORDS", x26.clone()) } None => false } && rt::keyword(out, "of") && rt::keyword(out, "the") && match (match v { Block::QueryDeclaration { list, .. } => Some(list), _ => None }).and_then(|x28| x28.as_ref()) { Some(x28) => { let x28: &String = x28; rt::word(out, "TUML_NAME", x28.clone()) } None => false })) || { *c = s30.0; out.truncate(s30.1); false } }) && { let _ = { let s34 = (*c, out.len()); ((match match v { Block::QueryDeclaration { condition, .. } => Some(condition), _ => None } { Some(Some(k31)) => { let k31: &Expr = k31; matches!(k31, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } Some(None) => false, None => true } && rt::keyword(out, "such") && rt::keyword(out, "that") && match (match v { Block::QueryDeclaration { condition, .. } => Some(condition), _ => None }).and_then(|x32| x32.as_ref()) { Some(x32) => { let x32: &Expr = x32; { let c33 = &mut [0u16; CURSORS]; r_condition(x32, c33, out, d + 1) } } None => false })) || { *c = s34.0; out.truncate(s34.1); false } }; true } && { let _ = { let s43 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "ordered") && rt::keyword(out, "by") && rt::keyword(out, "the") && ({ let s37 = (*c, out.len()); (match (match v { Block::QueryDeclaration { order_key, .. } => Some(order_key), _ => None }).and_then(|x35| x35.as_ref()) { Some(x35) => { let x35: &String = x35; rt::word(out, "TUML_NAME", x35.clone()) } None => false }) || { *c = s37.0; out.truncate(s37.1); false } } || { let s40 = (*c, out.len()); (match (match v { Block::QueryDeclaration { order_element, .. } => Some(order_element), _ => None }).and_then(|x38| x38.as_ref()) { Some(x38) => { let x38: &String = x38; rt::word(out, "TUML_WORDS", x38.clone()) } None => false }) || { *c = s40.0; out.truncate(s40.1); false } }) && { let _ = { let s42 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && (matches!(match v { Block::QueryDeclaration { descending, .. } => Some(descending), _ => None }, Some(true)) && (rt::keyword(out, "highest") && rt::keyword(out, "first"))))) || { *c = s42.0; out.truncate(s42.1); false } }; true })) || { *c = s43.0; out.truncate(s43.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ".") && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Dedent, None) && { let _ = { let s46 = (*c, out.len()); ((match (match v { Block::QueryDeclaration { description, .. } => Some(description), _ => None }).and_then(|x44| x44.as_ref()) { Some(x44) => { let x44: &String = x44; rt::word(out, "TUML_DESCRIPTION", x44.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s46.0; out.truncate(s46.1); false } }; true })
+    d <= DEPTH && (r_query_text(v, c, out, d + 1) && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Dedent, None) && { let _ = { let s3 = (*c, out.len()); ((match (match v { Block::QueryDeclaration { description, .. } => Some(description), _ => None }).and_then(|x1| x1.as_ref()) { Some(x1) => { let x1: &String = x1; rt::word(out, "TUML_DESCRIPTION", x1.clone()) } None => false } && rt::mark(out, LayoutKind::Newline, None))) || { *c = s3.0; out.truncate(s3.1); false } }; true })
+}
+
+fn r_query_text(v: &Block, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
+    d <= DEPTH && (rt::keyword(out, "Query") && match match v { Block::QueryDeclaration { name, .. } => Some(name), _ => None } { Some(x1) => { let x1: &String = x1; rt::word(out, "WORD", x1.clone()) } None => false } && { let _ = { let s7 = (*c, out.len()); ((rt::keyword(out, "for") && match (match v { Block::QueryDeclaration { article, .. } => Some(article), _ => None }).and_then(|x3| x3.as_ref()) { Some(x3) => { let x3: &String = x3; rt::word(out, "WORD", x3.clone()) } None => false } && match (match v { Block::QueryDeclaration { context, .. } => Some(context), _ => None }).and_then(|x5| x5.as_ref()) { Some(x5) => { let x5: &String = x5; rt::word(out, "WORD", x5.clone()) } None => false })) || { *c = s7.0; out.truncate(s7.1); false } }; true } && { let _ = { let s14 = (*c, out.len()); ((rt::keyword(out, "with") && match (match v { Block::QueryDeclaration { params, .. } => Some(params), _ => None }).and_then(|l| l.get(c[13] as usize)) { Some(x8) => { c[13] += 1; let x8: &ParameterText = x8; { let c9 = &mut [0u16; CURSORS]; r_named_parameter(x8, c9, out, d + 1) } } None => false } && { loop { let before10 = *c; let len11 = out.len(); if !(rt::keyword(out, "and") && match (match v { Block::QueryDeclaration { params, .. } => Some(params), _ => None }).and_then(|l| l.get(c[13] as usize)) { Some(x12) => { c[13] += 1; let x12: &ParameterText = x12; { let c13 = &mut [0u16; CURSORS]; r_named_parameter(x12, c13, out, d + 1) } } None => false }) { *c = before10; out.truncate(len11); break; } if *c == before10 { break; } } true })) || { *c = s14.0; out.truncate(s14.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ":") && rt::mark(out, LayoutKind::Newline, None) && rt::mark(out, LayoutKind::Indent, None) && { let _ = { let s19 = (*c, out.len()); ((rt::keyword(out, "the") && { let _ = { let s16 = (*c, out.len()); ((matches!(match v { Block::QueryDeclaration { unique, .. } => Some(unique), _ => None }, Some(true)) && rt::keyword(out, "distinct"))) || { *c = s16.0; out.truncate(s16.1); false } }; true } && match (match v { Block::QueryDeclaration { projection, .. } => Some(projection), _ => None }).and_then(|x17| x17.as_ref()) { Some(x17) => { let x17: &String = x17; rt::word(out, "TUML_NAME", x17.clone()) } None => false } && rt::keyword(out, "of"))) || { *c = s19.0; out.truncate(s19.1); false } }; true } && ({ let s25 = (*c, out.len()); ((rt::keyword(out, "each") && match (match v { Block::QueryDeclaration { selects, .. } => Some(selects), _ => None }).and_then(|x20| x20.as_ref()) { Some(x20) => { let x20: &String = x20; rt::word(out, "WORD", x20.clone()) } None => false } && { let _ = { let s24 = (*c, out.len()); ((rt::keyword(out, "reachable") && rt::keyword(out, "through") && rt::keyword(out, "the") && match (match v { Block::QueryDeclaration { follows, .. } => Some(follows), _ => None }).and_then(|x22| x22.as_ref()) { Some(x22) => { let x22: &String = x22; rt::word(out, "TUML_NAME", x22.clone()) } None => false })) || { *c = s24.0; out.truncate(s24.1); false } }; true })) || { *c = s25.0; out.truncate(s25.1); false } } || { let s30 = (*c, out.len()); ((rt::keyword(out, "each") && match (match v { Block::QueryDeclaration { element, .. } => Some(element), _ => None }).and_then(|x26| x26.as_ref()) { Some(x26) => { let x26: &String = x26; rt::word(out, "TUML_WORDS", x26.clone()) } None => false } && rt::keyword(out, "of") && rt::keyword(out, "the") && match (match v { Block::QueryDeclaration { list, .. } => Some(list), _ => None }).and_then(|x28| x28.as_ref()) { Some(x28) => { let x28: &String = x28; rt::word(out, "TUML_NAME", x28.clone()) } None => false })) || { *c = s30.0; out.truncate(s30.1); false } }) && { let _ = { let s34 = (*c, out.len()); ((match match v { Block::QueryDeclaration { condition, .. } => Some(condition), _ => None } { Some(Some(k31)) => { let k31: &Expr = k31; matches!(k31, Expr::Unary { .. } | Expr::Binary { .. } | Expr::Contains { .. } | Expr::Exists { .. } | Expr::ForAll { .. } | Expr::Presence { .. } | Expr::ElementsOf { .. } | Expr::Reachable { .. } | Expr::TextTest { .. } | Expr::Distinct { .. } | Expr::Parts { .. } | Expr::AllDistinct { .. } | Expr::LinkedEach { .. } | Expr::Consecutive { .. } | Expr::EachWord { .. } | Expr::OneOf { .. }) } Some(None) => false, None => true } && rt::keyword(out, "such") && rt::keyword(out, "that") && match (match v { Block::QueryDeclaration { condition, .. } => Some(condition), _ => None }).and_then(|x32| x32.as_ref()) { Some(x32) => { let x32: &Expr = x32; { let c33 = &mut [0u16; CURSORS]; r_condition(x32, c33, out, d + 1) } } None => false })) || { *c = s34.0; out.truncate(s34.1); false } }; true } && { let _ = { let s43 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && rt::keyword(out, "ordered") && rt::keyword(out, "by") && rt::keyword(out, "the") && ({ let s37 = (*c, out.len()); (match (match v { Block::QueryDeclaration { order_key, .. } => Some(order_key), _ => None }).and_then(|x35| x35.as_ref()) { Some(x35) => { let x35: &String = x35; rt::word(out, "TUML_NAME", x35.clone()) } None => false }) || { *c = s37.0; out.truncate(s37.1); false } } || { let s40 = (*c, out.len()); (match (match v { Block::QueryDeclaration { order_element, .. } => Some(order_element), _ => None }).and_then(|x38| x38.as_ref()) { Some(x38) => { let x38: &String = x38; rt::word(out, "TUML_WORDS", x38.clone()) } None => false }) || { *c = s40.0; out.truncate(s40.1); false } }) && { let _ = { let s42 = (*c, out.len()); ((rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, ",") && (matches!(match v { Block::QueryDeclaration { descending, .. } => Some(descending), _ => None }, Some(true)) && (rt::keyword(out, "highest") && rt::keyword(out, "first"))))) || { *c = s42.0; out.truncate(s42.1); false } }; true })) || { *c = s43.0; out.truncate(s43.1); false } }; true } && rt::mark(out, LayoutKind::Glue, None) && rt::keyword(out, "."))
 }
 
 fn r_requirement_declaration(v: &Block, c: &mut [u16; CURSORS], out: &mut Vec<Token>, d: usize) -> bool {
