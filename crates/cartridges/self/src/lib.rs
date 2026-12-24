@@ -62,6 +62,13 @@ impl Cartridge for SelfCartridge {
             out.emit("rust/printer.rs".to_string(), printer::tuml()?)?;
             out.emit("rust/sentences_of.rs".to_string(), transformation::tuml()?)?;
         }
+        // The printing grammar of patches, compiled.
+        if input.model.name == "Patches" {
+            out.emit(
+                "rust/patch_printer.rs".to_string(),
+                printer::patches(input.model)?,
+            )?;
+        }
         // The transformation language's printing grammar, compiled.
         if input.model.name == "Transformation" {
             out.emit(

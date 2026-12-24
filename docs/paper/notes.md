@@ -1061,3 +1061,12 @@ reserved words was older than the language model's).
   that the grammar is complete: every test that held a transformation's
   canonical text (the transform crate's procedures and values, the
   lowering oracle, the documentation) passed unchanged against it.
+- 2026-12-24, step 56a, patches written from a grammar. Decision: the
+  patch metamodel (`model/self/patches.tuml`) holds a patch as it is
+  written, its declarations as text already printed by the model's
+  grammar, rather than declarations as syntax trees. Reason: the tools
+  that write patches start from printed models (they compare canonical
+  texts block by block), and a syntax tree of a declaration cannot be
+  printed without resolving it in its model. What was hand-written in
+  three places (the head, the operation words, the indentation) is now
+  one grammar.

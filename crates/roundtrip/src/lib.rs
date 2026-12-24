@@ -29,6 +29,7 @@ pub mod diff;
 pub use diff::{Files, Hunk, distance, hunks};
 
 use qed_model::ir::Model;
+use qed_model::patches::{Operation, Patch};
 use qed_model::tuml;
 use std::collections::BTreeSet;
 
@@ -179,27 +180,39 @@ pub fn patch_between(old: &str, new: &str) -> Result<String, String> {
     }
     let header = a.first().ok_or("an empty model")?;
     let first = header.lines().next().unwrap_or_default();
-    let named = first
+    // `Model Shop, version 2, uses …`: its name and version.
+    let mut head = first
         .strip_prefix("Model ")
         .and_then(|r| r.strip_suffix('.'))
-        .ok_or("the model has no header line")?;
-    let mut patch = format!("Patch for {named}.\n\nReplace:\n");
-    let changed: Vec<&String> = a
+        .ok_or("the model has no header line")?
+        .split(", ");
+    let model = head.next().unwrap_or_default().to_string();
+    let version = head
+        .next()
+        .and_then(|v| v.strip_prefix("version "))
+        .and_then(|v| v.parse().ok())
+        .ok_or("the model's header has no version")?;
+    let changed: Vec<String> = a
         .iter()
         .zip(&b)
         .filter(|(x, y)| x != y)
-        .map(|p| p.1)
+        .map(|p| p.1.trim_end_matches('\n').to_string())
         .collect();
-    for (i, block) in changed.iter().enumerate() {
-        if i > 0 {
-            patch.push('\n');
-        }
-        for line in block.lines() {
-            patch.push_str("  ");
-            patch.push_str(line);
-            patch.push('\n');
-        }
-    }
+    let operations = if changed.is_empty() {
+        Vec::new()
+    } else {
+        vec![Operation::Replacement {
+            declarations: changed,
+        }]
+    };
+    // Written by the printing grammar of patches (step 56a).
+    let patch = qed_model::patch_printer::print(&Patch {
+        model,
+        version,
+        description: None,
+        operations,
+    })
+    .ok_or("the lifted patch cannot be printed")?;
     let applied =
         tuml::apply(old, &patch).map_err(|e| format!("the lifted patch does not apply: {e}"))?;
     let applied = tuml::print(&applied).map_err(|e| e.to_string())?;

@@ -172,8 +172,16 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   (`generated/self/rust/transformation_printer.rs`), and the hand-written
   transformation printer (527 lines) was deleted the same day: every test
   that held a transformation's canonical text now checks the compiled
-  printer. What remains for 56a: patches, whose head and operations are
-  still printed in Rust. The transformation language gained what
+  printer. Then patches (2026-12-24): `model/self/patches.tuml` (self
+  session `self-patches`) is a patch as it is written, its declarations
+  already printed by the model's grammar, and
+  `model/grammar/patch.print.ebnf`, compiled by the self cartridge
+  (`patch_printer.rs`), writes its head and operations. The three tools
+  that wrote patches by hand (`qed lift`'s round trip, the OCL import,
+  the fixes of preferences) build one and print it. With this, every
+  text qed writes in its own languages comes from a grammar; reading a
+  patch (its head and operations) is still the hand-written parser's,
+  which is 56b. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

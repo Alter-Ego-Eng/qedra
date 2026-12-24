@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-patches/before.tuml",
+  "change": "Describe patches as they are written (step 56a): a patch's head and its operations, with the declarations they add, replace or change already printed by the model's printing grammar, so that the tools that write patches make one and a printing grammar prints it.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Patches, version 1.\n> Patches as they are written (step 56a): the head of a patch and its\n> operations, with the declarations they add, replace or change already\n> printed by the model's printing grammar. Tools that write patches (`qed\n> lift`, the OCL import, preferences) make one and print it with the\n> printing grammar `model/grammar/patch.print.ebnf`.\n\nAdd:\n  A Patch has:\n  > `Patch for Shop, version 2.`, its description, then its operations, a\n  > blank line before each.\n    - model: text\n    - version: integer\n    - description: optional text\n      > The model's description, set or replaced.\n    - operations: list of Operation\n\n  An Operation is abstract.\n  > One change a patch makes.\n\n  An Addition is a kind of Operation and has:\n  > `Add:` and the declarations added, merged into the elements of the\n  > same name.\n    - declarations: one or more text\n      > Each as the model's printing grammar prints it.\n\n  A Replacement is a kind of Operation and has:\n  > `Replace:` and the declarations that replace the elements of the same\n  > name.\n    - declarations: one or more text\n\n  A Change is a kind of Operation and has:\n  > `Change:` and instances whose values and links listed replace theirs.\n    - declarations: one or more text\n\n  A Removal is a kind of Operation and has:\n  > `Remove Customer.`, `Remove operation parse level.`, `Remove\n  > requirement \"never overdose\".`\n    - what: optional text\n      > `operation`, `query` or `requirement`; none for a class, an\n      > enumeration or an association.\n    - name: text\n      > As written: `Customer`, `parse level`, `\"never overdose\"`.\n\n  A RemovalOfItems is a kind of Operation and has:\n  > `Remove from an Order:` and the items removed, one per line after `-`.\n    - target: text\n      > As written: `an Order`, `Courtyard`, `state machine Lifecycle for\n      > an Order`.\n    - items: one or more text\n\n  A Use is a kind of Operation and has:\n  > `Use House and Payments.`: models of the directory the model then\n  > uses.\n    - models: one or more text\n\n  A Move is a kind of Operation and has:\n  > `Move State and Transition to Machines.`: declarations moved to\n  > another model, described when it is new.\n    - names: one or more text\n    - destination: text\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

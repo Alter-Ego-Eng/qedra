@@ -1,0 +1,61 @@
+Model Patches, version 1.
+> Patches as they are written (step 56a): the head of a patch and its
+> operations, with the declarations they add, replace or change already
+> printed by the model's printing grammar. Tools that write patches (`qed
+> lift`, the OCL import, preferences) make one and print it with the
+> printing grammar `model/grammar/patch.print.ebnf`.
+
+A Patch has:
+> `Patch for Shop, version 2.`, its description, then its operations, a
+> blank line before each.
+  - model: text
+  - version: integer
+  - description: optional text
+    > The model's description, set or replaced.
+  - operations: list of Operation
+
+An Operation is abstract.
+> One change a patch makes.
+
+An Addition is a kind of Operation and has:
+> `Add:` and the declarations added, merged into the elements of the
+> same name.
+  - declarations: one or more text
+    > Each as the model's printing grammar prints it.
+
+A Replacement is a kind of Operation and has:
+> `Replace:` and the declarations that replace the elements of the same
+> name.
+  - declarations: one or more text
+
+A Change is a kind of Operation and has:
+> `Change:` and instances whose values and links listed replace theirs.
+  - declarations: one or more text
+
+A Removal is a kind of Operation and has:
+> `Remove Customer.`, `Remove operation parse level.`, `Remove
+> requirement "never overdose".`
+  - what: optional text
+    > `operation`, `query` or `requirement`; none for a class, an
+    > enumeration or an association.
+  - name: text
+    > As written: `Customer`, `parse level`, `"never overdose"`.
+
+A RemovalOfItems is a kind of Operation and has:
+> `Remove from an Order:` and the items removed, one per line after `-`.
+  - target: text
+    > As written: `an Order`, `Courtyard`, `state machine Lifecycle for
+    > an Order`.
+  - items: one or more text
+
+A Use is a kind of Operation and has:
+> `Use House and Payments.`: models of the directory the model then
+> uses.
+  - models: one or more text
+
+A Move is a kind of Operation and has:
+> `Move State and Transition to Machines.`: declarations moved to
+> another model, described when it is new.
+  - names: one or more text
+  - destination: text
+  - description: optional text

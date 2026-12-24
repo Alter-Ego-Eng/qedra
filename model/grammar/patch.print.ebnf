@@ -1,0 +1,38 @@
+(* Patches as they are written (step 56a): the printing grammar of
+   model/self/patches.tuml. A patch's declarations are printed by the
+   model's own printing grammar (tuml.print.ebnf) before they get here;
+   this grammar writes the head of the patch, its operations and their
+   layout. Layout as in tuml.print.ebnf: `? newline ?`, `? indent ?`,
+   `? dedent ?`, `? glue ?`; a word of several lines takes the margin on
+   each line after its first. WORD and NATURAL are written as they are,
+   TUML_DESCRIPTION each line after `> `. *)
+
+patch returns Patch =
+    "Patch" "for" model=WORD ? glue ? "," "version" version=NATURAL ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    { ? newline ? operations+=operation } ;
+
+operation returns Operation =
+    #Addition "Add" ? glue ? ":" ? newline ? declarations
+  | #Replacement "Replace" ? glue ? ":" ? newline ? declarations
+  | #Change "Change" ? glue ? ":" ? newline ? declarations
+  | #Removal "Remove" [ what=WORD ] name=WORD ? glue ? "." ? newline ?
+  | #RemovalOfItems "Remove" "from" target=WORD ? glue ? ":" ? newline ?
+    ? indent ? "-" items+=WORD ? newline ? { "-" items+=WORD ? newline ? } ? dedent ?
+  | #Use "Use" models ? glue ? "." ? newline ?
+  | #Move "Move" names "to" destination=WORD ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+(* Declarations indented, a blank line between each. *)
+declarations returns Operation =
+    ? indent ? declarations+=WORD ? newline ?
+    { ? newline ? declarations+=WORD ? newline ? } ? dedent ? ;
+
+(* `House`, `House and Payments`, `A, B and C`. *)
+models returns Operation =
+    models+=WORD { ? glue ? "," models+=WORD } "and" models+=WORD models+=END
+  | models+=WORD models+=END ;
+
+names returns Operation =
+    names+=WORD { ? glue ? "," names+=WORD } "and" names+=WORD names+=END
+  | names+=WORD names+=END ;

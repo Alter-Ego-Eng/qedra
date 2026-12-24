@@ -89,11 +89,18 @@ fn fix_patch(composed: &Model, models: &[&Model], e: &Evaluation) -> Result<Opti
         }
     }
     let text = tuml::instance_text(&fixed).map_err(|err| format!("{err:?}"))?;
-    let body: String = text.lines().map(|l| format!("  {l}\n")).collect();
-    Ok(Some(format!(
-        "Patch for {}, version {}.\n\nReplace:\n{body}",
-        owner.name, owner.version
-    )))
+    // Written by the printing grammar of patches (step 56a).
+    let patch = qed_model::patches::Patch {
+        model: owner.name.clone(),
+        version: owner.version,
+        description: None,
+        operations: vec![qed_model::patches::Operation::Replacement {
+            declarations: vec![text.trim_end_matches('\n').to_string()],
+        }],
+    };
+    qed_model::patch_printer::print(&patch)
+        .map(Some)
+        .ok_or_else(|| "the patch cannot be printed".into())
 }
 
 /// The evaluations in text: a count of each result, then each instance that

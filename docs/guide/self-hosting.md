@@ -558,3 +558,11 @@ a comma after it as its own), and the grammar states that in layers:
 test prints every transformation of the repository and of the
 documentation, interpreted and compiled, and compares it with the text as
 written.
+
+Patches are written the same way: a tool that changes a model (the lift
+of edited generated code, the OCL import, the fixes of preferences) makes
+a patch as [`model/self/patches.tuml`](../../model/self/patches.tuml)
+describes it, with its declarations printed by the model's grammar, and
+[`model/grammar/patch.print.ebnf`](../../model/grammar/patch.print.ebnf)
+writes its head and operations (`Patch for Shop, version 2.`, `Replace:`,
+`Remove from an Order:`, `Use House and Payments.`).

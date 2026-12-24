@@ -967,3 +967,22 @@ pub fn transformation(metamodel: &qed_model::ir::Model) -> Result<String, Cartri
         &[],
     )
 }
+
+/// Patches as `model/grammar/patch.print.ebnf` prints them, over
+/// `model/self/patches.tuml`.
+pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(
+        "patch.print",
+        include_str!("../../../../model/grammar/patch.print.ebnf"),
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    compile(
+        &grammar,
+        &[structure],
+        "patch",
+        "model/grammar/patch.print.ebnf",
+        "patches",
+        &[],
+    )
+}

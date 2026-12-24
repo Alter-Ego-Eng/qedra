@@ -1,0 +1,1 @@
+Describe patches as they are written (step 56a): a patch's head and its operations, with the declarations they add, replace or change already printed by the model's printing grammar, so that the tools that write patches make one and a printing grammar prints it.

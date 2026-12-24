@@ -1,0 +1,1 @@
+- Patches that qed writes (step 56a), in `qed lift`, the OCL import and the fixes of preferences, are printed by the printing grammar `model/grammar/patch.print.ebnf` from the patch metamodel `model/self/patches.tuml`, compiled by the self cartridge; a patch for a model that uses others is now headed `Patch for Shop, version 2.` as patches are written.

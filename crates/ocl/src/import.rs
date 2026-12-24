@@ -16,6 +16,7 @@ use qed_model::ir::{
     Assignment, BinaryOp, Call, Class, Event, Expr, Invariant, ListOp, ListUpdate, Model,
     Parameter, PrimType, Range, Transition, TypeRef, UnaryOp,
 };
+use qed_model::patches::{Operation, Patch};
 use qed_model::tuml;
 use qed_model::tuml::names::words;
 
@@ -953,27 +954,25 @@ fn patch(old: &Model, old_text: &str, new_text: &str) -> Result<String, String> 
             None => add.push(block),
         }
     }
-    let indent = |bs: &[&String]| {
-        let mut s = String::new();
-        for (i, block) in bs.iter().enumerate() {
-            if i > 0 {
-                s.push('\n');
-            }
-            for line in block.lines() {
-                s.push_str("  ");
-                s.push_str(line);
-                s.push('\n');
-            }
-        }
-        s
-    };
-    let mut p = format!("Patch for {}, version {}.\n", old.name, old.version);
+    // Written by the printing grammar of patches (step 56a).
+    let mut operations = Vec::new();
     if !replace.is_empty() {
-        p.push_str(&format!("\nReplace:\n{}", indent(&replace)));
+        operations.push(Operation::Replacement {
+            declarations: replace.into_iter().cloned().collect(),
+        });
     }
     if !add.is_empty() {
-        p.push_str(&format!("\nAdd:\n{}", indent(&add)));
+        operations.push(Operation::Addition {
+            declarations: add.into_iter().cloned().collect(),
+        });
     }
+    let p = qed_model::patch_printer::print(&Patch {
+        model: old.name.clone(),
+        version: old.version,
+        description: None,
+        operations,
+    })
+    .ok_or("the patch cannot be printed")?;
     let applied = tuml::apply(old_text, &p)
         .map_err(|e| format!("the imported patch does not apply: {e}\n{p}"))?;
     let applied = tuml::print(&applied).map_err(|e| e.to_string())?;

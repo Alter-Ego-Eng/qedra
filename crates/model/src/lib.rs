@@ -93,6 +93,18 @@ pub mod sentences;
 #[path = "../../../generated/self/rust/printer.rs"]
 pub mod printer;
 
+/// Patches as they are written (step 56a), generated from
+/// `model/self/patches.tuml`: a patch's head and operations, with their
+/// declarations already printed, for the tools that write patches.
+#[path = "../../../generated/self/rust/patches.rs"]
+pub mod patches;
+
+/// Patches printed: the printing grammar `model/grammar/patch.print.ebnf`
+/// compiled to Rust by the self cartridge (step 56a).
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/patch_printer.rs"]
+pub mod patch_printer;
+
 /// What a transformation compiled to Rust calls (step 56a).
 pub mod transformed;
 
