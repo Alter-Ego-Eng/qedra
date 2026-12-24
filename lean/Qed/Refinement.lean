@@ -20,7 +20,10 @@ what the model says.
 
 Values are those of the expressions the gate types (integers, booleans,
 enumeration values, texts and lists); decimals are not modelled here and
-evaluate to nothing on both sides alike.
+evaluate to nothing on both sides alike. `and` and `or` read their right
+side only when needed, and values computed in rounds and sums over lists
+are computed (step 56e: the simulator runs back to back with these
+definitions, `Qed.Interpret`, and agrees with them on every model).
 -/
 import Qed.Procedures
 
@@ -70,6 +73,32 @@ def op2 : Operator → Val → Val → Option Val
   | .And, .bool a, .bool b => some (.bool (a && b))
   | .Or, .bool a, .bool b => some (.bool (a || b))
   | _, _, _ => none
+
+/-- A binary operator on the values of its sides: `and` and `or` read
+their right side only when the left does not decide, as C's `&&` and `||`
+do and as the simulator does, so `the number of the readings is equal to 0
+or the last of the readings is …` holds of an empty list. -/
+def bin (op : Operator) (a b : Option Val) : Option Val :=
+  match op, a with
+  | .And, some (.bool false) => some (.bool false)
+  | .Or, some (.bool true) => some (.bool true)
+  | _, _ => match a, b with
+    | some x, some y => op2 op x y
+    | _, _ => none
+
+/-- The sum of whole numbers, none when one is not. -/
+def sumOf (vs : List (Option Val)) : Option Val :=
+  (vs.mapM fun (v : Option Val) => match v with | some (.int n) => some n | _ => none).map
+    fun (ns : List Int) => Val.int ns.sum
+
+/-- A value computed in rounds: the variable stays once `stop` holds,
+else becomes `step`, for at most so many rounds. -/
+def rounds (stop : Val → Option Val) (step : Val → Option Val) : Nat → Val → Option Val
+  | 0, x => some x
+  | n + 1, x => match stop x with
+    | some (.bool true) => some x
+    | some (.bool false) => (step x).bind (rounds stop step n)
+    | _ => none
 
 def count : Option Val → Option Val
   | some (.list xs) => some (.int xs.length)
@@ -125,11 +154,13 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
   | .DerivedRef d => lookup env d
   -- Expanded into the operation's cases before the gate, as derived values.
   | .Invoke o _ => lookup env o
-  -- Values computed in rounds and sums over lists are loops: outside this
-  -- semantics, like the loops of procedures (the lowering keeps them as
-  -- they are, which `lower_eval` checks).
-  | .Repeat _ _ _ _ _ => none
-  | .Accumulate _ _ _ => none
+  -- A value computed in rounds, and a sum over a list (step 35c).
+  | .Repeat v s st u n => (evalE now before env s).bind fun x =>
+    rounds (fun y => evalE now before ((v, y) :: env) u)
+      (fun y => evalE now before ((v, y) :: env) st) n.toNat x
+  | .Accumulate v l b => match now.get l with
+    | some (.list xs) => sumOf (xs.attach.map fun x => evalE now before ((v, x.1) :: env) b)
+    | _ => none
   -- Never reached either: fixed-size objects hold no other objects.
   | .Member _ a => lookup env a
   -- Never reached either: fixed-size targets refuse optional values.
@@ -157,9 +188,7 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
   | .Formula e => evalE now before env e
   | .Binary .Div _ _ | .Binary .Pow _ _ => some (.bool false)
   | .Apply _ _ _ => some (.bool false)
-  | .Binary op l r => match evalE now before env l, evalE now before env r with
-    | some a, some b => op2 (binary op) a b
-    | _, _ => none
+  | .Binary op l r => bin (binary op) (evalE now before env l) (evalE now before env r)
   | .Count l => count (now.get l)
   | .Sum l => total (now.get l)
   | .Extreme l w k => pick (w == .Largest) k (now.get l)
@@ -193,12 +222,14 @@ def evalV (now : Obj) (before : Option Obj) (env : Env) : Value → Option Val
   -- A call of an operation that calls itself, as `evalE` reads `Invoke`:
   -- fixed-size targets, whose procedures this gate compares, refuse them.
   | .Apply o _ => lookup env o
-  | .Repeat .. => none
-  | .Accumulate .. => none
+  | .Repeat v s st u n _ _ _ => (evalV now before env s).bind fun x =>
+    rounds (fun y => evalV now before ((v, y) :: env) u)
+      (fun y => evalV now before ((v, y) :: env) st) n.toNat x
+  | .Accumulate v l b _ _ => match now.get l with
+    | some (.list xs) => sumOf (xs.attach.map fun x => evalV now before ((v, x.1) :: env) b)
+    | _ => none
   | .Unary op x => (evalV now before env x).bind (op1 op)
-  | .Binary op l r => match evalV now before env l, evalV now before env r with
-    | some a, some b => op2 op a b
-    | _, _ => none
+  | .Binary op l r => bin op (evalV now before env l) (evalV now before env r)
   | .Count l => count (now.get l)
   | .Total l => total (now.get l)
   | .Pick l b k => pick b k (now.get l)
@@ -232,6 +263,8 @@ theorem evalV_lower (now : Obj) (before : Option Obj) :
   | Contains t p iht ihp => intro env; simp only [lower, evalV, evalE, iht, ihp]
   | Exists v l b ih => intro env; simp only [lower, evalV, evalE, ih]
   | ForAll v l b ih => intro env; simp only [lower, evalV, evalE, ih]
+  | Accumulate v l b ih => intro env; simp only [lower, evalV, evalE, ih]
+  | Repeat v s st u n ihs ihst ihu => intro env; simp only [lower, evalV, evalE, ihs, ihst, ihu]
   | Choice c a b ihc iha ihb => intro env; simp only [lower, evalV, evalE, ihc, iha, ihb]
   | nil => trivial
   | cons _ _ _ _ => trivial

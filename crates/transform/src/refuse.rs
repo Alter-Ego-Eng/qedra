@@ -30,6 +30,7 @@ pub(crate) fn check_output(
         models,
         ids: BTreeMap::new(),
         depth: std::cell::Cell::new(0),
+        deepest: std::cell::Cell::new(0),
         globals: Vec::new(),
     };
     let root = target

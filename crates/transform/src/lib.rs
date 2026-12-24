@@ -22,6 +22,9 @@ use serde_json::{Map, Value};
 mod check;
 mod lookup;
 mod make;
+pub mod port;
+
+pub use port::{run, run_entry};
 mod refuse;
 mod text;
 pub mod tuml;
@@ -89,6 +92,8 @@ struct Run<'a> {
     /// derived attribute may call itself (the superclass chain), and a
     /// cycle stops at [`DEPTH`] with an error rather than overflowing.
     depth: std::cell::Cell<usize>,
+    /// The deepest `depth` has been, for the contract (`port`).
+    deepest: std::cell::Cell<usize>,
     /// The inputs, named by their class (`the model`, `the profile`)
     /// wherever no nearer name hides them; in the check of the output, the
     /// output too (`the platform`).
@@ -139,55 +144,19 @@ fn prepare<'a>(
         models,
         ids: BTreeMap::new(),
         depth: std::cell::Cell::new(0),
+        deepest: std::cell::Cell::new(0),
         globals: Vec::new(),
     })
 }
 
-/// Run a transformation: `sources` are its source metamodels, in the order
-/// it names them, `inputs` one instance of each (of its first class).
-pub fn run(
-    t: &Transformation,
-    sources: &[&Model],
-    target: &Model,
-    inputs: &[Value],
-) -> Result<Value, String> {
-    run_entry(t, None, sources, target, inputs)
-}
-
-/// [`run`] from the mapping labelled `entry` (`Make a File, the source,
-/// from …`), the first of that label: one transformation can make several
-/// outputs from the same inputs, sharing its derived attributes. With no
-/// label, the first mapping.
-pub fn run_entry(
-    t: &Transformation,
-    entry: Option<&str>,
-    sources: &[&Model],
-    target: &Model,
-    inputs: &[Value],
-) -> Result<Value, String> {
-    // Evaluation recurses with the terms and the derived attributes: on a
-    // thread of its own with a stack that holds [`DEPTH`] levels with room
-    // to spare, whatever thread calls (test threads have 2 MiB).
-    std::thread::scope(|s| {
-        std::thread::Builder::new()
-            .name("qed-transform".into())
-            .stack_size(STACK)
-            .spawn_scoped(s, || run_here(t, entry, sources, target, inputs))
-            .map_err(|e| format!("cannot start the transformation: {e}"))?
-            .join()
-            .unwrap_or_else(|p| std::panic::resume_unwind(p))
-    })
-}
-
-/// The stack of a transformation's thread.
-const STACK: usize = 64 << 20;
-
+/// Run on the caller's thread, noting in `facts` what the contract reads.
 fn run_here(
     t: &Transformation,
     entry: Option<&str>,
     sources: &[&Model],
     target: &Model,
     inputs: &[Value],
+    facts: &mut port::Facts,
 ) -> Result<Value, String> {
     if inputs.len() != t.sources.len() {
         return Err(format!(
@@ -238,14 +207,22 @@ fn run_here(
         vec![roots[0].clone()]
     };
     let made = r.make(entry, &args);
+    facts.depth = r.deepest.get();
     let output = match made {
-        Ok(V::Made(_, v)) => v,
+        Ok(V::Made(class, v)) => {
+            facts.made = Some(class.to_string());
+            v
+        }
         // The inputs are refused: what they would give does not matter.
-        _ if !refused.is_empty() => return Err(refused.join("\n")),
+        _ if !refused.is_empty() => {
+            facts.refusals = refused.clone();
+            return Err(refused.join("\n"));
+        }
         Ok(other) => return Err(format!("the entry mapping made {}", shape(&other))),
         Err(e) => return Err(e),
     };
     refused.extend(check_output(t, target, &on_output, &output)?);
+    facts.refusals = refused.clone();
     if refused.is_empty() {
         Ok(output)
     } else {
@@ -463,6 +440,7 @@ impl<'a> Run<'a> {
                             ));
                         }
                         self.depth.set(depth + 1);
+                        self.deepest.set(self.deepest.get().max(depth + 1));
                         let scope = vec![(variable(&d.class), obj.clone())];
                         let v = self.eval(&d.value, &scope);
                         self.depth.set(depth);

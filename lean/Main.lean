@@ -61,7 +61,8 @@ def usage : String :=
   "       qed-check --procedures VIEW.json IR.json PROCEDURES.json\n" ++
   "       qed-check --language LANGUAGE.json | qed-check --language-roundtrip LANGUAGE.json\n" ++
   "       qed-check --assembly MODELS.json\n" ++
-  "       qed-check --evaluate IR.json"
+  "       qed-check --evaluate IR.json\n" ++
+  "       qed-check --interpret CALLS.json"
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -210,6 +211,31 @@ def main (args : List String) : IO UInt32 := do
         | .error _ => raw
       IO.println (toJson (Qed.PreferenceGate.evaluate model).toArray).compress
       return 0
+  | ["--interpret", path] =>
+    -- The interpreters' ports back to back (step 56e): calls of the
+    -- simulator and the procedure interpreter, `{"model", "procedures",
+    -- "firings"}`, run as `Qed.Refinement.fire` and `perform` state them,
+    -- on the model with derived values and calls expanded, as the gate
+    -- reads it.
+    match Json.parse (← IO.FS.readFile path) with
+    | .error err =>
+      IO.eprintln s!"qed-check: cannot read the calls in {path}: {err}"
+      return 2
+    | .ok j =>
+      let mj := j.field "model"
+      let model : Except String Model := do
+        let raw : Model ← fromJson? mj
+        let called : Model ← fromJson? (Qed.Derived.expand raw mj)
+        fromJson? (Qed.Calls.expand called (toJson called))
+      let procs : Except String (Array Qed.Procedure.Procedure) := j.getWith fromJson? "procedures"
+      let calls : Except String (Array Qed.Interpreters.Firing) := j.getWith fromJson? "firings"
+      match model, procs, calls with
+      | .ok m, .ok ps, .ok fs =>
+        IO.println (Qed.Interpret.interpret m ps fs).compress
+        return 0
+      | .error err, _, _ | _, .error err, _ | _, _, .error err =>
+        IO.eprintln s!"qed-check: cannot decode the calls in {path}: {err}"
+        return 2
   | [path] =>
     match decodeModel (← IO.FS.readFile path) with
     | .error err =>

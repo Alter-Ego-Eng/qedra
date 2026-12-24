@@ -52,7 +52,8 @@ Parsers, interpreters and the Lean kernel need more than that. So:
    refuse. It is checked at the port and by back-to-back tests.
 2. **The trusted base shrinks and is named.** It is the Lean kernel and
    checkers (the trust anchor; generated proofs are checked by it, never
-   trusted), the transformation engine, and the printers' runtime. It is
+   trusted), and the printers' runtime; the transformation engine left it
+   for the ports (56e). It is
    listed in a model, with its size tracked.
 3. **Bootstrapped by the previous version.** Stage N-1 (the pinned `qed`
    of the last release) generates stage N's generated code from stage N's
@@ -230,6 +231,41 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   stated in the model and proved in Lean (`Qed.Refinement`), and each runs
   back to back with the Lean evaluator. They become declared ports with
   contracts, so the hand-written part is explicit and small.
+  **Done (2026-12-24):** the contracts are a self model,
+  `model/self/interpreters.tuml` (self session `self-interpreters`). A
+  bridge states its contract by ranged parameters; an interpreter takes a
+  model and an object, which no range describes, so the port mechanism of
+  18b is extended: a call is an object of the contract model (a `Firing`
+  for the simulator and the procedure interpreter, a `Run` for the engine),
+  with what it takes and gives as attributes, and the rules of its class
+  are the preconditions, postconditions and bounds (ten for a firing, six
+  for a run). The self cartridge generates them as Rust checks
+  (`qed_model::interpreters`) and Lean propositions; `qed_sim::port`
+  checks every call of `Sim::fire` and `Sim::perform` in debug builds
+  (`Sim::fire_checked` in any), and `qed_transform::port` every run of the
+  engine in every build. The `Firing` record is also the input of the Lean
+  semantics: `qed-check --interpret` runs each call as
+  `Qed.Refinement.fire` and `perform` state them (`lean/Qed/Interpret.lean`),
+  and `crates/sim/tests/lean.rs` compares them with the ports, step by step,
+  on the tests derived from every model of the repository: 30 classes,
+  24,072 steps run by the machine and as many by procedures, the same
+  outcome, object and transition as Lean at every one. The comparison
+  found the Lean semantics wrong where the ports were right: it read both
+  sides of `and` and `or`, so a rule guarded by `the number of the
+  readings is equal to 0 or …` failed on an empty list, and it had no
+  meaning for values computed in rounds and sums over lists; both are in
+  `Qed.Refinement` now, the refinement proof unchanged in shape. The engine has
+  no Lean semantics; the contract names the oracle of each transformation
+  of `model/transformations/` (Lean's procedure gate, the Rust lowering,
+  the self fixed point, the compiled transformation, the replaced SQL
+  printer, the C back to back with the simulator, the Alf printing tests),
+  and a test fails on a transformation that names none. The architecture
+  model marks the interpreter's files of `crates/sim` and the engine as
+  ports with their contract (session `self-architecture-interpreters`), the
+  rest of `crates/sim` (conformance drivers, learning, derived tests) as
+  hand-written. The measure went from 26% generated or in qed, 1% ports,
+  10% trusted and 63% hand-written to 27%, 3%, 8% and 62% (ports 841 to
+  4,880 lines, the trusted base 15,055 to 13,157).
 - **56f. More of the gate generated.** Structural rules are already
   generated from `diagnostics.tuml` (step 27). Extend that to the range,
   unit and list rules where a rule can be stated in the model language;
@@ -281,4 +317,14 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   (2026-12-24): ports are counted on their own line.
 - Does the transformation engine need to be written in qed, through a
   stage-0 interpreter, or does it stay in the trusted base like the Lean
-  kernel?
+  kernel? Decided (2026-12-24, step 56e): neither. The engine is a port,
+  outside the trusted base, and stays hand-written. It is not written in
+  qed, because an interpreter needs the unbounded recursion the action
+  language leaves out on purpose, and a stage-0 interpreter would only move
+  the same trust to another hand-written program. It need not be trusted,
+  because nothing it gives is believed unchecked: every run is checked
+  against its contract, and what each transformation gives is checked by
+  an oracle, the strongest a proof (the Lean procedure gate, sound by
+  `Qed.Procedures.sound`, with `Qed.Refinement.refines`). The trusted base
+  is the Lean gate, its semantics and its proofs, checked by Lean's
+  kernel.

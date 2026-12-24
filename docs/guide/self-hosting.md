@@ -529,6 +529,105 @@ The first one, from the bounded view to procedures, is the one qed runs: it
 is embedded in the binary and interpreted. A hand-written Rust version is
 kept only as a test oracle.
 
+## Interpreters as ports
+
+Three parts of qed run what a model says and stay hand-written: the
+simulator (`qed_sim::Sim::fire`, a model's state machine), the procedure
+interpreter (`qed_sim::Sim::perform`, an event as its procedure says) and
+the transformation engine (`qed_transform::run_entry`). They need loops and
+recursion the action language leaves out on purpose, so they are not
+generated. Instead each is a **port** (step 18b) whose contract is a model,
+[`model/self/interpreters.tuml`](../../model/self/interpreters.tuml)
+(step 56e).
+
+A bridge of a domain model states its contract by parameters with ranges
+(`Operation median with values (list of at most 5 integer from 0 to 4095)
+gives …`). An interpreter takes a model, an object and an event, which no
+range describes, so its contract is written the other way round: **a call
+is an object of the contract model** (a `Firing` for the simulator and the
+procedure interpreter, a `Run` for the engine), with what it takes and what
+it gives as attributes, and **its rules are the preconditions and
+postconditions**:
+
+```tuml
+Model Calls, version 1.
+
+An Outcome is one of: Ok, OutOfRange, NotAllowed.
+
+An Argument has:
+  - value: integer
+  - least: optional integer
+  - most: optional integer
+
+A Firing has:
+  - arguments: list of Argument
+  - outcome: Outcome
+  - transition: optional identifier
+
+Rule "an event out of range has an argument out of range" for a Firing:
+  the outcome is not equal to OutOfRange or (there is an argument of the arguments such that the value of the argument is less than the least of the argument or the value of the argument is greater than the most of the argument).
+
+Rule "an event taken names its transition" for a Firing:
+  the outcome is not equal to Ok or the transition is present.
+```
+
+The contract of the simulator and the procedure interpreter has ten rules:
+two preconditions (the object is in a state of its machine, its values
+within their ranges and its lists within their capacities) and eight
+postconditions (the object stays in its machine and its bounds, `out of
+range` exactly when an argument is outside its range, an event taken names
+a transition the event may take, an event out of range or not allowed takes
+none, an event not taken changes nothing). The engine's has six: it runs
+only on the metamodels the transformation names, with one instance of
+each; its output is an object of a class of the target metamodel and has no
+refusals; a refusal gives its reasons; derived attributes are computed
+within one another at most 64 deep.
+
+**Checked at the boundary.** The self cartridge generates the rules as
+Rust methods (`qed_model::interpreters`, `Firing::values_end_within_their_bounds`)
+and Lean propositions, like the rules of every self model. The ports call
+them: `qed_sim::port` records every call of `fire` and `perform` as a
+`Firing` and checks it in debug builds (every test, every derived suite),
+`Sim::fire_checked` in any build; a call that breaks a postcondition while
+its preconditions hold is a fault of the port, reported with the rules it
+breaks. The engine records every run as a `Run` and checks it in every
+build (`qed_transform::port`): a run that breaks its contract is an error
+naming the rules, never a result. Tests check that the ports check every
+rule the contract states, and that a call breaking one is caught.
+
+**Back to back with Lean.** The `Firing` record is also the input of the
+Lean semantics: `qed-check --interpret CALLS.json` runs each call as
+`Qed.Refinement.fire` and `Qed.Refinement.perform` state them (the same
+definitions `Qed.Refinement.refines` proves equal for the procedures the
+model gives), with what lies outside the semantics given as the port was
+given it: the answers of the operations the model does not define, the
+room in each list, the bounds of each value. The test
+`crates/sim/tests/lean.rs` derives tests from every model of the repository
+(domain models, fixtures and the models of the sessions), runs every step
+on the ports and on Lean from the same object, and compares the outcome,
+the object after and the transition taken: on 2026-12-24, 30 classes and
+24,072 steps, each run by the machine and by its procedure, with no
+difference. The procedure interpreter runs the procedures the C target
+prints (with their loops); Lean runs them before the target's rewrites, as
+its procedure gate does. The comparison corrected the Lean semantics
+twice: `and` and `or` read their right side only when needed (a rule
+guarded by `the number of the readings is equal to 0 or …` holds of an
+empty list), and values computed in rounds and sums over lists have a
+meaning there now. The engine has no Lean
+semantics of its own: what each transformation gives is checked by an
+oracle, which the contract names for every file of `model/transformations/`
+(a test fails on a transformation that names none): the Lean procedure
+gate (`Qed.Procedures.check`, proved sound) and the Rust procedures for
+`procedures.tuml`, the Rust lowering for `lowering.tuml`, the fixed point
+of `qed gen self` for `self.tuml` and `structure.tuml`, the compiled
+transformation and the canonical files for `tuml.tuml`, the SQL printer it
+replaced for `sql.tuml`, the C run back to back with the simulator for
+`c-embedded.tuml`, and the printing tests for `alf.tuml`.
+
+The engine is therefore not part of the trusted base: nothing it gives is
+believed without a check. The trusted base is the Lean gate, its semantics
+and its proofs, checked by Lean's kernel.
+
 ## What qed cannot yet write about itself
 
 Behavior. The parser, the checks and the generators are algorithms over
@@ -549,14 +648,15 @@ comes from or keeps a contract with, the crates it uses, and the step of the
 roadmap that will change how it is made. A file belongs to the part with the
 longest path that contains it, so a single file can be told apart from its
 crate (the Rust oracle of the lowering is a port inside a hand-written
-crate). There are five ways a part is made:
+crate, and the interpreter's files of `crates/sim` from its conformance
+tools). There are five ways a part is made:
 
 | Making | Means |
 | --- | --- |
 | Generated | generated by qed from its models (`generated/self`) |
 | Model | written in qed's languages and read or run by qed: metamodels, transformations, grammars, catalogues |
 | Port | hand-written behind a contract stated in a model, kept back to back with it by tests |
-| Trusted | the trusted base: the Lean gate, checked by Lean's kernel, and the transformation engine |
+| Trusted | the trusted base: the Lean gate, its semantics and its proofs, checked by Lean's kernel |
 | Handwritten | hand-written with no contract in a model yet: what self-hosting reduces |
 
 `qed architecture` measures the lines of each (tests apart), and CI writes
@@ -564,9 +664,10 @@ the measure into the job summary; `--check` fails when a source file of qed
 belongs to no part, a path or model is missing, or a crate's
 `Cargo.toml` depends on other crates than the model says. Ports are counted
 on their own line: a hand-written part with a contract is checked, not
-generated. On 2026-12-24: 22% generated or written in qed, 1% ports, 10%
-trusted base, 67% hand-written (91,700 lines, the language's own Rust the
-largest at 30,300).
+generated. On 2026-12-24, when the interpreters became ports (step 56e):
+27% generated or written in qed, 3% ports, 8% trusted base, 62%
+hand-written (158,000 lines, the language's own Rust the largest at
+28,300); before them, 26%, 1%, 10% and 63%.
 
 The grammar of qed's own languages is a model as well: one EBNF module per
 file in [`model/grammar/qed/`](../../model/grammar/qed/README.md), each

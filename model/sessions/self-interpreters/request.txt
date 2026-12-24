@@ -1,0 +1,1 @@
+State the contracts of qed's interpreters (step 56e): the simulator, the procedure interpreter and the transformation engine stay hand-written, and each becomes a port whose calls are objects of this model, a Firing or a Run, with the port's preconditions, postconditions and bounds as rules that the self cartridge generates as checks.

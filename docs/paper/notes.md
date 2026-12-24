@@ -1132,3 +1132,33 @@ reserved words was older than the language model's).
   so a flag's spelling and value are stated once. Experiment idea: count,
   over the history, the commits that touched two of the three former
   copies to keep them in step.
+- 2026-12-24, step 56e, interpreters as ports. Decisions: (1) the
+  simulator, the procedure interpreter and the transformation engine stay
+  hand-written, and their contract is a self model
+  (`model/self/interpreters.tuml`) in which a call is an object (a
+  `Firing`, a `Run`) and the rules of its class are the preconditions and
+  postconditions. Reason: a bridge's contract is ranged parameters, but an
+  interpreter takes a model and an object, which no range describes;
+  recording the call reuses what self models already have (rules
+  generated as Rust checks and Lean propositions) instead of a new
+  construct. A contract is checked only when its preconditions hold, as
+  Hoare triples are read. (2) The record is also the input of the Lean
+  semantics (`qed-check --interpret` runs `Qed.Refinement.fire` and
+  `perform`), so the back-to-back test and the boundary check share one
+  format, generated from the contract on both sides. (3) The engine leaves
+  the trusted base rather than being rewritten in qed: an interpreter
+  needs unbounded recursion the action language leaves out, a stage-0
+  interpreter would move the trust without removing it, and nothing the
+  engine gives is believed unchecked (its run against the contract, its
+  outputs against one oracle per transformation, the strongest the
+  procedure gate proved sound). Experiment idea: seed faults in the
+  interpreters (mutants of `fire`, `perform` and the engine's evaluation)
+  and count how many the contract checks catch alone, how many only the
+  back-to-back comparison with Lean catches, and how many neither.
+  Result: the first back-to-back run (30 classes, 24,072 steps) found the
+  trusted side wrong, not the ports: `Qed.Refinement` read both sides of
+  `and`/`or` (an empty-list guard failed where C's `||` holds) and gave no
+  meaning to `Repeat`/`Accumulate`. Both fixed; now 0 differences. A port
+  checked against the semantics checks the semantics too, which argues
+  for running every trusted definition against an independent executable
+  one.

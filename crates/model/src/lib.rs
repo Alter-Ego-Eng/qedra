@@ -189,6 +189,11 @@ pub mod naming;
 /// 35e), generated; `naming` calls them.
 #[path = "../../../generated/self/rust/naming.rs"]
 pub mod conventions;
+/// The contracts of qed's interpreters (`model/self/interpreters.tuml`,
+/// step 56e), generated: the simulator and the transformation engine check
+/// their calls against these rules.
+#[path = "../../../generated/self/rust/interpreters.rs"]
+pub mod interpreters;
 /// qed's own processes as state machines (`model/self/process.tuml`, step
 /// 27), generated: the change loop of `qed change` drives `Change`.
 #[path = "../../../generated/self/rust/process.rs"]

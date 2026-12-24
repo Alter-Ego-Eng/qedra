@@ -19,5 +19,6 @@ qed-model.workspace = true
 qed-cartridge-api.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 # Path only: cargo leaves these out of the published crate.
 qed-cartridge-c-embedded = { package = "qedra-cartridge-c-embedded", path = "../cartridges/c-embedded" }

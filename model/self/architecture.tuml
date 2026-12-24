@@ -12,8 +12,8 @@ A Making is one of:
     > Hand-written behind a contract stated in a model, and kept back to
     > back with it by tests (step 18b).
   - Trusted
-    > The trusted base: the Lean gate checked by Lean's kernel, and the
-    > engine that runs qed's transformations.
+    > The trusted base: the Lean gate, its semantics and its proofs,
+    > checked by Lean's kernel.
   - Handwritten
     > Hand-written, with no contract in a model yet: what self-hosting
     > reduces.
@@ -259,18 +259,21 @@ The Part Roundtrip has:
   - uses: "crates/model"
 
 The Part Simulator has:
-> The interpreter of models, whose semantics the Lean refinement proof
-> states.
+> Conformance: tests derived from a model, the drivers that run them on
+> generated C, Rust and Python, and automata learning. The interpreter
+> they run is a port of its own.
   - path: "crates/sim"
   - making: Handwritten
   - uses: "crates/cartridge-api" and "crates/model"
-  - next: "56e"
 
 The Part Engine has:
-> The transformation engine, which runs qed's transformations.
+> The transformation engine, which runs qed's transformations: a port
+> (step 56e), every run checked against its contract, what each
+> transformation gives checked by its oracle (the Lean procedure gate,
+> the Rust lowering, the fixed point of the self cartridge).
   - path: "crates/transform"
-  - making: Trusted
-  - models: "model/self/transformation.tuml"
+  - making: Port
+  - models: "model/self/transformation.tuml" and "model/self/interpreters.tuml"
   - uses: "crates/model"
 
 The Part Ocl has:
@@ -310,3 +313,26 @@ The Part PythonFirestoreCartridge has:
   - making: Handwritten
   - uses: "crates/cartridge-api", "crates/mda" and "crates/model"
   - next: "56c"
+
+The Part Interpreter has:
+> The interpreter of models and of procedures (`Sim::fire`,
+> `Sim::perform`), whose semantics the Lean refinement proof states: a
+> port, every call checked against its contract in debug builds and run
+> back to back with `Qed.Refinement` on every model.
+  - path: "crates/sim/src/lib.rs"
+  - making: Port
+  - models: "model/self/interpreters.tuml"
+
+The Part InterpreterExecution has:
+> What the interpreter does with an event: values, conditions, effects,
+> calls and rules.
+  - path: "crates/sim/src/execution.rs"
+  - making: Port
+  - models: "model/self/interpreters.tuml"
+
+The Part InterpreterPort has:
+> The interpreter's calls recorded as the contract writes them, and
+> checked by the contract's generated rules.
+  - path: "crates/sim/src/port.rs"
+  - making: Port
+  - models: "model/self/interpreters.tuml"

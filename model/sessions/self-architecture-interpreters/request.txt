@@ -1,0 +1,1 @@
+The simulator, the procedure interpreter and the transformation engine are ports now (step 56e), with their contracts in model/self/interpreters.tuml: mark the interpreter's files of crates/sim and the engine as ports with that model, the rest of crates/sim (conformance drivers, learning, derived tests) as hand-written, and take the engine out of the trusted base.
