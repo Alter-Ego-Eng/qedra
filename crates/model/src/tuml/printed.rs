@@ -320,3 +320,53 @@ pub fn trace_item(model: &Model, r: &Requirement, id: &str) -> Result<String, Pr
         ))),
     }
 }
+
+/// The first line of a model as the language writes it: `Model Shop,
+/// version 2, uses Common.`
+pub fn header(model: &Model) -> Result<String, PrintError> {
+    let mut bare = model.clone();
+    bare.description = None;
+    let line = part(&model.name, made::head(&bare), crate::printer::head)?;
+    Ok(line.trim_end().to_string())
+}
+
+/// An element defined in code as the language declares it: `A Basket is
+/// defined in code.`
+pub fn code_line(d: &crate::ir::CodeElement) -> Result<String, PrintError> {
+    let mut bare = d.clone();
+    bare.description = None;
+    let text = part(&d.id, made::code_declaration(&bare), crate::printer::block)?;
+    Ok(text.trim_end().to_string())
+}
+
+/// A rule's condition as the language spells it.
+pub fn rule_condition(inv: &crate::ir::Invariant) -> Result<String, PrintError> {
+    condition(&inv.id, &inv.expr)
+}
+
+/// The `if` condition of a transition, in controlled natural language.
+pub fn guard_condition(t: &Transition) -> Result<Option<String>, PrintError> {
+    t.guard.as_ref().map(|g| condition(&t.id, g)).transpose()
+}
+
+/// A part of `are distinct` or `is one of`, as the language writes it
+/// (`the ids of the literals of the enums`): a word class of the printing
+/// grammar of the language.
+pub(crate) fn collected(p: &crate::ir::Collected) -> String {
+    let mut names: Vec<String> = Vec::new();
+    if let Some(k) = &p.key {
+        let w = super::names::words(super::names::last_segment(k));
+        let (head, last) = match w.rsplit_once(' ') {
+            Some((h, l)) => (format!("{h} "), l.to_string()),
+            None => (String::new(), w.clone()),
+        };
+        names.push(format!("{head}{}", crate::naming::plural(&last)));
+    }
+    names.extend(
+        p.path
+            .iter()
+            .rev()
+            .map(|a| super::names::words(super::names::last_segment(a))),
+    );
+    format!("the {}", names.join(" of the "))
+}

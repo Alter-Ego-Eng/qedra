@@ -1027,3 +1027,15 @@ reserved words was older than the language model's).
   Totals per print of `qed.tuml`: interpreted 25M instructions, compiled
   3.8M, hand-written 1.5M.
 
+
+- 2026-12-24, step 56a, the hand-written printer deleted. Once every
+  public printing function ran from the models and matched the hand
+  printer on the corpus, the hand printer was the only thing left to
+  keep in step, so it went (some 2,000 lines). What replaces it as a
+  second opinion: the interpreted transformation and grammar (an
+  independent engine reading the same models) kept equal to the compiled
+  ones, the canonical files of the repository, and a consistency check
+  that every part printed alone is written as it is in the print of its
+  model. The last is weaker than a second implementation of the parts,
+  and was chosen knowingly: two implementations of one printer are what
+  the step set out to remove.

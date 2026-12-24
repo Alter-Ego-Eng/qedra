@@ -151,8 +151,11 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   within the model (`Within`, the mappings of any number of sources run
   on parts of one input, its objects found by id) and printed by its
   rule. Every public printing function of qed now runs from the models,
-  each kept equal to the hand-written printer by the tests. Left for
-  56a: the hand-written printer itself, to delete. The transformation language gained what
+  each kept equal to the hand-written printer by the tests. Then the
+  hand-written printer (some 2,000 lines of Rust) was deleted
+  (2026-12-24): the tests now keep the compiled printer equal to the
+  interpreted one, the canonical files fixed, and every part printed
+  alone written as in the print of its model. The transformation language gained what
   the printer needs: the article of a name (`the article of`, `the
   capital article of`; self session `self-naming-article`), a count
   written as a decimal (`the decimal of ... with decimals ...`; session

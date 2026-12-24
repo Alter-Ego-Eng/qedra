@@ -284,7 +284,10 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
         .filter(|(d, _, _)| owner(d).is_some_and(|o| moved.contains(o)))
         .map(|(_, _, t)| t.trim_end().to_string())
         .collect();
-    let new_lines: Vec<String> = forward.iter().map(super::print::code_line).collect();
+    let new_lines: Vec<String> = forward
+        .iter()
+        .map(|d| super::code_line(d).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
     let target_text = if created {
         let mut head = target.clone();
         head.enums.clear();
@@ -305,7 +308,7 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
             if before_uses == target.uses {
                 cut.header.clone()
             } else {
-                cut.header_with(&super::print::header(&target))
+                cut.header_with(&super::header(&target).map_err(|e| e.to_string())?)
             },
             false,
         )];
@@ -333,7 +336,10 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
         .cloned()
         .collect();
     source_used.push(target_back.clone());
-    let mut blocks = vec![(cut_source.header_with(&super::print::header(&after)), false)];
+    let mut blocks = vec![(
+        cut_source.header_with(&super::header(&after).map_err(|e| e.to_string())?),
+        false,
+    )];
     blocks.extend(
         cut_source
             .decls

@@ -353,25 +353,14 @@ pub fn print(model: &Model) -> Result<String, print::PrintError> {
     printed::print_with(model, Detail::Full)
 }
 
-/// The hand-written printer, kept as a second opinion while parts of the
-/// language (fragments) are still printed by it (step 56a).
-pub fn hand_print_with(model: &Model, detail: Detail) -> Result<String, print::PrintError> {
-    print::print_with(model, detail)
-}
-
+pub use print::{Detail, Element, ElementKind, PrintError, article, summary};
 /// A part of `are distinct` or `is one of`, as the language writes it
 /// (`the ids of the literals of the enums`): a word class of the printing
 /// grammar of the language (step 56a).
-pub(crate) use print::conditions::collected;
-pub use print::{
-    Detail, Element, ElementKind, PrintError, article, guard_condition, hand_attribute_type,
-    hand_condition_text, hand_elements, hand_end_line, hand_instance_text, hand_query_text,
-    hand_trace_item, hand_transition_label, hand_value_text, requirement_head, requirement_text,
-    rule_condition, summary,
-};
+pub(crate) use printed::collected;
 pub use printed::{
-    attribute_type, condition_text, elements, end_line, instance_text, query_text, trace_item,
-    transition_label, value_text,
+    attribute_type, code_line, condition_text, elements, end_line, guard_condition, header,
+    instance_text, query_text, rule_condition, trace_item, transition_label, value_text,
 };
 
 /// Print an IR model with descriptions in full, as a summary, or not at all.

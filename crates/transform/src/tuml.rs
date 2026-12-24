@@ -219,7 +219,7 @@ mod tests {
                 })
                 .sum::<usize>();
             for detail in [Detail::Full, Detail::Summary, Detail::Structure] {
-                let expected = qed_model::tuml::hand_print_with(&part, detail).unwrap();
+                let expected = qed_model::tuml::print_with(&part, detail).unwrap();
                 let got = print_with(&part, detail)
                     .unwrap_or_else(|e| panic!("{} ({detail:?}): {e}", file.display()));
                 assert_eq!(got, expected, "{} ({detail:?})", file.display());
@@ -259,99 +259,103 @@ mod tests {
 
     /// The forms no model of the repository has yet: libraries, other
     /// names of values, a described value of an enumeration of one line.
-    /// Conditions and values printed alone by the compiled grammar
-    /// (`qed_model::printer::condition`, `value`), as the hand-written
-    /// printer prints them, on every model of the repository.
+    /// Every part printed alone (a condition, a value, an attribute's type,
+    /// an end, a transition's label, a query, an instance, the items of a
+    /// requirement, and each element of the inventory) is written in the
+    /// print of its model, on every model of the repository: the parts and
+    /// the whole agree. Whitespace is compared as one space, and the model is
+    /// printed without descriptions, so that a part's lines are together.
     #[test]
-    fn fragments_print_as_the_canonical_printer() {
-        use qed_model::tuml::{
-            hand_condition_text as condition_text, hand_value_text as value_text,
-        };
-        let mut count = 0;
-        for (file, m) in models() {
-            for c in &m.classes {
-                let mut conditions: Vec<&qed_model::ir::Expr> =
-                    c.invariants.iter().map(|i| &i.expr).collect();
-                if let Some(sm) = &c.statemachine {
-                    conditions.extend(sm.transitions.iter().filter_map(|t| t.guard.as_ref()));
-                }
-                for e in conditions {
-                    count += 1;
-                    assert_eq!(
-                        qed_model::printer::condition(e),
-                        condition_text(e).ok(),
-                        "{}: {e:?}",
-                        file.display()
-                    );
-                }
-                let values = c
-                    .derived
-                    .iter()
-                    .map(|d| &d.value)
-                    .chain(c.attrs.iter().filter_map(|a| a.initial.as_ref()));
-                for e in values {
-                    count += 1;
-                    assert_eq!(
-                        qed_model::printer::value(e),
-                        value_text(e).ok(),
-                        "{}: {e:?}",
-                        file.display()
-                    );
-                }
-            }
-        }
-        assert!(count > 100, "{count}");
-    }
-
-    /// The other parts printed alone (an attribute's type, an end, a
-    /// transition's label, a query, an instance) as the hand-written
-    /// printer prints them, on every model of the repository.
-    #[test]
-    fn parts_print_as_the_canonical_printer() {
+    fn parts_are_written_as_in_their_model() {
         use qed_model::tuml as t;
+        let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
         let mut count = 0;
         for (file, m) in models() {
             let f = file.display();
-            let mut same = |a: Result<String, t::PrintError>, b: Result<String, t::PrintError>| {
+            let mut v = serde_json::to_value(&m).unwrap();
+            descriptions(&mut v, Detail::Structure);
+            let m: Model = serde_json::from_value(v).unwrap();
+            let whole = flat(&t::print(&m).unwrap_or_else(|e| panic!("{f}: {e}")));
+            let mut found = |part: Result<String, t::PrintError>| {
                 count += 1;
-                let a = a.unwrap_or_else(|e| panic!("{f}: {e}"));
-                assert_eq!(Some(a), b.ok(), "{f}");
+                let part = flat(&part.unwrap_or_else(|e| panic!("{f}: {e}")));
+                assert!(whole.contains(&part), "{f}: {part:?} is not in the model");
             };
             for c in &m.classes {
+                for i in &c.invariants {
+                    found(t::condition_text(&i.expr));
+                }
+                for d in &c.derived {
+                    found(t::value_text(&d.value));
+                }
                 for a in &c.attrs {
-                    same(t::attribute_type(a), t::hand_attribute_type(a));
+                    found(t::attribute_type(a));
+                    if let Some(e) = &a.initial {
+                        found(t::value_text(e));
+                    }
                 }
                 if let Some(sm) = &c.statemachine {
                     for x in &sm.transitions {
-                        same(t::transition_label(x), t::hand_transition_label(x));
+                        if let Some(g) = &x.guard {
+                            found(t::condition_text(g));
+                        }
+                        // The label is the line without `on` and the states.
+                        let label = t::transition_label(x).unwrap();
+                        let states = format!(
+                            ", {} becomes {}",
+                            x.source.rsplit('.').next().unwrap_or(&x.source),
+                            x.target.rsplit('.').next().unwrap_or(&x.target)
+                        );
+                        // The event ends where the guard begins, or the
+                        // effects, or what holds afterwards.
+                        let end = if x.guard.is_some() {
+                            label.find(" if ")
+                        } else {
+                            [", then", ", afterwards"]
+                                .iter()
+                                .filter_map(|w| label.find(w))
+                                .min()
+                        };
+                        let (event, rest) = match end {
+                            Some(k) => label.split_at(k),
+                            _ => (label.as_str(), ""),
+                        };
+                        let event = if x.after.is_some() {
+                            event.to_string()
+                        } else {
+                            format!("on {event}")
+                        };
+                        found(Ok(format!("{}{states}{rest}", event.trim_end())));
                     }
                 }
             }
             for a in &m.associations {
                 for e in &a.ends {
-                    same(t::end_line(e), t::hand_end_line(e));
+                    found(t::end_line(e));
                 }
             }
             for q in &m.queries {
-                same(t::query_text(q), t::hand_query_text(q));
+                found(t::query_text(q));
             }
             for i in &m.instances {
-                same(t::instance_text(i), t::hand_instance_text(i));
+                found(t::instance_text(i));
             }
             for r in &m.requirements {
                 for id in &r.satisfied_by {
-                    same(t::trace_item(&m, r, id), t::hand_trace_item(&m, r, id));
+                    found(t::trace_item(&m, r, id).map(|x| format!("- {x}")));
                 }
                 assert!(t::trace_item(&m, r, "no such element").is_err(), "{f}");
             }
-            let got = t::elements(&m).unwrap_or_else(|e| panic!("{f}: {e}"));
-            let expected = t::hand_elements(&m).unwrap();
-            assert_eq!(got.len(), expected.len(), "{f}");
-            for (a, b) in got.iter().zip(&expected) {
-                assert_eq!(a, b, "{f}");
+            for e in t::elements(&m).unwrap_or_else(|e| panic!("{f}: {e}")) {
+                if !matches!(
+                    e.kind,
+                    t::ElementKind::Enum | t::ElementKind::Association | t::ElementKind::Instance
+                ) {
+                    found(Ok(e.text));
+                }
             }
         }
-        assert!(count > 300, "{count}");
+        assert!(count > 1000, "{count}");
     }
 
     #[test]
@@ -373,7 +377,7 @@ mod tests {
             m.libraries = names(&libraries);
             assert_eq!(
                 print(&m).unwrap(),
-                qed_model::tuml::hand_print_with(&m, Detail::Full).unwrap(),
+                qed_model::tuml::print(&m).unwrap(),
                 "{uses:?} {libraries:?}"
             );
         }
@@ -415,7 +419,7 @@ mod tests {
             let m = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{value}: {e}"));
             assert_eq!(
                 print(&m).unwrap_or_else(|e| panic!("{value}: {e}")),
-                qed_model::tuml::hand_print_with(&m, Detail::Full).unwrap(),
+                qed_model::tuml::print(&m).unwrap(),
                 "{value}"
             );
         }
@@ -429,8 +433,9 @@ mod tests {
         assert!(errors.is_empty(), "{errors:?}");
     }
 }
-/// Work to compare the two printers by (instructions, not wall-clock
-/// time: `valgrind --tool=callgrind` on `timing::hand` and
+
+/// Work to compare the printers by (instructions, not wall-clock time:
+/// `valgrind --tool=callgrind` on `timing::compiled` and
 /// `timing::generated`, both printing `qed.tuml` ten times).
 #[cfg(test)]
 mod timing {
@@ -475,15 +480,6 @@ mod timing {
         let m = model();
         for _ in 0..10 {
             qed_model::printer::print(&qed_model::sentences_of::run(&m).unwrap()).unwrap();
-        }
-    }
-
-    #[test]
-    #[ignore]
-    fn hand() {
-        let m = model();
-        for _ in 0..10 {
-            qed_model::tuml::hand_print_with(&m, qed_model::tuml::Detail::Full).unwrap();
         }
     }
 }

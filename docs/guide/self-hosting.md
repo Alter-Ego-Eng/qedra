@@ -526,7 +526,7 @@ elements, enumerations, operations, classes with their attributes and
 initial values, derived attributes, rules, state machines,
 associations, queries, requirements, preferences and instances, and a
 test keeps it
-byte for byte equal to the hand-written printer on every model of the
+byte for byte equal to the compiled printer (below) on every model of the
 repository and of this documentation. Values and conditions are the IR's
 own expressions, copied into the sentences and printed by grammar rules
 in layers of precedence, formulas in their notation. It covers the whole
@@ -538,7 +538,11 @@ Sentences metamodel and a test keeps equal to the interpreter on every
 model, and so is the transformation (`generated/self/rust/sentences_of.rs`),
 which keeps the interpreter's values but reads the model's own Rust types
 instead of JSON: together they print a model in about two and a half
-times the work of the hand-written printer, a sixth of the interpreter's.
-qed prints every model this way (`qed fmt`, `qed apply`, the editor); the
-hand-written printer remains only for fragments (a condition, a
-transition's label) and as a second opinion in the tests.
+times the work of the hand-written printer they replaced, a sixth of the
+interpreter's. qed prints every model and every part of one this way
+(`qed fmt`, `qed apply`, the editor, reviews, diagrams): a part (a
+condition, an attribute's type, a transition's label, an element of the
+inventory) is made by its mapping, alone or within its model, and printed
+by a rule of its own. There is no hand-written printer any more; a test
+checks that every part printed alone is written as it is in the print
+of its model.

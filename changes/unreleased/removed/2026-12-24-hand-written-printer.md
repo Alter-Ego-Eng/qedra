@@ -1,0 +1,1 @@
+- The hand-written printer of models (`crates/model/src/tuml/print*`, some 2,000 lines): every model and every part of one is printed from the transformation `tuml.tuml` and the printing grammar `tuml.print.ebnf`, compiled to Rust (step 56a). The output is unchanged.
