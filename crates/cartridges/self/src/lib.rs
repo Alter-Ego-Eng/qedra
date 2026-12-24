@@ -68,6 +68,11 @@ impl Cartridge for SelfCartridge {
                 "rust/patch_printer.rs".to_string(),
                 printer::patches(input.model)?,
             )?;
+            // ... and read back by the same grammar (step 56b).
+            out.emit(
+                "rust/patch_parser.rs".to_string(),
+                parser::patches(input.model)?,
+            )?;
         }
         // The transformation language's printing grammar, compiled.
         if input.model.name == "Transformation" {
@@ -769,6 +774,7 @@ mod lean_rules;
 mod lean_types;
 mod machines;
 mod ops;
+pub mod parser;
 pub mod printer;
 mod queries;
 mod rust_rules;

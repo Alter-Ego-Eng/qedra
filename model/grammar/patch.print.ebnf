@@ -4,35 +4,61 @@
    this grammar writes the head of the patch, its operations and their
    layout. Layout as in tuml.print.ebnf: `? newline ?`, `? indent ?`,
    `? dedent ?`, `? glue ?`; a word of several lines takes the margin on
-   each line after its first. WORD and NATURAL are written as they are,
-   TUML_DESCRIPTION each line after `> `. *)
+   each line after its first. TUML_DESCRIPTION is written each line after
+   `> `, every other class as it is.
+
+   The same grammar reads patches (step 56b): the self cartridge compiles
+   it into a parser too (generated/self/rust/patch_parser.rs). Read, a
+   layout mark is spacing, and each class of words (TUML_MODEL,
+   TUML_DECLARATION, ...) is a part of the model language that the model's
+   parser reads: its value is the text as written. A choice is decided by
+   the next two words at most; a repetition at the end of the first rule
+   repeats until the end of the text. *)
 
 patch returns Patch =
-    "Patch" "for" model=WORD ? glue ? "," "version" version=NATURAL ? glue ? "." ? newline ?
+    "Patch" "for" model=TUML_MODEL ? glue ? "," "version" version=TUML_VERSION ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
-    { ? newline ? operations+=operation } ;
+    ? newline ? operations+=operation { ? newline ? operations+=operation } ;
 
+(* `Use` and `Move` before `Remove`: the order in which the words are
+   tried, and the order of the message when none is there. *)
 operation returns Operation =
     #Addition "Add" ? glue ? ":" ? newline ? declarations
   | #Replacement "Replace" ? glue ? ":" ? newline ? declarations
   | #Change "Change" ? glue ? ":" ? newline ? declarations
-  | #Removal "Remove" [ what=WORD ] name=WORD ? glue ? "." ? newline ?
-  | #RemovalOfItems "Remove" "from" target=WORD ? glue ? ":" ? newline ?
-    ? indent ? "-" items+=WORD ? newline ? { "-" items+=WORD ? newline ? } ? dedent ?
   | #Use "Use" models ? glue ? "." ? newline ?
-  | #Move "Move" names "to" destination=WORD ? glue ? "." ? newline ?
-    [ description=TUML_DESCRIPTION ? newline ? ] ;
+  | #Move "Move" names "to" destination=TUML_MODEL ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+  | #Removal "Remove" what="operation" name=TUML_OPERATION ? glue ? "." ? newline ?
+  | #Removal "Remove" what="query" name=TUML_QUERY ? glue ? "." ? newline ?
+  | #Removal "Remove" what="requirement" name=TUML_REQUIREMENT ? glue ? "." ? newline ?
+  | #RemovalOfItems "Remove" "from" items_removed
+  | #Removal "Remove" what=ABSENT name=TUML_ELEMENT ? glue ? "." ? newline ? ;
+
+(* What is removed from a state machine, an instance or a type, one item
+   per line after `-`. *)
+items_removed returns Operation =
+    target=TUML_MACHINE ? glue ? ":" ? newline ?
+    ? indent ? "-" items+=TUML_MACHINE_ITEM ? newline ? { "-" items+=TUML_MACHINE_ITEM ? newline ? } ? dedent ?
+  | target=TUML_INSTANCE ? glue ? ":" ? newline ?
+    ? indent ? "-" items+=TUML_SLOT ? newline ? { "-" items+=TUML_SLOT ? newline ? } ? dedent ?
+  | target=TUML_TYPE ? glue ? ":" ? newline ?
+    ? indent ? "-" items+=TUML_TYPE_ITEM ? newline ? { "-" items+=TUML_TYPE_ITEM ? newline ? } ? dedent ? ;
 
 (* Declarations indented, a blank line between each. *)
 declarations returns Operation =
-    ? indent ? declarations+=WORD ? newline ?
-    { ? newline ? declarations+=WORD ? newline ? } ? dedent ? ;
+    ? indent ? declarations+=TUML_DECLARATION ? newline ?
+    { ? newline ? declarations+=TUML_DECLARATION ? newline ? } ? dedent ? ;
 
-(* `House`, `House and Payments`, `A, B and C`. *)
+(* `House`, `House and Payments`, `A, B and C`. The second repetition
+   prints nothing, since the first takes every item but the last; it reads
+   what people also write, `A, B, C` and `A and B and C`. *)
 models returns Operation =
-    models+=WORD { ? glue ? "," models+=WORD } "and" models+=WORD models+=END
-  | models+=WORD models+=END ;
+    models+=TUML_MODEL { ? glue ? "," models+=TUML_MODEL } "and" models+=TUML_MODEL
+    { ( ? glue ? "," | "and" ) models+=TUML_MODEL } models+=END
+  | models+=TUML_MODEL { ? glue ? "," models+=TUML_MODEL } models+=END ;
 
 names returns Operation =
-    names+=WORD { ? glue ? "," names+=WORD } "and" names+=WORD names+=END
-  | names+=WORD names+=END ;
+    names+=TUML_ELEMENT { ? glue ? "," names+=TUML_ELEMENT } "and" names+=TUML_ELEMENT
+    { ( ? glue ? "," | "and" ) names+=TUML_ELEMENT } names+=END
+  | names+=TUML_ELEMENT { ? glue ? "," names+=TUML_ELEMENT } names+=END ;

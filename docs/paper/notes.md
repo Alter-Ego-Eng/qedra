@@ -1162,3 +1162,35 @@ reserved words was older than the language model's).
   checked against the semantics checks the semantics too, which argues
   for running every trusted definition against an independent executable
   one.
+- 2026-12-24, step 56b, decision: patches are read by a parser compiled
+  from the grammar that prints them, with the model language's parts
+  (declarations, names, items) read by the model's own parser. Reasons:
+  the head and operations of a patch are a small, regular language whose
+  printing grammar already says everything a reader needs except where a
+  part of the model language ends, and that is exactly what the model's
+  parser knows; reading those parts with it, from the same tokens, gives
+  the same extents, positions and errors by construction, so the two
+  parsers can be compared on every input, errors included. The
+  annotations a reader needs are classes of words (`TUML_DECLARATION`,
+  `TUML_MODEL`), which print as they are, rather than new marks in the
+  grammar metamodel; a word assigned (`what="operation"`) says which word
+  a value is. Layout marks are read as spacing, since the hand-written
+  parser reads tokens whatever the lines (indentation as an end marker
+  was considered and dropped: it would refuse patches that read today).
+  Decisions look at most two words ahead and are never undone, and
+  alternatives that begin alike are read once (the `a, b and c` lists);
+  the grammar check refuses what this cannot decide. Alternatives
+  rejected: a backtracking reader of the grammar (no bound, errors at the
+  wrong place), indentation-delimited declarations (a second notion of
+  where a declaration ends). Result: no difference on 141 patches of the
+  repository and 61 malformed ones (patches, positions, errors and what
+  was expected). Not adopted (decision of the same day): reading all of
+  them ten times costs 297.8M instructions by hand, 300.7M compiled
+  without texts and 317.3M with them, and the rule was "at least as
+  fast". The gap is the object the compiled parser builds before the
+  patching's own; reading straight into the patching's syntax is the
+  next increment. Two lessons: the shared parts dominate (the lexer and
+  the declarations are nearly all of the work), so a generated reader of the head can only win
+  by doing less, not by deciding faster; and remembering which word a
+  test found, so that reading it does not try it again, is free since
+  a second try never changes what was expected there.

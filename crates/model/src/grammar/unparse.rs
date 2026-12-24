@@ -281,6 +281,9 @@ impl<'a> Printer<'a> {
         depth: usize,
     ) -> bool {
         match t {
+            // A word assigned (`what="operation"`) is written for that
+            // value only (step 56b).
+            Term::Literal { text } if v.as_str().is_some_and(|s| s != text) => false,
             Term::Literal { text } => {
                 out.push(Token {
                     text: text.clone(),

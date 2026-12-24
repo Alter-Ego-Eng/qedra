@@ -47,6 +47,14 @@ pub fn check(g: &PrintingGrammar, m: &Model) -> Vec<Finding> {
         }
         c.coverage(&r.name, &r.body, owner, &mut out);
     }
+    // A grammar that is also read (step 56b): its classes have readers,
+    // and the next two words decide each choice.
+    if super::reading::is_read(g) {
+        for e in super::reading::check(g) {
+            let (rule, message) = e.split_once(": ").unwrap_or(("", &e));
+            out.push(c.error(rule, &format!("read: {message}")));
+        }
+    }
     out
 }
 
@@ -238,6 +246,8 @@ impl Checker<'_> {
         };
         let ok = match (term, target) {
             (Term::Lexeme { .. }, None) => true,
+            // A word assigned: the value it is written for (step 56b).
+            (Term::Literal { .. }, None) => true,
             // Tests that print nothing, of any type: an attribute with no
             // value, a list with no item left (step 56a).
             (Term::Lexeme { class }, _) if class == "ABSENT" || class == "END" => true,

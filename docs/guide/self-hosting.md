@@ -729,3 +729,21 @@ describes it, with its declarations printed by the model's grammar, and
 [`model/grammar/patch.print.ebnf`](../../model/grammar/patch.print.ebnf)
 writes its head and operations (`Patch for Shop, version 2.`, `Replace:`,
 `Remove from an Order:`, `Use House and Payments.`).
+
+The same grammar reads patches back (step 56b). The self cartridge
+compiles `patch.print.ebnf` into a parser too
+(`generated/self/rust/patch_parser.rs`, one function per rule): it reads
+a patch's head and operations into the Patches metamodel, each
+declaration, name and item as the text written in the patch (a span, by
+position), and leaves the declarations themselves to the model's own
+parser, which reads them from the same tokens. A choice is decided by
+the next two words at most and nothing read is ever read again; the
+grammar check refuses a grammar that would need more
+([Grammar](../reference/grammar.md)). A test reads every patch of the
+repository (files, session rounds, documentation examples, patches
+written in Rust sources) and some sixty malformed ones with both parsers
+and compares what they read, positions included, and their errors: they
+agree on all of them. It is not used by `qed apply` yet, since it takes
+about 1% more instructions than the hand-written parser to read a patch
+for the model's patching (6.5% with the texts); the hand-written parser
+stays until it does not.

@@ -197,6 +197,43 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   fast and give the same diagnostics. Name resolution follows as a
   transformation from the syntax metamodel to the IR, as lowering did in
   step 34, with the Rust resolver as the oracle.
+  **First part done (2026-12-24): patches read from their printing
+  grammar.** The self cartridge compiles `model/grammar/patch.print.ebnf`
+  into a parser as well as a printer (`generated/self/rust/patch_parser.rs`,
+  `crates/cartridges/self/src/parser.rs`): one function per rule, which
+  reads a patch's head and operations into the Patches metamodel, each
+  declaration, name and item as the text written (a span, by position).
+  How a printing grammar is read is `qed_model::grammar::reading`: words
+  as they are, layout marks as spacing, alternatives that begin alike
+  read once (the `a, b and c` lists), then decided by the next two words
+  at most, never undone; the grammar check refuses what this cannot
+  decide. What the grammar does not say, where a part of the model
+  language ends, is said by classes of words (`TUML_DECLARATION`,
+  `TUML_MODEL`, `TUML_MACHINE_ITEM`, …) that the model's own parser reads
+  from the same tokens (`tuml::syntax::reading`), so their extents,
+  positions and errors are its own; printed, they are written as they
+  are. A word assigned (`what="operation"`) is new in printing grammars.
+  Back to back with the hand-written `parse_patch`
+  (`crates/model/tests/patch_read.rs`) on the 141 patches of the
+  repository (files, session rounds, documentation examples, patches in
+  Rust sources) and 61 malformed or unusual ones: the same patch, every
+  position included, every declaration read again alone the same, the
+  patch printed from the texts read the same, and the same errors
+  (position, message and what was expected), with no difference. It is
+  not adopted yet: reading every patch of the repository ten times takes
+  297.8M instructions by hand (callgrind, release, less finding the
+  files), 300.7M compiled without the texts (+1%, as `tuml::apply` would
+  read), 317.3M with them (+6.5%). The parts both share (the lexer, the
+  declarations) are the same code; what remains is the Patches object
+  the compiled parser builds and then turns into the patch the model's
+  patching applies, and the texts. The hand-written parser keeps reading
+  patches for `apply`, error recovery and completion, with the test
+  holding the two equal. Open for 56b: reading the patch directly into
+  the syntax the patching applies (or the patching applying the Patches
+  metamodel), then error recovery from the grammar (resuming at an
+  operation), then transformations (`transformation.print.ebnf`), then
+  models, whose rules are layered and need the grammar to say where names
+  end (`followed by`, `in` and a unit, `that`).
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did

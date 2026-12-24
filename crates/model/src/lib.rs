@@ -111,6 +111,12 @@ pub mod patches;
 #[path = "../../../generated/self/rust/patch_printer.rs"]
 pub mod patch_printer;
 
+/// Patches read: the same printing grammar compiled into a parser by the
+/// self cartridge (step 56b), the words of the model language read by the
+/// model's own parser (`tuml::syntax::reading`).
+#[path = "../../../generated/self/rust/patch_parser.rs"]
+pub(crate) mod patch_parser;
+
 /// What a transformation compiled to Rust calls (step 56a).
 pub mod transformed;
 

@@ -18,7 +18,8 @@ writes the whole grammar.
 Patches (`.tpatch`, see the [patch guide](../guide/patches.md)) reuse the
 declarations of the model language; `qed grammar patch --format ebnf` writes
 their grammar (its head and operations are still built in Rust, since they
-name the model a patch changes).
+name the model a patch changes). The head and operations are also read by a
+parser compiled from their printing grammar (below, step 56b).
 
 ## Exports for constrained decoding
 
@@ -176,6 +177,48 @@ inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
 `RUST_INNER_DOC` as `//!` the same way; any other class (`WORD`,
 `NATURAL`) writes the value as it is.
+
+**Reading from a printing grammar (step 56b).** The grammar that prints
+patches, `model/grammar/patch.print.ebnf`, also reads them: the self
+cartridge compiles it into a parser (`generated/self/rust/patch_parser.rs`)
+that reads a patch's head and operations into the metamodel of
+`model/self/patches.tuml`, as the printer writes them. Read, a grammar
+means:
+
+- a word or punctuation is read as it is; a layout mark is spacing (as
+  the hand-written parser, which reads tokens whatever the lines);
+- a class of words is a part of the model language, read by the model's
+  own parser from the same tokens, so its errors and positions are that
+  parser's. Its value is the text as written, a span of the patch (a word
+  of several lines without the margin of its first line on the others, as
+  the printer writes it); a description is its text. The classes:
+  `TUML_MODEL` (a model name), `TUML_VERSION`, `TUML_DESCRIPTION`,
+  `TUML_ELEMENT` (a class, enumeration or association), `TUML_OPERATION`,
+  `TUML_QUERY`, `TUML_REQUIREMENT` (in quotes), `TUML_DECLARATION`,
+  `TUML_MACHINE` (`state machine Lifecycle for an Order`), `TUML_INSTANCE`,
+  `TUML_TYPE` (`an Order`), and the items removed from each,
+  `TUML_MACHINE_ITEM`, `TUML_SLOT`, `TUML_TYPE_ITEM`. Printed, each is
+  written as it is;
+- `what="operation"`, a word assigned, is written for that value only,
+  and read as it;
+- `x=ABSENT` and `x+=END` read nothing;
+- alternatives that begin with the same terms read them once (`models+=…
+  { "," models+=… }` in both alternatives of a list), then are decided by
+  the next words, at most two, tried in the grammar's order. When none is
+  there, the last alternative that begins with a class of words, or that
+  may read nothing, is read and its class says what it expected; with
+  none, the choice says which words it expected (`expected "Add:",
+  "Replace:", "Change:", "Use", "Move" or "Remove"`, words glued by `?
+  glue ?` written together);
+- an optional part is read, and a repetition repeated, when the next word
+  begins it; a repetition at the end of the first rule repeats until the
+  end of the text.
+
+No decision is ever undone. `qed grammar FILE --check --metamodel MODEL`
+checks a grammar that uses these classes for reading too: every class
+has a reader, two words decide every choice (alternatives that begin
+with the same two words, or with one class, are refused), and no
+optional part or repetition may read nothing.
 
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and

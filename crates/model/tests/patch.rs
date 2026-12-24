@@ -45,7 +45,7 @@ fn patch_must_target_the_model_and_its_version() {
 fn syntax_errors_point_into_the_patch() {
     assert_eq!(
         error(&format!("{HEAD}Delete Customer.\n")),
-        "patch line 3, column 1: expected \"Add:\", \"Replace:\", \"Change:\", \"Remove\", \"Move\" or \"Use\", found \"Delete\""
+        "patch line 3, column 1: expected \"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\", found \"Delete\""
     );
 }
 

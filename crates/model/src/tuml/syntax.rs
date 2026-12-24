@@ -24,6 +24,8 @@ mod values;
 mod instances;
 mod preferences;
 
+pub mod reading;
+
 /// Words that end a name, so they cannot appear inside one.
 pub const RESERVED: &[&str] = &[
     "a",
@@ -679,7 +681,7 @@ impl<'t> Parser<'t> {
         }
         if !self.eat_word("Remove") {
             return self
-                .error("\"Add:\", \"Replace:\", \"Change:\", \"Remove\", \"Move\" or \"Use\"");
+                .error("\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\"");
         }
         if self.eat_word("operation") {
             let name = self.name("an operation name")?;

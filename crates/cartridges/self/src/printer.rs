@@ -380,6 +380,10 @@ impl<'g, 's> Compiler<'g, 's> {
         let v = &at.v;
         let out = &at.out;
         Ok(match t {
+            // A word assigned (`what="operation"`): for that value only.
+            Term::Literal { text } if *ty == Ty::Text => {
+                format!("({v}.as_str() == {text:?} && rt::keyword({out}, {text:?}))")
+            }
             Term::Literal { text } => format!("rt::keyword({out}, {text:?})"),
             Term::Layout { kind, width } => format!(
                 "rt::mark({out}, LayoutKind::{kind:?}, {})",
