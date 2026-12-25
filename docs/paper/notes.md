@@ -1407,3 +1407,20 @@ reserved words was older than the language model's).
   gap. Experiment idea: count, on LLM-written malformed models, how many
   errors a per-attribute recovery reports that a per-declaration one
   hides, to weigh adopting with that loss.
+- 2026-12-25, the projects a user can see. The downstream's third query
+  (the projects of a user's personal space and of every team they are a
+  member of) also needed no new construct: `there is a member of the
+  members of the team such that …` (a quantifier over another object's
+  list) or-ed with `the user of the space is equal to the wanted`, which
+  the gate already typed. A membership test against a list gathered from
+  other objects was considered and dropped as a second spelling. Firestore
+  has no joins and no `or` across fields, so the cartridge plans it: each
+  branch apart, lookups (a collection group for the members, their
+  parents' paths), `in` in chunks of 30, merged by path and sorted in
+  memory, which trades composite indexes for reading every answer before
+  the first is returned. Observation: the plan is derived from the shape
+  of the condition alone (navigation, quantifier over a contained list),
+  so its cost can be stated in the guide in terms of the model's
+  multiplicities. Experiment idea: give an LLM the same request with and
+  without qed, and count the reads of its hand-written plan against the
+  generated one on the emulator.

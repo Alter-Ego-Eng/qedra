@@ -177,19 +177,50 @@ there). A `belongs to a Team` condition would be a second spelling of it.
    end that may be absent is refused there.
 2. *The owner of a project.* `the team of the project` in the model; in the
    stores, the reference field is the owner's key or path: a key lookup.
-3. *Every project a user can see.* Its condition, "the team is one of the
-   teams of the wanted user's memberships, or the space is the wanted user's
-   space", is a disjunction over two fields reading through two
-   associations. It is a separate increment: the query language would need
-   a membership test against a list read from other objects, and the
-   Firestore cartridge a fan-out (one `in` filter per 30 team paths, one
-   equality for the space) merged and ordered by the store. With option A
-   the fan-out is over two fields; with B it would be over one. Neither
-   changes the decision above.
+3. *Every project a user can see.* Done on 2026-12-25, again without a new
+   construct: the language already had a quantifier over the list of
+   another object (`ElementsOf`, the IR of `there is a member of the
+   members of the team such that …`), and `or` between it and a
+   navigation:
+
+   ```
+   Query visible projects with wanted (text of at most 40 characters):
+     each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
+   ```
+
+   OCL: `Project.allInstances()->select(p | p.space.user = wanted or
+   p.team.members->exists(m | m.user = wanted))->sortedBy(p |
+   -p.updated)`. The gate types it as any condition. Considered and not
+   needed: a membership test against a list read from other objects (`the
+   team is one of the teams of …`), which would have been a second
+   spelling of the same reading. Firestore answers it by a plan of several
+   queries (`crates/cartridges/python-firestore/src/fanout.rs`): each
+   branch of the `or` on its own; a branch reading the referenced
+   document's values (`the user of the space`) looks the documents up,
+   then queries the projects whose reference is `in` their paths, 30 at a
+   time; a branch quantifying over the referenced document's list looks
+   the elements up across every parent (a collection group on `members`),
+   takes their parents' paths (the teams), then the same `in`. The answers
+   are merged by path and sorted in memory as ordered, so the lookups need
+   one collection-group override (`members.user`) and no composite index.
+   Cost: one read per membership, per space and per project found, plus one
+   per query that finds nothing; one query per 30 teams. With option B
+   (one `owner` field) the `in` would have covered both owners in one
+   field, saving the space's query only. PostgreSQL could answer it with
+   `EXISTS` over the members' table (contained lists of objects are a
+   table with the whole's key); services refuse it for now, with the
+   reason.
 
 ## What is open
 
-- The fan-out query of downstream query 3.
+- Services: `EXISTS (SELECT 1 FROM "member" WHERE "team_id" =
+  "project"."team_id" AND "user" = $1)` for a quantifier over a contained
+  list of an object reached through an end.
+- Members related to a team by an association rather than contained in it:
+  the language cannot quantify over an association end of another object
+  (`there is a member of the members of the team` where `members` is an
+  end of Team) yet.
+- A limit and pages for queries merged from several.
 - A class that belongs to an owner pair and is also a kind of another class,
   or a pair with more than two owners (`a Floor, a Wall or a Roof`): the
   sentence names two; the IR, a list, allows more later.

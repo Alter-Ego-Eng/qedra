@@ -251,6 +251,47 @@ reasons are here:
   (ascending, descending and array-contains in the collection) besides the
   collection-group ones.
 
+**Queries merged from several.** A finder whose condition is a disjunction
+(`… or …`), or quantifies over the list of a referenced document, is
+answered by several Firestore queries whose answers are merged. The
+projects a user can see, those of their personal space and those of every
+team they are a member of (`model/fixtures/workspaces.tuml`, generated with
+its own profile file `model/fixtures/workspaces.firestore.toml`):
+
+```
+Query visible projects with wanted (text of at most 40 characters):
+  each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
+```
+
+`store.projects.visible_projects("ada")` runs each branch of the `or` on
+its own:
+
+| Branch | Firestore |
+| --- | --- |
+| a comparison of the queried documents' values | one query on the collection |
+| `the user of the space is equal to the wanted`: values of the document a reference leads to | the personal spaces whose user is `ada`, then the projects whose `space` is `in` their paths |
+| `there is a member of the members of the team such that …`: a list of objects of that document, stored as its subcollection | the members whose user is `ada` across every team (a collection group), their parents' paths (`snap.reference.parent.parent.path`, the teams), then the projects whose `team` is `in` those paths |
+
+Firestore's `in` takes at most 30 values: the paths are taken once each,
+sorted, in chunks of 30 (`contract.chunks`), one query a chunk. The answers
+are kept by path, so a project two branches find (or two memberships of
+one team) comes once, and sorted in memory as the query is ordered, equal
+keys by path, as a single ordered query gives them (`contract.merged`). The
+sub-queries are not ordered, so they need no composite index: the
+collection-group lookup needs a single-field override (`members.user`,
+collection group), which `firestore.indexes.json` declares; `in` on a
+top-level collection's reference uses its automatic index.
+
+**Reads.** Firestore charges one read per document a query returns, and
+one for a query that returns none. For a user with `m` memberships, of `t`
+distinct teams, and `s` personal spaces, whose visible projects are `p`:
+`max(m, 1) + max(s, 1)` reads for the lookups, plus one query per chunk of
+30 teams and per chunk of 30 spaces, each returning its projects: `p` reads
+plus one per chunk that returns none. A user in 45 teams with 200 projects
+reads about 45 + 1 + 200 documents in five queries (two lookups, two chunks
+of teams, one of spaces). Every answer is
+read before the first is returned: the query has no limit and no pages.
+
 **Values of another document.** Firestore has no joins. A query that reads a
 value through an association (`each Exposure such that the kind of the
 instrument is equal to Spectrograph`) is answered from a copy kept in the
@@ -269,7 +310,10 @@ by clients.
 What Firestore cannot answer as the model means it is refused when
 generating, with the reason:
 
-- a disjunction (`or`), a negation, arithmetic, lists, quantifiers;
+- a disjunction inside a conjunction (`(… or …) and …`; the whole
+  condition as `… or …` is merged, above), a negation, arithmetic, lists,
+  quantifiers other than `there is` over the subcollection of a referenced
+  document, `for each` over one, a projection of merged answers;
 - a comparison of an optional value (Firestore leaves out documents without
   it, the model does not), or an ordering by one; an end that may be absent
   compared with an object is kept for `is equal to` only;
@@ -370,18 +414,22 @@ one-to-one and many-to-many associations.
 
 ## Checks
 
-- `cargo test -p qedra-cartridge-python-firestore` regenerates the store of
-  the Observatory and compares it with
+- `cargo test -p qedra-cartridge-python-firestore` regenerates the stores of
+  the Observatory and of the Workspaces and compares them with
   `generated/firestore/observatory/python-firestore/` (`QED_BLESS=1`
-  records it), and checks the mapping, indexes, rules and refusals.
+  records it) and `generated/firestore/workspaces/python-firestore/`, and
+  checks the mapping, indexes, rules and refusals.
 - `scripts/check-firestore.sh` checks the plain-Python parts with `python3`
   alone (`tests/python/check_pure.py`: writes inside and outside the model,
-  paths, roles, tenants), everywhere.
+  paths, roles, tenants, the chunks and the merge of merged queries),
+  everywhere.
 - With `FIRESTORE_EMULATOR_HOST` set to a running Firestore emulator (CI, or
   a remote machine), the same script runs the conformance suite
   (`tests/python/test_emulator.py`): documents and subcollections, create-only
   classes, concurrency, references and copies, deletes that keep integrity,
-  every query, tenants and roles. Without the variable it is skipped. It
+  every query, tenants and roles; and `tests/python/test_workspaces.py`: an
+  owner's projects newest first, and the projects a user can see across 31
+  teams (two chunks), each once, in order. Without the variable it is skipped. It
   uses a `demo-` project and anonymous credentials, so it never reaches
   production; it starts no emulator itself.
 
@@ -422,4 +470,4 @@ Language changes this cartridge would like, kept in the profile meanwhile:
 Also open: the class's rules (`Rule … for a …`) are not checked on writes yet
 (only types and bounds are); derived values are not stored; composition is
 not deleted in cascade (a whole with parts is refused); copies of values
-through optional references; `or` as several queries merged.
+through optional references; a limit and pages for merged queries.

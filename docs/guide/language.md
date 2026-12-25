@@ -1640,6 +1640,50 @@ and filters the reference field by equality, with the composite index the
 ordering needs ([Firestore](firestore.md#queries)). Fixed-size targets
 refuse finders.
 
+A finder's condition may also read the list of an object one end leads
+to (`there is a member of the members of the team such that …`), and say
+`or` between such reads: the projects a user can see, those of their
+personal space and those of every team they are a member of:
+
+```tuml
+Model Workspaces, version 1.
+
+A Member has:
+  - user: text of at most 40 characters
+
+A Team has:
+  - code: text of exactly 20 characters
+  - members: list of Member
+
+A PersonalSpace has:
+  - user: text of at most 40 characters
+
+A Project belongs to a Team or a PersonalSpace and has:
+  - title: text of at most 80 characters
+  - updated: integer from 0 to 4000000000, initially 0
+
+Association TeamProjects:
+  - team: optional Team
+  - projects: list of Project
+
+Association SpaceProjects:
+  - space: optional PersonalSpace
+  - projects: list of Project
+
+Query visible projects with wanted (text of at most 40 characters):
+  each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
+> The projects a user can see, the most recently updated first.
+```
+
+Its meaning is OCL's `Project.allInstances()->select(p | p.space.user =
+wanted or p.team.members->exists(m | m.user = wanted))`, ordered; a
+project without a space or without a team reads nothing there. Firestore
+stores answer it with several queries merged
+([Firestore](firestore.md#queries)); services refuse it for now (an
+`EXISTS` over the members' table would answer it), and fixed-size targets
+refuse finders. The members are a list of the team here; members related
+to a team by an association cannot be read so yet.
+
 ### Queries that follow an association
 
 A query for a class can follow an association of the class with itself

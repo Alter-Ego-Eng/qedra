@@ -333,3 +333,30 @@ fn an_object_parameter_is_compared_with_the_key_of_an_end() {
         "{api}"
     );
 }
+
+/// A quantifier over the list of an object reached through an association
+/// (`there is a member of the members of the team such that …`) is refused
+/// by services, with the reason; Firestore stores answer it.
+#[test]
+fn a_quantifier_over_another_objects_list_is_refused() {
+    let text = std::fs::read_to_string(format!("{ROOT}/model/fixtures/workspaces.tuml")).unwrap();
+    let model = qed_model::tuml::parse(&text).unwrap();
+    let toml = std::fs::read_to_string(format!("{ROOT}/profiles/local.toml")).unwrap();
+    let platform = qed_mda::lower(&model, &qed_mda::Profile::parse(&toml).unwrap()).unwrap();
+    let refused = RustAxum.generate(
+        &Input {
+            used: &[],
+            model: &model,
+            profile: "local",
+            platform: Some(&platform),
+            cartridges: &["rust-axum".to_string()],
+            settings: None,
+        },
+        &mut Emitter::default(),
+    );
+    let Err(qed_cartridge_api::CartridgeError::Unsupported { element, reason }) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(element, "query.visibleProjects");
+    assert!(reason.contains("Firestore stores answer it"), "{reason}");
+}
