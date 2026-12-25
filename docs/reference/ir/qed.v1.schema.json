@@ -948,7 +948,7 @@
     },
     "Right": {
       "additionalProperties": false,
-      "description": "What an actor may do (UML's use case, associated with its actor): the\nactions on the objects of a class (`An Editor may create, change and\ndelete a Project of its team.`), or a query (`A Viewer may query the\nteam projects.`). A caller may do it when they hold the actor, or an\nactor that is a kind of it: on the object the right is about, on its\nowner at the end the right names (`of its team`), on its whole for a\npart, or everywhere (catalogue entry S.Right).",
+      "description": "What an actor may do (UML's use case, associated with its actor): the\nactions on the objects of a class (`An Editor may create, change and\ndelete a Project of its team.`), or a query (`A Viewer may query the\nteam projects.`). A caller may do it when they hold the actor, or an\nactor that is a kind of it: on the object the right is about, on its\nowner at the end the right names (`of its team`), for a part on a whole\nit is in or at that whole's end, or everywhere (catalogue entry\nS.Right).",
       "properties": {
         "actions": {
           "description": "What may be done on the class's objects: `create`, `read`,\n`change`, `delete`, or an event of its state machine; none for a\nquery.",
@@ -984,7 +984,7 @@
           "type": "string"
         },
         "ownerEnd": {
-          "description": "The end of an association of the class at which the object whose\nholders may do it is (`of its team`); none: the object itself, its\nwhole, or everywhere.",
+          "description": "The end of an association at which the object whose holders may do\nit is (`of its team`): an association of the class (for a query, of\nthe object it is asked about: `for a Project`) or, for a part,\nof the nearest whole it is in, directly or through others, that has\nsuch an end; none: the object itself, a whole it is in, or\neverywhere.",
           "type": [
             "string",
             "null"
