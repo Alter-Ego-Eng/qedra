@@ -20,6 +20,8 @@ T = TypeVar("T")
 INT64_MIN = -(2**63)
 INT64_MAX = 2**63 - 1
 VERSION = "_version"
+# The most values Firestore's `in` takes in one query.
+IN_LIMIT = 30
 
 
 class InvalidError(ValueError):
@@ -358,3 +360,22 @@ def distinct(values: Iterable[Any]) -> list[Any]:
         if v not in seen:
             seen.append(v)
     return seen
+
+
+def chunks(values: Iterable[str], size: int = IN_LIMIT) -> list[list[str]]:
+    """The distinct values, sorted, in lists of at most `size`: the values of
+    the `in` filters of a query merged from several (Firestore's `in` takes
+    at most 30)."""
+    every = sorted(set(values))
+    return [every[i : i + size] for i in range(0, len(every), size)]
+
+
+def merged(found: Mapping[str, Any], key: str | None, descending: bool) -> list[Any]:
+    """The documents several queries found, each once (`found` is by path),
+    in the order of their paths, then sorted by the field `key` when the
+    query is ordered: equal keys keep the order of the paths, as a single
+    query ordered by the key and then by path gives them."""
+    snaps = [found[path] for path in sorted(found)]
+    if key is not None:
+        snaps.sort(key=lambda snap: snap.get(key), reverse=descending)
+    return snaps

@@ -1,0 +1,37 @@
+Model Workspaces, version 1.
+> Projects owned by a team or by a user's personal space, and the projects
+> a user can see: those of their personal space and those of every team
+> they are a member of (docs/research/exclusive-owners.md).
+
+A Member has:
+> A user's membership of one team.
+  - user: text of at most 40 characters
+
+A Team has:
+  - code: text of exactly 20 characters
+  - members: list of Member
+
+A PersonalSpace has:
+> The projects of one user alone.
+  - user: text of at most 40 characters
+
+A Project belongs to a Team or a PersonalSpace and has:
+  - title: text of at most 80 characters
+  - updated: integer from 0 to 4000000000, initially 0
+
+Association TeamProjects:
+  - team: optional Team
+  - projects: list of Project
+
+Association SpaceProjects:
+  - space: optional PersonalSpace
+  - projects: list of Project
+
+Query team projects with wanted (Team):
+  each Project such that the team is equal to the wanted, ordered by the updated, highest first.
+> The projects of one team, the most recently updated first.
+
+Query visible projects with wanted (text of at most 40 characters):
+  each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
+> The projects a user can see: those of their personal space and those of
+> every team they are a member of, the most recently updated first.

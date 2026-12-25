@@ -253,9 +253,47 @@ def times():
         assert reason == "opened must be a date", reason
 
 
+class Snap:
+    """A document found, as a query merged from several reads it."""
+
+    def __init__(self, updated):
+        self.updated = updated
+
+    def get(self, field):
+        assert field == "updated", field
+        return self.updated
+
+
+def merging_and_chunks():
+    # The `in` values: each once, sorted, at most 30 a query.
+    paths_ = [f"teams/{i:02}" for i in range(65)]
+    chunks = contract.chunks(paths_ + paths_[:5])
+    assert [len(c) for c in chunks] == [30, 30, 5], chunks
+    assert [p for c in chunks for p in c] == paths_
+    assert contract.chunks([]) == []
+    assert contract.chunks(["b", "a"], 1) == [["a"], ["b"]]
+    # Each document once (by path), ordered by the key, then by path.
+    found = {
+        "projects/c": Snap(5),
+        "projects/a": Snap(7),
+        "projects/b": Snap(5),
+        "projects/d": Snap(9),
+    }
+    newest = contract.merged(found, "updated", True)
+    assert [s.updated for s in newest] == [9, 7, 5, 5]
+    assert newest[2] is found["projects/b"] and newest[3] is found["projects/c"]
+    oldest = contract.merged(found, "updated", False)
+    assert oldest[:2] == [found["projects/b"], found["projects/c"]]
+    assert contract.merged(found, None, False) == [found[p] for p in sorted(found)]
+
+
 def compiles():
-    # The module that imports Firestore: compiled, not imported.
+    # The modules that import Firestore: compiled, not imported.
     store = Path(model.__file__).with_name("store.py")
+    compile(store.read_text(), str(store), "exec")
+    from workspaces_firestore import model as workspaces
+
+    store = Path(workspaces.__file__).with_name("store.py")
     compile(store.read_text(), str(store), "exec")
 
 
@@ -267,6 +305,7 @@ for check in [
     updates,
     path_building,
     roles_and_tenants,
+    merging_and_chunks,
     compiles,
 ]:
     check()

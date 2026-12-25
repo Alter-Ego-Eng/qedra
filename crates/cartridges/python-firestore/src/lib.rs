@@ -30,6 +30,7 @@
 //! `qed_mda::firestore`).
 
 mod embedded;
+mod fanout;
 mod layout;
 mod python;
 mod queries;

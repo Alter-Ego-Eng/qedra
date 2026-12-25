@@ -1,0 +1,25 @@
+# Target profile of the Workspaces fixture (model/fixtures/workspaces.tuml)
+# in Firestore: projects owned by a team or a personal space, and the
+# projects a user can see. `qed gen --profile-file
+# model/fixtures/workspaces.firestore.toml --model
+# model/fixtures/workspaces.tuml`; docs/guide/firestore.md.
+name = "firestore"
+cartridges = ["python-firestore"]
+
+[firestore]
+database = "(default)"
+clients = "none"
+concurrency = "update-time"
+line_length = 88
+
+[firestore.classes.Team]
+key = "code"
+
+[firestore.classes.Member]
+key = "generated"
+
+[firestore.classes.PersonalSpace]
+key = "generated"
+
+[firestore.classes.Project]
+key = "generated"

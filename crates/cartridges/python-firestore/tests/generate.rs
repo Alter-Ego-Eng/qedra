@@ -487,7 +487,7 @@ fn what_firestore_cannot_hold_safely_is_refused() {
     let head = "Model M, version 1.\n\nA Box has:\n  - code: identifier\n  - size: integer from 0 to 9\n  - weight: integer from 0 to 9\n  - label: optional text\n  - parts: list of Part\n\nA Part has:\n  - code: identifier\n\n";
     for (tail, reason) in [
         (
-            "Query either small:\n  each Box such that the size is less than 3 or the weight is less than 3.\n",
+            "Query either small:\n  each Box such that (the size is less than 3 or the weight is less than 3) and the code is equal to \"b\".\n",
             "disjunction",
         ),
         (
@@ -709,4 +709,96 @@ fn an_owners_objects_come_newest_first_with_their_index() {
         "[firestore.classes.Team]\nkey = \"code\"\n\n[firestore.classes.Project]\nkey = \"code\"\n",
     );
     assert!(reason.contains("absent"), "{reason}");
+}
+
+fn workspaces() -> (String, qed_mda::Profile) {
+    let text = std::fs::read_to_string(root().join("model/fixtures/workspaces.tuml")).unwrap();
+    let p = profile(
+        &std::fs::read_to_string(root().join("model/fixtures/workspaces.firestore.toml")).unwrap(),
+    );
+    (text, p)
+}
+
+/// The projects a user can see (`the user of the space is equal to the
+/// wanted or there is a member of the members of the team such that the
+/// user of the member is equal to the wanted`): each branch looks up the
+/// owners (the personal spaces, the members across every team and their
+/// parents), then the projects by `in` in chunks of 30; the answers are
+/// merged by path and sorted in memory, so only the members' collection
+/// group needs an index of its own. The committed store is the generated
+/// one (`scripts/check-firestore.sh` runs its tests).
+#[test]
+fn the_projects_a_user_can_see_are_merged_from_several_queries() {
+    let (text, p) = workspaces();
+    let out = generate_with(&text, Some(&p)).unwrap();
+    for (name, body) in out.files() {
+        let path = root().join(format!(
+            "generated/firestore/workspaces/python-firestore/{name}"
+        ));
+        let committed = std::fs::read_to_string(&path).unwrap_or_default();
+        assert_eq!(&committed, body, "{} is stale", path.display());
+    }
+    let store = file(&out, "workspaces_firestore/store.py");
+    for line in [
+        "        query = client.collection_group(\"members\")\n",
+        "        owners = [snap.reference.parent.parent.path for snap in query.stream()]\n",
+        "        owners = [snap.reference.path for snap in query.stream()]\n",
+        "        for chunk in contract.chunks(owners):\n",
+        "            query = query.where(filter=FieldFilter(\"team\", \"in\", chunk))\n",
+        "            query = query.where(filter=FieldFilter(\"space\", \"in\", chunk))\n",
+        "        answers = contract.merged(found, \"updated\", descending=True)\n",
+    ] {
+        assert!(store.contains(line), "{line}\n{store}");
+    }
+    let indexes: serde_json::Value =
+        serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap();
+    // The composite index is the team's projects' (ordered by Firestore);
+    // the merged query's reads need only the members' group override.
+    assert_eq!(indexes["indexes"].as_array().unwrap().len(), 1);
+    let overrides: Vec<(&str, &str)> = indexes["fieldOverrides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| {
+            (
+                o["collectionGroup"].as_str().unwrap(),
+                o["fieldPath"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(overrides, [("members", "user")]);
+}
+
+/// What a merged query cannot be in Firestore is refused, with the reason.
+#[test]
+fn merged_queries_firestore_cannot_answer_are_refused() {
+    let (text, p) = workspaces();
+    let condition = "the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted)";
+    for (instead, reason) in [
+        (
+            "for each member of the members of the team, the user of the member is equal to the wanted",
+            "`for each` over the list of another document",
+        ),
+        (
+            "the user of the space is equal to the wanted or the length of the title is at least 3",
+            "not a computed value",
+        ),
+    ] {
+        let model = text.replace(condition, instead);
+        let refused = match generate_with(&model, Some(&p)) {
+            Err(CartridgeError::Unsupported { reason, .. }) => reason,
+            other => panic!("{instead}: not refused ({:?})", other.map(|_| ())),
+        };
+        assert!(refused.contains(reason), "{instead}: {refused}");
+    }
+    // A projection of merged answers.
+    let model = text.replace(
+        &format!("each Project such that {condition}, ordered by the updated, highest first"),
+        &format!("the title of each Project such that {condition}"),
+    );
+    let refused = match generate_with(&model, Some(&p)) {
+        Err(CartridgeError::Unsupported { reason, .. }) => reason,
+        other => panic!("projection: not refused ({:?})", other.map(|_| ())),
+    };
+    assert!(refused.contains("projection"), "{refused}");
 }

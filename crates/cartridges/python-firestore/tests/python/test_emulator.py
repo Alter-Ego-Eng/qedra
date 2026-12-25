@@ -255,9 +255,7 @@ class Emulator(unittest.TestCase):
         self.assertEqual([r.value.seconds for r in both], [600, 30])
         self.assertEqual([r.key for r in s.exposures.spectra()], [OTHER])
         # An object given as a parameter: its path, compared with the reference.
-        s.exposures.create(
-            "T-01", "C-07", self.exposure("ef" * 32, seconds=90)
-        )
+        s.exposures.create("T-01", "C-07", self.exposure("ef" * 32, seconds=90))
         taken = s.exposures.instrument_exposures("instruments/CAM-1")
         self.assertEqual([r.value.seconds for r in taken], [90, 30])
         spec = s.exposures.instrument_exposures("instruments/SPEC-1")

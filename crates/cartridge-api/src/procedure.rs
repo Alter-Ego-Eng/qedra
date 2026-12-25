@@ -781,6 +781,10 @@ pub fn refuse_navigation(model: &qed_model::ir::Model) -> Result<(), crate::Cart
         let has = |f: &dyn Fn(&Expr) -> bool| qed_model::expr::any(e, &f);
         let reason = if has(&|x| matches!(x, Expr::PowerOfTwo { .. })) {
             "`2 to the power of …` is not generated for services yet"
+        } else if has(
+            &|x| matches!(x, Expr::ElementsOf { object, .. } if linked_path(object).is_some()),
+        ) {
+            "a quantifier over a list of an object reached through an association (\"there is a member of the members of the team such that …\") is not generated for services yet (an EXISTS over the parts' table); Firestore stores answer it"
         } else if stray_links(e, finder) {
             "an object reached through an association is used as a whole; services read its values (\"the name of the customer\")"
         } else if has(&|x| matches!(x, Expr::AllDistinct { .. })) {

@@ -54,8 +54,13 @@ pub(crate) struct Query {
     pub order: Option<(String, bool)>,
     /// The field given instead of the document, and whether once each.
     pub projection: Option<(String, bool)>,
+    /// A disjunction, or a quantifier over the list of a referenced
+    /// document: several Firestore queries whose answers are merged
+    /// (`filters` is then empty).
+    pub branches: Vec<crate::fanout::Branch>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Filter {
     pub field: String,
     /// Firestore's operator (`==`, `>=`, …).
@@ -65,12 +70,12 @@ pub(crate) struct Filter {
 }
 
 impl Filter {
-    fn inequality(&self) -> bool {
+    pub(crate) fn inequality(&self) -> bool {
         self.op != "==" && self.op != "in"
     }
 }
 
-fn op(o: &BinaryOp, flipped: bool) -> Option<&'static str> {
+pub(crate) fn op(o: &BinaryOp, flipped: bool) -> Option<&'static str> {
     Some(match (o, flipped) {
         (BinaryOp::Eq, _) => "==",
         (BinaryOp::Ne, _) => "!=",
@@ -82,7 +87,7 @@ fn op(o: &BinaryOp, flipped: bool) -> Option<&'static str> {
     })
 }
 
-fn conjuncts<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
+pub(crate) fn conjuncts<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
     match e {
         Expr::Binary {
             op: BinaryOp::And,
@@ -157,6 +162,55 @@ pub(crate) fn query(
                 v
             }
             _ => crate::parameter(model, &q.id, p)?,
+        });
+    }
+    if let Some(c) = &q.condition
+        && crate::fanout::needed(c)
+    {
+        let branches = crate::fanout::branches(model, schema, q, target, c)?;
+        if scope == Scope::Parent {
+            return Err(refuse(
+                "a disjunction or a quantifier over another document's list is answered for finders only",
+            ));
+        }
+        if q.projection.is_some() {
+            return Err(refuse(
+                "a projection of answers merged from several Firestore queries is not generated yet",
+            ));
+        }
+        let order = match &q.ordering {
+            None => None,
+            Some(o) => {
+                let field = o.key.as_deref().and_then(|id| {
+                    schema.collections[target]
+                        .fields
+                        .iter()
+                        .find(|f| f.id == id)
+                });
+                match field {
+                    Some(f) if !f.value.optional && !f.value.list => {
+                        Some((f.value.name.clone(), o.descending))
+                    }
+                    _ => {
+                        return Err(refuse(
+                            "it is ordered by an optional value, a list or something not stored",
+                        ));
+                    }
+                }
+            }
+        };
+        return Ok(Query {
+            name: py_name(&q.name),
+            words: py_name(&q.name).replace('_', " "),
+            description: q.description.as_deref().map(crate::one_line),
+            owner,
+            target,
+            scope,
+            params,
+            filters: Vec::new(),
+            order,
+            projection: None,
+            branches,
         });
     }
     let mut filters = Vec::new();
@@ -235,11 +289,12 @@ pub(crate) fn query(
         filters,
         order,
         projection,
+        branches: Vec::new(),
     })
 }
 
 /// One comparison as a filter.
-fn filter(
+pub(crate) fn filter(
     model: &Model,
     schema: &mut Schema,
     q: &qed_model::ir::Query,
@@ -276,7 +331,7 @@ fn filter(
     };
     if matches!(o, BinaryOp::Or) {
         return Err(refuse(
-            "a disjunction (`or`) is not translated to Firestore filters yet: write two queries"
+            "a disjunction (`or`) inside a conjunction is not translated to Firestore filters: write the condition as `… or …`, whose branches are queried apart and merged"
                 .into(),
         ));
     }
@@ -301,7 +356,24 @@ fn filter(
             field.name
         )));
     }
-    let operand = match value.as_ref() {
+    let operand = operand(model, q, &field, value)?;
+    Ok(Filter {
+        field: field.name,
+        op,
+        operand,
+    })
+}
+
+/// What a stored value is compared with: a parameter or a literal, as a
+/// Python expression.
+pub(crate) fn operand(
+    model: &Model,
+    q: &qed_model::ir::Query,
+    field: &Value,
+    value: &Expr,
+) -> Result<String, CartridgeError> {
+    let refuse = |reason: String| unsupported(&q.id, reason);
+    Ok(match value {
         Expr::ParamRef { name } if q.element.as_deref() != Some(name.as_str()) => {
             if !q.params.iter().any(|p| &p.name == name) {
                 return Err(refuse(format!("`{name}` is not a parameter")));
@@ -316,11 +388,6 @@ fn filter(
         lit => crate::literal(model, lit, field.decimals).ok_or_else(|| {
             refuse("a filter compares with a parameter or a literal, not a computed value".into())
         })?,
-    };
-    Ok(Filter {
-        field: field.name,
-        op,
-        operand,
     })
 }
 
@@ -425,7 +492,7 @@ fn is_element(q: &qed_model::ir::Query, e: &Expr) -> bool {
     matches!(e, Expr::ParamRef { name } if q.element.as_deref() == Some(name.as_str()))
 }
 
-fn check_filterable(v: &Value) -> Result<(), String> {
+pub(crate) fn check_filterable(v: &Value) -> Result<(), String> {
     if v.list {
         return Err(format!(
             "`{}` is a list: membership is not a filter yet",
@@ -496,18 +563,20 @@ fn copy(
 /// The fields a query reads by index, with their order: its equalities
 /// (by name), then the order it is given in (an inequality's field
 /// included) and, highest first, the documents' path.
-pub(crate) fn index_fields(q: &Query) -> Vec<(String, &'static str)> {
-    let mut fields: Vec<(String, &'static str)> = q
-        .filters
+pub(crate) fn index_fields(
+    filters: &[Filter],
+    order: &Option<(String, bool)>,
+) -> Vec<(String, &'static str)> {
+    let mut fields: Vec<(String, &'static str)> = filters
         .iter()
         .filter(|f| !f.inequality())
         .map(|f| f.field.clone())
         .collect::<BTreeSet<_>>()
         .into_iter()
-        .filter(|f| q.order.as_ref().is_none_or(|(k, _)| k != f))
+        .filter(|f| order.as_ref().is_none_or(|(k, _)| k != f))
         .map(|f| (f, "ASCENDING"))
         .collect();
-    if let Some((key, descending)) = &q.order {
+    if let Some((key, descending)) = order {
         fields.push((
             key.clone(),
             if *descending {
@@ -527,11 +596,39 @@ pub(crate) fn index_fields(q: &Query) -> Vec<(String, &'static str)> {
 /// Whether a query needs a composite index: an equality with an order (or
 /// an inequality, which orders), or several orders. Equalities alone are
 /// served by merging single-field indexes.
-pub(crate) fn needs_composite(q: &Query) -> bool {
-    let orders = usize::from(q.order.is_some())
-        + usize::from(q.order.as_ref().is_some_and(|(_, descending)| *descending));
-    let fields = index_fields(q).len();
+pub(crate) fn needs_composite(filters: &[Filter], order: &Option<(String, bool)>) -> bool {
+    let orders = usize::from(order.is_some())
+        + usize::from(order.as_ref().is_some_and(|(_, descending)| *descending));
+    let fields = index_fields(filters, order).len();
     orders > 1 || (orders == 1 && fields > 1)
+}
+
+/// The Firestore queries a query of the model runs: the collection, where
+/// it looks, the filters and the order. A query merged from several
+/// (`crate::fanout`) runs each without an order (the answers are sorted in
+/// memory): the documents looked up, then the queried ones by `in`.
+type Read = (usize, Scope, Vec<Filter>, Option<(String, bool)>);
+
+fn reads(q: &Query) -> Vec<Read> {
+    if q.branches.is_empty() {
+        return vec![(q.target, q.scope, q.filters.clone(), q.order.clone())];
+    }
+    let mut out = Vec::new();
+    for b in &q.branches {
+        match &b.lookup {
+            None => out.push((q.target, q.scope, b.filters.clone(), None)),
+            Some(l) => {
+                out.push((l.collection, l.scope, b.filters.clone(), None));
+                let chunk = Filter {
+                    field: l.reference.clone(),
+                    op: "in",
+                    operand: "chunk".into(),
+                };
+                out.push((q.target, q.scope, vec![chunk], None));
+            }
+        }
+    }
+    out
 }
 
 fn scope_name(scope: Scope) -> &'static str {
@@ -548,12 +645,12 @@ pub(crate) fn indexes(schema: &Schema) -> String {
     use serde_json::{Value as J, json};
     let mut composite = BTreeSet::new();
     let mut single: BTreeMap<(String, String), BTreeSet<&'static str>> = BTreeMap::new();
-    for q in &schema.queries {
-        let group = schema.collections[q.target].name.clone();
-        let fields = index_fields(q);
-        if needs_composite(q) {
-            composite.insert((group, scope_name(q.scope), fields));
-        } else if q.scope == Scope::Group {
+    for (target, scope, filters, order) in schema.queries.iter().flat_map(reads) {
+        let group = schema.collections[target].name.clone();
+        let fields = index_fields(&filters, &order);
+        if needs_composite(&filters, &order) {
+            composite.insert((group, scope_name(scope), fields));
+        } else if scope == Scope::Group {
             // Automatic single-field indexes serve one collection only.
             for (f, order) in fields {
                 single.entry((group.clone(), f)).or_default().insert(order);

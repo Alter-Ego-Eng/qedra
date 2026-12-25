@@ -633,6 +633,11 @@ fn query_method(s: &Schema, q: &Query) -> String {
         let check = layout::call("_check", vec![lit(&q.name).into(), tuple(&given)]);
         out.push_str(&layout::statement("        ", "", &check));
     }
+    if !q.branches.is_empty() {
+        out.push_str(&crate::fanout::body(s, q));
+        out.push('\n');
+        return out;
+    }
     out.push_str(&wrapped(
         "        ",
         "client = self._store.client",
