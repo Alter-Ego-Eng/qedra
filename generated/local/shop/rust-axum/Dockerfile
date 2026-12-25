@@ -2,7 +2,8 @@
 FROM rust:1.100-slim-trixie AS build
 WORKDIR /src
 COPY . .
-RUN cargo build --release
+# The versions qed was checked with, not the newest of the day.
+RUN cp versions.lock Cargo.lock && cargo build --release
 
 FROM gcr.io/distroless/cc-debian13:nonroot
 COPY --from=build /src/target/release/shop /usr/local/bin/shop

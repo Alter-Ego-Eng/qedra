@@ -23,10 +23,15 @@ for model in model/domain/shop.tuml model/fixtures/described.tuml \
   for profile in local cloud; do
     out=$work/$(basename "$model" .tuml)-$profile
     "$qed" gen "$profile" --model "$model" --out "$out" >/dev/null
+    cp "$out/rust-axum/versions.lock" "$out/rust-axum/Cargo.lock"
     if (cd "$out/rust-axum" && cargo clippy -q --all-targets -- -D warnings "${strict[@]}"); then
       echo "compiles, clippy-clean: $model ($profile)"
     else
       echo "FAIL: $model ($profile)"; status=1
+    fi
+    # Nothing but the versions qed ships, which are audited.
+    if ! scripts/service-versions.sh covers "$out/rust-axum/Cargo.lock"; then
+      echo "FAIL: versions, $model ($profile)"; status=1
     fi
     if [ "$model $profile" = "model/domain/shop.tuml cloud" ]; then
       cat crates/cartridges/rust-axum/tests/rust/auth_oidc.rs >> "$out/rust-axum/src/auth.rs"

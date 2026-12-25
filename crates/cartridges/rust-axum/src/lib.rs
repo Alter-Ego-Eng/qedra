@@ -93,7 +93,9 @@ impl Cartridge for RustAxum {
         )?;
         out.emit("Dockerfile", dockerfile(platform))?;
         out.emit(".dockerignore", "target\n")?;
+        // `Cargo.lock` is cargo's copy, without what this service does not use.
         out.emit(".gitignore", "/target\nCargo.lock\n")?;
+        out.emit("versions.lock", include_str!("../templates/versions.lock"))?;
         out.emit(
             "schema.sql",
             qed_cartridge_sql_postgres::schema_of(platform, input.model)?,
@@ -289,7 +291,8 @@ fn dockerfile(p: &Platform) -> String {
          FROM {RUST_IMAGE} AS build\n\
          WORKDIR /src\n\
          COPY . .\n\
-         RUN cargo build --release\n\
+         # The versions qed was checked with, not the newest of the day.\n\
+         RUN cp versions.lock Cargo.lock && cargo build --release\n\
          \n\
          FROM {RUNTIME_IMAGE}\n\
          COPY --from=build /src/target/release/{name} /usr/local/bin/{name}\n\

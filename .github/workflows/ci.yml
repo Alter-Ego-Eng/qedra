@@ -225,6 +225,13 @@ jobs:
         run: lake build
       - name: Every model generates a service that compiles and passes clippy
         run: cargo build -p qedra && scripts/check-generated-services.sh
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.3
+      - name: No known vulnerability in the libraries of generated services, nor in qed's own
+        run: |
+          scripts/service-versions.sh audit
+          cargo deny --config scripts/deny.toml check advisories sources
       - name: The local shop runs as its model says (Docker Compose, end to end)
         run: |
           QED_RESOURCES="$RUNNER_TEMP/service.md" scripts/e2e-local.sh
