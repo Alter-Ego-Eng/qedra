@@ -122,7 +122,7 @@ pub(super) fn run_checker_as<T: serde::de::DeserializeOwned>(
     // `--known`: a gate that has the option refuses what it does not know of
     // the model; an older one, which would pass over it, refuses the option.
     let output = std::process::Command::new(&gate)
-        .arg("--known")
+        .arg("--known") // the gate's option (run_checker), not one of qed's
         .args(args)
         .arg(&ir)
         .output();
