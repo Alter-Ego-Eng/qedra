@@ -56,6 +56,7 @@
       "id": "Room",
       "invariants": [],
       "name": "Room",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -229,6 +230,7 @@
         }
       ],
       "name": "Booking",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

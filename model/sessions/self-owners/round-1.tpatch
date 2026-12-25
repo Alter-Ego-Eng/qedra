@@ -1,0 +1,11 @@
+Patch for Qed, version 1.
+
+Add:
+  A Class has:
+    - owners: list of references to Class
+      > The classes one of which owns each object of the class (`A Load
+      > belongs to a Floor or a Wall.`): two, each at the far end of an
+      > association of the class whose end at the owner holds at most one
+      > object, and exactly one of those ends holds one (UML's `{xor}`
+      > constraint between the associations; catalogue entries S.Owners and
+      > I.Owner). None: the class names no owners.

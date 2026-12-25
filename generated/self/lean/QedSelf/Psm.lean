@@ -510,6 +510,10 @@ structure Table where
   foreignKeys : Array ForeignKey
   /-- From the description of its source; becomes `COMMENT ON TABLE`. -/
   comment : Option String
+  /-- The keys of the owners of a class whose objects belong to one of
+    them (`A Load belongs to a Floor or a Wall.`), of which exactly one
+    is set in each row; none for any other table. -/
+  ownerColumns : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Table where
@@ -519,7 +523,8 @@ instance : ToJson Table where
     ("source", toJson x.source),
     ("columns", (Json.ofArray toJson) x.columns),
     ("foreignKeys", (Json.ofArray toJson) x.foreignKeys),
-    ("comment", (Json.ofOption toJson) x.comment)]
+    ("comment", (Json.ofOption toJson) x.comment),
+    ("ownerColumns", (Json.ofArray toJson) x.ownerColumns)]
 
 instance : FromJson Table where
   fromJson? j := do
@@ -529,7 +534,8 @@ instance : FromJson Table where
       source := (← j.getWith fromJson? "source"),
       columns := (← j.getWith (Json.toArray fromJson?) "columns"),
       foreignKeys := (← j.getWith (Json.toArray fromJson?) "foreignKeys"),
-      comment := (← j.getWith (Json.toOption fromJson?) "comment") }
+      comment := (← j.getWith (Json.toOption fromJson?) "comment"),
+      ownerColumns := (← j.getWith (Json.toArray fromJson?) "ownerColumns") }
 
 structure Database where
   engine : DatabaseEngine

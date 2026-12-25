@@ -85,6 +85,7 @@ impl<'m> Meta<'m> {
                     statemachine: None,
                     description: None,
                     derived: Vec::new(),
+                    owners: Vec::new(),
                 })
             })),
         }

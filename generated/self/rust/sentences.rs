@@ -96,6 +96,7 @@ pub enum Block {
         r#abstract: bool,
         attributes: Vec<AttributeLine>,
         description: Option<String>,
+        owners: Vec<String>,
     },
     /// `Association Ownership:` with its ends one a line, then its readings
     /// (`the owner holds the pets`).

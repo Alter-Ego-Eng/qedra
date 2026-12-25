@@ -105,7 +105,9 @@ class Shape:
     """A class stored as a collection: its fields, its key (None: ids made by
     Firestore), whether it is create-only, its concurrency (update-time,
     version or none), the class it is composed in, the collections of its
-    parts, and the values it copies from the documents it refers to."""
+    parts, the values it copies from the documents it refers to, and the
+    references to its owners when it belongs to one of them (exactly one is
+    set)."""
 
     name: str
     collection: str
@@ -116,6 +118,7 @@ class Shape:
     parent: str | None = None
     parts: tuple[str, ...] = ()
     copies: tuple[Copy, ...] = ()
+    owners: tuple[str, ...] = ()
 
     def field(self, name: str) -> Value:
         for f in self.fields:
@@ -294,9 +297,18 @@ def document(shape: Shape, value: Any) -> dict[str, Any]:
         x = getattr(value, f.name)
         check(f, x)
         data[f.name] = stored(f, x)
+    check_owners(shape, data)
     if shape.concurrency == "version":
         data[VERSION] = 1
     return data
+
+
+def check_owners(shape: Shape, data: Mapping[str, Any]) -> None:
+    """Raise InvalidError unless an object that belongs to one of its owners
+    refers to exactly one of them."""
+    if shape.owners and sum(data.get(o) is not None for o in shape.owners) != 1:
+        owners = " or ".join(shape.owners)
+        raise InvalidError(f"a {shape.name} belongs to exactly one {owners}")
 
 
 def key_of(shape: Shape, value: Any) -> str | None:

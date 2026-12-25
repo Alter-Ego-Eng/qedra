@@ -19,6 +19,10 @@ Make a CreateTable from a Table:
   - name: the name of the table
   - columns: a ColumnDefinition from each column of the columns of the table
   - key: a PrimaryKey from the table
+  - one owner: (the name of the table followed by "_one_owner" if the number of the owner columns of the table is greater than 0, otherwise nothing)
+    > The rows of a class whose objects belong to one of two owners name
+    > exactly one of them.
+  - owners: the owner columns of the table
 
 Make a ColumnDefinition from a Column:
   - name: the name of the column

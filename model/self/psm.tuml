@@ -127,6 +127,10 @@ A Table has:
   - foreign keys: list of ForeignKey
   - comment: optional text
     > From the description of its source; becomes `COMMENT ON TABLE`.
+  - owner columns: list of text
+    > The keys of the owners of a class whose objects belong to one of
+    > them (`A Load belongs to a Floor or a Wall.`), of which exactly one
+    > is set in each row; none for any other table.
 
 Rule "a table has a primary key" for a Table:
   there is a column of the columns such that the primary key of the column is equal to true.

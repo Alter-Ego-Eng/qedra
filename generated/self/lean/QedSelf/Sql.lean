@@ -130,20 +130,31 @@ structure CreateTable where
   name : String
   columns : Array ColumnDefinition
   key : PrimaryKey
+  /-- The name of the constraint that exactly one of the owners' keys is
+    set (`"load_one_owner"`), for the table of a class whose objects
+    belong to one of two owners. -/
+  oneOwner : Option String
+  /-- The columns of that constraint, the owners' keys: `CHECK
+    (num_nonnulls("floor_id", "wall_id") = 1)`. -/
+  owners : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson CreateTable where
   toJson x := .obj #[
     ("name", toJson x.name),
     ("columns", (Json.ofArray toJson) x.columns),
-    ("key", toJson x.key)]
+    ("key", toJson x.key),
+    ("oneOwner", (Json.ofOption toJson) x.oneOwner),
+    ("owners", (Json.ofArray toJson) x.owners)]
 
 instance : FromJson CreateTable where
   fromJson? j := do
     return {
       name := (← j.getWith fromJson? "name"),
       columns := (← j.getWith (Json.toArray fromJson?) "columns"),
-      key := (← j.getWith fromJson? "key") }
+      key := (← j.getWith fromJson? "key"),
+      oneOwner := (← j.getWith (Json.toOption fromJson?) "oneOwner"),
+      owners := (← j.getWith (Json.toArray fromJson?) "owners") }
 
 /-- `ALTER TABLE "order" ADD CONSTRAINT "order_customer_id_fkey" FOREIGN
   KEY ("customer_id") REFERENCES "customer" ("id");`, and the index that

@@ -136,6 +136,7 @@
         }
       ],
       "name": "Counter",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Counter.Counting",

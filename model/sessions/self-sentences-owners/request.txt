@@ -1,0 +1,1 @@
+Let a class declaration say the owners its objects belong to: `A Load belongs to a Floor or a Wall and has:`.

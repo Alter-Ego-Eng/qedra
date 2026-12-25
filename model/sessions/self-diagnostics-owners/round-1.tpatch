@@ -1,0 +1,15 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A ModelRule is one of:
+    - SOwners
+      > Element: class.
+      > a class that belongs to one of its owners (`A Load belongs to a
+      > Floor or a Wall.`) names two distinct classes of the model, and is
+      > related to each by exactly one association of two ends: its end at
+      > the owner holds at most one object (`- floor: optional Floor`), its
+      > end at the class a list (`- loads: list of Load`)
+    - IOwner
+      > Element: instance.
+      > an instance of a class that belongs to one of its owners is linked
+      > to exactly one owner, at the end of one of the associations to them

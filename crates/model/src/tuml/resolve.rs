@@ -659,7 +659,27 @@ impl Resolver {
             invariants: Vec::new(),
             statemachine: None,
             description: None,
+            owners: Vec::new(),
         }
+    }
+
+    /// `belongs to a Floor or a Wall`: the classes named, each a class of
+    /// the model (the gate checks the rest, S.Owners).
+    fn owners(&self, owners: &[Ident]) -> Vec<String> {
+        owners
+            .iter()
+            .filter(|o| {
+                let known = self.classes.contains_key(&o.text);
+                if !known {
+                    self.note(
+                        Error::at(o.pos, format!("unknown class {}", o.text))
+                            .about(&o.text, self.class_names()),
+                    );
+                }
+                known
+            })
+            .map(|o| o.text.clone())
+            .collect()
     }
 
     /// A class that is a kind of itself, directly or through others, is

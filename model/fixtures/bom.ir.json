@@ -162,6 +162,7 @@
       "id": "Part",
       "invariants": [],
       "name": "Part",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

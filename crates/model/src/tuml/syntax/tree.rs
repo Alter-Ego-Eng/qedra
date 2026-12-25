@@ -70,6 +70,9 @@ pub enum Decl {
         superclass: Option<Ident>,
         attrs: Vec<AttrDecl>,
         description: Option<String>,
+        /// `belongs to a Floor or a Wall`: the two classes one of which
+        /// owns each object.
+        owners: Vec<Ident>,
     },
     Rule {
         name: String,

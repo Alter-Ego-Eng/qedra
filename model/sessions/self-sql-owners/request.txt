@@ -1,0 +1,1 @@
+Let a table check that exactly one of the keys of its owners is set: `CONSTRAINT "load_one_owner" CHECK (num_nonnulls("floor_id", "wall_id") = 1)`, written after the columns.

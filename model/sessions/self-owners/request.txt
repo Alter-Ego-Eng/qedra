@@ -1,0 +1,1 @@
+Let an object belong to exactly one of two owners: a class names the two classes one of which owns each of its objects (`A Load belongs to a Floor or a Wall.`), the classes at the ends of its associations to them, exactly one of which holds an object (UML's xor constraint between associations).

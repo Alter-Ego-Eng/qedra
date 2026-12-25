@@ -412,6 +412,17 @@ inductive ModelRule where
     `or` after `not (the elevation is a …)`, or in the value a
     conditional value chooses when the test holds -/
   | EKindRead
+  /-- Element: class.
+    a class that belongs to one of its owners (`A Load belongs to a
+    Floor or a Wall.`) names two distinct classes of the model, and is
+    related to each by exactly one association of two ends: its end at
+    the owner holds at most one object (`- floor: optional Floor`), its
+    end at the class a list (`- loads: list of Load`) -/
+  | SOwners
+  /-- Element: instance.
+    an instance of a class that belongs to one of its owners is linked
+    to exactly one owner, at the end of one of the associations to them -/
+  | IOwner
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -508,6 +519,8 @@ instance : ToJson ModelRule where
     | .SContainment => .str "SContainment"
     | .EKindTest => .str "EKindTest"
     | .EKindRead => .str "EKindRead"
+    | .SOwners => .str "SOwners"
+    | .IOwner => .str "IOwner"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -603,11 +616,13 @@ instance : FromJson ModelRule where
     | .str "SContainment" => .ok .SContainment
     | .str "EKindTest" => .ok .EKindTest
     | .str "EKindRead" => .ok .EKindRead
+    | .str "SOwners" => .ok .SOwners
+    | .str "IOwner" => .ok .IOwner
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -703,6 +718,8 @@ def ModelRule.name : ModelRule → _root_.String
   | .SContainment => "SContainment"
   | .EKindTest => "EKindTest"
   | .EKindRead => "EKindRead"
+  | .SOwners => "SOwners"
+  | .IOwner => "IOwner"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -798,6 +815,8 @@ def ModelRule.description : ModelRule → _root_.String
   | .SContainment => "Element: attribute.\nan object of the class an attribute contains exactly once (`-\nsettings: Settings`) can be made: the class is not abstract and each\nobject it contains exactly once can be made in turn, or it is\nabstract and one of its kinds can be made, so no class contains\nitself exactly once, directly or through others"
   | .EKindTest => "Element: rule, transition, operation, query.\na kind test (`the elevation is a ListedElevation`) tests an object,\nfor a class that is a kind of the object's class, directly or through\nothers"
   | .EKindRead => "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
+  | .SOwners => "Element: class.\na class that belongs to one of its owners (`A Load belongs to a\nFloor or a Wall.`) names two distinct classes of the model, and is\nrelated to each by exactly one association of two ends: its end at\nthe owner holds at most one object (`- floor: optional Floor`), its\nend at the class a list (`- loads: list of Load`)"
+  | .IOwner => "Element: instance.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

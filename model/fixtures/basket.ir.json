@@ -136,6 +136,7 @@
         }
       ],
       "name": "Basket",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Basket.Filling",

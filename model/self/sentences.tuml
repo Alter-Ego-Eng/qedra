@@ -74,6 +74,9 @@ A ClassDeclaration is a kind of Block and has:
   - abstract: boolean
   - attributes: list of AttributeLine
   - description: optional text
+  - owners: list of text
+    > The classes after `belongs to`, each after its article, joined by
+    > `or`: `A Load belongs to a Floor or a Wall.`
 
 A Quantity has:
 > How many values an attribute or an end holds, written before its

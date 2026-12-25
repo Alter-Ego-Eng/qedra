@@ -211,6 +211,7 @@
         }
       ],
       "name": "Project",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -281,6 +282,7 @@
       "id": "Settings",
       "invariants": [],
       "name": "Settings",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -293,6 +295,7 @@
       "id": "Elevation",
       "invariants": [],
       "name": "Elevation",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -305,6 +308,7 @@
       "id": "AutoElevation",
       "invariants": [],
       "name": "AutoElevation",
+      "owners": [],
       "statemachine": null,
       "superclass": "Elevation",
       "synonyms": []
@@ -352,6 +356,7 @@
       "id": "ListedElevation",
       "invariants": [],
       "name": "ListedElevation",
+      "owners": [],
       "statemachine": null,
       "superclass": "Elevation",
       "synonyms": []
@@ -399,6 +404,7 @@
       "id": "FixedElevation",
       "invariants": [],
       "name": "FixedElevation",
+      "owners": [],
       "statemachine": null,
       "superclass": "Elevation",
       "synonyms": []
@@ -411,6 +417,7 @@
       "id": "Box",
       "invariants": [],
       "name": "Box",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

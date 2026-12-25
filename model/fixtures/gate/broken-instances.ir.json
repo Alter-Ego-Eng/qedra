@@ -240,6 +240,7 @@
         }
       ],
       "name": "House",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -446,6 +447,7 @@
         }
       ],
       "name": "Room",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -613,6 +615,7 @@
         }
       ],
       "name": "Opening",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

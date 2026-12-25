@@ -211,6 +211,7 @@
       "id": "Country",
       "invariants": [],
       "name": "Country",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -498,6 +499,7 @@
         }
       ],
       "name": "Customer",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -811,6 +813,7 @@
         }
       ],
       "name": "Delivery",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Delivery.Route",

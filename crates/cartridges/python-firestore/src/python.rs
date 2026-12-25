@@ -528,6 +528,10 @@ pub(crate) fn model(s: &Schema) -> String {
             });
             args.push(keyword("copies", layout::tuple(copies.collect())));
         }
+        if !c.owners.is_empty() {
+            let owners: Vec<String> = c.owners.iter().map(|(f, _)| lit(f)).collect();
+            args.push(keyword("owners", tuple(&owners)));
+        }
         let shape = layout::call("Shape", args);
         out.push_str(&layout::statement("", &format!("{} = ", c.shape), &shape));
     }

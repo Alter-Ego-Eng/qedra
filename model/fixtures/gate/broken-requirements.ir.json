@@ -66,6 +66,7 @@
         }
       ],
       "name": "Tank",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Tank.Filling",

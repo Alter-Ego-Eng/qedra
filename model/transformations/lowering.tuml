@@ -131,6 +131,9 @@ Make a Table from a Class and a Model:
   - columns: a Column, the key, from the class followed by a Column from each attribute of the stored of the class, and the class followed by a Column, the state, from each machine of the machines of the class, and the class followed by (for each owner of the concrete classes of the model, a Column, the whole, from each attribute of the parts of the owner such that the target of the type of the attribute is equal to the name of the class, and the owner, and the class) followed by a Column, the association, from each association of the associations of the model such that the paired of the association is equal to true and the participant of the many of the association is equal to the name of the class, and the class
   - foreign keys: a ForeignKey from each attribute of the references of the class, and the class followed by (for each owner of the concrete classes of the model, a ForeignKey, the whole, from each attribute of the parts of the owner such that the target of the type of the attribute is equal to the name of the class, and the owner, and the class) followed by a ForeignKey, the association, from each association of the associations of the model such that the paired of the association is equal to true and the participant of the many of the association is equal to the name of the class, and the class
   - comment: the description of the class
+  - owner columns: for each owner of the owners of the class, (the snake case of the name of the one of the first of (each association of the associations of the model such that the paired of the association is equal to true and the participant of the many of the association is equal to the name of the class and the participant of the one of the association is equal to the owner) followed by "_id")
+    > A class whose objects belong to one of two owners (`A Load belongs
+    > to a Floor or a Wall.`): the keys of the owners, exactly one set.
 
 Make a Column, the key, from a Class:
   - id: the table of the class followed by ".id"
@@ -228,6 +231,7 @@ Make a Table, the link, from an Attribute and a Class:
   - columns: a Column, the owner side, from the attribute, and the class followed by a Column, the target side, from the attribute, and the class
   - foreign keys: a ForeignKey, the owner side, from the attribute, and the class followed by a ForeignKey, the target side, from the attribute, and the class
   - comment: the description of the attribute
+  - owner columns: nothing
 
 Make a Column, the owner side, from an Attribute and a Class:
   - id: the table of the class followed by "_" followed by the snake case of the name of the attribute followed by "." followed by the table of the class followed by "_id"
@@ -276,6 +280,7 @@ Make a Table, the association, from an Association:
   - columns: a Column, the end, from each end of the ends of the association, and the association
   - foreign keys: a ForeignKey, the end, from each end of the ends of the association, and the association
   - comment: the description of the association
+  - owner columns: nothing
 
 Make a Column, the end, from an AssociationEnd and an Association:
   - id: the snake case of the name of the association followed by "." followed by the snake case of the name of the association end followed by "_id"

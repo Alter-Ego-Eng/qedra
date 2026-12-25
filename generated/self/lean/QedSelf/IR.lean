@@ -294,6 +294,13 @@ structure Class where
     Client, has:`), read as the class wherever its name is; its own name
     stays the canonical one (catalogue entry S.Synonym). -/
   synonyms : Array String
+  /-- The classes one of which owns each object of the class (`A Load
+    belongs to a Floor or a Wall.`): two, each at the far end of an
+    association of the class whose end at the owner holds at most one
+    object, and exactly one of those ends holds one (UML's `{xor}`
+    constraint between the associations; catalogue entries S.Owners and
+    I.Owner). None: the class names no owners. -/
+  owners : Array Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Class where
@@ -307,7 +314,8 @@ instance : ToJson Class where
     ("statemachine", (Json.ofOption toJson) x.statemachine),
     ("description", (Json.ofOption toJson) x.description),
     ("derived", (Json.ofArray toJson) x.derived),
-    ("synonyms", (Json.ofArray toJson) x.synonyms)]
+    ("synonyms", (Json.ofArray toJson) x.synonyms),
+    ("owners", (Json.ofArray toJson) x.owners)]
 
 instance : FromJson Class where
   fromJson? j := do
@@ -321,7 +329,8 @@ instance : FromJson Class where
       statemachine := (← j.getWith (Json.toOption fromJson?) "statemachine"),
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       derived := (← j.getWith (Json.toArray fromJson?) "derived"),
-      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms") }
+      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
+      owners := (← j.getWith (Json.toArray fromJson?) "owners") }
 
 structure AssociationEnd where
   id : Id

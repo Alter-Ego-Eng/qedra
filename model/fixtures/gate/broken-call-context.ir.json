@@ -134,6 +134,7 @@
         }
       ],
       "name": "Pool",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Pool.Use",

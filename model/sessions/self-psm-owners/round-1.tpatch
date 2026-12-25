@@ -1,0 +1,8 @@
+Patch for Psm, version 1.
+
+Add:
+  A Table has:
+    - owner columns: list of text
+      > The keys of the owners of a class whose objects belong to one of
+      > them (`A Load belongs to a Floor or a Wall.`), of which exactly one
+      > is set in each row; none for any other table.

@@ -125,6 +125,7 @@
         }
       ],
       "name": "Tank",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

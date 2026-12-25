@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-owners/before.tuml",
+  "change": "Name the rules of objects that belong to one of two owners in the catalogue: a class names two distinct owner classes, each related to it by one association whose end at the owner holds at most one object and whose end at the class a list, and every instance of the class is linked to exactly one owner.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SOwners\n      > Element: class.\n      > a class that belongs to one of its owners (`A Load belongs to a\n      > Floor or a Wall.`) names two distinct classes of the model, and is\n      > related to each by exactly one association of two ends: its end at\n      > the owner holds at most one object (`- floor: optional Floor`), its\n      > end at the class a list (`- loads: list of Load`)\n    - IOwner\n      > Element: instance.\n      > an instance of a class that belongs to one of its owners is linked\n      > to exactly one owner, at the end of one of the associations to them\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -231,6 +231,7 @@ class Store:
             if not snap.exists:
                 raise NotFoundError(f"no document at {path}")
             contract.check_token(shape, token, _token(shape, snap))
+            contract.check_owners(shape, {**(snap.to_dict() or {}), **data})
             _fill(client, tx, shape, data)
             copies = _dependents(client, tx, shape, path, data)
             if shape.concurrency == "version":

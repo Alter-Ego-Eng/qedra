@@ -123,8 +123,16 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
             .then_some((f, a))
         })
         .collect();
+    // A class whose objects belong to one of two owners (`A Load belongs to
+    // a Floor or a Wall.`): exactly one of the owners' keys is set.
+    let owners: Vec<&Field<'_>> = c
+        .table
+        .owner_columns
+        .iter()
+        .filter_map(|n| c.fields.iter().find(|f| &f.column.name == n))
+        .collect();
     let local_rules = c.rules.iter().any(|r| !reads_linked(&r.expr));
-    if !local_rules && ranged.is_empty() && sized.is_empty() {
+    if !local_rules && ranged.is_empty() && sized.is_empty() && owners.is_empty() {
         s.push_str("        Vec::new()\n    }\n");
     } else {
         s.push_str("        let mut violations = Vec::new();\n");
@@ -224,6 +232,36 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
                 ],
                 "));",
                 // The whole `Violation::rule(..)` is the argument of `push`.
+                CALL - "Violation::rule()".len(),
+            );
+            s.push_str(&format!("            {call}\n        }}\n"));
+        }
+        if let [first, second] = owners[..] {
+            let set =
+                |f: &Field<'_>| Doc::atom(format!("self.{}", f.ident)).method("is_some", vec![]);
+            s.push_str(&rust_layout::if_head(
+                8,
+                &Doc::binary("==", set(first), set(second)),
+            ));
+            let names: Vec<String> = c
+                .class
+                .owners
+                .iter()
+                .map(|o| format!("{} {o}", qed_model::naming::article(o, false)))
+                .collect();
+            let call = layout::list(
+                12,
+                "violations.push(Violation::rule(",
+                &[
+                    rust::string(&c.class.id),
+                    rust::string(&format!(
+                        "{} {} belongs to exactly one of {}",
+                        qed_model::naming::article(&c.class.name, false),
+                        c.class.name,
+                        names.join(" or ")
+                    )),
+                ],
+                "));",
                 CALL - "Violation::rule()".len(),
             );
             s.push_str(&format!("            {call}\n        }}\n"));

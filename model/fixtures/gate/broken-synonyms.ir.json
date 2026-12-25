@@ -148,6 +148,7 @@
         }
       ],
       "name": "Customer",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": [
@@ -200,6 +201,7 @@
       "id": "Order",
       "invariants": [],
       "name": "Order",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

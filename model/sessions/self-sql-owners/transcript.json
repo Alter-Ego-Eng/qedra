@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sql-owners/before.tuml",
+  "change": "Let a table check that exactly one of the keys of its owners is set: `CONSTRAINT \"load_one_owner\" CHECK (num_nonnulls(\"floor_id\", \"wall_id\") = 1)`, written after the columns.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sql, version 1.\n\nAdd:\n  A CreateTable has:\n    - one owner: optional text\n      > The name of the constraint that exactly one of the owners' keys is\n      > set (`\"load_one_owner\"`), for the table of a class whose objects\n      > belong to one of two owners.\n    - owners: list of text\n      > The columns of that constraint, the owners' keys: `CHECK\n      > (num_nonnulls(\"floor_id\", \"wall_id\") = 1)`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

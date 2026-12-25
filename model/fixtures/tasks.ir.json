@@ -91,6 +91,7 @@
       "id": "Person",
       "invariants": [],
       "name": "Person",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -216,6 +217,7 @@
         }
       ],
       "name": "Task",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Task.Progress",

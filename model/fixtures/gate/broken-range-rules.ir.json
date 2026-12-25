@@ -146,6 +146,7 @@
       "id": "Sensor",
       "invariants": [],
       "name": "Sensor",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Sensor.Life",

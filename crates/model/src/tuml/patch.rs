@@ -350,6 +350,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             superclass,
             attrs,
             description,
+            owners,
         } => match find_top(doc, &name.text) {
             None => doc.decls.push(d.clone()),
             Some(i) => {
@@ -359,6 +360,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
                     superclass: old_super,
                     attrs: old,
                     description: old_description,
+                    owners: old_owners,
                     ..
                 } = &mut doc.decls[i]
                 else {
@@ -382,6 +384,22 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
                             name.text
                         ),
                     ));
+                }
+                // `belongs to a Floor or a Wall`: owners given to a class
+                // that has none, or the same ones again (an abstract class
+                // or a kind is refused by the gate, S.Owners).
+                if !owners.is_empty() {
+                    let names = |o: &[Ident]| o.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+                    if !old_owners.is_empty() && names(old_owners) != names(owners) {
+                        return Err(Error::at(
+                            name.pos,
+                            format!(
+                                "{} already belongs to other owners; use \"Replace:\" to change them",
+                                name.text
+                            ),
+                        ));
+                    }
+                    *old_owners = owners.clone();
                 }
                 for a in attrs {
                     if old

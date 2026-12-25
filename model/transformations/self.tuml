@@ -85,6 +85,7 @@ Make a Class from a Class:
   - description: the description of the class
   - derived: the derived of the class
   - synonyms: the synonyms of the class
+  - owners: the owners of the class
 
 Make an Attribute from a StateMachine and a Class:
 > Where the object is in its machine: the machine's name, starting with a

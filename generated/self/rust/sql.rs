@@ -44,6 +44,13 @@ pub struct CreateTable {
     pub name: String,
     pub columns: Vec<ColumnDefinition>,
     pub key: PrimaryKey,
+    /// The name of the constraint that exactly one of the owners' keys is
+    /// set (`"load_one_owner"`), for the table of a class whose objects
+    /// belong to one of two owners.
+    pub one_owner: Option<String>,
+    /// The columns of that constraint, the owners' keys: `CHECK
+    /// (num_nonnulls("floor_id", "wall_id") = 1)`.
+    pub owners: Vec<String>,
 }
 
 /// `"currency" text NOT NULL CHECK ("currency" IN ('EUR', 'USD'))`.

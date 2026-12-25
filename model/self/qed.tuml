@@ -121,6 +121,13 @@ A Class has:
     > Other names the class is also called (`A Customer, also called
     > Client, has:`), read as the class wherever its name is; its own name
     > stays the canonical one (catalogue entry S.Synonym).
+  - owners: list of references to Class
+    > The classes one of which owns each object of the class (`A Load
+    > belongs to a Floor or a Wall.`): two, each at the far end of an
+    > association of the class whose end at the owner holds at most one
+    > object, and exactly one of those ends holds one (UML's `{xor}`
+    > constraint between the associations; catalogue entries S.Owners and
+    > I.Owner). None: the class names no owners.
 
 Rule "the name of a class is an identifier" for a Class:
   the name starts with a capital letter and the name has only letters and digits.

@@ -172,6 +172,7 @@
       "id": "Member",
       "invariants": [],
       "name": "Member",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Member.Steps",

@@ -267,6 +267,8 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `S.Containment` | attribute | an object of the class an attribute contains exactly once (`- settings: Settings`) can be made: the class is not abstract and each object it contains exactly once can be made in turn, or it is abstract and one of its kinds can be made, so no class contains itself exactly once, directly or through others |
 | `E.KindTest` | rule, transition, operation, query | a kind test (`the elevation is a ListedElevation`) tests an object, for a class that is a kind of the object's class, directly or through others |
 | `E.KindRead` | rule, transition, operation, query | an attribute that only a kind of the object's class has (`the heights of the elevation`) is read only where a kind test shows the object is of that kind: on the right of `and` after the test, on the right of `or` after `not (the elevation is a …)`, or in the value a conditional value chooses when the test holds |
+| `S.Owners` | class | a class that belongs to one of its owners (`A Load belongs to a Floor or a Wall.`) names two distinct classes of the model, and is related to each by exactly one association of two ends: its end at the owner holds at most one object (`- floor: optional Floor`), its end at the class a list (`- loads: list of Load`) |
+| `I.Owner` | instance | an instance of a class that belongs to one of its owners is linked to exactly one owner, at the end of one of the associations to them |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

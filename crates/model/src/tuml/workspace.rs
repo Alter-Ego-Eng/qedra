@@ -177,6 +177,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
                     is_abstract,
                     superclass,
                     description,
+                    owners,
                     ..
                 } => Some(Decl::Class {
                     name: name.clone(),
@@ -185,6 +186,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
                     superclass: superclass.clone(),
                     attrs: Vec::new(),
                     description: description.clone(),
+                    owners: owners.clone(),
                 }),
                 _ => None,
             },

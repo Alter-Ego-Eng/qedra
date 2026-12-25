@@ -564,6 +564,13 @@
         "name": {
           "type": "string"
         },
+        "ownerColumns": {
+          "description": "The keys of the owners of a class whose objects belong to one of\nthem (`A Load belongs to a Floor or a Wall.`), of which exactly one\nis set in each row; none for any other table.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "source": {
           "description": "The class or association it stores.",
           "type": "string"
@@ -574,7 +581,8 @@
         "name",
         "source",
         "columns",
-        "foreignKeys"
+        "foreignKeys",
+        "ownerColumns"
       ],
       "type": "object"
     }

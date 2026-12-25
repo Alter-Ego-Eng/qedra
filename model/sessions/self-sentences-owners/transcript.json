@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-owners/before.tuml",
+  "change": "Let a class declaration say the owners its objects belong to: `A Load belongs to a Floor or a Wall and has:`.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  A ClassDeclaration has:\n    - owners: list of text\n      > The classes after `belongs to`, each after its article, joined by\n      > `or`: `A Load belongs to a Floor or a Wall.`\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -109,6 +109,7 @@ Make a ClassDeclaration from a Class:
   - other names: the synonyms of the class
   - general: the superclass of the class
   - abstract: the abstract of the class
+  - owners: the owners of the class
   - attributes: an AttributeLine from each attribute of the attrs of the class
   - description: the description of the class
 

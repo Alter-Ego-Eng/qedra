@@ -208,6 +208,7 @@
         "foreignKeys": [],
         "id": "customer",
         "name": "customer",
+        "ownerColumns": [],
         "source": "Customer"
       },
       {
@@ -324,6 +325,7 @@
         ],
         "id": "order",
         "name": "order",
+        "ownerColumns": [],
         "source": "Order"
       }
     ]

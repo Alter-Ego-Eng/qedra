@@ -121,6 +121,16 @@ fn class(s: &mut String, m: &Model, c: &Class) -> Result<(), String> {
             invs.push((format!("{}Range", a.name), format!("{path}->size() <= {n}")));
         }
     }
+    // An object that belongs to one of two owners (`A Load belongs to a
+    // Floor or a Wall.`): UML's xor between the associations to them.
+    let owners = qed_model::owners::ends(m, c);
+    if !owners.is_empty() {
+        let sizes: Vec<String> = owners
+            .iter()
+            .map(|e| format!("self.{}->size()", e.name))
+            .collect();
+        invs.push(("oneOwner".into(), format!("{} = 1", sizes.join(" + "))));
+    }
     for inv in &c.invariants {
         // An OCL invariant has no parameters (step 28c).
         if !inv.params.is_empty() {

@@ -152,6 +152,11 @@ pub(crate) struct Collection {
     pub fields: Vec<Field>,
     /// Values copied from referenced documents for queries.
     pub copies: Vec<Copy>,
+    /// The reference fields to the owners of a class whose objects belong
+    /// to one of two owners (`A Load belongs to a Floor or a Wall.`):
+    /// exactly one is set, checked on every write; each with the owner's
+    /// collection, for the repository's `of_floor`.
+    pub owners: Vec<(String, usize)>,
 }
 
 /// A stored value of a document.
@@ -620,6 +625,7 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
         concurrency: settings.concurrency.unwrap_or(s.concurrency),
         fields,
         copies: Vec::new(),
+        owners: Vec::new(),
     })
 }
 
@@ -680,6 +686,15 @@ fn references(model: &Model, collections: &mut [Collection]) -> Result<(), Cartr
         let Some(i) = at(&holder.participant, collections) else {
             continue;
         };
+        // The end at an owner of the holder's class: one of its owners.
+        if model
+            .classes
+            .iter()
+            .any(|c| c.id == holder.participant && c.owners.contains(&held.participant))
+            && let Some(o) = at(&held.participant, collections)
+        {
+            collections[i].owners.push((py_name(&held.name), o));
+        }
         let f = reference(
             &held.id,
             &held.name,

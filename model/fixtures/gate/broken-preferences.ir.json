@@ -136,6 +136,7 @@
       "id": "Flat",
       "invariants": [],
       "name": "Flat",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -176,6 +177,7 @@
       "id": "Studio",
       "invariants": [],
       "name": "Studio",
+      "owners": [],
       "statemachine": null,
       "superclass": "Flat",
       "synonyms": []

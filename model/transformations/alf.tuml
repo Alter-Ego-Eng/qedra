@@ -47,6 +47,8 @@ Refuse a Query if the query has an ordering: "a query whose answers are sorted, 
 
 Refuse a KindTest if the kind test has a value: "a kind test (`the elevation is a ListedElevation`), which this export does not make yet (Alf writes it with `instanceof`, and reads the attributes of the kind through a cast)".
 
+Refuse a Class if the number of the owners of the class is greater than 0: "a class whose objects belong to one of two owners (UML's xor constraint between its associations to them), which this export does not make yet: Alf has no constraints, and the OCL export writes it".
+
 Refuse a Query if the query has a follows: "a query that follows an association end again and again (reachable through), which this export does not make yet".
 
 Make a Namespace from a Model:

@@ -28,7 +28,10 @@ impl<'t> Parser<'t> {
                 }
             }
             self.punct(Tok::Comma)?;
-            if !self.is_word("has") && !(self.is_word("is") && !self.is_word_at(1, "one")) {
+            if !self.is_word("has")
+                && !self.is_word("belongs")
+                && !(self.is_word("is") && !self.is_word_at(1, "one"))
+            {
                 return self
                     .error("\"has\" or \"is a kind of\" (an enumeration has no other names)");
             }
@@ -45,6 +48,7 @@ impl<'t> Parser<'t> {
                     superclass: None,
                     attrs: Vec::new(),
                     description: self.description(),
+                    owners: Vec::new(),
                 });
             }
             self.punct(Tok::Colon)?;
@@ -57,6 +61,27 @@ impl<'t> Parser<'t> {
                 superclass: None,
                 attrs,
                 description,
+                owners: Vec::new(),
+            });
+        }
+        // `A Load belongs to a Floor or a Wall and has:`: the owners of its
+        // objects, exactly one of which owns each.
+        if self.eat_word("belongs") {
+            self.word("to")?;
+            self.lower_article()?;
+            let first = self.upper("the class of an owner")?;
+            self.word("or")?;
+            self.lower_article()?;
+            let second = self.upper("the class of the other owner")?;
+            let (attrs, description) = self.class_rest()?;
+            return Ok(Decl::Class {
+                name,
+                synonyms,
+                is_abstract: false,
+                superclass: None,
+                attrs,
+                description,
+                owners: vec![first, second],
             });
         }
         self.word("is")?;
@@ -122,15 +147,7 @@ impl<'t> Parser<'t> {
                 "\"one of\", \"abstract\", \"a kind of\", \"text written as\" or \"defined in code\"",
             );
         };
-        let (attrs, description) = if self.eat_word("and") {
-            self.word("has")?;
-            self.punct(Tok::Colon)?;
-            let description = self.description();
-            (self.attributes()?, description)
-        } else {
-            self.punct(Tok::Period)?;
-            (Vec::new(), self.description())
-        };
+        let (attrs, description) = self.class_rest()?;
         Ok(Decl::Class {
             name,
             synonyms,
@@ -138,7 +155,21 @@ impl<'t> Parser<'t> {
             superclass,
             attrs,
             description,
+            owners: Vec::new(),
         })
+    }
+
+    /// `and has:` and the attributes, or `.`, after what a class is.
+    fn class_rest(&mut self) -> Result<(Vec<AttrDecl>, Option<String>), Error> {
+        if self.eat_word("and") {
+            self.word("has")?;
+            self.punct(Tok::Colon)?;
+            let description = self.description();
+            Ok((self.attributes()?, description))
+        } else {
+            self.punct(Tok::Period)?;
+            Ok((Vec::new(), self.description()))
+        }
     }
 
     pub(super) fn attributes(&mut self) -> Result<Vec<AttrDecl>, Error> {

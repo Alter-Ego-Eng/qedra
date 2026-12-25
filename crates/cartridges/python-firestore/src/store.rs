@@ -312,6 +312,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
             if not snap.exists:
                 raise NotFoundError(f"no document at {path}")
             contract.check_token(shape, token, _token(shape, snap))
+            contract.check_owners(shape, {**(snap.to_dict() or {}), **data})
             _fill(client, tx, shape, data)
             copies = _dependents(client, tx, shape, path, data)
             if shape.concurrency == "version":
@@ -514,6 +515,9 @@ fn repository(s: &Schema, i: usize) -> String {
         &[shape.clone(), "path".into(), "token".into()],
     ));
     out.push('\n');
+    for (field, o) in &c.owners {
+        out.push_str(&owner_method(s, i, field, *o));
+    }
     for q in s.queries.iter().filter(|q| q.owner == i) {
         out.push_str(&query_method(s, q));
     }
@@ -522,6 +526,68 @@ fn repository(s: &Schema, i: usize) -> String {
     if i + 1 < s.collections.len() {
         out.push_str("\n\n");
     }
+    out
+}
+
+/// `of_floor`: the objects of a class that belongs to one of its owners
+/// (`A Load belongs to a Floor or a Wall.`) that belong to one owner, given
+/// by its path, across every parent of the class's collection.
+fn owner_method(s: &Schema, i: usize, field: &str, o: usize) -> String {
+    let c = &s.collections[i];
+    let owner = &s.collections[o];
+    let cls = &c.class;
+    let mut out = signature(
+        &format!("of_{field}"),
+        &[format!("{field}: str")],
+        &format!("Sequence[Read[{cls}]]"),
+    );
+    out.push_str(&doc(
+        &format!(
+            "The {} that belong to the {} at the path `{field}` (as `paths.{}_path` gives it).",
+            c.name.replace('_', " "),
+            owner.class,
+            owner.var
+        ),
+        "        ",
+    ));
+    out.push_str(&wrapped(
+        "        ",
+        "client = self._store.client",
+        &[lit(cls), lit("read")],
+    ));
+    // A subcollection is read across its parents; its reference fields have
+    // collection-group indexes ([`crate::queries::indexes`]).
+    out.push_str(&wrapped(
+        "        ",
+        if c.parent.is_some() {
+            "query = client.collection_group"
+        } else {
+            "query = client.collection"
+        },
+        &[lit(&c.name)],
+    ));
+    let filter = layout::call(
+        "FieldFilter",
+        vec![
+            lit(field).into(),
+            lit("==").into(),
+            field.to_string().into(),
+        ],
+    );
+    let call = layout::call("query.where", vec![layout::keyword("filter", filter)]);
+    out.push_str(&layout::statement("        ", "query = ", &call));
+    out.push_str("        query = query.order_by(\"__name__\")\n");
+    let wrap = layout::call(
+        "_wrap",
+        vec![
+            format!("model.{}", c.shape).into(),
+            cls.clone().into(),
+            "snap".into(),
+        ],
+    );
+    let values = layout::list_for(wrap, STREAM);
+    out.push_str(&layout::statement("        ", "return ", &values));
+    out.push('\n');
     out
 }
 

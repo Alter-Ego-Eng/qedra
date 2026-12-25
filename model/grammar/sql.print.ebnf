@@ -16,10 +16,15 @@ script returns Script =
     [ ? newline ? comments+=comment { comments+=comment } ] ;
 
 (* Tables first, then the references between them, so that tables may
-   refer to each other in any order. *)
+   refer to each other in any order. The rows of a class whose objects
+   belong to one of two owners name exactly one of them: `CONSTRAINT
+   "load_one_owner" CHECK (num_nonnulls("floor_id", "wall_id") = 1)`. *)
 create_table returns CreateTable =
     "CREATE" "TABLE" name=SQL_NAME "(" ? newline ? ? indent ?
     { columns+=column_definition ? glue ? "," ? newline ? }
+    [ "CONSTRAINT" oneOwner=SQL_NAME "CHECK" "(" ? glue ? "num_nonnulls" ? glue ? "(" ? glue ?
+      owners+=SQL_NAME { ? glue ? "," owners+=SQL_NAME } ? glue ? ")" "=" "1" ? glue ? ")"
+      ? glue ? "," ? newline ? ]
     key=primary_key ? newline ? ? dedent ?
     ")" ? glue ? ";" ? newline ? ;
 

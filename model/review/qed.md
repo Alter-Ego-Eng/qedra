@@ -143,6 +143,7 @@ classDiagram
   Class *-- "*" Invariant : invariants
   Class *-- "0..1" StateMachine : statemachine
   Class *-- "*" Derived : derived
+  Class --> "*" Class : owners
   Attribute *-- "1" TypeRef : type
   Attribute *-- "1" Multiplicity : multiplicity
   Attribute *-- "0..1" Range : range
@@ -380,6 +381,15 @@ Attributes:
   Other names the class is also called (`A Customer, also called
   Client, has:`), read as the class wherever its name is; its own name
   stays the canonical one (catalogue entry S.Synonym).
+
+- **owners**: list of references to Class
+
+  The classes one of which owns each object of the class (`A Load
+  belongs to a Floor or a Wall.`): two, each at the far end of an
+  association of the class whose end at the owner holds at most one
+  object, and exactly one of those ends holds one (UML's `{xor}`
+  constraint between the associations; catalogue entries S.Owners and
+  I.Owner). None: the class names no owners.
 
 Rules:
 

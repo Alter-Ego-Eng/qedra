@@ -106,6 +106,7 @@
       "id": "Customer",
       "invariants": [],
       "name": "Customer",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -256,6 +257,7 @@
         }
       ],
       "name": "Order",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Order.Lifecycle",

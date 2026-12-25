@@ -242,6 +242,7 @@
         }
       ],
       "name": "House",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -289,6 +290,7 @@
       "id": "Space",
       "invariants": [],
       "name": "Space",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -336,6 +338,7 @@
       "id": "Heater",
       "invariants": [],
       "name": "Heater",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Heater.Run",

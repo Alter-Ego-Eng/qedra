@@ -103,20 +103,27 @@ pattern_words returns PatternPhrase =
 pattern_others returns PatternWords = ( plural?="characters" | "character" ) "of" others=TUML_STRING ;
 
 (* `An Order, also called Purchase, has:`, `An Expr is abstract.`, `A Pump
-   is a kind of Device and has:`, `A Tag has no attributes.`: the
-   attributes one a line, after the description. *)
+   is a kind of Device and has:`, `A Load belongs to a Floor or a Wall and
+   has:`, `A Tag has no attributes.`: the attributes one a line, after the
+   description. *)
 class_declaration returns ClassDeclaration =
     article=WORD name=WORD
     [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? "," ]
     ( class_kind "and" "has" ? glue ? ":" ? newline ? class_body
+    | owned "and" "has" ? glue ? ":" ? newline ? class_body
     | "has" ? glue ? ":" ? newline ? class_body
     | class_kind ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | owned ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
     | "has" "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
 
 class_kind returns ClassDeclaration =
     abstract?="is" "an" "abstract" "kind" "of" general=WORD
   | abstract?="is" "abstract"
   | "is" "a" "kind" "of" general=WORD ;
+
+(* `belongs to a Floor or a Wall`: the two owners of its objects. *)
+owned returns ClassDeclaration =
+    "belongs" "to" owners+=TUML_A_CLASS "or" owners+=TUML_A_CLASS ;
 
 class_body returns ClassDeclaration =
     [ description=TUML_DESCRIPTION ? newline ? ]

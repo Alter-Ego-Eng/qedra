@@ -1,0 +1,7 @@
+Patch for Sentences, version 1.
+
+Add:
+  A ClassDeclaration has:
+    - owners: list of text
+      > The classes after `belongs to`, each after its article, joined by
+      > `or`: `A Load belongs to a Floor or a Wall.`

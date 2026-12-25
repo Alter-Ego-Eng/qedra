@@ -162,6 +162,7 @@
         }
       ],
       "name": "Logger",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Logger.Life",

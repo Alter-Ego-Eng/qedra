@@ -261,6 +261,13 @@
         "name": {
           "type": "string"
         },
+        "owners": {
+          "description": "The classes one of which owns each object of the class (`A Load\nbelongs to a Floor or a Wall.`): two, each at the far end of an\nassociation of the class whose end at the owner holds at most one\nobject, and exactly one of those ends holds one (UML's `{xor}`\nconstraint between the associations; catalogue entries S.Owners and\nI.Owner). None: the class names no owners.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "statemachine": {
           "anyOf": [
             {
@@ -292,7 +299,8 @@
         "attrs",
         "invariants",
         "derived",
-        "synonyms"
+        "synonyms",
+        "owners"
       ],
       "type": "object"
     },

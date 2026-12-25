@@ -425,12 +425,23 @@ pub enum ModelRule {
     /// `or` after `not (the elevation is a …)`, or in the value a
     /// conditional value chooses when the test holds
     EKindRead,
+    /// Element: class.
+    /// a class that belongs to one of its owners (`A Load belongs to a
+    /// Floor or a Wall.`) names two distinct classes of the model, and is
+    /// related to each by exactly one association of two ends: its end at
+    /// the owner holds at most one object (`- floor: optional Floor`), its
+    /// end at the class a list (`- loads: list of Load`)
+    SOwners,
+    /// Element: instance.
+    /// an instance of a class that belongs to one of its owners is linked
+    /// to exactly one owner, at the end of one of the associations to them
+    IOwner,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 92] = [
+    pub const ALL: [Self; 94] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -523,6 +534,8 @@ impl ModelRule {
         Self::SContainment,
         Self::EKindTest,
         Self::EKindRead,
+        Self::SOwners,
+        Self::IOwner,
     ];
 
     /// The value's name in the model.
@@ -620,6 +633,8 @@ impl ModelRule {
             Self::SContainment => "SContainment",
             Self::EKindTest => "EKindTest",
             Self::EKindRead => "EKindRead",
+            Self::SOwners => "SOwners",
+            Self::IOwner => "IOwner",
         }
     }
 
@@ -877,6 +892,12 @@ impl ModelRule {
             }
             Self::EKindRead => {
                 "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
+            }
+            Self::SOwners => {
+                "Element: class.\na class that belongs to one of its owners (`A Load belongs to a\nFloor or a Wall.`) names two distinct classes of the model, and is\nrelated to each by exactly one association of two ends: its end at\nthe owner holds at most one object (`- floor: optional Floor`), its\nend at the class a list (`- loads: list of Load`)"
+            }
+            Self::IOwner => {
+                "Element: instance.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
             }
         }
     }

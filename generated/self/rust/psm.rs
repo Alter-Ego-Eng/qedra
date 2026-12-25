@@ -491,6 +491,10 @@ pub struct Table {
     pub foreign_keys: Vec<ForeignKey>,
     /// From the description of its source; becomes `COMMENT ON TABLE`.
     pub comment: Option<String>,
+    /// The keys of the owners of a class whose objects belong to one of
+    /// them (`A Load belongs to a Floor or a Wall.`), of which exactly one
+    /// is set in each row; none for any other table.
+    pub owner_columns: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

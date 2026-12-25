@@ -44,6 +44,7 @@
       "id": "Lamp",
       "invariants": [],
       "name": "Lamp",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Lamp.Light",

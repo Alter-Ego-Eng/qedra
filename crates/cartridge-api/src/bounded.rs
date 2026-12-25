@@ -170,6 +170,21 @@ pub fn recursion(model: &Model, target: &Target) -> Result<(), CartridgeError> {
 pub fn view(model: &Model, target: &Target) -> Result<View, CartridgeError> {
     recursion(model, target)?;
     crate::procedure::refuse_made_texts(model)?;
+    // An object that belongs to one of two owners is linked to it: its own
+    // reason first.
+    if let Some(c) = model.classes.iter().find(|c| !c.owners.is_empty()) {
+        let owners: Vec<String> = c
+            .owners
+            .iter()
+            .map(|o| format!("{} {o}", qed_model::naming::article(o, false)))
+            .collect();
+        return Err(refuse(
+            target,
+            Construct::Association,
+            &c.id,
+            &format!("the {}, which belongs to {},", c.name, owners.join(" or ")),
+        ));
+    }
     if let Some(a) = model.associations.first() {
         return Err(refuse(
             target,
@@ -254,6 +269,7 @@ pub fn body_class(op: &Operation) -> Class {
         invariants: Vec::new(),
         statemachine: None,
         description: None,
+        owners: Vec::new(),
     }
 }
 

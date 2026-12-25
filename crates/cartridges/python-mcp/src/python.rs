@@ -192,11 +192,13 @@ class Value:
 @dataclass(frozen=True)
 class Part:
     """The fields of an object of one class; a `tagged` one names its class
-    under `kind`."""
+    under `kind`. An object that belongs to one of its owners names exactly
+    one of them, by its identifier, in one of the fields `owners`."""
 
     name: str
     tagged: bool
     fields: tuple[Value, ...]
+    owners: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -251,6 +253,14 @@ def _check_object(v: Value, x: Any, what: str) -> None:
         if y is None:
             raise ValueError(f"{what}.{f.name} is required")
         check(f, y, f"{what}.{f.name}")
+    owners = named[0].owners
+    given = [o for o in owners if _field(x, o) is not None]
+    if owners and len(given) != 1:
+        raise ValueError(f"{what} belongs to exactly one {' or '.join(owners)}")
+    for o in given:
+        y = _field(x, o)
+        if not isinstance(y, str) or not y:
+            raise ValueError(f"{what}.{o} must be the identifier of its owner, a text")
 
 
 def _check_single(v: Value, x: Any, what: str) -> None:
@@ -503,7 +513,12 @@ pub(crate) fn tools(s: &Server) -> String {
         for f in &o.fields {
             let _ = writeln!(out, "        {},", value(f, "        "));
         }
-        out.push_str("    ),\n)\n\n");
+        out.push_str("    ),\n");
+        if !o.owners.is_empty() {
+            let owners: Vec<String> = o.owners.iter().map(|w| lit(w)).collect();
+            let _ = writeln!(out, "    owners=({}),", owners.join(", "));
+        }
+        out.push_str(")\n\n");
     }
     out.push_str("TOOLS: dict[str, Tool] = {\n");
     for t in &s.tools {

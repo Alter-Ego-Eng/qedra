@@ -192,6 +192,7 @@
       "id": "Part",
       "invariants": [],
       "name": "Part",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -204,6 +205,7 @@
       "id": "Supplier",
       "invariants": [],
       "name": "Supplier",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

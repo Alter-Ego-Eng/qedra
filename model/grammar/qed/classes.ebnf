@@ -28,7 +28,13 @@ class_body =
     "has" ":" [ description ] attributes
   | "has" "no" "attributes" "." [ description ]
   | "is" kind ( "and" "has" ":" [ description ] attributes | "." [ description ] )
+  | owners ( "and" "has" ":" [ description ] attributes | "." [ description ] )
   ;
+
+(* `belongs to a Floor or a Wall`: each object is owned by exactly one of
+   two classes, at the far ends of its associations to them (UML's xor
+   constraint between the associations). *)
+owners = "belongs" "to" small_article UPPER "or" small_article UPPER ;
 
 kind = "abstract" | small_article [ "abstract" ] "kind" "of" UPPER ;
 

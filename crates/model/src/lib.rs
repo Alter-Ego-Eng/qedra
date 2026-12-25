@@ -195,6 +195,7 @@ pub mod lexicon;
 pub mod lowering;
 pub mod metamodels;
 pub mod naming;
+pub mod owners;
 
 /// The naming conventions written in qed (`model/self/naming.tuml`, step
 /// 35e), generated; `naming` calls them.

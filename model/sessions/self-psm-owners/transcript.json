@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-psm-owners/before.tuml",
+  "change": "Let a table say which of its keys name the owners of its rows, exactly one of which is set, for a class whose objects belong to one of two owners.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Psm, version 1.\n\nAdd:\n  A Table has:\n    - owner columns: list of text\n      > The keys of the owners of a class whose objects belong to one of\n      > them (`A Load belongs to a Floor or a Wall.`), of which exactly one\n      > is set in each row; none for any other table.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

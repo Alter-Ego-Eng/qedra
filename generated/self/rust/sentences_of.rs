@@ -910,7 +910,8 @@ impl<'a> Run<'a> {
         let f_abstract = rt::required(self.nav_abstract(v_class_143.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ClassDeclaration from Class, abstract: {e}"))?;
         let f_attributes = rt::many(self.make_16(vec![{ let mut out145 = Vec::new(); for it146 in (self.nav_attrs(v_class_143.clone())?).items("\"each attribute of\"")? { let v_attribute_144 = it146; if true { out145.push(v_attribute_144); } } Val::List(out145) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::AttributeLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make ClassDeclaration from Class, attributes: {e}"))?;
         let f_description = rt::optional(self.nav_description(v_class_143.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, description: {e}"))?;
-        Ok(Val::Made(Box::new(M::Block(dst::Block::ClassDeclaration { article: f_article, name: f_name, other_names: f_other_names, general: f_general, r#abstract: f_abstract, attributes: f_attributes, description: f_description }))))
+        let f_owners = rt::many(self.nav_owners(v_class_143.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, owners: {e}"))?;
+        Ok(Val::Made(Box::new(M::Block(dst::Block::ClassDeclaration { article: f_article, name: f_name, other_names: f_other_names, general: f_general, r#abstract: f_abstract, attributes: f_attributes, description: f_description, owners: f_owners }))))
     }
 
     fn map_8(&self, args: Vec<V<'a>>) -> R<'a> {
@@ -4399,6 +4400,34 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"others\"", made_class(&m))),
             },
             other => Err(format!("\"the others of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_owners(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_owners(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Class(src::Class { owners, .. }) => Ok(Val::List(owners.iter().map(|y| Val::Text(Cow::Borrowed(y.as_str()))).collect())),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"owners\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::Block(dst::Block::ClassDeclaration { owners, .. }) => Ok(Val::List(owners.iter().map(|y| Val::Text(Cow::Owned(y.clone()))).collect())),
+                _ => Err(format!("a {} has no \"owners\"", made_class(&m))),
+            },
+            other => Err(format!("\"the owners of\" needs an object, found {}", other.shape())),
         }
     }
 

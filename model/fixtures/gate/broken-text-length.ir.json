@@ -82,6 +82,7 @@
         }
       ],
       "name": "Label",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

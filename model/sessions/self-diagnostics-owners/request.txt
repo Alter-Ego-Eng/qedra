@@ -1,0 +1,1 @@
+Name the rules of objects that belong to one of two owners in the catalogue: a class names two distinct owner classes, each related to it by one association whose end at the owner holds at most one object and whose end at the class a list, and every instance of the class is linked to exactly one owner.

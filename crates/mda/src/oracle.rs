@@ -310,6 +310,7 @@ fn join_table(name: &str, source: &str, comment: Option<String>) -> Table {
         columns: Vec::new(),
         foreign_keys: Vec::new(),
         comment,
+        owner_columns: Vec::new(),
     }
 }
 
@@ -352,6 +353,7 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
             columns: Vec::new(),
             foreign_keys: Vec::new(),
             comment: c.description.clone(),
+            owner_columns: Vec::new(),
         };
         let mut key = column(&name, "id", SqlType::Uuid);
         key.primary_key = true;
@@ -531,6 +533,36 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
                 joins.push(j);
             }
         }
+    }
+    // A class whose objects belong to one of two owners (`A Load belongs to
+    // a Floor or a Wall.`): the keys of its owners, exactly one set.
+    for c in ctx.concrete() {
+        let mut columns = Vec::new();
+        for o in &c.owners {
+            let end = ctx
+                .model
+                .associations
+                .iter()
+                .find_map(|a| match a.ends.as_slice() {
+                    [x, y] if single(&x.multiplicity) || single(&y.multiplicity) => {
+                        let (one, many) = if single(&x.multiplicity) {
+                            (x, y)
+                        } else {
+                            (y, x)
+                        };
+                        (many.participant == c.name && &one.participant == o).then_some(one)
+                    }
+                    _ => None,
+                });
+            let Some(end) = end else {
+                return fail(
+                    &c.id,
+                    format!("{} belongs to {o}, but no association relates them", c.name),
+                );
+            };
+            columns.push(format!("{}_id", snake(&end.name)));
+        }
+        tables[index[c.name.as_str()]].owner_columns = columns;
     }
     for j in joins {
         if tables.iter().any(|t| t.name == j.name) {

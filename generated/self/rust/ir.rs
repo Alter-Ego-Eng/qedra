@@ -211,6 +211,13 @@ pub struct Class {
     /// Client, has:`), read as the class wherever its name is; its own name
     /// stays the canonical one (catalogue entry S.Synonym).
     pub synonyms: Vec<String>,
+    /// The classes one of which owns each object of the class (`A Load
+    /// belongs to a Floor or a Wall.`): two, each at the far end of an
+    /// association of the class whose end at the owner holds at most one
+    /// object, and exactly one of those ends holds one (UML's `{xor}`
+    /// constraint between the associations; catalogue entries S.Owners and
+    /// I.Owner). None: the class names no owners.
+    pub owners: Vec<Id>,
 }
 
 /// A property of a class: a value, or a reference to another class.

@@ -27,6 +27,10 @@ pub(crate) struct Object {
     pub tagged: bool,
     /// Every attribute, its ancestors' first.
     pub fields: Vec<Value>,
+    /// The fields naming its owner when it belongs to one of two (`A Load
+    /// belongs to a Floor or a Wall.`): the owners' ends, each holding the
+    /// owner's identifier, exactly one set.
+    pub owners: Vec<String>,
 }
 
 /// The constant of a class's contract.
@@ -103,12 +107,20 @@ pub(crate) fn objects(
             v.optional = !list && a.multiplicity.lower == 0;
             fields.push(v);
         }
+        let owners = owner_ends(model, c);
+        if let Some(o) = owners.iter().find(|o| fields.iter().any(|f| &f.name == *o)) {
+            return Err(unsupported(
+                &c.id,
+                format!("the end `{o}` to an owner has the name of an attribute"),
+            ));
+        }
         out.push(Object {
             class: c.name.clone(),
             constant: constant(&c.name),
             description: c.description.as_deref().map(one_line),
             tagged,
             fields,
+            owners,
         });
     }
     let unions = unions
@@ -122,6 +134,15 @@ pub(crate) fn objects(
         })
         .collect();
     Ok((out, unions))
+}
+
+/// The ends at the owners of a class whose objects belong to one of two
+/// (`- floor: optional Floor`), as fields.
+fn owner_ends(model: &Model, c: &qed_model::ir::Class) -> Vec<String> {
+    qed_model::owners::ends(model, c)
+        .iter()
+        .map(|e| py_name(&e.name))
+        .collect()
 }
 
 /// `models.py`: the pydantic models, each after those it holds, and each
@@ -141,10 +162,12 @@ pub(crate) fn models(s: &Server) -> String {
     if !times.is_empty() {
         let _ = writeln!(out, "from datetime import {}", times.join(", "));
     }
+    let owned = s.objects.iter().any(|o| !o.owners.is_empty());
     let _ = writeln!(
         out,
-        "from typing import Annotated{}\n\nfrom pydantic import BaseModel, ConfigDict, Field",
-        if literal { ", Literal" } else { "" }
+        "from typing import Annotated{}\n\nfrom pydantic import BaseModel, ConfigDict, Field{}",
+        if literal { ", Literal" } else { "" },
+        if owned { ", model_validator" } else { "" }
     );
     let mut written: Vec<&str> = Vec::new();
     let mut unions: Vec<&str> = Vec::new();
@@ -170,6 +193,32 @@ pub(crate) fn models(s: &Server) -> String {
                 "    {}: {}{default}",
                 f.name,
                 crate::python::annotation(f)
+            );
+        }
+        if !o.owners.is_empty() {
+            // Exactly one owner, named by its identifier.
+            for w in &o.owners {
+                let _ = writeln!(
+                    out,
+                    "    {w}: str | None = Field(default=None, min_length=1)"
+                );
+            }
+            let set: Vec<String> = o
+                .owners
+                .iter()
+                .map(|w| format!("(self.{w} is not None)"))
+                .collect();
+            let _ = write!(
+                out,
+                "\n    @model_validator(mode=\"after\")\n    def _one_owner(self) -> \"{0}\":\n        if {1} != 1:\n            raise ValueError({2})\n        return self\n",
+                o.class,
+                set.join(" + "),
+                crate::python::lit(&format!(
+                    "{} {} belongs to exactly one {}",
+                    qed_model::naming::article(&o.class, false),
+                    o.class,
+                    o.owners.join(" or ")
+                ))
             );
         }
         written.push(&o.class);

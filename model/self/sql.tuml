@@ -24,6 +24,13 @@ A CreateTable has:
   - name: text
   - columns: one or more ColumnDefinition
   - key: PrimaryKey
+  - one owner: optional text
+    > The name of the constraint that exactly one of the owners' keys is
+    > set (`"load_one_owner"`), for the table of a class whose objects
+    > belong to one of two owners.
+  - owners: list of text
+    > The columns of that constraint, the owners' keys: `CHECK
+    > (num_nonnulls("floor_id", "wall_id") = 1)`.
 
 A ColumnDefinition has:
 > `"currency" text NOT NULL CHECK ("currency" IN ('EUR', 'USD'))`.

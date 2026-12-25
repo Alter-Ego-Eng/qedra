@@ -74,6 +74,7 @@
       "id": "Meter",
       "invariants": [],
       "name": "Meter",
+      "owners": [],
       "statemachine": {
         "description": null,
         "id": "Meter.Counting",

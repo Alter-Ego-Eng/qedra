@@ -774,6 +774,20 @@ pub fn import(model_text: &str, ocl: &str) -> Result<Imported, String> {
                     }
                     continue;
                 }
+                // The owners of the class (`A Load belongs to a Floor or a
+                // Wall.`), as the export writes them.
+                if name == "oneOwner" && !class.owners.is_empty() {
+                    let same = exported
+                        .iter()
+                        .any(|e| e.context == c.context && e.name == c.name && e.expr == c.expr);
+                    if !same {
+                        return refuse(format!(
+                            "{name}: the owners of {} differ from the model's; change them in qed",
+                            class.name
+                        ));
+                    }
+                    continue;
+                }
                 let rule = name.clone();
                 if !words(&rule).split(' ').all(tuml::names::is_valid_word) {
                     return refuse(format!(

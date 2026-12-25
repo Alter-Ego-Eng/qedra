@@ -9,6 +9,7 @@
       "id": "Node",
       "invariants": [],
       "name": "Node",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []
@@ -52,6 +53,7 @@
       "id": "Leaf",
       "invariants": [],
       "name": "Leaf",
+      "owners": [],
       "statemachine": null,
       "superclass": "Node",
       "synonyms": []
@@ -111,6 +113,7 @@
       "id": "Pair",
       "invariants": [],
       "name": "Pair",
+      "owners": [],
       "statemachine": null,
       "superclass": "Node",
       "synonyms": []
@@ -147,6 +150,7 @@
       "id": "Group",
       "invariants": [],
       "name": "Group",
+      "owners": [],
       "statemachine": null,
       "superclass": "Node",
       "synonyms": []
@@ -190,6 +194,7 @@
       "id": "Other",
       "invariants": [],
       "name": "Other",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

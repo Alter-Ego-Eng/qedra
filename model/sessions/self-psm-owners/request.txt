@@ -1,0 +1,1 @@
+Let a table say which of its keys name the owners of its rows, exactly one of which is set, for a class whose objects belong to one of two owners.

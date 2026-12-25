@@ -194,6 +194,7 @@
         }
       ],
       "name": "Booking",
+      "owners": [],
       "statemachine": null,
       "superclass": null,
       "synonyms": []

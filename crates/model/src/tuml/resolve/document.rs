@@ -87,6 +87,7 @@ impl Resolver {
                         statemachine: None,
                         description: None,
                         derived: Vec::new(),
+                        owners: Vec::new(),
                     });
                 } else {
                     r.note(Error::at(
@@ -169,9 +170,11 @@ impl Resolver {
                     superclass,
                     attrs,
                     description,
+                    owners,
                 } => {
                     let mut c = r.class(name, synonyms, *is_abstract, superclass.as_ref(), attrs);
                     c.description = description.clone();
+                    c.owners = r.owners(owners);
                     model.classes.push(c);
                 }
                 _ => {}
