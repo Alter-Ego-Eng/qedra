@@ -704,7 +704,7 @@ pub(crate) fn server(s: &Server) -> String {
         );
     }
     out.push_str("\"\"\"\n\n");
-    out.push_str("import sys\nfrom collections.abc import Iterable\n");
+    out.push_str("import sys\nfrom collections.abc import Callable, Iterable\n");
     // The types of times, when a tool takes or gives one.
     let times = times(
         s.tools
@@ -769,7 +769,7 @@ pub(crate) fn server(s: &Server) -> String {
     for t in &s.tools {
         out.push_str(&tool_function(s, t));
     }
-    out.push_str("FUNCTIONS = {\n");
+    out.push_str("FUNCTIONS: dict[str, Callable[..., Any]] = {\n");
     for t in &s.tools {
         let _ = writeln!(out, "    {}: _tool_{},", lit(&t.name), t.name);
     }

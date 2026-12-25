@@ -23,13 +23,17 @@ async def main() -> int:
     names = sorted(t.name for t in tools)
     print("tools:", ", ".join(names))
     assert names == ["filling_time", "label", "last_level", "mean_load", "record_reading",
-                     "rectangle_area"], names
+                     "rectangle_area", "utilisation"], names
     for t in tools:
         schema = t.inputSchema
         for name, prop in schema["properties"].items():
             assert prop.get("description"), f"{t.name}.{name} has no description"
         for name, n in numbers(schema):
-            assert "minimum" in n and "maximum" in n, f"{t.name}.{name} has no range: {n}"
+            # A decimal may have one bound only, and either may be excluded.
+            low = "minimum" in n or "exclusiveMinimum" in n
+            high = "maximum" in n or "exclusiveMaximum" in n
+            one = (t.name, name) == ("utilisation", "load")
+            assert low and high != one, f"{t.name}.{name} has no range: {n}"
         assert t.annotations is not None
     by_name = {t.name: t for t in tools}
     assert by_name["record_reading"].annotations.readOnlyHint is False

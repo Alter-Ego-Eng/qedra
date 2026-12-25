@@ -9,6 +9,7 @@
 # skips the wasmtime host (a light local run).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib-tools.sh
 qed=target/debug/qed
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -22,7 +23,7 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml; do
      && cargo build -q --release --target wasm32-wasip2)
   wasm=$CARGO_TARGET_DIR/wasm32-wasip2/release/${name}_component.wasm
   echo "component (rustfmt, clippy pedantic, wasm32-wasip2): $model: $(wc -c <"$wasm") bytes"
-  if command -v wasm-tools >/dev/null; then
+  if has wasm-tools "interface of $model"; then
     wasm-tools validate "$wasm"
     wasm-tools component wit "$wasm" >"$work/built.wit"
     if grep -qE '^\s*import ' "$work/built.wit"; then
@@ -32,8 +33,6 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml; do
     diff <(python3 -I scripts/wit-interface.py model <"$work/built.wit") \
          <(python3 -I scripts/wit-interface.py model <"$work/generated.wit")
     echo "wasm-tools: valid, imports nothing, exports exactly the generated interface: $model"
-  else
-    echo "wasm-tools not found: interface check skipped (it runs in CI)"
   fi
   # The host runs the scenario of each model (the sampler's uses its query).
   if [ "${QED_SKIP_WASM_HOST:-0}" != 1 ]; then

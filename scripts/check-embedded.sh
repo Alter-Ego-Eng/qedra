@@ -9,6 +9,7 @@
 # See docs/guide/embedded.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib-tools.sh
 qed=target/debug/qed
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -31,15 +32,13 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe
     gcc "${flags[@]}" $opt -I "$src" "$src/$name.c" "$test" -o "$work/$name-test"
     "$work/$name-test"
   done
-  if command -v cppcheck >/dev/null; then
+  if has cppcheck "MISRA C of $model"; then
     if cppcheck --addon="${QED_MISRA_ADDON:-misra}" --std=c11 --enable=style,warning,portability --quiet \
          --error-exitcode=1 "${deviations[@]}" "$src/$name.c"; then
       echo "MISRA C:2012 (cppcheck): no findings beyond the deviations: $model"
     else
       echo "FAIL: MISRA C:2012 findings: $model"; status=1
     fi
-  else
-    echo "cppcheck not found: MISRA check skipped (it runs in CI)"
   fi
   crate=$out/rust-no-std
   mkdir -p "$crate/tests"
@@ -53,7 +52,7 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe
     (cd "$crate" && cargo build -q --release --target thumbv7em-none-eabihf)
     echo "no_std Rust builds for thumbv7em-none-eabihf: $model"
   else
-    echo "thumbv7em-none-eabihf not installed: bare-metal build skipped (it runs in CI)"
+    missing "thumbv7em-none-eabihf is not installed (bare-metal build of $model)"
   fi
 done
 exit $status

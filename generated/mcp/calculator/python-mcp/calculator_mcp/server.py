@@ -11,7 +11,7 @@ as the keyword `workspace` (and is `call.context`).
 """
 
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -91,7 +91,7 @@ def _tool_last_level(
     return _run("last_level", {"tank": tank}, {"detail": detail})
 
 
-FUNCTIONS = {
+FUNCTIONS: dict[str, Callable[..., Any]] = {
     "rectangle_area": _tool_rectangle_area,
     "utilisation": _tool_utilisation,
     "filling_time": _tool_filling_time,

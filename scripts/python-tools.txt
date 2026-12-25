@@ -1,0 +1,8 @@
+# The Python tools of qed's checks and the packages its generated code
+# imports: `python3 -m pip install -r scripts/python-tools.txt`. The tools
+# are pinned: a new release may add rules.
+ruff==0.14.11
+mypy==1.19.1
+bandit==1.9.4
+google-cloud-firestore>=2.16,<3
+mcp>=1.10,<2
