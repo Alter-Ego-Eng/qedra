@@ -1386,3 +1386,24 @@ reserved words was older than the language model's).
   integers. Experiment idea: count the decisions per cartridge that need
   such a range (unrolling, bit widths, positions) against those a
   derived attribute over the bounded view states, to size the extension.
+- 2026-12-25, where a name ends, as grammar data (step 56b, models).
+  A multi-word name (`alarm count`, `The total flow of a Pump`) has no
+  end mark: the hand-written parser stops it at words of the language
+  and at phrases coded in Rust (`followed by`, `in` and a unit, `that`,
+  `of`). Decision: the grammar states the phrases that end every name
+  (`? names end before "followed" "by", "in" TUML_UNIT, "that" ?`, an
+  attribute of `PrintingGrammar`), and the compiler adds each name's
+  follow, computed from the grammar (two atoms of what its rule reads
+  next), so `of` ends a derived value's name only before `a`/`an`, and
+  nothing else in the Rust names a word. Reason: a follow set is what
+  the grammar already knows, and a global list keeps the few phrases
+  that are not a follow (a unit after `in`) visible in the model. The
+  compiled model reader gives the same syntax and IR on all 392 models
+  of the repository; not adopted, since it recovers per declaration
+  where the hand-written one recovers per attribute (9 of 15 differences
+  on 67 malformed models) and costs 8.9% more instructions (objects
+  handed over by value, then made into the syntax tree). Lesson: the
+  name-end problem is solved by data, recovery granularity is now the
+  gap. Experiment idea: count, on LLM-written malformed models, how many
+  errors a per-attribute recovery reports that a per-declaration one
+  hides, to weigh adopting with that loss.

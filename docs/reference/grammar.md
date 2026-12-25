@@ -207,8 +207,16 @@ means:
 - `x=ABSENT` and `x+=END` read nothing, nor does a class the reader
   knows as a test (`TUML_OWN_VARIABLE` in transformations): it only says
   when to print;
-- a flag of one word (`many?="are"`) is read as that word, and is true
-  when read;
+- a flag of one word (`many?="are"`) or of several (`refuses?=( "or"
+  "refuses" )`) is read as those words, and is true when read;
+- a name of several words (`TUML_LOWER`, `TUML_NAME` in models) ends at
+  a word of the language, before the phrases the grammar lists before its
+  first rule (`? names end before "followed" "by", "in" TUML_UNIT, "that"
+  ?`; after its first word), and where the next words, two at most, begin
+  what its rule reads after it, its follow: `of` and an article after the
+  name of a derived value (`The excess of a Pump`), `for` and an article
+  after the name of an operation (`Operation fill for a Tank`). The
+  grammar refuses a name followed by another name, which could not end;
 - a rule named before the first rule as `? parsed term, condition ?` is
   left to the language's own parser: a reference to it reads what that
   parser reads there, as a class of words does, and its body only
@@ -218,7 +226,8 @@ means:
   tell;
 - alternatives that begin with the same terms read them once (`models+=…
   { "," models+=… }` in both alternatives of a list), then are decided by
-  the next words, at most two, tried in the grammar's order. When none is
+  the next words, at most two, tried in the grammar's order (a class of
+  one word, such as `TUML_UPPER`, is tested past the next word too). When none is
   there, the last alternative that begins with a class of words, or that
   may read nothing, is read and its class says what it expected; with
   none, the choice says which words it expected (`expected "Add:",
@@ -235,9 +244,20 @@ means:
 Each language has its reader: patches the model parser's
 (`tuml::syntax::reading`), transformations the transformation parser's
 (`tuml::transformation::reading`, whose classes are `WORD`, `NATURAL`,
-`TUML_WORDS`, `TUML_A_CLASS` and `TUML_DESCRIPTION`). The parser of
-patches is the one qed uses (step 56b, 2026-12-25); the parser of
-transformations is kept back to back with the hand-written one.
+`TUML_WORDS`, `TUML_A_CLASS` and `TUML_DESCRIPTION`), models their own
+(`tuml::syntax::model_reading`: `TUML_UPPER` and `TUML_LAST` one
+capitalised word, `TUML_LOWER` and `TUML_NAME` a name, `TUML_ARTICLE`
+`A` or `An`, `TUML_SMALL_ARTICLE` `a` or `an`, `TUML_QUOTED`,
+`TUML_DESCRIPTION`, `NATURAL`, and `TUML_UNIT`, which only ends a name).
+The model's printing grammar, `model/grammar/tuml.print.ebnf`, is
+compiled into `generated/self/rust/model_parser.rs`: it reads the head,
+decides each declaration, and reads classes and their attributes,
+derived values, rules, operations and instances; types, values,
+conditions, cases and the declarations two words do not decide are left
+to the model's parser (`? parsed … ?`). Its objects are made into the
+syntax tree the resolver reads. The parser of patches is the one qed
+uses (step 56b, 2026-12-25); the parsers of transformations and models
+are kept back to back with the hand-written ones.
 
 No decision is ever undone. `qed grammar FILE --check --metamodel MODEL`
 checks a grammar that uses these classes, or leaves rules to a parser,

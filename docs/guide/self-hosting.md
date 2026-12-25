@@ -800,3 +800,24 @@ tell, which no decision of two words can read. The hand-written parser
 still reads transformations: the compiled one reads every
 transformation of the repository the same, but some of its error
 messages say less, and it refuses parts out of the grammar's order.
+
+Models are read from their printing grammar as well
+([`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf),
+`generated/self/rust/model_parser.rs`): their head, classes and their
+attributes, derived values, rules, operations and instances; types,
+values, conditions and the other declarations are left to the model
+parser. A name of several words has no mark where it ends, so the
+grammar says it, before its first rule:
+
+```
+? names end before "followed" "by", "in" TUML_UNIT, "that" ?
+```
+
+A name also ends where the next words begin what its rule reads after
+it, which the self cartridge finds in the grammar: `The total flow of a
+Pump` ends before `of a`, `Operation fill for a Tank` before `for a`.
+The compiled reader reads every model of the repository, its sessions
+and this documentation into the same syntax and IR as the hand-written
+parser, which still reads models: it recovers after an error at the next
+declaration, where the hand-written parser resumes at the next
+attribute, and it takes 9% more instructions.

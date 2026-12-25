@@ -268,6 +268,46 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   models, whose rules are layered and need the grammar to say where
   names end (`followed by`, `in` and a unit, `that`); a reading grammar
   of the transformation's values; recovery for transformations.
+  Models (2026-12-25): `tuml.print.ebnf` is compiled into
+  `generated/self/rust/model_parser.rs`, which reads a model's head,
+  decides each declaration and reads classes with their attributes,
+  derived values, rules, operations and instances
+  (`tuml::syntax::model_reading`, objects made into the syntax tree the
+  resolver reads). Types, values, conditions, cases, state machines,
+  associations, queries, requirements and preferences are left to the
+  model parser (`? parsed … ?`, 16 rules). Where a name of several words
+  ends is data of the grammar: the phrases before which every name ends
+  after its first word, `? names end before "followed" "by", "in"
+  TUML_UNIT, "that" ?` (a new attribute of `PrintingGrammar`, `name
+  ends`, self session `self-grammars-name-ends`), and the name's follow,
+  which the self cartridge computes from the grammar (two atoms of what
+  its rule reads next: `of` and an article after a derived value's
+  name, `for` and an article after an operation's); a word of the
+  language or punctuation ends it anyway. Reading also gained classes of
+  one word tested past the next word (`A Pump, also called …` against
+  `A Pump has`), flags of several words (`refuses?=( "or" "refuses" )`)
+  and the phrases a decision expected past its first word. The grammar
+  was restructured for reading without changing its print (the head's
+  `uses` list, a class's kind and body, an operation's body, a slot's
+  values as rules of their own). Back to back
+  (`crates/model/tests/model_read.rs`): the same syntax, positions
+  included, and the same IR on all 392 models of the repository, sessions
+  and documentation examples; on 67 malformed ones, 15 known
+  differences: 9 of recovery (the hand-written parser resumes at the
+  next attribute of a class, or reads a rule on as if its `for` were
+  there, the compiled one at the next declaration), 5 of messages
+  (where the hand-written parser explains, or names one of the grammar's
+  two choices) and 1 of where a name ends (`The double of Pump`: the
+  grammar ends a derived value's name before `of` and an article, the
+  hand-written parser at any `of`). Not adopted: not the same
+  diagnostics, and 8.9% more instructions (934.6M by hand, 1,018.0M
+  compiled, reading the 30 self models, 7,239 lines, ten times;
+  callgrind, release, less reading the files): the objects the compiled
+  reader hands over, their boxing and the lookups of their attributes,
+  as lexing and the model parser's own rules are shared. Open for 56b:
+  recovery within a declaration (an attribute that resumes at the next
+  `-`), objects read straight into the syntax tree, as patches are, and
+  the declarations still left to the model parser.
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did
