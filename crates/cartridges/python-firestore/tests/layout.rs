@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use qed_cartridge_api::{Cartridge, Emitter, Input};
 use qed_cartridge_python_firestore::PythonFirestore;
@@ -50,8 +51,11 @@ fn ruff() -> bool {
 }
 
 fn written(out: &Emitter, name: &str) -> PathBuf {
+    // Its own folder: tests run at the same time, at the same widths.
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "qed-firestore-layout-{}-{name}",
+        "qed-firestore-layout-{}-{n}-{name}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
