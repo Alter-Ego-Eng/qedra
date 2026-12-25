@@ -403,6 +403,16 @@ reads and writes (writing implies reading). A model with actors and rights
 (below) is refused with `[firestore.roles]` (one source of rights) and with
 `clients = "read"`: rules cannot read the memberships the rights go through.
 
+## Personal data
+
+A value the model marks as `personal data`
+([language](language.md#personal-data-and-secrets)) is left out when its object
+is printed (`repr`), and no error quotes a value. Two uses are refused, since the
+value would be in paths, requests and addresses: as the key of a document
+(`key = "email"`: use a generated key), and as the order of a query in pages,
+whose position to go on after holds it. Callers who may read the object get the
+value, and it is stored as any other.
+
 ## Actors and rights
 
 A model's actors and rights ([the language](language.md#actors-and-rights),

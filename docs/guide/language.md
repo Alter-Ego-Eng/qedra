@@ -1908,10 +1908,10 @@ cannot keep a mark's promise **refuses the model**, naming the attribute:
 
 | Target | `personal data` | `secret` |
 | --- | --- | --- |
-| `rust-axum`, `sql-postgres` | protected | refused yet |
+| `rust-axum`, `sql-postgres`, `python-firestore` | protected | refused yet |
 | `c-embedded`, `verilog` | protected (they write no log or message) | refused |
 | `deploy-compose`, `deploy-k8s` | protected (they hold no value) | protected |
-| `python-firestore`, `python-mcp`, `rust-no-std`, `wasm-component` | refused yet | refused yet |
+| `python-mcp`, `rust-no-std`, `wasm-component` | refused yet | refused yet |
 
 A [command cartridge](cli.md) of your own receives the marks in the model
 (`sensitivity`) and is not checked: it must honour them itself.

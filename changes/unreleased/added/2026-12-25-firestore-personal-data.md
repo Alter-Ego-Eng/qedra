@@ -1,0 +1,1 @@
+- Firestore stores protect values marked as `personal data`: an object printed leaves them out, no error quotes a value (nor a document id), and they are refused as a document's key and as the order of pages.
