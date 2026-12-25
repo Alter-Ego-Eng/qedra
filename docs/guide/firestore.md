@@ -402,7 +402,11 @@ too (`A Viewer may query the recent revisions of its team.`), before it says
 whether the document exists. A caller writes the text that
 names a holder (the author of a comment, the user of a space) with their own
 identity only, whatever right lets them write: nobody comments in another's
-name; the server may. Copying the values of a document asks for
+name; the server may. An attribute that
+holds who created the document (`- author: text …, the caller who creates it`)
+is written by the store: left out or given, it is the caller, and no caller
+changes it; the server names who it acts for, and an empty name is refused.
+Copying the values of a document asks for
 the right to read it. A refusal says neither who asked nor which document;
 only `get` tells a document that is missing (`None`) from a refused one, so
 answer both alike where that matters. Actors held by nothing are the tenant's roles (`Tenant.roles` from

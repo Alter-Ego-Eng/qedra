@@ -1489,3 +1489,13 @@ reserved words was older than the language model's).
   a state machine in stores (the acceptance is an event). Experiment idea:
   the same matrix as prose to an LLM writing Firestore rules by hand; count
   the grants that differ from the intended table.
+- 2026-12-25, who did it is not a field to fill in. A downstream project's
+  audit trail (who accepted a hypothesis) was a plain text that any caller
+  could set to any name; the generated code was correct and the record
+  worthless. `, the caller who creates it` states provenance where the
+  attribute is declared; the store derives the value, the refusal and the
+  immutability from it. Spelling chosen with the downstream project before
+  building, with three questions that fixed its semantics (does it change,
+  may it be left out, must the server give it). Experiment idea: ask an LLM
+  to add an audit trail to a store and test whether a caller can sign as
+  someone else.

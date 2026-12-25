@@ -109,8 +109,12 @@ An Administrator may create, read, change and delete a Team.
   create and change, whichever right allowed it; the server
   (`access.SERVER`) may write any. Both cases met so far (a personal space, a
   comment) wanted this, and forgetting it lets anyone write as anyone.
-  Attributes that name a person without holding an actor (the author of a
-  revision, say) are not covered: a sentence for them is open. `A Viewer may query the team projects.`
+  Attributes that name a person without holding an actor say so themselves:
+  `- author: text …, the caller who creates it`. It takes the place of an
+  initial value, because it is one: the value a new object has, which no
+  caller may choose or change. The server must name someone, since an empty
+  author would defeat the record. "Who changed it last" would read `, the
+  caller who changes it`; no model needs it yet. `A Viewer may query the team projects.`
   grants a query: the caller holds the actor on each object its parameters
   name (`wanted (Team)`), and `with the caller as the wanted` makes a
   parameter the caller's own identity (a user may ask for their own

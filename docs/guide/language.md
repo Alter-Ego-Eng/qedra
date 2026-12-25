@@ -1814,6 +1814,22 @@ An Auditor may read a Notebook.
   recent revisions of its team.` When an object may have one of two owners,
   write one sentence for each.
 
+An attribute may hold **who created the object**. It is the caller, never
+someone they name, and it never changes:
+
+```tuml
+Model Reviews, version 1.
+
+A Verdict has:
+  - accepted: boolean
+  - author: text of at most 128 characters, the caller who creates it
+    > Who accepted or rejected, kept as evidence.
+```
+
+It is a single required text without an initial value (S.Creator), and needs no
+actor: `the author of a Comment` under `held by:` is a separate choice, that
+the author may do something.
+
 Rights only add: a call is allowed when one right lets the caller. One
 sentence per actor, class and end. Which targets enforce them, and how, is
 in [Firestore stores](firestore.md#actors-and-rights); Rust services and MCP
