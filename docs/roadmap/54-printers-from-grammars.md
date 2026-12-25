@@ -643,14 +643,17 @@ it turns a property qed hopes for into one it can check:
          metamodel (already a self model with its printing grammar, slice
          3), makes the banner, the statuses as the target names them, the
          model's enumerations, and the states and events of each class with
-         a state machine, each type as wide as its values need (a choice of
-         widths, the transformation language having no logarithm). The Rust
-         that built it is its oracle (`hand_written_package`), the same bytes
+         a state machine, each type as wide as its values need (the number of
+         powers of two below their number). The Rust
+         that built it is its oracle (`hand_written`), the same bytes
          on every model of the repository and of the documentation the
-         cartridge accepts. Next, the modules: their ports and registers
-         unroll each list into one register per position, with
-         `the numbers from 0 to N` (in the transformation language since
-         2026-12-25, a list like any other); then the expressions (the `sexpr` of
+         cartridge accepts. Second slice (2026-12-25): the
+         banner and the ports of each module, a list unrolled into one
+         register per position with `the numbers from 0 to N` (a list like
+         any other), its note `the first line of` a description; the
+         transformation makes a `Design`, the package and its modules, and
+         the Rust adds what is inside them. Next, the declarations, the
+         registers and their reset; then the expressions (the `sexpr` of
          `src/lib.rs` as derived attributes, as `the c of a Binary` is for
          C), the events' `case`, and the assertions and formal section.
          The hand-written builders stay the oracle until then. Cost: `qed

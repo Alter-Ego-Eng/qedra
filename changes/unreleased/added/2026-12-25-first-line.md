@@ -1,0 +1,1 @@
+- Transformations take `the first line of` a text, for notes that have one line. An added attribute named as a phrase of the language (`the words of a Range`) is refused, since it could never be read.
