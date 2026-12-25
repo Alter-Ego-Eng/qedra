@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Embedded: every embedded model generates
 # - C11 that compiles without a warning under strict flags, passes the
-#   hand-written behaviour tests, and for which the MISRA C:2012 checker of
-#   cppcheck reports nothing beyond the documented deviations;
-# - a no_std Rust crate that is rustfmt- and clippy::pedantic-clean, passes the
+#   hand-written behaviour tests, also under the address and undefined
+#   behaviour sanitizers, and for which gcc's static analyzer reports nothing
+#   and the MISRA C:2012 checker of cppcheck nothing beyond the accepted
+#   findings (scripts/accepted-findings.tsv);
+# - a no_std Rust crate that is rustfmt- and clippy::pedantic-clean, cannot
+#   panic by the strict lints (lib-tools.sh), passes the
 #   hand-written behaviour tests, and builds for a bare-metal Cortex-M target
 #   (thumbv7em-none-eabihf, when installed).
 # See docs/guide/embedded.md.
@@ -15,9 +18,10 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 flags=(-std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-qual
        -Wstrict-prototypes -Wmissing-prototypes -Wundef -Werror)
-# Deviations: 8.7 (advisory), the functions are the API of a library, called
-# from the application, so they have external linkage.
-deviations=(--suppress=misra-c2012-8.7)
+deviations=()
+for rule in $(accepted cppcheck c-embedded); do deviations+=("--suppress=$rule"); done
+mapfile -t strict < <(strict_lints rust-no-std)
+[ ${#strict[@]} -gt 0 ] || exit 1
 # QED_MISRA_ADDON: the path of misra.py when cppcheck does not find it by name.
 status=0
 for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe.tuml \
@@ -32,6 +36,11 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe
     gcc "${flags[@]}" $opt -I "$src" "$src/$name.c" "$test" -o "$work/$name-test"
     "$work/$name-test"
   done
+  gcc "${flags[@]}" -O2 -fanalyzer -I "$src" -c "$src/$name.c" -o /dev/null
+  gcc "${flags[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+    -I "$src" "$src/$name.c" "$test" -o "$work/$name-sanitized"
+  "$work/$name-sanitized" >/dev/null
+  echo "gcc -fanalyzer, address and undefined behaviour sanitizers: $model"
   if has cppcheck "MISRA C of $model"; then
     if cppcheck --addon="${QED_MISRA_ADDON:-misra}" --std=c11 --enable=style,warning,portability --quiet \
          --error-exitcode=1 "${deviations[@]}" "$src/$name.c"; then
@@ -45,9 +54,9 @@ for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe
   cp "crates/cartridges/rust-no-std/tests/rust/$name.rs" "$crate/tests/"
   export CARGO_TARGET_DIR=$work/target
   rustfmt --edition 2024 --check "$crate/src/lib.rs"
-  (cd "$crate" && cargo clippy -q --lib -- -D warnings -W clippy::pedantic \
+  (cd "$crate" && cargo clippy -q --lib -- -D warnings -W clippy::pedantic "${strict[@]}" \
      && cargo clippy -q --all-targets -- -D warnings && cargo test -q >/dev/null)
-  echo "no_std Rust (rustfmt, clippy pedantic, behaviour tests): $model"
+  echo "no_std Rust (rustfmt, clippy pedantic and strict, behaviour tests): $model"
   if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
     (cd "$crate" && cargo build -q --release --target thumbv7em-none-eabihf)
     echo "no_std Rust builds for thumbv7em-none-eabihf: $model"

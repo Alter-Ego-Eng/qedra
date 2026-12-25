@@ -17,3 +17,24 @@ has() {
   missing "$1 is not installed ($2)"
   return 1
 }
+
+# accepted TOOL OUTPUT: the rules whose findings are accepted in that output,
+# one a line (scripts/accepted-findings.tsv, which gives the reasons).
+accepted() {
+  awk -F '\t' -v tool="$1" -v output="$2" \
+    '!/^#/ && NF { if (NF != 4 || $4 == "") { print "accepted-findings.tsv: line " NR ": tool, rule, output and reason" > "/dev/stderr"; exit 1 }
+       if ($1 == tool && $3 == output) print $2 }' \
+    "$(dirname "${BASH_SOURCE[0]}")/accepted-findings.tsv"
+}
+
+# The clippy lints generated Rust passes beyond the defaults: no panic, no
+# unchecked index, no arithmetic that may overflow, no silent cast.
+strict_lints() {
+  local lint rules
+  rules=$(accepted clippy "$1") || return 1
+  for lint in unwrap_used expect_used panic unreachable todo unimplemented \
+              indexing_slicing string_slice arithmetic_side_effects \
+              cast_possible_truncation cast_sign_loss mem_forget exit; do
+    grep -qx "$lint" <<<"$rules" || printf -- '-D\nclippy::%s\n' "$lint"
+  done
+}

@@ -77,7 +77,13 @@ the main gaps:
 - **58b. Static checks per language**, on the committed outputs and on every
   fixture. **Python done (2026-12-25)** but for semgrep and pip-audit
   (`scripts/check-python-package.sh`), on the committed outputs of both
-  cartridges. Free tools that run without sending the code anywhere; rules
+  cartridges. **C and `no_std` Rust done (2026-12-25)** but for the CERT C
+  rules (`scripts/check-embedded.sh`): `gcc -fanalyzer`, the address and
+  undefined-behaviour sanitizers in the behaviour tests, and clippy lints
+  that leave no way to panic. Their one finding, arithmetic that could
+  overflow, is accepted because the gate proves it cannot (R.Overflow): the
+  first line, with MISRA's 8.7, of the register below
+  (`scripts/accepted-findings.tsv`). Free tools that run without sending the code anywhere; rules
   pinned with the tool's version.
 
   | Language | First | To evaluate |

@@ -1,0 +1,5 @@
+# Findings of static checks on generated code that are accepted, one a line,
+# tab-separated: tool, rule, output, reason. The check scripts read this
+# file (accepted, in lib-tools.sh); a finding that is not here fails them.
+cppcheck	misra-c2012-8.7	c-embedded	The functions are the API of a library, called by the application, so they have external linkage (advisory).
+clippy	arithmetic_side_effects	rust-no-std	The gate proves that no arithmetic of a model overflows 32 bits (rule R.Overflow).

@@ -260,7 +260,12 @@ the tools on a Debian or Ubuntu machine):
   refusing and breaking their contracts;
 - the MISRA C:2012 checker of cppcheck reports nothing beyond the deviations
   below;
-- the Rust crate is rustfmt-clean and `clippy::pedantic`-clean, passes a
+- gcc's static analyzer (`-fanalyzer`) reports nothing on the C, and the
+  test programs run without a finding of the address and undefined
+  behaviour sanitizers;
+- the Rust crate is rustfmt-clean and `clippy::pedantic`-clean, and passes
+  lints that leave it no way to panic: no `unwrap`, no unchecked index, no
+  silent cast (`strict_lints` in `scripts/lib-tools.sh`). It also passes a
   hand-written test (`crates/cartridges/rust-no-std/tests/rust/pump.rs`: the
   same scenarios, plus a 100,000-event random walk checking that the rules
   hold after every event and that refused events change nothing), and builds
@@ -310,6 +315,9 @@ can take the remaining volume below zero, and the proof must then fail.
 | Rule | Category | Reason |
 | --- | --- | --- |
 | 8.7 | advisory | The functions are the API of a library, called by the application, so they have external linkage. |
+
+The deviations are lines of `scripts/accepted-findings.tsv`, with their
+reasons, which the checks read: a finding that is not there fails them.
 
 cppcheck checks a subset of MISRA C. A certified project still needs a
 qualified checker and its own deviation records; qed's part is to make the
