@@ -295,6 +295,9 @@ A Selection has:
   - list: identifier
   - element: text
   - condition: optional Value
+  - positions: list of Value
+    > Made by the rewrite that stores a list as one value per position:
+    > for each, whether it is held and meets the condition.
 
 A Computation has:
 > The body of an operation defined by cases: the first case whose

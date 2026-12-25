@@ -1,0 +1,310 @@
+Model Procedure, version 1.
+> What each event of a bounded class does, independent of the language that
+> writes it (step 21): the arguments checked first, then the branches tried
+> in order, then what the event answers when none applies. Every branch
+> reads the object as it was before the event, so the order of its effects
+> is free; its result is kept only if the rules hold.
+>
+> The C, `no_std` Rust and SystemVerilog cartridges print procedures; the
+> transformation from the bounded view is written once
+> (`qed_cartridge_api::procedure`), and an interpreter of procedures is
+> checked back to back with the model's interpreter (`qed-sim`) on every
+> model. `qed view MODEL --target NAME --procedures` prints them. Elements of
+> the model are named by their qualified ids.
+
+An Operator is one of: Not, Neg, Add, Sub, Mul, Eq, Ne, Lt, Le, Gt, Ge, And, Or.
+> The operators of values: the model's own, by the same names.
+
+A Fold is one of: Any, Every, Sum, Largest, Smallest.
+> What a loop over a list computes: whether some element meets the
+> condition, whether every one does, the sum of the elements, or the
+> largest or smallest of them.
+
+A Procedures has:
+> The procedures of one model for one target.
+  - model: text
+  - target: text
+  - machines: list of Machine
+  - rules: list of Rule
+    > The rules of every class, with or without a state machine, in the
+    > order of the classes, then of their rules.
+  - selections: list of Selection
+    > The queries of the model on a list of a class, in the order of the
+    > model.
+  - computations: list of Computation
+    > The operations of the model defined by cases, in the order of the
+    > model.
+
+A Machine has:
+> The procedures of one class with a state machine, one per event.
+  - class: identifier
+  - machine: identifier
+  - procedures: list of Procedure
+
+A Procedure has:
+> One event: arguments, branches, and the states where it is refused.
+  - event: text
+  - arguments: list of Argument
+  - branches: list of Branch
+    > Tried in order: the first whose source is the object's state and whose
+    > condition holds is taken. When none is, the event is refused in the
+    > refused states and not allowed in every other.
+  - refused: list of identifier
+    > The states where the event has transitions and every one of them has a
+    > condition: when no condition holds, the event is refused.
+  - calls refuse: boolean
+    > Whether a branch calls an operation that may refuse, which refuses the
+    > event.
+
+An Argument has:
+> A parameter of the event.
+  - name: text
+  - read: boolean
+    > Whether a condition or an effect reads it, or its range is checked.
+  - range: optional Bounds
+    > The range the model states for it: checked before anything else, and
+    > the event refused as out of range outside it.
+
+A Bounds has:
+> Inclusive bounds of an integer.
+  - min: integer
+  - max: integer
+
+A Branch has:
+> One transition of the event, with all it does: the condition that
+> selects it, then the writes, the list updates and the calls, which all
+> read the object as it was before the event, then the postcondition the
+> result must meet.
+  - transition: identifier
+  - source: identifier
+  - target: identifier
+  - guarded: boolean
+    > Whether the transition has a condition; an unguarded branch is taken in
+    > its source state whatever comes after it.
+  - condition: optional Value
+    > Absent when the branch is unguarded.
+  - writes: list of Write
+  - updates: list of Update
+  - calls: list of Invocation
+  - afterwards: optional Value
+    > The postcondition, which the gate proved; printers may check it.
+  - stores: list of Store
+    > Made by rewrites from the updates, which they replace.
+
+A Write has:
+> An attribute given a new value. The value reads the object as it was
+> before the event, whatever the order of the writes.
+  - attribute: identifier
+  - value: Value
+
+An Update has:
+> A list changed: the value added at its end, or, with no value, the list
+> emptied. Like a write, the value reads the object before the event.
+  - list: identifier
+  - value: optional Value
+
+An Invocation has:
+> An operation called, its result written to an attribute. The arguments
+> read the object before the event.
+  - attribute: identifier
+  - operation: identifier
+  - arguments: list of Value
+  - refuse: boolean
+    > If the operation refuses, so does the event.
+
+A Value is abstract.
+> What a condition, a write or a postcondition computes, independent of
+> the language that prints it. Printers translate values; they decide
+> nothing about them.
+
+A Truth is a kind of Value and has:
+  - value: boolean
+
+A Constant is a kind of Value and has:
+  - value: integer
+
+A Fraction is a kind of Value and has:
+  - value: decimal
+
+A Text is a kind of Value and has:
+  - value: text
+
+A Literal is a kind of Value and has:
+> A value of an enumeration, by its id.
+  - literal: identifier
+
+A Field is a kind of Value and has:
+> An attribute of the object, by its id: as it was before the event, except
+> in a postcondition, where it is as the event leaves it.
+  - attribute: identifier
+
+An Earlier is a kind of Value and has:
+> In a postcondition, an attribute as it was before the event (OCL's
+> `@pre`).
+  - attribute: identifier
+
+A Name is a kind of Value and has:
+> An argument of the event, or the element an Exists or a ForAll names.
+  - name: text
+
+A Unary is a kind of Value and has:
+  - operator: Operator
+  - operand: Value
+
+A Binary is a kind of Value and has:
+  - operator: Operator
+  - left: Value
+  - right: Value
+
+A Count is a kind of Value and has:
+> How many elements a list attribute holds.
+  - list: identifier
+
+A Total is a kind of Value and has:
+> The sum of a list attribute of integers, 0 when it is empty.
+  - list: identifier
+
+A Length is a kind of Value and has:
+> How many characters a text has.
+  - text: Value
+
+A Contains is a kind of Value and has:
+> Whether a part occurs in a text.
+  - text: Value
+  - part: Value
+
+An Exists is a kind of Value and has:
+> Whether an element of a list attribute meets a condition; the condition
+> names it by the variable.
+  - variable: text
+  - list: identifier
+  - condition: Value
+
+A ForAll is a kind of Value and has:
+> Whether every element of a list attribute meets a condition.
+  - variable: text
+  - list: identifier
+  - condition: Value
+
+An Element is a kind of Value and has:
+> The element of a list attribute at a position counted from 0, after a
+> rewrite stores the list as one value per position and a count: as it
+> was before the event, except in a postcondition or a rule.
+  - list: identifier
+  - position: integer
+
+A Choice is a kind of Value and has:
+> The chosen value when the condition holds, else the other.
+  - condition: Value
+  - chosen: Value
+  - other: Value
+
+A Store has:
+> After a rewrite that stores a list as one value per position and a
+> count, a position given a new value, or, with no position, the count.
+> Like a write, the value and the condition read the object before the
+> event.
+  - list: identifier
+  - position: optional integer
+  - when: optional Value
+    > The store happens only when it holds.
+  - value: Value
+
+A Loop is a kind of Value and has:
+> After a rewrite for a language without quantifiers over lists (C): a
+> function with a bounded loop over a list attribute, called with the
+> object and the names its condition reads besides the element.
+  - fold: Fold
+  - variable: optional text
+    > The element's name in the condition; none for a sum.
+  - list: identifier
+  - condition: optional Value
+    > None for a sum.
+  - captured: list of text
+    > The arguments of the event, then the elements of enclosing loops,
+    > that the condition reads: the function's parameters, in order.
+  - start: optional integer
+    > For `Largest` and `Smallest`: the value of an empty list.
+
+A Pick is a kind of Value and has:
+> The largest or smallest element of a list attribute of integers, or
+> `empty` when it is empty.
+  - list: identifier
+  - largest: boolean
+    > The largest; otherwise the smallest.
+  - empty: integer
+
+An Apply is a kind of Value and has:
+> The value an operation that calls itself gives for these arguments
+> (step 35b): services compute it with a function of their own; fixed-size
+> targets refuse such operations.
+  - operation: identifier
+  - arguments: list of Value
+
+A Repeat is a kind of Value and has:
+> A value computed in rounds: `var` starts at `start`; each round it
+> stays once `stop` holds, else becomes `step`; at most `rounds` rounds.
+  - var: text
+  - start: Value
+  - step: Value
+  - stop: Value
+  - rounds: integer
+  - start bounds: optional Bounds
+    > The values the start can have, from the ranges it reads: set by a
+    > target's rewrite, with the variable's, when both are known.
+  - variable bounds: optional Bounds
+    > The values the variable takes at the start of a round.
+  - stop bounds: optional Bounds
+    > The values where the stop condition holds, when the rounds always
+    > end before the last.
+
+An Accumulate is a kind of Value and has:
+> The sum of `value` over the elements of `list`, each named `variable`.
+  - variable: text
+  - list: identifier
+  - value: Value
+  - bounds: optional Bounds
+    > The values `value` can have for an element, from the ranges it
+    > reads: set by a target's rewrite, with the sum's, when known.
+  - sum bounds: optional Bounds
+    > The values the sum can have, over at most the list's capacity of
+    > elements (0 when there are none).
+
+An Item is a kind of Value and has:
+> The first or last element of a list attribute (step 27): the gate
+> proved the list is not empty wherever it is read (rule R.ListEnd).
+  - list: identifier
+  - last: boolean
+    > The last element; otherwise the first.
+
+A Rule has:
+> A rule of a class as a value: true when the object keeps it. Rewritten
+> for the target like the branches' values.
+  - class: identifier
+  - rule: identifier
+  - name: text
+  - value: Value
+
+A Selection has:
+> A query on a list of a class: the values of the list that meet its
+> condition. The condition is rewritten for the target like the
+> branches' values, with the query's parameters and the list's element
+> as names.
+  - query: identifier
+  - class: identifier
+  - list: identifier
+  - element: text
+  - condition: optional Value
+
+A Computation has:
+> The body of an operation defined by cases: the first case whose
+> condition holds gives the result. The values read the operation's
+> parameters by name.
+  - operation: identifier
+  - cases: list of Alternative
+
+An Alternative has:
+> A case of an operation: its condition, none for the last one, and its
+> result, none when the operation refuses.
+  - condition: optional Value
+  - result: optional Value

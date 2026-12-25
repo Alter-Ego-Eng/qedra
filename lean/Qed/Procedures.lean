@@ -203,7 +203,7 @@ def ofView (v : Qed.Bounded.View) (m : Model) : Procedures where
     match q.context, q.list, q.follows with
     | some c, some l, none =>
         some { query := q.id, «class» := c, list := l, element := q.element.getD "",
-               condition := q.condition.map lower }
+               condition := q.condition.map lower, positions := #[] }
     | _, _, _ => none).toArray
 
 /-! ## The gate -/

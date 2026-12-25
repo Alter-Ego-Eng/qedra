@@ -36,8 +36,8 @@ mod modules;
 mod syntax;
 
 use syntax::{
-    BinaryOperator, Design, EnumDeclaration, EnumValue, Statement, Sv, UnaryOperator, Unit, all,
-    atom, binary, comment_text, paren, print_unit, signed, sized, unary,
+    BinaryOperator, EnumDeclaration, EnumValue, Statement, Sv, UnaryOperator, Unit, all, atom,
+    binary, comment_text, paren, print_made, print_unit, signed, sized, unary,
 };
 
 pub struct Verilog;
@@ -56,42 +56,16 @@ impl Cartridge for Verilog {
         let bounded = bounded::classes(input.model, targets::systemverilog())?;
         let queries = bounded::queries(input.model, targets::systemverilog())?;
         let g = Gen::new(input.model, &bounded, queries)?;
-        // What hardware cannot hold is refused with its element, before the
-        // transformation meets it.
+        // What hardware cannot hold is refused with its element by the
+        // hand-written builder, before the transformation meets it.
         for c in &g.classes {
-            g.rule_checks(c, "")?;
+            g.items(c)?;
         }
-        let mut made = g.made()?.units.into_iter();
-        let package = made.next().ok_or_else(|| missing("package"))?;
-        out.emit(format!("{}_pkg.sv", g.prefix), print_unit(&package)?)?;
-        for c in &g.classes {
-            // The transformation makes the module, but for its events, its
-            // queries and its formal section, added here until they are made
-            // there too.
-            let Some(Unit::Module {
-                banner,
-                name,
-                ports,
-                items,
-            }) = made.next()
-            else {
-                return Err(missing(&c.prefix));
-            };
-            let unit = Unit::Module {
-                banner,
-                name,
-                ports,
-                items: g.items(c, items)?,
-            };
-            out.emit(format!("{}.sv", c.prefix), print_unit(&unit)?)?;
+        for (name, text) in g.made()? {
+            out.emit(format!("{name}.sv"), text)?;
         }
         Ok(())
     }
-}
-
-/// Said of a file the transformation did not make.
-fn missing(name: &str) -> CartridgeError {
-    CartridgeError::Transformation(format!("verilog: no unit for `{name}`"))
 }
 
 /// The files as the hand-written builder of this crate writes them, by
@@ -570,8 +544,10 @@ impl<'a> Gen<'a> {
     }
 
     /// The files the transformation `model/transformations/verilog.tuml`
-    /// makes: the package, then the module of each class.
-    fn made(&self) -> Result<Design, CartridgeError> {
+    /// makes, by name: the package, then the module of each class. The
+    /// engine checked them against their metamodel, so they are printed as
+    /// they are.
+    fn made(&self) -> Result<Vec<(String, String)>, CartridgeError> {
         static TRANSFORMATION: std::sync::LazyLock<qed_model::transformation::Transformation> =
             std::sync::LazyLock::new(|| {
                 qed_model::tuml::transformation::parse(include_str!(
@@ -600,7 +576,17 @@ impl<'a> Gen<'a> {
             ],
         )
         .map_err(fail)?;
-        serde_json::from_value(out).map_err(|e| fail(e.to_string()))
+        let units = out["units"].as_array().map_or(&[][..], Vec::as_slice);
+        units
+            .iter()
+            .map(|unit| {
+                // A unit is written with its class around its attributes.
+                let name = unit.as_object().and_then(|o| o.values().next());
+                let name = name.and_then(|o| o["name"].as_str());
+                let name = name.ok_or_else(|| fail("a file without a name".into()))?;
+                Ok((name.to_string(), print_made(unit)?))
+            })
+            .collect()
     }
 
     /// The package: the statuses, the enumerations of the model, and the

@@ -29,8 +29,8 @@ fn kept() -> Sv {
 }
 
 impl<'a> Gen<'a> {
-    /// The module as this builder writes it: the oracle of the banner and the
-    /// ports the transformation makes.
+    /// The module as this builder writes it: the oracle of the one the
+    /// transformation makes.
     pub(super) fn module(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
         let cls = c.b.class;
         let banner = self.banner(Some(&format!(
@@ -149,7 +149,7 @@ impl<'a> Gen<'a> {
             banner,
             name: c.prefix.clone(),
             ports,
-            items: self.items(c, self.made_items(c)?)?,
+            items: self.items(c)?,
         })
     }
 
@@ -211,14 +211,16 @@ impl<'a> Gen<'a> {
         ])
     }
 
-    /// What is inside a module as this builder writes it, without what the
-    /// cartridge adds ([`Gen::items`]): the oracle of what the
-    /// transformation makes.
-    fn made_items(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+    /// What is inside a module: the next values, the queries, the registers,
+    /// and what checks them.
+    pub(super) fn items(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
         let mut items = self.declarations(c);
         items.push(Statement::BlankLine);
         items.push(self.next_values(c)?);
+        items.extend(self.query_logic(c)?);
         items.extend(self.clocked(c)?);
+        let (ranges, rules) = (self.range_checks(c, ""), self.rule_checks(c, "")?);
+        items.extend(self.formal(c, &ranges, &rules)?);
         items.extend(self.properties(c)?);
         Ok(items)
     }
@@ -241,6 +243,7 @@ impl<'a> Gen<'a> {
                 atom(format!("{}'d0", c.transition_bits())),
             ));
             body.push(directive("`endif"));
+            body.push(self.events(c)?);
         }
 
         // Rules on the result
@@ -303,39 +306,6 @@ impl<'a> Gen<'a> {
             items.push(directive("`endif"));
         }
         items.push(directive("`endif"));
-        Ok(items)
-    }
-
-    /// What is inside a module: `made`, with the events of the class in its
-    /// next values, then its queries, and the formal section after its
-    /// registers, which this crate builds until the transformation does.
-    pub(super) fn items(
-        &self,
-        c: &ClassGen<'_>,
-        made: Vec<Statement>,
-    ) -> Result<Vec<Statement>, CartridgeError> {
-        let mut items = Vec::new();
-        for mut x in made {
-            if let Statement::AlwaysComb { body } = &mut x {
-                if c.state.is_some() {
-                    let after = body
-                        .iter()
-                        .position(
-                            |b| matches!(b, Statement::Directive { text } if text == "`endif"),
-                        )
-                        .ok_or_else(|| missing(&c.prefix))?;
-                    body.insert(after + 1, self.events(c)?);
-                }
-                items.push(x);
-                items.extend(self.query_logic(c)?);
-            } else if matches!(x, Statement::AlwaysFf { .. }) {
-                items.push(x);
-                let (ranges, rules) = (self.range_checks(c, ""), self.rule_checks(c, "")?);
-                items.extend(self.formal(c, &ranges, &rules)?);
-            } else {
-                items.push(x);
-            }
-        }
         Ok(items)
     }
 

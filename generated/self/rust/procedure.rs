@@ -451,6 +451,9 @@ pub struct Selection {
     pub list: Id,
     pub element: String,
     pub condition: Option<Value>,
+    /// Made by the rewrite that stores a list as one value per position:
+    /// for each, whether it is held and meets the condition.
+    pub positions: Vec<Value>,
 }
 
 /// The body of an operation defined by cases: the first case whose

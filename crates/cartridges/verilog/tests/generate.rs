@@ -250,7 +250,7 @@ fn the_transformation_writes_what_the_hand_written_builder_writes() {
 #[test]
 fn ports_at_the_edges_agree_with_the_builder() {
     let mut text = String::from(
-        "Model Edges, version 1.\n\nA Logic is one of: Wire, Reg.\n\nA Gate has:\n> The first line.\n> The second.\n",
+        "Model Edges, version 1.\n\nA Logic is one of: Wire, Reg.\n\nA Shade is one of: Dim, Half, Full.\n\nA Gate has:\n> The first line.\n> The second.\n",
     );
     for (i, (min, max)) in [
         ("0", "0"),
@@ -280,10 +280,11 @@ fn ports_at_the_edges_agree_with_the_builder() {
             text += "    > A note.\n    > Its second line; assign x = 1;\n";
         }
     }
-    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Reg\n";
+    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Reg\n  - shade: Shade, initially Dim\n";
     text += "  - signs: list of at most 3 integer from negative 4 to 4\n  - flags: list of at most 2 boolean\n  - wires: list of at most 4 Logic\n";
     text += "\nRule \"low or wired\" for a Gate:\n  the edgen is at least negative 1073741824 or (the wire is equal to Reg and not (the module is equal to true)).\n\nRule \"less\" for a Gate:\n  the edgeq minus negative 3 is at most the number of the signs.\n";
-    text += "\nState machine Always for a Gate:\n  - states: Idle, Begin (initial), Done\n  - on end with reg (integer from negative 3 to 3), Begin becomes Done\n  - on end with reg (integer from negative 3 to 3), Idle becomes Begin\n  - on start, Done becomes Idle\n";
+    text += "\nState machine Always for a Gate:\n  - states: Idle, Begin (initial), Done\n  - on end with reg (integer from negative 3 to 3), Begin becomes Done\n  - on end with reg (integer from negative 3 to 3), Idle becomes Begin\n  - on start, Done becomes Idle\n  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Begin becomes Begin if the high is greater than 3 and the tint is not equal to Dim, then set the edgeb to 1 and set the edgel to the high minus 9 and set the shade to Full and add the high to the signs, afterwards the edgeb is at least the edgeb before the event\n  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Done becomes Idle\n";
+    text += "\nQuery begin for a Gate with floor (integer from negative 2 to 2) and top (integer from negative 2147483648 to 2147483647):\n  each sign of the signs such that the sign is greater than the floor and the sign is at most the top.\n\nQuery every sign for a Gate:\n  each sign of the signs.\n";
     let model = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{e}"));
     let files = qed_cartridge_verilog::hand_written(&model).unwrap();
     let out = generate_text(&text).unwrap();

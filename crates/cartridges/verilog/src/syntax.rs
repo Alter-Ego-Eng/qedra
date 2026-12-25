@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
 pub(super) use qed_model::systemverilog::{
-    AssignmentKind, BinaryOperator, CheckKind, Design, EnumDeclaration, EnumValue,
-    Expression as Sv, Port, Statement, UnaryOperator, Unit,
+    AssignmentKind, BinaryOperator, CheckKind, EnumDeclaration, EnumValue, Expression as Sv, Port,
+    Statement, UnaryOperator, Unit,
 };
 
 use super::CartridgeError;
@@ -25,8 +25,17 @@ static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
 fn print<T: serde::Serialize>(rule: &str, x: &T) -> Result<String, CartridgeError> {
     let value = serde_json::to_value(x)
         .map_err(|e| CartridgeError::Transformation(format!("verilog: {e}")))?;
-    qed_model::grammar::unparse::print(&GRAMMAR, rule, &value)
+    print_value(rule, &value)
+}
+
+fn print_value(rule: &str, value: &serde_json::Value) -> Result<String, CartridgeError> {
+    qed_model::grammar::unparse::print(&GRAMMAR, rule, value)
         .map_err(|e| CartridgeError::Transformation(format!("verilog: {e}")))
+}
+
+/// A package or a module the transformation made, as the text of its file.
+pub(super) fn print_made(unit: &serde_json::Value) -> Result<String, CartridgeError> {
+    print_value("unit", unit)
 }
 
 /// A package or a module as the text of its file.

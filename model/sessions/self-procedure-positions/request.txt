@@ -1,0 +1,1 @@
+A query on a list stored as one value per position says for each position whether it is selected, so that hardware can answer it with one bit each.

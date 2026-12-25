@@ -266,6 +266,9 @@ pub fn unrolled(model: &Model, mut p: Procedures) -> Result<Procedures, Cartridg
             }
         }
     }
+    for s in &mut p.selections {
+        s.positions = selection(&caps, &s.list, &s.element, s.condition.as_ref());
+    }
     Ok(p)
 }
 

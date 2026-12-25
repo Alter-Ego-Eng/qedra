@@ -42,6 +42,7 @@ Make a Selection from a Query:
   - list: the list of the query
   - element: the element of the query
   - condition: a Value from the condition of the query
+  - positions: nothing
 
 Make a Machine from a BoundedClass:
   - class: the class of the bounded class

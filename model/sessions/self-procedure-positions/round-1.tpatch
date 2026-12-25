@@ -1,0 +1,16 @@
+Patch for Procedure, version 1.
+
+Replace:
+  A Selection has:
+  > A query on a list of a class: the values of the list that meet its
+  > condition. The condition is rewritten for the target like the
+  > branches' values, with the query's parameters and the list's element
+  > as names.
+    - query: identifier
+    - class: identifier
+    - list: identifier
+    - element: text
+    - condition: optional Value
+    - positions: list of Value
+      > Made by the rewrite that stores a list as one value per position:
+      > for each, whether it is held and meets the condition.

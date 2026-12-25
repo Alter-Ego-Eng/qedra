@@ -530,6 +530,9 @@ structure Selection where
   list : Id
   element : String
   condition : Option Value
+  /-- Made by the rewrite that stores a list as one value per position:
+    for each, whether it is held and meets the condition. -/
+  positions : Array Value
   deriving Repr, BEq, Inhabited
 
 instance : ToJson Selection where
@@ -538,7 +541,8 @@ instance : ToJson Selection where
     ("class", toJson x.«class»),
     ("list", toJson x.list),
     ("element", toJson x.element),
-    ("condition", (Json.ofOption toJson) x.condition)]
+    ("condition", (Json.ofOption toJson) x.condition),
+    ("positions", (Json.ofArray toJson) x.positions)]
 
 instance : FromJson Selection where
   fromJson? j := do
@@ -547,7 +551,8 @@ instance : FromJson Selection where
       «class» := (← j.getWith fromJson? "class"),
       list := (← j.getWith fromJson? "list"),
       element := (← j.getWith fromJson? "element"),
-      condition := (← j.getWith (Json.toOption fromJson?) "condition") }
+      condition := (← j.getWith (Json.toOption fromJson?) "condition"),
+      positions := (← j.getWith (Json.toArray fromJson?) "positions") }
 
 /-- A case of an operation: its condition, none for the last one, and its
   result, none when the operation refuses. -/

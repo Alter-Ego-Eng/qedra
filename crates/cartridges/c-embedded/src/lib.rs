@@ -51,7 +51,6 @@ use qed_cartridge_api::procedure::{self, Value};
 use qed_cartridge_api::rust::snake;
 use qed_cartridge_api::targets;
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
-use qed_model::c::File;
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
 use qed_model::ir::Model;
@@ -112,7 +111,10 @@ fn inputs(
 /// The file the transformation `model/transformations/c-embedded.tuml`
 /// makes from its entry labelled `entry` (`source`), or from its first (the
 /// header).
-fn made(entry: Option<&str>, inputs: &[serde_json::Value]) -> Result<File, CartridgeError> {
+fn made(
+    entry: Option<&str>,
+    inputs: &[serde_json::Value],
+) -> Result<serde_json::Value, CartridgeError> {
     static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
         qed_model::tuml::transformation::parse(include_str!(
             "../../../../model/transformations/c-embedded.tuml"
@@ -120,7 +122,7 @@ fn made(entry: Option<&str>, inputs: &[serde_json::Value]) -> Result<File, Cartr
         .unwrap_or_else(|e| panic!("model/transformations/c-embedded.tuml: {e}"))
     });
     use qed_model::metamodels;
-    let out = qed_transform::run_entry(
+    qed_transform::run_entry(
         &TRANSFORMATION,
         entry,
         &[
@@ -132,12 +134,12 @@ fn made(entry: Option<&str>, inputs: &[serde_json::Value]) -> Result<File, Cartr
         metamodels::c(),
         inputs,
     )
-    .map_err(fail)?;
-    serde_json::from_value(out).map_err(fail)
+    .map_err(fail)
 }
 
-/// A file as text, by the printing grammar `model/grammar/c.print.ebnf`.
-fn print(f: &File) -> Result<String, CartridgeError> {
+/// A file as text, by the printing grammar `model/grammar/c.print.ebnf`: as
+/// the engine made it, which checked it against the metamodel of C.
+fn print(file: &serde_json::Value) -> Result<String, CartridgeError> {
     static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
         parse_ebnf(
             "c.print",
@@ -145,8 +147,7 @@ fn print(f: &File) -> Result<String, CartridgeError> {
         )
         .unwrap_or_else(|e| panic!("model/grammar/c.print.ebnf: {e}"))
     });
-    let value = serde_json::to_value(f).map_err(fail)?;
-    qed_model::grammar::unparse::print(&GRAMMAR, "file", &value).map_err(fail)
+    qed_model::grammar::unparse::print(&GRAMMAR, "file", file).map_err(fail)
 }
 
 /// `ITEM_COUNT`.

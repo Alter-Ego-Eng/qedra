@@ -586,6 +586,7 @@ pub mod oracle {
                     list: q.list.clone().unwrap_or_default(),
                     element: q.element.clone().unwrap_or_default(),
                     condition: q.condition.as_ref().map(value),
+                    positions: Vec::new(),
                 })
                 .collect(),
             computations: model
