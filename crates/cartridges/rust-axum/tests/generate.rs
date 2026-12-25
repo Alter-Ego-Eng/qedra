@@ -340,7 +340,12 @@ fn an_object_parameter_is_compared_with_the_key_of_an_end() {
 #[test]
 fn a_quantifier_over_another_objects_list_is_refused() {
     let text = std::fs::read_to_string(format!("{ROOT}/model/fixtures/workspaces.tuml")).unwrap();
-    let model = qed_model::tuml::parse(&text).unwrap();
+    // Without the queries about a part, refused for their own reason first.
+    let text: Vec<&str> = text
+        .split("\n\n")
+        .filter(|b| !b.contains("revisions noted") && !b.contains("comments in order"))
+        .collect();
+    let model = qed_model::tuml::parse(&text.join("\n\n")).unwrap();
     let toml = std::fs::read_to_string(format!("{ROOT}/profiles/local.toml")).unwrap();
     let platform = qed_mda::lower(&model, &qed_mda::Profile::parse(&toml).unwrap()).unwrap();
     let refused = RustAxum.generate(
