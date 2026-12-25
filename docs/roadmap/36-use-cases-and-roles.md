@@ -42,3 +42,18 @@ included) is step 39; this step is who may do what.
 
 Kept out: permissions computed at run time from data other than
 ownership, and roles defined outside the model.
+
+## Done: actors and rights, enforced by Firestore stores (2026-12-25)
+
+A first increment ([docs/research/roles.md](../research/roles.md)):
+actors with their generalization (`An Editor is an actor and a kind of
+Viewer.`, a deviation from 36a's spelling, which is a class's), who holds
+each (`held by:` a text attribute, a membership in a composed list with a
+condition, every caller, or the caller's credentials: memberships are
+data, a deviation from "kept out"), and rights (`An Editor may create,
+change and delete a Project of its team.`, `A Viewer may query the team
+projects.`), in place of 36b's use cases. The gate's rules `S.Actor`,
+`S.Holder`, `S.Right` (36e, model side). The Firestore store checks every
+call against them; Rust services and MCP servers refuse a model with
+rights. Open: 36c, 36d, the platform side of 36e, 36f, rights checked by
+services and MCP servers, Firestore rules derived from rights.

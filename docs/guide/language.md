@@ -1731,6 +1731,85 @@ links, ordered by id. Its meaning is OCL's `closure`. Fixed-size targets
 (embedded C, `no_std` Rust, WebAssembly, SystemVerilog) refuse it: they have
 no stored objects.
 
+## Actors and rights
+
+An actor is a role a caller plays (UML's actor); a right says what an actor
+may do (docs/research/roles.md, roadmap step 36):
+
+```tuml
+Model Notebooks, version 1.
+> Notebooks shared in groups.
+
+A GroupRole is one of: Owner, Writer, Reader.
+> What a member may do in their group.
+
+A Member has:
+> A user's membership of one group.
+  - user: text of at most 40 characters
+  - role: GroupRole, initially Reader
+
+A Group has:
+> Users sharing notebooks.
+  - name: text of at most 40 characters
+  - members: list of Member
+
+A Notebook has:
+> Notes of a group.
+  - title: text of at most 80 characters
+
+Association GroupNotebooks:
+  - group: Group
+  - notebooks: list of Notebook
+
+A Reader is an actor, held by:
+> Reads the notebooks of a group.
+  - the user of each member of the members of a Group such that the role of the member is equal to Reader
+
+A Writer is an actor and a kind of Reader, held by:
+> Writes the notebooks of a group.
+  - the user of each member of the members of a Group such that the role of the member is equal to Writer
+
+A User is an actor, held by:
+> Anyone signed in.
+  - every caller
+
+An Auditor is an actor.
+> Named by the caller's credentials.
+
+A Reader may read a Notebook of its group.
+
+A Writer may create, change and delete a Notebook of its group.
+> The members who write.
+
+A Reader may read a Group.
+
+A User may create a Group.
+
+An Auditor may read a Notebook.
+```
+
+- `An Editor is an actor and a kind of Viewer.`: the Editor has every right
+  of the Viewer (UML's actor generalization). The gate refuses cycles.
+- `held by:` says where the caller's identity is found: a text attribute of a
+  class (`the user of a PersonalSpace`), the text attribute of the elements of
+  a list, with a condition on the element (a membership with its role), or
+  `every caller`. An actor held by nothing is named by the caller's
+  credentials (the identity provider's roles).
+- `A Writer may create, change and delete a Notebook of its group.` grants
+  actions (`create`, `read`, `change`, `delete`, or events of the class's
+  state machine) on a class. `of its group` names the association end that
+  leads to the object on which the actor is held; without it, the actor is
+  held on the object itself, on its whole (a part of a composed list), or
+  everywhere (credentials, every caller).
+- `A Viewer may query the team projects.` grants a query: the caller holds
+  the actor on the objects its parameters name. `with the caller as the
+  wanted` makes a parameter the caller's own identity.
+
+Rights only add: a call is allowed when one right lets the caller. One
+sentence per actor, class and end. Which targets enforce them, and how, is
+in [Firestore stores](firestore.md#actors-and-rights); Rust services and MCP
+servers refuse a model with rights until they check them.
+
 ## Requirements
 
 A requirement says in words what the model must meet, and names the

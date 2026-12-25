@@ -297,6 +297,25 @@ def compiles():
     compile(store.read_text(), str(store), "exec")
 
 
+def rights_tables():
+    # The Workspaces model's actors and rights (docs/research/roles.md).
+    from workspaces_firestore import access as rights
+
+    assert rights.SPECIFIC["Viewer"] == {"Viewer", "Editor", "Owner"}
+    assert rights.SPECIFIC["Owner"] == {"Owner"}
+    team = rights.HOLDERS["Editor"][0]
+    assert (team.cls, team.parts, team.user) == ("Team", "members", "user")
+    assert team.values == (("role", "Editor"),)
+    assert rights.HOLDERS["User"] == (rights.Holder(cls=None),)
+    assert rights.HOLDERS["Administrator"] == ()
+    project = rights.RIGHTS[("Project", "change")]
+    assert rights.Right("Editor", on="Team", via="team") in project
+    assert rights.RIGHTS[("Member", "create")] == (rights.Right("Owner", on="Team"),)
+    assert ("Project", "approve") not in rights.RIGHTS
+    asked = rights.QUERY_RIGHTS["visible_projects"]
+    assert asked == (rights.QueryRight("User", caller="wanted"),)
+
+
 for check in [
     documents,
     bounds,
@@ -306,6 +325,7 @@ for check in [
     path_building,
     roles_and_tenants,
     merging_and_chunks,
+    rights_tables,
     compiles,
 ]:
     check()

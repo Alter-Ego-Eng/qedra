@@ -1437,3 +1437,19 @@ reserved words was older than the language model's).
   outputs. Experiment idea: the same requests given to an LLM with and
   without qed, both outputs run through the same scanners and the same
   hostile tests with a canary, counting findings and leaks per target.
+- 2026-12-25, step 36, actors and rights (decision). Who may do what is
+  now in the model: actors (UML's, with generalization written `is an
+  actor and a kind of X`, not the class's `is a kind of X`, so that one
+  sentence has one reading without knowing every actor first), holders
+  (where the caller's identity is found: a text attribute, a membership
+  in a composed list with a condition, every caller, or the credentials)
+  and rights (actions or queries on a class, through an association end).
+  The roadmap had kept data-driven permissions out; memberships were
+  taken in because the downstream application's teams are data, and
+  writing them in the model is what lets the gate check them and the
+  store enforce them in the same transaction as the write. Rights only
+  add, so no conflict resolution is needed. Targets that cannot check
+  rights refuse the model (secure by default) rather than ignore it.
+  Experiment idea: seed authorization faults (a right dropped, a holder
+  condition inverted) in a hand-written Firestore store and in the
+  generated one, and compare how many the emulator suite of each finds.

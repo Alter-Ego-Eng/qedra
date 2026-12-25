@@ -361,9 +361,40 @@ checked against the roles of the profile; without roles the caller is trusted
   default). Clients never write: only the server checks the contracts and
   keeps copies and references in step. The same rules serve every database.
 
-Roles cannot be declared in the language yet ([step 36](../roadmap/36-use-cases-and-roles.md)
-plans actors and use cases), so they are in the profile: the classes each
-role reads and writes (writing implies reading).
+Without actors in the model, roles are in the profile: the classes each role
+reads and writes (writing implies reading). A model with actors and rights
+(below) is refused with `[firestore.roles]` (one source of rights) and with
+`clients = "read"`: rules cannot read the memberships the rights go through.
+
+## Actors and rights
+
+A model's actors and rights ([the language](language.md#actors-and-rights),
+docs/research/roles.md) are checked by the store on every call. Every
+repository method then takes the caller's identity, keyword-only:
+
+```python
+store.projects.create(Project(title="Plan"), caller="ada")
+store.projects.list(caller="ada")              # those Ada may read
+store.projects.visible_projects("ada", caller="ada")
+store.teams.create(Team(code=...), caller=None) # a trusted server
+```
+
+`caller=None` is a trusted server acting on its own: nothing is checked. A
+call another caller may not make raises `contract.DeniedError` before
+anything is written; a list (and `of_team`) leaves out what the caller may
+not read. `access.py` holds the tables: `HOLDERS` (where each actor is
+held), `SPECIFIC` (each actor and those that are a kind of it), `RIGHTS` per
+class and action, `QUERY_RIGHTS` per query.
+
+Holding is read in Firestore, inside the write's transaction: a field of the
+document (`the user of a PersonalSpace`), or the memberships of a
+subcollection (`teams/T/members` where `user == caller` and `role ==
+"Editor"`, one read). A change is checked against the stored document, and
+also against the changed one when it moves the reference the right goes
+through. Actors held by nothing are the tenant's roles (`Tenant.roles` from
+the context function): the caller's credentials. Holder conditions are
+equalities of the element's values with literals; anything else is refused,
+as are rights on events (a store has no state machines).
 
 ## The profile
 
@@ -461,7 +492,8 @@ Language changes this cartridge would like, kept in the profile meanwhile:
   by the digest`, [step 45](../roadmap/45-natural-keys-and-integrity.md)).
 - **Immutability**: a class whose objects never change after creation (step
   41's stereotypes).
-- **Roles**: actors and what each may read and write (step 36).
+- **Rules from rights**: security rules for clients that read directly,
+  derived from the model's actors and rights (step 36).
 - **Denormalisation hints**: which values to copy and how many copies a write
   may rewrite; today the cartridge copies exactly what queries read, and
   refuses past one transaction.

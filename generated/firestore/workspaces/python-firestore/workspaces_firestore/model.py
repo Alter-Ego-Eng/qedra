@@ -8,8 +8,11 @@ Python: nothing here imports Firestore.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from .contract import Shape, Value
+
+TeamRole = Literal["Owner", "Editor", "Viewer"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -20,12 +23,16 @@ class Member:
     """
 
     user: str
+    role: TeamRole = "Viewer"
 
 
 MEMBER = Shape(
     name="Member",
     collection="members",
-    fields=(Value(name="user", kind="text", length=40),),
+    fields=(
+        Value(name="user", kind="text", length=40),
+        Value(name="role", kind="choice", choices=("Owner", "Editor", "Viewer")),
+    ),
     key=None,
     immutable=False,
     concurrency="update-time",

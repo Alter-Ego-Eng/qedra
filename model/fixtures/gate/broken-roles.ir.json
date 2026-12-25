@@ -1,0 +1,538 @@
+{
+  "actors": [
+    {
+      "description": "Reads a team's projects.",
+      "general": "Editor",
+      "holders": [
+        {
+          "class": "Team",
+          "condition": {
+            "Binary": {
+              "lhs": {
+                "Member": {
+                  "attr": "Member.role",
+                  "object": {
+                    "ParamRef": {
+                      "name": "member"
+                    }
+                  }
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "TeamRole.Viewer"
+                }
+              }
+            }
+          },
+          "element": "member",
+          "list": "Team.members",
+          "user": "Member.user"
+        }
+      ],
+      "id": "Viewer",
+      "name": "Viewer"
+    },
+    {
+      "description": null,
+      "general": "Viewer",
+      "holders": [
+        {
+          "class": "Team",
+          "condition": {
+            "Binary": {
+              "lhs": {
+                "Member": {
+                  "attr": "Member.role",
+                  "object": {
+                    "ParamRef": {
+                      "name": "member"
+                    }
+                  }
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "TeamRole.Editor"
+                }
+              }
+            }
+          },
+          "element": "member",
+          "list": "Team.members",
+          "user": "Member.user"
+        },
+        {
+          "class": "Space",
+          "condition": null,
+          "element": null,
+          "list": null,
+          "user": "Space.missing"
+        }
+      ],
+      "id": "Editor",
+      "name": "Editor"
+    },
+    {
+      "description": null,
+      "general": "Manager",
+      "holders": [
+        {
+          "class": null,
+          "condition": null,
+          "element": null,
+          "list": null,
+          "user": null
+        }
+      ],
+      "id": "User",
+      "name": "User"
+    },
+    {
+      "description": "Named by the caller's credentials.",
+      "general": null,
+      "holders": [],
+      "id": "Administrator",
+      "name": "Administrator"
+    }
+  ],
+  "associations": [
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "TeamProjects.team",
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "team",
+          "participant": "Team",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "TeamProjects.projects",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "projects",
+          "participant": "Project",
+          "synonyms": []
+        }
+      ],
+      "id": "TeamProjects",
+      "name": "TeamProjects",
+      "readings": []
+    }
+  ],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.user",
+          "initial": null,
+          "kind": "Value",
+          "length": 40,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "user",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.role",
+          "initial": {
+            "EnumLit": {
+              "literal": "TeamRole.Viewer"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "role",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "EnumTypeRef": {
+              "target": "TeamRole"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Member",
+      "invariants": [],
+      "name": "Member",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Team.code",
+          "initial": null,
+          "kind": "Value",
+          "length": 20,
+          "minimumLength": 20,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Team.members",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "members",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Member"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Team",
+      "invariants": [],
+      "name": "Team",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Space.user",
+          "initial": null,
+          "kind": "Value",
+          "length": 40,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "user",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Space",
+      "invariants": [],
+      "name": "Space",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.title",
+          "initial": null,
+          "kind": "Value",
+          "length": 80,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "title",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Project",
+      "invariants": [],
+      "name": "Project",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Seeded faults of actors and rights (step 36): an actor a kind of itself, an unknown general, a holder that is no text, an action that is no event, an end that does not lead from the class, a caller that is no parameter.",
+  "enums": [
+    {
+      "description": null,
+      "id": "TeamRole",
+      "literals": [
+        {
+          "description": null,
+          "id": "TeamRole.Owner",
+          "name": "Owner",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "TeamRole.Editor",
+          "name": "Editor",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "TeamRole.Viewer",
+          "name": "Viewer",
+          "synonyms": []
+        }
+      ],
+      "name": "TeamRole"
+    }
+  ],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenRoles",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "Linked": {
+              "end": "TeamProjects.team"
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "ParamRef": {
+              "name": "wanted"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.teamProjects",
+      "list": null,
+      "name": "teamProjects",
+      "ordering": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "wanted",
+          "range": null,
+          "type": {
+            "ClassTypeRef": {
+              "target": "Team"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Project"
+    },
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Project.title"
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "ParamRef": {
+              "name": "wanted"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.projectsNamed",
+      "list": null,
+      "name": "projectsNamed",
+      "ordering": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": 40,
+          "minimumLength": null,
+          "name": "wanted",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Project"
+    }
+  ],
+  "requirements": [],
+  "rights": [
+    {
+      "actions": [
+        "read"
+      ],
+      "actor": "Viewer",
+      "caller": null,
+      "class": "Project",
+      "description": "Members read.",
+      "id": "right.Viewer.Project.team",
+      "ownerEnd": "TeamProjects.team",
+      "query": null
+    },
+    {
+      "actions": [
+        "create",
+        "change",
+        "delete"
+      ],
+      "actor": "Editor",
+      "caller": null,
+      "class": "Project",
+      "description": null,
+      "id": "right.Editor.Project.team",
+      "ownerEnd": "TeamProjects.team",
+      "query": null
+    },
+    {
+      "actions": [
+        "read"
+      ],
+      "actor": "Viewer",
+      "caller": null,
+      "class": "Member",
+      "description": null,
+      "id": "right.Viewer.Member",
+      "ownerEnd": "TeamProjects.team",
+      "query": null
+    },
+    {
+      "actions": [
+        "approve"
+      ],
+      "actor": "Administrator",
+      "caller": null,
+      "class": "Team",
+      "description": null,
+      "id": "right.Administrator.Team",
+      "ownerEnd": null,
+      "query": null
+    },
+    {
+      "actions": [],
+      "actor": "Viewer",
+      "caller": null,
+      "class": null,
+      "description": null,
+      "id": "right.Viewer.query.teamProjects",
+      "ownerEnd": null,
+      "query": "query.teamProjects"
+    },
+    {
+      "actions": [],
+      "actor": "User",
+      "caller": "nobody",
+      "class": null,
+      "description": null,
+      "id": "right.User.query.projectsNamed",
+      "ownerEnd": null,
+      "query": "query.projectsNamed"
+    }
+  ],
+  "uses": [],
+  "version": 1
+}

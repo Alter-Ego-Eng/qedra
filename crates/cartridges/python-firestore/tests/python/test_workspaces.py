@@ -1,7 +1,8 @@
 """The conformance suite of the store generated for the Workspaces fixture
 (model/fixtures/workspaces.tuml, profile model/fixtures/workspaces.firestore.toml),
 against the Firestore emulator only: projects owned by a team or a personal
-space, and the projects a user can see, merged from several queries.
+space, the projects a user can see, merged from several queries, and who may
+do what (the model's actors and rights, checked against memberships).
 
 As test_emulator.py: it runs when FIRESTORE_EMULATOR_HOST names a running
 emulator and is skipped otherwise; a `demo-` project, anonymous credentials,
@@ -54,9 +55,9 @@ class Workspaces(unittest.TestCase):
     def setUp(self) -> None:
         clear()
 
-    def project(self, title: str, updated: int, **owner: str):
+    def project(self, title: str, updated: int, caller=None, **owner: str):
         return self.store.projects.create(
-            self.m.Project(title=title, updated=updated, **owner)
+            self.m.Project(title=title, updated=updated, **owner), caller=caller
         )
 
     def test_an_owners_projects_newest_first(self) -> None:
@@ -66,29 +67,29 @@ class Workspaces(unittest.TestCase):
         self.project("old", 1, team=f"teams/{code(1)}")
         self.project("new", 9, team=f"teams/{code(1)}")
         self.project("other", 5, team=f"teams/{code(2)}")
-        found = s.projects.team_projects(f"teams/{code(1)}")
+        found = s.projects.team_projects(f"teams/{code(1)}", caller=None)
         self.assertEqual([r.value.title for r in found], ["new", "old"])
         with self.assertRaises(self.c.InvalidError):
-            s.projects.team_projects("projects/x")
+            s.projects.team_projects("projects/x", caller=None)
 
     def test_the_projects_a_user_can_see(self) -> None:
         s, m = self.store, self.m
         # Ada is a member of 31 teams: two `in` queries of at most 30 paths.
         for i in range(31):
             s.teams.create(m.Team(code=code(i)))
-            s.members.create(code(i), m.Member(user="ada"))
+            s.members.create(code(i), m.Member(user="ada"), caller=None)
             self.project(f"team {i}", i, team=f"teams/{code(i)}")
         # Twice a member of one team: its projects come once.
-        s.members.create(code(3), m.Member(user="ada"))
+        s.members.create(code(3), m.Member(user="ada"), caller=None)
         s.teams.create(m.Team(code=code(99)))
-        s.members.create(code(99), m.Member(user="bob"))
+        s.members.create(code(99), m.Member(user="bob"), caller=None)
         self.project("bob's team", 50, team=f"teams/{code(99)}")
-        mine = s.personal_spaces.create(m.PersonalSpace(user="ada"))
+        mine = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller=None)
         self.project("notes", 40, space=mine.path)
         self.project("same time", 30, space=mine.path)
-        theirs = s.personal_spaces.create(m.PersonalSpace(user="bob"))
+        theirs = s.personal_spaces.create(m.PersonalSpace(user="bob"), caller=None)
         self.project("bob's notes", 60, space=theirs.path)
-        seen = s.projects.visible_projects("ada")
+        seen = s.projects.visible_projects("ada", caller=None)
         self.assertEqual(len(seen), 33)
         self.assertEqual(len({r.path for r in seen}), 33)
         updated = [r.value.updated for r in seen]
@@ -99,12 +100,58 @@ class Workspaces(unittest.TestCase):
         self.assertEqual(sorted(r.value.title for r in same), ["same time", "team 30"])
         self.assertEqual([r.path for r in same], sorted(r.path for r in same))
         self.assertEqual(
-            [r.value.title for r in s.projects.visible_projects("bob")],
+            [r.value.title for r in s.projects.visible_projects("bob", caller=None)],
             ["bob's notes", "bob's team"],
         )
-        self.assertEqual(s.projects.visible_projects("nobody"), [])
+        self.assertEqual(s.projects.visible_projects("nobody", caller=None), [])
         with self.assertRaises(self.c.InvalidError):
-            s.projects.visible_projects("x" * 41)
+            s.projects.visible_projects("x" * 41, caller=None)
+
+    def test_who_may_do_what(self) -> None:
+        s, m, c = self.store, self.m, self.c
+        team = s.teams.create(m.Team(code=code(1)), caller=None).path
+        for user, role in (("olga", "Owner"), ("eve", "Editor"), ("vic", "Viewer")):
+            s.members.create(code(1), m.Member(user=user, role=role), caller=None)
+        # An editor writes the team's projects; a viewer only reads them.
+        p = self.project("plan", 1, caller="eve", team=team)
+        with self.assertRaises(c.DeniedError):
+            self.project("no", 2, caller="vic", team=team)
+        with self.assertRaises(c.DeniedError):
+            self.project("no", 2, caller="stranger", team=team)
+        self.assertEqual(s.projects.get(p.key, caller="vic").value.title, "plan")
+        with self.assertRaises(c.DeniedError):
+            s.projects.get(p.key, caller="stranger")
+        with self.assertRaises(c.DeniedError):
+            s.projects.update(p.key, {"title": "mine"}, caller="vic")
+        # An owner is a kind of editor.
+        p = s.projects.update(p.key, {"title": "Plan"}, caller="olga", token=p.token)
+        # Lists leave out what the caller may not read.
+        bob = m.PersonalSpace(user="bob")
+        theirs = s.personal_spaces.create(bob, caller="bob")
+        self.project("bob's", 3, caller="bob", space=theirs.path)
+        with self.assertRaises(c.DeniedError):
+            self.project("not bob's", 3, caller="eve", space=theirs.path)
+        seen = s.projects.list(caller="vic")
+        self.assertEqual([r.value.title for r in seen], ["Plan"])
+        self.assertEqual(len(s.projects.list(caller=None)), 2)
+        # Moving a project to a team needs a right in both.
+        with self.assertRaises(c.DeniedError):
+            moved = {"team": None, "space": theirs.path}
+            s.projects.update(p.key, moved, caller="eve", token=p.token)
+        # Members are managed by owners; queries are asked by those allowed.
+        with self.assertRaises(c.DeniedError):
+            mal = m.Member(user="mal", role="Owner")
+            s.members.create(code(1), mal, caller="eve")
+        s.members.create(code(1), m.Member(user="ned"), caller="olga")
+        self.assertEqual(len(s.projects.team_projects(team, caller="ned")), 1)
+        with self.assertRaises(c.DeniedError):
+            s.projects.team_projects(team, caller="stranger")
+        self.assertEqual(len(s.projects.visible_projects("bob", caller="bob")), 1)
+        with self.assertRaises(c.DeniedError):
+            s.projects.visible_projects("bob", caller="eve")
+        with self.assertRaises(c.DeniedError):
+            s.projects.delete(p.key, caller="vic")
+        self.assertTrue(s.projects.delete(p.key, caller="eve"))
 
 
 if __name__ == "__main__":

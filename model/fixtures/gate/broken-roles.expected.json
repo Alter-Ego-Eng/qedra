@@ -1,0 +1,51 @@
+[
+  {
+    "element": "Viewer",
+    "hint": "give each actor its own name, and make it a kind of an actor that is not a kind of Viewer",
+    "message": "actor Viewer is a kind of itself, through Editor",
+    "rule": "S.Actor",
+    "severity": "Error"
+  },
+  {
+    "element": "Editor",
+    "hint": "give each actor its own name, and make it a kind of an actor that is not a kind of Editor",
+    "message": "actor Editor is a kind of itself, through Viewer",
+    "rule": "S.Actor",
+    "severity": "Error"
+  },
+  {
+    "element": "User",
+    "hint": "give each actor its own name, and make it a kind of an actor that is not a kind of User",
+    "message": "actor User is a kind of Manager, which is not an actor of the model",
+    "rule": "S.Actor",
+    "severity": "Error"
+  },
+  {
+    "element": "Editor",
+    "hint": "write \"- the user of a Team\" (a text attribute of the class) or \"- the user of each member of the members of a Team such that \u2026\" (a text attribute of the list's objects, a true/false condition), once per class",
+    "message": "who holds actor Editor is not a text of a class or of the objects of one of its lists, or it is held twice on a class",
+    "rule": "S.Holder",
+    "severity": "Error"
+  },
+  {
+    "element": "right.Viewer.Member",
+    "hint": "name create, read, change, delete or events of the class; hold Viewer (or an actor that is a kind of it) on the objects the right is about, on the class at `of its \u2026`, or everywhere",
+    "message": "the right of Viewer on Member names an action, an end or a parameter it does not have, or applies where Viewer cannot be held",
+    "rule": "S.Right",
+    "severity": "Error"
+  },
+  {
+    "element": "right.Administrator.Team",
+    "hint": "name create, read, change, delete or events of the class; hold Administrator (or an actor that is a kind of it) on the objects the right is about, on the class at `of its \u2026`, or everywhere",
+    "message": "the right of Administrator on Team names an action, an end or a parameter it does not have, or applies where Administrator cannot be held",
+    "rule": "S.Right",
+    "severity": "Error"
+  },
+  {
+    "element": "right.User.query.projectsNamed",
+    "hint": "name create, read, change, delete or events of the class; hold User (or an actor that is a kind of it) on the objects the right is about, on the class at `of its \u2026`, or everywhere",
+    "message": "the right of User on query \"projects named\" names an action, an end or a parameter it does not have, or applies where User cannot be held",
+    "rule": "S.Right",
+    "severity": "Error"
+  }
+]

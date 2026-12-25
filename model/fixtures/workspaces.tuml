@@ -1,11 +1,16 @@
 Model Workspaces, version 1.
 > Projects owned by a team or by a user's personal space, and the projects
 > a user can see: those of their personal space and those of every team
-> they are a member of (docs/research/exclusive-owners.md).
+> they are a member of (docs/research/exclusive-owners.md). Who may do what
+> is said by actors and rights (docs/research/roles.md).
+
+A TeamRole is one of: Owner, Editor, Viewer.
+> What a member may do in their team.
 
 A Member has:
 > A user's membership of one team.
   - user: text of at most 40 characters
+  - role: TeamRole, initially Viewer
 
 A Team has:
   - code: text of exactly 20 characters
@@ -35,3 +40,53 @@ Query visible projects with wanted (text of at most 40 characters):
   each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
 > The projects a user can see: those of their personal space and those of
 > every team they are a member of, the most recently updated first.
+
+A Viewer is an actor, held by:
+> Reads the projects of a team.
+  - the user of each member of the members of a Team such that the role of the member is equal to Viewer
+
+An Editor is an actor and a kind of Viewer, held by:
+> Writes the projects of a team.
+  - the user of each member of the members of a Team such that the role of the member is equal to Editor
+
+An Owner is an actor and a kind of Editor, held by:
+> Owns a team, or a personal space: manages its members.
+  - the user of each member of the members of a Team such that the role of the member is equal to Owner
+  - the user of a PersonalSpace
+
+A User is an actor, held by:
+> Anyone signed in.
+  - every caller
+
+An Administrator is an actor.
+> Named by the caller's credentials (the tenant's roles).
+
+A Viewer may read a Project of its team.
+> A team's projects are read by its members.
+
+An Editor may create, change and delete a Project of its team.
+
+An Owner may create, read, change and delete a Project of its space.
+> A personal space's projects are its user's alone.
+
+A Viewer may read a Member.
+
+An Owner may create, change and delete a Member.
+> The owners of a team manage its members.
+
+A Viewer may read a Team.
+
+An Owner may change and delete a Team.
+
+A User may create a Team.
+> Its first owner is made a member by the server.
+
+A User may create a PersonalSpace.
+
+An Owner may read, change and delete a PersonalSpace.
+
+An Administrator may create, read, change and delete a Team.
+
+A Viewer may query the team projects.
+
+A User may query the visible projects with the caller as the wanted.
