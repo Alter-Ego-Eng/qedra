@@ -660,6 +660,14 @@ fn query_method(s: &Schema, q: &Query) -> String {
         let check = layout::call("_check", vec![lit(&q.name).into(), tuple(&given)]);
         out.push_str(&layout::statement("        ", "", &check));
     }
+    // The document the query is for: what the caller's right may be read at.
+    if q.scope == Scope::Parent {
+        out.push_str(&wrapped(
+            "        ",
+            &format!("parent = paths.{}_path", s.collections[q.owner].var),
+            &names,
+        ));
+    }
     crate::rights::ask(s, q, &mut out);
     if !q.branches.is_empty() {
         out.push_str(&crate::fanout::body(s, q));
@@ -687,12 +695,6 @@ fn query_method(s: &Schema, q: &Query) -> String {
             ));
         }
         Scope::Parent => {
-            let owner = &s.collections[q.owner];
-            out.push_str(&wrapped(
-                "        ",
-                &format!("parent = paths.{}_path", owner.var),
-                &names,
-            ));
             out.push_str("        _require(client, None, parent)\n");
             out.push_str(&wrapped(
                 "        ",

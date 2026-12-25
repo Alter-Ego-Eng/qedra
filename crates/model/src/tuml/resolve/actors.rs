@@ -47,7 +47,7 @@ impl Resolver {
                         format!(
                             "{} already has a right on the same {}: join the actions in one sentence",
                             r.actor.text,
-                            if r.query.is_some() { "query" } else { "class and end" }
+                            if r.query.is_some() { "query and end" } else { "class and end" }
                         ),
                     ));
                 } else {
@@ -235,6 +235,14 @@ impl Resolver {
                 out.caller = Some(n);
             }
             out.id = format!("right.{actor}.{}", query.id);
+            if let Some(end) = &r.owner_end {
+                // An end of an object the query is asked about: the one it is
+                // for (`for a Project`), or one it takes.
+                let about: Vec<&str> = query_objects(query).collect();
+                let id = self.ok(self.owner_end(model, &about, end))?;
+                out.id = format!("{}.{}", out.id, crate::tuml::names::last_segment(&id));
+                out.owner_end = Some(id);
+            }
             out.query = Some(query.id.clone());
             return Some(out);
         }
@@ -275,7 +283,7 @@ impl Resolver {
         }
         out.id = format!("right.{actor}.{}", class.text);
         if let Some(end) = &r.owner_end {
-            let id = self.ok(self.owner_end(model, &class.text, end))?;
+            let id = self.ok(self.owner_end(model, &[&class.text], end))?;
             out.id = format!("{}.{}", out.id, crate::tuml::names::last_segment(&id));
             out.owner_end = Some(id);
         }
@@ -287,10 +295,10 @@ impl Resolver {
     /// two ends one of which is at the class; for a part, at the nearest of
     /// its wholes that has one of this name (`a Revision of its team`, the
     /// team of the project the revision is in).
-    fn owner_end(&self, model: &Model, class: &str, end: &Name) -> Result<String, Error> {
+    fn owner_end(&self, model: &Model, about: &[&str], end: &Name) -> Result<String, Error> {
         let n = self.name(end)?;
         let mut known: Vec<String> = Vec::new();
-        for at in with_wholes(model, class) {
+        for at in with_wholes(model, about) {
             let far = model.associations.iter().filter_map(|a| match &a.ends[..] {
                 [x, y] if y.participant == at => Some(x),
                 [x, y] if x.participant == at => Some(y),
@@ -305,18 +313,29 @@ impl Resolver {
         Err(Error::at(
             end.pos,
             format!(
-                "\"{}\" is not the far end of an association of a {class}, nor of an object a {class} is a part of",
-                end.words.join(" ")
+                "\"{}\" is not the far end of an association of a {1}, nor of an object a {1} is a part of",
+                end.words.join(" "),
+                if about.is_empty() { "query without an object".to_string() } else { about.join(" or ") }
             ),
         )
         .about(end.words.join(" "), known))
     }
 }
 
-/// The class and the classes its objects are parts of, directly or through
+/// The classes of the objects a query is asked about: the one it is for, and
+/// those of its parameters.
+fn query_objects(q: &crate::ir::Query) -> impl Iterator<Item = &str> {
+    let params = q.params.iter().filter_map(|p| match &p.r#type {
+        TypeRef::ClassTypeRef { target } => Some(target.as_str()),
+        _ => None,
+    });
+    q.context.as_deref().into_iter().chain(params)
+}
+
+/// The classes and those their objects are parts of, directly or through
 /// others, nearest first.
-fn with_wholes<'a>(model: &'a Model, class: &'a str) -> Vec<&'a str> {
-    let mut out = vec![class];
+fn with_wholes<'a>(model: &'a Model, classes: &[&'a str]) -> Vec<&'a str> {
+    let mut out = classes.to_vec();
     let mut next = 0;
     while let Some(&part) = out.get(next) {
         for w in &model.classes {

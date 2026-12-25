@@ -578,7 +578,8 @@ right_declaration returns RightDeclaration =
     article=WORD actor=WORD "may"
     ( [ actions+=TUML_WORDS { ? glue ? "," actions+=TUML_WORDS } "and" ] lastAction=TUML_WORDS
       className=TUML_A_CLASS [ "of" "its" ownerEnd=TUML_NAME ]
-    | "query" "the" query=TUML_NAME [ "with" "the" "caller" "as" "the" caller=TUML_WORDS ] )
+    | "query" "the" query=TUML_NAME [ "of" "its" ownerEnd=TUML_NAME ]
+      [ "with" "the" "caller" "as" "the" caller=TUML_WORDS ] )
     ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Preference "quiet nights" for a Room:`, its condition, then its items

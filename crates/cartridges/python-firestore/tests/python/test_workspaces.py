@@ -173,7 +173,9 @@ class Workspaces(unittest.TestCase):
                 s.members.create(code(i), m.Member(user=user, role=role), caller=server)
         p = self.project("plan", 1, caller="eve", team=f"teams/{code(1)}").key
         r = s.revisions.create(p, m.Revision(note="first"), caller="eve").key
-        note = s.comments.create(p, r, m.Comment(text="why?"), caller="vic").key
+        note = s.comments.create(
+            p, r, m.Comment(text="why?", author="vic"), caller="vic"
+        ).key
         self.assertEqual(s.revisions.get(p, r, caller="vic").value.note, "first")
         self.assertEqual(s.comments.get(p, r, note, caller="eve").value.text, "why?")
         self.assertEqual(len(s.revisions.list(p, caller="vic")), 1)
@@ -183,7 +185,9 @@ class Workspaces(unittest.TestCase):
             lambda: s.revisions.get(p, r, caller="mal"),
             lambda: s.comments.get(p, r, note, caller="mal"),
             lambda: s.revisions.create(p, m.Revision(note="x"), caller="mal"),
-            lambda: s.comments.create(p, r, m.Comment(text="x"), caller="mal"),
+            lambda: s.comments.create(
+                p, r, m.Comment(text="x", author="mal"), caller="mal"
+            ),
             lambda: s.revisions.update(p, r, {"note": "x"}, caller="mal"),
             lambda: s.revisions.delete(p, r, caller="vic"),
             # Nor is anyone told whether a project exists.
@@ -193,6 +197,28 @@ class Workspaces(unittest.TestCase):
                 call()
         self.assertEqual(s.revisions.list(p, caller="mal"), [])
         self.assertEqual(s.comments.list(p, r, caller="mal"), [])
+        # Queries about a project, or a part of one, ask at its team too.
+        found = s.projects.revisions_noted(p, "first", caller="vic")
+        self.assertEqual([x.key for x in found], [r])
+        self.assertEqual(len(s.revisions.comments_in_order(p, r, caller="eve")), 1)
+        for call in (
+            lambda: s.projects.revisions_noted(p, "first", caller="mal"),
+            lambda: s.projects.revisions_noted("0" * 20, "first", caller="vic"),
+            lambda: s.revisions.comments_in_order(p, r, caller="mal"),
+        ):
+            with self.assertRaises(c.DeniedError):
+                call()
+        # A comment is its author's: nobody writes in another's name, whatever
+        # right lets them write, nor gives theirs away.
+        with self.assertRaises(c.DeniedError):
+            s.comments.create(p, r, m.Comment(text="x", author="vic"), caller="eve")
+        said = s.comments.get(p, r, note, caller="vic")
+        s.comments.update(p, r, note, {"text": "Why?"}, caller="vic", token=said.token)
+        for who, change in (("eve", {"text": "x"}), ("vic", {"author": "eve"})):
+            with self.assertRaises(c.DeniedError):
+                s.comments.update(p, r, note, change, caller=who, token=said.token)
+        with self.assertRaises(c.DeniedError):
+            s.comments.delete(p, r, note, caller="eve")
         # The project moves: its parts' rights move with it.
         ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")
         given = s.projects.get(p, caller=server)
@@ -200,6 +226,7 @@ class Workspaces(unittest.TestCase):
             p, {"team": None, "space": ada.path}, caller=server, token=given.token
         )
         self.assertEqual(s.revisions.get(p, r, caller="ada").value.note, "first")
+        self.assertEqual(len(s.projects.revisions_noted(p, "first", caller="ada")), 1)
         with self.assertRaises(c.DeniedError):
             s.revisions.get(p, r, caller="vic")
 

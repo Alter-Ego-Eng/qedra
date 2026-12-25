@@ -20,7 +20,8 @@ rights of the actors it is a kind of (UML's generalization between actors).
   held where the right applies: at the end it names (`of its team`, the far
   end of an association of the class, holding at most one object), or at
   that end of an object a part is contained in, directly or through others, on the
-  class's objects, on an object the query takes, or everywhere (by credentials, or by every caller). Each
+  class's objects, on an object the query is asked about (`for a Project`,
+  or a parameter; the same ends count), or everywhere (by credentials, or by every caller). Each
   right is declared once.
 -/
 import Qed.Report
@@ -129,31 +130,40 @@ def ownerClass (m : Model) (c e : Id) : Option Id :=
       else none
     | _ => none
 
-/-- Where a right on a class applies, its actor can be held. -/
-def classScopeOk (m : Model) (r : Right) (c : Id) : Bool :=
+/-- An actor can be held where a right on objects of `c` looks: at the end it
+names, of `c` or of a whole its objects are in, or on such an object. -/
+def reaches (m : Model) (r : Right) (c : Id) : Bool :=
   let places := withWholes m m.classes.size c
   match r.ownerEnd with
   | some e => places.any fun w =>
     match ownerClass m w e with
     | some o => heldOn m r.actor o
     | none => false
-  | none => places.any (heldOn m r.actor) || everywhere m r.actor
+  | none => places.any (heldOn m r.actor)
+
+/-- Where a right on a class applies, its actor can be held. -/
+def classScopeOk (m : Model) (r : Right) (c : Id) : Bool :=
+  reaches m r c || (r.ownerEnd.isNone && everywhere m r.actor)
+
+/-- The classes of the objects a query is asked about: the one it is for,
+and those of its parameters. -/
+def queryObjects (q : Query) : List Id :=
+  q.context.toList ++ q.params.toList.filterMap fun p =>
+    match p.type with
+    | .ClassTypeRef t => some t
+    | _ => none
 
 /-- Where a right on a query applies, its actor can be held: on an object
-the query takes, or everywhere. -/
+the query is asked about, at the end the right names, or everywhere. -/
 def queryScopeOk (m : Model) (r : Right) (q : Query) : Bool :=
-  everywhere m r.actor
-    || q.params.toList.any fun p =>
-      match p.type with
-      | .ClassTypeRef t => heldOn m r.actor t
-      | _ => false
+  (queryObjects q).any (reaches m r) || (r.ownerEnd.isNone && everywhere m r.actor)
 
 def rightOk (m : Model) (r : Right) : Bool :=
   (m.rights.toList.filter (·.id == r.id)).length == 1
     && (actorIds m).contains r.actor
     && match r.query, r.«class» with
       | some q, none =>
-        r.actions.isEmpty && r.ownerEnd.isNone &&
+        r.actions.isEmpty &&
           match m.queries.toList.find? (·.id == q) with
           | some x =>
             (match r.caller with

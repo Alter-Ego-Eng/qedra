@@ -1,0 +1,1 @@
+A right on a query may name an end of the object the query is asked about (`A Viewer may query the revisions of its team.`). Say so in the catalogue.

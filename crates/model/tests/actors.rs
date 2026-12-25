@@ -177,3 +177,27 @@ fn a_right_on_a_part_reaches_an_end_of_its_wholes() {
     let said = text::parse(&wrong).unwrap_err().to_string();
     assert!(said.contains("a part of"), "{said}");
 }
+
+/// A query about an object asks at its ends, named as for a class; a query's
+/// own name may hold an `of`.
+#[test]
+fn a_right_on_a_query_names_an_end_of_what_it_is_about() {
+    let model = MODEL
+        .replace(
+            "A Project has:\n",
+            "A Revision has:\n  - note: text of at most 80 characters\n\nA Project has:\n  - revisions: list of Revision\n",
+        )
+        .replace(
+            "A Viewer is an actor",
+            "Query revisions of note for a Project with wanted (text of at most 80 characters):\n  each revision of the revisions such that the note of the revision is equal to the wanted.\n\nA Viewer is an actor",
+        )
+        + "\nA Viewer may query the revisions of note of its team.\n";
+    let m = text::parse(&model).unwrap();
+    let right = m.rights.last().unwrap();
+    assert_eq!(right.id, "right.Viewer.query.revisionsOfNote.team");
+    assert_eq!(right.query.as_deref(), Some("query.revisionsOfNote"));
+    assert_eq!(right.owner_end.as_deref(), Some("TeamProjects.team"));
+    let printed = text::print(&m).unwrap();
+    assert!(printed.contains("may query the revisions of note of its team.\n"));
+    assert_eq!(text::parse(&printed).unwrap(), m);
+}

@@ -949,7 +949,8 @@ Attributes:
 - **owner end**: optional reference to AssociationEnd
 
   The end of an association at which the object whose holders may do
-  it is (`of its team`): an association of the class or, for a part,
+  it is (`of its team`): an association of the class (for a query, of
+  the object it is asked about: `for a Project`) or, for a part,
   of the nearest whole it is in, directly or through others, that has
   such an end; none: the object itself, a whole it is in, or
   everywhere.

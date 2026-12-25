@@ -1,0 +1,1 @@
+A right on a query may name an end of the object the query is asked about, as one on a class does. Say so where the end is described.

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rights-query-ends/before.tuml",
+  "change": "A right on a query may name an end of the object the query is asked about, as one on a class does. Say so where the end is described.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nReplace:\n  A Right has:\n  > What an actor may do (UML's use case, associated with its actor): the\n  > actions on the objects of a class (`An Editor may create, change and\n  > delete a Project of its team.`), or a query (`A Viewer may query the\n  > team projects.`). A caller may do it when they hold the actor, or an\n  > actor that is a kind of it: on the object the right is about, on its\n  > owner at the end the right names (`of its team`), for a part on a whole\n  > it is in or at that whole's end, or everywhere (catalogue entry\n  > S.Right).\n    - id: identifier\n    - actor: reference to Actor\n    - actions: list of text\n      > What may be done on the class's objects: `create`, `read`,\n      > `change`, `delete`, or an event of its state machine; none for a\n      > query.\n    - class: optional reference to Class\n      > The class whose objects the right is about; none for a query.\n    - owner end: optional reference to AssociationEnd\n      > The end of an association at which the object whose holders may do\n      > it is (`of its team`): an association of the class (for a query, of\n      > the object it is asked about: `for a Project`) or, for a part,\n      > of the nearest whole it is in, directly or through others, that has\n      > such an end; none: the object itself, a whole it is in, or\n      > everywhere.\n    - query: optional reference to Query\n      > The query the actor may ask; none for actions.\n    - caller: optional text\n      > The parameter of the query that must be the caller's identity\n      > (`with the caller as the wanted`); none: any value.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

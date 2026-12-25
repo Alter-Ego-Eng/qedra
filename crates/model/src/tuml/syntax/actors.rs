@@ -81,7 +81,7 @@ impl<'t> Parser<'t> {
     }
 
     /// `A[n] ACTOR may ACTIONS a CLASS [of its END].` or `A[n] ACTOR may
-    /// query the QUERY [with the caller as the PARAMETER].`
+    /// query the QUERY [of its END] [with the caller as the PARAMETER].`
     pub(super) fn right(&mut self) -> Result<Decl, Error> {
         self.article()?;
         let actor = self.upper("an actor name")?;
@@ -98,7 +98,19 @@ impl<'t> Parser<'t> {
         if self.is_word("query") && self.is_word_at(1, "the") {
             self.bump();
             self.bump();
-            r.query = Some(self.name("a query name")?);
+            let mut q = self.name("a query name")?;
+            // A name may hold an `of` (`the memberships of user`); `of its`
+            // ends it, and the words after are the end's.
+            let its = q.words.windows(2).position(|w| w == ["of", "its"]);
+            if let Some(k) = its.filter(|&k| k > 0) {
+                let words = q.words.split_off(k).split_off(2);
+                if words.is_empty() {
+                    return self.error("an association end name");
+                }
+                let pos = self.tokens[self.i - words.len()].pos;
+                r.owner_end = Some(Name { words, pos });
+            }
+            r.query = Some(q);
             if self.eat_word("with") {
                 self.word("the")?;
                 self.word("caller")?;

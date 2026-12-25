@@ -381,8 +381,8 @@ class CampaignRepository:
 
     def pinned_notes(self, telescope: str, campaign: str) -> Sequence[Read[Note]]:
         """The notes of a campaign pinned to its top (query `pinned notes`)."""
-        client = self._store.client("Note", "read")
         parent = paths.campaign_path(telescope, campaign)
+        client = self._store.client("Note", "read")
         _require(client, None, parent)
         query = client.collection(parent + "/notes")
         query = query.where(filter=FieldFilter("pinned", "==", True))
@@ -395,8 +395,8 @@ class CampaignRepository:
         composed list reads the same copy of the instrument's kind as a finder (query
         `campaign spectra`).
         """
-        client = self._store.client("Exposure", "read")
         parent = paths.campaign_path(telescope, campaign)
+        client = self._store.client("Exposure", "read")
         _require(client, None, parent)
         query = client.collection(parent + "/exposures")
         query = query.where(

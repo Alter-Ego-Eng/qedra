@@ -90,12 +90,16 @@ class Comment:
     """
 
     text: str
+    author: str
 
 
 COMMENT = Shape(
     name="Comment",
     collection="comments",
-    fields=(Value(name="text", kind="text", length=200),),
+    fields=(
+        Value(name="text", kind="text", length=200),
+        Value(name="author", kind="text", length=40),
+    ),
     key=None,
     immutable=False,
     concurrency="update-time",

@@ -23,6 +23,8 @@ A PersonalSpace has:
 A Comment has:
 > What someone says of a revision.
   - text: text of at most 200 characters
+  - author: text of at most 40 characters
+    > Who wrote it: the caller, always.
 
 A Revision has:
 > A state of a project.
@@ -46,6 +48,12 @@ Query team projects with wanted (Team):
   each Project such that the team is equal to the wanted, ordered by the updated, highest first.
 > The projects of one team, the most recently updated first.
 
+Query revisions noted for a Project with wanted (text of at most 80 characters):
+  each revision of the revisions such that the note of the revision is equal to the wanted.
+
+Query comments in order for a Revision:
+  each comment of the comments, ordered by the text.
+
 Query visible projects with wanted (text of at most 40 characters):
   each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
 > The projects a user can see: those of their personal space and those of
@@ -63,6 +71,10 @@ An Owner is an actor and a kind of Editor, held by:
 > Owns a team, or a personal space: manages its members.
   - the user of each member of the members of a Team such that the role of the member is equal to Owner
   - the user of a PersonalSpace
+
+An Author is an actor, held by:
+> Wrote a comment, and may change it.
+  - the author of a Comment
 
 A User is an actor, held by:
 > Anyone signed in.
@@ -91,6 +103,8 @@ A Viewer may create and read a Comment of its team.
 
 An Owner may create, read and delete a Comment of its space.
 
+An Author may change and delete a Comment.
+
 A Viewer may read a Member.
 
 An Owner may create, change and delete a Member.
@@ -110,5 +124,12 @@ An Owner may create, read, change and delete a PersonalSpace.
 An Administrator may create, read, change and delete a Team.
 
 A Viewer may query the team projects.
+
+A Viewer may query the revisions noted of its team.
+> The team of the project asked about.
+
+An Owner may query the revisions noted of its space.
+
+A Viewer may query the comments in order of its team.
 
 A User may query the visible projects with the caller as the wanted.

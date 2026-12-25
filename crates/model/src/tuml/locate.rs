@@ -107,7 +107,10 @@ pub fn positions(doc: &Document) -> SourceMap {
             // `right.Editor.Project.team`, `right.Viewer.query.teamProjects`.
             Decl::Right(r) => {
                 let what = match (&r.query, &r.class, &r.owner_end) {
-                    (Some(q), _, _) => format!("query.{}", camel(&q.words)),
+                    (Some(q), _, Some(e)) => {
+                        format!("query.{}.{}", camel(&q.words), camel(&e.words))
+                    }
+                    (Some(q), _, None) => format!("query.{}", camel(&q.words)),
                     (None, Some(c), Some(e)) => format!("{}.{}", c.text, camel(&e.words)),
                     (None, Some(c), None) => c.text.clone(),
                     (None, None, _) => String::new(),

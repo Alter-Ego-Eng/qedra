@@ -39,6 +39,7 @@ pub(crate) struct Holder {
 }
 
 /// A right on a class's action (`access.Right`).
+#[derive(Clone)]
 pub(crate) struct ClassRight {
     pub actor: String,
     /// The class of the document on which the actor is held; none:
@@ -55,9 +56,9 @@ pub(crate) struct ClassRight {
 /// A right to ask a query (`access.QueryRight`).
 pub(crate) struct QueryRight {
     pub actor: String,
-    /// The parameters naming documents on which the actor is held, with
-    /// their class.
-    pub objects: Vec<(String, String)>,
+    /// The documents asked about on which, or at an end of which, the actor
+    /// is held: the parameter naming each, and where to look from it.
+    pub objects: Vec<(String, ClassRight)>,
     pub caller: Option<String>,
 }
 
@@ -148,21 +149,64 @@ pub(crate) fn rights(
     };
     let mut rights: BTreeMap<(String, String), Vec<ClassRight>> = BTreeMap::new();
     let mut queries: BTreeMap<String, Vec<QueryRight>> = BTreeMap::new();
+    // Where a right looks from the documents of a collection: there or on one
+    // they are in, the nearest first.
+    let reach = |actor: &str, end: Option<&String>, ci: usize| {
+        let above = std::iter::successors(Some(ci), |&c| s.collections[c].parent);
+        let mut above = above.map(|c| &s.collections[c]).enumerate();
+        let (on, via, up) = match end {
+            Some(end) => above.find_map(|(up, c)| {
+                let f = c.fields.iter().find(|f| &f.id == end)?;
+                Some((f.value.target.clone()?, Some(f.value.name.clone()), up))
+            })?,
+            None => {
+                let (up, c) = above.find(|(_, c)| held_on(actor, &c.class))?;
+                (c.class.clone(), None, up)
+            }
+        };
+        Some(ClassRight {
+            actor: actor.to_string(),
+            on: Some(on),
+            via,
+            up,
+        })
+    };
+    let nowhere = |r: &qed_model::ir::Right, about: &str| {
+        // The gate's S.Right refuses it; so does this, whatever gate ran: a
+        // right nobody can have is a mistake.
+        unsupported(
+            &r.id,
+            format!(
+                "{} is held neither on {about}, nor on an object it is in, nor everywhere: say where (`of its …`)",
+                r.actor
+            ),
+        )
+    };
     for r in &model.rights {
         if let Some(q) = &r.query {
             let Some(i) = model.queries.iter().position(|x| &x.id == q) else {
                 continue;
             };
-            let objects = model.queries[i]
-                .params
+            let q = &model.queries[i];
+            let query = &s.queries[i];
+            let asked = q
+                .context
                 .iter()
-                .filter_map(|p| match &p.r#type {
-                    TypeRef::ClassTypeRef { target } if held_on(&r.actor, target) => {
-                        Some((py_name(&p.name), target.clone()))
-                    }
-                    _ => None,
+                .map(|c| (s.collections[query.owner].var.clone(), c));
+            let params = q.params.iter().filter_map(|p| match &p.r#type {
+                TypeRef::ClassTypeRef { target } => Some((py_name(&p.name), target)),
+                _ => None,
+            });
+            let objects: Vec<(String, ClassRight)> = asked
+                .chain(params)
+                .filter_map(|(name, class)| {
+                    let place = reach(&r.actor, r.owner_end.as_ref(), s.find(class)?)?;
+                    Some((name, place))
                 })
                 .collect();
+            if objects.is_empty() && (r.owner_end.is_some() || !everywhere(&r.actor)) {
+                return Err(nowhere(r, "what the query is asked about"));
+            }
             queries
                 .entry(s.queries[i].name.clone())
                 .or_default()
@@ -177,39 +221,15 @@ pub(crate) fn rights(
         let Some(ci) = s.find(class) else {
             return Err(unsupported(&r.id, format!("{class} is not stored")));
         };
-        // The class's documents, then those they are in, nearest first.
-        let above = std::iter::successors(Some(ci), |&c| s.collections[c].parent);
-        let mut above = above.map(|c| &s.collections[c]).enumerate();
-        let (on, via, up) = match &r.owner_end {
-            Some(end) => {
-                let found = above.find_map(|(up, c)| {
-                    let f = c.fields.iter().find(|f| &f.id == end)?;
-                    Some((up, f))
-                });
-                let Some((up, f)) = found else {
-                    return Err(unsupported(
-                        &r.id,
-                        "its end is not a reference field of the class, nor of a document it is in",
-                    ));
-                };
-                let target = f.value.target.clone().unwrap_or_default();
-                (Some(target), Some(f.value.name.clone()), up)
-            }
-            None => match above.find(|(_, c)| held_on(&r.actor, &c.class)) {
-                Some((up, c)) => (Some(c.class.clone()), None, up),
-                None if everywhere(&r.actor) => (None, None, 0),
-                // The gate's S.Right refuses it; so does this, whatever gate
-                // ran: a right nobody can have is a mistake.
-                None => {
-                    return Err(unsupported(
-                        &r.id,
-                        format!(
-                            "{} is held neither on a {class}, nor on an object it is in, nor everywhere: say where (`of its …`)",
-                            r.actor
-                        ),
-                    ));
-                }
+        let place = match reach(&r.actor, r.owner_end.as_ref(), ci) {
+            Some(place) => place,
+            None if r.owner_end.is_none() && everywhere(&r.actor) => ClassRight {
+                actor: r.actor.clone(),
+                on: None,
+                via: None,
+                up: 0,
             },
+            None => return Err(nowhere(r, &format!("a {class}"))),
         };
         for action in &r.actions {
             if !["create", "read", "change", "delete"].contains(&action.as_str()) {
@@ -221,12 +241,7 @@ pub(crate) fn rights(
             rights
                 .entry((class.clone(), action.clone()))
                 .or_default()
-                .push(ClassRight {
-                    actor: r.actor.clone(),
-                    on: on.clone(),
-                    via: via.clone(),
-                    up,
-                });
+                .push(place.clone());
         }
     }
     out.rights = rights;
@@ -375,22 +390,7 @@ pub(crate) fn access(r: &Rights) -> String {
          RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {\n",
     );
     for ((class, action), rs) in &r.rights {
-        let items = rs
-            .iter()
-            .map(|x| {
-                let mut args = vec![lit(&x.actor).into()];
-                if let Some(on) = &x.on {
-                    args.push(layout::keyword("on", lit(on)));
-                }
-                if let Some(via) = &x.via {
-                    args.push(layout::keyword("via", lit(via)));
-                }
-                if x.up > 0 {
-                    args.push(layout::keyword("up", x.up.to_string()));
-                }
-                layout::call("Right", args)
-            })
-            .collect();
+        let items = rs.iter().map(right).collect();
         let head = format!("({}, {}): ", lit(class), lit(action));
         out.push_str(&layout::lines(&layout::tuple(items), "    ", &head, ","));
     }
@@ -408,7 +408,7 @@ pub(crate) fn access(r: &Rights) -> String {
                     let pairs = x
                         .objects
                         .iter()
-                        .map(|(p, c)| layout::tuple(vec![lit(p).into(), lit(c).into()]))
+                        .map(|(p, place)| layout::tuple(vec![lit(p).into(), right(place)]))
                         .collect();
                     args.push(layout::keyword("objects", layout::tuple(pairs)));
                 }
@@ -425,6 +425,21 @@ pub(crate) fn access(r: &Rights) -> String {
     out.truncate(out.trim_end().len());
     out.push('\n');
     out
+}
+
+/// `Right("Viewer", on="Team", via="team", up=1)`.
+fn right(x: &ClassRight) -> Py {
+    let mut args = vec![lit(&x.actor).into()];
+    if let Some(on) = &x.on {
+        args.push(layout::keyword("on", lit(on)));
+    }
+    if let Some(via) = &x.via {
+        args.push(layout::keyword("via", lit(via)));
+    }
+    if x.up > 0 {
+        args.push(layout::keyword("up", x.up.to_string()));
+    }
+    layout::call("Right", args)
 }
 
 /// The last part of an id (`Member.user` is `user`).
@@ -495,11 +510,12 @@ class Right:
 
 @dataclass(frozen=True)
 class QueryRight:
-    """A right to ask a query, held on the documents its parameters `objects`
-    name (with their class), the parameter `caller` being the caller's identity."""
+    """A right to ask a query, held where its `objects` say: each names a document
+    the query is asked about, and the right the caller needs there; the parameter
+    `caller` is the caller's identity."""
 
     actor: str
-    objects: tuple[tuple[str, str], ...] = ()
+    objects: tuple[tuple[str, Right], ...] = ()
     caller: str | None = None
 
 
@@ -509,8 +525,14 @@ def moves(cls: str, changed: Mapping[str, Any]) -> bool:
     rights = RIGHTS.get((cls, "change"), ())
     if any(r.via in changed for r in rights if r.via is not None and r.up == 0):
         return True
-    own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
-    return any(h.user in changed for h in own if h.parts is None)
+    return any(name in changed for name in holder_names(cls))
+
+
+def holder_names(cls: str) -> set[str]:
+    """The texts of a document that name who holds an actor on it (the author of a
+    comment, the user of a space)."""
+    holders = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
+    return {h.user for h in holders if h.user is not None and h.parts is None}
 
 
 "#;
@@ -722,6 +744,17 @@ const ALLOW_BODY: &str = r#"        """Raise DeniedError unless the caller may d
         if not _allowed(client, tx, who, roles, cls, action, path, data):
             raise DeniedError(f"the caller may not {action} this {cls}")
 
+    def allow_names(
+        self, caller: access.Caller, cls: str, data: Mapping[str, Any]
+    ) -> None:
+        """Raise DeniedError when the caller writes someone else's name where a
+        document says who holds an actor on it: whatever right lets them write, they
+        write in their own name."""
+        who = access.identify(caller)
+        given = [data.get(name) for name in access.holder_names(cls)]
+        if who is not None and any(name not in (None, who) for name in given):
+            raise DeniedError(f"the caller writes a {cls} in their own name only")
+
     def allow_copies(
         self,
         client: Any,
@@ -772,9 +805,14 @@ const ASK_BODY: &str = r#"        """Raise DeniedError unless the caller may ask
             if right.caller is not None and given[right.caller] != who:
                 continue
             actors = access.SPECIFIC[right.actor]
-            objects = [(c, str(given[p])) for p, c in right.objects]
-            places: list[tuple[str, str] | None] = [*objects] or [None]
-            if all(_holds(client, None, who, roles, actors, w) for w in places):
+            docs: dict[str, Mapping[str, Any]] = {}
+            places = [
+                _scope(client, None, r, str(given[name]), docs)
+                for name, r in right.objects
+            ]
+            if all(
+                _holds(client, None, who, roles, actors, w) for w in places or [None]
+            ):
                 return
         raise DeniedError(f"the caller may not ask {query}")
 
@@ -823,7 +861,7 @@ pub(crate) fn checked(methods: &str) -> String {
         ),
         (
             "            if parent is not None:\n                _require(client, tx, parent)\n            _fill(client, tx, shape, data)\n",
-            "            self.allow(client, tx, caller, shape.name, \"create\", ref.path, data)\n            if parent is not None:\n                _require(client, tx, parent)\n            _fill(client, tx, shape, data)\n            self.allow_copies(client, tx, caller, shape, data)\n".into(),
+            "            self.allow(client, tx, caller, shape.name, \"create\", ref.path, data)\n            self.allow_names(caller, shape.name, data)\n            if parent is not None:\n                _require(client, tx, parent)\n            _fill(client, tx, shape, data)\n            self.allow_copies(client, tx, caller, shape, data)\n".into(),
         ),
         (
             "    def get_document(self, shape: Shape, cls: type[T], path: str) -> Read[T] | None:\n        \"\"\"The document at `path`, or None.\"\"\"\n        snap = self.client(shape.name, \"read\").document(path).get()\n        return _wrap(shape, cls, snap) if snap.exists else None\n",
@@ -865,7 +903,7 @@ pub(crate) fn checked(methods: &str) -> String {
         ),
         (
             "            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**(snap.to_dict() or {}), **data})\n",
-            "            stored = snap.to_dict() or {}\n            self.allow(client, tx, caller, shape.name, \"change\", path, stored)\n            if access.moves(shape.name, data):\n                merged = {**stored, **data}\n                self.allow(client, tx, caller, shape.name, \"change\", path, merged)\n            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**stored, **data})\n".into(),
+            "            stored = snap.to_dict() or {}\n            self.allow(client, tx, caller, shape.name, \"change\", path, stored)\n            if access.moves(shape.name, data):\n                merged = {**stored, **data}\n                self.allow(client, tx, caller, shape.name, \"change\", path, merged)\n            self.allow_names(caller, shape.name, data)\n            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**stored, **data})\n".into(),
         ),
         (
             "            _fill(client, tx, shape, data)\n            copies = _dependents(",
@@ -936,11 +974,15 @@ pub(crate) fn ask(s: &Schema, q: &crate::queries::Query, out: &mut String) {
     if !on(s) {
         return;
     }
-    let pairs: Vec<String> = q
+    let mut pairs: Vec<String> = q
         .params
         .iter()
         .map(|p| format!("{}: {}", lit(&p.name), p.name))
         .collect();
+    // The document the query is for, by its path.
+    if q.scope == crate::queries::Scope::Parent {
+        pairs.insert(0, format!("{}: parent", lit(&s.collections[q.owner].var)));
+    }
     let call = layout::call(
         "self._store.ask",
         vec![

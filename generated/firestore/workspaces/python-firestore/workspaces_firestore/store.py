@@ -39,6 +39,8 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
     "team_projects": (
         Value(name="wanted", kind="reference", pattern=r"teams/[^/]+", target="Team"),
     ),
+    "revisions_noted": (Value(name="wanted", kind="text", length=80),),
+    "comments_in_order": (),
     "visible_projects": (Value(name="wanted", kind="text", length=40),),
 }
 
@@ -269,6 +271,7 @@ class Store:
         @firestore.transactional  # type: ignore[untyped-decorator, misc, unused-ignore]
         def run(tx: Any) -> None:
             self.allow(client, tx, caller, shape.name, "create", ref.path, data)
+            self.allow_names(caller, shape.name, data)
             if parent is not None:
                 _require(client, tx, parent)
             _fill(client, tx, shape, data)
@@ -329,6 +332,7 @@ class Store:
             if access.moves(shape.name, data):
                 merged = {**stored, **data}
                 self.allow(client, tx, caller, shape.name, "change", path, merged)
+            self.allow_names(caller, shape.name, data)
             contract.check_token(shape, token, _token(shape, snap))
             contract.check_owners(shape, {**stored, **data})
             _fill(client, tx, shape, data)
@@ -401,6 +405,17 @@ class Store:
         if not _allowed(client, tx, who, roles, cls, action, path, data):
             raise DeniedError(f"the caller may not {action} this {cls}")
 
+    def allow_names(
+        self, caller: access.Caller, cls: str, data: Mapping[str, Any]
+    ) -> None:
+        """Raise DeniedError when the caller writes someone else's name where a
+        document says who holds an actor on it: whatever right lets them write, they
+        write in their own name."""
+        who = access.identify(caller)
+        given = [data.get(name) for name in access.holder_names(cls)]
+        if who is not None and any(name not in (None, who) for name in given):
+            raise DeniedError(f"the caller writes a {cls} in their own name only")
+
     def allow_copies(
         self,
         client: Any,
@@ -453,9 +468,14 @@ class Store:
             if right.caller is not None and given[right.caller] != who:
                 continue
             actors = access.SPECIFIC[right.actor]
-            objects = [(c, str(given[p])) for p, c in right.objects]
-            places: list[tuple[str, str] | None] = [*objects] or [None]
-            if all(_holds(client, None, who, roles, actors, w) for w in places):
+            docs: dict[str, Mapping[str, Any]] = {}
+            places = [
+                _scope(client, None, r, str(given[name]), docs)
+                for name, r in right.objects
+            ]
+            if all(
+                _holds(client, None, who, roles, actors, w) for w in places or [None]
+            ):
                 return
         raise DeniedError(f"the caller may not ask {query}")
 
@@ -716,6 +736,18 @@ class RevisionRepository:
         path = paths.revision_path(project, revision)
         return self._store.delete_document(model.REVISION, path, token, caller)
 
+    def comments_in_order(
+        self, project: str, revision: str, *, caller: access.Caller
+    ) -> Sequence[Read[Comment]]:
+        """The answers (query `comments in order`)."""
+        parent = paths.revision_path(project, revision)
+        self._store.ask(caller, "Comment", "comments_in_order", {"revision": parent})
+        client = self._store.client("Comment", "read")
+        _require(client, None, parent)
+        query = client.collection(parent + "/comments")
+        query = query.order_by("text")
+        return [_wrap(model.COMMENT, Comment, snap) for snap in query.stream()]
+
 
 class ProjectRepository:
     """The projects at `projects/{project}`."""
@@ -793,6 +825,21 @@ class ProjectRepository:
         query = query.order_by("updated", direction=firestore.Query.DESCENDING)
         query = query.order_by("__name__")
         return [_wrap(model.PROJECT, Project, snap) for snap in query.stream()]
+
+    def revisions_noted(
+        self, project: str, wanted: str, *, caller: access.Caller
+    ) -> Sequence[Read[Revision]]:
+        """The answers (query `revisions noted`)."""
+        _check("revisions_noted", (wanted,))
+        parent = paths.project_path(project)
+        self._store.ask(
+            caller, "Revision", "revisions_noted", {"project": parent, "wanted": wanted}
+        )
+        client = self._store.client("Revision", "read")
+        _require(client, None, parent)
+        query = client.collection(parent + "/revisions")
+        query = query.where(filter=FieldFilter("note", "==", wanted))
+        return [_wrap(model.REVISION, Revision, snap) for snap in query.stream()]
 
     def visible_projects(
         self, wanted: str, *, caller: access.Caller

@@ -457,8 +457,9 @@ pub enum ModelRule {
     /// names (`of its team`: an end of an association that holds at most
     /// one object, of the class or of a whole its objects are parts of,
     /// directly or through others), on the class's objects or on such a
-    /// whole, on an object a query takes, or everywhere; no two rights of
-    /// an actor are about the same class and end, or the same query
+    /// whole, or everywhere; for a query, the class is that of an object it
+    /// is asked about (`for a Project`, or a parameter); no two rights of
+    /// an actor are about the same class or query, and the same end
     SRight,
 }
 
@@ -936,7 +937,7 @@ impl ModelRule {
                 "Element: actor.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
             }
             Self::SRight => {
-                "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, on an object a query takes, or everywhere; no two rights of\nan actor are about the same class and end, or the same query"
+                "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
             }
         }
     }

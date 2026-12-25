@@ -120,11 +120,12 @@ class Right:
 
 @dataclass(frozen=True)
 class QueryRight:
-    """A right to ask a query, held on the documents its parameters `objects`
-    name (with their class), the parameter `caller` being the caller's identity."""
+    """A right to ask a query, held where its `objects` say: each names a document
+    the query is asked about, and the right the caller needs there; the parameter
+    `caller` is the caller's identity."""
 
     actor: str
-    objects: tuple[tuple[str, str], ...] = ()
+    objects: tuple[tuple[str, Right], ...] = ()
     caller: str | None = None
 
 
@@ -134,14 +135,21 @@ def moves(cls: str, changed: Mapping[str, Any]) -> bool:
     rights = RIGHTS.get((cls, "change"), ())
     if any(r.via in changed for r in rights if r.via is not None and r.up == 0):
         return True
-    own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
-    return any(h.user in changed for h in own if h.parts is None)
+    return any(name in changed for name in holder_names(cls))
+
+
+def holder_names(cls: str) -> set[str]:
+    """The texts of a document that name who holds an actor on it (the author of a
+    comment, the user of a space)."""
+    holders = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
+    return {h.user for h in holders if h.user is not None and h.parts is None}
 
 
 # Per actor of the model: who holds it; none: the callers whose credentials
 # (the tenant's roles) name it.
 HOLDERS: dict[str, tuple[Holder, ...]] = {
     "Administrator": (),
+    "Author": (Holder(cls="Comment", user="author"),),
     "Editor": (
         Holder(cls="Team", user="user", parts="members", values=(("role", "Editor"),)),
     ),
@@ -159,6 +167,7 @@ HOLDERS: dict[str, tuple[Holder, ...]] = {
 # of it.
 SPECIFIC: dict[str, frozenset[str]] = {
     "Administrator": frozenset({"Administrator"}),
+    "Author": frozenset({"Author"}),
     "Editor": frozenset({"Editor", "Owner"}),
     "Owner": frozenset({"Owner"}),
     "User": frozenset({"User"}),
@@ -167,11 +176,15 @@ SPECIFIC: dict[str, frozenset[str]] = {
 
 # Per class and action (create, read, change, delete): who may.
 RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
+    ("Comment", "change"): (Right("Author", on="Comment"),),
     ("Comment", "create"): (
         Right("Viewer", on="Team", via="team", up=2),
         Right("Owner", on="PersonalSpace", via="space", up=2),
     ),
-    ("Comment", "delete"): (Right("Owner", on="PersonalSpace", via="space", up=2),),
+    ("Comment", "delete"): (
+        Right("Owner", on="PersonalSpace", via="space", up=2),
+        Right("Author", on="Comment"),
+    ),
     ("Comment", "read"): (
         Right("Viewer", on="Team", via="team", up=2),
         Right("Owner", on="PersonalSpace", via="space", up=2),
@@ -224,6 +237,23 @@ RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
 
 # Per query: who may ask it.
 QUERY_RIGHTS: dict[str, tuple[QueryRight, ...]] = {
-    "team_projects": (QueryRight("Viewer", objects=(("wanted", "Team"),)),),
+    "comments_in_order": (
+        QueryRight(
+            "Viewer",
+            objects=(("revision", Right("Viewer", on="Team", via="team", up=1)),),
+        ),
+    ),
+    "revisions_noted": (
+        QueryRight(
+            "Viewer", objects=(("project", Right("Viewer", on="Team", via="team")),)
+        ),
+        QueryRight(
+            "Owner",
+            objects=(("project", Right("Owner", on="PersonalSpace", via="space")),),
+        ),
+    ),
+    "team_projects": (
+        QueryRight("Viewer", objects=(("wanted", Right("Viewer", on="Team")),)),
+    ),
     "visible_projects": (QueryRight("User", caller="wanted"),),
 }
