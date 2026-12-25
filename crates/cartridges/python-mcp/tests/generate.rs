@@ -386,3 +386,37 @@ fn times_are_datetimes_and_dates() {
     let tools = &out.files()["diary_mcp/tools.py"];
     assert!(tools.contains("kind=\"moment\""), "{tools}");
 }
+
+#[test]
+fn objects_are_models_and_kinds_are_discriminated_unions() {
+    let m = "Model Sites, version 1.\n\nA Site has:\n> A place surveyed.\n  - name: text of at most 40 characters\n  - settings: Settings\n  - pin: optional PinPoint\n  - elevation: Elevation\n\nA Settings has:\n  - level: integer from 0 to 9\n\nA PinPoint has:\n  - latitude: integer from negative 90 to 90\n\nAn Elevation is abstract.\n\nA AutoElevation is a kind of Elevation.\n\nA ListedElevation is a kind of Elevation and has:\n  - heights: list of at most 8 integer from 0 to 9000\n\nOperation survey with site (Site) gives integer from 0 to 9.\n> The level a survey of the site gives.\n";
+    let p =
+        profile("name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"sites\"\n");
+    let out = generate_with(m, Some(&p)).unwrap();
+    let models = &out.files()["sites_mcp/models.py"];
+    for want in [
+        "class Settings(BaseModel):",
+        "    kind: Literal[\"ListedElevation\"] = \"ListedElevation\"\n",
+        "Elevation = Annotated[\n    AutoElevation | ListedElevation,\n    Field(discriminator=\"kind\"),\n]\n",
+        "    pin: Annotated[PinPoint | None, Field(",
+    ] {
+        assert!(models.contains(want), "{want}\n{models}");
+    }
+    // A class comes after the classes it holds.
+    assert!(models.find("class Site(").unwrap() > models.find("Elevation = ").unwrap());
+    let server = &out.files()["sites_mcp/server.py"];
+    assert!(server.contains("from .models import Site\n"), "{server}");
+    assert!(
+        server.contains("    site: Annotated[Site, Field("),
+        "{server}"
+    );
+    let tools = &out.files()["sites_mcp/tools.py"];
+    assert!(
+        tools.contains("SITE = Part(\n    name=\"Site\",\n    tagged=False,"),
+        "{tools}"
+    );
+    assert!(
+        tools.contains("parts=(AUTO_ELEVATION, LISTED_ELEVATION,)"),
+        "{tools}"
+    );
+}

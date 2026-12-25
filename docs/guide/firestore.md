@@ -129,6 +129,23 @@ store.campaigns.list("T-01")
 Each read gives a `Read`: the dataclass (`value`), the `key`, the `path`, and
 the `token` an update gives back.
 
+### Contained objects and their kinds
+
+An object contained once (`- settings: Settings`, `- pin: optional
+PinPoint`) is not a document: it is a map field of its owner's document,
+written and read with it. Its class is a frozen dataclass in `model.py` and
+its contract a `Part`; every write checks its fields as the document's own
+(`settings.level must be from 0 to 9`). An object of one of several kinds
+(an abstract class, `- elevation: Elevation`) is a map naming its kind:
+`{"kind": "ListedElevation", "heights": [120, 140]}`, each kind a dataclass
+of the abstract class's. A query filters a field of a contained object by
+its path (`the level of the settings is at least the least` is
+`FieldFilter("settings.level", ">=", least)`) and a kind by its tag (`the
+elevation is a ListedElevation` is `elevation.kind == "ListedElevation"`).
+A class contained once and also listed (a subcollection), a reference
+inside a contained object, and a list of objects inside one are refused
+with the reason.
+
 ## Writes
 
 Every write is checked before the call (`contract.InvalidError`, nothing written):

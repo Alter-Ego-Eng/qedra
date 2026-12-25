@@ -800,6 +800,77 @@ A Circle is a kind of Shape and has:
 A Square is a kind of Shape.
 ```
 
+### Contained objects and their kinds
+
+An attribute whose type is a class, without `reference to`, holds one
+object of that class: `- settings: Settings` (exactly one), `- pin:
+optional PinPoint` (zero or one). The object has no identity of its own:
+it is part of its owner, written and read with it (UML's composite
+property). When the class is abstract, the object is one of its kinds: a
+value of one of several shapes, each with attributes of its own.
+
+```tuml
+Model Projects, version 1.
+
+A Project has:
+  - code: identifier
+  - settings: Settings
+  - pin: optional PinPoint
+  - elevation: Elevation
+
+A Settings has:
+  - level: integer from 0 to 9, initially 3
+
+A PinPoint has:
+  - latitude: integer from negative 90 to 90
+
+An Elevation is abstract.
+> Where the heights of a project come from.
+
+An AutoElevation is a kind of Elevation.
+> Computed from the terrain.
+
+A NoElevation is a kind of Elevation.
+> Not wanted.
+
+A ListedElevation is a kind of Elevation and has:
+  - heights: list of at most 8 integer from 0 to 9000
+
+Rule "level shown" for a Project:
+  the level of the settings is at least 1.
+
+Rule "pins in the north" for a Project:
+  the pin is absent or the latitude of the pin is at least 0.
+
+Rule "listed heights are low" for a Project:
+  not (the elevation is a ListedElevation) or for each height of the heights of the elevation, the height is at most 8000.
+```
+
+`the elevation is a ListedElevation` tests the kind of the object (`is an`
+before a vowel); its negation is `not (…)`. An attribute that only one
+kind has (`the heights of the elevation`) may be read only where a test has
+shown that kind: on the right of `and` after the test, on the right of `or`
+after `not (… is a K)`, or in a [conditional value](#conditional-values)
+chosen by the test (`(the top of the elevation if the elevation is a
+ListedElevation, otherwise 0)`, for a kind with a `top`). Elsewhere the gate refuses
+the read (rule E.KindRead), so no rule reads an attribute the object does
+not have. A test of a class that is not a kind of the value's class breaks
+E.KindTest.
+
+The gate also checks that every object contained exactly once can be made
+(S.Containment): no class needs, through required contained objects, an
+object of its own class, and an abstract class held where an object is
+required has a kind that is not abstract. An optional object or a list
+ends such a chain.
+
+Each target stores them as nested values, the same tagged JSON everywhere
+(`{"kind": "ListedElevation", "heights": [120]}`): a `jsonb` column in
+PostgreSQL and a nested struct or a `kind`-tagged enum in Rust
+[services](services.md), a map in [Firestore](firestore.md), a pydantic
+model or a discriminated union in [MCP servers](mcp.md). Fixed-size
+targets refuse them ("a contained object"). The design and its reasons:
+`docs/research/contained-objects-and-unions.md`.
+
 ## Rules
 
 ```tuml

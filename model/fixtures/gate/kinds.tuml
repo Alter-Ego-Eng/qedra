@@ -1,0 +1,42 @@
+Model Kinds, version 1.
+> Contained objects and their kinds: navigation into a contained object,
+> kind tests, and reads of a kind's attributes where a test shows the kind
+> (docs/research/contained-objects-and-unions.md).
+
+A Project has:
+  - code: identifier
+  - settings: Settings
+  - pin: optional PinPoint
+  - elevation: Elevation
+
+A Settings has:
+  - level: integer from 0 to 9, initially 3
+
+A PinPoint has:
+  - latitude: integer from negative 90 to 90
+
+An Elevation is abstract.
+> Where the heights of a project come from.
+
+An AutoElevation is a kind of Elevation.
+
+A NoElevation is a kind of Elevation.
+
+A ListedElevation is a kind of Elevation and has:
+  - heights: list of at most 8 integer from 0 to 9000
+  - top: integer from 0 to 9000, initially 0
+
+Rule "level shown" for a Project:
+  the level of the settings is at least 1.
+
+Rule "pins in the north" for a Project:
+  the pin is absent or the latitude of the pin is at least 0.
+
+Rule "listed heights are low" for a Project:
+  not (the elevation is a ListedElevation) or for each height of the heights of the elevation, the height is at most 8000.
+
+Rule "listed tops are low" for a Project:
+  the elevation is a ListedElevation and the top of the elevation is at most 8000.
+
+Rule "tops are low" for a Project:
+  8000 is at least (the top of the elevation if the elevation is a ListedElevation, otherwise 0).

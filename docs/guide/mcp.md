@@ -57,6 +57,19 @@ no range is refused: give a plain `decimal` a range (`decimal greater than
 Library operations with a body and operations of a class are not tools:
 they are behaviour of the model, which other targets generate.
 
+### Objects
+
+A parameter or a result may be an object of a class (`with site (Site)`).
+Its class is a pydantic model in `models.py`, each field typed and bounded
+as a parameter is; an object contained in it (`- settings: Settings`) is a
+nested model, and an object of one of several kinds (an abstract class) a
+discriminated union: each kind's model has a field `kind` naming it, and the
+union is `Annotated[AutoElevation | ListedElevation,
+Field(discriminator="kind")]`. The contract (`tools.py`, one `Part` per
+class) checks every field again before the library is called and on the
+result. A reference inside an object is refused: give the object, or its
+identifier.
+
 ## The call, within the contract
 
 Each tool calls the function of the same name in the Python module the
@@ -226,9 +239,8 @@ server with a subset of the tools; `server_of(set)` that of a tool set.
 - No path types (files of a workspace): a path is a text with a length.
 - Units are those of the model: a client cannot send a value in another
   unit of the same dimension yet.
-- A tool gives one value: a record (an object of a class) as the result,
-  and the output schema it would give, are not generated yet; nor is an
-  output schema for what the wrapper returns.
+- A tool gives one value, an object of a class included, but no output
+  schema of it, nor of what the wrapper returns.
 - A text has a maximum length only: no minimum length and no pattern (such
   as an identifier of 64 hexadecimal digits).
 - Whether a result may be absent is in the profile (`optional_result`): the

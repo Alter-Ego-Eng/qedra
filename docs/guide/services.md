@@ -157,5 +157,10 @@ identity provider out.
 - Lists of values need a maximum (`list of at most N`): they are stored as
   arrays, returned as JSON arrays, empty unless given, and checked (size,
   element ranges, text lengths) with the other rules.
+- An object contained once (`- settings: Settings`) is a `jsonb` column of
+  its owner's row: a nested struct in Rust, and an object of one of several
+  kinds an enum tagged with `kind` (`{"kind": "ListedElevation", …}`). Its
+  shape is checked when a request is decoded; the ranges inside it, rules
+  that read it and kind tests are not generated for services yet.
 - `local` and `cloud` services are Rust. Python, TypeScript and Java
   cartridges are planned.

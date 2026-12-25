@@ -1,0 +1,430 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.code",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Id"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.settings",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "settings",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Settings"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.elevation",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "elevation",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Elevation"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.box",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "box",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Box"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Project",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Member": {
+                  "attr": "ListedElevation.top",
+                  "object": {
+                    "AttrRef": {
+                      "attr": "Project.elevation"
+                    }
+                  }
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "IntLit": {
+                  "value": 8000
+                }
+              }
+            }
+          },
+          "id": "Project.unguarded",
+          "name": "unguarded",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "KindTest": {
+                  "kind": "FixedElevation",
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Project.elevation"
+                    }
+                  }
+                }
+              },
+              "op": "And",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "Member": {
+                      "attr": "ListedElevation.top",
+                      "object": {
+                        "AttrRef": {
+                          "attr": "Project.elevation"
+                        }
+                      }
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 8000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Project.guardedByTheWrongKind",
+          "name": "guardedByTheWrongKind",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "KindTest": {
+                  "kind": "ListedElevation",
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Project.elevation"
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "Member": {
+                      "attr": "ListedElevation.top",
+                      "object": {
+                        "AttrRef": {
+                          "attr": "Project.elevation"
+                        }
+                      }
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 8000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Project.guardedOnTheWrongSide",
+          "name": "guardedOnTheWrongSide",
+          "params": []
+        }
+      ],
+      "name": "Project",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Settings.level",
+          "initial": {
+            "IntLit": {
+              "value": 3
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Settings.owner",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "owner",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Project"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Settings",
+      "invariants": [],
+      "name": "Settings",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": true,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "Elevation",
+      "invariants": [],
+      "name": "Elevation",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "AutoElevation",
+      "invariants": [],
+      "name": "AutoElevation",
+      "statemachine": null,
+      "superclass": "Elevation",
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "ListedElevation.top",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "top",
+          "range": {
+            "decimals": null,
+            "max": 9000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "ListedElevation",
+      "invariants": [],
+      "name": "ListedElevation",
+      "statemachine": null,
+      "superclass": "Elevation",
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "FixedElevation.height",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "height",
+          "range": {
+            "decimals": null,
+            "max": 9000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "FixedElevation",
+      "invariants": [],
+      "name": "FixedElevation",
+      "statemachine": null,
+      "superclass": "Elevation",
+      "synonyms": []
+    },
+    {
+      "abstract": true,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "Box",
+      "invariants": [],
+      "name": "Box",
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Reads of a kind's attributes where no test shows the kind (E.KindRead),\nand classes contained once that cannot be made (S.Containment).",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenKinds",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "element": "Project.unguarded",
+    "hint": "test the kind first, then read its attributes: \"the elevation is a ListedElevation and the number of the heights of the elevation is at least 1\", or \"not (the elevation is a ListedElevation) or \u2026\"",
+    "message": "rule \"unguarded\" is not a true/false condition: the top is an attribute of ListedElevation, and the object may be another kind of Elevation here: read it where a test shows its kind (\"\u2026 is a ListedElevation and \u2026\")",
+    "rule": "E.KindRead",
+    "severity": "Error"
+  },
+  {
+    "element": "Project.guardedByTheWrongKind",
+    "hint": "test the kind first, then read its attributes: \"the elevation is a ListedElevation and the number of the heights of the elevation is at least 1\", or \"not (the elevation is a ListedElevation) or \u2026\"",
+    "message": "rule \"guarded by the wrong kind\" is not a true/false condition: the top is an attribute of ListedElevation, and the object may be another kind of Elevation here: read it where a test shows its kind (\"\u2026 is a ListedElevation and \u2026\")",
+    "rule": "E.KindRead",
+    "severity": "Error"
+  },
+  {
+    "element": "Project.guardedOnTheWrongSide",
+    "hint": "test the kind first, then read its attributes: \"the elevation is a ListedElevation and the number of the heights of the elevation is at least 1\", or \"not (the elevation is a ListedElevation) or \u2026\"",
+    "message": "rule \"guarded on the wrong side\" is not a true/false condition: the top is an attribute of ListedElevation, and the object may be another kind of Elevation here: read it where a test shows its kind (\"\u2026 is a ListedElevation and \u2026\")",
+    "rule": "E.KindRead",
+    "severity": "Error"
+  },
+  {
+    "element": "Project.settings",
+    "hint": "make one attribute on the circle optional (\"optional Settings\") or a list, or give Settings a kind that holds no such object",
+    "message": "the settings contains exactly one Settings, and no object of Settings can be made: it contains itself exactly once, directly or through other classes, or it is abstract without a kind that can be made",
+    "rule": "S.Containment",
+    "severity": "Error"
+  },
+  {
+    "element": "Project.box",
+    "hint": "make one attribute on the circle optional (\"optional Box\") or a list, or give Box a kind that holds no such object",
+    "message": "the box contains exactly one Box, and no object of Box can be made: it contains itself exactly once, directly or through other classes, or it is abstract without a kind that can be made",
+    "rule": "S.Containment",
+    "severity": "Error"
+  },
+  {
+    "element": "Settings.owner",
+    "hint": "make one attribute on the circle optional (\"optional Project\") or a list, or give Project a kind that holds no such object",
+    "message": "the owner contains exactly one Project, and no object of Project can be made: it contains itself exactly once, directly or through other classes, or it is abstract without a kind that can be made",
+    "rule": "S.Containment",
+    "severity": "Error"
+  }
+]

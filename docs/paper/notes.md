@@ -1310,3 +1310,23 @@ reserved words was older than the language model's).
   without a range. Experiment idea: among the checks of an engineering
   code (Eurocode, ASME), count the quantities with one physical bound
   against those with two, to weigh the two spellings.
+- 2026-12-25, contained objects and unions. A record holding a record
+  (a project's settings, an optional pin point) and a value of one of
+  several shapes (an elevation that is `auto`, `none` or a list of
+  heights). Decision: no new declaration words; a contained object is an
+  attribute typed by a class without `reference to` (UML's composite
+  property of multiplicity 1 or 0..1), a union an abstract class with kinds
+  (UML's complete, disjoint generalization set), as qed's own metamodel
+  already writes its IR. One new condition, the kind test (`the elevation
+  is a ListedElevation`, Alf's `instanceof`, OCL's `oclIsKindOf`), and
+  flow narrowing: an attribute of one kind is readable only where a test
+  shows the kind (right of `and`, right of `or` after a negated test, the
+  branches of a conditional value), else E.KindRead. S.Containment: every
+  class contained exactly once is makeable (no cycle of required
+  containment). Not enforced: a class contained in one class only, which
+  qed's own metamodel breaks (`Expr` in many classes) and value semantics
+  makes unnecessary. PostgreSQL stores a contained object as `jsonb`, not
+  prefixed columns, so that one tagged JSON shape crosses every target
+  (serde, Firestore maps, pydantic). Experiment idea: count, in models
+  written by an LLM from the same prose, the rules that read a variant's
+  field without a guard, with and without E.KindRead in the loop.
