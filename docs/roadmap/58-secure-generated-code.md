@@ -1,0 +1,178 @@
+# Static quality and security checks on generated code (step 58)
+
+Asked by the maintainer on 2026-12-25. The code qed generates must hold no
+security issue: it types and checks every input, keeps sensitive data
+(passwords, tokens, personal data) out of its outputs, and leaves no room
+for injections. Static checks of each target language, run in CI on the
+generated code, are to show it on every change.
+
+A defect in a cartridge is a defect in every system generated from it. The
+reverse holds too: a fix made once, in the cartridge, reaches all of them.
+
+## Where it stands (2026-12-25)
+
+| Target | Runs in CI today | Missing |
+| --- | --- | --- |
+| Rust services | compile, clippy with warnings denied | security lints, dependency audit, hostile inputs |
+| Rust `no_std`, WebAssembly | rustfmt, clippy `pedantic`, behaviour tests | dependency audit |
+| C | strict gcc warnings, cppcheck with MISRA C:2012, Frama-C proofs | `-fanalyzer`, CERT C rules, sanitizers in the tests |
+| SystemVerilog | Verilator `-Wall`, Yosys synthesis, formal proofs | a style and safety linter, checks of hardware weaknesses |
+| Python, Firestore | behaviour tests on the emulator | **ruff is skipped: no runner has it**; types; security rules; dependency audit |
+| Python, MCP | generation tests | **`scripts/check-mcp.sh` is in no workflow**; the same as above |
+| SQL | the schema is created and queried end to end | a linter |
+| Compose, Kubernetes | Compose is run end to end | a configuration scanner |
+
+Observations from that day:
+
+- `scripts/check-firestore.sh` and the layout test pass without checking
+  anything when ruff is absent, and it is absent from CI. A layout defect
+  reached a downstream project that way. **A check that is skipped must not
+  look like one that passed.** Two scripts have a switch for this
+  (`QED_REQUIRE_EMULATOR`, `QED_REQUIRE_MCP`); only the first is used.
+- ruff's security rules (`S`) report nothing on the three committed Python
+  packages, and `gcc -fanalyzer` nothing on the three committed C models.
+  So these checks can be required from the start.
+- Several protections are generated already: parameters of SQL statements
+  are bound, never written into the text; unknown JSON fields are refused;
+  the token is compared in constant time; an internal error is logged but
+  not sent to the client; containers run without root or extra
+  capabilities; a secret's value is refused in a platform model.
+
+## What linters cannot see
+
+A linter knows the language, not the domain: that `email` is personal data,
+or that a query has no upper bound, is known only to the model. These are
+the main gaps:
+
+- **The language cannot say that a value is sensitive.** So no generator
+  can leave it out of logs, errors or answers, and the gate cannot ask.
+- **Inputs without a bound.** A list of all the objects of a class is
+  returned whole; the generated service sets no time limit, and no limit of
+  its own on a request's size (axum's default applies). The language
+  accepts a `text` with no maximum; lists of values in services already
+  need one.
+- **Values repeated in messages.** The Firestore store writes a refused
+  document id into its error, which may hold what a user typed. The database's
+  own errors, logged in full, may hold values of a row.
+
+## Steps
+
+- **58a. Every check runs, or fails.** Pinned versions of the tools in CI
+  (`scripts/install-tools.sh`), and one variable CI sets
+  (`QED_REQUIRE_TOOLS=1`, in place of a switch per script) with which a
+  missing tool is a failure instead of a skip, in every
+  `scripts/check-*.sh` and in the tests that call tools. ruff and
+  `check-mcp.sh` first: they close the gaps above.
+- **58b. Static checks per language**, on the committed outputs and on every
+  fixture. Free tools that run without sending the code anywhere; rules
+  pinned with the tool's version.
+
+  | Language | First | To evaluate |
+  | --- | --- | --- |
+  | Python | ruff (security rules `S` included), `mypy --strict` | bandit where ruff's port lacks a rule, semgrep, pip-audit |
+  | Rust | clippy with chosen `restriction` lints (`unwrap_used`, `panic`, `indexing_slicing`, `arithmetic_side_effects`), `unsafe_code` forbidden, cargo-deny (advisories, licences, sources) | CodeQL for Rust, cargo-geiger |
+  | C | `gcc -fanalyzer`, address and undefined-behaviour sanitizers in the conformance tests | clang-tidy with its `cert-*` checks, cppcheck's CERT addon |
+  | SystemVerilog | the present checks | Verible's linter, assertions written from CWE's hardware weaknesses |
+  | SQL | squawk | a check that every statement binds its values |
+  | Compose, Kubernetes, containers | one of Trivy, Checkov or kube-linter | hadolint for container files |
+  | qed's own workflows | zizmor | |
+
+  Each finding ends in one of two ways: the cartridge is fixed, or the rule
+  is turned off for a written reason, kept as the MISRA deviations are.
+  No suppression comments in generated code without such a reason. The
+  same configuration is generated with the package, so a project that runs
+  these tools sees no finding either.
+- **58c. Sensitive data in the language.** An attribute says what it holds;
+  the words are to be designed (for example `- email: personal text of at
+  most 254 characters`, `- access code: secret text of …`), as the
+  classification step 33 plans. Then, from the model alone:
+  - the *gate* refuses a secret in a query's answer, in a tool's result or
+    in an order of sorting, and asks for a reason where personal data
+    leaves the system;
+  - the *cartridges* leave both out of logs, traces and errors, with a type
+    whose printed form is `[redacted]`, so that a mistake prints nothing;
+  - a *password* is never stored: only its hash (Argon2id), or better none,
+    with an identity provider (step 39);
+  - what "anonymised" means is stated each time, since the words differ in
+    law and effect: left out, masked (`j…@example.org`), replaced by a
+    keyed pseudonym (still personal data), or aggregated.
+- **58d. Inputs and injections, by construction.** For each target, every
+  way in is listed (body, path, query string, tool argument, document read
+  back, environment) with the check it passes. Rules of the platform gate:
+  - every text and list that comes from outside has a maximum;
+  - every request has a size and a time limit, every list a page;
+  - values reach an interpreter only through its own binding: SQL
+    parameters, checked document paths, no shell, no `eval`; log fields are
+    structured, so a line break in a value cannot forge a line;
+  - identifiers written into SQL, YAML or code come from the model and pass
+    the target model's quoting. Descriptions of the model are data as well:
+    a hostile one must not end a comment or a string (models may come from
+    others, and be written by an LLM);
+  - for MCP, a tool's description and its result are read by an LLM: text
+    that came from users is marked as data.
+- **58e. Hostile tests, generated from the model.** Out-of-range, oversized
+  and mistyped values, unknown fields, SQL and path fragments, line breaks,
+  and a *canary*: a distinct value placed in every sensitive attribute, then
+  searched for in all logs, errors and answers. Property tests from the
+  schema (Schemathesis for HTTP) and fuzzing of the parsers after that.
+- **58f. The checks are checked.** For each rule, a deliberately broken
+  cartridge output (a value pasted into SQL, a secret logged, a limit
+  removed) that CI must catch, as the formal proofs do with their mutant.
+  Without it, a silent tool looks like clean code.
+- **58g. In the user's pipeline.** `qed check PROFILE` runs the profile's
+  tools when present and says which are missing; the CI definitions that
+  step 30 generates include them, with results as SARIF where the forge
+  shows them on a pull request.
+
+## Order
+
+58a and the first column of 58b come first: small, and useful alone. 58c is
+the one that changes the language, and what linters cannot replace. 58d and
+58e follow target by target, services and Python stores first, since they
+face untrusted users; 58f goes with each rule as it is added.
+
+## Related steps
+
+- Step 33 (quality attributes): finds the security problems of a *model*;
+  this step checks the *code* made from it. They share the classification.
+- Steps 36 and 39: who may do what, and authentication.
+- Step 41: the stereotypes a classification may use.
+- Step 46: vulnerable *dependencies*; 58b only runs the audits.
+- Step 30: the pipelines.
+
+## What it does not promise
+
+Static tools find known patterns; they prove little. `gcc -fanalyzer`, by
+its own manual, is neither sound nor complete. "No findings" is
+evidence, not proof. The strong claims stay with what is proved (the gate,
+Frama-C, the formal hardware checks) and with what cannot be written because
+the generator has no form for it. A person still reviews the design:
+threat models are not generated.
+
+## Checks
+
+- CI fails when a tool is missing, and lists the tools that ran with their
+  versions.
+- No finding on any committed output or fixture, beyond the listed
+  deviations.
+- Each broken output of 58f is caught by the rule meant for it.
+- The canary never appears.
+- A report per release: findings by tool and target, deviations with their
+  reasons.
+
+## Sources
+
+- GCC manual, [static analyzer options](https://gcc.gnu.org/onlinedocs/gcc/Static-Analyzer-Options.html).
+- [Ruff's rules](https://docs.astral.sh/ruff/rules/) (the `S` group is a
+  port of flake8-bandit); how to
+  [enable them](https://pydevtools.com/handbook/how-to/how-to-enable-ruff-security-rules/).
+- GitHub, [CodeQL for Rust in public preview](https://github.blog/changelog/2025-07-01-codeql-support-for-rust-now-in-public-preview)
+  (July 2025; its present state is to be checked) and its
+  [queries](https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/rust-built-in-queries).
+- [Squawk](https://github.com/sbdchd/squawk), a linter for PostgreSQL
+  migrations.
+- [Don't CWEAT It](https://arxiv.org/abs/2209.01291): static scanners for
+  hardware weaknesses (CWE) on Verilog sources.
+
+The other tools named here are candidates known by reputation; their fit is
+to be measured in 58b.

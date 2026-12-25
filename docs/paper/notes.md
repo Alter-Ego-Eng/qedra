@@ -1424,3 +1424,16 @@ reserved words was older than the language model's).
   multiplicities. Experiment idea: give an LLM the same request with and
   without qed, and count the reads of its hand-written plan against the
   generated one on the emulator.
+- 2026-12-25, security of generated code planned (step 58, asked by the
+  maintainer). Decision: static tools per language are the floor, and the
+  model carries what they cannot know (which values are sensitive, which
+  inputs have no bound), so that leaving a secret out of a log is a
+  property of the generator and not a finding of a linter. Observation
+  that started 58a: the ruff checks of the Python packages had always been
+  skipped in CI, because no runner had ruff, and the job was green (the
+  MCP server's checks were in no workflow at all); a skipped check must
+  fail where it is expected. First measure: ruff's
+  security rules and `gcc -fanalyzer` report nothing on the committed
+  outputs. Experiment idea: the same requests given to an LLM with and
+  without qed, both outputs run through the same scanners and the same
+  hostile tests with a canary, counting findings and leaks per target.
