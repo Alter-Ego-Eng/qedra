@@ -2,6 +2,8 @@
 // Do not edit: change the model, then run `qed gen`.
 //! The `shop` service, generated from the model Shop version 1.
 
+#![forbid(unsafe_code)]
+
 mod api;
 mod auth;
 mod db;

@@ -33,6 +33,21 @@ const ALGORITHMS: [Algorithm; 8] = [
 /// How often unknown keys may trigger a new download of the issuer's keys.
 const REFRESH: Duration = Duration::from_secs(60);
 
+/// How long the issuer may take to answer.
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// What a token must say: this issuer, this audience, and a time that has
+/// not passed. The library checks a claim only when the token has it, so
+/// each is required; a token without an audience was made for no one.
+fn required(algorithm: Algorithm, issuer: &str, audience: &str) -> Validation {
+    let mut validation = Validation::new(algorithm);
+    validation.set_issuer(&[issuer]);
+    validation.set_audience(&[audience]);
+    validation.set_required_spec_claims(&["exp", "iss", "aud"]);
+    validation.validate_nbf = true;
+    validation
+}
+
 pub struct Auth {
     issuer: String,
     audience: String,
@@ -44,6 +59,7 @@ pub struct Auth {
 
 #[derive(serde::Deserialize)]
 struct Discovery {
+    issuer: String,
     jwks_uri: String,
 }
 
@@ -63,10 +79,21 @@ impl Auth {
     pub async fn from_settings() -> Result<Auth, String> {
         let issuer = crate::setting("OIDC_ISSUER")?;
         let audience = crate::setting("OIDC_AUDIENCE")?;
-        let http = reqwest::Client::new();
+        // The keys decide who is let in: never read in clear.
+        let http = reqwest::Client::builder()
+            .https_only(true)
+            .timeout(TIMEOUT)
+            .build()
+            .map_err(|e| e.to_string())?;
         let base = issuer.trim_end_matches('/');
         let discovery: Discovery =
             fetch(&http, &format!("{base}/.well-known/openid-configuration")).await?;
+        if discovery.issuer != issuer {
+            return Err(format!(
+                "OIDC_ISSUER is {issuer}, but it calls itself {}",
+                discovery.issuer
+            ));
+        }
         let keys = fetch(&http, &discovery.jwks_uri).await?;
         Ok(Auth {
             issuer,
@@ -109,9 +136,7 @@ impl Auth {
         let Some(key) = self.key(&kid).await else {
             return false;
         };
-        let mut validation = Validation::new(header.alg);
-        validation.set_issuer(&[&self.issuer]);
-        validation.set_audience(&[&self.audience]);
+        let validation = required(header.alg, &self.issuer, &self.audience);
         decode::<serde_json::Value>(token, &key, &validation).is_ok()
     }
 }

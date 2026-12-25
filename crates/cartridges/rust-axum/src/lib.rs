@@ -106,10 +106,10 @@ impl Cartridge for RustAxum {
             "src/error.rs",
             format!("{header}{}", include_str!("../templates/error.rs")),
         )?;
-        let (connector, tls) = if platform.security.tls {
-            ("tls()?", DB_TLS)
+        let (connector, tls, mutable, required) = if platform.security.tls {
+            ("tls()?", DB_TLS, "mut ", DB_TLS_REQUIRED)
         } else {
-            ("tokio_postgres::NoTls", "")
+            ("tokio_postgres::NoTls", "", "", "")
         };
         out.emit(
             "src/db.rs",
@@ -118,6 +118,8 @@ impl Cartridge for RustAxum {
                 fill(include_str!("../templates/db.rs"))
                     .replace("{{CONNECTOR}}", connector)
                     .replace("{{TLS}}", tls)
+                    .replace("{{MUTABLE}}", mutable)
+                    .replace("{{REQUIRED}}", required)
             ),
         )?;
         let auth = match platform.security.auth {
@@ -141,6 +143,12 @@ impl Cartridge for RustAxum {
         Ok(())
     }
 }
+
+/// The library's default is to prefer TLS: a server, or someone between, that
+/// answers without it would be given the connection in clear.
+const DB_TLS_REQUIRED: &str = "    // Never in clear, whatever the URL says or the server answers.
+    config.ssl_mode(tokio_postgres::config::SslMode::Require);
+";
 
 const DB_TLS: &str = r#"
 /// TLS to the database, trusting the system's certificate authorities, with
@@ -259,7 +267,12 @@ fn cargo_toml(
         s.push_str(&d);
         s.push('\n');
     }
-    s.push_str("\n[profile.release]\nlto = \"thin\"\nstrip = true\n");
+    s.push_str(
+        "\n[profile.release]\nlto = \"thin\"\n\
+         # An integer without a range may overflow: the request fails and changes\n\
+         # nothing, instead of storing a number that wrapped around.\n\
+         overflow-checks = true\nstrip = true\n",
+    );
     s
 }
 

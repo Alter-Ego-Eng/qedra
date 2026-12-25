@@ -32,4 +32,7 @@ uuid = { version = "1", features = ["serde", "v4"] }
 
 [profile.release]
 lto = "thin"
+# An integer without a range may overflow: the request fails and changes
+# nothing, instead of storing a number that wrapped around.
+overflow-checks = true
 strip = true

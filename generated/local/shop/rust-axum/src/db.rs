@@ -25,12 +25,12 @@ pub fn connect(url: &str) -> Result<Pool, Box<dyn Error>> {
 /// the database to accept connections. Replicas starting together take
 /// turns: the first creates the schema.
 pub async fn migrate(pool: &Pool) -> Result<(), Box<dyn Error>> {
-    let mut attempts = 0;
+    let mut attempts = 0_u32;
     let mut client = loop {
         match pool.get().await {
             Ok(client) => break client,
             Err(e) if attempts < 60 => {
-                attempts += 1;
+                attempts = attempts.saturating_add(1);
                 tracing::warn!(error = %e, "waiting for the database");
                 tokio::time::sleep(Duration::from_secs(1)).await;
             }

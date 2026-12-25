@@ -3,3 +3,4 @@
 # file (accepted, in lib-tools.sh); a finding that is not here fails them.
 cppcheck	misra-c2012-8.7	c-embedded	The functions are the API of a library, called by the application, so they have external linkage (advisory).
 clippy	arithmetic_side_effects	rust-no-std	The gate proves that no arithmetic of a model overflows 32 bits (rule R.Overflow).
+clippy	arithmetic_side_effects	rust-axum	The gate proves the arithmetic of integers with a range (R.Overflow); one without a range is checked when it runs (overflow-checks in the release profile): the request fails and its transaction is rolled back.

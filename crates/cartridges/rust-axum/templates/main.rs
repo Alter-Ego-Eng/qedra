@@ -1,5 +1,7 @@
 //! The `{{SERVICE}}` service, generated from the model {{MODEL}} version {{VERSION}}.
 
+#![forbid(unsafe_code)]
+
 mod api;
 mod auth;
 mod db;

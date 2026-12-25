@@ -365,3 +365,23 @@ fn a_quantifier_over_another_objects_list_is_refused() {
     assert_eq!(element, "query.visibleProjects");
     assert!(reason.contains("Firestore stores answer it"), "{reason}");
 }
+
+/// Where the profile asks for TLS to the database, a connection in clear is
+/// refused: the library alone would accept one.
+#[test]
+fn the_database_is_never_reached_in_clear_where_tls_is_asked() {
+    let db = |profile| generate("model/domain/shop.tuml", profile).files()["src/db.rs"].clone();
+    assert!(db("cloud").contains("config.ssl_mode(tokio_postgres::config::SslMode::Require);"));
+    // The local database is on a network of containers of its own.
+    assert!(db("local").contains("tokio_postgres::NoTls"));
+}
+
+/// The gate proves the arithmetic of integers with a range; one without may
+/// overflow, which a release build would not notice by itself.
+#[test]
+fn a_release_build_checks_for_overflow() {
+    let files = generate("model/domain/shop.tuml", "cloud");
+    let manifest = &files.files()["Cargo.toml"];
+    let release = manifest.split("[profile.release]").nth(1).unwrap();
+    assert!(release.contains("\noverflow-checks = true\n"), "{manifest}");
+}
