@@ -1,0 +1,1 @@
+- **Security:** services with `tls = true` refuse a database connection without TLS; before, one that was offered in clear was accepted.

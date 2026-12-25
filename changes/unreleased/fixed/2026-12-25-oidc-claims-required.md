@@ -1,0 +1,1 @@
+- **Security:** services with OpenID Connect refuse a token that names no issuer or no audience, or is not valid yet; before, the claims were checked only when present. The issuer must be reached over `https`, answer within ten seconds, and give its own name as `OIDC_ISSUER` does.

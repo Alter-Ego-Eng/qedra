@@ -125,9 +125,13 @@ mount secrets.
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | Where traces and metrics go (OTLP over HTTP) |
 | `RUST_LOG` | Log filter (default `info`) |
 
-With `tls = true`, as in `cloud`, the database connection uses TLS. With OIDC,
-only asymmetric signatures are accepted, and the issuer's keys are fetched
-again, at most once a minute, when a token names an unknown key.
+With `tls = true`, as in `cloud`, the database connection uses TLS, and is
+refused without it, whatever the URL says or the server answers. With OIDC,
+only asymmetric signatures are accepted, and a token must name the issuer and
+the audience and say when it ends. The issuer's address must be `https`, and
+its discovery document must give the issuer as `OIDC_ISSUER` does, to the
+letter. Its keys are fetched again, at most once a minute, when a token names
+an unknown key.
 
 ## Observability
 

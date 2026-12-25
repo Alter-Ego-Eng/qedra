@@ -1,0 +1,1 @@
+- **Security:** arithmetic on an integer without a range no longer wraps around in a release build of a generated service: the request fails and nothing is stored.

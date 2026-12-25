@@ -60,6 +60,16 @@ the main gaps:
   server's refusals repeat the argument (pydantic's `input_value=…`). The database's
   own errors, logged in full, may hold values of a row.
 
+- **Defaults of the libraries.** Found by reading on 2026-12-25, in the
+  services of the `cloud` profile, and fixed: the database library prefers
+  TLS but goes on without it when the answer is no, so anyone between could
+  have the connection in clear; the token library checks an issuer or an
+  audience only when the token has one, so a token of the same issuer made
+  for no audience was accepted; the keys were fetched without a time limit,
+  and over plain `http` if the setting said so. No linter reports any of
+  these. Each library a cartridge writes calls to deserves this reading:
+  what it does when the thing it checks is absent.
+
 ## Steps
 
 - **58a. Every check runs, or fails.** Pinned versions of the tools in CI
@@ -83,7 +93,14 @@ the main gaps:
   that leave no way to panic. Their one finding, arithmetic that could
   overflow, is accepted because the gate proves it cannot (R.Overflow): the
   first line, with MISRA's 8.7, of the register below
-  (`scripts/accepted-findings.tsv`). Free tools that run without sending the code anywhere; rules
+  (`scripts/accepted-findings.tsv`). **Rust services**: the same lints and no
+  `unsafe`, on every model and profile
+  (`scripts/check-generated-services.sh`); their dependencies have no lock
+  file and no audit yet. The register showed its use at once: the reason
+  that holds for embedded code (no arithmetic overflows, proved by the gate)
+  is false for a service, whose integers may have no range, and a release
+  build stored a total that had wrapped around. Services now check for
+  overflow as they run. Free tools that run without sending the code anywhere; rules
   pinned with the tool's version.
 
   | Language | First | To evaluate |
@@ -122,7 +139,10 @@ the main gaps:
 - **58d. Inputs and injections, by construction.** For each target, every
   way in is listed (body, path, query string, tool argument, document read
   back, environment) with the check it passes. Rules of the platform gate:
-  - every text and list that comes from outside has a maximum;
+  - every text and list that comes from outside has a maximum, and every
+    integer a range, so that the gate proves the arithmetic of services as
+    it does that of embedded code, and an overflow is a refusal with a
+    reason instead of a failed request;
   - every request has a size and a time limit, every list a page;
   - values reach an interpreter only through its own binding: SQL
     parameters, checked document paths, no shell, no `eval`; log fields are
