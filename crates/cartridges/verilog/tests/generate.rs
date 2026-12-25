@@ -161,148 +161,66 @@ fn the_formal_section_covers_every_transition_and_cast() {
     assert!(rest.find("`else\n`ifndef SYNTHESIS").unwrap() < rest.find("assert property").unwrap());
 }
 
-/// Every model of the repository and every example of the documentation.
-fn every_model() -> Vec<(String, String)> {
-    fn walk(dir: &Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(dir).unwrap() {
-            let p = e.unwrap().path();
-            if p.is_dir() {
-                walk(&p, ext, out);
-            } else if p.extension().is_some_and(|x| x == ext) {
-                out.push(p);
-            }
-        }
-    }
-    let mut files = Vec::new();
-    for dir in ["model/domain", "model/fixtures", "model/sessions"] {
-        walk(&root().join(dir), "tuml", &mut files);
-    }
-    let mut docs = vec![root().join("README.md")];
-    walk(&root().join("docs"), "md", &mut docs);
-    files.sort();
-    docs.sort();
-    let mut out: Vec<(String, String)> = files
-        .into_iter()
-        .map(|p| {
-            (
-                p.display().to_string(),
-                std::fs::read_to_string(&p).unwrap(),
-            )
-        })
-        .collect();
-    for d in docs {
-        let text = std::fs::read_to_string(&d).unwrap();
-        let mut block: Option<String> = None;
-        for (i, line) in text.lines().enumerate() {
-            match &mut block {
-                None if line.trim() == "```tuml" => block = Some(String::new()),
-                Some(b) if line.trim() == "```" => {
-                    out.push((format!("{}:{}", d.display(), i + 1), std::mem::take(b)));
-                    block = None;
-                }
-                Some(b) => {
-                    b.push_str(line);
-                    b.push('\n');
-                }
-                None => {}
-            }
-        }
-    }
-    out
-}
-
-/// The same text; else the first line that differs.
-fn same(made: &str, by_hand: &str, at: &str) {
-    for (i, (a, b)) in made.lines().zip(by_hand.lines()).enumerate() {
-        assert_eq!(a, b, "{at}, line {}", i + 1);
-    }
-    assert_eq!(made, by_hand, "{at}");
-}
-
-/// The transformation `model/transformations/verilog.tuml` writes the
-/// package and the ports of the modules as the hand-written builder of this
-/// crate does, byte for byte, for every model of the repository and example
-/// of the documentation the cartridge accepts: the builder is its oracle.
+/// Widths at their edges, reserved words, signs, notes of several lines:
+/// `tests/back_to_back.rs` compares the whole of this model.
 #[test]
-fn the_transformation_writes_what_the_hand_written_builder_writes() {
-    let mut compared = 0;
-    for (at, text) in every_model() {
-        let Ok(model) = qed_model::tuml::parse(&text) else {
-            continue;
-        };
-        // What the builder refuses, the transformation is not asked for; what
-        // it accepts, the cartridge must write.
-        let Ok(files) = qed_cartridge_verilog::hand_written(&model) else {
-            continue;
-        };
-        let out = generate_text(&text).unwrap_or_else(|e| panic!("{at}: {e}"));
-        assert_eq!(out.files().len(), files.len(), "{at}");
-        for (name, text) in files {
-            same(&out.files()[&name], &text, &format!("{at}: {name}"));
-        }
-        compared += 1;
-    }
-    assert!(compared >= 20, "only {compared} models compared");
-}
-
-/// Widths at their edges, reserved words, signs, notes of several lines: the
-/// models of the repository hold few of these.
-#[test]
-fn ports_at_the_edges_agree_with_the_builder() {
-    let mut text = String::from(
-        "Model Edges, version 1.\n\nA Logic is one of: Wire, Reg.\n\nA Shade is one of: Dim, Half, Full.\n\nA Gate has:\n> The first line.\n> The second.\n",
-    );
-    for (i, (min, max)) in [
-        ("0", "0"),
-        ("0", "1"),
-        ("0", "2"),
-        ("0", "255"),
-        ("0", "256"),
-        ("3", "2147483647"),
-        ("0", "1073741823"),
-        ("0", "1073741824"),
-        ("negative 1", "0"),
-        ("negative 2", "1"),
-        ("negative 2", "2"),
-        ("negative 128", "127"),
-        ("negative 129", "0"),
-        ("negative 1073741824", "0"),
-        ("negative 1073741825", "0"),
-        ("negative 2147483648", "2147483647"),
-        ("negative 9", "negative 5"),
-    ]
-    .iter()
-    .enumerate()
-    {
-        let name = char::from(b'a' + u8::try_from(i).unwrap());
-        text += &format!("  - edge{name}: integer from {min} to {max}, initially {max}\n");
-        if i % 3 == 0 {
-            text += "    > A note.\n    > Its second line; assign x = 1;\n";
-        }
-    }
-    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Reg\n  - shade: Shade, initially Dim\n";
-    text += "  - signs: list of at most 3 integer from negative 4 to 4\n  - flags: list of at most 2 boolean\n  - wires: list of at most 4 Logic\n";
-    text += "\nRule \"low or wired\" for a Gate:\n  the edgen is at least negative 1073741824 or (the wire is equal to Reg and not (the module is equal to true)).\n\nRule \"less\" for a Gate:\n  the edgeq minus negative 3 is at most the number of the signs.\n";
-    text += "\nState machine Always for a Gate:\n  - states: Idle, Begin (initial), Done\n  - on end with reg (integer from negative 3 to 3), Begin becomes Done\n  - on end with reg (integer from negative 3 to 3), Idle becomes Begin\n  - on start, Done becomes Idle\n  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Begin becomes Begin if the high is greater than 3 and the tint is not equal to Dim, then set the edgeb to 1 and set the edgel to the high minus 9 and set the shade to Full and add the high to the signs, afterwards the edgeb is at least the edgeb before the event\n  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Done becomes Idle\n";
-    text += "\nQuery begin for a Gate with floor (integer from negative 2 to 2) and top (integer from negative 2147483648 to 2147483647):\n  each sign of the signs such that the sign is greater than the floor and the sign is at most the top.\n\nQuery every sign for a Gate:\n  each sign of the signs.\n";
-    let model = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{e}"));
-    let files = qed_cartridge_verilog::hand_written(&model).unwrap();
-    let out = generate_text(&text).unwrap();
-    for (name, text) in files {
-        same(&out.files()[&name], &text, &name);
-    }
+fn names_and_notes_at_the_edges() {
+    let out = generate("model/fixtures/hardware/edges.tuml");
     let gate = &out.files()["gate.sv"];
-    assert!(gate.contains(" module_"), "{gate}");
-    assert!(
-        gate.contains(" status_,") && gate.contains(" wire_,"),
-        "{gate}"
-    );
-    assert!(!gate.contains("assign x"), "{gate}");
-    for reset in [
+    for part in [
+        " module_,",
+        " status_,",
+        " wire_,",
         "signs_count <= 2'd0;",
         "signs_2 <= 4'sd0;",
         "wire_ <= edges_pkg::LOGIC_REG;",
     ] {
-        assert!(gate.contains(reset), "missing `{reset}`:\n{gate}");
+        assert!(gate.contains(part), "missing `{part}`:\n{gate}");
     }
+    // Only the first line of a description is in a note.
+    assert!(!gate.contains("assign x"), "{gate}");
+}
+
+/// What hardware cannot hold is refused by the transformation, every element
+/// at once.
+#[test]
+fn the_transformation_says_every_refusal() {
+    for (path, elements) in [
+        (
+            "model/fixtures/basket.tuml",
+            &[
+                "Basket.Filling[Open->Open on weigh]",
+                "Basket.aBasketIsLight",
+            ][..],
+        ),
+        (
+            "model/fixtures/ends.tuml",
+            &[
+                "Sensor.Life[Watching->Watching on note]",
+                "Sensor.Life[Watching->Watching on peek]",
+                "Sensor.theLatestIsTheLastReading",
+            ],
+        ),
+    ] {
+        let text = std::fs::read_to_string(root().join(path)).unwrap();
+        let Err(CartridgeError::Transformation(lines)) = generate_text(&text) else {
+            panic!("{path} is refused");
+        };
+        let refused: Vec<&str> = lines
+            .lines()
+            .map(|l| l.split(": ").next().unwrap())
+            .collect();
+        assert_eq!(refused, elements, "{lines}");
+    }
+}
+
+/// Two elements whose names are the same in SystemVerilog are refused.
+#[test]
+fn a_name_used_twice_is_refused() {
+    let text = "Model M, version 1.\n\nA Box has:\n  - marks: list of at most 2 boolean\n  - marks count: integer from 0 to 9, initially 0\n";
+    let Err(CartridgeError::Unsupported { element, reason }) = generate_text(text) else {
+        panic!("refused");
+    };
+    assert_eq!(element, "Box.marksCount");
+    assert!(reason.contains("`marks_count"), "{reason}");
 }

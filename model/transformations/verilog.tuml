@@ -356,6 +356,47 @@ The last literal of an Enum is the enum literal of the last of the literals of t
 The slots of a Value are (for each position of the numbers from 0 to (the capacity of the value minus 1), (the register of the value followed by "_" followed by the position) if the value has a capacity, otherwise the register of the value).
 > Its registers without a list's count.
 
+Refuse a Branch at the transition of the branch if the number of the calls of the branch is greater than 0: "operations are not supported on hardware targets yet".
+> What a circuit cannot hold, said of the element that asks for it.
+
+Refuse a Branch at the transition of the branch if the number of the updates of the branch is greater than 0: "a list changed without being unrolled (`model/targets/systemverilog.tuml` unrolls lists)".
+
+Refuse a Branch at the transition of the branch if there is an Accumulate within the branch: "a sum over a list is not unrolled for hardware yet".
+
+Refuse a Branch at the transition of the branch if there is a Repeat within the branch: "a value computed in rounds, which hardware targets refuse".
+
+Refuse a Branch at the transition of the branch if there is an Apply within the branch: "an operation that calls itself, which hardware targets refuse".
+
+Refuse a Branch at the transition of the branch if there is a Length within the branch or there is a Contains within the branch: "text is not supported on hardware targets yet".
+
+Refuse a Branch at the transition of the branch if there is a Fraction within the branch or there is a Text within the branch: "decimals and text are not supported on hardware targets".
+
+Refuse a Branch at the transition of the branch if there is a Total within the branch or there is a Pick within the branch or there is an Item within the branch or there is an Exists within the branch or there is a ForAll within the branch or there is a Loop within the branch: "a list read without being unrolled (`model/targets/systemverilog.tuml` unrolls lists)".
+
+Refuse a Rule at the rule of the rule if there is an Accumulate within the rule: "a sum over a list is not unrolled for hardware yet".
+
+Refuse a Rule at the rule of the rule if there is a Repeat within the rule: "a value computed in rounds, which hardware targets refuse".
+
+Refuse a Rule at the rule of the rule if there is an Apply within the rule: "an operation that calls itself, which hardware targets refuse".
+
+Refuse a Rule at the rule of the rule if there is a Length within the rule or there is a Contains within the rule: "text is not supported on hardware targets yet".
+
+Refuse a Rule at the rule of the rule if there is a Fraction within the rule or there is a Text within the rule: "decimals and text are not supported on hardware targets".
+
+Refuse a Rule at the rule of the rule if there is a Total within the rule or there is a Pick within the rule or there is an Item within the rule or there is an Exists within the rule or there is a ForAll within the rule or there is a Loop within the rule: "a list read without being unrolled (`model/targets/systemverilog.tuml` unrolls lists)".
+
+Refuse a Selection at the query of the selection if there is an Accumulate within the positions of the selection: "a sum over a list is not unrolled for hardware yet".
+
+Refuse a Selection at the query of the selection if there is a Repeat within the positions of the selection: "a value computed in rounds, which hardware targets refuse".
+
+Refuse a Selection at the query of the selection if there is an Apply within the positions of the selection: "an operation that calls itself, which hardware targets refuse".
+
+Refuse a Selection at the query of the selection if there is a Length within the positions of the selection or there is a Contains within the positions of the selection: "text is not supported on hardware targets yet".
+
+Refuse a Selection at the query of the selection if there is a Fraction within the positions of the selection or there is a Text within the positions of the selection: "decimals and text are not supported on hardware targets".
+
+Refuse a Selection at the query of the selection if there is a Total within the positions of the selection or there is a Pick within the positions of the selection or there is an Item within the positions of the selection or there is an Exists within the positions of the selection or there is a ForAll within the positions of the selection or there is a Loop within the positions of the selection: "a list read without being unrolled (`model/targets/systemverilog.tuml` unrolls lists)".
+
 Make a Design from a View and a Model and a Target:
   - units: a Package from the view, and the model, and the target followed by a Module from each bounded class of the classes of the view
 

@@ -1,0 +1,65 @@
+Model Edges, version 1.
+
+A Logic is one of: Wire, Reg.
+
+A Shade is one of: Dim, Half, Full.
+
+A Gate has:
+> The first line.
+> The second.
+  - edgea: integer from 0 to 0, initially 0
+    > A note.
+    > Its second line; assign x = 1;
+  - edgeb: integer from 0 to 1, initially 1
+  - edgec: integer from 0 to 2, initially 2
+  - edged: integer from 0 to 255, initially 255
+    > A note.
+    > Its second line; assign x = 1;
+  - edgee: integer from 0 to 256, initially 256
+  - edgef: integer from 3 to 2147483647, initially 2147483647
+  - edgeg: integer from 0 to 1073741823, initially 1073741823
+    > A note.
+    > Its second line; assign x = 1;
+  - edgeh: integer from 0 to 1073741824, initially 1073741824
+  - edgei: integer from negative 1 to 0, initially 0
+  - edgej: integer from negative 2 to 1, initially 1
+    > A note.
+    > Its second line; assign x = 1;
+  - edgek: integer from negative 2 to 2, initially 2
+  - edgel: integer from negative 128 to 127, initially 127
+  - edgem: integer from negative 129 to 0, initially 0
+    > A note.
+    > Its second line; assign x = 1;
+  - edgen: integer from negative 1073741824 to 0, initially 0
+  - edgeo: integer from negative 1073741825 to 0, initially 0
+  - edgep: integer from negative 2147483648 to 2147483647, initially 2147483647
+    > A note.
+    > Its second line; assign x = 1;
+  - edgeq: integer from negative 9 to negative 5, initially negative 5
+  - status: integer from 0 to 9, initially 0
+  - module: boolean, initially false
+  - wire: Logic, initially Reg
+  - shade: Shade, initially Dim
+  - signs: list of at most 3 integer from negative 4 to 4
+  - flags: list of at most 2 boolean
+  - wires: list of at most 4 Logic
+
+Rule "low or wired" for a Gate:
+  the edgen is at least negative 1073741824 or (the wire is equal to Reg and not (the module is equal to true)).
+
+Rule "less" for a Gate:
+  the edgeq minus negative 3 is at most the number of the signs.
+
+State machine Always for a Gate:
+  - states: Idle, Begin (initial), Done
+  - on end with reg (integer from negative 3 to 3), Begin becomes Done
+  - on end with reg (integer from negative 3 to 3), Idle becomes Begin
+  - on start, Done becomes Idle
+  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Begin becomes Begin if the high is at most 4 and the number of the signs is less than 3 and the tint is not equal to Dim, then set the edgeb to 1 and set the edgel to the high minus 9 and set the shade to Full and add the high to the signs, afterwards the edgeb is at least the edgeb before the event
+  - on case with low (integer from negative 5 to 2147483647) and tint (Shade) and wide (integer from negative 2147483648 to 2147483647) and high (integer from 0 to 9), Done becomes Idle
+
+Query begin for a Gate with floor (integer from negative 2 to 2) and top (integer from negative 2147483648 to 2147483647):
+  each sign of the signs such that the sign is greater than the floor and the sign is at most the top.
+
+Query every sign for a Gate:
+  each sign of the signs.
