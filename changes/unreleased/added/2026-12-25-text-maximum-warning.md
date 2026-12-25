@@ -1,0 +1,1 @@
+- A warning, `Gen.TextMaximum`, for each text a caller sends that has no maximum length, in `qed check --profile` and `qed gen` for targets that take texts from outside. The code is generated all the same.

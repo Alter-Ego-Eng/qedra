@@ -77,6 +77,7 @@
   - [Step 56, self-hosting completed](roadmap/56-self-hosting.md)
   - [Step 57, mathematical expressions](roadmap/57-mathematical-expressions.md)
   - [Step 58, secure generated code](roadmap/58-secure-generated-code.md)
+  - [Step 59, kinds of values](roadmap/59-kinds-of-values.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)

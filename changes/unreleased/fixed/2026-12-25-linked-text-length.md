@@ -1,0 +1,1 @@
+- The gate knows the length of a text read from another object (`set the destination to the code of the country of the customer`): R.TextLength no longer refuses one that fits.

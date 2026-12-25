@@ -45,7 +45,9 @@ curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/orders
 ## The API
 
 Each class has these routes:
-- `GET /api/<plural>` lists its objects and `POST` creates one.
+- `GET /api/<plural>` lists its objects, at most 100 at a time by id, as
+  `{"items": […], "next": "…"}`; the next page is `GET /api/<plural>?after=…` with
+  the `next` of the one before, `null` on the last. `POST` creates one.
 - `GET`, `PATCH` and `DELETE /api/<plural>/{id}` read, change and delete one.
   There is no `DELETE` for objects with a life cycle: they reach a final state
   instead.
@@ -144,7 +146,8 @@ What one request may take of a service (`src/limits.rs`):
 
 They do not limit how many requests a caller sends, nor the time a client takes
 to send its headers: the proxy or the ingress in front of the service does. A
-list operation still gives every object of its class.
+query of the model still gives every answer: `in pages of at most …` is refused
+for services yet.
 
 ## Personal data
 

@@ -174,7 +174,12 @@ the main gaps:
   - every request has a size and a time limit, every list a page. **Size and
     time done for Rust services (2026-12-25)**: 1 MiB, 30 seconds, and 25 for a
     statement of the database, tried with a held lock and with a body that
-    never ends (`scripts/e2e-secrets.sh`). *To do*: pages, calls per caller,
+    never ends (`scripts/e2e-secrets.sh`). **Lists of a class in pages of 100**,
+    asked by the maintainer the same day: `{"items", "next"}`, a shape that
+    breaks a client of the former array rather than show it a part unsaid. **A
+    text without a maximum is a warning** where a target takes texts from
+    outside (`Gen.TextMaximum`), and qed's own models have them. *To do*:
+    queries in pages, calls per caller,
     the same for MCP servers, and limits set in the profile;
   - values reach an interpreter only through its own binding: SQL
     parameters, checked document paths, no shell, no `eval`; log fields are

@@ -534,6 +534,7 @@ located like gate diagnostics, so one report holds every problem:
 | Rule | Element | Meaning |
 | --- | --- | --- |
 | `Gen.<cartridge>` | the element at fault | the cartridge cannot generate it on its target (for example `Gen.c-embedded`: a text on a C target), with the target's reason |
+| `Gen.TextMaximum` | attribute, transition, query or operation | a warning: a text a caller sends has no maximum length, on a target that takes texts from outside (`rust-axum`, `python-mcp`, `python-firestore`); write `text of at most N characters` |
 | `Lower.<profile>` | the model | the lowering for a deployment profile failed |
 | platform rules | platform element | the [platform gate](#platform-gate) on the lowered model |
 

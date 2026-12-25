@@ -1,0 +1,1 @@
+- **Breaking for clients of generated Rust services:** the list of a class (`GET /api/customers`) is given in pages of at most 100, as `{"items": […], "next": "…"}` instead of an array; go on with `?after=` and the `next` of the page before.
