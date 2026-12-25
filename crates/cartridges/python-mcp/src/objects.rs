@@ -12,6 +12,7 @@ use std::fmt::Write as _;
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
 use qed_cartridge_api::contained::{self, TAG};
+use qed_cartridge_api::python_layout::doc;
 use qed_model::ir::{AttrKind, Model, Parameter};
 
 use crate::{Kind, Server, Tool, Value, one_line, py_name, value};
@@ -177,7 +178,8 @@ pub(crate) fn models(s: &Server) -> String {
             .description
             .clone()
             .unwrap_or_else(|| format!("A {}.", o.class));
-        let _ = writeln!(out, "    {}\n", crate::python::docstring(&text, "    "));
+        out.push_str(&doc(&text, "    "));
+        out.push('\n');
         out.push_str("    model_config = ConfigDict(extra=\"forbid\")\n\n");
         if o.tagged {
             let _ = writeln!(

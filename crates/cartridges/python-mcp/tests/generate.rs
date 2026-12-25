@@ -367,7 +367,7 @@ fn times_are_datetimes_and_dates() {
     .unwrap();
     let server = &out.files()["diary_mcp/server.py"];
     assert!(
-        server.contains("from collections.abc import Iterable\nfrom datetime import date, datetime\nfrom typing import"),
+        server.contains("from collections.abc import Callable, Iterable\nfrom datetime import date, datetime\nfrom typing import"),
         "{server}"
     );
     assert!(

@@ -1,5 +1,5 @@
 //! Python expressions laid out as `ruff format` lays them out (88 columns,
-//! or the profile's `line_length`),
+//! or the profile's `line_length`), for the Python cartridges,
 //! so the generated package is already formatted: no formatter runs when
 //! generating, and the output is the same everywhere.
 //!
@@ -8,27 +8,28 @@
 //! indented line when they fit, else (and always for the items of a tuple
 //! or a list) one item per line with a trailing comma, each laid out the
 //! same way. A single item gets no comma (except a one-item tuple's own),
-//! and a comprehension puts its `for` clause on a line of its own.
+//! and a comprehension puts its `for` clause on a line of its own. A long
+//! text is split at its spaces, in parentheses.
 
 use std::cell::Cell;
 use std::fmt::Write as _;
 
 /// The widest line of ruff's default layout.
-pub(crate) const WIDTH: usize = 88;
+pub const WIDTH: usize = 88;
 
 thread_local! {
     static LINE: Cell<usize> = const { Cell::new(WIDTH) };
 }
 
 /// The widest line of the package being generated.
-pub(crate) fn width() -> usize {
+pub fn width() -> usize {
     LINE.with(Cell::get)
 }
 
-/// Runs `f` with lines of at most `w` characters (`[firestore]
-/// line_length`), then restores the width: the output depends on the
+/// Runs `f` with lines of at most `w` characters (the profile's
+/// `line_length`), then restores the width: the output depends on the
 /// input only.
-pub(crate) fn with_width<T>(w: usize, f: impl FnOnce() -> T) -> T {
+pub fn with_width<T>(w: usize, f: impl FnOnce() -> T) -> T {
     let old = LINE.with(|l| l.replace(w));
     let out = f();
     LINE.with(|l| l.set(old));
@@ -37,7 +38,7 @@ pub(crate) fn with_width<T>(w: usize, f: impl FnOnce() -> T) -> T {
 
 /// An expression, as far as its layout goes.
 #[derive(Clone, Debug)]
-pub(crate) enum Py {
+pub enum Py {
     /// Text that is never broken: a name, a literal.
     Atom(String),
     /// `head(items)`, `head[items]`, `(items)`: `open` ends with the bracket.
@@ -50,8 +51,11 @@ pub(crate) enum Py {
         /// A tuple or a list: never its items on one indented line.
         literal: bool,
     },
-    /// `name=value`.
+    /// `name=value`, `key: value`: the words before the value end with
+    /// their `=` or `: `.
     Keyword(String, Box<Py>),
+    /// A text, given unescaped: split at its spaces when it is too long.
+    Text(String),
     /// `element for x in xs`, the contents of a comprehension.
     For(Box<Py>, String),
 }
@@ -69,7 +73,7 @@ impl From<&str> for Py {
 }
 
 /// `head(a, b)`.
-pub(crate) fn call(head: &str, items: Vec<Py>) -> Py {
+pub fn call(head: &str, items: Vec<Py>) -> Py {
     Py::Group {
         open: format!("{head}("),
         items,
@@ -80,7 +84,7 @@ pub(crate) fn call(head: &str, items: Vec<Py>) -> Py {
 }
 
 /// `(a, b)`, `(a,)`.
-pub(crate) fn tuple(items: Vec<Py>) -> Py {
+pub fn tuple(items: Vec<Py>) -> Py {
     Py::Group {
         tuple: items.len() == 1,
         open: "(".into(),
@@ -91,7 +95,7 @@ pub(crate) fn tuple(items: Vec<Py>) -> Py {
 }
 
 /// `head[a, b]`.
-pub(crate) fn subscript(head: &str, items: Vec<Py>) -> Py {
+pub fn subscript(head: &str, items: Vec<Py>) -> Py {
     Py::Group {
         open: format!("{head}["),
         items,
@@ -101,8 +105,8 @@ pub(crate) fn subscript(head: &str, items: Vec<Py>) -> Py {
     }
 }
 
-/// `{a, b}`: a set.
-pub(crate) fn set(items: Vec<Py>) -> Py {
+/// `{a, b}`: a set, or a dictionary of [`pair`]s.
+pub fn set(items: Vec<Py>) -> Py {
     Py::Group {
         open: "{".into(),
         items,
@@ -113,7 +117,7 @@ pub(crate) fn set(items: Vec<Py>) -> Py {
 }
 
 /// `[a, b]`.
-pub(crate) fn list(items: Vec<Py>) -> Py {
+pub fn list(items: Vec<Py>) -> Py {
     Py::Group {
         open: "[".into(),
         items,
@@ -124,12 +128,27 @@ pub(crate) fn list(items: Vec<Py>) -> Py {
 }
 
 /// `name=value`.
-pub(crate) fn keyword(name: &str, value: impl Into<Py>) -> Py {
-    Py::Keyword(name.to_string(), Box::new(value.into()))
+pub fn keyword(name: &str, value: impl Into<Py>) -> Py {
+    Py::Keyword(format!("{name}="), Box::new(value.into()))
+}
+
+/// `key: value`, an item of a dictionary or a parameter with its type.
+pub fn pair(key: &str, value: impl Into<Py>) -> Py {
+    Py::Keyword(format!("{key}: "), Box::new(value.into()))
+}
+
+/// A text as a literal, split when it is too long.
+pub fn text(s: &str) -> Py {
+    Py::Text(s.to_string())
+}
+
+/// A Python string literal (JSON's escapes are Python's).
+pub fn lit(text: &str) -> String {
+    serde_json::to_string(text).expect("a string is JSON")
 }
 
 /// `[element for clause]`.
-pub(crate) fn list_for(element: Py, clause: &str) -> Py {
+pub fn list_for(element: Py, clause: &str) -> Py {
     Py::Group {
         open: "[".into(),
         items: vec![Py::For(Box::new(element), clause.to_string())],
@@ -140,13 +159,13 @@ pub(crate) fn list_for(element: Py, clause: &str) -> Py {
 }
 
 /// `head(element for clause)`: a generator, the only argument.
-pub(crate) fn call_for(head: &str, element: Py, clause: &str) -> Py {
+pub fn call_for(head: &str, element: Py, clause: &str) -> Py {
     call(head, vec![Py::For(Box::new(element), clause.to_string())])
 }
 
 impl Py {
     /// On one line.
-    pub(crate) fn flat(&self) -> String {
+    pub fn flat(&self) -> String {
         match self {
             Py::Atom(s) => s.clone(),
             Py::Group {
@@ -160,7 +179,8 @@ impl Py {
                 join(items),
                 if *tuple { "," } else { "" }
             ),
-            Py::Keyword(name, value) => format!("{name}={}", value.flat()),
+            Py::Text(s) => lit(s),
+            Py::Keyword(name, value) => format!("{name}{}", value.flat()),
             Py::For(element, clause) => format!("{} for {clause}", element.flat()),
         }
     }
@@ -176,14 +196,15 @@ fn fits(line: &str) -> bool {
 
 /// The lines of `prefix` + the expression + `suffix` at `indent`, each
 /// ending with a newline.
-pub(crate) fn lines(e: &Py, indent: &str, prefix: &str, suffix: &str) -> String {
+pub fn lines(e: &Py, indent: &str, prefix: &str, suffix: &str) -> String {
     let one = format!("{indent}{prefix}{}{suffix}", e.flat());
     if fits(&one) {
         return one + "\n";
     }
     match e {
         Py::Atom(_) => one + "\n",
-        Py::Keyword(name, value) => lines(value, indent, &format!("{prefix}{name}="), suffix),
+        Py::Keyword(name, value) => lines(value, indent, &format!("{prefix}{name}"), suffix),
+        Py::Text(s) => split(s, indent, prefix, suffix),
         Py::For(element, clause) => {
             let mut s = lines(element, indent, prefix, "");
             let _ = writeln!(s, "{indent}for {clause}{suffix}");
@@ -218,8 +239,118 @@ pub(crate) fn lines(e: &Py, indent: &str, prefix: &str, suffix: &str) -> String 
     }
 }
 
+/// A text too long for its line: in parentheses on one line, or on several,
+/// each ending with the space it was split at.
+fn split(s: &str, indent: &str, prefix: &str, suffix: &str) -> String {
+    let inner = format!("{indent}    ");
+    let mut parts = vec![String::new()];
+    for word in s.split_inclusive(' ') {
+        let last = parts.last_mut().expect("a part");
+        if last.is_empty() || fits(&format!("{inner}{}", lit(&format!("{last}{word}")))) {
+            last.push_str(word);
+        } else {
+            parts.push(word.to_string());
+        }
+    }
+    let mut out = format!("{indent}{prefix}(\n");
+    for part in parts {
+        let _ = writeln!(out, "{inner}{}", lit(&part));
+    }
+    let _ = writeln!(out, "{indent}){suffix}");
+    out
+}
+
+/// A function's `def` line at `indent`: on one line when it fits, else its
+/// parameters on one indented line, else one per line with a trailing
+/// comma, each with its default (empty: none) after its type.
+pub fn def(indent: &str, name: &str, params: &[(Py, String)], result: &str) -> String {
+    let flat: Vec<String> = params
+        .iter()
+        .map(|(p, default)| p.flat() + default)
+        .collect();
+    let one = format!("{indent}def {name}({}) -> {result}:", flat.join(", "));
+    if fits(&one) {
+        return one + "\n";
+    }
+    let inner = format!("{indent}    ");
+    let body = format!("{inner}{}", flat.join(", "));
+    let mut s = format!("{indent}def {name}(\n");
+    if fits(&body) {
+        let _ = writeln!(s, "{body}");
+    } else {
+        for (p, default) in params {
+            s.push_str(&lines(p, &inner, "", &format!("{default},")));
+        }
+    }
+    let _ = writeln!(s, "{indent}) -> {result}:");
+    s
+}
+
+/// `from MODULE import A, B`: on one line when it fits, else one name per
+/// line in parentheses.
+pub fn import_from(module: &str, names: &[String]) -> String {
+    let one = format!("from {module} import {}", names.join(", "));
+    if fits(&one) {
+        return one + "\n";
+    }
+    let mut s = format!("from {module} import (\n");
+    for n in names {
+        let _ = writeln!(s, "    {n},");
+    }
+    s.push_str(")\n");
+    s
+}
+
+/// A docstring at `indent`, wrapped to the line width: one line when it
+/// fits, or when its text takes one line (ruff then closes it there).
+/// Paragraphs are separated by blank lines.
+pub fn doc(text: &str, indent: &str) -> String {
+    let text = &crate::doc::python(text);
+    let one = format!("{indent}\"\"\"{text}\"\"\"\n");
+    if one.chars().count() <= width() && !text.contains('\n') {
+        return one;
+    }
+    // Room for closing quotes: a docstring that does not fit on one line
+    // takes two at least, as ruff and black keep it.
+    let width = width() - 3 - indent.len();
+    let mut out = String::new();
+    for (n, paragraph) in text.split("\n\n").enumerate() {
+        if n > 0 {
+            out.push('\n');
+        }
+        let mut line = if n == 0 {
+            "\"\"\"".to_string()
+        } else {
+            String::new()
+        };
+        let mut empty = true;
+        for word in paragraph.split_whitespace() {
+            if !empty && line.chars().count() + 1 + word.chars().count() > width {
+                let _ = writeln!(out, "{indent}{line}");
+                line.clear();
+                empty = true;
+            }
+            if !empty || (line.ends_with('"') && word.starts_with('"')) {
+                line.push(' ');
+            }
+            line.push_str(word);
+            empty = false;
+        }
+        let _ = writeln!(out, "{indent}{line}");
+    }
+    // Text on one line: ruff closes the docstring on it, however long.
+    if out.lines().count() == 1 {
+        let line = out.trim_end_matches('\n');
+        // A last quote stands apart from the closing ones.
+        let space = if line.ends_with('"') { " " } else { "" };
+        return format!("{line}{space}\"\"\"\n");
+    }
+    let _ = writeln!(out, "{indent}\"\"\"");
+    out
+}
+
 /// A statement: `prefix` + the expression at `indent`.
-pub(crate) fn statement(indent: &str, prefix: &str, e: &Py) -> String {
+pub fn statement(indent: &str, prefix: &str, e: &Py) -> String {
     lines(e, indent, prefix, "")
 }
 
@@ -241,6 +372,50 @@ mod tests {
         let wide = with_width(200, || lines(&set, "        ", "", ","));
         assert_eq!(wide.lines().count(), 1, "{wide}");
         assert_eq!(width(), WIDTH);
+    }
+
+    #[test]
+    fn a_long_text_is_split_at_its_spaces() {
+        let field = |s: &str| lines(&keyword("description", text(s)), "        ", "", ",");
+        assert_eq!(field("Short."), "        description=\"Short.\",\n");
+        // It fits alone on its line: one literal.
+        let one = "Rounding: how a label rounds its value; one of Down, Nearest, Up, x.";
+        assert_eq!(
+            field(one),
+            format!("        description=(\n            \"{one}\"\n        ),\n")
+        );
+        let long = format!("{one} It \"never\" rounds twice.");
+        let out = field(&long);
+        assert!(out.lines().all(|l| l.chars().count() <= WIDTH), "{out}");
+        let joined: String = out
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix('"')?.strip_suffix('"'))
+            .collect();
+        assert_eq!(joined, long.replace('"', "\\\""));
+    }
+
+    #[test]
+    fn a_docstring_is_closed_by_its_own_quotes_only() {
+        assert_eq!(doc("Plain.", ""), "\"\"\"Plain.\"\"\"\n");
+        for text in [
+            "\"",
+            "ends with a \"quote\"",
+            "a \"\"\" b",
+            "ends \\",
+            &format!("\"{}\"", "long ".repeat(30)),
+            &format!("{}\"\"\"", "x".repeat(85)),
+        ] {
+            let out = doc(text, "    ");
+            let inner = out.trim();
+            let inner = inner
+                .strip_prefix("\"\"\"")
+                .and_then(|t| t.strip_suffix("\"\"\""));
+            let inner = inner.unwrap_or_else(|| panic!("{out}"));
+            // What is left opens or closes nothing, and escapes no quote.
+            let plain = inner.replace("\\\\", "").replace("\\\"", "");
+            assert!(!plain.contains("\"\"\""), "{out}");
+            assert!(!plain.ends_with(['"', '\\']), "{out}");
+        }
     }
 
     #[test]

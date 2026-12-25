@@ -31,13 +31,13 @@
 
 mod embedded;
 mod fanout;
-mod layout;
 mod python;
 mod queries;
 mod rights;
 mod rules;
 mod store;
 
+use qed_cartridge_api::python_layout as layout;
 use std::collections::{BTreeMap, BTreeSet};
 
 use qed_cartridge_api::bounded::unsupported;

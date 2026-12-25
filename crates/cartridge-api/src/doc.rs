@@ -52,6 +52,21 @@ pub fn sql_string(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }
 
+/// The text of a Python docstring (`"""…"""`), which it cannot close: its
+/// backslashes are kept as they are written, and no three quotes stand
+/// together. A quote at either end is set apart from the docstring's own by
+/// a space, as `ruff format` does.
+pub fn python(text: &str) -> String {
+    let mut out = text.replace('\\', r"\\").replace("\"\"\"", r#"\"\"\""#);
+    if out.starts_with('"') {
+        out.insert(0, ' ');
+    }
+    if out.ends_with('"') {
+        out.push(' ');
+    }
+    out
+}
+
 /// The first sentence (or first non-empty line, without heading markers) of a
 /// description: for tooltips and other one-line displays.
 pub fn summary(text: &str) -> String {
@@ -68,6 +83,18 @@ mod tests {
             rust("A **b**.\n\nC.", "    "),
             "    /// A **b**.\n    ///\n    /// C.\n"
         );
+    }
+
+    #[test]
+    fn python_docstrings_cannot_be_closed_by_the_text() {
+        assert_eq!(
+            python(r#"A """; evil() """ b"#),
+            r#"A \"\"\"; evil() \"\"\" b"#
+        );
+        assert_eq!(python(r"ends \"), r"ends \\");
+        assert_eq!(python(r#""quoted""#), r#" "quoted" "#);
+        assert_eq!(python(r#"a \""""#), r#"a \\\"\"\""#.to_string() + " ");
+        assert_eq!(python("plain"), "plain");
     }
 
     #[test]

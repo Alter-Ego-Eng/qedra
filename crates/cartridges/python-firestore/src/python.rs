@@ -14,10 +14,7 @@ pub(crate) const HEADER: &str =
 /// The checks of writes: the same for every model.
 pub(crate) const CONTRACT: &str = include_str!("contract.py");
 
-/// A Python string literal (JSON's escapes are Python's).
-pub(crate) fn lit(text: &str) -> String {
-    serde_json::to_string(text).expect("a string is JSON")
-}
+pub(crate) use layout::{doc, import_from, lit};
 
 pub(crate) fn kind(k: Kind) -> &'static str {
     match k {
@@ -111,50 +108,6 @@ pub(crate) fn init(s: &Schema) -> String {
     )
 }
 
-/// A docstring at `indent`, wrapped to the line width: one line when it
-/// fits, or when its text takes one line (ruff then closes it there).
-/// Paragraphs are separated by blank lines.
-pub(crate) fn doc(text: &str, indent: &str) -> String {
-    let one = format!("{indent}\"\"\"{text}\"\"\"\n");
-    if one.chars().count() <= layout::width() && !text.contains('\n') {
-        return one;
-    }
-    // Room for closing quotes: a docstring that does not fit on one line
-    // takes two at least, as ruff and black keep it.
-    let width = layout::width() - 3 - indent.len();
-    let mut out = String::new();
-    for (n, paragraph) in text.split("\n\n").enumerate() {
-        if n > 0 {
-            out.push('\n');
-        }
-        let mut line = if n == 0 {
-            "\"\"\"".to_string()
-        } else {
-            String::new()
-        };
-        let mut empty = true;
-        for word in paragraph.split_whitespace() {
-            if !empty && line.chars().count() + 1 + word.chars().count() > width {
-                let _ = writeln!(out, "{indent}{line}");
-                line.clear();
-                empty = true;
-            }
-            if !empty {
-                line.push(' ');
-            }
-            line.push_str(word);
-            empty = false;
-        }
-        let _ = writeln!(out, "{indent}{line}");
-    }
-    // Text on one line: ruff closes the docstring on it, however long.
-    if out.lines().count() == 1 {
-        return format!("{}\"\"\"\n", out.trim_end_matches('\n'));
-    }
-    let _ = writeln!(out, "{indent}\"\"\"");
-    out
-}
-
 /// A statement ending in a call, as ruff formats it ([`layout`]).
 pub(crate) fn wrapped(indent: &str, head: &str, args: &[String]) -> String {
     let args = args.iter().map(|a| Py::from(a.clone())).collect();
@@ -179,21 +132,6 @@ pub(crate) fn def(indent: &str, name: &str, params: &[String], result: &str) -> 
         let _ = writeln!(s, "{indent}    {p},");
     }
     let _ = writeln!(s, "{close}");
-    s
-}
-
-/// `from MODULE import A, B` as ruff formats and sorts it: on one line
-/// when it fits, else one name per line in parentheses.
-pub(crate) fn import_from(module: &str, names: &[String]) -> String {
-    let one = format!("from {module} import {}", names.join(", "));
-    if one.chars().count() <= layout::width() {
-        return one + "\n";
-    }
-    let mut s = format!("from {module} import (\n");
-    for n in names {
-        let _ = writeln!(s, "    {n},");
-    }
-    s.push_str(")\n");
     s
 }
 
