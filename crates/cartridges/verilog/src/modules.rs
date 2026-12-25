@@ -149,16 +149,8 @@ impl<'a> Gen<'a> {
             banner,
             name: c.prefix.clone(),
             ports,
-            items: self.items(c, self.registers(c)?)?,
+            items: self.items(c, self.made_items(c)?)?,
         })
-    }
-
-    /// The declarations and the clocked registers as this builder writes
-    /// them: the oracle of those the transformation makes.
-    fn registers(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
-        let mut items = self.declarations(c);
-        items.extend(self.clocked(c)?);
-        Ok(items)
     }
 
     /// The next value of each register, and what the event of the cycle does.
@@ -219,18 +211,20 @@ impl<'a> Gen<'a> {
         ])
     }
 
-    /// What is inside a module: `made`, the declarations and the clocked
-    /// registers (which come last), with the logic between them and the
-    /// properties after them.
-    pub(super) fn items(
-        &self,
-        c: &ClassGen<'_>,
-        made: Vec<Statement>,
-    ) -> Result<Vec<Statement>, CartridgeError> {
-        let cls = c.b.class;
-        let mut items = made;
-        let clocked = items.split_off(items.len().saturating_sub(2));
+    /// What is inside a module as this builder writes it, without what the
+    /// cartridge adds ([`Gen::items`]): the oracle of what the
+    /// transformation makes.
+    fn made_items(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let mut items = self.declarations(c);
         items.push(Statement::BlankLine);
+        items.push(self.next_values(c)?);
+        items.extend(self.clocked(c)?);
+        items.extend(self.properties(c)?);
+        Ok(items)
+    }
+
+    /// The next values: the registers, kept if a range or a rule would break.
+    fn next_values(&self, c: &ClassGen<'_>) -> Result<Statement, CartridgeError> {
         let mut body = Vec::new();
         for r in &c.regs {
             body.push(set(format!("{}_d", r.name), atom(r.name.clone())));
@@ -247,7 +241,6 @@ impl<'a> Gen<'a> {
                 atom(format!("{}'d0", c.transition_bits())),
             ));
             body.push(directive("`endif"));
-            body.push(self.events(c)?);
         }
 
         // Rules on the result
@@ -272,15 +265,15 @@ impl<'a> Gen<'a> {
         }
         undo.push(set("status_d", atom(self.qs(Outcome::RuleBroken))));
         body.push(when(and(atom("accepted"), not(atom("rules_ok"))), undo));
-        items.push(always_comb(body));
+        Ok(always_comb(body))
+    }
 
-        items.extend(self.query_logic(c)?);
-        items.extend(clocked);
-
-        // Assertions
+    /// The ranges and rules as properties, for simulation.
+    fn properties(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let cls = c.b.class;
+        let mut items = Vec::new();
         let ranges = self.range_checks(c, "");
         let rules = self.rule_checks(c, "")?;
-        items.extend(self.formal(c, &ranges, &rules)?);
         if !ranges.is_empty() || !rules.is_empty() {
             items.push(directive("`else"));
             items.push(directive("`ifndef SYNTHESIS"));
@@ -310,6 +303,39 @@ impl<'a> Gen<'a> {
             items.push(directive("`endif"));
         }
         items.push(directive("`endif"));
+        Ok(items)
+    }
+
+    /// What is inside a module: `made`, with the events of the class in its
+    /// next values, then its queries, and the formal section after its
+    /// registers, which this crate builds until the transformation does.
+    pub(super) fn items(
+        &self,
+        c: &ClassGen<'_>,
+        made: Vec<Statement>,
+    ) -> Result<Vec<Statement>, CartridgeError> {
+        let mut items = Vec::new();
+        for mut x in made {
+            if let Statement::AlwaysComb { body } = &mut x {
+                if c.state.is_some() {
+                    let after = body
+                        .iter()
+                        .position(
+                            |b| matches!(b, Statement::Directive { text } if text == "`endif"),
+                        )
+                        .ok_or_else(|| missing(&c.prefix))?;
+                    body.insert(after + 1, self.events(c)?);
+                }
+                items.push(x);
+                items.extend(self.query_logic(c)?);
+            } else if matches!(x, Statement::AlwaysFf { .. }) {
+                items.push(x);
+                let (ranges, rules) = (self.range_checks(c, ""), self.rule_checks(c, "")?);
+                items.extend(self.formal(c, &ranges, &rules)?);
+            } else {
+                items.push(x);
+            }
+        }
         Ok(items)
     }
 
@@ -405,6 +431,7 @@ impl<'a> Gen<'a> {
             let mut posts = Vec::new();
             let mut k = 0;
             let procedures = self
+                .procedures
                 .machines
                 .iter()
                 .find(|m| m.class == c.b.class.id)
@@ -623,6 +650,7 @@ impl<'a> Gen<'a> {
         let bits = c.transition_bits();
         let mut k = 0;
         let procedures = self
+            .procedures
             .machines
             .iter()
             .find(|m| m.class == c.b.class.id)

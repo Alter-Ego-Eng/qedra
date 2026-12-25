@@ -211,6 +211,14 @@ fn every_model() -> Vec<(String, String)> {
     out
 }
 
+/// The same text; else the first line that differs.
+fn same(made: &str, by_hand: &str, at: &str) {
+    for (i, (a, b)) in made.lines().zip(by_hand.lines()).enumerate() {
+        assert_eq!(a, b, "{at}, line {}", i + 1);
+    }
+    assert_eq!(made, by_hand, "{at}");
+}
+
 /// The transformation `model/transformations/verilog.tuml` writes the
 /// package and the ports of the modules as the hand-written builder of this
 /// crate does, byte for byte, for every model of the repository and example
@@ -230,7 +238,7 @@ fn the_transformation_writes_what_the_hand_written_builder_writes() {
         let out = generate_text(&text).unwrap_or_else(|e| panic!("{at}: {e}"));
         assert_eq!(out.files().len(), files.len(), "{at}");
         for (name, text) in files {
-            assert_eq!(out.files()[&name], text, "{at}: {name}");
+            same(&out.files()[&name], &text, &format!("{at}: {name}"));
         }
         compared += 1;
     }
@@ -274,12 +282,13 @@ fn ports_at_the_edges_agree_with_the_builder() {
     }
     text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Reg\n";
     text += "  - signs: list of at most 3 integer from negative 4 to 4\n  - flags: list of at most 2 boolean\n  - wires: list of at most 4 Logic\n";
+    text += "\nRule \"low or wired\" for a Gate:\n  the edgen is at least negative 1073741824 or (the wire is equal to Reg and not (the module is equal to true)).\n\nRule \"less\" for a Gate:\n  the edgeq minus negative 3 is at most the number of the signs.\n";
     text += "\nState machine Always for a Gate:\n  - states: Idle, Begin (initial), Done\n  - on end with reg (integer from negative 3 to 3), Begin becomes Done\n  - on end with reg (integer from negative 3 to 3), Idle becomes Begin\n  - on start, Done becomes Idle\n";
     let model = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{e}"));
     let files = qed_cartridge_verilog::hand_written(&model).unwrap();
     let out = generate_text(&text).unwrap();
     for (name, text) in files {
-        assert_eq!(out.files()[&name], text, "{name}");
+        same(&out.files()[&name], &text, &name);
     }
     let gate = &out.files()["gate.sv"];
     assert!(gate.contains(" module_"), "{gate}");

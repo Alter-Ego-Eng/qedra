@@ -25,7 +25,7 @@ use qed_cartridge_api::bounded::{
     self, BoundedClass, BoundedQuery, Event, INT32_MAX, INT32_MIN, Kind, unsupported, words,
     words_num,
 };
-use qed_cartridge_api::procedure::{self, Machine, Operator, Value, lower};
+use qed_cartridge_api::procedure::{self, Operator, Value, lower};
 use qed_cartridge_api::rewrite;
 use qed_cartridge_api::rust::snake;
 use qed_cartridge_api::targets::{self, Outcome};
@@ -56,13 +56,18 @@ impl Cartridge for Verilog {
         let bounded = bounded::classes(input.model, targets::systemverilog())?;
         let queries = bounded::queries(input.model, targets::systemverilog())?;
         let g = Gen::new(input.model, &bounded, queries)?;
+        // What hardware cannot hold is refused with its element, before the
+        // transformation meets it.
+        for c in &g.classes {
+            g.rule_checks(c, "")?;
+        }
         let mut made = g.made()?.units.into_iter();
         let package = made.next().ok_or_else(|| missing("package"))?;
         out.emit(format!("{}_pkg.sv", g.prefix), print_unit(&package)?)?;
         for c in &g.classes {
-            // The transformation makes the banner, the ports and the
-            // registers, this crate the logic and the properties, until they
-            // are made there too.
+            // The transformation makes the module, but for its events, its
+            // queries and its formal section, added here until they are made
+            // there too.
             let Some(Unit::Module {
                 banner,
                 name,
@@ -338,9 +343,8 @@ struct Gen<'a> {
     prefix: String,
     classes: Vec<ClassGen<'a>>,
     /// What each event does (`model/transformations/procedures.tuml`).
-    machines: Vec<Machine>,
-    /// The classes' rules as values, rewritten for SystemVerilog.
-    rules: Vec<procedure::Rule>,
+    /// and the classes' rules as values, rewritten for SystemVerilog.
+    procedures: procedure::Procedures,
     /// The queries of the classes' lists (step 24).
     queries: Vec<BoundedQuery<'a>>,
     /// Names in scope besides an event's parameters: a query's, with their
@@ -359,8 +363,7 @@ impl<'a> Gen<'a> {
             model,
             prefix: snake(&model.name),
             classes: Vec::new(),
-            machines: procedures.machines,
-            rules: procedures.rules,
+            procedures,
             queries,
             names: RefCell::new(Vec::new()),
         };
@@ -584,12 +587,14 @@ impl<'a> Gen<'a> {
             &TRANSFORMATION,
             &[
                 metamodels::bounded(),
+                metamodels::procedure(),
                 metamodels::qed(),
                 metamodels::target(),
             ],
             metamodels::system_verilog(),
             &[
                 json(serde_json::to_value(bounded::view(self.model, target)?))?,
+                json(serde_json::to_value(&self.procedures))?,
                 json(serde_json::to_value(self.model))?,
                 json(serde_json::to_value(target))?,
             ],
@@ -908,7 +913,12 @@ impl<'a> Gen<'a> {
         suffix: &str,
     ) -> Result<Vec<(Sv, String)>, CartridgeError> {
         let mut out = Vec::new();
-        for inv in self.rules.iter().filter(|r| r.class == c.b.class.id) {
+        for inv in self
+            .procedures
+            .rules
+            .iter()
+            .filter(|r| r.class == c.b.class.id)
+        {
             let (text, t, _) = self.sexpr(c, None, &inv.rule, &inv.value, suffix)?;
             if t != Ty::Bool {
                 return Err(unsupported(&inv.rule, "a rule is a true/false condition"));
