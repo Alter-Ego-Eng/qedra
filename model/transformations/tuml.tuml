@@ -277,6 +277,7 @@ Make a QueryDeclaration from a Query:
   - order key: (the key of the ordering of the query if the query has an ordering, otherwise nothing)
   - order element: (the element of the query if the query has an ordering and the ordering of the query has no key, otherwise nothing)
   - descending: whether the query has an ordering and the descending of the ordering of the query is equal to true
+  - page: the page of the query
   - description: the description of the query
 
 Make a RequirementDeclaration from a Requirement and a Model:

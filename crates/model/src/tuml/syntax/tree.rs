@@ -294,6 +294,8 @@ pub struct QueryDecl {
     /// `, ordered by the KEY[, highest first]` (step 27): the key, and
     /// whether the highest come first.
     pub ordering: Option<(Name, bool)>,
+    /// `, in pages of at most N`.
+    pub page: Option<i64>,
     pub description: Option<String>,
 }
 

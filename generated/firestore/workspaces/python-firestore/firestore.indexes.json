@@ -28,6 +28,24 @@
       "collectionGroup": "projects",
       "fields": [
         {
+          "fieldPath": "space",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updated",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "queryScope": "COLLECTION"
+    },
+    {
+      "collectionGroup": "projects",
+      "fields": [
+        {
           "fieldPath": "team",
           "order": "ASCENDING"
         },

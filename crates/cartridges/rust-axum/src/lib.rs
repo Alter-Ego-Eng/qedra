@@ -39,6 +39,10 @@ impl Cartridge for RustAxum {
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         qed_cartridge_api::procedure::refuse_made_texts(input.model)?;
         qed_cartridge_api::procedure::refuse_navigation(input.model)?;
+        qed_cartridge_api::procedure::refuse_pages(
+            input.model,
+            "a service gives every answer; write the query without `in pages of …`",
+        )?;
         qed_cartridge_api::procedure::refuse_rights(
             input.model,
             "the handlers authenticate the caller but do not read their memberships (docs/research/roles.md)",

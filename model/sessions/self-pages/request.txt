@@ -1,0 +1,1 @@
+A query may give its answers in pages of at most so many: a project gathers thousands of runs, and a screen shows fifty.

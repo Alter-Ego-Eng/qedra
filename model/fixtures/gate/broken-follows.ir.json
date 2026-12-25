@@ -237,6 +237,7 @@
       "list": null,
       "name": "suppliers",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Part"

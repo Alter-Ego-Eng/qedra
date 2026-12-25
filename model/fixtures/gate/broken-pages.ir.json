@@ -1,0 +1,164 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Run.code",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Id"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Run.finished",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "finished",
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Run",
+      "invariants": [],
+      "name": "Run",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Pages",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Run.finished"
+            }
+          },
+          "op": "Ge",
+          "rhs": {
+            "ParamRef": {
+              "name": "least"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.runs",
+      "list": null,
+      "name": "runs",
+      "ordering": {
+        "descending": true,
+        "key": "Run.finished"
+      },
+      "page": 50,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "least",
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Run"
+    },
+    {
+      "condition": null,
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.early",
+      "list": null,
+      "name": "early",
+      "ordering": null,
+      "page": 5,
+      "params": [],
+      "projection": null,
+      "selects": "Run"
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "uses": [],
+  "version": 1
+}

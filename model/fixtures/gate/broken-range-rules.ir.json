@@ -435,6 +435,7 @@
       "list": null,
       "name": "busySensors",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,

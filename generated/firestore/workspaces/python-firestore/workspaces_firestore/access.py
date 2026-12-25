@@ -243,6 +243,14 @@ QUERY_RIGHTS: dict[str, tuple[QueryRight, ...]] = {
             objects=(("revision", Right("Viewer", on="Team", via="team", up=1)),),
         ),
     ),
+    "recent_projects": (
+        QueryRight("Viewer", objects=(("wanted", Right("Viewer", on="Team")),)),
+    ),
+    "revisions_by_note": (
+        QueryRight(
+            "Viewer", objects=(("project", Right("Viewer", on="Team", via="team")),)
+        ),
+    ),
     "revisions_noted": (
         QueryRight(
             "Viewer", objects=(("project", Right("Viewer", on="Team", via="team")),)
@@ -252,6 +260,7 @@ QUERY_RIGHTS: dict[str, tuple[QueryRight, ...]] = {
             objects=(("project", Right("Owner", on="PersonalSpace", via="space")),),
         ),
     ),
+    "seen_projects": (QueryRight("User", caller="wanted"),),
     "team_projects": (
         QueryRight("Viewer", objects=(("wanted", Right("Viewer", on="Team")),)),
     ),

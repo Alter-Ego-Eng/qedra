@@ -194,6 +194,7 @@
       "list": null,
       "name": "partsBelow",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Part"
@@ -223,6 +224,7 @@
       "list": null,
       "name": "missingParts",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,
@@ -262,6 +264,7 @@
       "list": null,
       "name": "assembliesAbove",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": "Part.name",
       "selects": "Part"
@@ -291,6 +294,7 @@
       "list": null,
       "name": "successors",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Part"
@@ -323,6 +327,7 @@
         "descending": true,
         "key": "Part.stock"
       },
+      "page": null,
       "params": [
         {
           "capacity": null,
@@ -365,6 +370,7 @@
         "descending": false,
         "key": "Part.name"
       },
+      "page": null,
       "params": [],
       "projection": "Part.name",
       "selects": "Part"
@@ -383,6 +389,7 @@
         "descending": false,
         "key": "Part.stock"
       },
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Part"

@@ -287,6 +287,45 @@ def merging_and_chunks():
     assert contract.merged(found, None, False) == [found[p] for p in sorted(found)]
 
 
+def pages():
+    from datetime import datetime, timedelta, timezone
+
+    assert (contract.page_size(None, 50), contract.page_size(7, 50)) == (50, 7)
+    integer = contract.Value(name="at", kind="integer")
+    moment = contract.Value(name="at", kind="moment")
+    text = contract.Value(name="at", kind="text")
+    now = datetime(2026, 12, 25, 9, 30, 1, 250, tzinfo=timezone.utc)
+    path = "projects/p/runs/r"
+    for v, key in ((integer, 5), (moment, now), (text, 'a "b" \u00e8/\u4e2d')):
+        after = contract.cursor(key, path)
+        assert contract.position(v, "runs", "projects/p", after) == (key, path)
+        assert contract.position(v, "runs", None, after) == (key, path)
+    good = contract.cursor(5, path)
+    naive = contract.cursor(now.replace(tzinfo=None), path)
+    for v, collection, parent, after in (
+        (text, "runs", "projects/p", good),
+        (moment, "runs", "projects/p", good),
+        (moment, "runs", "projects/p", naive),
+        (integer, "runs", "projects/p", contract.cursor(True, path)),
+        (integer, "runs", "projects/p", contract.cursor(now, path)),
+        (integer, "edits", "projects/p", good),
+        (integer, "runs", "projects/q", good),
+        (integer, "runs", None, contract.cursor(5, "runs")),
+        (integer, "runs", None, contract.cursor(5, "projects//runs/r")),
+        (integer, "runs", None, ""),
+        (integer, "runs", None, "not base64!"),
+        (integer, "runs", None, "W10="),
+        (integer, "runs", None, "W" * 20000),
+        (integer, "runs", None, 7),
+    ):
+        try:
+            contract.position(v, collection, parent, after)
+        except contract.InvalidError:
+            continue
+        raise AssertionError(f"{after!r} was taken for a cursor")
+    assert timedelta(0) == now.utcoffset()
+
+
 def compiles():
     # The modules that import Firestore: compiled, not imported.
     store = Path(model.__file__).with_name("store.py")
@@ -349,6 +388,7 @@ for check in [
     path_building,
     roles_and_tenants,
     merging_and_chunks,
+    pages,
     rights_tables,
     compiles,
 ]:

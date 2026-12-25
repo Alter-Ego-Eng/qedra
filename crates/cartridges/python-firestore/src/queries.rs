@@ -52,6 +52,8 @@ pub(crate) struct Query {
     pub filters: Vec<Filter>,
     /// The field ordered by, and whether the highest come first.
     pub order: Option<(String, bool)>,
+    /// The most answers given at once (`in pages of at most 50`).
+    pub page: Option<i64>,
     /// The field given instead of the document, and whether once each.
     pub projection: Option<(String, bool)>,
     /// A disjunction, or a quantifier over the list of a referenced
@@ -209,6 +211,7 @@ pub(crate) fn query(
             params,
             filters: Vec::new(),
             order,
+            page: q.page,
             projection: None,
             branches,
         });
@@ -288,6 +291,7 @@ pub(crate) fn query(
         params,
         filters,
         order,
+        page: q.page,
         projection,
         branches: Vec::new(),
     })
@@ -606,7 +610,8 @@ pub(crate) fn needs_composite(filters: &[Filter], order: &Option<(String, bool)>
 /// The Firestore queries a query of the model runs: the collection, where
 /// it looks, the filters and the order. A query merged from several
 /// (`crate::fanout`) runs each without an order (the answers are sorted in
-/// memory): the documents looked up, then the queried ones by `in`.
+/// memory), unless it gives pages: the documents looked up, then the queried
+/// ones by `in`.
 type Read = (usize, Scope, Vec<Filter>, Option<(String, bool)>);
 
 fn reads(q: &Query) -> Vec<Read> {
@@ -614,9 +619,11 @@ fn reads(q: &Query) -> Vec<Read> {
         return vec![(q.target, q.scope, q.filters.clone(), q.order.clone())];
     }
     let mut out = Vec::new();
+    // A page takes the first answers of each query, so each is ordered.
+    let order = q.page.and(q.order.clone());
     for b in &q.branches {
         match &b.lookup {
-            None => out.push((q.target, q.scope, b.filters.clone(), None)),
+            None => out.push((q.target, q.scope, b.filters.clone(), order.clone())),
             Some(l) => {
                 out.push((l.collection, l.scope, b.filters.clone(), None));
                 let chunk = Filter {
@@ -624,7 +631,7 @@ fn reads(q: &Query) -> Vec<Read> {
                     op: "in",
                     operand: "chunk".into(),
                 };
-                out.push((q.target, q.scope, vec![chunk], None));
+                out.push((q.target, q.scope, vec![chunk], order.clone()));
             }
         }
     }

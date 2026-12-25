@@ -86,11 +86,19 @@ def followsOk (m : Model) (q : Query) : Bool :=
 def queryParams (m : Model) : List (Query × Parameter) :=
   m.queries.toList.flatMap fun q => q.params.toList.map (q, ·)
 
+/-- `in pages of at most N`: at least one answer a page, in a stated order,
+each a whole object. -/
+def pageOk (q : Query) : Bool :=
+  match q.page with
+  | none => true
+  | some n => decide (1 ≤ n) && q.ordering.isSome && q.projection.isNone && q.follows.isNone
+
 def Spec (m : Model) : Prop :=
   (∀ q ∈ m.queries.toList, ∃ Γ, ctx m q = some Γ
     ∧ (∀ g, q.condition = some g → HasType Γ g boolT) ∧ projectionOk Γ q = true
     ∧ followsOk m q = true ∧ orderingOk Γ q = true)
   ∧ (∀ q ∈ queryParams m, ∀ r, q.2.range = some r → Ranges.WellFormed q.2.type r)
+  ∧ (∀ q ∈ m.queries.toList, pageOk q = true)
 
 /-- A parameter's range is well formed (`R.RangeEmpty`, `R.RangeType`). -/
 def paramOk (q : Query × Parameter) : Option Diagnostic :=
@@ -152,14 +160,27 @@ theorem queryOk_sound {m : Model} {q : Query} (h : queryOk m q = none) :
       next => cases h
     next => cases h
 
+def pageCheck (q : Query) : Option Diagnostic :=
+  require (pageOk q = true) (err q.id ModelRule.QPage
+    s!"query \"{words q.name}\" gives pages without what a page needs: at least one answer each, an order, and whole objects"
+    "write \"each run of the runs, ordered by the finished, highest first, in pages of at most 50\"")
+
 def check (m : Model) : List Diagnostic :=
   report m.queries.toList (queryOk m) ++ report (queryParams m) paramOk
+    ++ report m.queries.toList pageCheck
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
-  have h1 := append_eq_nil_left h
-  have h2 := append_eq_nil_right h
-  refine ⟨fun q hq => queryOk_sound (report_sound h1 q hq), ?_⟩
+  have h12 := append_eq_nil_left h
+  have h3 := append_eq_nil_right h
+  have h1 := append_eq_nil_left h12
+  have h2 := append_eq_nil_right h12
+  refine ⟨fun q hq => queryOk_sound (report_sound h1 q hq), ?params, ?pages⟩
+  case pages =>
+    intro q hq
+    have := report_sound h3 q hq
+    unfold pageCheck at this
+    exact require_sound this
   intro q hq r hr
   have := report_sound h2 q hq
   unfold paramOk at this; rw [hr] at this

@@ -308,6 +308,8 @@ A QueryDeclaration is a kind of Block and has:
     > The element itself is the key when the list holds values.
   - descending: boolean
     > `, highest first`.
+  - page: optional integer
+    > `, in pages of at most 50`.
   - description: optional text
 
 A RequirementDeclaration is a kind of Block and has:

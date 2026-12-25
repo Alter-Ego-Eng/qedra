@@ -1,0 +1,1 @@
+A rule for queries that give their answers in pages: at least one a page, ordered, whole objects.

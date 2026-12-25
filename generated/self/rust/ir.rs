@@ -424,6 +424,10 @@ pub struct Query {
     pub follows: Option<Id>,
     /// The order of the answers; none keeps the source's order.
     pub ordering: Option<Ordering>,
+    /// The most answers given at once (`in pages of at most 50`): the caller
+    /// asks for the next ones from where a page ended. None gives every
+    /// answer (catalogue entry Q.Page).
+    pub page: Option<i64>,
 }
 
 /// A requirement in words (its description), traced to the model elements

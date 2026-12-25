@@ -658,6 +658,7 @@
       "list": null,
       "name": "largeOrders",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,
@@ -690,6 +691,7 @@
       "list": null,
       "name": "currenciesInUse",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": "Order.currency",
       "selects": "Order"
@@ -724,6 +726,7 @@
       "list": null,
       "name": "ordersOfBlockedCustomers",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Order"

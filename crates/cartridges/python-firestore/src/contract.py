@@ -8,9 +8,11 @@ tested) without it.
 
 from __future__ import annotations
 
+import base64
+import json
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Generic, TypeVar
@@ -22,6 +24,8 @@ INT64_MAX = 2**63 - 1
 VERSION = "_version"
 # The most values Firestore's `in` takes in one query.
 IN_LIMIT = 30
+# The longest text to go on after: a path and a text value fit well within.
+MAX_CURSOR = 16384
 
 
 class InvalidError(ValueError):
@@ -138,6 +142,15 @@ class Read(Generic[T]):
     key: str
     path: str
     token: Any
+
+
+@dataclass(frozen=True)
+class Page(Generic[T]):
+    """Some of a query's answers, in its order, and the text to give back as
+    `after` for the ones that follow (None: there are none)."""
+
+    items: Sequence[T]
+    after: str | None
 
 
 def _bounds(v: Value) -> str:
@@ -370,12 +383,61 @@ def chunks(values: Iterable[str], size: int = IN_LIMIT) -> list[list[str]]:
     return [every[i : i + size] for i in range(0, len(every), size)]
 
 
+def _segments(path: str) -> list[str]:
+    """What Firestore compares of two paths: their parts, one by one."""
+    return path.split("/")
+
+
 def merged(found: Mapping[str, Any], key: str | None, descending: bool) -> list[Any]:
     """The documents several queries found, each once (`found` is by path),
     in the order of their paths, then sorted by the field `key` when the
     query is ordered: equal keys keep the order of the paths, as a single
     query ordered by the key and then by path gives them."""
-    snaps = [found[path] for path in sorted(found)]
+    snaps = [found[path] for path in sorted(found, key=_segments)]
     if key is not None:
         snaps.sort(key=lambda snap: snap.get(key), reverse=descending)
     return snaps
+
+
+def page_size(limit: int | None, most: int) -> int:
+    """The answers a page may have: `limit`, at most what the model allows."""
+    if limit is None:
+        return most
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= most:
+        raise InvalidError(f"a page has from 1 to {most} answers")
+    return limit
+
+
+def cursor(key: Any, path: str) -> str:
+    """Where a page ended: the value its query is ordered by and the path of its
+    last document, which tells equal values apart."""
+    given = [key.isoformat() if isinstance(key, datetime) else key, path]
+    return base64.urlsafe_b64encode(json.dumps(given).encode()).decode()
+
+
+def position(
+    v: Value, collection: str, parent: str | None, after: str
+) -> tuple[Any, str]:
+    """The value and the path of a cursor; InvalidError for a text that is not one
+    of this query's: of its order's kind, on a document it may answer."""
+    refused = InvalidError("the text to go on after is not one this query gave")
+    if not isinstance(after, str) or len(after) > MAX_CURSOR:
+        raise refused
+    try:
+        text = base64.b64decode(after, altchars=b"-_", validate=True)
+        key, path = json.loads(text)
+        if v.kind == "moment":
+            key = datetime.fromisoformat(key)
+    except (ValueError, TypeError, RecursionError):
+        raise refused from None
+    kinds = {"integer": (int,), "number": (int, float), "moment": (datetime,)}
+    if isinstance(key, bool) or not isinstance(key, kinds.get(v.kind, (str,))):
+        raise refused
+    if isinstance(key, datetime) and key.utcoffset() is None:
+        raise refused
+    parts = _segments(path) if isinstance(path, str) else []
+    if not parts or not all(parts) or len(parts) % 2 or parts[-2] != collection:
+        raise refused
+    if parent is not None and "/".join(parts[:-2]) != parent:
+        raise refused
+    return key, path

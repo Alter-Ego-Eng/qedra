@@ -24,6 +24,7 @@ impl Resolver {
             params.push(x);
         }
         let mut query = Query {
+            page: q.page,
             id,
             name,
             context: None,

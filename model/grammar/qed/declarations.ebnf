@@ -70,7 +70,16 @@ trace_item =
 
 (* `each Part reachable through the components` (step 35d). `, ordered by the
    total, highest first` (step 27). *)
-selection = [ "the" [ "distinct" ] name "of" ] "each" ( UPPER [ "reachable" "through" "the" name ] | name "of" "the" name ) [ "such" "that" condition ] [ "," "ordered" "by" "the" name [ "," "highest" "first" ] ] ;
+selection = [ "the" [ "distinct" ] name "of" ] "each" ( UPPER [ "reachable" "through" "the" name ] | name "of" "the" name ) [ "such" "that" condition ] [ "," selection_end ] ;
+
+(* `ordered by the finished, highest first, in pages of at most 50`: pages
+   without an order parse, and Q.Page refuses them. *)
+selection_end =
+    "ordered" "by" "the" name [ "," ( "highest" "first" [ "," pages ] | pages ) ]
+  | pages
+  ;
+
+pages = "in" "pages" "of" "at" "most" NUMBER ;
 
 (* An operation of a class (step 35d). *)
 bridge = "Operation" name [ "for" small_article UPPER ] [ "with" bridge_parameter { "and" bridge_parameter } ] "gives" bridge_type [ "or" "refuses" ] bridge_end ;

@@ -63,6 +63,7 @@ pub(crate) fn store(s: &Schema) -> String {
             "DeniedError",
             "InvalidError",
             "NotFoundError",
+            "Page",
             "Read",
             "RefusedError",
             "Shape",
@@ -70,6 +71,7 @@ pub(crate) fn store(s: &Schema) -> String {
         ]
         .into_iter()
         .filter(|n| *n != "DeniedError" || crate::rights::on(s))
+        .filter(|n| *n != "Page" || paged(s))
         .map(String::from)
         .collect::<Vec<_>>(),
     ));
@@ -85,6 +87,9 @@ pub(crate) fn store(s: &Schema) -> String {
     );
     parameters(s, &mut out);
     out.push_str(HELPERS);
+    if paged(s) {
+        out.push_str(&page_helpers());
+    }
     if crate::rights::on(s) {
         out.push_str(&crate::rights::helpers());
     }
@@ -625,6 +630,115 @@ pub(crate) fn free(name: &str) -> bool {
     !METHODS.contains(&name)
 }
 
+/// Whether some query gives its answers in pages.
+fn paged(s: &Schema) -> bool {
+    s.queries.iter().any(|q| q.page.is_some())
+}
+
+/// The value a query in pages is ordered by, as `model.py` states it.
+fn order_value(s: &Schema, q: &Query) -> (String, bool) {
+    let (key, descending) = q.order.as_ref().expect("the gate orders pages (Q.Page)");
+    let shape = &s.collections[q.target].shape;
+    (format!("model.{shape}.field({})", lit(key)), *descending)
+}
+
+/// Of a query in pages: its order, equal values by path, the first answers
+/// after the last page and one more, which tells whether others follow.
+/// Nothing for other queries.
+pub(crate) fn first(s: &Schema, q: &Query, indent: &str) -> String {
+    if q.page.is_none() {
+        return String::new();
+    }
+    let (value, descending) = order_value(s, q);
+    let parent = if q.scope == Scope::Parent {
+        "parent"
+    } else {
+        "None"
+    };
+    let args = vec![
+        "client".into(),
+        "query".into(),
+        value.into(),
+        if descending { "True" } else { "False" }.into(),
+        lit(&s.collections[q.target].name).into(),
+        parent.into(),
+        "after".into(),
+    ];
+    let query = layout::call("_from", args);
+    let mut out = layout::statement(indent, "query = ", &query);
+    let _ = writeln!(out, "{indent}query = query.limit(limit + 1)");
+    out
+}
+
+/// `return _page(…)`: the page made of `snaps`.
+pub(crate) fn page(s: &Schema, q: &Query, snaps: &str) -> String {
+    let t = &s.collections[q.target];
+    let (key, _) = q.order.as_ref().expect("the gate orders pages (Q.Page)");
+    let args = vec![
+        format!("model.{}", t.shape).into(),
+        t.class.clone().into(),
+        lit(key).into(),
+        snaps.into(),
+        "limit".into(),
+    ];
+    layout::statement("        ", "return ", &layout::call("_page", args))
+}
+
+/// The functions of the store that queries in pages share.
+fn page_helpers() -> String {
+    let mut out = def(
+        "",
+        "_from",
+        &[
+            "client: Any".into(),
+            "query: Any".into(),
+            "v: Value".into(),
+            "descending: bool".into(),
+            "collection: str".into(),
+            "parent: str | None".into(),
+            "after: str | None".into(),
+        ],
+        "Any",
+    );
+    out.push_str(
+        r#"    """The query in its order, equal values by path, going on after a page."""
+    way = firestore.Query.DESCENDING if descending else firestore.Query.ASCENDING
+    query = query.order_by(v.name, direction=way).order_by("__name__")
+    if after is None:
+        return query
+    key, path = contract.position(v, collection, parent, after)
+    return query.start_after({v.name: key, "__name__": client.document(path)})
+
+
+"#,
+    );
+    out.push_str(&def(
+        "",
+        "_page",
+        &[
+            "shape: Shape".into(),
+            "cls: type[T]".into(),
+            "key: str".into(),
+            "snaps: Sequence[Any]".into(),
+            "limit: int".into(),
+        ],
+        "Page[Read[T]]",
+    ));
+    out.push_str(
+        r#"    """The page of the first `limit` documents, and where to go on when there are
+    more."""
+    items = [_wrap(shape, cls, snap) for snap in snaps[:limit]]
+    if len(snaps) <= limit:
+        return Page(items, None)
+    last = snaps[limit - 1]
+    return Page(items, contract.cursor(last.get(key), last.reference.path))
+
+
+"#,
+    );
+    out
+}
+
 fn query_method(s: &Schema, q: &Query) -> String {
     let t = &s.collections[q.target];
     let mut params = Vec::new();
@@ -643,8 +757,14 @@ fn query_method(s: &Schema, q: &Query) -> String {
             let ty = f.map_or_else(|| "Any".into(), |f| py_type(&f.value));
             format!("Sequence[{ty}]")
         }
+        None if q.page.is_some() => format!("Page[Read[{}]]", t.class),
         None => format!("Sequence[Read[{}]]", t.class),
     };
+    if q.page.is_some() {
+        params.push("*".into());
+        params.push("limit: int | None = None".into());
+        params.push("after: str | None = None".into());
+    }
     let params = crate::rights::with_caller(s, params);
     let mut out = signature(&q.name, &params, &result);
     out.push_str(&doc(
@@ -672,6 +792,9 @@ fn query_method(s: &Schema, q: &Query) -> String {
         ));
     }
     crate::rights::ask(s, q, &mut out);
+    if let Some(most) = q.page {
+        let _ = writeln!(out, "        limit = contract.page_size(limit, {most})");
+    }
     if !q.branches.is_empty() {
         out.push_str(&crate::fanout::body(s, q));
         out.push('\n');
@@ -717,6 +840,13 @@ fn query_method(s: &Schema, q: &Query) -> String {
         );
         let call = layout::call("query.where", vec![layout::keyword("filter", filter)]);
         out.push_str(&layout::statement("        ", "query = ", &call));
+    }
+    if q.page.is_some() {
+        out.push_str(&first(s, q, "        "));
+        out.push_str("        snaps = list(query.stream())\n");
+        out.push_str(&page(s, q, "snaps"));
+        out.push('\n');
+        return out;
     }
     if let Some((key, descending)) = &q.order {
         if *descending {

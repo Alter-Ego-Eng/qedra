@@ -448,6 +448,12 @@ A ModelRule is one of:
     > an attribute that holds the caller who creates the object is a
     > single text, neither optional nor a list, with no initial value: the
     > caller's identity is its value
+  - QPage
+    > Element: query.
+    > a query in pages (`in pages of at most 50`) has at least one answer a
+    > page and an order (`ordered by the K`), since a page of answers in no
+    > stated order says nothing; it gives whole objects, not one attribute
+    > of each
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

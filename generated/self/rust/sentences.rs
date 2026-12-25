@@ -168,6 +168,7 @@ pub enum Block {
         order_key: Option<String>,
         order_element: Option<String>,
         descending: bool,
+        page: Option<i64>,
         description: Option<String>,
     },
     /// `Requirement "pay before shipping" for an Order, refining "safe

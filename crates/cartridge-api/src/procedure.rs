@@ -925,6 +925,18 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
     }
 }
 
+/// A target that gives every answer of a query refuses one in pages: its
+/// caller counts on the bound.
+pub fn refuse_pages(model: &qed_model::ir::Model, why: &str) -> Result<(), crate::CartridgeError> {
+    match model.queries.iter().find(|q| q.page.is_some()) {
+        Some(q) => Err(crate::bounded::unsupported(
+            &q.id,
+            format!("a query in pages is not generated here yet: {why}"),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// A target that does not check who may do what refuses a model with
 /// rights (roadmap step 36), with `why`: ignoring them would leave open
 /// what the model closes. So does one with an attribute that holds the

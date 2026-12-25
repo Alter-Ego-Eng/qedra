@@ -752,9 +752,32 @@ fn the_projects_a_user_can_see_are_merged_from_several_queries() {
     }
     let indexes: serde_json::Value =
         serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap();
-    // The composite index is the team's projects' (ordered by Firestore);
-    // the merged query's reads need only the members' group override.
-    assert_eq!(indexes["indexes"].as_array().unwrap().len(), 1);
+    // A merged query sorted in memory needs only the members' group
+    // override. The same query in pages has Firestore order each branch, so
+    // each owner's projects have an index, by path where dates are equal.
+    let composite: Vec<Vec<(&str, &str)>> = indexes["indexes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            assert_eq!(i["collectionGroup"], "projects");
+            let fields = i["fields"].as_array().unwrap().iter();
+            fields
+                .map(|f| {
+                    let name = f["fieldPath"].as_str().unwrap();
+                    (name, f["order"].as_str().unwrap())
+                })
+                .collect()
+        })
+        .collect();
+    let by = |owner| {
+        vec![
+            (owner, "ASCENDING"),
+            ("updated", "DESCENDING"),
+            ("__name__", "ASCENDING"),
+        ]
+    };
+    assert_eq!(composite, [by("space"), by("team")]);
     let overrides: Vec<(&str, &str)> = indexes["fieldOverrides"]
         .as_array()
         .unwrap()

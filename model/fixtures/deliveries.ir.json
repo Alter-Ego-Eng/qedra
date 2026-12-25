@@ -1019,6 +1019,7 @@
       "list": null,
       "name": "stuckDeliveries",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": "Delivery"
@@ -1078,6 +1079,7 @@
       "list": "Customer.recentWeights",
       "name": "weightsBeyondSponsor",
       "ordering": null,
+      "page": null,
       "params": [],
       "projection": null,
       "selects": null
@@ -1138,6 +1140,7 @@
       "list": "Customer.recentWeights",
       "name": "weightsBeyondLoad",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,

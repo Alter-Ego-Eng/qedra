@@ -27,6 +27,8 @@ Refuse a Query if the query has a context and (the abstract of the Class identif
 Refuse a Query if the query has an ordering and the ordering of the query has a key and the lower of the multiplicity of the Attribute identified by the key of the ordering of the query is equal to 0: "an ordering by an optional attribute (absent values have no place yet)".
 > An ordering compares values that are all present.
 
+Refuse a Query if the query has a page: "a query in pages (a metamodel's queries give every answer)".
+
 Refuse a Query if the query has an ordering and ((the ordering of the query has a key and the type of the Attribute identified by the key of the ordering of the query is a PrimTypeRef and the prim of the type of the Attribute identified by the key of the ordering of the query is equal to "Decimal") or (the ordering of the query has no key and the query has a list and the type of the Attribute identified by the list of the query is a PrimTypeRef and the prim of the type of the Attribute identified by the list of the query is equal to "Decimal")): "an ordering by a decimal, which a metamodel keeps as a text".
 > The IR keeps decimals as texts: their order is not the order of the
 > numbers.

@@ -855,6 +855,14 @@
           ],
           "description": "The order of the answers; none keeps the source's order."
         },
+        "page": {
+          "description": "The most answers given at once (`in pages of at most 50`): the caller\nasks for the next ones from where a page ended. None gives every\nanswer (catalogue entry Q.Page).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "params": {
           "items": {
             "$ref": "types.v1.schema.json#/$defs/Parameter"

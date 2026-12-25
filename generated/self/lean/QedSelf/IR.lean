@@ -593,6 +593,10 @@ structure Query where
   follows : Option Id
   /-- The order of the answers; none keeps the source's order. -/
   ordering : Option Ordering
+  /-- The most answers given at once (`in pages of at most 50`): the caller
+    asks for the next ones from where a page ended. None gives every
+    answer (catalogue entry Q.Page). -/
+  page : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Query where
@@ -609,7 +613,8 @@ instance : ToJson Query where
     ("distinct", toJson x.distinct),
     ("description", (Json.ofOption toJson) x.description),
     ("follows", (Json.ofOption toJson) x.follows),
-    ("ordering", (Json.ofOption toJson) x.ordering)]
+    ("ordering", (Json.ofOption toJson) x.ordering),
+    ("page", (Json.ofOption toJson) x.page)]
 
 instance : FromJson Query where
   fromJson? j := do
@@ -626,7 +631,8 @@ instance : FromJson Query where
       distinct := (← j.getWith fromJson? "distinct"),
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       follows := (← j.getWith (Json.toOption fromJson?) "follows"),
-      ordering := (← j.getWith (Json.toOption fromJson?) "ordering") }
+      ordering := (← j.getWith (Json.toOption fromJson?) "ordering"),
+      page := (← j.getWith (Json.toOption fromJson?) "page") }
 
 /-- A requirement in words (its description), traced to the model elements
   that satisfy it and to the requirements it refines (as a software

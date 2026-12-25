@@ -398,6 +398,7 @@
       "list": null,
       "name": "teamProjects",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,
@@ -444,6 +445,7 @@
       "list": null,
       "name": "projectsNamed",
       "ordering": null,
+      "page": null,
       "params": [
         {
           "capacity": null,

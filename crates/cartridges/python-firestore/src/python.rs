@@ -140,6 +140,17 @@ pub(crate) fn def(indent: &str, name: &str, params: &[String], result: &str) -> 
 const FIXED_DEFS: &[(&str, &str, &[&str], &str)] = &[
     (
         "",
+        "position",
+        &[
+            "v: Value",
+            "collection: str",
+            "parent: str | None",
+            "after: str",
+        ],
+        "tuple[Any, str]",
+    ),
+    (
+        "",
         "check_key",
         &[
             "key: Any",

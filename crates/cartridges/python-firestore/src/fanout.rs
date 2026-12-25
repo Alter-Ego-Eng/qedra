@@ -18,7 +18,9 @@
 //!
 //! The answers are merged by path, each once, and sorted in memory as the
 //! query is ordered (by path when it is not), so the sub-queries need no
-//! composite index (`contract.chunks`, `contract.merged`).
+//! composite index (`contract.chunks`, `contract.merged`). A query in pages
+//! takes the first answers of each, one more than the page: the first of the
+//! whole are among them, and each sub-query then needs the order's index.
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
@@ -319,12 +321,13 @@ pub(crate) fn body(s: &Schema, q: &Query) -> String {
         out
     };
     let keep = |indent: &str| -> String {
+        let ordered = crate::store::first(s, q, indent);
         let pairs = layout::call_for(
             "found.update",
             Py::from("(snap.reference.path, snap)".to_string()),
             "snap in query.stream()",
         );
-        layout::statement(indent, "", &pairs)
+        ordered + &layout::statement(indent, "", &pairs)
     };
     for b in &q.branches {
         match &b.lookup {
@@ -372,6 +375,10 @@ pub(crate) fn body(s: &Schema, q: &Query) -> String {
     let args = vec!["found".to_string(), key, format!("descending={flag}")];
     let merged = layout::call("contract.merged", args.into_iter().map(Py::from).collect());
     out.push_str(&layout::statement("        ", "answers = ", &merged));
+    if q.page.is_some() {
+        out.push_str(&crate::store::page(s, q, "answers"));
+        return out;
+    }
     let wrap = layout::call(
         "_wrap",
         vec![

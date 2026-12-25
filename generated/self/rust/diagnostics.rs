@@ -466,12 +466,18 @@ pub enum ModelRule {
     /// single text, neither optional nor a list, with no initial value: the
     /// caller's identity is its value
     SCreator,
+    /// Element: query.
+    /// a query in pages (`in pages of at most 50`) has at least one answer a
+    /// page and an order (`ordered by the K`), since a page of answers in no
+    /// stated order says nothing; it gives whole objects, not one attribute
+    /// of each
+    QPage,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 98] = [
+    pub const ALL: [Self; 99] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -570,6 +576,7 @@ impl ModelRule {
         Self::SHolder,
         Self::SRight,
         Self::SCreator,
+        Self::QPage,
     ];
 
     /// The value's name in the model.
@@ -673,6 +680,7 @@ impl ModelRule {
             Self::SHolder => "SHolder",
             Self::SRight => "SRight",
             Self::SCreator => "SCreator",
+            Self::QPage => "QPage",
         }
     }
 
@@ -948,6 +956,9 @@ impl ModelRule {
             }
             Self::SCreator => {
                 "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
+            }
+            Self::QPage => {
+                "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
             }
         }
     }

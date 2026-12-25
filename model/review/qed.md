@@ -110,6 +110,7 @@ classDiagram
     element: optional text
     distinct: boolean
     description: optional text
+    page: optional integer
   }
   class Requirement {
     id: identifier
@@ -776,6 +777,12 @@ Attributes:
 - **ordering**: optional Ordering
 
   The order of the answers; none keeps the source's order.
+
+- **page**: optional integer
+
+  The most answers given at once (`in pages of at most 50`): the caller
+  asks for the next ones from where a page ended. None gives every
+  answer (catalogue entry Q.Page).
 
 ## Requirement
 

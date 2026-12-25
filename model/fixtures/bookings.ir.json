@@ -284,6 +284,7 @@
         "descending": false,
         "key": "Booking.start"
       },
+      "page": null,
       "params": [
         {
           "capacity": null,
@@ -333,6 +334,7 @@
         "descending": true,
         "key": "Booking.created"
       },
+      "page": null,
       "params": [
         {
           "capacity": null,

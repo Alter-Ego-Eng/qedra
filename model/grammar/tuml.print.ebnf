@@ -544,6 +544,7 @@ query_text returns QueryDeclaration =
     [ "such" "that" condition=condition ]
     [ ? glue ? "," "ordered" "by" "the" ( orderKey=TUML_NAME | orderElement=TUML_WORDS )
       [ ? glue ? "," descending?=( "highest" "first" ) ] ]
+    [ ? glue ? "," "in" "pages" "of" "at" "most" page=NATURAL ]
     ? glue ? "." ;
 
 (* `Requirement "pay before shipping" for an Order, refining "safe

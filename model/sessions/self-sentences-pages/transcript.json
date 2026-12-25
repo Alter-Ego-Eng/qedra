@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-pages/before.tuml",
+  "change": "The sentence of a query that gives its answers in pages ends with `, in pages of at most 50`.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A QueryDeclaration is a kind of Block and has:\n  > `Query open orders for a Customer:` and, on the next line, what it\n  > selects: `each Order such that the status of the order is equal to\n  > Open, ordered by the placed, highest first.`\n    - name: text\n    - article: optional text\n    - context: optional text\n    - params: list of ParameterText\n    - projection: optional text\n      > `the name of each Customer`: the attribute it answers.\n    - unique: boolean\n      > `the distinct name of …`: each answer once.\n    - selects: optional text\n    - follows: optional text\n      > `reachable through the parent`.\n    - element: optional text\n    - list: optional text\n      > `each item of the items`: a list it selects from.\n    - condition: optional Expr\n    - order key: optional text\n    - order element: optional text\n      > The element itself is the key when the list holds values.\n    - descending: boolean\n      > `, highest first`.\n    - page: optional integer\n      > `, in pages of at most 50`.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

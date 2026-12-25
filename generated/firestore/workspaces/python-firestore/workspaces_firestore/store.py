@@ -22,6 +22,7 @@ from .contract import (
     DeniedError,
     InvalidError,
     NotFoundError,
+    Page,
     Read,
     RefusedError,
     Shape,
@@ -43,6 +44,11 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
     "revisions_noted": (Value(name="wanted", kind="text", length=80),),
     "comments_in_order": (),
     "visible_projects": (Value(name="wanted", kind="text", length=40),),
+    "recent_projects": (
+        Value(name="wanted", kind="reference", pattern=r"teams/[^/]+", target="Team"),
+    ),
+    "seen_projects": (Value(name="wanted", kind="text", length=40),),
+    "revisions_by_note": (),
 }
 
 
@@ -119,6 +125,36 @@ def _dependents(
                 more = f"more than {MAX_COPIES} documents copy what this changes"
                 raise RefusedError(f"{path}: {more}")
     return out
+
+
+def _from(
+    client: Any,
+    query: Any,
+    v: Value,
+    descending: bool,
+    collection: str,
+    parent: str | None,
+    after: str | None,
+) -> Any:
+    """The query in its order, equal values by path, going on after a page."""
+    way = firestore.Query.DESCENDING if descending else firestore.Query.ASCENDING
+    query = query.order_by(v.name, direction=way).order_by("__name__")
+    if after is None:
+        return query
+    key, path = contract.position(v, collection, parent, after)
+    return query.start_after({v.name: key, "__name__": client.document(path)})
+
+
+def _page(
+    shape: Shape, cls: type[T], key: str, snaps: Sequence[Any], limit: int
+) -> Page[Read[T]]:
+    """The page of the first `limit` documents, and where to go on when there are
+    more."""
+    items = [_wrap(shape, cls, snap) for snap in snaps[:limit]]
+    if len(snaps) <= limit:
+        return Page(items, None)
+    last = snaps[limit - 1]
+    return Page(items, contract.cursor(last.get(key), last.reference.path))
 
 
 def _scope(
@@ -896,3 +932,111 @@ class ProjectRepository:
             found.update((snap.reference.path, snap) for snap in query.stream())
         answers = contract.merged(found, "updated", descending=True)
         return [_wrap(model.PROJECT, Project, snap) for snap in answers]
+
+    def recent_projects(
+        self,
+        wanted: str,
+        *,
+        caller: access.Caller,
+        limit: int | None = None,
+        after: str | None = None,
+    ) -> Page[Read[Project]]:
+        """A team's projects a page at a time, the last changed first (query `recent
+        projects`).
+        """
+        _check("recent_projects", (wanted,))
+        self._store.ask(caller, "Project", "recent_projects", {"wanted": wanted})
+        limit = contract.page_size(limit, 50)
+        client = self._store.client("Project", "read")
+        query = client.collection("projects")
+        query = query.where(filter=FieldFilter("team", "==", wanted))
+        query = _from(
+            client, query, model.PROJECT.field("updated"), True, "projects", None, after
+        )
+        query = query.limit(limit + 1)
+        snaps = list(query.stream())
+        return _page(model.PROJECT, Project, "updated", snaps, limit)
+
+    def seen_projects(
+        self,
+        wanted: str,
+        *,
+        caller: access.Caller,
+        limit: int | None = None,
+        after: str | None = None,
+    ) -> Page[Read[Project]]:
+        """The projects a user can see, a page at a time: each page reads its own
+        (query `seen projects`).
+        """
+        _check("seen_projects", (wanted,))
+        self._store.ask(caller, "Project", "seen_projects", {"wanted": wanted})
+        limit = contract.page_size(limit, 100)
+        found: dict[str, Any] = {}
+        client = self._store.client("PersonalSpace", "read")
+        query = client.collection("personal_spaces")
+        query = query.where(filter=FieldFilter("user", "==", wanted))
+        owners = [snap.reference.path for snap in query.stream()]
+        client = self._store.client("Project", "read")
+        for chunk in contract.chunks(owners):
+            query = client.collection("projects")
+            query = query.where(filter=FieldFilter("space", "in", chunk))
+            query = _from(
+                client,
+                query,
+                model.PROJECT.field("updated"),
+                True,
+                "projects",
+                None,
+                after,
+            )
+            query = query.limit(limit + 1)
+            found.update((snap.reference.path, snap) for snap in query.stream())
+        client = self._store.client("Member", "read")
+        query = client.collection_group("members")
+        query = query.where(filter=FieldFilter("user", "==", wanted))
+        owners = [snap.reference.parent.parent.path for snap in query.stream()]
+        client = self._store.client("Project", "read")
+        for chunk in contract.chunks(owners):
+            query = client.collection("projects")
+            query = query.where(filter=FieldFilter("team", "in", chunk))
+            query = _from(
+                client,
+                query,
+                model.PROJECT.field("updated"),
+                True,
+                "projects",
+                None,
+                after,
+            )
+            query = query.limit(limit + 1)
+            found.update((snap.reference.path, snap) for snap in query.stream())
+        answers = contract.merged(found, "updated", descending=True)
+        return _page(model.PROJECT, Project, "updated", answers, limit)
+
+    def revisions_by_note(
+        self,
+        project: str,
+        *,
+        caller: access.Caller,
+        limit: int | None = None,
+        after: str | None = None,
+    ) -> Page[Read[Revision]]:
+        """The answers (query `revisions by note`)."""
+        parent = paths.project_path(project)
+        self._store.ask(caller, "Revision", "revisions_by_note", {"project": parent})
+        limit = contract.page_size(limit, 20)
+        client = self._store.client("Revision", "read")
+        _require(client, None, parent)
+        query = client.collection(parent + "/revisions")
+        query = _from(
+            client,
+            query,
+            model.REVISION.field("note"),
+            False,
+            "revisions",
+            parent,
+            after,
+        )
+        query = query.limit(limit + 1)
+        snaps = list(query.stream())
+        return _page(model.REVISION, Revision, "note", snaps, limit)

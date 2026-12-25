@@ -10,6 +10,7 @@ and the emulator's documents cleared before each test.
 `scripts/check-firestore.sh` runs it.
 """
 
+import functools
 import os
 import unittest
 import urllib.request
@@ -229,6 +230,89 @@ class Workspaces(unittest.TestCase):
         self.assertEqual(len(s.projects.revisions_noted(p, "first", caller="ada")), 1)
         with self.assertRaises(c.DeniedError):
             s.revisions.get(p, r, caller="vic")
+
+    def pages(self, ask, limit: int) -> list[list[str]]:
+        """Every page of a query, as titles, until there is none after."""
+        out, after = [], None
+        while True:
+            page = ask(limit=limit, after=after)
+            out.append([r.value.title for r in page.items])
+            after = page.after
+            if after is None:
+                return out
+            self.assertEqual(len(page.items), limit)
+            self.assertLess(len(out), 50)
+
+    def test_pages_neither_skip_nor_repeat(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        s.teams.create(m.Team(code=code(1)), caller=server)
+        s.teams.create(m.Team(code=code(2)), caller=server)
+        for i in (1, 2):
+            s.members.create(
+                code(i), m.Member(user="ada", role="Editor"), caller=server
+            )
+        ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")
+        team = f"teams/{code(1)}"
+        # Five projects changed at the same moment, around the page's end.
+        for title, updated in [
+            ("new", 9),
+            *((f"tie{i}", 5) for i in range(5)),
+            ("old", 1),
+        ]:
+            self.project(title, updated, caller="ada", team=team)
+        whole = [r.value.title for r in s.projects.team_projects(team, caller="ada")]
+        self.assertEqual((whole[0], whole[-1], len(whole)), ("new", "old", 7))
+        recent = functools.partial(s.projects.recent_projects, team, caller="ada")
+        for limit in (1, 2, 3, 4, 6, 7, 50):
+            found = self.pages(recent, limit)
+            self.assertEqual([t for page in found for t in page], whole, limit)
+        self.assertEqual(len(recent().items), 7)
+        self.assertIsNone(recent().after)
+        # Merged from several queries: ties across owners too.
+        for i in range(4):
+            self.project(f"mine{i}", 5, caller="ada", space=ada.path)
+            self.project(f"two{i}", 5, caller="ada", team=f"teams/{code(2)}")
+        every = [
+            r.value.title for r in s.projects.visible_projects("ada", caller="ada")
+        ]
+        self.assertEqual(len(every), 15)
+        seen = functools.partial(s.projects.seen_projects, "ada", caller="ada")
+        for limit in (1, 2, 4, 5, 7, 14, 15, 100):
+            found = self.pages(seen, limit)
+            self.assertEqual([t for page in found for t in page], every, limit)
+        # A project that arrives meanwhile moves no page.
+        first = recent(limit=3)
+        self.project("newest", 99, caller="ada", team=team)
+        rest = recent(limit=50, after=first.after)
+        titles = [r.value.title for r in (*first.items, *rest.items)]
+        self.assertEqual(titles, whole)
+        # A page is asked for within its bounds, from where one ended.
+        for wrong in (0, 51, True, "3"):
+            with self.assertRaises(c.InvalidError):
+                recent(limit=wrong)
+        with self.assertRaises(c.DeniedError):
+            s.projects.recent_projects(team, caller="mal", after=first.after)
+
+    def test_pages_of_a_projects_parts(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        s.teams.create(m.Team(code=code(1)), caller=server)
+        s.members.create(code(1), m.Member(user="eve", role="Editor"), caller=server)
+        team = f"teams/{code(1)}"
+        p, q = (self.project(t, 1, caller="eve", team=team).key for t in "pq")
+        for note in ("b", "a", "b", "b", "c"):
+            s.revisions.create(p, m.Revision(note=note), caller="eve")
+        ask = functools.partial(s.projects.revisions_by_note, p, caller="eve")
+        notes, after = [], None
+        while True:
+            page = ask(limit=2, after=after)
+            notes += [r.value.note for r in page.items]
+            if page.after is None:
+                break
+            after = page.after
+        self.assertEqual(notes, ["a", "b", "b", "b", "c"])
+        # Where a page of one project ended is nowhere in another.
+        with self.assertRaises(c.InvalidError):
+            s.projects.revisions_by_note(q, caller="eve", after=after)
 
     def test_the_creator_is_the_caller(self) -> None:
         s, m, c, server = self.store, self.m, self.c, self.server

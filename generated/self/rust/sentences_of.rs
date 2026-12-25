@@ -1147,8 +1147,9 @@ impl<'a> Run<'a> {
         let f_order_key = rt::optional((if (self.nav_ordering(v_query_338.clone())?.present() == true) { self.nav_key(self.nav_ordering(v_query_338.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order key: {e}"))?;
         let f_order_element = rt::optional((if ((self.nav_ordering(v_query_338.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_338.clone())?)?.present() == false)) { self.nav_element(v_query_338.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order element: {e}"))?;
         let f_descending = rt::required(Val::Bool(((self.nav_ordering(v_query_338.clone())?.present() == true) && { let l342 = self.nav_descending(self.nav_ordering(v_query_338.clone())?)?; let r343 = Val::Bool(true); l342 == r343 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, descending: {e}"))?;
+        let f_page = rt::optional(self.nav_page(v_query_338.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make QueryDeclaration from Query, page: {e}"))?;
         let f_description = rt::optional(self.nav_description(v_query_338.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, description: {e}"))?;
-        Ok(Val::Made(Box::new(M::Block(dst::Block::QueryDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, projection: f_projection, unique: f_unique, selects: f_selects, follows: f_follows, element: f_element, list: f_list, condition: f_condition, order_key: f_order_key, order_element: f_order_element, descending: f_descending, description: f_description }))))
+        Ok(Val::Made(Box::new(M::Block(dst::Block::QueryDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, projection: f_projection, unique: f_unique, selects: f_selects, follows: f_follows, element: f_element, list: f_list, condition: f_condition, order_key: f_order_key, order_element: f_order_element, descending: f_descending, page: f_page, description: f_description }))))
     }
 
     fn map_25(&self, args: Vec<V<'a>>) -> R<'a> {
@@ -4830,6 +4831,34 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"owners\"", made_class(&m))),
             },
             other => Err(format!("\"the owners of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_page(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_page(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Query(src::Query { page, .. }) => Ok(match page { Some(y) => Val::Int(*y), None => Val::Null }),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"page\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::Block(dst::Block::QueryDeclaration { page, .. }) => Ok(match page { Some(y) => Val::Int(*y), None => Val::Null }),
+                _ => Err(format!("a {} has no \"page\"", made_class(&m))),
+            },
+            other => Err(format!("\"the page of\" needs an object, found {}", other.shape())),
         }
     }
 

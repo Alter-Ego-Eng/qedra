@@ -170,7 +170,7 @@ impl<'t> Parser<'t> {
 
     /// `Query NAME [for a CLASS] [with P (T) and …]:` then `[the [distinct]
     /// NAME of] each (CLASS | NAME of the NAME) [such that CONDITION]
-    /// [, ordered by the KEY [, highest first]].`
+    /// [, ordered by the KEY [, highest first]] [, in pages of at most N].`
     pub(super) fn query(&mut self) -> Result<Decl, Error> {
         self.word("Query")?;
         let mut name = self.name("a query name")?;
@@ -243,20 +243,33 @@ impl<'t> Parser<'t> {
         };
         // `, ordered by the total[, highest first]` (step 27).
         let mut ordering = None;
+        let mut page = None;
         if self.at(&Tok::Comma) {
             self.punct(Tok::Comma)?;
-            self.word("ordered")?;
-            self.word("by")?;
-            self.word("the")?;
-            let key = self.name("an attribute name")?;
-            let mut descending = false;
-            if self.at(&Tok::Comma) {
-                self.punct(Tok::Comma)?;
-                self.word("highest")?;
-                self.word("first")?;
-                descending = true;
+            if self.is_word("in") {
+                page = Some(self.pages()?);
+            } else {
+                self.word("ordered")?;
+                self.word("by")?;
+                self.word("the")?;
+                let key = self.name("an attribute name")?;
+                let mut descending = false;
+                if self.at(&Tok::Comma) {
+                    self.punct(Tok::Comma)?;
+                    if self.is_word("in") {
+                        page = Some(self.pages()?);
+                    } else {
+                        self.word("highest")?;
+                        self.word("first")?;
+                        descending = true;
+                        if self.at(&Tok::Comma) {
+                            self.punct(Tok::Comma)?;
+                            page = Some(self.pages()?);
+                        }
+                    }
+                }
+                ordering = Some((key, descending));
             }
-            ordering = Some((key, descending));
         }
         self.punct(Tok::Period)?;
         let description = self.description();
@@ -272,8 +285,23 @@ impl<'t> Parser<'t> {
             list,
             condition,
             ordering,
+            page,
             description,
         })))
+    }
+
+    /// `in pages of at most N`.
+    fn pages(&mut self) -> Result<i64, Error> {
+        for w in ["in", "pages", "of", "at", "most"] {
+            self.word(w)?;
+        }
+        if let Tok::Number(n) = self.peek()
+            && let Ok(n) = n.parse()
+        {
+            self.bump();
+            return Ok(n);
+        }
+        self.error("the most answers of a page (a whole number)")
     }
 
     /// `Operation NAME [with P (T) and …] gives T [or refuses].`

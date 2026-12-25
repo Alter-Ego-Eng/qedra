@@ -255,6 +255,7 @@
         "descending": true,
         "key": "Project.updated"
       },
+      "page": null,
       "params": [
         {
           "capacity": null,

@@ -459,6 +459,12 @@ fn query(s: &mut String, m: &Model, q: &Query) -> Result<(), String> {
         }
         "Sequence"
     };
+    // OCL gives every answer: the pages are said, not expressed.
+    if let Some(n) = q.page {
+        s.push_str(&format!(
+            "\n-- given in pages of at most {n}: this is their whole"
+        ));
+    }
     s.push_str(&format!(
         "\ncontext {owner}::{}({}) : {kind}({result})\n",
         q.name,

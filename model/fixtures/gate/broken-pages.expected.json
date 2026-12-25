@@ -1,0 +1,9 @@
+[
+  {
+    "element": "query.early",
+    "hint": "write \"each run of the runs, ordered by the finished, highest first, in pages of at most 50\"",
+    "message": "query \"early\" gives pages without what a page needs: at least one answer each, an order, and whole objects",
+    "rule": "Q.Page",
+    "severity": "Error"
+  }
+]

@@ -148,3 +148,22 @@ Query floor loads with wanted (Floor):
     .unwrap();
     assert_eq!(patched.queries, m.queries);
 }
+
+/// `, in pages of at most N` ends a query, after its order or alone (the
+/// gate then asks for the order).
+#[test]
+fn a_query_gives_its_answers_in_pages() {
+    let model = "Model Pages, version 1.\n\nA Run has:\n  - finished: integer from 0 to 9\n\nQuery recent:\n  each Run, ordered by the finished, highest first, in pages of at most 50.\n\nQuery early:\n  each Run, ordered by the finished, in pages of at most 5.\n\nQuery unordered:\n  each Run, in pages of at most 7.\n";
+    let m = tuml::tuml::parse(model).unwrap();
+    let pages: Vec<_> = m.queries.iter().map(|q| q.page).collect();
+    assert_eq!(pages, [Some(50), Some(5), Some(7)]);
+    assert_eq!(tuml::tuml::print(&m).unwrap(), model);
+    for wrong in [
+        "in pages of 50",
+        "in pages of at most many",
+        "in pages of at most 5.5",
+    ] {
+        let text = model.replace("in pages of at most 50", wrong);
+        assert!(tuml::tuml::parse(&text).is_err(), "{wrong}");
+    }
+}

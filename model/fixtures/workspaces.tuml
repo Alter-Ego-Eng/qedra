@@ -61,6 +61,17 @@ Query visible projects with wanted (text of at most 40 characters):
 > The projects a user can see: those of their personal space and those of
 > every team they are a member of, the most recently updated first.
 
+Query recent projects with wanted (Team):
+  each Project such that the team is equal to the wanted, ordered by the updated, highest first, in pages of at most 50.
+> A team's projects a page at a time, the last changed first.
+
+Query seen projects with wanted (text of at most 40 characters):
+  each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first, in pages of at most 100.
+> The projects a user can see, a page at a time: each page reads its own.
+
+Query revisions by note for a Project:
+  each revision of the revisions, ordered by the note, in pages of at most 20.
+
 A Viewer is an actor, held by:
 > Reads the projects of a team.
   - the user of each member of the members of a Team such that the role of the member is equal to Viewer
@@ -133,5 +144,11 @@ A Viewer may query the revisions noted of its team.
 An Owner may query the revisions noted of its space.
 
 A Viewer may query the comments in order of its team.
+
+A Viewer may query the recent projects.
+
+A User may query the seen projects with the caller as the wanted.
+
+A Viewer may query the revisions by note of its team.
 
 A User may query the visible projects with the caller as the wanted.
