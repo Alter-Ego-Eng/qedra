@@ -743,7 +743,21 @@ grammar check refuses a grammar that would need more
 repository (files, session rounds, documentation examples, patches
 written in Rust sources) and some sixty malformed ones with both parsers
 and compares what they read, positions included, and their errors: they
-agree on all of them. It is not used by `qed apply` yet, since it takes
-about 1% more instructions than the hand-written parser to read a patch
-for the model's patching (6.5% with the texts); the hand-written parser
-stays until it does not.
+agree on all of them. Since 2026-12-25 it is the parser `qed apply`,
+error recovery and completion use: it reads straight into the syntax
+the model's patching applies, and takes 2% fewer instructions than the
+hand-written reader did, which the tests keep as their oracle. After an
+error in an operation it resumes at the next line that begins with a
+word an operation begins with.
+
+Transformations are read from their grammar too
+([`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
+`generated/self/rust/transformation_parser.rs`): their head, derived
+attributes, refusals, mappings, sources and items. Their values and
+conditions are left to the transformation parser, as the grammar says
+before its first rule (`? parsed term, condition, primary ?`): printed,
+a condition begins with a value whose end only the words after it
+tell, which no decision of two words can read. The hand-written parser
+still reads transformations: the compiled one reads every
+transformation of the repository the same, but some of its error
+messages say less, and it refuses parts out of the grammar's order.

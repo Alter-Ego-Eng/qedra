@@ -182,7 +182,10 @@ inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 patches, `model/grammar/patch.print.ebnf`, also reads them: the self
 cartridge compiles it into a parser (`generated/self/rust/patch_parser.rs`)
 that reads a patch's head and operations into the metamodel of
-`model/self/patches.tuml`, as the printer writes them. Read, a grammar
+`model/self/patches.tuml`, as the printer writes them (or, for `qed
+apply`, straight into the syntax the model's patching applies). The
+transformation grammar is compiled the same way
+(`generated/self/rust/transformation_parser.rs`). Read, a grammar
 means:
 
 - a word or punctuation is read as it is; a layout mark is spacing (as
@@ -201,7 +204,18 @@ means:
   written as it is;
 - `what="operation"`, a word assigned, is written for that value only,
   and read as it;
-- `x=ABSENT` and `x+=END` read nothing;
+- `x=ABSENT` and `x+=END` read nothing, nor does a class the reader
+  knows as a test (`TUML_OWN_VARIABLE` in transformations): it only says
+  when to print;
+- a flag of one word (`many?="are"`) is read as that word, and is true
+  when read;
+- a rule named before the first rule as `? parsed term, condition ?` is
+  left to the language's own parser: a reference to it reads what that
+  parser reads there, as a class of words does, and its body only
+  prints. Transformations leave their values and conditions to it
+  (`model/grammar/transformation.print.ebnf`), since printed, a
+  condition begins with a value whose end only the words after it
+  tell;
 - alternatives that begin with the same terms read them once (`models+=…
   { "," models+=… }` in both alternatives of a list), then are decided by
   the next words, at most two, tried in the grammar's order. When none is
@@ -212,13 +226,26 @@ means:
   glue ?` written together);
 - an optional part is read, and a repetition repeated, when the next word
   begins it; a repetition at the end of the first rule repeats until the
-  end of the text.
+  end of the text;
+- punctuation is read as a token, a word as a word;
+- an object read in the first rule (an operation) recovers after an
+  error when the parser recovers: the error is kept and reading resumes
+  at the next line that begins with a word the object begins with.
+
+Each language has its reader: patches the model parser's
+(`tuml::syntax::reading`), transformations the transformation parser's
+(`tuml::transformation::reading`, whose classes are `WORD`, `NATURAL`,
+`TUML_WORDS`, `TUML_A_CLASS` and `TUML_DESCRIPTION`). The parser of
+patches is the one qed uses (step 56b, 2026-12-25); the parser of
+transformations is kept back to back with the hand-written one.
 
 No decision is ever undone. `qed grammar FILE --check --metamodel MODEL`
-checks a grammar that uses these classes for reading too: every class
-has a reader, two words decide every choice (alternatives that begin
-with the same two words, or with one class, are refused), and no
-optional part or repetition may read nothing.
+checks a grammar that uses these classes, or leaves rules to a parser,
+for reading too: every class has a reader, two words decide every
+choice (alternatives that begin with the same two words, or with one
+class, are refused), no optional part or repetition may read nothing,
+and every rule named `? parsed ?` exists. The rules left to the parser,
+and those only they reach, are not read, so not checked.
 
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and

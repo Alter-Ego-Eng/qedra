@@ -226,14 +226,48 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   read), 317.3M with them (+6.5%). The parts both share (the lexer, the
   declarations) are the same code; what remains is the Patches object
   the compiled parser builds and then turns into the patch the model's
-  patching applies, and the texts. The hand-written parser keeps reading
+  patching applies, and the texts. The hand-written parser kept reading
   patches for `apply`, error recovery and completion, with the test
-  holding the two equal. Open for 56b: reading the patch directly into
-  the syntax the patching applies (or the patching applying the Patches
-  metamodel), then error recovery from the grammar (resuming at an
-  operation), then transformations (`transformation.print.ebnf`), then
-  models, whose rules are layered and need the grammar to say where names
-  end (`followed by`, `in` and a unit, `that`).
+  holding the two equal.
+  **Second part done (2026-12-25): the compiled patch parser adopted,
+  transformations read from their grammar.** The compiled parser reads
+  straight into the syntax the patching applies: the reader makes the
+  parts of each object (`Made`), values go to slots (`Slot`), and the
+  Patches metamodel is made only when the texts are asked for.
+  Punctuation is read as tokens, and the first word of a declaration a
+  test found starting is not tried again. Reading every patch of the
+  repository ten times: 493.3M instructions by hand, 483.7M compiled
+  (-2.0%; callgrind, release, less finding the files; measured locally,
+  as the workhorse has no valgrind). So `qed apply`, error recovery and
+  completion read patches with it (`tuml::syntax::parse_patch`,
+  `parse_patch_recovering`, `expected_at_end`); the objects of the first
+  rule recover after an error, resuming at the words the grammar's
+  operations begin with (now `Change:` and `Use` too). The hand-written
+  reader of the head and operations (175 lines; `syntax.rs` went from 848
+  to 674) left production code for the
+  tests (`tuml::syntax::by_hand`): the oracle of the back-to-back test,
+  which now also compares recovery and what is tried at the end of every
+  line. Transformations: `transformation.print.ebnf` is compiled into
+  `generated/self/rust/transformation_parser.rs`, which reads the head,
+  derived attributes, refusals, mappings, sources and items
+  (`tuml::transformation::reading`). Its values and conditions cannot be
+  read within two words (a condition begins with a value whose end only
+  the words after it tell, conditions reach themselves before a word, a
+  parenthesis opens a value or a group of conditions, which only its
+  `otherwise` tells), so the grammar leaves them to the transformation
+  parser: `? parsed term, condition, primary ?` (a new attribute of
+  `PrintingGrammar`, self session `self-grammars-parsed`). Reading also
+  gained classes that only test (`TUML_OWN_VARIABLE`) and flags of one
+  word (`many?="are"`). Back to back
+  (`crates/model/tests/transformation_read.rs`) on the 23
+  transformations of the repository: the same; on 48 malformed ones, 10
+  known differences (messages where the hand-written parser says more,
+  a label it tells by two words, parts out of the grammar's order, which
+  it accepts). Not adopted: not the same diagnostics, and 0.27% more
+  instructions (1,427.1M by hand, 1,430.9M compiled). Open for 56b:
+  models, whose rules are layered and need the grammar to say where
+  names end (`followed by`, `in` and a unit, `that`); a reading grammar
+  of the transformation's values; recovery for transformations.
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did

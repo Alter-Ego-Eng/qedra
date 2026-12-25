@@ -1214,3 +1214,48 @@ reserved words was older than the language model's).
   durations and `latest first`. Experiment idea: count the review findings
   on models whose timestamps were texts against the same models with
   moments.
+- 2026-12-25, step 56b, decision: the parser compiled from the patch
+  grammar is adopted (`qed apply`, recovery, completion); the
+  hand-written reader of a patch's head and operations is kept for the
+  tests only, as the oracle of the back-to-back test. Reasons: it now
+  reads straight into the syntax the patching applies (the parts of each
+  object are made by the reader, values go to slots, and the Patches
+  metamodel is made only when the texts are asked for), reads punctuation
+  as tokens, and does not try again the first word of a declaration a
+  test found starting. Result, reading every patch of the repository ten
+  times (callgrind, release, less finding the files): 493.3M
+  instructions by hand, 483.7M compiled (-2.0%; it was +0.7% with the
+  conversion), 510.7M with the texts. The gain is not in deciding faster
+  but in not doing twice what a test already did, which a generated
+  reader can do systematically because it knows where each test was
+  made. Recovery resumes at the words the grammar's operations begin
+  with: `Change:` and `Use` now too, which the hand-written list had
+  missed. Kept as an oracle rather than replaced by recorded
+  expectations, because the corpus grows with every patch written
+  (sessions, docs) and an oracle compares each new one without
+  re-blessing.
+- 2026-12-25, step 56b, decision: transformations are read from their
+  printing grammar for their structure only; the values and conditions
+  are left to the hand-written parser, named in the grammar (`? parsed
+  term, condition, primary ?`, a new attribute of `PrintingGrammar`).
+  Reasons: as printed, a condition begins with a value whose end only
+  the words after it tell (`the x of the y is …`, `… followed by …`),
+  the conditions reach themselves before reading a word (`all`, `any`,
+  `compare`), the printing grammar distinguishes values by where they
+  end (`open`, `closed`, `operand`, `primary`) and by tests that read
+  nothing (`TUML_TRUE`), and a parenthesis opens a value or a group of
+  conditions, which only its `otherwise` tells: no decision within two
+  words, never undone, reads that. Writing a second, reading grammar of
+  values would be the hand-written parser's precedence levels again.
+  Result: on the 23 transformations of the repository (models, docs,
+  Rust sources), the same transformation; on 48 malformed ones, 10
+  known differences: messages where the hand-written parser says more
+  than the grammar's words (`":" and the reason`), one optional part the
+  parser enters on two words and the grammar on one (a label), and parts
+  out of the grammar's order (derived, refusals, mappings), which the
+  hand-written parser accepts and `qed fmt` reorders. Not adopted: not
+  the same diagnostics, and 0.27% more instructions (1,427.1M by hand,
+  1,430.9M compiled, reading them all ten times). Experiment idea: a
+  printing grammar of values written for reading (precedence as rules)
+  and checked to print the same, to measure what the ambiguity of the
+  printed form costs.
