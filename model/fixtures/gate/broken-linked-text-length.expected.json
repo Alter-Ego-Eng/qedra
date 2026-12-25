@@ -1,0 +1,9 @@
+[
+  {
+    "element": "Delivery.Route[Waiting->Shipped on ship]",
+    "hint": "set a text with a stated length no longer than the attribute's, or a shorter literal",
+    "message": "the destination holds at most 39 characters, but the text set to it may have 40",
+    "rule": "R.TextLength",
+    "severity": "Error"
+  }
+]

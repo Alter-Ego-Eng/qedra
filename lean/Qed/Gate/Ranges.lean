@@ -64,9 +64,14 @@ of the population's soundness. -/
 def memberBounds (members : List (Id × List Attribute)) (a : Id) : Option Iv :=
   (members.findSome? fun p => p.2.find? (·.id == a)).bind (rangeOf ·.range)
 
+/-- The lengths of the texts of other objects, by the same induction. -/
+def memberLenBounds (members : List (Id × List Attribute)) (a : Id) : Option Iv :=
+  (members.findSome? fun p => p.2.find? (·.id == a)).bind fun x => x.length.map (⟨0, ·⟩)
+
 def ctxBounds (Γ : Ctx) : Bounds :=
   ⟨attrBounds Γ.attrs, paramBounds Γ.params, countBounds Γ.attrs, elemBounds Γ.attrs,
-    lenBounds Γ.attrs, plenBounds Γ.params, [], resultBounds Γ.ops, memberBounds Γ.members⟩
+    lenBounds Γ.attrs, plenBounds Γ.params, [], resultBounds Γ.ops, memberBounds Γ.members,
+    memberLenBounds Γ.members⟩
 
 /-- What holds when a transition's effects run: its condition was true. -/
 def GuardHolds (ρ : Env) : Option Expr → Prop

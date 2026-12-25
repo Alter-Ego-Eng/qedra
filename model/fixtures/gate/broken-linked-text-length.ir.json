@@ -1,0 +1,1189 @@
+{
+  "actors": [],
+  "associations": [
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "Receives.customer",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "customer",
+          "participant": "Customer",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Receives.deliveries",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "deliveries",
+          "participant": "Delivery",
+          "synonyms": []
+        }
+      ],
+      "id": "Receives",
+      "name": "Receives",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "Lives.residents",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "residents",
+          "participant": "Customer",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Lives.country",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "country",
+          "participant": "Country",
+          "synonyms": []
+        }
+      ],
+      "id": "Lives",
+      "name": "Lives",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "Leaves.origin",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "origin",
+          "participant": "Country",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Leaves.departures",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "departures",
+          "participant": "Delivery",
+          "synonyms": []
+        }
+      ],
+      "id": "Leaves",
+      "name": "Leaves",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "Crosses.border",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "border",
+          "participant": "Country",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Crosses.crossings",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "crossings",
+          "participant": "Delivery",
+          "synonyms": []
+        }
+      ],
+      "id": "Crosses",
+      "name": "Crosses",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "Sponsors.sponsor",
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "sponsor",
+          "participant": "Customer",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Sponsors.sponsored",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "sponsored",
+          "participant": "Customer",
+          "synonyms": []
+        }
+      ],
+      "id": "Sponsors",
+      "name": "Sponsors",
+      "readings": []
+    }
+  ],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Country.code",
+          "initial": null,
+          "kind": "Value",
+          "length": 40,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Country.open",
+          "initial": {
+            "BoolLit": {
+              "value": true
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "open",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Bool"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Country",
+      "invariants": [],
+      "name": "Country",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Customer.name",
+          "initial": null,
+          "kind": "Value",
+          "length": 200,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "name",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Customer.blocked",
+          "initial": {
+            "BoolLit": {
+              "value": false
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "blocked",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Bool"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": "The heaviest delivery the customer accepts.",
+          "format": null,
+          "id": "Customer.heaviest",
+          "initial": {
+            "IntLit": {
+              "value": 1000
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "heaviest",
+          "range": {
+            "decimals": null,
+            "max": 1000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": "The weights the customer asked for lately.",
+          "format": null,
+          "id": "Customer.recentWeights",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 8
+          },
+          "name": "recentWeights",
+          "range": {
+            "decimals": null,
+            "max": 1000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Customer",
+      "invariants": [
+        {
+          "description": "A customer accepts no heavier deliveries than the customer who sponsors them, if any.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Presence": {
+                  "present": false,
+                  "value": {
+                    "Linked": {
+                      "end": "Sponsors.sponsor"
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Customer.heaviest"
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "Member": {
+                      "attr": "Customer.heaviest",
+                      "object": {
+                        "Linked": {
+                          "end": "Sponsors.sponsor"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Customer.withinSponsorReach",
+          "name": "withinSponsorReach",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "LinkedEach": {
+              "all": true,
+              "body": {
+                "Binary": {
+                  "lhs": {
+                    "Member": {
+                      "attr": "Delivery.weight",
+                      "object": {
+                        "ParamRef": {
+                          "name": "delivery"
+                        }
+                      }
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "AttrRef": {
+                      "attr": "Customer.heaviest"
+                    }
+                  }
+                }
+              },
+              "end": "Receives.deliveries",
+              "var": "delivery"
+            }
+          },
+          "id": "Customer.deliveriesWithinReach",
+          "name": "deliveriesWithinReach",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "LinkedSum": {
+                  "end": "Receives.deliveries",
+                  "value": {
+                    "Member": {
+                      "attr": "Delivery.weight",
+                      "object": {
+                        "ParamRef": {
+                          "name": "delivery"
+                        }
+                      }
+                    }
+                  },
+                  "var": "delivery"
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "IntLit": {
+                  "value": 20000
+                }
+              }
+            }
+          },
+          "id": "Customer.boundedLoad",
+          "name": "boundedLoad",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "LinkedCount": {
+                      "end": "Receives.deliveries"
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 50
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "LinkedEach": {
+                  "all": false,
+                  "body": {
+                    "Binary": {
+                      "lhs": {
+                        "Member": {
+                          "attr": "Delivery.weight",
+                          "object": {
+                            "ParamRef": {
+                              "name": "delivery"
+                            }
+                          }
+                        }
+                      },
+                      "op": "Eq",
+                      "rhs": {
+                        "IntLit": {
+                          "value": 0
+                        }
+                      }
+                    }
+                  },
+                  "end": "Receives.deliveries",
+                  "var": "delivery"
+                }
+              }
+            }
+          },
+          "id": "Customer.fewHeavyDeliveries",
+          "name": "fewHeavyDeliveries",
+          "params": []
+        }
+      ],
+      "name": "Customer",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Delivery.weight",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "weight",
+          "range": {
+            "decimals": null,
+            "max": 1000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Delivery.destination",
+          "initial": {
+            "StringLit": {
+              "value": ""
+            }
+          },
+          "kind": "Value",
+          "length": 39,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "destination",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": "The heaviest weight the customer accepted when the delivery shipped.",
+          "format": null,
+          "id": "Delivery.allowance",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "allowance",
+          "range": {
+            "decimals": null,
+            "max": 1000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Delivery",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Delivery.weight"
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "Member": {
+                  "attr": "Customer.heaviest",
+                  "object": {
+                    "Linked": {
+                      "end": "Receives.customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Delivery.acceptedWeight",
+          "name": "acceptedWeight",
+          "params": []
+        },
+        {
+          "description": "A delivery with a weight goes to a country that is open, checked again when the country closes or the customer moves.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Delivery.weight"
+                    }
+                  },
+                  "op": "Eq",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 0
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "Member": {
+                      "attr": "Country.open",
+                      "object": {
+                        "LinkedFrom": {
+                          "end": "Lives.country",
+                          "object": {
+                            "Linked": {
+                              "end": "Receives.customer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "op": "Eq",
+                  "rhs": {
+                    "BoolLit": {
+                      "value": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Delivery.openDestination",
+          "name": "openDestination",
+          "params": []
+        },
+        {
+          "description": "A delivery with a weight leaves an open country through an open border.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Delivery.weight"
+                    }
+                  },
+                  "op": "Eq",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 0
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "Binary": {
+                      "lhs": {
+                        "Member": {
+                          "attr": "Country.open",
+                          "object": {
+                            "Linked": {
+                              "end": "Leaves.origin"
+                            }
+                          }
+                        }
+                      },
+                      "op": "Eq",
+                      "rhs": {
+                        "BoolLit": {
+                          "value": true
+                        }
+                      }
+                    }
+                  },
+                  "op": "And",
+                  "rhs": {
+                    "Binary": {
+                      "lhs": {
+                        "Member": {
+                          "attr": "Country.open",
+                          "object": {
+                            "Linked": {
+                              "end": "Crosses.border"
+                            }
+                          }
+                        }
+                      },
+                      "op": "Eq",
+                      "rhs": {
+                        "BoolLit": {
+                          "value": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Delivery.openCrossing",
+          "name": "openCrossing",
+          "params": []
+        },
+        {
+          "description": "A delivery above 500 leaves from the country its customer lives in.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Delivery.weight"
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 500
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "Member": {
+                      "attr": "Country.code",
+                      "object": {
+                        "Linked": {
+                          "end": "Leaves.origin"
+                        }
+                      }
+                    }
+                  },
+                  "op": "Eq",
+                  "rhs": {
+                    "Member": {
+                      "attr": "Country.code",
+                      "object": {
+                        "LinkedFrom": {
+                          "end": "Lives.country",
+                          "object": {
+                            "Linked": {
+                              "end": "Receives.customer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Delivery.heavyDeliveriesStayHome",
+          "name": "heavyDeliveriesStayHome",
+          "params": []
+        }
+      ],
+      "name": "Delivery",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Delivery.Route",
+        "initial": "Delivery.Route.Waiting",
+        "name": "Route",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Delivery.Route.Waiting",
+            "name": "Waiting",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "final": true,
+            "id": "Delivery.Route.Shipped",
+            "name": "Shipped",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Delivery.destination"
+                  }
+                },
+                "op": "Eq",
+                "rhs": {
+                  "Member": {
+                    "attr": "Country.code",
+                    "object": {
+                      "LinkedFrom": {
+                        "end": "Lives.country",
+                        "object": {
+                          "Linked": {
+                            "end": "Receives.customer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Delivery.destination",
+                "value": {
+                  "Member": {
+                    "attr": "Country.code",
+                    "object": {
+                      "LinkedFrom": {
+                        "end": "Lives.country",
+                        "object": {
+                          "Linked": {
+                            "end": "Receives.customer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "target": "Delivery.allowance",
+                "value": {
+                  "Member": {
+                    "attr": "Customer.heaviest",
+                    "object": {
+                      "Linked": {
+                        "end": "Receives.customer"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "ship",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Member": {
+                        "attr": "Customer.blocked",
+                        "object": {
+                          "Linked": {
+                            "end": "Receives.customer"
+                          }
+                        }
+                      }
+                    },
+                    "op": "Eq",
+                    "rhs": {
+                      "BoolLit": {
+                        "value": false
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Member": {
+                        "attr": "Country.open",
+                        "object": {
+                          "LinkedFrom": {
+                            "end": "Lives.country",
+                            "object": {
+                              "Linked": {
+                                "end": "Receives.customer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "op": "Eq",
+                    "rhs": {
+                      "BoolLit": {
+                        "value": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Delivery.Route[Waiting->Shipped on ship]",
+            "source": "Delivery.Route.Waiting",
+            "target": "Delivery.Route.Shipped",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Navigation through associations (step 28d): a delivery reads its\ncustomer and the country the customer lives in, in a guard, an effect,\na postcondition and a finder; rules read the customer, the country of\nthe customer, and the customer's deliveries, their number and the sum of\ntheir weights. Rules also read two objects of one class (the origin, the\nborder and the country of the customer) and one of their own class (the\nsponsor of a customer). Queries of a list read other objects too.",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Deliveries",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "Member": {
+              "attr": "Country.open",
+              "object": {
+                "LinkedFrom": {
+                  "end": "Lives.country",
+                  "object": {
+                    "Linked": {
+                      "end": "Receives.customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "BoolLit": {
+              "value": false
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": "The deliveries to countries that are closed.",
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.stuckDeliveries",
+      "joined": null,
+      "list": null,
+      "name": "stuckDeliveries",
+      "ordering": null,
+      "page": null,
+      "params": [],
+      "projection": null,
+      "selects": "Delivery"
+    },
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "Binary": {
+              "lhs": {
+                "ParamRef": {
+                  "name": "weight"
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "Member": {
+                  "attr": "Customer.heaviest",
+                  "object": {
+                    "Linked": {
+                      "end": "Sponsors.sponsor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "op": "And",
+          "rhs": {
+            "Binary": {
+              "lhs": {
+                "Member": {
+                  "attr": "Country.open",
+                  "object": {
+                    "Linked": {
+                      "end": "Lives.country"
+                    }
+                  }
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "BoolLit": {
+                  "value": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "context": "Customer",
+      "description": "The recent weights the sponsor would not accept, while the customer's country is open.",
+      "distinct": false,
+      "element": "weight",
+      "follows": null,
+      "id": "query.weightsBeyondSponsor",
+      "joined": null,
+      "list": "Customer.recentWeights",
+      "name": "weightsBeyondSponsor",
+      "ordering": null,
+      "page": null,
+      "params": [],
+      "projection": null,
+      "selects": null
+    },
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "Binary": {
+              "lhs": {
+                "ParamRef": {
+                  "name": "weight"
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "ParamRef": {
+                  "name": "margin"
+                }
+              }
+            }
+          },
+          "op": "And",
+          "rhs": {
+            "Binary": {
+              "lhs": {
+                "LinkedSum": {
+                  "end": "Receives.deliveries",
+                  "value": {
+                    "Member": {
+                      "attr": "Delivery.weight",
+                      "object": {
+                        "ParamRef": {
+                          "name": "delivery"
+                        }
+                      }
+                    }
+                  },
+                  "var": "delivery"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 20000
+                }
+              }
+            }
+          }
+        }
+      },
+      "context": "Customer",
+      "description": "The recent weights above the margin, once the customer's deliveries reach their bounded load.",
+      "distinct": false,
+      "element": "weight",
+      "follows": null,
+      "id": "query.weightsBeyondLoad",
+      "joined": null,
+      "list": "Customer.recentWeights",
+      "name": "weightsBeyondLoad",
+      "ordering": null,
+      "page": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "margin",
+          "range": {
+            "decimals": null,
+            "max": 1000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": null
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "uses": [],
+  "version": 1
+}

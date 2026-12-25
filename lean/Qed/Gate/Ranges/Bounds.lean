@@ -55,7 +55,7 @@ def setCount (B : Bounds) (a : Id) (f : Iv → Iv) : Bounds :=
 
 theorem setAttr_sound {B : Bounds} {ρ : Env} {a : Id} {f : Iv → Iv} (hB : Fits B ρ)
     (hf : ∀ i v, ρ.attr a = some (.int v) → i.has v → (f i).has v) : Fits (setAttr B a f) ρ := by
-  refine ⟨?_, hB.param, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member⟩
+  refine ⟨?_, hB.param, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
   intro x i v hx hv
   simp only [setAttr] at hx
   split at hx
@@ -69,7 +69,7 @@ theorem setAttr_sound {B : Bounds} {ρ : Env} {a : Id} {f : Iv → Iv} (hB : Fit
 theorem setParam_sound {B : Bounds} {ρ : Env} {p : String} {f : Iv → Iv} (hB : Fits B ρ)
     (hf : ∀ i v, ρ.param p = some (.int v) → i.has v → (f i).has v) :
     Fits (setParam B p f) ρ := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member⟩
+  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
   intro x i v hx hv
   simp only [setParam] at hx
   split at hx
@@ -83,7 +83,7 @@ theorem setParam_sound {B : Bounds} {ρ : Env} {p : String} {f : Iv → Iv} (hB 
 theorem setCount_sound {B : Bounds} {ρ : Env} {a : Id} {f : Iv → Iv} (hB : Fits B ρ)
     (hf : ∀ i xs, ρ.list a = some xs → i.has xs.length → (f i).has xs.length) :
     Fits (setCount B a f) ρ := by
-  refine ⟨hB.attr, hB.param, ?_, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member⟩
+  refine ⟨hB.attr, hB.param, ?_, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
   intro x i xs hx hxs
   simp only [setCount] at hx
   split at hx
@@ -268,7 +268,7 @@ def Bounds.enter (B : Bounds) (v : String) (S : Iv) : Bounds :=
 
 theorem enter_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {S : Iv} {x : Val}
     (hx : ∀ w, x = .int w → S.has w) : Fits (B.enter v S) (ρ.bind v x) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member⟩
+  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
   · intro p i w hp hw
     simp only [Bounds.enter, Env.bind] at hp hw
     split at hp
@@ -389,7 +389,7 @@ def Bounds.elemOf (B : Bounds) (v : String) (a : Id) : Bounds :=
 theorem elemOf_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {a : Id}
     {xs : List Val} {x : Val} (hxs : ρ.list a = some xs) (hx : x ∈ xs) :
     Fits (B.elemOf v a) (ρ.bind v x) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member⟩
+  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
   · intro p i w hp hw
     simp only [Bounds.elemOf, Env.bind] at hp hw
     split at hp
@@ -847,7 +847,7 @@ theorem addFact_sound {B : Bounds} {ρ : Env} {e : Expr} {f : Iv → Iv} (hB : F
   unfold addFact
   split
   next i hi =>
-    refine ⟨hB.attr, hB.param, hB.count, hB.elem, hB.len, hB.plen, ?_, hB.result, hB.member⟩
+    refine ⟨hB.attr, hB.param, hB.count, hB.elem, hB.len, hB.plen, ?_, hB.result, hB.member, hB.memberLen⟩
     intro e' j v hm hv
     simp only [List.mem_cons, Prod.mk.injEq] at hm
     rcases hm with ⟨rfl, rfl⟩ | hm

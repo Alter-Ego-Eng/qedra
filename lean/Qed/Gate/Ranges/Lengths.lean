@@ -31,6 +31,8 @@ structure Bounds where
   /-- The range of each attribute of other objects (step 28d): every
   object of the population keeps its attributes within their ranges. -/
   member : Id → Option Iv := fun _ => none
+  /-- The length of each text attribute of other objects, likewise. -/
+  memberLen : Id → Option Iv := fun _ => none
 
 /-- A state respects the bounds: every bounded integer lies in its interval,
 every bounded list and text has a size within its interval, and the integer
@@ -45,6 +47,7 @@ structure Fits (B : Bounds) (ρ : Env) : Prop where
   exprs : ∀ e i v, (e, i) ∈ B.exprs → eval ρ e = some (.int v) → i.has v
   result : ∀ o args i v, B.result o = some i → ρ.call o args = some (.int v) → i.has v
   member : ∀ o a i v, B.member a = some i → ρ.objAttr o a = some (.int v) → i.has v
+  memberLen : ∀ o a i s, B.memberLen a = some i → ρ.objAttr o a = some (.text s) → i.has s.length
 
 def lift2 (f : Iv → Iv → Iv) : Option Iv → Option Iv → Option Iv
   | some i, some j => some (f i j)
@@ -75,6 +78,7 @@ length, of a literal, and of texts made from these (step 35e). -/
 def lengthBound (B : Bounds) : Expr → Option Iv
   | .AttrRef a => B.len a
   | .ParamRef p => B.plen p
+  | .Member _ a => B.memberLen a
   | .StringLit s => some ⟨s.length, s.length⟩
   | .Concat a b => lift2 addIv (lengthBound B a) (lengthBound B b)
   | .Slice t _ _ => (lengthBound B t).map fun j => ⟨0, j.hi⟩
@@ -86,7 +90,7 @@ def lengthBound (B : Bounds) : Expr → Option Iv
 
 theorem spell_fits {B : Bounds} {ρ : Env} (hB : Fits B ρ) (v i : String) (c : Char) (k : Int) :
     Fits (B.spell v i) ((ρ.bind v (.text (String.singleton c))).bind i (.int k)) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member⟩
+  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
   · intro p j w hp hw
     simp only [Bounds.spell, Env.bind] at hp hw
     split at hp
@@ -143,6 +147,12 @@ theorem lengthBound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {e : Expr} {i
   | cons _ _ _ _ => trivial
   | AttrRef a => exact hB.len a i s hb hs
   | ParamRef p => exact hB.plen p i s hb hs
+  | Member x a _ =>
+    simp only [lengthBound] at hb
+    simp only [eval] at hs
+    split at hs
+    next o _ => exact hB.memberLen o a i s hb hs
+    next => cases hs
   | StringLit s0 =>
     simp only [lengthBound, Option.some.injEq] at hb
     simp only [eval, Option.some.injEq, Val.text.injEq] at hs
