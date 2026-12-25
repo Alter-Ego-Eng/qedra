@@ -29,6 +29,8 @@ Refuse a Query if the query has an ordering and the ordering of the query has a 
 
 Refuse a Query if the query has a page: "a query in pages (a metamodel's queries give every answer)".
 
+Refuse a Query if the query has a joined: "a query that gives an object beside each answer (not generated yet)".
+
 Refuse a Query if the query has an ordering and ((the ordering of the query has a key and the type of the Attribute identified by the key of the ordering of the query is a PrimTypeRef and the prim of the type of the Attribute identified by the key of the ordering of the query is equal to "Decimal") or (the ordering of the query has no key and the query has a list and the type of the Attribute identified by the list of the query is a PrimTypeRef and the prim of the type of the Attribute identified by the list of the query is equal to "Decimal")): "an ordering by a decimal, which a metamodel keeps as a text".
 > The IR keeps decimals as texts: their order is not the order of the
 > numbers.

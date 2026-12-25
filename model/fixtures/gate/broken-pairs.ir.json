@@ -1,0 +1,212 @@
+{
+  "actors": [],
+  "associations": [
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "UsedBy.uses",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "uses",
+          "participant": "Use",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "UsedBy.run",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "run",
+          "participant": "Run",
+          "synonyms": []
+        }
+      ],
+      "id": "UsedBy",
+      "name": "UsedBy",
+      "readings": []
+    }
+  ],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Run.tool",
+          "initial": null,
+          "kind": "Value",
+          "length": 9,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "tool",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Run.finished",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "finished",
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Run",
+      "invariants": [],
+      "name": "Run",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Use.code",
+          "initial": null,
+          "kind": "Value",
+          "length": 9,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Use",
+      "invariants": [],
+      "name": "Use",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Uses",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Use.code"
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "ParamRef": {
+              "name": "wanted"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.runsUsing",
+      "joined": "UsedBy.run",
+      "list": null,
+      "name": "runsUsing",
+      "ordering": {
+        "descending": true,
+        "end": "UsedBy.run",
+        "key": "Run.finished"
+      },
+      "page": 5,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": 9,
+          "minimumLength": null,
+          "name": "wanted",
+          "range": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Use"
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "uses": [],
+  "version": 1
+}

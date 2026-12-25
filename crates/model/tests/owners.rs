@@ -167,3 +167,30 @@ fn a_query_gives_its_answers_in_pages() {
         assert!(tuml::tuml::parse(&text).is_err(), "{wrong}");
     }
 }
+
+/// `with its run` gives the object at an end beside each answer, and `of the
+/// run` after the order's key says whose value it is.
+#[test]
+fn a_query_gives_an_object_beside_each_answer() {
+    let model = "Model Uses, version 1.\n\nA Run has:\n  - finished: integer from 0 to 9\n\nA Use has:\n  - version: integer from 1 to 9\n\nAssociation UsedBy:\n  - uses: list of Use\n  - run: Run\n\nQuery newest:\n  each Use with its run, ordered by the finished of the run, highest first.\n\nQuery versions with least (integer from 0 to 9):\n  each Use with its run such that the version is at least the least, ordered by the version.\n";
+    let m = tuml::tuml::parse(model).unwrap();
+    for q in &m.queries {
+        assert_eq!(q.joined.as_deref(), Some("UsedBy.run"));
+    }
+    let order = |i: usize| m.queries[i].ordering.clone().unwrap();
+    assert_eq!(order(0).key.as_deref(), Some("Run.finished"));
+    assert_eq!(order(0).end.as_deref(), Some("UsedBy.run"));
+    assert_eq!(
+        (order(1).key.as_deref(), order(1).end),
+        (Some("Use.version"), None)
+    );
+    assert_eq!(tuml::tuml::print(&m).unwrap(), model);
+    let said = |from: &str, to: &str| {
+        let e = tuml::tuml::parse(&model.replace(from, to)).unwrap_err();
+        e.to_string()
+    };
+    let unknown = said("Use with its run,", "Use with its walk,");
+    assert!(unknown.contains("not the far end"), "{unknown}");
+    let value = said("the finished of the run", "the speed of the run");
+    assert!(value.contains("Run has no single attribute"), "{value}");
+}

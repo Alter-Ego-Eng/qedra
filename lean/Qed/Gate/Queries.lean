@@ -58,6 +58,8 @@ def orderingOk (Γ : Ctx) (q : Query) : Bool :=
   match q.ordering with
   | none => true
   | some o =>
+    -- By a value of the object given beside each answer: `Q.With`.
+    if o.end.isSome then true else
     match o.key with
     | none => q.element.isSome
     | some k =>
@@ -93,12 +95,58 @@ def pageOk (q : Query) : Bool :=
   | none => true
   | some n => decide (1 ≤ n) && q.ordering.isSome && q.projection.isNone && q.follows.isNone
 
+/-- The class of the objects a query answers with: the one a finder selects,
+or that of a list's elements. -/
+def answerClass (m : Model) (q : Query) : Option Id :=
+  match q.selects with
+  | some c => some c
+  | none =>
+    q.list.bind fun l =>
+      (m.classes.toList.flatMap (·.attrs.toList)).findSome? fun a =>
+        if a.id == l then
+          match a.type with
+          | .ClassTypeRef c => some c
+          | _ => none
+        else none
+
+/-- The class at the end `e`, away from `c`, of an association of two ends,
+when it holds at most one object. -/
+def oneAt (m : Model) (c e : Id) : Option Id :=
+  m.associations.toList.findSome? fun a =>
+    match a.ends.toList with
+    | [x, y] =>
+      if x.id == e && y.participant == c && x.multiplicity.upper == some 1 then some x.participant
+      else if y.id == e && x.participant == c && y.multiplicity.upper == some 1 then some y.participant
+      else none
+    | _ => none
+
+/-- `each use of the uses with its run`: an object at most beside each
+answer, both whole; `ordered by the finished of the run` names that end, a
+value of its class that can be compared, and no pages. -/
+def withOk (m : Model) (q : Query) : Bool :=
+  let ordered := q.ordering.bind (·.end)
+  match q.joined with
+  | none => ordered.isNone
+  | some e =>
+    match (answerClass m q).bind fun c => oneAt m c e with
+    | none => false
+    | some k =>
+      q.projection.isNone && !q.distinct && q.follows.isNone &&
+        match ordered with
+        | none => true
+        | some o =>
+          o == e && q.page.isNone &&
+            match q.ordering.bind (·.key), findClass m k with
+            | some a, some c => (((classCtx m c []).attrType a).map orderedType).getD false
+            | _, _ => false
+
 def Spec (m : Model) : Prop :=
   (∀ q ∈ m.queries.toList, ∃ Γ, ctx m q = some Γ
     ∧ (∀ g, q.condition = some g → HasType Γ g boolT) ∧ projectionOk Γ q = true
     ∧ followsOk m q = true ∧ orderingOk Γ q = true)
   ∧ (∀ q ∈ queryParams m, ∀ r, q.2.range = some r → Ranges.WellFormed q.2.type r)
   ∧ (∀ q ∈ m.queries.toList, pageOk q = true)
+  ∧ (∀ q ∈ m.queries.toList, withOk m q = true)
 
 /-- A parameter's range is well formed (`R.RangeEmpty`, `R.RangeType`). -/
 def paramOk (q : Query × Parameter) : Option Diagnostic :=
@@ -165,17 +213,29 @@ def pageCheck (q : Query) : Option Diagnostic :=
     s!"query \"{words q.name}\" gives pages without what a page needs: at least one answer each, an order, and whole objects"
     "write \"each run of the runs, ordered by the finished, highest first, in pages of at most 50\"")
 
+def withCheck (m : Model) (q : Query) : Option Diagnostic :=
+  require (withOk m q = true) (err q.id ModelRule.QWith
+    s!"query \"{words q.name}\" gives an object beside each answer that is not one object at most, or is ordered by a value it does not give, or in pages by such a value"
+    "write \"each use of the uses with its run, ordered by the finished of the run\": an end that holds one object at most, whole objects, and pages only when ordered by a value of the answers themselves")
+
 def check (m : Model) : List Diagnostic :=
   report m.queries.toList (queryOk m) ++ report (queryParams m) paramOk
-    ++ report m.queries.toList pageCheck
+    ++ report m.queries.toList pageCheck ++ report m.queries.toList (withCheck m)
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
-  have h12 := append_eq_nil_left h
-  have h3 := append_eq_nil_right h
+  have h123 := append_eq_nil_left h
+  have h4 := append_eq_nil_right h
+  have h12 := append_eq_nil_left h123
+  have h3 := append_eq_nil_right h123
   have h1 := append_eq_nil_left h12
   have h2 := append_eq_nil_right h12
-  refine ⟨fun q hq => queryOk_sound (report_sound h1 q hq), ?params, ?pages⟩
+  refine ⟨fun q hq => queryOk_sound (report_sound h1 q hq), ?params, ?pages, ?pairs⟩
+  case pairs =>
+    intro q hq
+    have := report_sound h4 q hq
+    unfold withCheck at this
+    exact require_sound this
   case pages =>
     intro q hq
     have := report_sound h3 q hq

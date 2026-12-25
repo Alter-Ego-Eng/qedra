@@ -310,6 +310,10 @@ A QueryDeclaration is a kind of Block and has:
     > `, highest first`.
   - page: optional integer
     > `, in pages of at most 50`.
+  - joined: optional text
+    > `with its run`: the end whose object is given beside each answer.
+  - order end: optional text
+    > `of the run`, after the key: whose value it is.
   - description: optional text
 
 A RequirementDeclaration is a kind of Block and has:

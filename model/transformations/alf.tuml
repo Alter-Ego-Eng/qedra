@@ -43,6 +43,8 @@ Refuse a Parameter if the type of the parameter is a PrimTypeRef and (the prim o
 
 Refuse a Case if the case has no result: "a case that refuses, which Alf writes as returning no value (null) and this export does not make yet".
 
+Refuse a Query if the query has a joined: "a query that gives an object beside each answer, which this export does not make yet".
+
 Refuse a Query if the query has an ordering: "a query whose answers are sorted, which Alf's sequences cannot say without a library and this export does not make yet".
 
 Refuse a KindTest if the kind test has a value: "a kind test (`the elevation is a ListedElevation`), which this export does not make yet (Alf writes it with `instanceof`, and reads the attributes of the kind through a cast)".

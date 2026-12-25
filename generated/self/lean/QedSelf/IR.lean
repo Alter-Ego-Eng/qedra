@@ -544,18 +544,23 @@ structure Ordering where
   key : Option Id
   /-- `highest first`; otherwise the lowest first. -/
   descending : Bool
+  /-- The end whose object has the key (`ordered by the finished of the
+    run`): the one given beside each answer; none: the answer itself. -/
+  «end» : Option Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Ordering where
   toJson x := .obj #[
     ("key", (Json.ofOption toJson) x.key),
-    ("descending", toJson x.descending)]
+    ("descending", toJson x.descending),
+    ("end", (Json.ofOption toJson) x.«end»)]
 
 instance : FromJson Ordering where
   fromJson? j := do
     return {
       key := (← j.getWith (Json.toOption fromJson?) "key"),
-      descending := (← j.getWith fromJson? "descending") }
+      descending := (← j.getWith fromJson? "descending"),
+      «end» := (← j.getWith (Json.toOption fromJson?) "end") }
 
 /-- A question about the objects of the model, answered without changing
   them (AndroMDA's finders, OCL's `select` and `collect`): the elements of
@@ -597,6 +602,9 @@ structure Query where
     asks for the next ones from where a page ended. None gives every
     answer (catalogue entry Q.Page). -/
   page : Option Int
+  /-- The end whose object is given beside each answer (`each use of the
+    uses with its run`): one object at most (catalogue entry Q.With). -/
+  joined : Option Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Query where
@@ -614,7 +622,8 @@ instance : ToJson Query where
     ("description", (Json.ofOption toJson) x.description),
     ("follows", (Json.ofOption toJson) x.follows),
     ("ordering", (Json.ofOption toJson) x.ordering),
-    ("page", (Json.ofOption toJson) x.page)]
+    ("page", (Json.ofOption toJson) x.page),
+    ("joined", (Json.ofOption toJson) x.joined)]
 
 instance : FromJson Query where
   fromJson? j := do
@@ -632,7 +641,8 @@ instance : FromJson Query where
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       follows := (← j.getWith (Json.toOption fromJson?) "follows"),
       ordering := (← j.getWith (Json.toOption fromJson?) "ordering"),
-      page := (← j.getWith (Json.toOption fromJson?) "page") }
+      page := (← j.getWith (Json.toOption fromJson?) "page"),
+      joined := (← j.getWith (Json.toOption fromJson?) "joined") }
 
 /-- A requirement in words (its description), traced to the model elements
   that satisfy it and to the requirements it refines (as a software

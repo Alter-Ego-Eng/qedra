@@ -1,0 +1,9 @@
+[
+  {
+    "element": "query.runsUsing",
+    "hint": "write \"each use of the uses with its run, ordered by the finished of the run\": an end that holds one object at most, whole objects, and pages only when ordered by a value of the answers themselves",
+    "message": "query \"runs using\" gives an object beside each answer that is not one object at most, or is ordered by a value it does not give, or in pages by such a value",
+    "rule": "Q.With",
+    "severity": "Error"
+  }
+]

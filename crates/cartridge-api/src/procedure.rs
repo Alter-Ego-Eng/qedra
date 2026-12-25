@@ -925,6 +925,18 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
     }
 }
 
+/// A target that gives each answer alone refuses a query that gives an object
+/// beside each (`each use of the uses with its run`).
+pub fn refuse_pairs(model: &qed_model::ir::Model, why: &str) -> Result<(), crate::CartridgeError> {
+    match model.queries.iter().find(|q| q.joined.is_some()) {
+        Some(q) => Err(crate::bounded::unsupported(
+            &q.id,
+            format!("an object beside each answer (`with its …`) is not generated here yet: {why}"),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// A target that gives every answer of a query refuses one in pages: its
 /// caller counts on the bound.
 pub fn refuse_pages(model: &qed_model::ir::Model, why: &str) -> Result<(), crate::CartridgeError> {

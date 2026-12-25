@@ -29,18 +29,32 @@ A Comment has:
 A Revision has:
 > A state of a project.
   - note: text of at most 80 characters
+  - position: integer from 0 to 9999, initially 0
   - author: text of at most 40 characters, the caller who creates it
     > Kept as evidence: never anyone else, never changed.
   - comments: list of Comment
+
+A Citation has:
+> What a project takes from a revision.
+  - weight: integer from 0 to 9
 
 A Project belongs to a Team or a PersonalSpace and has:
   - title: text of at most 80 characters
   - updated: integer from 0 to 4000000000, initially 0
   - revisions: list of Revision
+  - citations: list of Citation
 
 Association TeamProjects:
   - team: optional Team
   - projects: list of Project
+
+Association Cites:
+  - citations: list of Citation
+  - revision: Revision
+
+Association Replies:
+  - replies: list of Citation
+  - origin: optional Revision
 
 Association SpaceProjects:
   - space: optional PersonalSpace
@@ -60,6 +74,14 @@ Query visible projects with wanted (text of at most 40 characters):
   each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
 > The projects a user can see: those of their personal space and those of
 > every team they are a member of, the most recently updated first.
+
+Query cited revisions for a Project with least (integer from 0 to 9):
+  each citation of the citations with its revision such that the weight of the citation is at least the least, ordered by the position of the revision, highest first.
+> The citations of a project, each with the revision it cites.
+
+Query origins for a Project:
+  each citation of the citations with its origin, ordered by the note of the origin.
+> The citations of a project, each with the revision it replies to, if any.
 
 Query recent projects with wanted (Team):
   each Project such that the team is equal to the wanted, ordered by the updated, highest first, in pages of at most 50.
@@ -146,6 +168,10 @@ An Owner may query the revisions noted of its space.
 A Viewer may query the comments in order of its team.
 
 A Viewer may query the recent projects.
+
+A Viewer may query the cited revisions of its team.
+
+A Viewer may query the origins of its team.
 
 A User may query the seen projects with the caller as the wanted.
 

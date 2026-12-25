@@ -25,6 +25,7 @@ impl Resolver {
         }
         let mut query = Query {
             page: q.page,
+            joined: None,
             id,
             name,
             context: None,
@@ -174,10 +175,47 @@ impl Resolver {
             };
             query.condition = Some(self.ok(self.expr(&scope, c))?);
         }
+        // The class of the answers: the selected one, or a list's.
+        let answers = || {
+            let of_list = query.list.as_ref().and_then(|l| {
+                let mut attrs = model.classes.iter().flat_map(|c| &c.attrs);
+                match &attrs.find(|a| &a.id == l)?.r#type {
+                    TypeRef::ClassTypeRef { target } => Some(target.clone()),
+                    _ => None,
+                }
+            });
+            query.selects.clone().or(of_list)
+        };
+        if let Some(end) = &q.joined {
+            query.joined = Some(self.ok(self.far_end(model, answers().as_deref(), end))?.0);
+        }
         if let Some((key, descending)) = &q.ordering {
+            let (key, end) = match &q.through {
+                None => (self.ok(self.ordering_key(model, class, &query, key))?, None),
+                Some(end) => {
+                    let (id, at) = self.ok(self.far_end(model, answers().as_deref(), end))?;
+                    let ci = self.classes.get(&at).copied();
+                    let n = self.ok(self.name(key))?;
+                    let Some(a) = self
+                        .find_attr(model, ci, &n)
+                        .filter(|a| a.multiplicity.upper == Some(1))
+                    else {
+                        self.note(
+                            Error::at(
+                                key.pos,
+                                format!("{at} has no single attribute \"{}\"", key.words.join(" ")),
+                            )
+                            .about(key.words.join(" "), self.attr_names(model, ci, false)),
+                        );
+                        return None;
+                    };
+                    (Some(a.id.clone()), Some(id))
+                }
+            };
             query.ordering = Some(crate::ir::Ordering {
-                key: self.ok(self.ordering_key(model, class, &query, key))?,
+                key,
                 descending: *descending,
+                end,
             });
         }
         Some(query)
@@ -269,6 +307,39 @@ impl Resolver {
             ));
         }
         Ok(Some(a.id.clone()))
+    }
+
+    /// `its run`, `of the run`: the end, away from the answers' class, of an
+    /// association of two ends, and the class there.
+    fn far_end(
+        &self,
+        model: &Model,
+        class: Option<&str>,
+        end: &Name,
+    ) -> Result<(String, String), Error> {
+        let n = self.name(end)?;
+        let far: Vec<&crate::ir::AssociationEnd> = model
+            .associations
+            .iter()
+            .filter_map(|a| match &a.ends[..] {
+                [x, y] if Some(y.participant.as_str()) == class => Some(x),
+                [x, y] if Some(x.participant.as_str()) == class => Some(y),
+                _ => None,
+            })
+            .collect();
+        if let Some(e) = far.iter().find(|e| e.name == n || e.synonyms.contains(&n)) {
+            return Ok((e.id.clone(), e.participant.clone()));
+        }
+        let known: Vec<String> = far.iter().map(|e| words(&e.name)).collect();
+        Err(Error::at(
+            end.pos,
+            format!(
+                "\"{}\" is not the far end of an association of {}",
+                end.words.join(" "),
+                class.map_or("the answers, which are values".into(), |c| format!("a {c}"))
+            ),
+        )
+        .about(end.words.join(" "), known))
     }
 
     /// The end followed by `each Part reachable through the components`: an

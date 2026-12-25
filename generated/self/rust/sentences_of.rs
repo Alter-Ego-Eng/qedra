@@ -1148,8 +1148,10 @@ impl<'a> Run<'a> {
         let f_order_element = rt::optional((if ((self.nav_ordering(v_query_338.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_338.clone())?)?.present() == false)) { self.nav_element(v_query_338.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order element: {e}"))?;
         let f_descending = rt::required(Val::Bool(((self.nav_ordering(v_query_338.clone())?.present() == true) && { let l342 = self.nav_descending(self.nav_ordering(v_query_338.clone())?)?; let r343 = Val::Bool(true); l342 == r343 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, descending: {e}"))?;
         let f_page = rt::optional(self.nav_page(v_query_338.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make QueryDeclaration from Query, page: {e}"))?;
+        let f_joined = rt::optional(self.nav_joined(v_query_338.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, joined: {e}"))?;
+        let f_order_end = rt::optional((if (self.nav_ordering(v_query_338.clone())?.present() == true) { self.nav_end(self.nav_ordering(v_query_338.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order end: {e}"))?;
         let f_description = rt::optional(self.nav_description(v_query_338.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, description: {e}"))?;
-        Ok(Val::Made(Box::new(M::Block(dst::Block::QueryDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, projection: f_projection, unique: f_unique, selects: f_selects, follows: f_follows, element: f_element, list: f_list, condition: f_condition, order_key: f_order_key, order_element: f_order_element, descending: f_descending, page: f_page, description: f_description }))))
+        Ok(Val::Made(Box::new(M::Block(dst::Block::QueryDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, projection: f_projection, unique: f_unique, selects: f_selects, follows: f_follows, element: f_element, list: f_list, condition: f_condition, order_key: f_order_key, order_element: f_order_element, descending: f_descending, page: f_page, joined: f_joined, order_end: f_order_end, description: f_description }))))
     }
 
     fn map_25(&self, args: Vec<V<'a>>) -> R<'a> {
@@ -3320,6 +3322,45 @@ impl<'a> Run<'a> {
         }
     }
 
+    fn nav_end(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_end(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Expr(src::Expr::Slice { end, .. }) => Ok(Val::Obj(O::Expr(&**end))),
+                O::Expr(src::Expr::Linked { end, .. }) => Ok(Val::Text(Cow::Borrowed(end.as_str()))),
+                O::Expr(src::Expr::LinkedFrom { end, .. }) => Ok(Val::Text(Cow::Borrowed(end.as_str()))),
+                O::Expr(src::Expr::LinkedCount { end, .. }) => Ok(Val::Text(Cow::Borrowed(end.as_str()))),
+                O::Expr(src::Expr::LinkedEach { end, .. }) => Ok(Val::Text(Cow::Borrowed(end.as_str()))),
+                O::Expr(src::Expr::LinkedSum { end, .. }) => Ok(Val::Text(Cow::Borrowed(end.as_str()))),
+                O::Ordering(src::Ordering { end, .. }) => Ok(match end { Some(y) => Val::Text(Cow::Borrowed(y.as_str())), None => Val::Null }),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"end\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::Expr(dst::Expr::Slice { end, .. }) => Ok(Val::Made(Box::new(M::Expr((&**end).clone())))),
+                M::Expr(dst::Expr::Linked { end, .. }) => Ok(Val::Text(Cow::Owned(end.clone()))),
+                M::Expr(dst::Expr::LinkedFrom { end, .. }) => Ok(Val::Text(Cow::Owned(end.clone()))),
+                M::Expr(dst::Expr::LinkedCount { end, .. }) => Ok(Val::Text(Cow::Owned(end.clone()))),
+                M::Expr(dst::Expr::LinkedEach { end, .. }) => Ok(Val::Text(Cow::Owned(end.clone()))),
+                M::Expr(dst::Expr::LinkedSum { end, .. }) => Ok(Val::Text(Cow::Owned(end.clone()))),
+                _ => Err(format!("a {} has no \"end\"", made_class(&m))),
+            },
+            other => Err(format!("\"the end of\" needs an object, found {}", other.shape())),
+        }
+    }
+
     fn nav_ends(&self, v: V<'a>) -> R<'a> {
         match v {
             Val::List(items) => {
@@ -3935,6 +3976,34 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"items\"", made_class(&m))),
             },
             other => Err(format!("\"the items of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_joined(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_joined(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Query(src::Query { joined, .. }) => Ok(match joined { Some(y) => Val::Text(Cow::Borrowed(y.as_str())), None => Val::Null }),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"joined\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::Block(dst::Block::QueryDeclaration { joined, .. }) => Ok(match joined { Some(y) => Val::Text(Cow::Owned(y.clone())), None => Val::Null }),
+                _ => Err(format!("a {} has no \"joined\"", made_class(&m))),
+            },
+            other => Err(format!("\"the joined of\" needs an object, found {}", other.shape())),
         }
     }
 

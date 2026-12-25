@@ -29,3 +29,6 @@ key = "generated"
 
 [firestore.classes.Comment]
 key = "generated"
+
+[firestore.classes.Citation]
+key = "generated"

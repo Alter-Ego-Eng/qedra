@@ -541,8 +541,10 @@ query_text returns QueryDeclaration =
     [ "the" [ unique?="distinct" ] projection=TUML_NAME "of" ]
     ( "each" selects=WORD [ "reachable" "through" "the" follows=TUML_NAME ]
     | "each" element=TUML_WORDS "of" "the" list=TUML_NAME )
+    [ "with" "its" joined=TUML_NAME ]
     [ "such" "that" condition=condition ]
     [ ? glue ? "," "ordered" "by" "the" ( orderKey=TUML_NAME | orderElement=TUML_WORDS )
+      [ "of" "the" orderEnd=TUML_NAME ]
       [ ? glue ? "," descending?=( "highest" "first" ) ] ]
     [ ? glue ? "," "in" "pages" "of" "at" "most" page=NATURAL ]
     ? glue ? "." ;

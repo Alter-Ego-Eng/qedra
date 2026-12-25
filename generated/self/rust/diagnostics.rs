@@ -472,12 +472,20 @@ pub enum ModelRule {
     /// stated order says nothing; it gives whole objects, not one attribute
     /// of each
     QPage,
+    /// Element: query.
+    /// a query that gives an object beside each answer (`each use of the
+    /// uses with its run`) names an end of an association of the answers'
+    /// class that holds at most one object; it gives whole objects, and is
+    /// ordered by a value of that object (`the finished of the run`) only
+    /// when it names it, and then not in pages: every pair is read to be
+    /// sorted
+    QWith,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 99] = [
+    pub const ALL: [Self; 100] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -577,6 +585,7 @@ impl ModelRule {
         Self::SRight,
         Self::SCreator,
         Self::QPage,
+        Self::QWith,
     ];
 
     /// The value's name in the model.
@@ -681,6 +690,7 @@ impl ModelRule {
             Self::SRight => "SRight",
             Self::SCreator => "SCreator",
             Self::QPage => "QPage",
+            Self::QWith => "QWith",
         }
     }
 
@@ -959,6 +969,9 @@ impl ModelRule {
             }
             Self::QPage => {
                 "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
+            }
+            Self::QWith => {
+                "Element: query.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
             }
         }
     }

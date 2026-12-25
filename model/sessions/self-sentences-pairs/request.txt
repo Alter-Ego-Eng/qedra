@@ -1,0 +1,1 @@
+The sentence of a query names the object given beside each answer (`with its run`), and may order by one of its values (`the finished of the run`).

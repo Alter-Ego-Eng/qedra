@@ -235,6 +235,13 @@ impl<'t> Parser<'t> {
             self.word("the")?;
             list = Some(self.name("a list attribute")?);
         }
+        // `each use of the uses with its run`.
+        let joined = if self.eat_word("with") {
+            self.word("its")?;
+            Some(self.name("an association end name")?)
+        } else {
+            None
+        };
         let condition = if self.eat_word("such") {
             self.word("that")?;
             Some(self.condition()?)
@@ -244,6 +251,7 @@ impl<'t> Parser<'t> {
         // `, ordered by the total[, highest first]` (step 27).
         let mut ordering = None;
         let mut page = None;
+        let mut through = None;
         if self.at(&Tok::Comma) {
             self.punct(Tok::Comma)?;
             if self.is_word("in") {
@@ -252,7 +260,11 @@ impl<'t> Parser<'t> {
                 self.word("ordered")?;
                 self.word("by")?;
                 self.word("the")?;
-                let key = self.name("an attribute name")?;
+                let key = self.name_before_of("an attribute name")?;
+                if self.eat_word("of") {
+                    self.word("the")?;
+                    through = Some(self.name("an association end name")?);
+                }
                 let mut descending = false;
                 if self.at(&Tok::Comma) {
                     self.punct(Tok::Comma)?;
@@ -286,6 +298,8 @@ impl<'t> Parser<'t> {
             condition,
             ordering,
             page,
+            joined,
+            through,
             description,
         })))
     }

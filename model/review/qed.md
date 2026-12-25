@@ -189,10 +189,12 @@ classDiagram
   Query --> "0..1" Attribute : projection
   Query --> "0..1" AssociationEnd : follows
   Query *-- "0..1" Ordering : ordering
+  Query --> "0..1" AssociationEnd : joined
   Requirement --> "0..1" Class : context
   Requirement --> "*" Requirement : refines
   Derived *-- "1" Expr : value
   Ordering --> "0..1" Attribute : key
+  Ordering --> "0..1" AssociationEnd : end
   Reading --> "1" AssociationEnd : subject
   Reading --> "1" AssociationEnd : object
   Actor --> "0..1" Actor : general
@@ -784,6 +786,11 @@ Attributes:
   asks for the next ones from where a page ended. None gives every
   answer (catalogue entry Q.Page).
 
+- **joined**: optional reference to AssociationEnd
+
+  The end whose object is given beside each answer (`each use of the
+  uses with its run`): one object at most (catalogue entry Q.With).
+
 ## Requirement
 
 *Class.*
@@ -850,6 +857,11 @@ Attributes:
 - **descending**: boolean
 
   `highest first`; otherwise the lowest first.
+
+- **end**: optional reference to AssociationEnd
+
+  The end whose object has the key (`ordered by the finished of the
+  run`): the one given beside each answer; none: the answer itself.
 
 ## Reading
 

@@ -237,10 +237,20 @@ RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
 
 # Per query: who may ask it.
 QUERY_RIGHTS: dict[str, tuple[QueryRight, ...]] = {
+    "cited_revisions": (
+        QueryRight(
+            "Viewer", objects=(("project", Right("Viewer", on="Team", via="team")),)
+        ),
+    ),
     "comments_in_order": (
         QueryRight(
             "Viewer",
             objects=(("revision", Right("Viewer", on="Team", via="team", up=1)),),
+        ),
+    ),
+    "origins": (
+        QueryRight(
+            "Viewer", objects=(("project", Right("Viewer", on="Team", via="team")),)
         ),
     ),
     "recent_projects": (

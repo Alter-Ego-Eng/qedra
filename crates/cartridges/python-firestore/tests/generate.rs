@@ -789,7 +789,14 @@ fn the_projects_a_user_can_see_are_merged_from_several_queries() {
             )
         })
         .collect();
-    assert_eq!(overrides, [("members", "user")]);
+    // And those of references held in subcollections: is a revision still
+    // referred to, in any project?
+    let expected = [
+        ("citations", "origin"),
+        ("citations", "revision"),
+        ("members", "user"),
+    ];
+    assert_eq!(overrides, expected);
 }
 
 /// What a merged query cannot be in Firestore is refused, with the reason.

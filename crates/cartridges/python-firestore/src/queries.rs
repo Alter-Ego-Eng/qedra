@@ -54,12 +54,28 @@ pub(crate) struct Query {
     pub order: Option<(String, bool)>,
     /// The most answers given at once (`in pages of at most 50`).
     pub page: Option<i64>,
+    /// The document given beside each answer (`with its run`).
+    pub beside: Option<Beside>,
     /// The field given instead of the document, and whether once each.
     pub projection: Option<(String, bool)>,
     /// A disjunction, or a quantifier over the list of a referenced
     /// document: several Firestore queries whose answers are merged
     /// (`filters` is then empty).
     pub branches: Vec<crate::fanout::Branch>,
+}
+
+/// The document a reference of each answer leads to, given with it.
+pub(crate) struct Beside {
+    /// The answer's name in a row (`use`), and the other's, which is the
+    /// reference field's (`run`).
+    pub answer: String,
+    pub field: String,
+    pub collection: usize,
+    /// The reference may be empty: nothing beside.
+    pub optional: bool,
+    /// The value of the other document the rows are ordered by, and whether
+    /// the highest come first.
+    pub key: Option<(String, bool)>,
 }
 
 #[derive(Clone)]
@@ -166,9 +182,18 @@ pub(crate) fn query(
             _ => crate::parameter(model, &q.id, p)?,
         });
     }
+    let beside = match &q.joined {
+        None => None,
+        Some(end) => Some(beside(schema, q, target, end).map_err(|r| refuse(&r))?),
+    };
     if let Some(c) = &q.condition
         && crate::fanout::needed(c)
     {
+        if beside.is_some() {
+            return Err(refuse(
+                "a document beside answers merged from several Firestore queries is not generated yet",
+            ));
+        }
         let branches = crate::fanout::branches(model, schema, q, target, c)?;
         if scope == Scope::Parent {
             return Err(refuse(
@@ -212,6 +237,7 @@ pub(crate) fn query(
             filters: Vec::new(),
             order,
             page: q.page,
+            beside: None,
             projection: None,
             branches,
         });
@@ -243,6 +269,8 @@ pub(crate) fn query(
     };
     let mut order = match &q.ordering {
         None => None,
+        // By a value of the document beside: sorted once both are read.
+        Some(o) if o.end.is_some() => None,
         Some(o) => {
             let Some(v) = o.key.as_deref().and_then(field_of) else {
                 return Err(refuse("it is ordered by something not stored"));
@@ -292,8 +320,59 @@ pub(crate) fn query(
         filters,
         order,
         page: q.page,
+        beside,
         projection,
         branches: Vec::new(),
+    })
+}
+
+/// The document beside each answer of a query, by the reference that leads
+/// to it.
+fn beside(
+    schema: &Schema,
+    q: &qed_model::ir::Query,
+    target: usize,
+    end: &str,
+) -> Result<Beside, String> {
+    if q.page.is_some() {
+        return Err("a document beside answers in pages is not generated yet".into());
+    }
+    let c = &schema.collections[target];
+    let Some((f, collection)) = c
+        .fields
+        .iter()
+        .find(|f| f.id == end)
+        .and_then(|f| Some((f, f.reference?)))
+    else {
+        return Err(format!("{end} is not a reference its answers hold"));
+    };
+    let key = match &q.ordering {
+        Some(o) if o.end.is_some() => {
+            let k = schema.collections[collection]
+                .fields
+                .iter()
+                .find(|f| Some(&f.id) == o.key.as_ref())
+                .ok_or("it is ordered by something not stored")?;
+            if k.value.optional || k.value.list {
+                return Err("it is ordered by an optional value or a list".into());
+            }
+            Some((k.value.name.clone(), o.descending))
+        }
+        _ => None,
+    };
+    let answer = q.element.as_deref().unwrap_or(&c.class);
+    let answer = py_name(answer);
+    if answer == f.value.name {
+        return Err(format!(
+            "its answers and what is beside them are both named `{answer}`"
+        ));
+    }
+    Ok(Beside {
+        answer,
+        field: f.value.name.clone(),
+        collection,
+        optional: f.value.optional,
+        key,
     })
 }
 

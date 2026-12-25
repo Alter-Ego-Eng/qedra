@@ -278,10 +278,12 @@
       "element": null,
       "follows": null,
       "id": "query.laterBookings",
+      "joined": null,
       "list": null,
       "name": "laterBookings",
       "ordering": {
         "descending": false,
+        "end": null,
         "key": "Booking.start"
       },
       "page": null,
@@ -328,10 +330,12 @@
       "element": null,
       "follows": null,
       "id": "query.dayBookings",
+      "joined": null,
       "list": null,
       "name": "dayBookings",
       "ordering": {
         "descending": true,
+        "end": null,
         "key": "Booking.created"
       },
       "page": null,

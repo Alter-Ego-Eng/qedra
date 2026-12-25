@@ -772,6 +772,13 @@
           "description": "`highest first`; otherwise the lowest first.",
           "type": "boolean"
         },
+        "end": {
+          "description": "The end whose object has the key (`ordered by the finished of the\nrun`): the one given beside each answer; none: the answer itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "key": {
           "description": "The attribute of each answer compared; none compares the answers\nthemselves (the elements of a list of values).",
           "type": [
@@ -833,6 +840,13 @@
         },
         "id": {
           "type": "string"
+        },
+        "joined": {
+          "description": "The end whose object is given beside each answer (`each use of the\nuses with its run`): one object at most (catalogue entry Q.With).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "list": {
           "description": "The list attribute of the context whose elements are selected.",

@@ -1,0 +1,34 @@
+Patch for Sentences, version 1.
+
+Replace:
+  A QueryDeclaration is a kind of Block and has:
+  > `Query open orders for a Customer:` and, on the next line, what it
+  > selects: `each Order such that the status of the order is equal to
+  > Open, ordered by the placed, highest first.`
+    - name: text
+    - article: optional text
+    - context: optional text
+    - params: list of ParameterText
+    - projection: optional text
+      > `the name of each Customer`: the attribute it answers.
+    - unique: boolean
+      > `the distinct name of …`: each answer once.
+    - selects: optional text
+    - follows: optional text
+      > `reachable through the parent`.
+    - element: optional text
+    - list: optional text
+      > `each item of the items`: a list it selects from.
+    - condition: optional Expr
+    - order key: optional text
+    - order element: optional text
+      > The element itself is the key when the list holds values.
+    - descending: boolean
+      > `, highest first`.
+    - page: optional integer
+      > `, in pages of at most 50`.
+    - joined: optional text
+      > `with its run`: the end whose object is given beside each answer.
+    - order end: optional text
+      > `of the run`, after the key: whose value it is.
+    - description: optional text

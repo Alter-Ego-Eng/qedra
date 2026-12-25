@@ -338,6 +338,9 @@ A Query has:
     > The most answers given at once (`in pages of at most 50`): the caller
     > asks for the next ones from where a page ended. None gives every
     > answer (catalogue entry Q.Page).
+  - joined: optional reference to AssociationEnd
+    > The end whose object is given beside each answer (`each use of the
+    > uses with its run`): one object at most (catalogue entry Q.With).
 
 A Requirement has:
 > A requirement in words (its description), traced to the model elements
@@ -376,6 +379,9 @@ An Ordering has:
     > themselves (the elements of a list of values).
   - descending: boolean
     > `highest first`; otherwise the lowest first.
+  - end: optional reference to AssociationEnd
+    > The end whose object has the key (`ordered by the finished of the
+    > run`): the one given beside each answer; none: the answer itself.
 
 A Reading has:
 > A sentence that names an association by a verb, declared with it: the

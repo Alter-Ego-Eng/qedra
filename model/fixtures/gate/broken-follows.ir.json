@@ -234,6 +234,7 @@
       "element": null,
       "follows": "Supply.supplier",
       "id": "query.suppliers",
+      "joined": null,
       "list": null,
       "name": "suppliers",
       "ordering": null,

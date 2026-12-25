@@ -459,6 +459,14 @@ inductive ModelRule where
     stated order says nothing; it gives whole objects, not one attribute
     of each -/
   | QPage
+  /-- Element: query.
+    a query that gives an object beside each answer (`each use of the
+    uses with its run`) names an end of an association of the answers'
+    class that holds at most one object; it gives whole objects, and is
+    ordered by a value of that object (`the finished of the run`) only
+    when it names it, and then not in pages: every pair is read to be
+    sorted -/
+  | QWith
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -562,6 +570,7 @@ instance : ToJson ModelRule where
     | .SRight => .str "SRight"
     | .SCreator => .str "SCreator"
     | .QPage => .str "QPage"
+    | .QWith => .str "QWith"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -664,11 +673,12 @@ instance : FromJson ModelRule where
     | .str "SRight" => .ok .SRight
     | .str "SCreator" => .ok .SCreator
     | .str "QPage" => .ok .QPage
+    | .str "QWith" => .ok .QWith
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .QPage]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .QPage, .QWith]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -771,6 +781,7 @@ def ModelRule.name : ModelRule → _root_.String
   | .SRight => "SRight"
   | .SCreator => "SCreator"
   | .QPage => "QPage"
+  | .QWith => "QWith"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -873,6 +884,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .SRight => "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
   | .SCreator => "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
   | .QPage => "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
+  | .QWith => "Element: query.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

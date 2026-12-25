@@ -39,6 +39,12 @@ def revision_path(project: str, revision: str) -> str:
     return parent + "/revisions/" + check_key(revision, "revision")
 
 
+def citation_path(project: str, citation: str) -> str:
+    """The path of a Citation: `projects/{project}/citations/{citation}`."""
+    parent = project_path(project)
+    return parent + "/citations/" + check_key(citation, "citation")
+
+
 def project_path(project: str) -> str:
     """The path of a Project: `projects/{project}`."""
     return "projects/" + check_key(project, "project")

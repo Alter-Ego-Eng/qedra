@@ -296,6 +296,10 @@ pub struct QueryDecl {
     pub ordering: Option<(Name, bool)>,
     /// `, in pages of at most N`.
     pub page: Option<i64>,
+    /// `with its run`: the end whose object is given beside each answer.
+    pub joined: Option<Name>,
+    /// `of the run`, after the key: the end whose object has it.
+    pub through: Option<Name>,
     pub description: Option<String>,
 }
 

@@ -414,7 +414,10 @@ fn query(s: &mut String, m: &Model, q: &Query) -> Result<(), String> {
                     .flat_map(|c| c.attrs.iter())
                     .find(|a| &a.id == k)
                     .ok_or_else(|| format!("{}: no attribute {k}", q.id))?;
-                let key = format!("{var}.{}", last_segment(k));
+                let key = match &o.end {
+                    Some(end) => format!("{var}.{}.{}", last_segment(end), last_segment(k)),
+                    None => format!("{var}.{}", last_segment(k)),
+                };
                 match (o.descending, &attr.r#type) {
                     (false, _) => key,
                     (
@@ -459,6 +462,13 @@ fn query(s: &mut String, m: &Model, q: &Query) -> Result<(), String> {
         }
         "Sequence"
     };
+    // The object beside each answer is read from it (`use.run`).
+    if let Some(end) = &q.joined {
+        s.push_str(&format!(
+            "\n-- each given with the {} it leads to",
+            last_segment(end)
+        ));
+    }
     // OCL gives every answer: the pages are said, not expressed.
     if let Some(n) = q.page {
         s.push_str(&format!(

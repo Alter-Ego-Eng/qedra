@@ -3,6 +3,8 @@
 //! Firestore client.
 
 use std::collections::BTreeSet;
+mod answers;
+
 use std::fmt::Write as _;
 
 use crate::Schema;
@@ -10,7 +12,9 @@ use crate::layout::{self, Py};
 use crate::python::{
     HEADER, def, doc, import_from, key_type, lit, path_text, py_type, tuple, value, wrapped,
 };
-use crate::queries::{Query, Scope};
+use crate::queries::{Beside, Query, Scope};
+use answers::*;
+pub(crate) use answers::{first, page};
 
 /// The clause of the comprehensions that read a query's answers.
 const STREAM: &str = "snap in query.stream()";
@@ -33,8 +37,14 @@ pub(crate) fn store(s: &Schema) -> String {
     );
     out.push_str("\nfrom __future__ import annotations\n\n");
     out.push_str("from collections.abc import Callable, Iterable, Mapping, Sequence\n");
-    if crate::rights::on(s) {
-        out.push_str("from dataclasses import replace\n");
+    let pairs = s.queries.iter().any(|q| q.beside.is_some());
+    let used: Vec<String> = [(pairs, "dataclass"), (crate::rights::on(s), "replace")]
+        .iter()
+        .filter(|(used, _)| *used)
+        .map(|(_, n)| (*n).to_string())
+        .collect();
+    if !used.is_empty() {
+        out.push_str(&import_from("dataclasses", &used));
     }
     out.push_str(&crate::python::import_times(s.queries.iter().flat_map(
         |q| {
@@ -92,6 +102,19 @@ pub(crate) fn store(s: &Schema) -> String {
     }
     if crate::rights::on(s) {
         out.push_str(&crate::rights::helpers());
+    }
+    if pairs {
+        out.push_str(LINKED);
+        let maybe = |b: &Beside| b.optional && b.key.is_some();
+        if s.queries
+            .iter()
+            .any(|q| q.beside.as_ref().is_some_and(maybe))
+        {
+            out.push_str(VALUE);
+        }
+        for q in &s.queries {
+            out.push_str(&row(s, q));
+        }
     }
     out.push_str(&store_class(s));
     for (i, _) in s.collections.iter().enumerate() {
@@ -630,115 +653,6 @@ pub(crate) fn free(name: &str) -> bool {
     !METHODS.contains(&name)
 }
 
-/// Whether some query gives its answers in pages.
-fn paged(s: &Schema) -> bool {
-    s.queries.iter().any(|q| q.page.is_some())
-}
-
-/// The value a query in pages is ordered by, as `model.py` states it.
-fn order_value(s: &Schema, q: &Query) -> (String, bool) {
-    let (key, descending) = q.order.as_ref().expect("the gate orders pages (Q.Page)");
-    let shape = &s.collections[q.target].shape;
-    (format!("model.{shape}.field({})", lit(key)), *descending)
-}
-
-/// Of a query in pages: its order, equal values by path, the first answers
-/// after the last page and one more, which tells whether others follow.
-/// Nothing for other queries.
-pub(crate) fn first(s: &Schema, q: &Query, indent: &str) -> String {
-    if q.page.is_none() {
-        return String::new();
-    }
-    let (value, descending) = order_value(s, q);
-    let parent = if q.scope == Scope::Parent {
-        "parent"
-    } else {
-        "None"
-    };
-    let args = vec![
-        "client".into(),
-        "query".into(),
-        value.into(),
-        if descending { "True" } else { "False" }.into(),
-        lit(&s.collections[q.target].name).into(),
-        parent.into(),
-        "after".into(),
-    ];
-    let query = layout::call("_from", args);
-    let mut out = layout::statement(indent, "query = ", &query);
-    let _ = writeln!(out, "{indent}query = query.limit(limit + 1)");
-    out
-}
-
-/// `return _page(…)`: the page made of `snaps`.
-pub(crate) fn page(s: &Schema, q: &Query, snaps: &str) -> String {
-    let t = &s.collections[q.target];
-    let (key, _) = q.order.as_ref().expect("the gate orders pages (Q.Page)");
-    let args = vec![
-        format!("model.{}", t.shape).into(),
-        t.class.clone().into(),
-        lit(key).into(),
-        snaps.into(),
-        "limit".into(),
-    ];
-    layout::statement("        ", "return ", &layout::call("_page", args))
-}
-
-/// The functions of the store that queries in pages share.
-fn page_helpers() -> String {
-    let mut out = def(
-        "",
-        "_from",
-        &[
-            "client: Any".into(),
-            "query: Any".into(),
-            "v: Value".into(),
-            "descending: bool".into(),
-            "collection: str".into(),
-            "parent: str | None".into(),
-            "after: str | None".into(),
-        ],
-        "Any",
-    );
-    out.push_str(
-        r#"    """The query in its order, equal values by path, going on after a page."""
-    way = firestore.Query.DESCENDING if descending else firestore.Query.ASCENDING
-    query = query.order_by(v.name, direction=way).order_by("__name__")
-    if after is None:
-        return query
-    key, path = contract.position(v, collection, parent, after)
-    return query.start_after({v.name: key, "__name__": client.document(path)})
-
-
-"#,
-    );
-    out.push_str(&def(
-        "",
-        "_page",
-        &[
-            "shape: Shape".into(),
-            "cls: type[T]".into(),
-            "key: str".into(),
-            "snaps: Sequence[Any]".into(),
-            "limit: int".into(),
-        ],
-        "Page[Read[T]]",
-    ));
-    out.push_str(
-        r#"    """The page of the first `limit` documents, and where to go on when there are
-    more."""
-    items = [_wrap(shape, cls, snap) for snap in snaps[:limit]]
-    if len(snaps) <= limit:
-        return Page(items, None)
-    last = snaps[limit - 1]
-    return Page(items, contract.cursor(last.get(key), last.reference.path))
-
-
-"#,
-    );
-    out
-}
-
 fn query_method(s: &Schema, q: &Query) -> String {
     let t = &s.collections[q.target];
     let mut params = Vec::new();
@@ -757,6 +671,7 @@ fn query_method(s: &Schema, q: &Query) -> String {
             let ty = f.map_or_else(|| "Any".into(), |f| py_type(&f.value));
             format!("Sequence[{ty}]")
         }
+        None if q.beside.is_some() => format!("Sequence[{}]", row_name(q)),
         None if q.page.is_some() => format!("Page[Read[{}]]", t.class),
         None => format!("Sequence[Read[{}]]", t.class),
     };
@@ -859,6 +774,11 @@ fn query_method(s: &Schema, q: &Query) -> String {
         } else {
             let _ = writeln!(out, "        query = query.order_by({})", lit(key));
         }
+    }
+    if let Some(b) = &q.beside {
+        out.push_str(&rows(s, q, b));
+        out.push('\n');
+        return out;
     }
     match &q.projection {
         Some((field, distinct)) => {

@@ -1,0 +1,1 @@
+A rule for queries that give an object beside each answer: one end, at most one object, whole objects, no pages when ordered by that object's values.

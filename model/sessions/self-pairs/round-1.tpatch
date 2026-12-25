@@ -1,0 +1,60 @@
+Patch for Qed, version 1.
+
+Replace:
+  A Query has:
+  > A question about the objects of the model, answered without changing
+  > them (AndroMDA's finders, OCL's `select` and `collect`): the elements of
+  > a source that meet a condition, or one attribute of each. A finder
+  > (`each Order such that …`) selects stored objects of a class, its
+  > condition read on each as a rule is; a query for a class (`each reading
+  > of the readings such that …`) selects the elements of one of its lists,
+  > its condition naming the element.
+    - id: identifier
+    - name: text
+    - context: optional reference to Class
+      > The class whose list is read (`for a Sampler`); none for a finder.
+    - params: list of Parameter
+    - element: optional text
+      > The name of a list's element in the condition (`reading`); none for
+      > a finder.
+    - selects: optional reference to Class
+      > The class whose stored objects a finder selects.
+    - list: optional reference to Attribute
+      > The list attribute of the context whose elements are selected.
+    - condition: optional Expr
+      > What an element must meet; none selects every element.
+    - projection: optional reference to Attribute
+      > The attribute of each selected object given instead of the object
+      > (`the currency of each Order`).
+    - distinct: boolean
+      > Equal answers are given once (`the distinct currency of …`), in the
+      > order they first appear.
+    - description: optional text
+    - follows: optional reference to AssociationEnd
+      > The association end followed again and again from the object
+      > (`each Part reachable through the components`): the query selects
+      > every object reached in one or more steps, each once, even when the
+      > links go round in a circle. None for other queries.
+    - ordering: optional Ordering
+      > The order of the answers; none keeps the source's order.
+    - page: optional integer
+      > The most answers given at once (`in pages of at most 50`): the caller
+      > asks for the next ones from where a page ended. None gives every
+      > answer (catalogue entry Q.Page).
+    - joined: optional reference to AssociationEnd
+      > The end whose object is given beside each answer (`each use of the
+      > uses with its run`): one object at most (catalogue entry Q.With).
+
+  An Ordering has:
+  > The order a query gives its answers in (step 27): `ordered by the
+  > total`, `ordered by the total, highest first`. Equal keys keep the
+  > order of the source (stored objects by id, a list as it is); texts are
+  > ordered by their bytes, on every target.
+    - key: optional reference to Attribute
+      > The attribute of each answer compared; none compares the answers
+      > themselves (the elements of a list of values).
+    - descending: boolean
+      > `highest first`; otherwise the lowest first.
+    - end: optional reference to AssociationEnd
+      > The end whose object has the key (`ordered by the finished of the
+      > run`): the one given beside each answer; none: the answer itself.

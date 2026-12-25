@@ -249,10 +249,12 @@
       "element": null,
       "follows": null,
       "id": "query.teamProjects",
+      "joined": null,
       "list": null,
       "name": "teamProjects",
       "ordering": {
         "descending": true,
+        "end": null,
         "key": "Project.updated"
       },
       "page": null,

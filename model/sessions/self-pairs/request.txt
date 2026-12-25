@@ -1,0 +1,1 @@
+A query may give, beside each answer, the object at one of its ends (the uses of a hypothesis, each with its run), and order the pairs by a value of that object.

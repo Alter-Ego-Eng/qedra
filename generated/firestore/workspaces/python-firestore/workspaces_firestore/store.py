@@ -10,7 +10,7 @@ database (`access.DEFAULT_DATABASE` unless the store is made with another).
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any, TypeVar
 
 from google.cloud import firestore
@@ -28,7 +28,7 @@ from .contract import (
     Shape,
     Value,
 )
-from .model import Comment, Member, PersonalSpace, Project, Revision, Team
+from .model import Citation, Comment, Member, PersonalSpace, Project, Revision, Team
 
 T = TypeVar("T")
 
@@ -44,6 +44,8 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
     "revisions_noted": (Value(name="wanted", kind="text", length=80),),
     "comments_in_order": (),
     "visible_projects": (Value(name="wanted", kind="text", length=40),),
+    "cited_revisions": (Value(name="least", kind="integer", minimum=0, maximum=9),),
+    "origins": (),
     "recent_projects": (
         Value(name="wanted", kind="reference", pattern=r"teams/[^/]+", target="Team"),
     ),
@@ -247,6 +249,37 @@ def _allowed(
     return False
 
 
+def _linked(client: Any, snaps: Iterable[Any], field: str) -> dict[str, Any]:
+    """The documents the references `field` lead to, by path, each read once and
+    all together; NotFoundError when one is gone."""
+    paths = {snap.get(field) for snap in snaps} - {None}
+    refs = [client.document(path) for path in sorted(paths)]
+    found = {snap.reference.path: snap for snap in client.get_all(refs) if snap.exists}
+    for path in sorted(paths - found.keys()):
+        raise NotFoundError(f"no document at {path}")
+    return found
+
+
+def _value(read: Any, name: str) -> Any:
+    return getattr(read.value, name)
+
+
+@dataclass(frozen=True)
+class CitedRevisionsRow:
+    """An answer of the query `cited revisions`: the citation with its revision."""
+
+    citation: Read[Citation]
+    revision: Read[Revision]
+
+
+@dataclass(frozen=True)
+class OriginsRow:
+    """An answer of the query `origins`: the citation with its origin."""
+
+    citation: Read[Citation]
+    origin: Read[Revision] | None
+
+
 class Store:
     """The repositories of the model, on one Google Cloud project.
 
@@ -270,6 +303,7 @@ class Store:
         self.personal_spaces = PersonalSpaceRepository(self)
         self.comments = CommentRepository(self)
         self.revisions = RevisionRepository(self)
+        self.citations = CitationRepository(self)
         self.projects = ProjectRepository(self)
 
     def client(self, cls: str, action: str) -> Any:
@@ -810,6 +844,58 @@ class RevisionRepository:
         return [_wrap(model.COMMENT, Comment, snap) for snap in query.stream()]
 
 
+class CitationRepository:
+    """The citations at `projects/{project}/citations/{citation}`."""
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    def create(
+        self, project: str, value: Citation, *, caller: access.Caller
+    ) -> Read[Citation]:
+        """Create a Citation; ConflictError if it exists."""
+        parent = paths.project_path(project)
+        return self._store.create_document(
+            model.CITATION, Citation, parent, value, caller
+        )
+
+    def get(
+        self, project: str, citation: str, *, caller: access.Caller
+    ) -> Read[Citation] | None:
+        """The Citation, or None."""
+        path = paths.citation_path(project, citation)
+        return self._store.get_document(model.CITATION, Citation, path, caller)
+
+    def list(self, project: str, *, caller: access.Caller) -> Sequence[Read[Citation]]:
+        """Every Citation of a Project, by key."""
+        parent = paths.project_path(project)
+        return self._store.list_documents(model.CITATION, Citation, parent, caller)
+
+    def update(
+        self,
+        project: str,
+        citation: str,
+        changes: Mapping[str, Any],
+        *,
+        caller: access.Caller,
+        token: Any = None,
+    ) -> Read[Citation]:
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
+        """
+        path = paths.citation_path(project, citation)
+        return self._store.update_document(
+            model.CITATION, Citation, path, changes, token, caller
+        )
+
+    def delete(
+        self, project: str, citation: str, *, caller: access.Caller, token: Any = None
+    ) -> bool:
+        """Delete the Citation: False when there is none."""
+        path = paths.citation_path(project, citation)
+        return self._store.delete_document(model.CITATION, path, token, caller)
+
+
 class ProjectRepository:
     """The projects at `projects/{project}`."""
 
@@ -932,6 +1018,60 @@ class ProjectRepository:
             found.update((snap.reference.path, snap) for snap in query.stream())
         answers = contract.merged(found, "updated", descending=True)
         return [_wrap(model.PROJECT, Project, snap) for snap in answers]
+
+    def cited_revisions(
+        self, project: str, least: int, *, caller: access.Caller
+    ) -> Sequence[CitedRevisionsRow]:
+        """The citations of a project, each with the revision it cites (query `cited
+        revisions`).
+        """
+        _check("cited_revisions", (least,))
+        parent = paths.project_path(project)
+        self._store.ask(
+            caller, "Citation", "cited_revisions", {"project": parent, "least": least}
+        )
+        client = self._store.client("Citation", "read")
+        _require(client, None, parent)
+        query = client.collection(parent + "/citations")
+        query = query.where(filter=FieldFilter("weight", ">=", least))
+        query = query.order_by("weight")
+        snaps = list(query.stream())
+        snaps.sort(key=lambda snap: snap.reference.path.split("/"))
+        client = self._store.client("Revision", "read")
+        beside = _linked(client, snaps, "revision")
+        rows: list[CitedRevisionsRow] = []
+        for snap in snaps:
+            citation = _wrap(model.CITATION, Citation, snap)
+            found = beside.get(snap.get("revision"))
+            revision = _wrap(model.REVISION, Revision, found)
+            rows.append(CitedRevisionsRow(citation=citation, revision=revision))
+        rows.sort(key=lambda row: row.revision.value.position, reverse=True)
+        return rows
+
+    def origins(self, project: str, *, caller: access.Caller) -> Sequence[OriginsRow]:
+        """The citations of a project, each with the revision it replies to, if any
+        (query `origins`).
+        """
+        parent = paths.project_path(project)
+        self._store.ask(caller, "Citation", "origins", {"project": parent})
+        client = self._store.client("Citation", "read")
+        _require(client, None, parent)
+        query = client.collection(parent + "/citations")
+        snaps = list(query.stream())
+        client = self._store.client("Revision", "read")
+        beside = _linked(client, snaps, "origin")
+        rows: list[OriginsRow] = []
+        for snap in snaps:
+            citation = _wrap(model.CITATION, Citation, snap)
+            found = beside.get(snap.get("origin"))
+            origin: Read[Revision] | None = None
+            if found is not None:
+                origin = _wrap(model.REVISION, Revision, found)
+            rows.append(OriginsRow(citation=citation, origin=origin))
+        rest = [row for row in rows if row.origin is None]
+        rows = [row for row in rows if row.origin is not None]
+        rows.sort(key=lambda row: _value(row.origin, "note"))
+        return rows + rest
 
     def recent_projects(
         self,

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-pairs/before.tuml",
+  "change": "The sentence of a query names the object given beside each answer (`with its run`), and may order by one of its values (`the finished of the run`).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A QueryDeclaration is a kind of Block and has:\n  > `Query open orders for a Customer:` and, on the next line, what it\n  > selects: `each Order such that the status of the order is equal to\n  > Open, ordered by the placed, highest first.`\n    - name: text\n    - article: optional text\n    - context: optional text\n    - params: list of ParameterText\n    - projection: optional text\n      > `the name of each Customer`: the attribute it answers.\n    - unique: boolean\n      > `the distinct name of …`: each answer once.\n    - selects: optional text\n    - follows: optional text\n      > `reachable through the parent`.\n    - element: optional text\n    - list: optional text\n      > `each item of the items`: a list it selects from.\n    - condition: optional Expr\n    - order key: optional text\n    - order element: optional text\n      > The element itself is the key when the list holds values.\n    - descending: boolean\n      > `, highest first`.\n    - page: optional integer\n      > `, in pages of at most 50`.\n    - joined: optional text\n      > `with its run`: the end whose object is given beside each answer.\n    - order end: optional text\n      > `of the run`, after the key: whose value it is.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

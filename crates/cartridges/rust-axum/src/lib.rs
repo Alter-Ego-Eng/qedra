@@ -39,6 +39,10 @@ impl Cartridge for RustAxum {
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         qed_cartridge_api::procedure::refuse_made_texts(input.model)?;
         qed_cartridge_api::procedure::refuse_navigation(input.model)?;
+        qed_cartridge_api::procedure::refuse_pairs(
+            input.model,
+            "ask a second query, or navigate from each answer",
+        )?;
         qed_cartridge_api::procedure::refuse_pages(
             input.model,
             "a service gives every answer; write the query without `in pages of …`",

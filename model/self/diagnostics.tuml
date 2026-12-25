@@ -454,6 +454,14 @@ A ModelRule is one of:
     > page and an order (`ordered by the K`), since a page of answers in no
     > stated order says nothing; it gives whole objects, not one attribute
     > of each
+  - QWith
+    > Element: query.
+    > a query that gives an object beside each answer (`each use of the
+    > uses with its run`) names an end of an association of the answers'
+    > class that holds at most one object; it gives whole objects, and is
+    > ordered by a value of that object (`the finished of the run`) only
+    > when it names it, and then not in pages: every pair is read to be
+    > sorted
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

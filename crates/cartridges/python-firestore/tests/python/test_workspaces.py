@@ -314,6 +314,50 @@ class Workspaces(unittest.TestCase):
         with self.assertRaises(c.InvalidError):
             s.projects.revisions_by_note(q, caller="eve", after=after)
 
+    def test_a_document_beside_each_answer(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        s.teams.create(m.Team(code=code(1)), caller=server)
+        s.members.create(code(1), m.Member(user="vic"), caller=server)
+        p = self.project("plan", 1, caller=server, team=f"teams/{code(1)}").key
+        path = {}
+        for position, note in enumerate("abc"):
+            r = m.Revision(note=note, position=position, author="ada")
+            path[note] = s.revisions.create(p, r, caller=server).path
+        # Two citations of one revision: two rows, each with it.
+        for weight, note, origin in (
+            (9, "b", "c"),
+            (6, "b", None),
+            (8, "b", None),
+            (5, "b", None),
+            (7, "a", "a"),
+            (8, "c", None),
+            (1, "c", "b"),
+        ):
+            s.citations.create(
+                p,
+                m.Citation(
+                    weight=weight, revision=path[note], origin=origin and path[origin]
+                ),
+                caller=server,
+            )
+        rows = s.projects.cited_revisions(p, 5, caller="vic")
+        notes = [row.revision.value.note for row in rows]
+        self.assertEqual(notes, ["c", "b", "b", "b", "b", "a"])
+        self.assertEqual({row.citation.value.weight for row in rows[1:5]}, {5, 6, 8, 9})
+        for row in rows:
+            self.assertEqual(row.revision.path, row.citation.value.revision)
+        # Equal rows keep the order of the citations' paths.
+        paths = [row.citation.path for row in rows[1:5]]
+        self.assertEqual(paths, sorted(paths))
+        # Nothing beside: last.
+        origins = [
+            row.origin and row.origin.value.note
+            for row in s.projects.origins(p, caller="vic")
+        ]
+        self.assertEqual(origins, ["a", "b", "c", None, None, None, None])
+        with self.assertRaises(c.DeniedError):
+            s.projects.cited_revisions(p, 5, caller="mal")
+
     def test_the_creator_is_the_caller(self) -> None:
         s, m, c, server = self.store, self.m, self.c, self.server
         s.teams.create(m.Team(code=code(1)), caller=server)

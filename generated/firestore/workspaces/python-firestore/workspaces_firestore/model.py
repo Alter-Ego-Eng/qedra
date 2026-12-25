@@ -115,6 +115,7 @@ class Revision:
     """
 
     note: str
+    position: int = 0
     author: str = ""
 
 
@@ -123,6 +124,7 @@ REVISION = Shape(
     collection="revisions",
     fields=(
         Value(name="note", kind="text", length=80),
+        Value(name="position", kind="integer", minimum=0, maximum=9999),
         Value(name="author", kind="text", length=40),
     ),
     key=None,
@@ -130,6 +132,44 @@ REVISION = Shape(
     concurrency="update-time",
     parent="Project",
     parts=("comments",),
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Citation:
+    """What a project takes from a revision.
+
+    Stored at `projects/{project}/citations/{citation}`, with ids made by Firestore.
+    """
+
+    weight: int
+    revision: str
+    origin: str | None = None
+
+
+CITATION = Shape(
+    name="Citation",
+    collection="citations",
+    fields=(
+        Value(name="weight", kind="integer", minimum=0, maximum=9),
+        Value(
+            name="revision",
+            kind="reference",
+            pattern=r"projects/[^/]+/revisions/[^/]+",
+            target="Revision",
+        ),
+        Value(
+            name="origin",
+            kind="reference",
+            optional=True,
+            pattern=r"projects/[^/]+/revisions/[^/]+",
+            target="Revision",
+        ),
+    ),
+    key=None,
+    immutable=False,
+    concurrency="update-time",
+    parent="Project",
 )
 
 
@@ -170,7 +210,7 @@ PROJECT = Shape(
     key=None,
     immutable=False,
     concurrency="update-time",
-    parts=("revisions",),
+    parts=("citations", "revisions"),
     owners=("team", "space"),
 )
 
@@ -181,5 +221,6 @@ SHAPES: dict[str, Shape] = {
     "PersonalSpace": PERSONAL_SPACE,
     "Comment": COMMENT,
     "Revision": REVISION,
+    "Citation": CITATION,
     "Project": PROJECT,
 }

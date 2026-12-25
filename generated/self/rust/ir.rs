@@ -428,6 +428,9 @@ pub struct Query {
     /// asks for the next ones from where a page ended. None gives every
     /// answer (catalogue entry Q.Page).
     pub page: Option<i64>,
+    /// The end whose object is given beside each answer (`each use of the
+    /// uses with its run`): one object at most (catalogue entry Q.With).
+    pub joined: Option<Id>,
 }
 
 /// A requirement in words (its description), traced to the model elements
@@ -475,6 +478,9 @@ pub struct Ordering {
     pub key: Option<Id>,
     /// `highest first`; otherwise the lowest first.
     pub descending: bool,
+    /// The end whose object has the key (`ordered by the finished of the
+    /// run`): the one given beside each answer; none: the answer itself.
+    pub end: Option<Id>,
 }
 
 /// A sentence that names an association by a verb, declared with it: the
