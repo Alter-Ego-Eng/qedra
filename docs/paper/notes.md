@@ -1526,3 +1526,13 @@ reserved words was older than the language model's).
   filters), which the stand-in would have hidden. It now refuses operators it
   lacks. Same lesson as the gate's: a checker that passes over what it does
   not know is worse than one that stops.
+- **The hardware generator as a model transformation** (2026-12-25). The
+  SystemVerilog generator went from 1,900 lines of Rust to 500 lines of
+  controlled natural language and 240 of Rust, in six slices, each compared
+  byte for byte with the Rust it replaced on every model at hand. What the
+  language lacked and gained: numbers from one to another, the first line of
+  a text. What it still lacks shows in the text: no function with a
+  parameter, so an expression on the registers and the same on the next
+  values are written twice, and an escaped name is spelled out where it is
+  used. Refusals written as sentences are checked on every object, so all
+  are reported; code that builds as it goes stops at the first.

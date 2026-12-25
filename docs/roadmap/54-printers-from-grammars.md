@@ -663,16 +663,22 @@ it turns a property qed hopes for into one it can check:
          section, so the transformation makes every file whole. A query on
          a list says for each position whether it is selected
          (`Selection.positions`, made by the rewrite that unrolls lists,
-         session `self-procedure-positions`). The hand-written builder is
-         left as the oracle and for the refusals of what hardware cannot
-         hold; next, refusals in the transformation, then the builder
-         retired for digests, as for C. Cost, in instructions of a whole
-         `qed gen`: the engine now keeps each derived attribute, one per
-         object, since it depends on the object and the inputs alone, and
-         the printers read what it made without converting it to Rust types
-         and back: the C of `pump` 361M
-         (796M that morning), `hardware` 256M on `pump` (233M) and 529M on
-         `sampler` (392M), where both builders run today.
+         session `self-procedure-positions`). Sixth slice
+         (2026-12-25): what a circuit cannot hold is refused by `Refuse`
+         sentences, every element at once where the builder stopped at the
+         first, with the same elements and reasons; then the builder,
+         which agreed on every model of the repository and of the
+         documentation and on a model of edge cases
+         (`model/fixtures/hardware/edges.tuml`), was retired for digests
+         of what it wrote (`tests/back_to_back.txt`). The cartridge is
+         240 lines of Rust from 1,900: it gives the transformation its
+         views and checks that no name is used twice. Cost, in
+         instructions of a whole `qed gen`: the engine now keeps each
+         derived attribute and what lies within an object, and the
+         printers read what it made without converting it to Rust types
+         and back: the C of `pump` 355M (796M that morning), `hardware`
+         257M on `pump` (233M) and 544M on `sampler` (392M): the price of
+         a transformation over unrolled lists, a fraction of a second.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
