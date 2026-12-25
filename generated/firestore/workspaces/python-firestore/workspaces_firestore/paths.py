@@ -25,6 +25,20 @@ def personal_space_path(personal_space: str) -> str:
     return "personal_spaces/" + check_key(personal_space, "personal_space")
 
 
+def comment_path(project: str, revision: str, comment: str) -> str:
+    """The path of a Comment:
+    `projects/{project}/revisions/{revision}/comments/{comment}`.
+    """
+    parent = revision_path(project, revision)
+    return parent + "/comments/" + check_key(comment, "comment")
+
+
+def revision_path(project: str, revision: str) -> str:
+    """The path of a Revision: `projects/{project}/revisions/{revision}`."""
+    parent = project_path(project)
+    return parent + "/revisions/" + check_key(revision, "revision")
+
+
 def project_path(project: str) -> str:
     """The path of a Project: `projects/{project}`."""
     return "projects/" + check_key(project, "project")

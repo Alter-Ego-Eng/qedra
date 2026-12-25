@@ -109,12 +109,13 @@ class Holder:
 @dataclass(frozen=True)
 class Right:
     """A right of an actor, held on the documents of `on` (None: everywhere):
-    the document itself, the one its reference field `via` leads to, or its
-    parent."""
+    the document itself, or the one its reference field `via` leads to; `up`
+    counts the documents to go up first, 1 for the parent."""
 
     actor: str
     on: str | None = None
     via: str | None = None
+    up: int = 0
 
 
 @dataclass(frozen=True)
@@ -131,7 +132,7 @@ def moves(cls: str, changed: Mapping[str, Any]) -> bool:
     """Whether changing these values of a document may change who holds a right on
     it: the reference a right goes through, or the text that names a holder."""
     rights = RIGHTS.get((cls, "change"), ())
-    if any(r.via in changed for r in rights if r.via is not None):
+    if any(r.via in changed for r in rights if r.via is not None and r.up == 0):
         return True
     own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
     return any(h.user in changed for h in own if h.parts is None)
@@ -166,10 +167,19 @@ SPECIFIC: dict[str, frozenset[str]] = {
 
 # Per class and action (create, read, change, delete): who may.
 RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
-    ("Member", "change"): (Right("Owner", on="Team"),),
-    ("Member", "create"): (Right("Owner", on="Team"),),
-    ("Member", "delete"): (Right("Owner", on="Team"),),
-    ("Member", "read"): (Right("Viewer", on="Team"),),
+    ("Comment", "create"): (
+        Right("Viewer", on="Team", via="team", up=2),
+        Right("Owner", on="PersonalSpace", via="space", up=2),
+    ),
+    ("Comment", "delete"): (Right("Owner", on="PersonalSpace", via="space", up=2),),
+    ("Comment", "read"): (
+        Right("Viewer", on="Team", via="team", up=2),
+        Right("Owner", on="PersonalSpace", via="space", up=2),
+    ),
+    ("Member", "change"): (Right("Owner", on="Team", up=1),),
+    ("Member", "create"): (Right("Owner", on="Team", up=1),),
+    ("Member", "delete"): (Right("Owner", on="Team", up=1),),
+    ("Member", "read"): (Right("Viewer", on="Team", up=1),),
     ("PersonalSpace", "change"): (Right("Owner", on="PersonalSpace"),),
     ("PersonalSpace", "create"): (Right("Owner", on="PersonalSpace"),),
     ("PersonalSpace", "delete"): (Right("Owner", on="PersonalSpace"),),
@@ -189,6 +199,22 @@ RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
     ("Project", "read"): (
         Right("Viewer", on="Team", via="team"),
         Right("Owner", on="PersonalSpace", via="space"),
+    ),
+    ("Revision", "change"): (
+        Right("Editor", on="Team", via="team", up=1),
+        Right("Owner", on="PersonalSpace", via="space", up=1),
+    ),
+    ("Revision", "create"): (
+        Right("Editor", on="Team", via="team", up=1),
+        Right("Owner", on="PersonalSpace", via="space", up=1),
+    ),
+    ("Revision", "delete"): (
+        Right("Editor", on="Team", via="team", up=1),
+        Right("Owner", on="PersonalSpace", via="space", up=1),
+    ),
+    ("Revision", "read"): (
+        Right("Viewer", on="Team", via="team", up=1),
+        Right("Owner", on="PersonalSpace", via="space", up=1),
     ),
     ("Team", "change"): (Right("Owner", on="Team"), Right("Administrator")),
     ("Team", "create"): (Right("User"), Right("Administrator")),

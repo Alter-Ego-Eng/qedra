@@ -310,7 +310,16 @@ def rights_tables():
     assert rights.HOLDERS["Administrator"] == ()
     project = rights.RIGHTS[("Project", "change")]
     assert rights.Right("Editor", on="Team", via="team") in project
-    assert rights.RIGHTS[("Member", "create")] == (rights.Right("Owner", on="Team"),)
+    members = rights.RIGHTS[("Member", "create")]
+    assert members == (rights.Right("Owner", on="Team", up=1),)
+    # A part's right goes through the object it is in, however far up.
+    comment = rights.RIGHTS[("Comment", "read")]
+    assert rights.Right("Viewer", on="Team", via="team", up=2) in comment
+    # No actor held on a class has a right "everywhere".
+    for given in rights.RIGHTS.values():
+        for right in given:
+            held = [h for a in rights.SPECIFIC[right.actor] for h in rights.HOLDERS[a]]
+            assert right.on or not held or any(h.cls is None for h in held), right
     assert ("Project", "approve") not in rights.RIGHTS
     asked = rights.QUERY_RIGHTS["visible_projects"]
     assert asked == (rights.QueryRight("User", caller="wanted"),)

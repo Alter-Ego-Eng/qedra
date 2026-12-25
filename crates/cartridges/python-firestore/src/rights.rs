@@ -44,9 +44,12 @@ pub(crate) struct ClassRight {
     /// The class of the document on which the actor is held; none:
     /// everywhere.
     pub on: Option<String>,
-    /// The reference field leading to it; none: the document itself or
-    /// its parent.
+    /// The reference field leading to it; none: the document itself or one
+    /// it is in.
     pub via: Option<String>,
+    /// How many documents up the field is read, or the actor held: 0 for the
+    /// document itself, 1 for its parent.
+    pub up: usize,
 }
 
 /// A right to ask a query (`access.QueryRight`).
@@ -134,6 +137,15 @@ pub(crate) fn rights(
             })
         })
     };
+    // Held by the caller's credentials, or by every caller.
+    let everywhere = |actor: &str| {
+        out.specific.get(actor).is_some_and(|xs| {
+            xs.iter().any(|x| {
+                let holders = &out.holders[x];
+                holders.is_empty() || holders.iter().any(|h| h.cls.is_none())
+            })
+        })
+    };
     let mut rights: BTreeMap<(String, String), Vec<ClassRight>> = BTreeMap::new();
     let mut queries: BTreeMap<String, Vec<QueryRight>> = BTreeMap::new();
     for r in &model.rights {
@@ -165,19 +177,38 @@ pub(crate) fn rights(
         let Some(ci) = s.find(class) else {
             return Err(unsupported(&r.id, format!("{class} is not stored")));
         };
-        let c = &s.collections[ci];
-        let (on, via) = match &r.owner_end {
+        // The class's documents, then those they are in, nearest first.
+        let above = std::iter::successors(Some(ci), |&c| s.collections[c].parent);
+        let mut above = above.map(|c| &s.collections[c]).enumerate();
+        let (on, via, up) = match &r.owner_end {
             Some(end) => {
-                let Some(f) = c.fields.iter().find(|f| &f.id == end) else {
-                    return Err(unsupported(&r.id, "its end is not a reference field"));
+                let found = above.find_map(|(up, c)| {
+                    let f = c.fields.iter().find(|f| &f.id == end)?;
+                    Some((up, f))
+                });
+                let Some((up, f)) = found else {
+                    return Err(unsupported(
+                        &r.id,
+                        "its end is not a reference field of the class, nor of a document it is in",
+                    ));
                 };
                 let target = f.value.target.clone().unwrap_or_default();
-                (Some(target), Some(f.value.name.clone()))
+                (Some(target), Some(f.value.name.clone()), up)
             }
-            None if held_on(&r.actor, class) => (Some(class.clone()), None),
-            None => match c.parent.map(|p| s.collections[p].class.clone()) {
-                Some(w) if held_on(&r.actor, &w) => (Some(w), None),
-                _ => (None, None),
+            None => match above.find(|(_, c)| held_on(&r.actor, &c.class)) {
+                Some((up, c)) => (Some(c.class.clone()), None, up),
+                None if everywhere(&r.actor) => (None, None, 0),
+                // The gate's S.Right refuses it; so does this, whatever gate
+                // ran: a right nobody can have is a mistake.
+                None => {
+                    return Err(unsupported(
+                        &r.id,
+                        format!(
+                            "{} is held neither on a {class}, nor on an object it is in, nor everywhere: say where (`of its …`)",
+                            r.actor
+                        ),
+                    ));
+                }
             },
         };
         for action in &r.actions {
@@ -194,6 +225,7 @@ pub(crate) fn rights(
                     actor: r.actor.clone(),
                     on: on.clone(),
                     via: via.clone(),
+                    up,
                 });
         }
     }
@@ -353,6 +385,9 @@ pub(crate) fn access(r: &Rights) -> String {
                 if let Some(via) = &x.via {
                     args.push(layout::keyword("via", lit(via)));
                 }
+                if x.up > 0 {
+                    args.push(layout::keyword("up", x.up.to_string()));
+                }
                 layout::call("Right", args)
             })
             .collect();
@@ -449,12 +484,13 @@ class Holder:
 @dataclass(frozen=True)
 class Right:
     """A right of an actor, held on the documents of `on` (None: everywhere):
-    the document itself, the one its reference field `via` leads to, or its
-    parent."""
+    the document itself, or the one its reference field `via` leads to; `up`
+    counts the documents to go up first, 1 for the parent."""
 
     actor: str
     on: str | None = None
     via: str | None = None
+    up: int = 0
 
 
 @dataclass(frozen=True)
@@ -471,7 +507,7 @@ def moves(cls: str, changed: Mapping[str, Any]) -> bool:
     """Whether changing these values of a document may change who holds a right on
     it: the reference a right goes through, or the text that names a holder."""
     rights = RIGHTS.get((cls, "change"), ())
-    if any(r.via in changed for r in rights if r.via is not None):
+    if any(r.via in changed for r in rights if r.via is not None and r.up == 0):
         return True
     own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
     return any(h.user in changed for h in own if h.parts is None)
@@ -490,14 +526,26 @@ pub(crate) fn helpers() -> String {
         "",
         "_scope",
         &[
+            "client: Any".into(),
+            "tx: Any".into(),
             "right: access.Right".into(),
-            "cls: str".into(),
             "path: str".into(),
-            "data: Mapping[str, Any]".into(),
+            "docs: dict[str, Mapping[str, Any]]".into(),
         ],
         "tuple[str, str] | None",
     );
     out.push_str(SCOPE_BODY);
+    out.push_str(&def(
+        "",
+        "_source",
+        &[
+            "right: access.Right".into(),
+            "path: str".into(),
+            "data: Mapping[str, Any]".into(),
+        ],
+        "str | None",
+    ));
+    out.push_str(SOURCE_BODY);
     out.push_str(&def(
         "",
         "_holds",
@@ -532,17 +580,30 @@ pub(crate) fn helpers() -> String {
     out
 }
 
-const SCOPE_BODY: &str = r#"    """The document on which a right's actor is held, its class and path: the
-    document itself, the one its field `via` refers to, or its parent; None when
-    held everywhere, or when the field is empty."""
+const SCOPE_BODY: &str = r#"    """The document on which a right's actor is held, its class and path; None when
+    held everywhere, or when the field leading to it is empty. `docs` are the
+    values of the documents read so far, by path."""
     if right.on is None:
         return None
-    if right.via is not None:
-        target = data.get(right.via)
-        return None if target is None else (right.on, str(target))
-    if right.on == cls:
-        return (cls, path)
-    return (right.on, path.rsplit("/", 2)[0])
+    at = path.rsplit("/", 2 * right.up)[0]
+    if right.via is None:
+        return (right.on, at)
+    if at not in docs:
+        docs[at] = client.document(at).get(transaction=tx).to_dict() or {}
+    target = docs[at].get(right.via)
+    return None if target is None else (right.on, str(target))
+
+
+"#;
+
+const SOURCE_BODY: &str = r#"    """What tells whether a right holds on the document at `path`: the reference it
+    follows from there, or the document it looks at. Documents of a list with the
+    same sources have the same answer, read once."""
+    if right.on is None:
+        return None
+    if right.via is not None and right.up == 0:
+        return str(data.get(right.via))
+    return path.rsplit("/", 2 * right.up)[0]
 
 
 "#;
@@ -578,9 +639,10 @@ const HOLDS_BODY: &str = r#"    """Whether the caller holds one of `actors`: by 
 
 const ALLOWED_BODY: &str = r#"    """Whether a right of the action on the class lets the caller do it on the
     document at `path`, whose values are `data`."""
+    docs = {path: data}
     for right in access.RIGHTS.get((cls, action), ()):
-        where = _scope(right, cls, path, data)
-        known = data if where == (cls, path) else None
+        where = _scope(client, tx, right, path, docs)
+        known = docs.get(where[1]) if where is not None else None
         actors = access.SPECIFIC[right.actor]
         if _holds(client, tx, caller, roles, actors, where, known):
             return True
@@ -689,9 +751,7 @@ const READABLE_BODY: &str = r#"        """The documents the caller may read, in 
         for snap in snaps:
             path, data = snap.reference.path, snap.to_dict() or {}
             rights = access.RIGHTS.get((cls, "read"), ())
-            key = tuple(_scope(r, cls, path, data) for r in rights)
-            if (cls, path) in key:
-                key = (path,)
+            key = tuple(_source(r, path, data) for r in rights)
             if key not in seen:
                 args = (client, None, who, roles, cls, "read", path, data)
                 seen[key] = _allowed(*args)

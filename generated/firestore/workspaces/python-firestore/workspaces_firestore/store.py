@@ -26,7 +26,7 @@ from .contract import (
     Shape,
     Value,
 )
-from .model import Member, PersonalSpace, Project, Team
+from .model import Comment, Member, PersonalSpace, Project, Revision, Team
 
 T = TypeVar("T")
 
@@ -119,19 +119,35 @@ def _dependents(
 
 
 def _scope(
-    right: access.Right, cls: str, path: str, data: Mapping[str, Any]
+    client: Any,
+    tx: Any,
+    right: access.Right,
+    path: str,
+    docs: dict[str, Mapping[str, Any]],
 ) -> tuple[str, str] | None:
-    """The document on which a right's actor is held, its class and path: the
-    document itself, the one its field `via` refers to, or its parent; None when
-    held everywhere, or when the field is empty."""
+    """The document on which a right's actor is held, its class and path; None when
+    held everywhere, or when the field leading to it is empty. `docs` are the
+    values of the documents read so far, by path."""
     if right.on is None:
         return None
-    if right.via is not None:
-        target = data.get(right.via)
-        return None if target is None else (right.on, str(target))
-    if right.on == cls:
-        return (cls, path)
-    return (right.on, path.rsplit("/", 2)[0])
+    at = path.rsplit("/", 2 * right.up)[0]
+    if right.via is None:
+        return (right.on, at)
+    if at not in docs:
+        docs[at] = client.document(at).get(transaction=tx).to_dict() or {}
+    target = docs[at].get(right.via)
+    return None if target is None else (right.on, str(target))
+
+
+def _source(right: access.Right, path: str, data: Mapping[str, Any]) -> str | None:
+    """What tells whether a right holds on the document at `path`: the reference it
+    follows from there, or the document it looks at. Documents of a list with the
+    same sources have the same answer, read once."""
+    if right.on is None:
+        return None
+    if right.via is not None and right.up == 0:
+        return str(data.get(right.via))
+    return path.rsplit("/", 2 * right.up)[0]
 
 
 def _holds(
@@ -182,9 +198,10 @@ def _allowed(
 ) -> bool:
     """Whether a right of the action on the class lets the caller do it on the
     document at `path`, whose values are `data`."""
+    docs = {path: data}
     for right in access.RIGHTS.get((cls, action), ()):
-        where = _scope(right, cls, path, data)
-        known = data if where == (cls, path) else None
+        where = _scope(client, tx, right, path, docs)
+        known = docs.get(where[1]) if where is not None else None
         actors = access.SPECIFIC[right.actor]
         if _holds(client, tx, caller, roles, actors, where, known):
             return True
@@ -212,6 +229,8 @@ class Store:
         self.members = MemberRepository(self)
         self.teams = TeamRepository(self)
         self.personal_spaces = PersonalSpaceRepository(self)
+        self.comments = CommentRepository(self)
+        self.revisions = RevisionRepository(self)
         self.projects = ProjectRepository(self)
 
     def client(self, cls: str, action: str) -> Any:
@@ -412,9 +431,7 @@ class Store:
         for snap in snaps:
             path, data = snap.reference.path, snap.to_dict() or {}
             rights = access.RIGHTS.get((cls, "read"), ())
-            key = tuple(_scope(r, cls, path, data) for r in rights)
-            if (cls, path) in key:
-                key = (path,)
+            key = tuple(_source(r, path, data) for r in rights)
             if key not in seen:
                 args = (client, None, who, roles, cls, "read", path, data)
                 seen[key] = _allowed(*args)
@@ -585,6 +602,119 @@ class PersonalSpaceRepository:
         """Delete the PersonalSpace: False when there is none."""
         path = paths.personal_space_path(personal_space)
         return self._store.delete_document(model.PERSONAL_SPACE, path, token, caller)
+
+
+class CommentRepository:
+    """The comments at `projects/{project}/revisions/{revision}/comments/{comment}`."""
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    def create(
+        self, project: str, revision: str, value: Comment, *, caller: access.Caller
+    ) -> Read[Comment]:
+        """Create a Comment; ConflictError if it exists."""
+        parent = paths.revision_path(project, revision)
+        return self._store.create_document(
+            model.COMMENT, Comment, parent, value, caller
+        )
+
+    def get(
+        self, project: str, revision: str, comment: str, *, caller: access.Caller
+    ) -> Read[Comment] | None:
+        """The Comment, or None."""
+        path = paths.comment_path(project, revision, comment)
+        return self._store.get_document(model.COMMENT, Comment, path, caller)
+
+    def list(
+        self, project: str, revision: str, *, caller: access.Caller
+    ) -> Sequence[Read[Comment]]:
+        """Every Comment of a Revision, by key."""
+        parent = paths.revision_path(project, revision)
+        return self._store.list_documents(model.COMMENT, Comment, parent, caller)
+
+    def update(
+        self,
+        project: str,
+        revision: str,
+        comment: str,
+        changes: Mapping[str, Any],
+        *,
+        caller: access.Caller,
+        token: Any = None,
+    ) -> Read[Comment]:
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
+        """
+        path = paths.comment_path(project, revision, comment)
+        return self._store.update_document(
+            model.COMMENT, Comment, path, changes, token, caller
+        )
+
+    def delete(
+        self,
+        project: str,
+        revision: str,
+        comment: str,
+        *,
+        caller: access.Caller,
+        token: Any = None,
+    ) -> bool:
+        """Delete the Comment: False when there is none."""
+        path = paths.comment_path(project, revision, comment)
+        return self._store.delete_document(model.COMMENT, path, token, caller)
+
+
+class RevisionRepository:
+    """The revisions at `projects/{project}/revisions/{revision}`."""
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    def create(
+        self, project: str, value: Revision, *, caller: access.Caller
+    ) -> Read[Revision]:
+        """Create a Revision; ConflictError if it exists."""
+        parent = paths.project_path(project)
+        return self._store.create_document(
+            model.REVISION, Revision, parent, value, caller
+        )
+
+    def get(
+        self, project: str, revision: str, *, caller: access.Caller
+    ) -> Read[Revision] | None:
+        """The Revision, or None."""
+        path = paths.revision_path(project, revision)
+        return self._store.get_document(model.REVISION, Revision, path, caller)
+
+    def list(self, project: str, *, caller: access.Caller) -> Sequence[Read[Revision]]:
+        """Every Revision of a Project, by key."""
+        parent = paths.project_path(project)
+        return self._store.list_documents(model.REVISION, Revision, parent, caller)
+
+    def update(
+        self,
+        project: str,
+        revision: str,
+        changes: Mapping[str, Any],
+        *,
+        caller: access.Caller,
+        token: Any = None,
+    ) -> Read[Revision]:
+        """Change some values, with the token `get` gave; ConflictError if the
+        document changed since.
+        """
+        path = paths.revision_path(project, revision)
+        return self._store.update_document(
+            model.REVISION, Revision, path, changes, token, caller
+        )
+
+    def delete(
+        self, project: str, revision: str, *, caller: access.Caller, token: Any = None
+    ) -> bool:
+        """Delete the Revision: False when there is none."""
+        path = paths.revision_path(project, revision)
+        return self._store.delete_document(model.REVISION, path, token, caller)
 
 
 class ProjectRepository:

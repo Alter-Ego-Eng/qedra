@@ -82,6 +82,50 @@ PERSONAL_SPACE = Shape(
 
 
 @dataclass(frozen=True, kw_only=True)
+class Comment:
+    """What someone says of a revision.
+
+    Stored at `projects/{project}/revisions/{revision}/comments/{comment}`, with ids
+    made by Firestore.
+    """
+
+    text: str
+
+
+COMMENT = Shape(
+    name="Comment",
+    collection="comments",
+    fields=(Value(name="text", kind="text", length=200),),
+    key=None,
+    immutable=False,
+    concurrency="update-time",
+    parent="Revision",
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Revision:
+    """A state of a project.
+
+    Stored at `projects/{project}/revisions/{revision}`, with ids made by Firestore.
+    """
+
+    note: str
+
+
+REVISION = Shape(
+    name="Revision",
+    collection="revisions",
+    fields=(Value(name="note", kind="text", length=80),),
+    key=None,
+    immutable=False,
+    concurrency="update-time",
+    parent="Project",
+    parts=("comments",),
+)
+
+
+@dataclass(frozen=True, kw_only=True)
 class Project:
     """A Project.
 
@@ -118,6 +162,7 @@ PROJECT = Shape(
     key=None,
     immutable=False,
     concurrency="update-time",
+    parts=("revisions",),
     owners=("team", "space"),
 )
 
@@ -126,5 +171,7 @@ SHAPES: dict[str, Shape] = {
     "Member": MEMBER,
     "Team": TEAM,
     "PersonalSpace": PERSONAL_SPACE,
+    "Comment": COMMENT,
+    "Revision": REVISION,
     "Project": PROJECT,
 }

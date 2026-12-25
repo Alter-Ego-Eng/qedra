@@ -18,9 +18,9 @@ rights of the actors it is a kind of (UML's generalization between actors).
   machine, each once) or a query, whose `with the caller as` names one of
   its text parameters. Its actor, or an actor that is a kind of it, can be
   held where the right applies: at the end it names (`of its team`, the far
-  end of an association of the class, holding at most one object), on the
-  class's objects, on the whole a part is contained in, on an object the
-  query takes, or everywhere (by credentials, or by every caller). Each
+  end of an association of the class, holding at most one object), or at
+  that end of an object a part is contained in, directly or through others, on the
+  class's objects, on an object the query takes, or everywhere (by credentials, or by every caller). Each
   right is declared once.
 -/
 import Qed.Report
@@ -112,6 +112,12 @@ def wholes (m : Model) (c : Id) : List Id :=
     if w.attrs.toList.any (fun x => x.kind == .Value && x.type == .ClassTypeRef c) then some w.id
     else none
 
+/-- The class and the classes its objects are contained in, directly or
+through others: the containments followed at most `n` times. -/
+def withWholes (m : Model) : Nat → Id → List Id
+  | 0, c => [c]
+  | n + 1, c => c :: (wholes m c).flatMap (withWholes m n)
+
 /-- `of its team`: the far end of an association of two ends, the other at
 the class, holding at most one object; the class at that end. -/
 def ownerClass (m : Model) (c e : Id) : Option Id :=
@@ -125,13 +131,13 @@ def ownerClass (m : Model) (c e : Id) : Option Id :=
 
 /-- Where a right on a class applies, its actor can be held. -/
 def classScopeOk (m : Model) (r : Right) (c : Id) : Bool :=
+  let places := withWholes m m.classes.size c
   match r.ownerEnd with
-  | some e =>
-    match ownerClass m c e with
+  | some e => places.any fun w =>
+    match ownerClass m w e with
     | some o => heldOn m r.actor o
     | none => false
-  | none =>
-    heldOn m r.actor c || (wholes m c).any (heldOn m r.actor) || everywhere m r.actor
+  | none => places.any (heldOn m r.actor) || everywhere m r.actor
 
 /-- Where a right on a query applies, its actor can be held: on an object
 the query takes, or everywhere. -/

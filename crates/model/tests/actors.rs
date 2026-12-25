@@ -148,3 +148,32 @@ Remove Administrator.
     assert_eq!(m.actors.len(), 3);
     assert!(m.rights.iter().all(|r| r.actor != "Administrator"));
 }
+
+/// A part is of the team its whole is of, however many levels up; the end
+/// is the nearest whole's that has one of the name.
+#[test]
+fn a_right_on_a_part_reaches_an_end_of_its_wholes() {
+    let model = MODEL
+        .replace(
+            "A Project has:\n",
+            "A Comment has:\n  - text: text of at most 80 characters\n\nA Revision has:\n  - note: text of at most 80 characters\n  - comments: list of Comment\n\nA Project has:\n  - revisions: list of Revision\n",
+        )
+        .replace(
+            "A Viewer may read a Member.\n",
+            "A Viewer may read a Member.\n\nA Viewer may read a Revision of its team.\n\nA Viewer may read a Comment of its team.\n",
+        );
+    let m = text::parse(&model).unwrap();
+    for class in ["Revision", "Comment"] {
+        let right = m
+            .rights
+            .iter()
+            .find(|r| r.class.as_deref() == Some(class))
+            .unwrap();
+        assert_eq!(right.owner_end.as_deref(), Some("TeamProjects.team"));
+    }
+    assert_eq!(text::parse(&text::print(&m)).unwrap(), m);
+    // A name no whole has: the ends that exist are offered.
+    let wrong = model.replace("a Comment of its team", "a Comment of its owner");
+    let said = text::parse(&wrong).unwrap_err().to_string();
+    assert!(said.contains("a part of"), "{said}");
+}

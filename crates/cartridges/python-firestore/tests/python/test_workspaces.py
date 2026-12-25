@@ -162,6 +162,47 @@ class Workspaces(unittest.TestCase):
             s.projects.delete(p.key, caller="vic")
         self.assertTrue(s.projects.delete(p.key, caller="eve"))
 
+    def test_a_part_is_its_projects_team(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        for i, users in (
+            (1, (("eve", "Editor"), ("vic", "Viewer"))),
+            (2, (("mal", "Viewer"),)),
+        ):
+            s.teams.create(m.Team(code=code(i)), caller=server)
+            for user, role in users:
+                s.members.create(code(i), m.Member(user=user, role=role), caller=server)
+        p = self.project("plan", 1, caller="eve", team=f"teams/{code(1)}").key
+        r = s.revisions.create(p, m.Revision(note="first"), caller="eve").key
+        note = s.comments.create(p, r, m.Comment(text="why?"), caller="vic").key
+        self.assertEqual(s.revisions.get(p, r, caller="vic").value.note, "first")
+        self.assertEqual(s.comments.get(p, r, note, caller="eve").value.text, "why?")
+        self.assertEqual(len(s.revisions.list(p, caller="vic")), 1)
+        self.assertEqual(len(s.comments.list(p, r, caller="vic")), 1)
+        # A viewer of another team sees none of it, at any depth.
+        for call in (
+            lambda: s.revisions.get(p, r, caller="mal"),
+            lambda: s.comments.get(p, r, note, caller="mal"),
+            lambda: s.revisions.create(p, m.Revision(note="x"), caller="mal"),
+            lambda: s.comments.create(p, r, m.Comment(text="x"), caller="mal"),
+            lambda: s.revisions.update(p, r, {"note": "x"}, caller="mal"),
+            lambda: s.revisions.delete(p, r, caller="vic"),
+            # Nor is anyone told whether a project exists.
+            lambda: s.revisions.create("0" * 20, m.Revision(note="x"), caller="eve"),
+        ):
+            with self.assertRaises(c.DeniedError):
+                call()
+        self.assertEqual(s.revisions.list(p, caller="mal"), [])
+        self.assertEqual(s.comments.list(p, r, caller="mal"), [])
+        # The project moves: its parts' rights move with it.
+        ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")
+        given = s.projects.get(p, caller=server)
+        s.projects.update(
+            p, {"team": None, "space": ada.path}, caller=server, token=given.token
+        )
+        self.assertEqual(s.revisions.get(p, r, caller="ada").value.note, "first")
+        with self.assertRaises(c.DeniedError):
+            s.revisions.get(p, r, caller="vic")
+
     def test_a_caller_is_never_assumed(self) -> None:
         s, m, c = self.store, self.m, self.c
         ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")

@@ -20,9 +20,19 @@ A PersonalSpace has:
 > The projects of one user alone.
   - user: text of at most 40 characters
 
+A Comment has:
+> What someone says of a revision.
+  - text: text of at most 200 characters
+
+A Revision has:
+> A state of a project.
+  - note: text of at most 80 characters
+  - comments: list of Comment
+
 A Project belongs to a Team or a PersonalSpace and has:
   - title: text of at most 80 characters
   - updated: integer from 0 to 4000000000, initially 0
+  - revisions: list of Revision
 
 Association TeamProjects:
   - team: optional Team
@@ -68,6 +78,18 @@ An Editor may create, change and delete a Project of its team.
 
 An Owner may create, read, change and delete a Project of its space.
 > A personal space's projects are its user's alone.
+
+A Viewer may read a Revision of its team.
+> The team of the project the revision is in.
+
+An Editor may create, change and delete a Revision of its team.
+
+An Owner may create, read, change and delete a Revision of its space.
+
+A Viewer may create and read a Comment of its team.
+> Two levels up: the project of the revision the comment is on.
+
+An Owner may create, read and delete a Comment of its space.
 
 A Viewer may read a Member.
 

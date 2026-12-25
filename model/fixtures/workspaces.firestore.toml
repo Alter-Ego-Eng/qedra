@@ -23,3 +23,9 @@ key = "generated"
 
 [firestore.classes.Project]
 key = "generated"
+
+[firestore.classes.Revision]
+key = "generated"
+
+[firestore.classes.Comment]
+key = "generated"

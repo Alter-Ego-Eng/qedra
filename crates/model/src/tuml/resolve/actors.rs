@@ -284,26 +284,51 @@ impl Resolver {
     }
 
     /// `of its team`: the end, away from the class, of an association of
-    /// two ends one of which is at the class.
+    /// two ends one of which is at the class; for a part, at the nearest of
+    /// its wholes that has one of this name (`a Revision of its team`, the
+    /// team of the project the revision is in).
     fn owner_end(&self, model: &Model, class: &str, end: &Name) -> Result<String, Error> {
         let n = self.name(end)?;
-        let far = model.associations.iter().filter_map(|a| match &a.ends[..] {
-            [x, y] if y.participant == class => Some(x),
-            [x, y] if x.participant == class => Some(y),
-            _ => None,
-        });
-        let far: Vec<&AssociationEnd> = far.collect();
-        if let Some(e) = far.iter().find(|e| e.name == n || e.synonyms.contains(&n)) {
-            return Ok(e.id.clone());
+        let mut known: Vec<String> = Vec::new();
+        for at in with_wholes(model, class) {
+            let far = model.associations.iter().filter_map(|a| match &a.ends[..] {
+                [x, y] if y.participant == at => Some(x),
+                [x, y] if x.participant == at => Some(y),
+                _ => None,
+            });
+            let far: Vec<&AssociationEnd> = far.collect();
+            if let Some(e) = far.iter().find(|e| e.name == n || e.synonyms.contains(&n)) {
+                return Ok(e.id.clone());
+            }
+            known.extend(far.iter().map(|e| words(&e.name)));
         }
-        let known: Vec<String> = far.iter().map(|e| words(&e.name)).collect();
         Err(Error::at(
             end.pos,
             format!(
-                "\"{}\" is not the far end of an association of a {class}",
+                "\"{}\" is not the far end of an association of a {class}, nor of an object a {class} is a part of",
                 end.words.join(" ")
             ),
         )
         .about(end.words.join(" "), known))
     }
+}
+
+/// The class and the classes its objects are parts of, directly or through
+/// others, nearest first.
+fn with_wholes<'a>(model: &'a Model, class: &'a str) -> Vec<&'a str> {
+    let mut out = vec![class];
+    let mut next = 0;
+    while let Some(&part) = out.get(next) {
+        for w in &model.classes {
+            let holds = w.attrs.iter().any(|a| {
+                a.kind == crate::ir::AttrKind::Value
+                    && matches!(&a.r#type, TypeRef::ClassTypeRef { target } if target == part)
+            });
+            if holds && !out.contains(&w.id.as_str()) {
+                out.push(&w.id);
+            }
+        }
+        next += 1;
+    }
+    out
 }
