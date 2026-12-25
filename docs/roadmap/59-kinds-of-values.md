@@ -61,6 +61,13 @@ IR keeps the name of the kind, so that a page or a user interface can use it.
 - **Refuse real people.** A name has no format: no check that it has two words, a
   capital, or Latin letters.
 
+## On parameters too
+
+A kind is written wherever a type is: attributes, and the parameters of
+operations, events and queries (`Query patients by email with wanted (email
+address)`). That also marks a parameter as personal data, which nothing can say
+today, and which the tools of an MCP server need (step 58c).
+
 ## A default for the plain `text`
 
 The other half of the request. Giving every `text` a maximum in silence would

@@ -164,6 +164,13 @@ the main gaps:
   - what "anonymised" means is stated each time, since the words differ in
     law and effect: left out, masked (`j…@example.org`), replaced by a
     keyed pseudonym (still personal data), or aggregated.
+  For MCP servers, found on 2026-12-26: a tool takes its values as the
+  parameters of an operation, and only the attributes of a class can be marked. So
+  the mark is needed on parameters too (`with email (text of at most 254
+  characters, personal data)`, or by the kind of the value, step 59), of queries
+  and events as well. Then the server's own refusals must not repeat them:
+  pydantic's messages quote the argument (`input_value=…`), unless its
+  model is told to hide it (`hide_input_in_errors`).
 - **58d. Inputs and injections, by construction.** For each target, every
   way in is listed (body, path, query string, tool argument, document read
   back, environment) with the check it passes. Rules of the platform gate:
