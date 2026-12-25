@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-verilog/before.tuml",
+  "change": "The verilog cartridge now makes its package by the transformation model/transformations/verilog.tuml (step 54d), run by the transformation engine: name that model and the engine among what the part uses.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part VerilogCartridge has:\n  > SystemVerilog.\n    - path: \"crates/cartridges/verilog\"\n    - making: Handwritten\n    - models: \"model/transformations/verilog.tuml\" and \"model/grammar/system-verilog.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

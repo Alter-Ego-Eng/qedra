@@ -1,0 +1,10 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part VerilogCartridge has:
+  > SystemVerilog.
+    - path: "crates/cartridges/verilog"
+    - making: Handwritten
+    - models: "model/transformations/verilog.tuml" and "model/grammar/system-verilog.print.ebnf"
+    - uses: "crates/cartridge-api", "crates/model" and "crates/transform"
+    - next: "56c"

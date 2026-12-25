@@ -214,8 +214,8 @@ The Part VerilogCartridge has:
 > SystemVerilog.
   - path: "crates/cartridges/verilog"
   - making: Handwritten
-  - models: "model/grammar/system-verilog.print.ebnf"
-  - uses: "crates/cartridge-api" and "crates/model"
+  - models: "model/transformations/verilog.tuml" and "model/grammar/system-verilog.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/model" and "crates/transform"
   - next: "56c"
 
 The Part NoStdCartridge has:

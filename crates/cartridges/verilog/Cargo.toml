@@ -17,5 +17,6 @@ name = "qed_cartridge_verilog"
 [dependencies]
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
+qed-transform.workspace = true
 serde.workspace = true
 serde_json.workspace = true

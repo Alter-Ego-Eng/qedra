@@ -1,0 +1,210 @@
+Model Interpreters, version 1.
+> The contracts of qed's interpreters (step 56e). The simulator, the
+> procedure interpreter and the transformation engine stay hand-written:
+> each is a port, whose calls are stated here by what they take, give and
+> refuse. A call is recorded as an object of this model (a Firing, a Run),
+> and its rules are the port's preconditions and postconditions. The self
+> cartridge generates them as Rust checks, which the ports run on every
+> call in debug builds (`qed_sim::port`, `qed_transform::port`), and as
+> Lean propositions. Each port also runs back to back with the semantics
+> it must agree with: the simulator and the procedure interpreter with
+> `Qed.Refinement.fire` and `Qed.Refinement.perform` (`qed-check
+> --interpret`, on every model of the repository), the engine with the
+> Lean procedure gate and the oracles of each transformation.
+
+An Outcome is one of:
+> What an event does to an object, as generated code answers it.
+  - Ok
+    > A transition was taken; the object is the one it made.
+  - OutOfRange
+    > An argument is outside its parameter's range; nothing changes.
+  - NotAllowed
+    > No transition leaves the state on the event; nothing changes.
+  - Refused
+    > The transitions from the state all have conditions and none holds,
+    > or an operation called refused; nothing changes.
+  - RuleBroken
+    > The object a transition would make breaks a range, a capacity, a
+    > rule or a postcondition, or an operation gave a result outside its
+    > contract; nothing changes.
+
+An Ending is one of:
+> How a run of a transformation ends.
+  - Output
+    > The output, an instance of the target metamodel.
+  - Refusal
+    > The inputs are refused by the transformation's refusals, each with
+    > its reason.
+  - Failure
+    > The transformation cannot run on these inputs: a metamodel or an
+    > input missing, a name that is not in the metamodels, a value of the
+    > wrong shape, a derived attribute computed from itself too deep.
+
+A Firing has:
+> One event run on one object, by the simulator (`qed_sim::Sim::fire`,
+> the machine as the model states it) or by the procedure interpreter
+> (`qed_sim::Sim::perform`, the event as its procedure states it). It
+> takes an object of a class with a state machine that fixed-size targets
+> hold (a model they refuse is refused, with the reason), the event's
+> arguments and what each operation it calls gives; it gives the outcome,
+> the object after the event and the transition taken. Both must agree
+> with `Qed.Refinement.fire`, of which `Qed.Refinement.refines` proves
+> `perform` equal for the procedures the model gives.
+  - class: identifier
+  - event: text
+  - states: one or more identifier
+    > The states of the class's machine.
+  - candidates: list of identifier
+    > The transitions the event may take: the machine's on the event, or
+    > the branches of its procedure.
+  - arguments: list of Argument
+  - answers: list of Answer
+    > What the operations the event calls give, which the caller chooses:
+    > the integrator's functions are inputs of the port.
+  - start: Snapshot
+  - outcome: Outcome
+  - finish: Snapshot
+  - transition: optional identifier
+    > The transition taken, if one was.
+
+Rule "a firing starts in a state of its machine" for a Firing:
+  there is a name of the states such that the name is equal to the state of the start.
+> Precondition: the object is in a state of its class's machine.
+
+Rule "values start within their bounds" for a Firing:
+  for each slot of the values of the start, (the capacity of the slot is present or ((the least of the slot is absent or the value of the slot is at least the least of the slot) and (the most of the slot is absent or the value of the slot is at most the most of the slot))) and (the capacity of the slot is absent or the value of the slot is at most the capacity of the slot).
+> Precondition: every value is within its range and every list within
+> its capacity (the items of a list are not read by rules yet: their
+> ranges are compared with Lean's, back to back).
+
+Rule "a firing ends in a state of its machine" for a Firing:
+  there is a name of the states such that the name is equal to the state of the finish.
+> Postcondition: the object stays in a state of its machine.
+
+Rule "values end within their bounds" for a Firing:
+  for each slot of the values of the finish, (the capacity of the slot is present or ((the least of the slot is absent or the value of the slot is at least the least of the slot) and (the most of the slot is absent or the value of the slot is at most the most of the slot))) and (the capacity of the slot is absent or the value of the slot is at most the capacity of the slot).
+> Postcondition: an event never takes a value out of its range or a list
+> beyond its capacity.
+
+Rule "an event out of range has an argument out of range" for a Firing:
+  the outcome is not equal to OutOfRange or (there is an argument of the arguments such that the value of the argument is less than the least of the argument or the value of the argument is greater than the most of the argument).
+> Postcondition: `out of range` is answered only for an argument outside
+> its parameter's range.
+
+Rule "an event with its arguments in range is not out of range" for a Firing:
+  the outcome is equal to OutOfRange or (for each argument of the arguments, (the least of the argument is absent or the value of the argument is at least the least of the argument) and (the most of the argument is absent or the value of the argument is at most the most of the argument)).
+> Postcondition: an argument outside its range is always answered `out
+> of range`, before anything else is looked at.
+
+Rule "an event taken names its transition" for a Firing:
+  the outcome is not equal to Ok or the transition is present.
+> Postcondition: an event that changed the object took a transition.
+
+Rule "an event out of range or not allowed takes no transition" for a Firing:
+  the transition is absent or (the outcome is not equal to OutOfRange and the outcome is not equal to NotAllowed).
+
+Rule "the transition taken is one the event may take" for a Firing:
+  the transition is absent or (there is a name of the candidates such that the name is equal to the transition).
+
+Rule "an event not taken changes nothing" for a Firing:
+  the outcome is equal to Ok or (the state of the finish is equal to the state of the start and (for each slot of the values of the finish, there is an old of the values of the start such that the attribute of the old is equal to the attribute of the slot and the value of the old is equal to the value of the slot)).
+> Postcondition: an event refused, out of range, not allowed or that
+> would break a rule leaves the object as it was (a list is compared by
+> its number of items: rules do not compare lists of values yet).
+
+An Argument has:
+> An argument of the event, with the range the port checks: its
+> parameter's for the simulator, its argument's in the procedure for the
+> procedure interpreter, which must follow the procedure it is given.
+  - name: text
+  - value: integer
+    > A whole number, a truth value as 1 or 0, or the position of an
+    > enumeration's value.
+  - least: optional integer
+  - most: optional integer
+
+An Answer has:
+> What one call of an operation the model does not define gives.
+  - operation: identifier
+  - value: optional integer
+    > Absent when the operation refuses.
+
+A Snapshot has:
+> An object: its state and the value of each attribute.
+  - state: identifier
+  - values: list of Slot
+
+A Slot has:
+> The value of one attribute, with its bounds.
+  - attribute: identifier
+  - value: integer
+    > A whole number, a truth value as 1 or 0, the position of an
+    > enumeration's value, or the number of items of a list.
+  - items: list of integer
+    > The items of a list, each written as a value is.
+  - least: optional integer
+    > The least a whole number, or each item of a list of them, may be.
+  - most: optional integer
+  - capacity: optional integer
+    > The most items a list holds.
+
+A Run has:
+> One run of a transformation written in qed by the transformation
+> engine (`qed_transform::run_entry`). It takes the transformation, its
+> source metamodels and one instance of each, read as canonical JSON, and
+> the target metamodel; it gives an instance of the target, or refuses
+> the inputs with the reasons the transformation states. It is
+> deterministic and bounded: derived attributes are computed within one
+> another at most 64 deep, on a thread of its own. What each
+> transformation gives is checked against an oracle: `procedures.tuml`
+> by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
+> the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
+> and `structure.tuml` by the fixed point of `qed gen self`, `tuml.tuml`
+> by the compiled transformation and the canonical files, `sql.tuml` by
+> the SQL printer it replaced, `c-embedded.tuml` by the C compiled and
+> run back to back with the simulator and by the outputs of the C
+> printer it replaced, recorded, `verilog.tuml` by the builder of the
+> SystemVerilog package it replaces, and `alf.tuml` by the Alf printing
+> tests.
+  - transformation: text
+  - reads: list of text
+    > The source metamodels the transformation names, in its order.
+  - given: list of text
+    > The metamodels it was given, in that order.
+  - instances: integer
+    > How many inputs it was given.
+  - target: text
+    > The metamodel it makes.
+  - classes: list of text
+    > The classes of the target metamodel.
+  - made: optional text
+    > The class of the object the entry mapping made, when it made one.
+  - refusals: list of text
+  - ending: Ending
+  - depth: integer
+    > The deepest that derived attributes were computed within one
+    > another.
+
+Rule "a run is given the metamodels it reads" for a Run:
+  the ending is equal to Failure or (the number of the given is equal to the number of the reads and (for each name of the reads, there is an other of the given such that the other is equal to the name)).
+> Precondition: a transformation runs only on the metamodels it names.
+
+Rule "a run is given one instance of each metamodel" for a Run:
+  the ending is equal to Failure or the instances is equal to the number of the reads.
+
+Rule "an output is an object of the target" for a Run:
+  the ending is not equal to Output or (there is a name of the classes such that the name is equal to the made).
+> Postcondition: the output is an object of a class of the target
+> metamodel (and every caller reads it into qed's generated types, which
+> refuse a field the metamodel does not have).
+
+Rule "an output has no refusals" for a Run:
+  the ending is not equal to Output or the number of the refusals is equal to 0.
+
+Rule "a refusal gives its reasons" for a Run:
+  the ending is not equal to Refusal or the number of the refusals is at least 1.
+
+Rule "a run stays within its depth" for a Run:
+  the depth is at most 64.
+> Bound: derived attributes are computed within one another at most 64
+> deep (`qed_transform::DEPTH`); deeper is a failure, not an overflow.

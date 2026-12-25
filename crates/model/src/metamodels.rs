@@ -110,6 +110,20 @@ pub fn c() -> &'static Model {
     &C
 }
 
+static SYSTEM_VERILOG: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "system-verilog",
+        include_str!("../../../model/self/system-verilog.tuml"),
+        &[],
+    )
+});
+
+/// The part of SystemVerilog qed writes for hardware targets
+/// (`system-verilog.tuml`, step 54d).
+pub fn system_verilog() -> &'static Model {
+    &SYSTEM_VERILOG
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",

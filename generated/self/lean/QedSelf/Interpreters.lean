@@ -273,8 +273,10 @@ instance : FromJson Firing where
   and `structure.tuml` by the fixed point of `qed gen self`, `tuml.tuml`
   by the compiled transformation and the canonical files, `sql.tuml` by
   the SQL printer it replaced, `c-embedded.tuml` by the C compiled and
-  run back to back with the simulator, and `alf.tuml` by the Alf
-  printing tests. -/
+  run back to back with the simulator and by the outputs of the C
+  printer it replaced, recorded, `verilog.tuml` by the builder of the
+  SystemVerilog package it replaces, and `alf.tuml` by the Alf printing
+  tests. -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/

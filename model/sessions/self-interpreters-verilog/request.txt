@@ -1,0 +1,1 @@
+The C printer of the c-embedded cartridge is retired (step 54d): its transformation is now checked against the outputs that printer wrote, recorded, besides the simulator; and the new transformation verilog.tuml, which makes the SystemVerilog package, is checked against the builder of the package it replaces. Say so in the oracles a Run names.

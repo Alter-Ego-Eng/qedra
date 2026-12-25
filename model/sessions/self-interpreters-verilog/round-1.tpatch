@@ -1,0 +1,39 @@
+Patch for Interpreters, version 1.
+
+Replace:
+  A Run has:
+  > One run of a transformation written in qed by the transformation
+  > engine (`qed_transform::run_entry`). It takes the transformation, its
+  > source metamodels and one instance of each, read as canonical JSON, and
+  > the target metamodel; it gives an instance of the target, or refuses
+  > the inputs with the reasons the transformation states. It is
+  > deterministic and bounded: derived attributes are computed within one
+  > another at most 64 deep, on a thread of its own. What each
+  > transformation gives is checked against an oracle: `procedures.tuml`
+  > by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
+  > the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
+  > and `structure.tuml` by the fixed point of `qed gen self`, `tuml.tuml`
+  > by the compiled transformation and the canonical files, `sql.tuml` by
+  > the SQL printer it replaced, `c-embedded.tuml` by the C compiled and
+  > run back to back with the simulator and by the outputs of the C
+  > printer it replaced, recorded, `verilog.tuml` by the builder of the
+  > SystemVerilog package it replaces, and `alf.tuml` by the Alf printing
+  > tests.
+    - transformation: text
+    - reads: list of text
+      > The source metamodels the transformation names, in its order.
+    - given: list of text
+      > The metamodels it was given, in that order.
+    - instances: integer
+      > How many inputs it was given.
+    - target: text
+      > The metamodel it makes.
+    - classes: list of text
+      > The classes of the target metamodel.
+    - made: optional text
+      > The class of the object the entry mapping made, when it made one.
+    - refusals: list of text
+    - ending: Ending
+    - depth: integer
+      > The deepest that derived attributes were computed within one
+      > another.

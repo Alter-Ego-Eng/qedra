@@ -553,6 +553,7 @@ name = "qedra-cartridge-verilog"
 version = "0.1.0"
 dependencies = [
  "qedra-cartridge-api",
+ "qedra-transform",
  "serde",
  "serde_json",
  "tuml",
