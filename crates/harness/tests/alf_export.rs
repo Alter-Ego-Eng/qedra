@@ -46,7 +46,7 @@ fn alf_language() -> qed_model::grammars::PrintingGrammar {
 
 /// The models of a directory, each exported as Alf that reads back, or
 /// refused with what the export cannot write yet (the gaps of roadmap step
-/// 54c), never with a malformed result. How many export.
+/// 54c) or Alf cannot say (times), never with a malformed result. How many export.
 fn export_all(dir: &str) -> usize {
     let language = alf_language();
     let mut files: Vec<_> = std::fs::read_dir(format!("{ROOT}/{dir}"))
@@ -67,7 +67,9 @@ fn export_all(dir: &str) -> usize {
         } else {
             let err = String::from_utf8_lossy(&out.stderr);
             assert!(
-                err.contains("no mapping makes") || err.contains("this export does not make yet"),
+                err.contains("no mapping makes")
+                    || err.contains("this export does not make yet")
+                    || err.contains("for which Alf has no type"),
                 "{rel}: {err}"
             );
         }
