@@ -1,0 +1,1 @@
+- **Security:** the Lean gate refuses a model with a part it does not know, and `qed` refuses a gate too old to do so. A `qed-check` older than `qed` passed over new parts of a model without a word: a right, a range or an owner pair it could not know was reported as checked.
