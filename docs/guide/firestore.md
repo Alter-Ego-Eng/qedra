@@ -316,6 +316,19 @@ projects there are. The branches are then ordered in Firestore, so
 `firestore.indexes.json` declares their composite indexes (`team`, `updated`,
 path): deploy it before the code that asks.
 
+**Pairs.** `each use of the uses with its run` gives rows with both documents,
+read in two round trips: the uses, then all their runs together (`get_all`),
+each once. That costs one read per use and one per distinct run.
+
+```python
+for row in store.projects.runs_using(project, "H-12", caller="ada"):
+    row.use.value.version, row.run.value.finished
+```
+
+Rows ordered by a value of the other document are sorted in memory, equal
+ones by the path of the answer. The query's right covers both documents, as it
+covers any answer. A pair of a merged query, or in pages, is refused for now.
+
 **Values of another document.** Firestore has no joins. A query that reads a
 value through an association (`each Exposure such that the kind of the
 instrument is equal to Spectrograph`) is answered from a copy kept in the

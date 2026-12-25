@@ -1611,6 +1611,33 @@ Firestore stores generate them ([Pages](firestore.md)); services and qed's
 own metamodels refuse them, with the reason. The OCL export gives the whole
 answer, with a comment.
 
+A query may give, **beside each answer, the object it leads to**: the end of
+an association that holds at most one object. The pairs may be ordered by a
+value of that object:
+
+```tuml
+Model Uses, version 1.
+
+A Run has:
+  - finished: integer from 0 to 4000000000
+
+A Use has:
+  - code: text of at most 6 characters
+  - version: integer from 1 to 999
+
+Association UsedBy:
+  - uses: list of Use
+  - run: Run
+
+Query runs using with wanted (text of at most 6 characters):
+  each Use with its run such that the code is equal to the wanted, ordered by the finished of the run, highest first.
+```
+
+Two uses of one run give two answers, each with it. Where the end may be
+empty, an answer stands alone, and comes last in such an order. It cannot be
+in pages then, since every pair is read to be sorted (`Q.With`). Firestore
+stores generate it ([Pairs](firestore.md)); services refuse it for now.
+
 A list of objects, as qed's own metamodels have (`secrets: list of
 Secret`), is ordered by an attribute of its elements (`each secret of the
 secrets, ordered by the name`); the self cartridge generates it, and

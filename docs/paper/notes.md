@@ -1519,3 +1519,10 @@ reserved words was older than the language model's).
   method: ask for the screen, not for the feature. Experiment idea: have an
   LLM write cursor pagination over the same merged query, and test ties at
   every page size.
+- 2026-12-25, a stand-in must be stricter than the real thing. The in-memory
+  Firestore used for quick tests ignored a filter operator it did not know;
+  the test failed for that reason, and only reading why showed a fault in
+  the generated order of ties (Firestore orders by the field an inequality
+  filters), which the stand-in would have hidden. It now refuses operators it
+  lacks. Same lesson as the gate's: a checker that passes over what it does
+  not know is worse than one that stops.

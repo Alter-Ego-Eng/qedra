@@ -84,5 +84,8 @@ subqueries, map and reduce, broadcasting and windows.
   lack. The bound is in the model, since callers count on it; the cursor is
   the order's value and the object's path. Firestore stores generate them,
   merged queries included. Open: pages in services (SQL's row comparison on
-  the key and the id), a count, and next a query that gives the objects at
-  an end of each answer (the runs behind the uses of a hypothesis).
+  the key and the id) and a count.
+- 2026-12-25: joins by navigation, as pairs (`each use of the uses with its
+  run`), ordered by a value of either side; an empty end gives the answer
+  alone, last. Firestore stores generate them. Open: services, pairs in
+  pages or merged from several queries, more than one object beside.
