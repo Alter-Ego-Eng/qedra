@@ -7,6 +7,7 @@ process. Nothing in this module imports the MCP SDK.
 
 ROUTES: dict[str, str] = {
     "rectangle_area": "gateway",
+    "utilisation": "gateway",
     "filling_time": "gateway",
     "mean_load": "worker",
     "label": "gateway",

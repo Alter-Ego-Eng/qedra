@@ -1,0 +1,58 @@
+[
+  {
+    "element": "Member.count",
+    "hint": "write the whole numbers it holds, \"from 1 to 10\", or make the type decimal",
+    "message": "the range of the count (greater than 0 and at most 10) has a bound that is not a whole number, or excludes one, but the count is an integer",
+    "rule": "R.RangeBound",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.empty",
+    "hint": "a range that excludes a bound needs a larger maximum: widen it, or include both bounds (\"from MIN to MAX\")",
+    "message": "the range of the empty (greater than 1 and at most 1) is empty",
+    "rule": "R.RangeEmpty",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.stiffnessFactor",
+    "hint": "choose an initial value within the range",
+    "message": "the initial value of the stiffness factor is outside its range (greater than 0 and at most 1)",
+    "rule": "R.InitialRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.Steps[Elastic->Cracked on crack]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "the stiffness factor may become 1.5, outside its range (greater than 0 and at most 1)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.Steps[Cracked->Cracked on load]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "the utilisation may become anything at least 0 and less than 3, outside its range (from 0 to 2)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Beam.empty",
+    "hint": "write a value of the attribute's type and range, or the names of instances of the model",
+    "message": "a value of the empty of Beam is outside its range or length",
+    "rule": "I.Range",
+    "severity": "Error"
+  },
+  {
+    "element": "Beam.stiffnessFactor",
+    "hint": "write a value of the attribute's type and range, or the names of instances of the model",
+    "message": "a value of the stiffness factor of Beam is outside its range or length",
+    "rule": "I.Range",
+    "severity": "Error"
+  },
+  {
+    "element": "Beam.share",
+    "hint": "write a value of the attribute's type and range, or the names of instances of the model",
+    "message": "a value of the share of Beam is outside its range or length",
+    "rule": "I.Range",
+    "severity": "Error"
+  }
+]

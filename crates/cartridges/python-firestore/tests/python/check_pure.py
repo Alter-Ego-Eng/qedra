@@ -53,7 +53,7 @@ def documents():
     assert contract.key_of(model.EXPOSURE, exposure()) == DIGEST
     # Initial values of the model; a version for classes that keep one.
     t = Telescope(code="T-01", name="North 1", site="North", aperture=800)
-    assert t.active is True
+    assert t.active is True and t.reflectivity == 0.9
     c = Campaign(code="C-07", title="Andromeda", opened=DAY)
     assert (c.status, c.priority) == ("Planned", 3)
     note = contract.document(
@@ -113,6 +113,16 @@ def bounds():
         lambda: contract.changes(model.TELESCOPE, {"name": "N"}),
     )
     assert reason == "name has fewer than 2 characters", reason
+    # A decimal's range may exclude a bound: 0 is outside, 1 inside.
+    dark = Telescope(
+        code="T-01", name="North", site="North", aperture=800, reflectivity=0
+    )
+    reason = refused("excluded bound", lambda: contract.document(model.TELESCOPE, dark))
+    assert reason == "reflectivity must be greater than 0 and at most 1", reason
+    full = Telescope(
+        code="T-01", name="North", site="North", aperture=800, reflectivity=1
+    )
+    assert contract.document(model.TELESCOPE, full)["reflectivity"] == 1
 
 
 def formats():

@@ -92,6 +92,48 @@ The Room Nook has:
   with 3 decimals are the same quantity at different sizes, and the gate
   refuses to compare them, as for millimetres and metres.
 
+## Ranges of decimals
+
+A plain `decimal`, a number without a unit, may have a range too, with
+bounds that have decimals. A bound may be left out of the range: `greater
+than` and `less than` exclude it, `at least` and `at most` include it, and
+when both bounds are in, the range is written `from … to …`:
+
+```tuml
+Model Stiffness, version 1.
+
+A Member has:
+> A structural member checked against its capacity.
+  - utilisation: decimal from 0 to 1.5, initially 0
+  - stiffness factor: decimal greater than 0 and at most 1, initially 1
+  - damping: decimal at least 0 and less than 0.2, initially 0.05
+
+State machine Steps for a Member:
+  - states: Elastic (initial), Cracked
+  - on crack, Elastic becomes Cracked, then set the stiffness factor to 0.5
+```
+
+- Four spellings, one for each pair of bounds: `from 0 to 1`, `greater
+  than 0 and at most 1`, `at least 0 and less than 1`, `greater than 0 and
+  less than 1`. `at least 0 and at most 1` is refused: write `from 0 to 1`.
+- Only decimals exclude a bound. An integer's range holds whole numbers,
+  both bounds included: `integer greater than 0 and at most 10` is refused
+  by the gate (R.RangeBound) with the range to write, `from 1 to 10`.
+- A range that excludes a bound needs a maximum above its minimum
+  (R.RangeEmpty).
+- The gate compares decimals exactly, never in floating point: initial
+  values and instances (R.InitialRange, I.Range), and effects
+  (R.EffectRange) from numbers, values with ranges, sums, differences,
+  products and choices of them.
+- Services check the range: python-firestore and python-mcp before a write
+  or a call, rust-axum in `violations()` and before an event, and
+  PostgreSQL with a `CHECK` (`"stiffness_factor" > 0 AND
+  "stiffness_factor" <= 1`). Fixed-size targets refuse decimals: use a
+  measure with decimals there.
+- `with N decimals` stays with measures: a plain decimal keeps the
+  decimals its bounds are written with. Design note:
+  `docs/research/decimal-ranges.md`.
+
 ## Numbers with units
 
 A number may be written with its unit, `9 square metres`, as a constant

@@ -1,0 +1,20 @@
+Model Ratios, version 1.
+> The fixture of decimal ranges (docs/guide/measures.md): utilisations and
+> stiffness factors, with bounds that may be excluded.
+
+A Member has:
+> A structural member checked against its capacity.
+  - code: identifier
+  - utilisation: decimal from 0 to 1.5, initially 0
+  - stiffness factor: decimal greater than 0 and at most 1, initially 1
+  - damping: decimal at least 0 and less than 0.2, initially 0.05
+  - factors: list of at most 4 decimal greater than 0 and less than 10
+
+State machine Review for a Member:
+  - states: Open (initial), Checked (final)
+  - on check with ratio (decimal greater than 0 and at most 1.5), Open becomes Checked, then set the utilisation to the ratio
+  - on stiffen with factor (decimal greater than 0 and at most 1), Open becomes Open, then set the stiffness factor to the factor
+
+Query loaded members with threshold (decimal greater than 0 and at most 1.5):
+  each Member such that the utilisation is at least the threshold.
+> The members used at least as much as a threshold.

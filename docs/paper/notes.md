@@ -1259,3 +1259,21 @@ reserved words was older than the language model's).
   printing grammar of values written for reading (precedence as rules)
   and checked to print the same, to measure what the ambiguity of the
   printed form costs.
+- 2026-12-25, decimal ranges and excluded bounds. Engineering services
+  check ratios (utilisations, stiffness factors) that are neither counts
+  nor measures. Decision: plain decimals take ranges, and a bound may be
+  excluded, written with the comparisons conditions already use: `from A
+  to B` (both in), `greater than A and at most B`, `at least A and less
+  than B`, `greater than A and less than B`; `at least A and at most B` is
+  refused for `from A to B`, one meaning, one text. Bounds stay exact
+  integers in the IR with the decimals written (`decimals`), never
+  floating point. Integers keep whole, inclusive ranges, so the gate's
+  integer proofs are unchanged (the integer interval of a range is its
+  hull); a decimal effect is checked by an interval with open or closed
+  exact ends, not proved, since the evaluator has no decimals. Not taken:
+  interval notation (unreadable for the language's readers), `with N
+  decimals` on plain decimals (it would either duplicate measures'
+  fixed-point lowering or give one phrase two meanings). Every service
+  target checks the bounds, PostgreSQL included (`CHECK`). Experiment
+  idea: count the out-of-range values the database's `CHECK` stops in a
+  service whose code was edited by hand against one generated with them.

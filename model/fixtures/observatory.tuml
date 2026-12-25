@@ -29,6 +29,7 @@ A Telescope has:
   - name: text of at least 2 and at most 60 characters
   - site: Site
   - aperture: measure in millimetres from 50 to 10000
+  - reflectivity: decimal greater than 0 and at most 1, initially 0.9
   - active: boolean, initially true
   - campaigns: list of Campaign
 

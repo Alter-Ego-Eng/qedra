@@ -1,0 +1,347 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.count",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "count",
+          "range": {
+            "decimals": null,
+            "max": 10,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": true
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.empty",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "empty",
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": true
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.stiffnessFactor",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "stiffnessFactor",
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": true
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.utilisation",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "utilisation",
+          "range": {
+            "decimals": null,
+            "max": 2,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.share",
+          "initial": {
+            "DecimalLit": {
+              "value": "0.5"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "share",
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": true,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Member",
+      "invariants": [],
+      "name": "Member",
+      "statemachine": {
+        "description": null,
+        "id": "Member.Steps",
+        "initial": "Member.Steps.Elastic",
+        "name": "Steps",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Member.Steps.Elastic",
+            "name": "Elastic",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "final": false,
+            "id": "Member.Steps.Cracked",
+            "name": "Cracked",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Member.stiffnessFactor",
+                "value": {
+                  "DecimalLit": {
+                    "value": "1.5"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "crack",
+              "params": []
+            },
+            "guard": null,
+            "id": "Member.Steps[Elastic->Cracked on crack]",
+            "source": "Member.Steps.Elastic",
+            "target": "Member.Steps.Cracked",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Member.utilisation",
+                "value": {
+                  "Formula": {
+                    "body": {
+                      "Binary": {
+                        "lhs": {
+                          "ParamRef": {
+                            "name": "ratio"
+                          }
+                        },
+                        "op": "Add",
+                        "rhs": {
+                          "AttrRef": {
+                            "attr": "Member.share"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "load",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "ratio",
+                  "range": {
+                    "decimals": null,
+                    "max": 2,
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Member.Steps[Cracked->Cracked on load]",
+            "source": "Member.Steps.Cracked",
+            "target": "Member.Steps.Cracked",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Decimal ranges the gate refuses: an integer that excludes a bound or has a\nbound with decimals, an empty range, values and effects outside a range.",
+  "enums": [],
+  "formats": [],
+  "instances": [
+    {
+      "class": "Member",
+      "description": null,
+      "name": "Beam",
+      "slots": [
+        {
+          "feature": "Member.count",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "feature": "Member.empty",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "feature": "Member.stiffnessFactor",
+          "value": {
+            "IntDatum": {
+              "value": 0
+            }
+          }
+        },
+        {
+          "feature": "Member.utilisation",
+          "value": {
+            "DecimalDatum": {
+              "value": "1.25"
+            }
+          }
+        },
+        {
+          "feature": "Member.share",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenDecimalRanges",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

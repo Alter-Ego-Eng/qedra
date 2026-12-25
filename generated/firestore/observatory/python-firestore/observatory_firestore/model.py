@@ -30,6 +30,7 @@ class Telescope:
     name: str
     site: Site
     aperture: int
+    reflectivity: float = 0.9
     active: bool = True
 
 
@@ -46,6 +47,13 @@ TELESCOPE = Shape(
             unit="millimetres",
             minimum=50,
             maximum=10000,
+        ),
+        Value(
+            name="reflectivity",
+            kind="number",
+            minimum=0,
+            maximum=1,
+            minimum_excluded=True,
         ),
         Value(name="active", kind="boolean"),
     ),

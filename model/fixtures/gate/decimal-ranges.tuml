@@ -1,0 +1,20 @@
+Model Stiffness, version 1.
+> Decimal ranges the gate accepts (docs/guide/measures.md): an excluded
+> bound, effects whose values stay within the range, and instances.
+
+A Member has:
+> A member whose stiffness is reduced in steps.
+  - stiffness factor: decimal greater than 0 and at most 1, initially 1
+  - utilisation: decimal from 0 to 2, initially 0
+  - share: decimal at least 0 and less than 1, initially 0.5
+
+State machine Steps for a Member:
+  - states: Elastic (initial), Cracked, Done (final)
+  - on crack, Elastic becomes Cracked, then set the stiffness factor to 0.5
+  - on load with ratio (decimal from 0 to 1), Cracked becomes Cracked, then set the utilisation to the ratio plus the share
+  - on finish, Cracked becomes Done
+
+The Member Beam has:
+  - stiffness factor: 0.8
+  - utilisation: 1.25
+  - share: 0

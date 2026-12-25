@@ -42,6 +42,7 @@ Operation tank area with width (measure in metres with 2 decimals from 0.1 to 10
 | a parameter's range | `minimum` and `maximum` of the input schema |
 | a measure's unit | the end of the parameter's description (`in litres`) and `x-unit` |
 | a measure with decimals | a number in its unit (`0.1` to `100`), with at most that many decimals |
+| a decimal with a range ([measures](measures.md#ranges-of-decimals)) | a number within it; an excluded bound (`decimal greater than 0 and at most 1`) is `exclusiveMinimum` or `exclusiveMaximum` (pydantic `gt`, `lt`) |
 | a text's length, a list's size | `maxLength`, `maxItems` |
 | an enumeration | the names of its values (`enum`), its description |
 | `moment`, `date` ([times](times.md)) | pydantic `datetime` and `date` (`format: date-time`, `date`); a moment must be in UTC, said in the description (`a moment in UTC, as 2026-12-24T09:30:00Z`) |
@@ -50,8 +51,8 @@ Operation tank area with width (measure in metres with 2 decimals from 0.1 to 10
 
 Every parameter gets a one-line description built from its contract:
 `Width: from 0.1 to 100, with at most 2 decimals, in metres.` A number with
-no range (a plain `decimal`) is refused: write it as a measure with
-decimals. Identifiers and objects are not served yet.
+no range is refused: give a plain `decimal` a range (`decimal greater than
+0 and at most 1`), or write it as a measure with decimals. Identifiers and objects are not served yet.
 
 Library operations with a body and operations of a class are not tools:
 they are behaviour of the model, which other targets generate.

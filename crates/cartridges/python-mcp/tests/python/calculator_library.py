@@ -7,6 +7,11 @@ def rectangle_area(width: float, depth: float, workspace) -> float:
     return round(width * depth, 2)
 
 
+def utilisation(load: float, capacity: float, workspace) -> float | None:
+    share = load / capacity
+    return None if share > 1000 else share
+
+
 def time_to_fill(volume: int, flow_rate: int, workspace) -> int | None:
     minutes = volume * 60 // flow_rate
     return None if minutes > 525_600 else minutes

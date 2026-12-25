@@ -71,6 +71,7 @@ A Comment has:
 | `- threads: list of Thread` in `Project` | the subcollection `projects/{project}/threads/{thread}`; a part is created only in an existing whole |
 | an attribute | a field, named in snake case (`maxLoad` is `max_load`) |
 | `integer from 1 to 9999`, `measure in metres with 2 decimals from 0.1 to 10` | an integer, a number in its unit; checked against the range and the resolution |
+| `decimal greater than 0 and at most 1` ([ranges of decimals](measures.md#ranges-of-decimals)) | a number, checked against its range, an excluded bound included or not (`must be greater than 0 and at most 1`) |
 | `text of at most 120 characters`, `text of at least 3 and at most 40 characters`, `text of exactly 64 characters` | a text, checked against its lengths (`has fewer than 3 characters`) |
 | `text written as a Digest` ([text formats](text-formats.md)) | a text the format's pattern matches whole (`re.fullmatch`; `is not written as Digest`), with the lengths the format fixes when the model states none (`2 uppercase letters`: exactly 2 characters) |
 | `moment`, `date` ([times](times.md)) | a moment is a Firestore timestamp, written and read as a `datetime` in UTC (a naive one, or one in another zone, is refused: `must be a moment in UTC`); a date is its ISO 8601 text (`"2026-12-24"`, whose order is the days' order), read back as a `date` |

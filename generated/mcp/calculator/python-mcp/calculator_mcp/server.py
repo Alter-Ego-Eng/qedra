@@ -44,6 +44,14 @@ def _tool_rectangle_area(
     return _run("rectangle_area", {"width": width, "depth": depth}, {"detail": detail})
 
 
+def _tool_utilisation(
+    load: Annotated[float, Field(ge=0, le=1000000, description="Load: from 0 to 1000000.")],
+    capacity: Annotated[float, Field(gt=0, le=1000000, description="Capacity: greater than 0 and at most 1000000.")],
+    detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
+) -> Any:
+    return _run("utilisation", {"load": load, "capacity": capacity}, {"detail": detail})
+
+
 def _tool_filling_time(
     volume: Annotated[int, Field(ge=1, le=100000, description="Volume: from 1 to 100000, in litres.", json_schema_extra={"x-unit": "litres"})],
     flow: Annotated[int, Field(ge=1, le=5000, description="Flow: from 1 to 5000, in litres per hour.", json_schema_extra={"x-unit": "litres per hour"})],
@@ -85,6 +93,7 @@ def _tool_last_level(
 
 FUNCTIONS = {
     "rectangle_area": _tool_rectangle_area,
+    "utilisation": _tool_utilisation,
     "filling_time": _tool_filling_time,
     "mean_load": _tool_mean_load,
     "label": _tool_label,

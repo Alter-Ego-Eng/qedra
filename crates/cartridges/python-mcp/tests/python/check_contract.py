@@ -49,6 +49,10 @@ def main() -> int:
         assert ws.calls == 3 and ws.readings == [("T1", 120)], ws
         print("refused:", refused(lambda: run("mean_load", {"loads": []})))
         print("refused:", refused(lambda: run("rectangle_area", {"width": 200, "depth": 1})))
+        # A decimal's range may exclude a bound: a capacity of 0 is refused.
+        assert run("utilisation", {"load": 5, "capacity": 10})["result"] == 0.5
+        reason = refused(lambda: run("utilisation", {"load": 5, "capacity": 0}))
+        assert "greater than 0 and at most 1000000" in reason, reason
         full = run("mean_load", {"loads": [10, 20]}, {"detail": "full"})
         assert full["result"] == 15 and full["runs"] == "worker", full
     finally:

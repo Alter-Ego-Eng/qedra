@@ -224,3 +224,40 @@ fn times_are_chrono_types_only_when_used() {
     let shop = generate("model/domain/shop.tuml", "local");
     assert!(!shop.files()["Cargo.toml"].contains("chrono"));
 }
+
+#[test]
+fn decimal_ranges_are_checked_exactly_with_their_excluded_bounds() {
+    let out = generate("model/fixtures/ratios.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    // Both bounds included: a range of exact decimals.
+    assert!(
+        model.contains(
+            "if !(Decimal::new(0, 1)..=Decimal::new(15, 1)).contains(&self.utilisation) {"
+        ),
+        "{model}"
+    );
+    // An excluded bound: comparisons, laid out as rustfmt does.
+    assert!(
+        model.contains(
+            "        if self.stiffness_factor <= Decimal::new(0, 0)\n            || self.stiffness_factor > Decimal::new(1, 0)\n        {\n"
+        ),
+        "{model}"
+    );
+    assert!(
+        model.contains("\"the stiffness factor must be greater than 0 and at most 1\""),
+        "{model}"
+    );
+    assert!(model.contains("\"the damping must be at least 0 and less than 0.2\""));
+    // Parameters of events and queries are refused outside their ranges.
+    assert!(model.contains("if ratio <= Decimal::new(0, 1) || ratio > Decimal::new(15, 1) {"));
+    assert!(model.contains("\"the threshold must be greater than 0 and at most 1.5\""));
+    let schema = &out.files()["schema.sql"];
+    assert!(
+        schema.contains(r#"CHECK ("stiffness_factor" > 0 AND "stiffness_factor" <= 1)"#),
+        "{schema}"
+    );
+    assert!(
+        schema.contains(r#"CHECK (0 < ALL ("factors") AND 10 > ALL ("factors"))"#),
+        "{schema}"
+    );
+}

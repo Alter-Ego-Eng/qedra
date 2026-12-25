@@ -248,7 +248,10 @@ A Heater has:
 ```
 
 - `from MIN to MAX`: both bounds included, written after `integer`. Negative
-  bounds are written `negative 5`.
+  bounds are written `negative 5`. A `decimal` may have a range too, with
+  bounds that have decimals, and may leave a bound out: `greater than 0 and
+  at most 1`, `at least 0 and less than 0.2` ([ranges of
+  decimals](measures.md#ranges-of-decimals)).
 - `, initially VALUE`: a number, text in quotes, `true`, `false` or an
   enumeration value, of the attribute's type and within its range.
 - Event parameters can have ranges too: `on set with value (integer from 5 to
