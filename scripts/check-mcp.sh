@@ -17,7 +17,7 @@ qed=${QED:-target/debug/qed}
 export PYTHONPATH="$PWD/generated/mcp/calculator/python-mcp:$PWD/crates/cartridges/python-mcp/tests/python"
 export PYTHONDONTWRITEBYTECODE=1
 python3 crates/cartridges/python-mcp/tests/python/check_contract.py
-scripts/check-python-package.sh --no-style generated/mcp/calculator/python-mcp --ignore-missing-imports
+scripts/check-python-package.sh generated/mcp/calculator/python-mcp --ignore-missing-imports
 if ! python3 -c 'import mcp' 2>/dev/null; then
   missing "python3 has no mcp package (pip install 'mcp>=1.10,<2')"
   exit 0

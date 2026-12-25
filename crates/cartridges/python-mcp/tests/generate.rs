@@ -40,6 +40,21 @@ fn generate_with(
     Ok(out)
 }
 
+/// Whether the Python holds this, however it is laid out (`layout.rs` tests
+/// the layout): without spaces, round brackets, last commas and splits of
+/// long texts.
+fn holds(python: &str, wanted: &str) -> bool {
+    let bare = |text: &str| {
+        let text: String = text.split_whitespace().collect();
+        text.replace(",)", ")")
+            .replace(['(', ')'], "")
+            .replace(",]", "]")
+            .replace(",}", "}")
+            .replace("\"\"", "")
+    };
+    bare(python).contains(bare(wanted).trim_end_matches(','))
+}
+
 fn calculator() -> String {
     std::fs::read_to_string(root().join("model/fixtures/calculator.tuml")).unwrap()
 }
@@ -89,54 +104,75 @@ fn parameters_carry_ranges_units_and_descriptions() {
     let server = &out.files()["calculator_mcp/server.py"];
     // A measure with decimals: a number in its unit, bounds as written.
     assert!(
-        server.contains(
+        holds(
+            server,
             "    width: Annotated[float, Field(ge=0.1, le=100, description=\"Width: from 0.1 to 100, with at most 2 decimals, in metres.\", json_schema_extra={\"x-unit\": \"metres\"})],"
         ),
         "{server}"
     );
     // A list: the size of the list, and each value's range.
     assert!(
-        server.contains(
+        holds(
+            server,
             "    loads: Annotated[list[Annotated[int, Field(ge=0, le=50000)]], Field(max_length=8, description=\"Loads: a list of at most 8 values, each from 0 to 50000, in newtons.\""
         ),
         "{server}"
     );
     // An enumeration, with its description; a text, with its length.
     assert!(
-        server.contains("    rounding: Annotated[Literal[\"Down\", \"Nearest\", \"Up\"], Field(description=\"Rounding: how a label rounds its value; one of Down, Nearest, Up.\")],"),
+        holds(
+            server,
+            "    rounding: Annotated[Literal[\"Down\", \"Nearest\", \"Up\"], Field(description=\"Rounding: how a label rounds its value; one of Down, Nearest, Up.\")],"
+        ),
         "{server}"
     );
     assert!(
-        server.contains("    prefix: Annotated[str, Field(max_length=12, "),
+        holds(server, "    prefix: Annotated[str, Field(max_length=12, "),
         "{server}"
     );
     // The option of the profile, and the wrapper around every tool.
-    assert!(server.contains("    detail: Annotated[Literal[\"brief\", \"full\"], Field(description=\"How much the answer says: brief or full.\")] = \"brief\","), "{server}");
     assert!(
-        server.contains(
+        holds(
+            server,
+            "    detail: Annotated[Literal[\"brief\", \"full\"], Field(description=\"How much the answer says: brief or full.\")] = \"brief\","
+        ),
+        "{server}"
+    );
+    assert!(
+        holds(
+            server,
             "import calculator_library as library\nimport calculator_wrapper as wrapper\n"
         ),
         "{server}"
     );
     assert!(
-        server.contains("    return wrapper.around(tool, arguments, options, call)\n"),
+        holds(
+            server,
+            "    return wrapper.around(tool, arguments, options, call)\n"
+        ),
         "{server}"
     );
-    assert!(server.contains("    return _run(\"filling_time\", {\"volume\": volume, \"flow\": flow}, {\"detail\": detail})\n"), "{server}");
+    assert!(
+        holds(
+            server,
+            "    return _run(\"filling_time\", {\"volume\": volume, \"flow\": flow}, {\"detail\": detail})\n"
+        ),
+        "{server}"
+    );
     let tools = &out.files()["calculator_mcp/tools.py"];
     // The profile's names of the library, and the effect of a tool.
     assert!(
-        tools.contains("        function=\"time_to_fill\",\n"),
+        holds(tools, "        function=\"time_to_fill\",\n"),
         "{tools}"
     );
     assert!(
-        tools.contains("                keyword=\"flow_rate\",\n"),
+        holds(tools, "                keyword=\"flow_rate\",\n"),
         "{tools}"
     );
-    assert!(tools.contains("        effect=\"writer\",\n"), "{tools}");
-    assert!(tools.contains("        refuses=True,\n"), "{tools}");
+    assert!(holds(tools, "        effect=\"writer\",\n"), "{tools}");
+    assert!(holds(tools, "        refuses=True,\n"), "{tools}");
     assert!(
-        tools.contains("        title=\"Rectangle area\",\n"),
+        holds(tools, "        title=\"Rectangle area\",\n"),
         "{tools}"
     );
 }
@@ -146,29 +182,29 @@ fn without_a_wrapper_the_library_is_called_directly() {
     let p = profile("name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"calc\"\n");
     let out = generate_with(&calculator(), Some(&p)).unwrap();
     let server = &out.files()["calculator_mcp/server.py"];
-    assert!(!server.contains("as wrapper"), "{server}");
-    assert!(server.contains("    return call(arguments)\n"), "{server}");
+    assert!(!holds(server, "as wrapper"), "{server}");
+    assert!(holds(server, "    return call(arguments)\n"), "{server}");
     // No context: the library gets its parameters only.
-    assert!(!server.contains("make_context"), "{server}");
+    assert!(!holds(server, "make_context"), "{server}");
     assert!(
-        server.contains("    call = contract.Call(tool, library)\n"),
+        holds(server, "    call = contract.Call(tool, library)\n"),
         "{server}"
     );
     // Without a wrapper the tool gives the library's result: its type.
     assert!(
-        server.contains(") -> float:\n    return _run(\"rectangle_area\""),
+        holds(server, ") -> float:\n    return _run(\"rectangle_area\""),
         "{server}"
     );
     let routing = &out.files()["calculator_mcp/routing.py"];
     assert!(
-        routing.contains("SETS: dict[str, tuple[str, ...]] = {}\n"),
+        holds(routing, "SETS: dict[str, tuple[str, ...]] = {}\n"),
         "{routing}"
     );
     assert!(
-        routing.contains("    \"mean_load\": \"gateway\",\n"),
+        holds(routing, "    \"mean_load\": \"gateway\",\n"),
         "{routing}"
     );
-    assert!(server.contains("SERVER = \"Calculator\"\n"), "{server}");
+    assert!(holds(server, "SERVER = \"Calculator\"\n"), "{server}");
 }
 
 fn refusal(text: &str, settings: &str) -> String {
@@ -225,7 +261,7 @@ fn reserved_words_of_python_are_escaped() {
     .unwrap();
     let server = &out.files()["m_mcp/server.py"];
     assert!(
-        server.contains("def _tool_pass_(\n    lambda_: Annotated[int"),
+        holds(server, "def _tool_pass_(\n    lambda_: Annotated[int"),
         "{server}"
     );
 }
@@ -235,27 +271,31 @@ fn the_context_reaches_the_library_and_the_wrapper() {
     let out = generate_with(&calculator(), Some(&shipped())).unwrap();
     let server = &out.files()["calculator_mcp/server.py"];
     assert!(
-        server.contains("from calculator_context import workspace as make_context\n"),
+        holds(
+            server,
+            "from calculator_context import workspace as make_context\n"
+        ),
         "{server}"
     );
     assert!(
-        server.contains(
+        holds(
+            server,
             "    tool = TOOLS[name]\n    call = contract.Call(tool, library, make_context(tool), \"workspace\")\n    return wrapper.around(tool, arguments, options, call)\n"
         ),
         "{server}"
     );
     // With a wrapper, what a tool gives is the wrapper's.
     assert!(
-        server.contains(") -> Any:\n    return _run(\"last_level\""),
+        holds(server, ") -> Any:\n    return _run(\"last_level\""),
         "{server}"
     );
     assert!(
-        server.contains("            structured_output=False,\n"),
+        holds(server, "            structured_output=False,\n"),
         "{server}"
     );
     let contract = &out.files()["calculator_mcp/contract.py"];
-    assert!(!contract.contains("import mcp") && !contract.contains("from mcp"));
-    assert!(contract.contains("class Call:"), "{contract}");
+    assert!(!holds(contract, "import mcp") && !holds(contract, "from mcp"));
+    assert!(holds(contract, "class Call:"), "{contract}");
 }
 
 #[test]
@@ -267,23 +307,23 @@ fn sets_routes_and_optional_results() {
         "{routing}"
     );
     assert!(
-        routing.contains("    \"mean_load\": \"worker\",\n"),
+        holds(routing, "    \"mean_load\": \"worker\",\n"),
         "{routing}"
     );
+    assert!(holds(routing, "    \"label\": \"gateway\",\n"), "{routing}");
     assert!(
-        routing.contains("    \"label\": \"gateway\",\n"),
-        "{routing}"
-    );
-    assert!(
-        routing.contains("    \"core\": (\n        \"rectangle_area\",\n        \"filling_time\",\n        \"label\",\n    ),\n"),
+        holds(
+            routing,
+            "    \"core\": (\n        \"rectangle_area\",\n        \"filling_time\",\n        \"label\",\n    ),\n"
+        ),
         "{routing}"
     );
     let tools = &out.files()["calculator_mcp/tools.py"];
-    assert!(tools.contains("        runs=\"worker\",\n"), "{tools}");
-    assert!(tools.contains("            optional=True,\n"), "{tools}");
+    assert!(holds(tools, "        runs=\"worker\",\n"), "{tools}");
+    assert!(holds(tools, "            optional=True,\n"), "{tools}");
     let server = &out.files()["calculator_mcp/server.py"];
     assert!(
-        server.contains("def server_of(tool_set: str) -> FastMCP:"),
+        holds(server, "def server_of(tool_set: str) -> FastMCP:"),
         "{server}"
     );
     // Without a wrapper, an optional result is `T | None` in the signature.
@@ -293,7 +333,7 @@ fn sets_routes_and_optional_results() {
     let out = generate_with(&calculator(), Some(&p)).unwrap();
     let server = &out.files()["calculator_mcp/server.py"];
     assert!(
-        server.contains(") -> int | None:\n    return _run(\"last_level\""),
+        holds(server, ") -> int | None:\n    return _run(\"last_level\""),
         "{server}"
     );
 }
@@ -342,20 +382,26 @@ fn formats_lengths_and_list_minimums_are_checked() {
     .unwrap();
     let server = &out.files()["runs_mcp/server.py"];
     assert!(
-        server.contains("    run: Annotated[str, Field(max_length=4, pattern=\"^(?:[A-Z]-[0-9]{2})$\", description=\"Run: at most 4 characters, written as RunId.\")],"),
+        holds(
+            server,
+            "    run: Annotated[str, Field(max_length=4, pattern=\"^(?:[A-Z]-[0-9]{2})$\", description=\"Run: at most 4 characters, written as RunId.\")],"
+        ),
         "{server}"
     );
     assert!(
-        server.contains("title: Annotated[str, Field(min_length=3, max_length=40, "),
+        holds(
+            server,
+            "title: Annotated[str, Field(min_length=3, max_length=40, "
+        ),
         "{server}"
     );
-    assert!(server.contains("exactly 64 characters"), "{server}");
+    assert!(holds(server, "exactly 64 characters"), "{server}");
     assert!(
-        server.contains("Field(min_length=1, max_length=20, "),
+        holds(server, "Field(min_length=1, max_length=20, "),
         "{server}"
     );
     let contract = &out.files()["runs_mcp/contract.py"];
-    assert!(contract.contains("re.fullmatch("), "{contract}");
+    assert!(holds(contract, "re.fullmatch("), "{contract}");
 }
 
 #[test]
@@ -367,24 +413,31 @@ fn times_are_datetimes_and_dates() {
     .unwrap();
     let server = &out.files()["diary_mcp/server.py"];
     assert!(
-        server.contains("from collections.abc import Callable, Iterable\nfrom datetime import date, datetime\nfrom typing import"),
+        holds(
+            server,
+            "from collections.abc import Callable, Iterable\nfrom datetime import date, datetime\nfrom typing import"
+        ),
         "{server}"
     );
     assert!(
-        server.contains("    at: Annotated[datetime, Field(description=\"At: a moment in UTC, as 2026-12-24T09:30:00Z.\")],"),
+        holds(
+            server,
+            "    at: Annotated[datetime, Field(description=\"At: a moment in UTC, as 2026-12-24T09:30:00Z.\")],"
+        ),
         "{server}"
     );
     assert!(
-        server.contains(
+        holds(
+            server,
             "    day: Annotated[date, Field(description=\"Day: a date, as 2026-12-24.\")],"
         ),
         "{server}"
     );
-    assert!(server.contains(") -> datetime:"), "{server}");
+    assert!(holds(server, ") -> datetime:"), "{server}");
     let contract = &out.files()["diary_mcp/contract.py"];
-    assert!(contract.contains("must be a moment in UTC"), "{contract}");
+    assert!(holds(contract, "must be a moment in UTC"), "{contract}");
     let tools = &out.files()["diary_mcp/tools.py"];
-    assert!(tools.contains("kind=\"moment\""), "{tools}");
+    assert!(holds(tools, "kind=\"moment\""), "{tools}");
 }
 
 #[test]
@@ -400,23 +453,23 @@ fn objects_are_models_and_kinds_are_discriminated_unions() {
         "Elevation = Annotated[\n    AutoElevation | ListedElevation,\n    Field(discriminator=\"kind\"),\n]\n",
         "    pin: Annotated[PinPoint | None, Field(",
     ] {
-        assert!(models.contains(want), "{want}\n{models}");
+        assert!(holds(models, want), "{want}\n{models}");
     }
     // A class comes after the classes it holds.
     assert!(models.find("class Site(").unwrap() > models.find("Elevation = ").unwrap());
     let server = &out.files()["sites_mcp/server.py"];
-    assert!(server.contains("from .models import Site\n"), "{server}");
+    assert!(holds(server, "from .models import Site\n"), "{server}");
     assert!(
-        server.contains("    site: Annotated[Site, Field("),
+        holds(server, "    site: Annotated[Site, Field("),
         "{server}"
     );
     let tools = &out.files()["sites_mcp/tools.py"];
     assert!(
-        tools.contains("SITE = Part(\n    name=\"Site\",\n    tagged=False,"),
+        holds(tools, "SITE = Part(\n    name=\"Site\",\n    tagged=False,"),
         "{tools}"
     );
     assert!(
-        tools.contains("parts=(AUTO_ELEVATION, LISTED_ELEVATION,)"),
+        holds(tools, "parts=(AUTO_ELEVATION, LISTED_ELEVATION)"),
         "{tools}"
     );
 }
@@ -432,18 +485,27 @@ fn an_object_of_one_of_two_owners_names_exactly_one() {
     );
     let out = generate_with(text, Some(&p)).unwrap();
     let models = &out.files()["site_mcp/models.py"];
-    assert!(models.contains("from pydantic import BaseModel, ConfigDict, Field, model_validator"));
+    assert!(holds(
+        models,
+        "from pydantic import BaseModel, ConfigDict, Field, model_validator"
+    ));
     assert!(
-        models.contains("    floor: str | None = Field(default=None, min_length=1)\n"),
+        holds(
+            models,
+            "    floor: str | None = Field(default=None, min_length=1)\n"
+        ),
         "{models}"
     );
     assert!(
-        models.contains("        if (self.floor is not None) + (self.wall is not None) != 1:\n"),
+        holds(
+            models,
+            "        owners = [self.floor, self.wall]\n        if sum(owner is not None for owner in owners) != 1:\n"
+        ),
         "{models}"
     );
     let tools = &out.files()["site_mcp/tools.py"];
     assert!(
-        tools.contains("    owners=(\"floor\", \"wall\"),\n"),
+        holds(tools, "    owners=(\"floor\", \"wall\"),\n"),
         "{tools}"
     );
 }

@@ -142,9 +142,33 @@ pub fn text(s: &str) -> Py {
     Py::Text(s.to_string())
 }
 
-/// A Python string literal (JSON's escapes are Python's).
+/// A Python string literal: in double quotes with JSON's escapes, which are
+/// Python's; in single ones when that escapes fewer quotes, as ruff does.
 pub fn lit(text: &str) -> String {
-    serde_json::to_string(text).expect("a string is JSON")
+    let double = serde_json::to_string(text).expect("a string is JSON");
+    if text.matches('"').count() <= text.matches('\'').count() {
+        return double;
+    }
+    // Every `\"` of the JSON is a quote of the text: the backslashes of the
+    // text are doubled, so an odd run ends in the one that escapes.
+    let mut out = String::from("'");
+    let mut chars = double[1..double.len() - 1].chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('"') => out.push('"'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => unreachable!("JSON ends no string in a backslash"),
+            },
+            '\'' => out.push_str("\\'"),
+            _ => out.push(c),
+        }
+    }
+    out.push('\'');
+    out
 }
 
 /// `[element for clause]`.
@@ -260,6 +284,20 @@ fn split(s: &str, indent: &str, prefix: &str, suffix: &str) -> String {
     out
 }
 
+/// `name: type = default` at `indent`, a field of a class: when only the
+/// default passes the end of the line, it is what goes in parentheses.
+pub fn field(indent: &str, name: &str, ty: Py, default: Option<&str>) -> String {
+    let typed = pair(name, ty);
+    let Some(default) = default else {
+        return statement(indent, "", &typed);
+    };
+    let head = format!("{indent}{} = ", typed.flat());
+    if !fits(&format!("{head}{default}")) && fits(&format!("{head}(")) {
+        return format!("{head}(\n{indent}    {default}\n{indent})\n");
+    }
+    lines(&typed, indent, "", &format!(" = {default}"))
+}
+
 /// A function's `def` line at `indent`: on one line when it fits, else its
 /// parameters on one indented line, else one per line with a trailing
 /// comma, each with its default (empty: none) after its type.
@@ -275,7 +313,8 @@ pub fn def(indent: &str, name: &str, params: &[(Py, String)], result: &str) -> S
     let inner = format!("{indent}    ");
     let body = format!("{inner}{}", flat.join(", "));
     let mut s = format!("{indent}def {name}(\n");
-    if fits(&body) {
+    // A lone parameter keeps its comma.
+    if fits(&body) && params.len() > 1 {
         let _ = writeln!(s, "{body}");
     } else {
         for (p, default) in params {
@@ -389,9 +428,23 @@ mod tests {
         assert!(out.lines().all(|l| l.chars().count() <= WIDTH), "{out}");
         let joined: String = out
             .lines()
-            .filter_map(|l| l.trim().strip_prefix('"')?.strip_suffix('"'))
+            .filter_map(|l| {
+                let l = l.trim();
+                let quote = l.chars().next().filter(|c| "'\"".contains(*c))?;
+                l.strip_prefix(quote)?.strip_suffix(quote)
+            })
             .collect();
-        assert_eq!(joined, long.replace('"', "\\\""));
+        assert_eq!(joined, long);
+    }
+
+    #[test]
+    fn a_literal_escapes_as_few_quotes_as_it_can() {
+        assert_eq!(lit("plain"), r#""plain""#);
+        assert_eq!(lit("it's"), r#""it's""#);
+        assert_eq!(lit(r#"a "b""#), r#"'a "b"'"#);
+        assert_eq!(lit(r#""it's""#), r#"'"it\'s"'"#);
+        assert_eq!(lit(r#"\" \ "#), r#"'\\" \\ '"#);
+        assert_eq!(lit("a\n\"b\""), "'a\\n\"b\"'");
     }
 
     #[test]

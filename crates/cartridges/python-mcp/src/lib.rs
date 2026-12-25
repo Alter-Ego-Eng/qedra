@@ -41,6 +41,7 @@ mod python;
 use std::collections::BTreeSet;
 
 use qed_cartridge_api::bounded::unsupported;
+use qed_cartridge_api::python_layout as layout;
 use qed_cartridge_api::targets;
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_mda::profile::{Mcp, McpEffect};
@@ -74,21 +75,36 @@ impl Cartridge for PythonMcp {
                 "the MCP server needs an `[mcp]` section in the profile, naming at least the Python `library` that implements the operations",
             ));
         };
-        let server = Server::new(model, settings)?;
-        let package = server.package.clone();
-        out.emit("pyproject.toml", python::pyproject(&server))?;
-        out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
-        out.emit(format!("{package}/__init__.py"), python::init(&server))?;
-        out.emit(format!("{package}/__main__.py"), python::main_module())?;
-        out.emit(format!("{package}/contract.py"), python::CONTRACT)?;
-        if !server.objects.is_empty() {
-            out.emit(format!("{package}/models.py"), objects::models(&server))?;
+        let width = settings.line_length.unwrap_or(layout::WIDTH);
+        // The fixed parts are written in lines of at most 88 columns.
+        if !(layout::WIDTH..=320).contains(&width) {
+            return Err(unsupported(
+                &model.name,
+                format!(
+                    "the line length {width} is not from 88 (the fixed parts' lines) to 320 (ruff's limit)"
+                ),
+            ));
         }
-        out.emit(format!("{package}/tools.py"), python::tools(&server))?;
-        out.emit(format!("{package}/routing.py"), python::routing(&server))?;
-        out.emit(format!("{package}/server.py"), python::server(&server))?;
-        Ok(())
+        let server = Server::new(model, settings)?;
+        layout::with_width(width, || files(&server, out))
     }
+}
+
+/// The package's files.
+fn files(server: &Server, out: &mut Emitter) -> Result<(), CartridgeError> {
+    let package = server.package.clone();
+    out.emit("pyproject.toml", python::pyproject(server))?;
+    out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
+    out.emit(format!("{package}/__init__.py"), python::init(server))?;
+    out.emit(format!("{package}/__main__.py"), python::main_module())?;
+    out.emit(format!("{package}/contract.py"), python::contract())?;
+    if !server.objects.is_empty() {
+        out.emit(format!("{package}/models.py"), objects::models(server))?;
+    }
+    out.emit(format!("{package}/tools.py"), python::tools(server))?;
+    out.emit(format!("{package}/routing.py"), python::routing(server))?;
+    out.emit(format!("{package}/server.py"), python::server(server))?;
+    Ok(())
 }
 
 /// Everything the Python files are printed from.

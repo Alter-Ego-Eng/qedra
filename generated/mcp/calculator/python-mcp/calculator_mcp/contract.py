@@ -11,13 +11,17 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Mapping
+from typing import Any
 
 
-class ContractBroken(RuntimeError):
+class ContractBrokenError(RuntimeError):
     """The library gave a result outside the operation's contract."""
+
+
+ContractBroken = ContractBrokenError  # its first name, kept for wrappers
 
 
 @dataclass(frozen=True)
@@ -143,12 +147,9 @@ def _check_single(v: Value, x: Any, what: str) -> None:
         if v.kind == "integer" and not float(x).is_integer():
             raise ValueError(f"{what} must be a whole number")
         unit = f" {v.unit}" if v.unit else ""
-        low = v.minimum is not None and (
-            x <= v.minimum if v.minimum_excluded else x < v.minimum
-        )
-        high = v.maximum is not None and (
-            x >= v.maximum if v.maximum_excluded else x > v.maximum
-        )
+        lo, hi = v.minimum, v.maximum
+        low = lo is not None and (x <= lo if v.minimum_excluded else x < lo)
+        high = hi is not None and (x >= hi if v.maximum_excluded else x > hi)
         if low or high:
             raise ValueError(f"{what} must be {_bounds(v)}{unit}")
         if v.decimals is not None:
@@ -170,9 +171,8 @@ def _check_single(v: Value, x: Any, what: str) -> None:
     elif v.kind == "moment":
         if not isinstance(x, datetime) or x.utcoffset() != timedelta(0):
             raise ValueError(f"{what} must be a moment in UTC (tzinfo=timezone.utc)")
-    elif v.kind == "date":
-        if not isinstance(x, date) or isinstance(x, datetime):
-            raise ValueError(f"{what} must be a date")
+    elif v.kind == "date" and (not isinstance(x, date) or isinstance(x, datetime)):
+        raise ValueError(f"{what} must be a date")
 
 
 def check(v: Value, x: Any, what: str) -> None:
@@ -203,7 +203,7 @@ def call(
     given to the library as they are. None from the library is the result
     when it is optional ("not found"); otherwise it is a refusal, an input
     error when the operation may refuse. A result outside the contract is an
-    error of the library (ContractBroken).
+    error of the library (ContractBrokenError).
     """
     names = [p.name for p in tool.parameters]
     unknown = sorted(set(arguments) - set(names))
@@ -221,11 +221,11 @@ def call(
             return None
         if tool.refuses:
             raise ValueError(f"{tool.name} refused these arguments")
-        raise ContractBroken(f"{tool.function} gave no result")
+        raise ContractBrokenError(f"{tool.function} gave no result")
     try:
         check(tool.result, result, "the result")
     except ValueError as e:
-        raise ContractBroken(f"{tool.function} broke its contract: {e}") from None
+        raise ContractBrokenError(f"{tool.function} broke its contract: {e}") from None
     return result
 
 

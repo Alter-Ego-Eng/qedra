@@ -69,6 +69,9 @@ pub struct Mcp {
     /// Per tool, by its name (`rectangle_area`).
     #[serde(default)]
     pub tools: std::collections::BTreeMap<String, McpTool>,
+    /// The widest line of the generated package, for a project whose
+    /// formatter keeps longer lines; 88 (ruff's default) when absent.
+    pub line_length: Option<usize>,
 }
 
 /// A parameter every tool takes, for the wrapper (`[[mcp.options]]`): one

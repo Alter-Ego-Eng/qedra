@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
 use qed_cartridge_api::contained::{self, TAG};
-use qed_cartridge_api::python_layout::doc;
+use qed_cartridge_api::python_layout::{self as layout, doc, lit};
 use qed_model::ir::{AttrKind, Model, Parameter};
 
 use crate::{Kind, Server, Tool, Value, one_line, py_name, value};
@@ -149,27 +149,44 @@ fn owner_ends(model: &Model, c: &qed_model::ir::Class) -> Vec<String> {
 /// `models.py`: the pydantic models, each after those it holds, and each
 /// union after its kinds.
 pub(crate) fn models(s: &Server) -> String {
-    let mut out = format!(
-        "\"\"\"The objects the tools of the model {} take and give, as pydantic models.\n{}\n\"\"\"\n\n",
-        s.model,
-        crate::python::HEADER
+    let body = models_body(s);
+    let mut out = doc(
+        &format!(
+            "The objects the tools of the model {} take and give, as pydantic models.\n\n{}",
+            s.model,
+            crate::python::HEADER
+        ),
+        "",
     );
-    let literal = s.objects.iter().any(|o| o.tagged)
-        || s.objects
-            .iter()
-            .flat_map(|o| &o.fields)
-            .any(|f| f.kind == Kind::Choice);
+    out.push('\n');
     let times = crate::python::times(s.objects.iter().flat_map(|o| &o.fields));
     if !times.is_empty() {
         let _ = writeln!(out, "from datetime import {}", times.join(", "));
     }
-    let owned = s.objects.iter().any(|o| !o.owners.is_empty());
-    let _ = writeln!(
-        out,
-        "from typing import Annotated{}\n\nfrom pydantic import BaseModel, ConfigDict, Field{}",
-        if literal { ", Literal" } else { "" },
-        if owned { ", model_validator" } else { "" }
-    );
+    let used = |names: &[&str]| -> Vec<String> {
+        names
+            .iter()
+            .filter(|n| body.contains(**n))
+            .map(|n| n.trim_end_matches(['[', '(']).to_string())
+            .collect()
+    };
+    let typing = used(&["Annotated[", "Literal["]);
+    if !typing.is_empty() {
+        let _ = writeln!(out, "from typing import {}", typing.join(", "));
+    }
+    if !times.is_empty() || !typing.is_empty() {
+        out.push('\n');
+    }
+    out.push_str(&layout::import_from(
+        "pydantic",
+        &used(&["BaseModel", "ConfigDict(", "Field(", "model_validator("]),
+    ));
+    out + &body
+}
+
+/// The models module after its imports.
+fn models_body(s: &Server) -> String {
+    let mut out = String::new();
     let mut written: Vec<&str> = Vec::new();
     let mut unions: Vec<&str> = Vec::new();
     for o in &s.objects {
@@ -180,48 +197,20 @@ pub(crate) fn models(s: &Server) -> String {
             .unwrap_or_else(|| format!("A {}.", o.class));
         out.push_str(&doc(&text, "    "));
         out.push('\n');
-        out.push_str("    model_config = ConfigDict(extra=\"forbid\")\n\n");
+        out.push_str("    model_config = ConfigDict(extra=\"forbid\")\n");
+        if o.tagged || !o.fields.is_empty() || !o.owners.is_empty() {
+            out.push('\n');
+        }
         if o.tagged {
-            let _ = writeln!(
-                out,
-                "    {TAG}: Literal[{0}] = {0}",
-                crate::python::lit(&o.class)
-            );
+            let _ = writeln!(out, "    {TAG}: Literal[{0}] = {0}", lit(&o.class));
         }
         for f in &o.fields {
-            let default = if f.optional { " = None" } else { "" };
-            let _ = writeln!(
-                out,
-                "    {}: {}{default}",
-                f.name,
-                crate::python::annotation(f)
-            );
+            let default = f.optional.then_some("None");
+            let ty = crate::python::annotation(f);
+            out.push_str(&layout::field("    ", &f.name, ty, default));
         }
         if !o.owners.is_empty() {
-            // Exactly one owner, named by its identifier.
-            for w in &o.owners {
-                let _ = writeln!(
-                    out,
-                    "    {w}: str | None = Field(default=None, min_length=1)"
-                );
-            }
-            let set: Vec<String> = o
-                .owners
-                .iter()
-                .map(|w| format!("(self.{w} is not None)"))
-                .collect();
-            let _ = write!(
-                out,
-                "\n    @model_validator(mode=\"after\")\n    def _one_owner(self) -> \"{0}\":\n        if {1} != 1:\n            raise ValueError({2})\n        return self\n",
-                o.class,
-                set.join(" + "),
-                crate::python::lit(&format!(
-                    "{} {} belongs to exactly one {}",
-                    qed_model::naming::article(&o.class, false),
-                    o.class,
-                    o.owners.join(" or ")
-                ))
-            );
+            owners(o, &mut out);
         }
         written.push(&o.class);
         for (name, kinds) in &s.unions {
@@ -231,15 +220,47 @@ pub(crate) fn models(s: &Server) -> String {
                 continue;
             }
             unions.push(name);
-            let _ = write!(
-                out,
-                "\n\n{name} = Annotated[\n    {},\n    Field(discriminator={}),\n]\n",
-                kinds.join(" | "),
-                crate::python::lit(TAG)
+            let tag = layout::keyword("discriminator", lit(TAG));
+            let union = layout::subscript(
+                "Annotated",
+                vec![kinds.join(" | ").into(), layout::call("Field", vec![tag])],
             );
+            out.push_str("\n\n");
+            out.push_str(&layout::statement("", &format!("{name} = "), &union));
         }
     }
     out
+}
+
+/// Exactly one owner, named by its identifier.
+fn owners(o: &Object, out: &mut String) {
+    for w in &o.owners {
+        let _ = writeln!(
+            out,
+            "    {w}: str | None = Field(default=None, min_length=1)"
+        );
+    }
+    let _ = write!(
+        out,
+        "\n    @model_validator(mode=\"after\")\n    def _one_owner(self) -> \"{}\":\n",
+        o.class
+    );
+    let given = o.owners.iter().map(|w| format!("self.{w}").into());
+    out.push_str(&layout::statement(
+        "        ",
+        "owners = ",
+        &layout::list(given.collect()),
+    ));
+    out.push_str("        if sum(owner is not None for owner in owners) != 1:\n");
+    let message = format!(
+        "{} {} belongs to exactly one {}",
+        qed_model::naming::article(&o.class, false),
+        o.class,
+        o.owners.join(" or ")
+    );
+    let error = layout::call("ValueError", vec![layout::text(&message)]);
+    out.push_str(&layout::statement("            ", "raise ", &error));
+    out.push_str("        return self\n");
 }
 
 /// The Python type an object is annotated with.
