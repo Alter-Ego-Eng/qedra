@@ -146,12 +146,9 @@ def _single(v: Value, x: Any, what: str) -> None:
         if isinstance(x, int) and not INT64_MIN <= x <= INT64_MAX:
             raise InvalidError(f"{what} does not fit in 64 bits")
         unit = f" {v.unit}" if v.unit else ""
-        low = v.minimum is not None and (
-            x <= v.minimum if v.minimum_excluded else x < v.minimum
-        )
-        high = v.maximum is not None and (
-            x >= v.maximum if v.maximum_excluded else x > v.maximum
-        )
+        lo, hi = v.minimum, v.maximum
+        low = lo is not None and (x <= lo if v.minimum_excluded else x < lo)
+        high = hi is not None and (x >= hi if v.maximum_excluded else x > hi)
         if low or high:
             raise InvalidError(f"{what} must be {_bounds(v)}{unit}")
         if v.decimals is not None:

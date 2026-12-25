@@ -1,0 +1,1 @@
+- The fixed range check of generated Firestore stores fits one line at 88 columns, so the package is in ruff's layout at every `line_length` (it was wrapped at 88 when the profile asked for 100).
