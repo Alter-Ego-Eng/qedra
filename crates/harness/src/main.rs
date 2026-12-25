@@ -23,6 +23,7 @@ mod tokens;
 mod trace;
 mod transform;
 mod translate;
+mod unbounded;
 
 use qed_model::{
     canonical,
@@ -416,6 +417,7 @@ fn generate(
             .into());
         };
         let model = gate_checked(model_path)?;
+        warn_of_texts(&model, p);
         let base = match out {
             Some(dir) => std::path::PathBuf::from(dir),
             None => std::path::Path::new("generated")
@@ -433,6 +435,7 @@ fn generate(
             );
         };
         let (model, platform) = lower_checked(model_path, p)?;
+        warn_of_texts(&model, p);
         let base = match out {
             Some(dir) => std::path::PathBuf::from(dir),
             None => std::path::Path::new("generated")
@@ -452,6 +455,14 @@ fn generate(
             None => format!("qed gen {profile}"),
         };
         Err(format!("not up to date (run `{again}`): {}", stale.join(", ")).into())
+    }
+}
+
+/// Say which texts have no maximum, on a target that takes them; the code is
+/// generated all the same.
+fn warn_of_texts(model: &Model, p: &qed_mda::Profile) {
+    for d in unbounded::warnings(model, &p.cartridges) {
+        eprintln!("qed: warning[{}] {}: {}", d.rule, d.element, d.message);
     }
 }
 

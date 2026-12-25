@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 use crate::model::{Currency, Customer, Order, OrderLargeOrders, OrderLifecycle};
+use crate::page;
 
 type BoxError = Box<dyn std::error::Error + Sync + Send>;
 
@@ -57,7 +58,8 @@ impl<'a> FromSql<'a> for OrderLifecycle {
     }
 }
 
-const CUSTOMER_LIST: &str = r#"SELECT "id", "name", "email", "blocked", "credit_limit", "order_limit" FROM "customer" ORDER BY "id""#;
+const CUSTOMER_LIST: &str = r#"SELECT "id", "name", "email", "blocked", "credit_limit", "order_limit" FROM "customer" ORDER BY "id" LIMIT 101"#;
+const CUSTOMER_LIST_AFTER: &str = r#"SELECT "id", "name", "email", "blocked", "credit_limit", "order_limit" FROM "customer" WHERE "id" > $1 ORDER BY "id" LIMIT 101"#;
 const CUSTOMER_GET: &str = r#"SELECT "id", "name", "email", "blocked", "credit_limit", "order_limit" FROM "customer" WHERE "id" = $1"#;
 const CUSTOMER_GET_FOR_UPDATE: &str = r#"SELECT "id", "name", "email", "blocked", "credit_limit", "order_limit" FROM "customer" WHERE "id" = $1 FOR UPDATE"#;
 const CUSTOMER_INSERT: &str = r#"INSERT INTO "customer" ("id", "name", "email", "blocked", "credit_limit", "order_limit") VALUES ($1, $2, $3, $4, $5, $6)"#;
@@ -75,10 +77,17 @@ fn customer_from(row: &Row) -> Result<Customer, tokio_postgres::Error> {
     })
 }
 
-/// Every Customer, by id.
-pub async fn customer_list(db: &(impl GenericClient + Sync)) -> Result<Vec<Customer>, ApiError> {
-    let rows = db.query(CUSTOMER_LIST, &[]).await?;
-    Ok(rows.iter().map(customer_from).collect::<Result<_, _>>()?)
+/// A page of every Customer, by id, after the one given.
+pub async fn customer_list(
+    db: &(impl GenericClient + Sync),
+    after: Option<Uuid>,
+) -> Result<page::Page<Customer>, ApiError> {
+    let rows = match after {
+        Some(after) => db.query(CUSTOMER_LIST_AFTER, &[&after]).await?,
+        None => db.query(CUSTOMER_LIST, &[]).await?,
+    };
+    let items = rows.iter().map(customer_from).collect::<Result<_, _>>()?;
+    Ok(page::Page::of(items, |item: &Customer| item.id))
 }
 
 /// One Customer; `lock` holds it until the transaction ends.
@@ -137,7 +146,8 @@ pub async fn customer_delete(db: &(impl GenericClient + Sync), id: Uuid) -> Resu
     Ok(db.execute(CUSTOMER_DELETE, &[&id]).await? == 1)
 }
 
-const ORDER_LIST: &str = r#"SELECT "id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id" FROM "order" ORDER BY "id""#;
+const ORDER_LIST: &str = r#"SELECT "id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id" FROM "order" ORDER BY "id" LIMIT 101"#;
+const ORDER_LIST_AFTER: &str = r#"SELECT "id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id" FROM "order" WHERE "id" > $1 ORDER BY "id" LIMIT 101"#;
 const ORDER_GET: &str = r#"SELECT "id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id" FROM "order" WHERE "id" = $1"#;
 const ORDER_GET_FOR_UPDATE: &str = r#"SELECT "id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id" FROM "order" WHERE "id" = $1 FOR UPDATE"#;
 const ORDER_INSERT: &str = r#"INSERT INTO "order" ("id", "total", "item_count", "paid_amount", "currency", "lifecycle", "customer_id") VALUES ($1, $2, $3, $4, $5, $6, $7)"#;
@@ -155,10 +165,17 @@ fn order_from(row: &Row) -> Result<Order, tokio_postgres::Error> {
     })
 }
 
-/// Every Order, by id.
-pub async fn order_list(db: &(impl GenericClient + Sync)) -> Result<Vec<Order>, ApiError> {
-    let rows = db.query(ORDER_LIST, &[]).await?;
-    Ok(rows.iter().map(order_from).collect::<Result<_, _>>()?)
+/// A page of every Order, by id, after the one given.
+pub async fn order_list(
+    db: &(impl GenericClient + Sync),
+    after: Option<Uuid>,
+) -> Result<page::Page<Order>, ApiError> {
+    let rows = match after {
+        Some(after) => db.query(ORDER_LIST_AFTER, &[&after]).await?,
+        None => db.query(ORDER_LIST, &[]).await?,
+    };
+    let items = rows.iter().map(order_from).collect::<Result<_, _>>()?;
+    Ok(page::Page::of(items, |item: &Order| item.id))
 }
 
 /// One Order; `lock` holds it until the transaction ends.

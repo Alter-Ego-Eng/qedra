@@ -5,13 +5,13 @@ Model Assignments, version 1.
 > and the objects of a list whose end may be empty.
 
 A Country has:
-  - code: text
+  - code: text of at most 40 characters
   - open: boolean, initially true
-  - motto: optional text
+  - motto: optional text of at most 200 characters
 
 A Person has:
-  - name: text
-  - nickname: optional text
+  - name: text of at most 200 characters
+  - nickname: optional text of at most 80 characters
   - age: optional integer from 0 to 150
   - away: boolean, initially false
   - estimates: list of at most 8 integer from 0 to 100
@@ -26,7 +26,7 @@ Rule "few tasks" for a Person:
   the number of the tasks is at most 20.
 
 A Task has:
-  - title: text
+  - title: text of at most 200 characters
   - urgent: boolean, initially false
   - effort: integer from 0 to 100, initially 0
 

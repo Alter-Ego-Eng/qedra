@@ -16,7 +16,7 @@ use crate::model::{
     Currency, Customer, CustomerChanges, NewCustomer, NewOrder, Order, OrderChanges,
     OrderLargeOrders, OrderPay, Violation,
 };
-use crate::{limits, store, telemetry};
+use crate::{limits, page, store, telemetry};
 
 /// What every handler shares.
 #[derive(Clone)]
@@ -91,9 +91,12 @@ async fn health() -> Json<serde_json::Value> {
 
 /// `GET /api/customers`: operation `customer.list`.
 #[tracing::instrument(name = "GET /api/customers", skip_all)]
-async fn customer_list(State(app): State<App>) -> Result<Json<Vec<Customer>>, ApiError> {
+async fn customer_list(
+    State(app): State<App>,
+    Query(from): Query<page::After>,
+) -> Result<Json<page::Page<Customer>>, ApiError> {
     let db = app.pool.get().await?;
-    Ok(Json(store::customer_list(&**db).await?))
+    Ok(Json(store::customer_list(&**db, from.after).await?))
 }
 
 /// `POST /api/customers`: operation `customer.create`.
@@ -165,9 +168,12 @@ async fn customer_delete(
 
 /// `GET /api/orders`: operation `order.list`.
 #[tracing::instrument(name = "GET /api/orders", skip_all)]
-async fn order_list(State(app): State<App>) -> Result<Json<Vec<Order>>, ApiError> {
+async fn order_list(
+    State(app): State<App>,
+    Query(from): Query<page::After>,
+) -> Result<Json<page::Page<Order>>, ApiError> {
     let db = app.pool.get().await?;
-    Ok(Json(store::order_list(&**db).await?))
+    Ok(Json(store::order_list(&**db, from.after).await?))
 }
 
 /// `POST /api/orders`: operation `order.create`.

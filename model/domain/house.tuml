@@ -13,7 +13,7 @@ A Material is one of: Brick, Timber, Glass.
 
 A House has:
 > A house on one plot.
-  - name: text
+  - name: text of at most 200 characters
   - plot area: measure in square metres from 50 to 5000
     > The area of the plot the house stands on.
 
@@ -27,7 +27,7 @@ Rule "rooms within the plot" for a House:
 
 A Room has:
 > A room of a house.
-  - name: text
+  - name: text of at most 200 characters
   - use: Use
   - area: measure in square metres from 1 to 500
     > The floor area.

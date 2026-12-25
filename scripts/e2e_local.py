@@ -60,7 +60,7 @@ check("health answers without a token", body == {"status": "ok"}, body)
 
 if AFTER_RESTART:
     status, orders = call("GET", "/api/orders")
-    check("orders survive a restart", status == 200 and len(orders) == 1, orders)
+    check("orders survive a restart", status == 200 and len(orders["items"]) == 1, orders)
     if failures:
         sys.exit(1)
     sys.exit(0)
@@ -191,7 +191,7 @@ check("a customer with orders cannot be deleted: 409", status == 409, body)
 status, body = call("GET", "/api/customers/00000000-0000-4000-8000-000000000000")
 check("a missing customer: 404", status == 404, body)
 status, orders = call("GET", "/api/orders")
-check("list the orders", status == 200 and len(orders) == 1, orders)
+check("list the orders", status == 200 and len(orders["items"]) == 1 and orders["next"] is None, orders)
 
 # Queries of the model (step 24): SQL in the service, GET with parameters.
 status, found = call("GET", "/api/orders/queries/large-orders?minimum=10")

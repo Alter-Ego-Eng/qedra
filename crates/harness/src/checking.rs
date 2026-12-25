@@ -1,6 +1,7 @@
 //! `qed check`: the gate on a model or an assembly, with profile diagnostics.
 
 use super::*;
+use crate::unbounded;
 
 /// A profile `qed check` adds the refusals of: by name (`--profile NAME`,
 /// `profiles/NAME.toml`) or by file (`--profile-file PATH`, a profile kept
@@ -235,7 +236,7 @@ pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagn
 /// [`profile_diagnostics`] of a profile already read, named `name`.
 fn diagnostics_of(model: &Model, name: &str, p: &qed_mda::Profile) -> Result<Vec<Diagnostic>> {
     let model = &qed_model::lowering::lower(model);
-    let mut out = Vec::new();
+    let mut out = unbounded::warnings(model, &p.cartridges);
     let error = |element: &str, rule: String, message: String| Diagnostic {
         element: element.to_string(),
         rule,

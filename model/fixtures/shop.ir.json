@@ -44,7 +44,7 @@
           "id": "Customer.name",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 200,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,
@@ -69,7 +69,7 @@
           "id": "Customer.email",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 254,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,

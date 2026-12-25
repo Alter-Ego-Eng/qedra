@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/shop-limits/before.tuml",
+  "change": "Every text a customer gives has a maximum length.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Shop, version 1.\n\nReplace:\n  A Customer has:\n    - name: text of at most 200 characters\n    - email: text of at most 254 characters\n    - blocked: boolean, initially false\n      > A blocked customer cannot place orders.\n    - credit limit: decimal, initially 1000\n      > The most the customer's orders may be worth together.\n    - order limit: integer from 0 to 100, initially 20\n      > The most orders the customer may have.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

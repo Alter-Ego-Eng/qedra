@@ -1,0 +1,17 @@
+Patch for House, version 1.
+
+Replace:
+  A House has:
+  > A house on one plot.
+    - name: text of at most 200 characters
+    - plot area: measure in square metres from 50 to 5000
+      > The area of the plot the house stands on.
+
+  A Room has:
+  > A room of a house.
+    - name: text of at most 200 characters
+    - use: Use
+    - area: measure in square metres from 1 to 500
+      > The floor area.
+    - level: integer from 0 to 3, initially 0
+      > The floor the room is on; 0 is the ground floor.

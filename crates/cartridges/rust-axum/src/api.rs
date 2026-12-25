@@ -126,14 +126,11 @@ fn handler(view: &View<'_>, op: &Operation) -> Result<String, CartridgeError> {
             s.push_str(&layout::signature(
                 0,
                 &head,
-                &[state],
-                &format!(
-                    " -> Result<Json<{list}>, ApiError>",
-                    list = rust::list_of(ty)
-                ),
+                &[state, "Query(from): Query<page::After>".into()],
+                &format!(" -> Result<Json<page::Page<{ty}>>, ApiError>"),
             ));
             s.push_str(&format!(
-                "    let db = app.pool.get().await?;\n    Ok(Json(store::{var}_list(&**db).await?))\n}}\n"
+                "    let db = app.pool.get().await?;\n    Ok(Json(store::{var}_list(&**db, from.after).await?))\n}}\n"
             ));
         }
         OperationKind::Create => {
@@ -317,11 +314,13 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     if ops.iter().any(|o| o.path.contains("{id}")) {
         extract.insert(1, "Path");
     }
-    if view.classes.iter().any(|c| {
-        crate::query::of(view, c)
-            .iter()
-            .any(|q| !q.params.is_empty())
-    }) {
+    if ops.iter().any(|o| o.kind == OperationKind::List)
+        || view.classes.iter().any(|c| {
+            crate::query::of(view, c)
+                .iter()
+                .any(|q| !q.params.is_empty())
+        })
+    {
         extract.insert(extract.len() - 1, "Query");
     }
     s.push_str(&format!("use axum::extract::{{{}}};\n", extract.join(", ")));
@@ -381,9 +380,9 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     s.push('\n');
     let secret = view.classes.iter().any(|c| !c.secrets.is_empty());
     s.push_str(if secret {
-        "use crate::{limits, secret, store, telemetry};\n"
+        "use crate::{limits, page, secret, store, telemetry};\n"
     } else {
-        "use crate::{limits, store, telemetry};\n"
+        "use crate::{limits, page, store, telemetry};\n"
     });
     let _ = metrics_or_logs;
 

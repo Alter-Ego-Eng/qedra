@@ -3,8 +3,8 @@
 
 CREATE TABLE "customer" (
   "id" uuid NOT NULL,
-  "name" text NOT NULL,
-  "email" text NOT NULL,
+  "name" varchar(200) NOT NULL,
+  "email" varchar(254) NOT NULL,
   "blocked" boolean NOT NULL,
   "credit_limit" numeric NOT NULL,
   "order_limit" bigint NOT NULL CHECK ("order_limit" >= 0 AND "order_limit" <= 100),

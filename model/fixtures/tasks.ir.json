@@ -44,7 +44,7 @@
           "id": "Person.name",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 200,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,
@@ -112,7 +112,7 @@
           "id": "Task.title",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 200,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,

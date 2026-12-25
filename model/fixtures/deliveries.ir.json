@@ -164,7 +164,7 @@
           "id": "Country.code",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 40,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,
@@ -232,7 +232,7 @@
           "id": "Customer.name",
           "initial": null,
           "kind": "Value",
-          "length": null,
+          "length": 200,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,
@@ -568,7 +568,7 @@
             }
           },
           "kind": "Value",
-          "length": null,
+          "length": 200,
           "minimumLength": null,
           "multiplicity": {
             "lower": 1,

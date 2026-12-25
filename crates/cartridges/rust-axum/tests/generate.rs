@@ -519,3 +519,26 @@ fn a_secret_is_only_in_its_own_file() {
     assert!(!shop.files().contains_key("src/secret.rs"));
     assert!(!shop.files()["Cargo.toml"].contains("argon2"));
 }
+
+/// Every list is given a page at a time (step 58d): no statement reads all
+/// the rows of a class, and asks for one more than a page to know whether
+/// another follows.
+#[test]
+fn lists_are_given_a_page_at_a_time() {
+    let out = generate("model/domain/shop.tuml", "local");
+    let store = &out.files()["src/store.rs"];
+    let lists: Vec<&str> = store
+        .lines()
+        .filter(|l| {
+            l.contains("SELECT") && l.contains("ORDER BY \"id\"") && !l.contains("customer_id\" =")
+        })
+        .collect();
+    assert!(!lists.is_empty());
+    for l in lists
+        .iter()
+        .filter(|l| !l.contains("WHERE") || l.contains("\"id\" > $1"))
+    {
+        assert!(l.contains("LIMIT 101\"#"), "{l}");
+    }
+    assert!(out.files()["src/page.rs"].contains("const MOST: usize = 100;"));
+}

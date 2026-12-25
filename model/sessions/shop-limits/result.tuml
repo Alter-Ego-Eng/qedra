@@ -1,0 +1,58 @@
+Model Shop, version 1.
+
+A Currency is one of: EUR, USD.
+
+A Customer has:
+  - name: text of at most 200 characters
+  - email: text of at most 254 characters
+  - blocked: boolean, initially false
+    > A blocked customer cannot place orders.
+  - credit limit: decimal, initially 1000
+    > The most the customer's orders may be worth together.
+  - order limit: integer from 0 to 100, initially 20
+    > The most orders the customer may have.
+
+Rule "within order limit" for a Customer:
+  the number of the orders is at most the order limit.
+> A customer has no more orders than their limit, checked again when an order is added or moved.
+
+Rule "within total credit" for a Customer:
+  (the sum, for each order of the orders, of the total of the order) is at most the credit limit.
+> The orders of a customer are worth no more than their credit limit together, checked again when an order is added, changed or moved.
+
+An Order has:
+  - total: decimal
+  - item count: integer
+  - paid amount: decimal
+  - currency: Currency
+
+Rule "non negative total" for an Order:
+  the total is at least 0.
+
+Rule "within credit" for an Order:
+  the total is at most the credit limit of the customer.
+> An order is worth no more than its customer's credit limit, checked again when the limit changes.
+
+State machine Lifecycle for an Order:
+  - states: Draft (initial), Placed, Paid, Delivered (final), Cancelled (final)
+  - on place, Draft becomes Placed if the item count is greater than 0 and the blocked of the customer is equal to false
+  - on pay with amount (decimal), Placed becomes Paid if the amount is equal to the total, then set the paid amount to the amount
+  - on deliver, Paid becomes Delivered
+  - on cancel, Draft becomes Cancelled
+  - on cancel, Placed becomes Cancelled
+
+Association Places:
+  - customer: Customer
+  - orders: list of Order
+
+Query large orders with minimum (decimal):
+  each Order such that the total is at least the minimum.
+> The orders worth at least the minimum, for follow-up by sales.
+
+Query currencies in use:
+  the distinct currency of each Order.
+> The currencies customers have ordered in, each once.
+
+Query orders of blocked customers:
+  each Order such that the blocked of the customer is equal to true.
+> The orders whose customer is blocked, for follow-up by support.

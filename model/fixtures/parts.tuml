@@ -1,7 +1,7 @@
 Model M, version 1.
 
 A Tag has:
-  - label: text
+  - label: text of at most 80 characters
 
 An Order has:
   - lines: list of Line
@@ -11,7 +11,7 @@ A Line has:
   - quantity: integer
 
 A Customer has:
-  - name: text
+  - name: text of at most 200 characters
 
 Association Follows:
   - followers: list of Customer

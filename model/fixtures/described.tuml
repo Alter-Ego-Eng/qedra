@@ -11,9 +11,9 @@ A Currency is one of:
   - USD
 
 A Customer has:
-  - name: text
+  - name: text of at most 200 characters
     > Full name, as printed on invoices.
-  - email: text
+  - email: text of at most 254 characters
 
 Rule "real name" for a Customer:
   the name is not equal to "<none>; #1 %% {x} `y`".

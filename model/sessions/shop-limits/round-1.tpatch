@@ -1,0 +1,12 @@
+Patch for Shop, version 1.
+
+Replace:
+  A Customer has:
+    - name: text of at most 200 characters
+    - email: text of at most 254 characters
+    - blocked: boolean, initially false
+      > A blocked customer cannot place orders.
+    - credit limit: decimal, initially 1000
+      > The most the customer's orders may be worth together.
+    - order limit: integer from 0 to 100, initially 20
+      > The most orders the customer may have.

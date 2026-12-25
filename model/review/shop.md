@@ -14,8 +14,8 @@ classDiagram
     USD
   }
   class Customer {
-    name: text
-    email: text
+    name: text of at most 200 characters
+    email: text of at most 254 characters
     blocked: boolean
     credit limit: decimal
     order limit: integer from 0 to 100
@@ -42,9 +42,9 @@ classDiagram
 
 Attributes:
 
-- **name**: text
+- **name**: text of at most 200 characters
 
-- **email**: text
+- **email**: text of at most 254 characters
 
 - **blocked**: boolean
 

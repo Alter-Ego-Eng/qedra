@@ -206,6 +206,18 @@ impl Customer {
     /// The rules of the model that do not hold for this object.
     pub fn violations(&self) -> Vec<Violation> {
         let mut violations = Vec::new();
+        if self.name.chars().count() > 200 {
+            violations.push(Violation::rule(
+                "Customer.name",
+                "the name must have at most 200 characters",
+            ));
+        }
+        if self.email.chars().count() > 254 {
+            violations.push(Violation::rule(
+                "Customer.email",
+                "the email must have at most 254 characters",
+            ));
+        }
         if !(0..=100).contains(&self.order_limit) {
             violations.push(Violation::rule(
                 "Customer.orderLimit",

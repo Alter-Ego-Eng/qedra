@@ -3,11 +3,11 @@ Model Tasks, version 1.
 > `is present` says whether it has one.
 
 A Person has:
-  - name: text
+  - name: text of at most 200 characters
   - away: boolean, initially false
 
 A Task has:
-  - title: text
+  - title: text of at most 200 characters
   - urgent: boolean, initially false
 
 Rule "urgent tasks have someone present" for a Task:

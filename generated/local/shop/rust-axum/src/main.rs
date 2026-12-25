@@ -10,6 +10,7 @@ mod db;
 mod error;
 mod limits;
 mod model;
+mod page;
 mod store;
 mod telemetry;
 

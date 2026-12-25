@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/house-limits/before.tuml",
+  "change": "Every name has a maximum length.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for House, version 1.\n\nReplace:\n  A House has:\n  > A house on one plot.\n    - name: text of at most 200 characters\n    - plot area: measure in square metres from 50 to 5000\n      > The area of the plot the house stands on.\n\n  A Room has:\n  > A room of a house.\n    - name: text of at most 200 characters\n    - use: Use\n    - area: measure in square metres from 1 to 500\n      > The floor area.\n    - level: integer from 0 to 3, initially 0\n      > The floor the room is on; 0 is the ground floor.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

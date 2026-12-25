@@ -13,8 +13,8 @@ const DECORATED: &str = r#"# Model **Shop**, version 1.
 ## A **Currency** is one of: `EUR`, `USD`.
 
 A **Customer** has:
-* *name*: text
-* *email*: text
+* *name*: text of at most 200 characters
+* *email*: text of at most 254 characters
 * **blocked**: boolean, initially false
   > A blocked customer cannot place orders.
 * *credit limit*: decimal, initially 1000

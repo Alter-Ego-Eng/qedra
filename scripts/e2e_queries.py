@@ -128,7 +128,8 @@ check("successors in a circle: the part itself, in stock, once", status == 200 a
 part("Zeta", 2)
 part("hub", 3)
 status, everything = call("GET", "/api/parts")
-assert status == 200, (status, everything)
+assert status == 200 and everything["next"] is None, (status, everything)
+everything = everything["items"]
 status, answer = call("GET", "/api/parts/queries/stocked-parts?minimum=3")
 expected = [p["id"] for p in sorted((p for p in everything if p["stock"] >= 3), key=lambda p: (-p["stock"], p["id"]))]
 check("stocked parts: highest stock first, equal stocks by id", status == 200 and ids(answer) == expected, answer)

@@ -12,25 +12,25 @@ A TokenType is one of: Colour, Dimension, FontFamily, FontWeight, Duration, Cubi
 A DesignSystem has:
 > The tokens lifted from one set of DTCG files, with their themes and the
 > text and background pairs whose contrast is checked.
-  - name: text
-  - origin: text
+  - name: text of at most 200 characters
+  - origin: text of at most 500 characters
     > The files lifted, as given to `qed tokens lift`.
 
 A Theme has:
 > A theme: a group named `light`, `dark` or `high-contrast` in the file, or
 > a file given with `--theme NAME=FILE`. A token of no theme holds in every
 > theme.
-  - name: text
+  - name: text of at most 200 characters
 
 A Token has:
 > One DTCG token. An alias (`{color.brand}`) is linked to the token it
 > names and has no value of its own; a colour that is not an alias has its
 > channels.
-  - path: text
+  - path: text of at most 500 characters
     > The token's path in the file, its groups and name separated by dots
     > (`color.light.text`).
   - kind: TokenType
-  - value: optional text
+  - value: optional text of at most 500 characters
     > The value as written in the file, in a canonical form: a colour as
     > `#rrggbb` or `#rrggbbaa`, a dimension as `16px`, a list joined with
     > commas, any other composite value as compact JSON.
@@ -38,7 +38,7 @@ A Token has:
   - green: optional integer from 0 to 255
   - blue: optional integer from 0 to 255
   - alpha: optional integer from 0 to 255
-  - description: optional text
+  - description: optional text of at most 2000 characters
 
 Rule "a token has a value or a target" for a Token:
   the value is present or the target is present.

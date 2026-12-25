@@ -7,6 +7,9 @@ use qed_cartridge_sql_postgres::quote;
 use crate::domain::{ClassView, View, header_for};
 use crate::layout::{self, ARRAY, CALL};
 
+/// One more object than a page holds (`MOST` in `templates/page.rs`).
+const ASKED: usize = 101;
+
 fn constant(name: &str, sql: &str) -> String {
     layout::const_str(name, &rust::raw(sql))
 }
@@ -19,7 +22,11 @@ fn table(c: &ClassView<'_>) -> String {
     let mut s = String::from("\n");
     s.push_str(&constant(
         &format!("{up}_LIST"),
-        &format!("{select} ORDER BY \"id\""),
+        &format!("{select} ORDER BY \"id\" LIMIT {ASKED}"),
+    ));
+    s.push_str(&constant(
+        &format!("{up}_LIST_AFTER"),
+        &format!("{select} WHERE \"id\" > $1 ORDER BY \"id\" LIMIT {ASKED}"),
     ));
     s.push_str(&constant(
         &format!("{up}_GET"),
@@ -85,15 +92,18 @@ fn table(c: &ClassView<'_>) -> String {
     ));
 
     let db = "db: &(impl GenericClient + Sync)".to_string();
-    s.push_str(&format!("\n/// Every {}, by id.\n", c.class.name));
+    s.push_str(&format!(
+        "\n/// A page of every {}, by id, after the one given.\n",
+        c.class.name
+    ));
     s.push_str(&layout::signature(
         0,
         &format!("pub async fn {var}_list"),
-        std::slice::from_ref(&db),
-        &format!(" -> Result<{list}, ApiError>", list = rust::list_of(name)),
+        &[db.clone(), "after: Option<Uuid>".into()],
+        &format!(" -> Result<page::Page<{name}>, ApiError>"),
     ));
     s.push_str(&format!(
-        "    let rows = db.query({up}_LIST, &[]).await?;\n    Ok(rows.iter().map({var}_from).collect::<Result<_, _>>()?)\n}}\n"
+        "    let rows = match after {{\n        Some(after) => db.query({up}_LIST_AFTER, &[&after]).await?,\n        None => db.query({up}_LIST, &[]).await?,\n    }};\n    let items = rows.iter().map({var}_from).collect::<Result<_, _>>()?;\n    Ok(page::Page::of(items, |item: &{name}| item.id))\n}}\n"
     ));
 
     s.push_str(&format!(
@@ -324,6 +334,7 @@ pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
     let import = layout::use_list("crate::model::", &names);
     s.push_str(&import);
     s.push('\n');
+    s.push_str("use crate::page;\n");
     if typed {
         s.push_str("\ntype BoxError = Box<dyn std::error::Error + Sync + Send>;\n");
     }

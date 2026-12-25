@@ -8,11 +8,11 @@ Model Deliveries, version 1.
 > sponsor of a customer). Queries of a list read other objects too.
 
 A Country has:
-  - code: text
+  - code: text of at most 40 characters
   - open: boolean, initially true
 
 A Customer has:
-  - name: text
+  - name: text of at most 200 characters
   - blocked: boolean, initially false
   - heaviest: integer from 0 to 1000, initially 1000
     > The heaviest delivery the customer accepts.
@@ -34,7 +34,7 @@ Rule "few heavy deliveries" for a Customer:
 
 A Delivery has:
   - weight: integer from 0 to 1000, initially 0
-  - destination: text, initially ""
+  - destination: text of at most 200 characters, initially ""
   - allowance: integer from 0 to 1000, initially 0
     > The heaviest weight the customer accepted when the delivery shipped.
 

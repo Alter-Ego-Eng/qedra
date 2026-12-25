@@ -164,6 +164,25 @@ with socket.create_connection(("127.0.0.1", 8080), timeout=60) as slow:
     took = time.time() - start
 check("a body that never ends is given up", " 503 " in first_line and 28 < took < 35, (first_line, took))
 
+# Lists, a page at a time.
+sql('INSERT INTO "patient" ("id", "email", "born", "risk", "visits", "contact")'
+    " SELECT gen_random_uuid(), 'p' || n || '@example.org', '1990-02-03', 'Low', 0, '{\"name\": \"n\", \"relation\": \"r\"}'"
+    " FROM generate_series(1, 204) n")
+every = sql('SELECT "id" FROM "patient" ORDER BY "id"').split()
+pages, after = [], ""
+while after is not None and len(pages) < 9:
+    status, page = call("GET", "/api/patients" + (f"?after={after}" if after else ""))
+    assert status == 200, (status, page)
+    pages.append([p["id"] for p in page["items"]])
+    after = page["next"]
+check("pages of at most a hundred", [len(p) for p in pages] == [100, 100, len(every) - 200], [len(p) for p in pages])
+check("together they hold every patient once, in order", sum(pages, []) == every)
+sql(f"DELETE FROM \"patient\" WHERE \"id\" IN (SELECT \"id\" FROM \"patient\" WHERE \"id\" <> '{other}' ORDER BY \"id\" DESC LIMIT {len(every) - 200})")
+status, page = call("GET", f"/api/patients?after={pages[0][-1]}")
+check("exactly a full page is the last", len(page["items"]) == 100 and page["next"] is None, (len(page["items"]), page["next"]))
+check("a place that is no id is refused", call("GET", "/api/patients?after=x")[0] == 400)
+check("so is a parameter it does not have", call("GET", "/api/patients?limit=9999")[0] == 400)
+
 # A failure the database explains with the row.
 sql('ALTER TABLE "patient" ADD CONSTRAINT "never" CHECK ("visits" < 7)')
 status, answer = call("PATCH", f"/api/patients/{other}", {"visits": 9})

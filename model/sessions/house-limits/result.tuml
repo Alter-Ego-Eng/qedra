@@ -1,0 +1,87 @@
+Model House, version 1.
+
+A Use is one of: Living, Kitchen, Bedroom, Bath, Hall, Court.
+> What a room is used for. A court is a room open to the sky.
+
+An Orientation is one of: North, East, South, West.
+> The direction an opening faces.
+
+A Passage is one of: Door, Window.
+
+A Material is one of: Brick, Timber, Glass.
+> What a partition is built of.
+
+A House has:
+> A house on one plot.
+  - name: text of at most 200 characters
+  - plot area: measure in square metres from 50 to 5000
+    > The area of the plot the house stands on.
+
+Rule "a house has a kitchen" for a House:
+  the number of the rooms is equal to 0 or there is a room of the rooms such that the use of the room is equal to Kitchen.
+> A house with rooms has a kitchen (a new house has none yet).
+
+Rule "rooms within the plot" for a House:
+  (the sum, for each room of the rooms, of the area of the room) is at most the plot area.
+> The rooms, added up, take no more than the plot.
+
+A Room has:
+> A room of a house.
+  - name: text of at most 200 characters
+  - use: Use
+  - area: measure in square metres from 1 to 500
+    > The floor area.
+  - level: integer from 0 to 3, initially 0
+    > The floor the room is on; 0 is the ground floor.
+
+Rule "bedrooms of a decent size" for a Room:
+  the use is not equal to Bedroom or the area is at least 9.
+> A bedroom has at least 9 square metres.
+
+Rule "courts on the ground" for a Room:
+  the use is not equal to Court or the level is equal to 0.
+> A court is on the ground floor.
+
+An Opening has:
+> A door or a window in a wall of a room, to another room or to the outside.
+  - kind: Passage
+  - facing: Orientation
+  - width: measure in millimetres from 300 to 6000
+    > The clear width.
+
+Rule "windows open outside" for an Opening:
+  the kind is not equal to Window or the towards is absent.
+> A window gives onto the outside, not onto another room.
+
+Rule "doors fit the room" for an Opening:
+  the kind is not equal to Door or the width is at most 2000.
+> A door is at most 2 metres wide.
+
+A Partition has:
+> A wall between two rooms of a house, with its own properties.
+  - thickness: measure in millimetres from 50 to 600
+  - material: Material, initially Brick
+
+Rule "glass stays thin" for a Partition:
+  the material is not equal to Glass or the thickness is at most 120.
+> A glass partition is at most 120 millimetres thick.
+
+Association Contains:
+  - house: House
+  - rooms: list of Room
+
+Association Pierces:
+  - room: Room
+  - openings: list of Opening
+
+Association Leads:
+  - towards: optional Room
+  - entrances: list of Opening
+
+Association Fronts:
+  - first: Room
+  - fronts: list of Partition
+
+Association Backs:
+  - second: Room
+  - backs: list of Partition

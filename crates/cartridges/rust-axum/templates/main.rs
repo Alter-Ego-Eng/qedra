@@ -8,6 +8,7 @@ mod auth;
 mod error;
 mod limits;
 mod model;
+mod page;
 {{SECRET}}mod store;
 mod telemetry;
 
