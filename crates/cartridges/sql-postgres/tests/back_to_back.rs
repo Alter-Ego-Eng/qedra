@@ -65,6 +65,15 @@ fn create(t: &Table) -> String {
         }
         lines.push(line);
     }
+    // An object that belongs to one of two owners: exactly one key set.
+    if !t.owner_columns.is_empty() {
+        let owners: Vec<String> = t.owner_columns.iter().map(|c| quote(c)).collect();
+        lines.push(format!(
+            "  CONSTRAINT {} CHECK (num_nonnulls({}) = 1)",
+            quote(&format!("{}_one_owner", t.name)),
+            owners.join(", ")
+        ));
+    }
     let key: Vec<String> = t
         .columns
         .iter()
@@ -209,6 +218,7 @@ fn the_grammar_prints_what_the_hand_written_printer_printed() {
         "COMMENT ON TABLE",
         "COMMENT ON COLUMN",
         "PRIMARY KEY (",
+        "CHECK (num_nonnulls(",
     ]
     .into_iter()
     .filter(|c| !seen.contains(c))

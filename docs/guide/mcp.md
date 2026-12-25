@@ -70,6 +70,11 @@ class) checks every field again before the library is called and on the
 result. A reference inside an object is refused: give the object, or its
 identifier.
 
+An object of a class that belongs to one of two owners (`A Load belongs to
+a Floor or a Wall.`) has one optional field per owner end, the owner's
+identifier (`floor: str | None`), and its model a validator that refuses
+anything but exactly one; the contract (`Part.owners`) checks the same.
+
 ## The call, within the contract
 
 Each tool calls the function of the same name in the Python module the

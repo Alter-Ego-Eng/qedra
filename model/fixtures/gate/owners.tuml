@@ -1,0 +1,39 @@
+Model Workspaces, version 1.
+> Projects owned by a team or by a user's personal space, never both and
+> never neither (docs/research/exclusive-owners.md).
+
+A Team has:
+  - code: text of exactly 20 characters
+
+A PersonalSpace has:
+> The projects of one user alone.
+  - user: text of at most 40 characters
+
+A Project belongs to a Team or a PersonalSpace and has:
+  - title: text of at most 80 characters
+  - updated: integer from 0 to 4000000000, initially 0
+
+Rule "personal projects have short titles" for a Project:
+  the space is absent or the length of the title is at most 40.
+
+Association TeamProjects:
+  - team: optional Team
+  - projects: list of Project
+
+Association SpaceProjects:
+  - space: optional PersonalSpace
+  - projects: list of Project
+
+The Team Survey has:
+  - code: "0123456789abcdef0123"
+
+The PersonalSpace Mine has:
+  - user: "ada"
+
+The Project Bridge has:
+  - title: "Bridge over the river"
+  - team: Survey
+
+The Project Notes has:
+  - title: "Notes"
+  - space: Mine

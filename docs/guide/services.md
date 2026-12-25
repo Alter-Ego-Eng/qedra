@@ -157,6 +157,10 @@ identity provider out.
 - Lists of values need a maximum (`list of at most N`): they are stored as
   arrays, returned as JSON arrays, empty unless given, and checked (size,
   element ranges, text lengths) with the other rules.
+- An object that belongs to one of two owners (`A Load belongs to a Floor
+  or a Wall.`) has one optional key per owner (`floor_id`, `wall_id`):
+  `violations()` refuses a create or an update that sets both or neither
+  (422), and the table checks `num_nonnulls("floor_id", "wall_id") = 1`.
 - An object contained once (`- settings: Settings`) is a `jsonb` column of
   its owner's row: a nested struct in Rust, and an object of one of several
   kinds an enum tagged with `kind` (`{"kind": "ListedElevation", …}`). Its

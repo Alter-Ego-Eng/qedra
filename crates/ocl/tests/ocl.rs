@@ -245,3 +245,18 @@ fn ordered_queries_are_sorted_keeping_equal_keys_in_order() {
     let e = tuml_ocl::export(&tuml::parse(&texts).unwrap()).unwrap_err();
     assert!(e.contains("no order of texts from the highest"), "{e}");
 }
+
+/// An object that belongs to one of two owners: UML's xor between the
+/// associations, written as an invariant and read back unchanged.
+#[test]
+fn the_owners_of_a_class_are_an_invariant() {
+    let text = fs::read_to_string(root().join("model/fixtures/site.tuml")).unwrap();
+    let ocl = tuml_ocl::export(&tuml::parse(&text).unwrap()).unwrap();
+    assert!(
+        ocl.contains("\ninv oneOwner: self.floor->size() + self.wall->size() = 1\n"),
+        "{ocl}"
+    );
+    let edited = ocl.replace("self.wall->size() = 1", "self.wall->size() = 2");
+    let e = tuml_ocl::import(&text, &edited).unwrap_err();
+    assert!(e.contains("the owners of Load differ"), "{e}");
+}

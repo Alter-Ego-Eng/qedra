@@ -18,6 +18,7 @@ const MODELS: &[&str] = &[
     "model/domain/pump.tuml",
     "model/fixtures/bom.tuml",
     "model/fixtures/bookings.tuml",
+    "model/fixtures/site.tuml",
 ];
 
 fn generate(model_path: &str, profile: &str) -> Emitter {
@@ -289,4 +290,20 @@ fn a_decimal_range_with_one_bound_is_checked_on_that_side_only() {
     ] {
         assert!(schema.contains(check), "{check}\n{schema}");
     }
+}
+
+/// An object that belongs to one of two owners (`A Load belongs to a Floor
+/// or a Wall.`): two optional keys, exactly one set on every write, before
+/// the database's own check.
+#[test]
+fn an_object_of_one_of_two_owners_names_exactly_one() {
+    let out = generate("model/fixtures/site.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    assert!(model.contains("pub floor_id: Option<Uuid>,"), "{model}");
+    assert!(model.contains("pub wall_id: Option<Uuid>,"), "{model}");
+    assert!(
+        model.contains("if self.floor_id.is_some() == self.wall_id.is_some() {"),
+        "{model}"
+    );
+    assert!(model.contains("\"a Load belongs to exactly one of a Floor or a Wall\""));
 }

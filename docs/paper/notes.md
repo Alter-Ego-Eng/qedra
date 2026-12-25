@@ -1330,3 +1330,23 @@ reserved words was older than the language model's).
   (serde, Firestore maps, pydantic). Experiment idea: count, in models
   written by an LLM from the same prose, the rules that read a variant's
   field without a guard, with and without E.KindRead in the loop.
+- 2026-12-25, objects owned by exactly one of two owners. A load carried
+  by a floor or a wall; downstream, a project owned by a team or by a
+  user's personal space, written until now as an id and a kind tag with a
+  hand-written rule and no referential check. Decision: UML's `{xor}`
+  constraint between the two associations, written where the class is
+  declared (`A Project belongs to a Team or a PersonalSpace and has:`),
+  rather than a reference typed by an abstract `Owner` with two kinds.
+  Reasons: the owners stay independent classes (no invented superclass
+  using up the single generalization); every store already has optional
+  association ends as foreign keys or checked reference fields, so the
+  construct adds one check where a reference to a union would add a new
+  kind of reference to every layer; and PostgreSQL could not give a union
+  reference one foreign key anyway. The cost, measured on the downstream
+  queries: "every project a user can see" is two Firestore queries
+  merged instead of one `in` over a single field. No new condition:
+  which owner holds the object is `the team is present`, the test every
+  optional end has. Gate: S.Owners, I.Owner (`Gate/Owners.lean`, sound).
+  Experiment idea: in models an LLM writes from the same prose, count the
+  hand-written rules tying an id to a kind tag with and without the
+  sentence in the language reference, and the referential checks lost.

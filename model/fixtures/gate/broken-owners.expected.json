@@ -1,0 +1,44 @@
+[
+  {
+    "element": "Tag",
+    "hint": "write \"A Tag belongs to a \u2026 or a \u2026\" with two other classes of the model",
+    "message": "Tag belongs to Team and Team: a class belongs to two distinct classes of the model other than itself, and is neither abstract nor a kind of another",
+    "rule": "S.Owners",
+    "severity": "Error"
+  },
+  {
+    "element": "Tag",
+    "hint": "write one association between them, with an end \"- team: optional Team\" and an end that holds a list of Tag",
+    "message": "Tag belongs to Team, but no association relates them",
+    "rule": "S.Owners",
+    "severity": "Error"
+  },
+  {
+    "element": "Note",
+    "hint": "write one association between them, with an end \"- team: optional Team\" and an end that holds a list of Note",
+    "message": "Note belongs to Team, but the end of their association at Team does not hold at most one object, or the end at Note is not a list",
+    "rule": "S.Owners",
+    "severity": "Error"
+  },
+  {
+    "element": "Note",
+    "hint": "write one association between them, with an end \"- personal space: optional PersonalSpace\" and an end that holds a list of Note",
+    "message": "Note belongs to PersonalSpace, but no association relates them",
+    "rule": "S.Owners",
+    "severity": "Error"
+  },
+  {
+    "element": "Both",
+    "hint": "link Both to one Team or one PersonalSpace",
+    "message": "Both is linked to 2 owners, and a Project belongs to exactly one of Team or PersonalSpace",
+    "rule": "I.Owner",
+    "severity": "Error"
+  },
+  {
+    "element": "Orphan",
+    "hint": "link Orphan to one Team or one PersonalSpace",
+    "message": "Orphan is linked to 0 owners, and a Project belongs to exactly one of Team or PersonalSpace",
+    "rule": "I.Owner",
+    "severity": "Error"
+  }
+]

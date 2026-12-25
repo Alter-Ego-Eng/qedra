@@ -1,0 +1,333 @@
+{
+  "associations": [
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "TeamProjects.team",
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "team",
+          "participant": "Team",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "TeamProjects.projects",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "projects",
+          "participant": "Project",
+          "synonyms": []
+        }
+      ],
+      "id": "TeamProjects",
+      "name": "TeamProjects",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "SpaceProjects.space",
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "space",
+          "participant": "PersonalSpace",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "SpaceProjects.projects",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "projects",
+          "participant": "Project",
+          "synonyms": []
+        }
+      ],
+      "id": "SpaceProjects",
+      "name": "SpaceProjects",
+      "readings": []
+    },
+    {
+      "description": null,
+      "ends": [
+        {
+          "description": null,
+          "id": "TeamNotes.team",
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "team",
+          "participant": "Team",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "TeamNotes.notes",
+          "multiplicity": {
+            "lower": 0,
+            "upper": null
+          },
+          "name": "notes",
+          "participant": "Note",
+          "synonyms": []
+        }
+      ],
+      "id": "TeamNotes",
+      "name": "TeamNotes",
+      "readings": []
+    }
+  ],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Team.code",
+          "initial": null,
+          "kind": "Value",
+          "length": 20,
+          "minimumLength": 20,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Team",
+      "invariants": [],
+      "name": "Team",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "PersonalSpace.user",
+          "initial": null,
+          "kind": "Value",
+          "length": 40,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "user",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "PersonalSpace",
+      "invariants": [],
+      "name": "PersonalSpace",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Project.title",
+          "initial": null,
+          "kind": "Value",
+          "length": 80,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "title",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Project",
+      "invariants": [],
+      "name": "Project",
+      "owners": [
+        "Team",
+        "PersonalSpace"
+      ],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "Tag",
+      "invariants": [],
+      "name": "Tag",
+      "owners": [
+        "Team",
+        "Team"
+      ],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "Note",
+      "invariants": [],
+      "name": "Note",
+      "owners": [
+        "Team",
+        "PersonalSpace"
+      ],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [
+    {
+      "class": "Team",
+      "description": null,
+      "name": "Survey",
+      "slots": [
+        {
+          "feature": "Team.code",
+          "value": {
+            "TextDatum": {
+              "value": "0123456789abcdef0123"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "class": "PersonalSpace",
+      "description": null,
+      "name": "Mine",
+      "slots": [
+        {
+          "feature": "PersonalSpace.user",
+          "value": {
+            "TextDatum": {
+              "value": "ada"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "class": "Project",
+      "description": null,
+      "name": "Both",
+      "slots": [
+        {
+          "feature": "Project.title",
+          "value": {
+            "TextDatum": {
+              "value": "Both"
+            }
+          }
+        },
+        {
+          "feature": "TeamProjects.team",
+          "value": {
+            "ObjectDatum": {
+              "instance": "Survey"
+            }
+          }
+        },
+        {
+          "feature": "SpaceProjects.space",
+          "value": {
+            "ObjectDatum": {
+              "instance": "Mine"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "class": "Project",
+      "description": null,
+      "name": "Orphan",
+      "slots": [
+        {
+          "feature": "Project.title",
+          "value": {
+            "TextDatum": {
+              "value": "Orphan"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Workspaces",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

@@ -625,3 +625,41 @@ fn contained_objects_are_maps_and_kinds_are_tagged() {
     let indexes = file(&out, "firestore.indexes.json");
     assert!(!indexes.is_empty());
 }
+
+/// An object that belongs to one of two owners (`A Project belongs to a
+/// Team or a PersonalSpace.`): two reference fields, each checked to exist
+/// as references are, exactly one set on every write, and the objects of
+/// one owner listed by its path.
+#[test]
+fn an_object_of_one_of_two_owners_refers_to_exactly_one() {
+    let text = std::fs::read_to_string(root().join("model/fixtures/gate/owners.tuml")).unwrap();
+    let p = profile(&format!(
+        "{BASE}[firestore.classes.Team]\nkey = \"code\"\n\n[firestore.classes.PersonalSpace]\nkey = \"generated\"\n\n[firestore.classes.Project]\nkey = \"generated\"\n"
+    ));
+    let out = generate_with(&text, Some(&p)).unwrap();
+    let model = file(&out, "workspaces_firestore/model.py");
+    assert!(
+        model.contains("    owners=(\"team\", \"space\"),\n"),
+        "{model}"
+    );
+    assert!(model.contains("kind=\"reference\""), "{model}");
+    let store = file(&out, "workspaces_firestore/store.py");
+    assert!(
+        store.contains("contract.check_owners(shape, {**(snap.to_dict() or {}), **data})"),
+        "{store}"
+    );
+    assert!(
+        store.contains("    def of_team(self, team: str) -> Sequence[Read[Project]]:"),
+        "{store}"
+    );
+    assert!(
+        store.contains("query = client.collection(\"projects\")"),
+        "{store}"
+    );
+    assert!(
+        store.contains("query = query.where(filter=FieldFilter(\"space\", \"==\", space))"),
+        "{store}"
+    );
+    let contract = file(&out, "workspaces_firestore/contract.py");
+    assert!(contract.contains("def check_owners(shape: Shape, data: Mapping[str, Any]) -> None:"));
+}

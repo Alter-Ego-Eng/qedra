@@ -420,3 +420,30 @@ fn objects_are_models_and_kinds_are_discriminated_unions() {
         "{tools}"
     );
 }
+
+/// An object that belongs to one of two owners, given to a tool: one field
+/// per owner, the owner's identifier, exactly one set (pydantic and the
+/// contract).
+#[test]
+fn an_object_of_one_of_two_owners_names_exactly_one() {
+    let text = "Model Site, version 1.\n\nA Floor has:\n  - level: integer from 0 to 20, initially 0\n\nA Wall has:\n  - height: integer from 0 to 9000, initially 2700\n\nA Load belongs to a Floor or a Wall and has:\n  - weight: integer from 0 to 100000, initially 0\n\nAssociation Supports:\n  - floor: optional Floor\n  - loads: list of Load\n\nAssociation Carries:\n  - wall: optional Wall\n  - loads: list of Load\n\nOperation weigh with load (Load) gives integer from 0 to 100000.\n> The weight of a load.\n";
+    let p = profile(
+        "name = \"mcp\"\ncartridges = [\"python-mcp\"]\n\n[mcp]\nlibrary = \"site_library\"\n",
+    );
+    let out = generate_with(text, Some(&p)).unwrap();
+    let models = &out.files()["site_mcp/models.py"];
+    assert!(models.contains("from pydantic import BaseModel, ConfigDict, Field, model_validator"));
+    assert!(
+        models.contains("    floor: str | None = Field(default=None, min_length=1)\n"),
+        "{models}"
+    );
+    assert!(
+        models.contains("        if (self.floor is not None) + (self.wall is not None) != 1:\n"),
+        "{models}"
+    );
+    let tools = &out.files()["site_mcp/tools.py"];
+    assert!(
+        tools.contains("    owners=(\"floor\", \"wall\"),\n"),
+        "{tools}"
+    );
+}

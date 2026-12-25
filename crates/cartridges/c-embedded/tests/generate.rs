@@ -529,3 +529,20 @@ fn the_transformation_writes_what_the_hand_written_printer_writes() {
     }
     assert!(compared >= 25, "only {compared} models compared");
 }
+
+/// An object that belongs to one of two owners is linked to them: refused
+/// with the reason of associations, naming the class and its owners.
+#[test]
+fn an_object_of_one_of_two_owners_is_refused() {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../model/fixtures/site.tuml"
+    ))
+    .unwrap();
+    let (element, reason) = refused(&text);
+    assert_eq!(element, "Load");
+    assert!(
+        reason.starts_with("the Load, which belongs to a Floor or a Wall, needs storage for links"),
+        "{reason}"
+    );
+}

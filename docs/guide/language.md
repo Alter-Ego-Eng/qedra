@@ -1282,6 +1282,60 @@ too. A value that may be absent of an object that may be missing is read
 when it is a number or a truth value; a text or a value of an enumeration
 in that position is refused. Fixed-size targets refuse associations.
 
+### Objects that belong to one of two owners
+
+A class may say that each of its objects belongs to exactly one of two
+owners, never both and never neither: `A Load belongs to a Floor or a Wall
+and has:` (or `A Load belongs to a Floor or a Wall.` without attributes).
+The model writes an association to each owner, the end at the owner
+optional and the end at the class a list; the sentence is UML's `{xor}`
+constraint between them:
+
+```tuml
+Model Site, version 1.
+
+A Floor has:
+  - level: integer from 0 to 20, initially 0
+
+A Wall has:
+  - height: measure in millimetres from 0 to 9000, initially 2700
+
+A Load belongs to a Floor or a Wall and has:
+  - weight: integer from 0 to 100000, initially 0
+
+Rule "loads on high floors are light" for a Load:
+  the floor is absent or the level of the floor is at most 10 or the weight is at most 500.
+
+Association Supports:
+  - floor: optional Floor
+  - loads: list of Load
+
+Association Carries:
+  - wall: optional Wall
+  - loads: list of Load
+
+The Floor Ground has:
+  - level: 0
+
+The Load Pallet has:
+  - weight: 800
+  - floor: Ground
+```
+
+`the floor` of a load is read as any optional end is, and `the floor is
+present` tests which owner holds it. The gate checks the sentence (S.Owners:
+two distinct classes of the model, each related to the class by exactly one
+such association) and that every instance is linked to exactly one owner
+(I.Owner). Each target keeps the rule on every write: a `CHECK
+(num_nonnulls("floor_id", "wall_id") = 1)` in PostgreSQL, a refusal before
+the database in Rust [services](services.md), a refusal of the write in
+[Firestore](firestore.md), whose repositories also list the objects of one
+owner (`of_floor`), and a pydantic validator in [MCP servers](mcp.md). The
+OCL export writes the invariant `self.floor->size() + self.wall->size() =
+1`; the Alf export refuses it (Alf has no constraints), and fixed-size
+targets refuse associations. The design and its reasons:
+`docs/research/exclusive-owners.md`.
+
 ### Associations read as verbs
 
 An association may declare how it reads as a verb, after its ends: `- the

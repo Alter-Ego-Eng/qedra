@@ -37,6 +37,7 @@ says what qed's *actions* mean. This page says what its *expressions* mean.
 | `T contains U` | `T.indexOf(U) > 0` | OCL 2.4 `String::indexOf` |
 | `there is a reading of the readings such that C` | `self.readings->exists(reading \| C)` | |
 | `for each reading of the readings, C` | `self.readings->forAll(reading \| C)` | |
+| `A Load belongs to a Floor or a Wall.` | `inv oneOwner: self.floor->size() + self.wall->size() = 1` | UML's `{xor}` between the associations; read back unchanged, an edit refused |
 | `the elevation is a ListedElevation` | `self.elevation.oclIsKindOf(ListedElevation)` | a kind test; the import does not read it back yet |
 | `the top of the elevation`, where a test shows the kind | `self.elevation.oclAsType(ListedElevation).top` | an attribute of a kind, read where the gate has shown the kind |
 

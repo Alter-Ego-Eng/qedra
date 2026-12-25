@@ -129,6 +129,19 @@ store.campaigns.list("T-01")
 Each read gives a `Read`: the dataclass (`value`), the `key`, the `path`, and
 the `token` an update gives back.
 
+### Objects that belong to one of two owners
+
+A class whose objects belong to one of two owners (`A Project belongs to a
+Team or a PersonalSpace and has:`, with an association to each) has one
+reference field per owner, each checked to exist when written, as every
+reference is. Exactly one is set: `contract.check_owners` refuses a create
+without it, and an update whose result, merged with the stored document,
+lacks it (`a Project belongs to exactly one team or space`). Its
+repository lists the objects of one owner by the owner's path:
+`store.projects.of_team(paths.team_path("0123456789abcdef0123"))`, across
+every parent when the class is a subcollection. Design:
+`docs/research/exclusive-owners.md`.
+
 ### Contained objects and their kinds
 
 An object contained once (`- settings: Settings`, `- pin: optional

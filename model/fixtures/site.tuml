@@ -1,0 +1,24 @@
+Model Site, version 1.
+> Loads on a building site, each carried by a floor or by a wall, never
+> both and never neither (docs/research/exclusive-owners.md).
+
+A Floor has:
+  - level: integer from 0 to 20, initially 0
+
+A Wall has:
+  - height: measure in millimetres from 0 to 9000, initially 2700
+
+A Load belongs to a Floor or a Wall and has:
+> A weight one floor or one wall carries.
+  - weight: integer from 0 to 100000, initially 0
+
+Rule "loads on high floors are light" for a Load:
+  the floor is absent or the level of the floor is at most 10 or the weight is at most 500.
+
+Association Supports:
+  - floor: optional Floor
+  - loads: list of Load
+
+Association Carries:
+  - wall: optional Wall
+  - loads: list of Load
