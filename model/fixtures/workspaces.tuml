@@ -9,7 +9,7 @@ A TeamRole is one of: Owner, Editor, Viewer.
 
 A Member has:
 > A user's membership of one team.
-  - user: text of at most 40 characters
+  - user: text of at most 40 characters, personal data
   - role: TeamRole, initially Viewer
 
 A Team has:
@@ -23,7 +23,7 @@ A PersonalSpace has:
 A Comment has:
 > What someone says of a revision.
   - text: text of at most 200 characters
-  - author: text of at most 40 characters
+  - author: text of at most 40 characters, personal data
     > Who wrote it: the caller, always.
 
 A Revision has:

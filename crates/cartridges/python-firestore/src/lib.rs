@@ -31,6 +31,7 @@
 
 mod embedded;
 mod fanout;
+mod marks;
 mod python;
 mod queries;
 mod rights;
@@ -44,7 +45,9 @@ use qed_cartridge_api::bounded::unsupported;
 use qed_cartridge_api::targets;
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_mda::firestore::{Concurrency, Firestore, FirestoreClients};
-use qed_model::ir::{AttrKind, Attribute, Class, Expr, Model, Parameter, PrimType, Range, TypeRef};
+use qed_model::ir::{
+    AttrKind, Attribute, Class, Model, Parameter, PrimType, Range, Sensitivity, TypeRef,
+};
 
 pub struct PythonFirestore;
 
@@ -64,6 +67,10 @@ impl Cartridge for PythonFirestore {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["firestore"]
+    }
+    // `src/marks.rs` says how.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;
@@ -95,6 +102,7 @@ impl PythonFirestore {
         out: &mut Emitter,
     ) -> Result<(), CartridgeError> {
         let schema = Schema::new(model, settings)?;
+        marks::check(&schema)?;
         let p = schema.package.clone();
         out.emit("pyproject.toml", python::pyproject(&schema))?;
         out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
@@ -171,6 +179,8 @@ pub(crate) struct Field {
     pub value: Value,
     /// The Python literal of its initial value.
     pub initial: Option<String>,
+    /// Personal data: left out when its object is printed.
+    pub marked: bool,
     /// The collection whose document it refers to, by path.
     pub reference: Option<usize>,
 }
@@ -535,6 +545,7 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
                 id: a.id.clone(),
                 value: embedded::value(model, a)?,
                 initial: None,
+                marked: false,
                 reference: None,
             }),
             (AttrKind::Ref, TypeRef::ClassTypeRef { target }) => {
@@ -549,11 +560,12 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
             _ => fields.push(Field {
                 id: a.id.clone(),
                 value: attribute(model, a)?,
+                marked: a.sensitivity.is_some(),
                 initial: if a.creator {
                     // Left out, the store writes the caller.
                     Some("\"\"".to_string())
                 } else {
-                    initial(model, a)?
+                    marks::initial(model, a)?
                 },
                 reference: None,
             }),
@@ -648,6 +660,7 @@ fn reference(id: &str, name: &str, target: &str, optional: bool) -> Field {
             ..Value::plain(py_name(name), Kind::Reference)
         },
         initial: None,
+        marked: false,
         reference: Some(usize::MAX),
     }
     .with_target(target)
@@ -944,43 +957,6 @@ fn typed(
         }
     }
     Ok(v)
-}
-
-/// The Python literal of an attribute's initial value.
-pub(crate) fn initial(model: &Model, a: &Attribute) -> Result<Option<String>, CartridgeError> {
-    let Some(e) = &a.initial else {
-        return Ok(None);
-    };
-    let decimals = a.decimals.map(|d| d as u32);
-    literal(model, e, decimals)
-        .map(Some)
-        .ok_or_else(|| unsupported(&a.id, "its initial value is not a literal"))
-}
-
-/// The Python literal of a literal of the model.
-pub(crate) fn literal(model: &Model, e: &Expr, decimals: Option<u32>) -> Option<String> {
-    Some(match e {
-        Expr::BoolLit { value } => if *value { "True" } else { "False" }.into(),
-        Expr::IntLit { value } => match decimals {
-            Some(d) => qed_model::decimals::text(*value, d),
-            None => value.to_string(),
-        },
-        Expr::DecimalLit { value } => value.to_string(),
-        Expr::StringLit { value } => python::lit(value),
-        Expr::EnumLit { literal } => python::lit(
-            &model
-                .enums
-                .iter()
-                .flat_map(|e| &e.literals)
-                .find(|l| &l.id == literal)?
-                .name,
-        ),
-        Expr::Unary {
-            op: qed_model::ir::UnaryOp::Neg,
-            operand,
-        } => format!("-{}", literal(model, operand, decimals)?),
-        _ => return None,
-    })
 }
 
 #[cfg(test)]

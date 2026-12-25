@@ -369,7 +369,7 @@ fn equality(model: &Model, element: Option<&str>, e: &Expr) -> Option<(String, S
         if Some(name.as_str()) != element {
             return None;
         }
-        let value = crate::literal(model, b, None)?;
+        let value = crate::marks::literal(model, b, None)?;
         Some((py_name(last(attr)), value))
     };
     side(lhs, rhs).or_else(|| side(rhs, lhs))

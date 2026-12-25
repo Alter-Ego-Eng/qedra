@@ -363,6 +363,9 @@ pub(crate) fn model(s: &Schema) -> String {
         "",
     );
     out.push_str("\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n");
+    if crate::marks::any(s) {
+        out.push_str("from dataclasses import field as _field\n");
+    }
     let all = || {
         s.parts
             .iter()
@@ -428,12 +431,7 @@ pub(crate) fn model(s: &Schema) -> String {
         out.push('\n');
         for f in &c.fields {
             let ty = py_type(&f.value);
-            let default = match (&f.initial, f.value.list, f.value.optional) {
-                (Some(init), _, _) => format!(" = {init}"),
-                (None, true, _) => " = ()".into(),
-                (None, false, true) => " = None".into(),
-                _ => String::new(),
-            };
+            let default = crate::marks::default(f);
             let _ = writeln!(out, "    {}: {ty}{default}", f.value.name);
         }
         out.push_str("\n\n");

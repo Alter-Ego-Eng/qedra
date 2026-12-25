@@ -8,6 +8,7 @@ Python: nothing here imports Firestore.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from dataclasses import field as _field
 from typing import Literal
 
 from .contract import Shape, Value
@@ -22,7 +23,7 @@ class Member:
     Stored at `teams/{team}/members/{member}`, with ids made by Firestore.
     """
 
-    user: str
+    user: str = _field(repr=False)
     role: TeamRole = "Viewer"
 
 
@@ -90,7 +91,7 @@ class Comment:
     """
 
     text: str
-    author: str
+    author: str = _field(repr=False)
 
 
 COMMENT = Shape(

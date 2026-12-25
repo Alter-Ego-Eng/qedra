@@ -832,3 +832,28 @@ fn merged_queries_firestore_cannot_answer_are_refused() {
     };
     assert!(refused.contains("projection"), "{refused}");
 }
+
+/// Personal data as a document's key is in its path, and as the order of
+/// pages in the position to go on after: both are refused, with the reason.
+#[test]
+fn personal_data_is_kept_out_of_paths_and_positions() {
+    let m = "Model M, version 1.\n\nA Person has:\n  - email: text of at most 80 characters, personal data\n  - born: date, personal data\n  - joined: date\n";
+    let r = refusal(m, "[firestore.classes.Person]\nkey = \"email\"\n");
+    assert!(r.contains("in its path"), "{r}");
+    let paged = |by: &str| {
+        format!(
+            "{m}\nQuery everyone:\n  each Person, ordered by the {by}, in pages of at most 50.\n"
+        )
+    };
+    let generated = "[firestore.classes.Person]\nkey = \"generated\"\n";
+    let r = refusal(&paged("born"), generated);
+    assert!(r.contains("the position to go on after would hold"), "{r}");
+    let p = profile(&format!("{BASE}{generated}"));
+    let out = generate_with(&paged("joined"), Some(&p)).unwrap();
+    let model = file(&out, "m_firestore/model.py");
+    assert!(
+        model.contains("    email: str = _field(repr=False)\n"),
+        "{model}"
+    );
+    assert!(model.contains("    joined: date\n"), "{model}");
+}

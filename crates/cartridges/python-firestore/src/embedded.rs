@@ -11,7 +11,8 @@ use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
 use qed_model::ir::{AttrKind, Class, Model, TypeRef};
 
-use crate::{Field, Kind, Value, attribute, initial, py_name};
+use crate::marks::initial;
+use crate::{Field, Kind, Value, attribute, py_name};
 
 /// A class whose objects are contained once in others: a Python dataclass
 /// and the contract of its map (`Part` in `contract.py`).
@@ -128,6 +129,7 @@ pub(crate) fn parts(model: &Model) -> Result<Vec<Part>, CartridgeError> {
                 id: a.id.clone(),
                 value: value(model, a)?,
                 initial: initial(model, a)?,
+                marked: a.sensitivity.is_some(),
                 reference: None,
             })
         };
@@ -300,12 +302,7 @@ pub(crate) fn python(s: &crate::Schema) -> String {
                 out.push('\n');
             }
             for f in &p.own {
-                let default = match (&f.initial, f.value.list, f.value.optional) {
-                    (Some(init), _, _) => format!(" = {init}"),
-                    (None, true, _) => " = ()".into(),
-                    (None, false, true) => " = None".into(),
-                    _ => String::new(),
-                };
+                let default = crate::marks::default(f);
                 let _ = writeln!(out, "    {}: {}{default}", f.value.name, py_type(&f.value));
             }
         }

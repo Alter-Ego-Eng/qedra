@@ -386,6 +386,26 @@ class Workspaces(unittest.TestCase):
         d = s.revisions.create(p, m.Revision(note="d", author="ada"), caller=server)
         self.assertEqual(d.value.author, "ada")
 
+    def test_personal_data_is_not_printed(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        s.teams.create(m.Team(code=code(1)), caller=server)
+        person = "ada@example.org"
+        member = s.members.create(
+            code(1), m.Member(user=person, role="Editor"), caller=server
+        )
+        read = s.members.get(code(1), member.key, caller=server)
+        self.assertEqual(read.value.user, person)
+        for printed in (repr(read), str(read.value), f"{[read]}"):
+            self.assertNotIn(person, printed)
+            self.assertIn("Editor", printed)
+        # Nor is it in an error about it.
+        with self.assertRaises(c.InvalidError) as refused:
+            s.members.create(code(1), m.Member(user=person * 9), caller=server)
+        self.assertNotIn(person, str(refused.exception))
+        with self.assertRaises(c.InvalidError) as refused:
+            s.members.get(code(1), person + "/", caller=server)
+        self.assertNotIn(person, str(refused.exception))
+
     def test_a_caller_is_never_assumed(self) -> None:
         s, m, c = self.store, self.m, self.c
         ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")

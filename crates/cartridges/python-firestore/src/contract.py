@@ -269,7 +269,7 @@ def check_key(
     text = str(key)
     reserved = text in (".", "..") or (text.startswith("__") and text.endswith("__"))
     if not text or "/" in text or reserved or len(text.encode()) > 1500:
-        raise InvalidError(f"{what} is not a document id: {text!r}")
+        raise InvalidError(f"{what} is not a document id")
     return text
 
 

@@ -468,7 +468,7 @@ pub(crate) fn operand(
                 py_name(name)
             }
         }
-        lit => crate::literal(model, lit, field.decimals).ok_or_else(|| {
+        lit => crate::marks::literal(model, lit, field.decimals).ok_or_else(|| {
             refuse("a filter compares with a parameter or a literal, not a computed value".into())
         })?,
     })
