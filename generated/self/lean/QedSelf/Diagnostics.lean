@@ -453,6 +453,17 @@ inductive ModelRule where
     single text, neither optional nor a list, with no initial value: the
     caller's identity is its value -/
   | SCreator
+  /-- Element: attribute.
+    `personal data` and `secret` are said of a value, not of an object it
+    refers to; a secret is a single text, optional or not, with no initial
+    value, and not the caller who creates the object -/
+  | SSensitive
+  /-- Element: attribute.
+    nothing in the model reads or sets a secret: no rule, derived value,
+    condition, effect, query, actor or instance names it. It is given when
+    the object is made or changed, and only a guess is ever checked
+    against it -/
+  | RSecret
   /-- Element: query.
     a query in pages (`in pages of at most 50`) has at least one answer a
     page and an order (`ordered by the K`), since a page of answers in no
@@ -569,6 +580,8 @@ instance : ToJson ModelRule where
     | .SHolder => .str "SHolder"
     | .SRight => .str "SRight"
     | .SCreator => .str "SCreator"
+    | .SSensitive => .str "SSensitive"
+    | .RSecret => .str "RSecret"
     | .QPage => .str "QPage"
     | .QWith => .str "QWith"
 
@@ -672,13 +685,15 @@ instance : FromJson ModelRule where
     | .str "SHolder" => .ok .SHolder
     | .str "SRight" => .ok .SRight
     | .str "SCreator" => .ok .SCreator
+    | .str "SSensitive" => .ok .SSensitive
+    | .str "RSecret" => .ok .RSecret
     | .str "QPage" => .ok .QPage
     | .str "QWith" => .ok .QWith
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .QPage, .QWith]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -780,6 +795,8 @@ def ModelRule.name : ModelRule → _root_.String
   | .SHolder => "SHolder"
   | .SRight => "SRight"
   | .SCreator => "SCreator"
+  | .SSensitive => "SSensitive"
+  | .RSecret => "RSecret"
   | .QPage => "QPage"
   | .QWith => "QWith"
 
@@ -883,6 +900,8 @@ def ModelRule.description : ModelRule → _root_.String
   | .SHolder => "Element: actor.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
   | .SRight => "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
   | .SCreator => "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
+  | .SSensitive => "Element: attribute.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text, optional or not, with no initial\nvalue, and not the caller who creates the object"
+  | .RSecret => "Element: attribute.\nnothing in the model reads or sets a secret: no rule, derived value,\ncondition, effect, query, actor or instance names it. It is given when\nthe object is made or changed, and only a guess is ever checked\nagainst it"
   | .QPage => "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
   | .QWith => "Element: query.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
 

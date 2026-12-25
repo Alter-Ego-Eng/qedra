@@ -21,6 +21,7 @@
           },
           "name": "x",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -59,6 +60,7 @@
           },
           "name": "y",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -97,6 +99,7 @@
           },
           "name": "z",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

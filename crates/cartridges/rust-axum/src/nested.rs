@@ -50,8 +50,22 @@ pub fn types(view: &View<'_>) -> Result<String, CartridgeError> {
     let mut done: Vec<&str> = Vec::new();
     for c in &held {
         s.push_str(&doc(c.description.as_deref()));
-        s.push_str("#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]\n#[serde(deny_unknown_fields)]\n");
         let attrs = contained::attributes(model, c);
+        let shown: Vec<(String, bool)> = attrs
+            .iter()
+            .map(|a| {
+                let ident = rust::ident(&qed_model::naming::snake(&a.name));
+                (ident, a.sensitivity.is_some())
+            })
+            .collect();
+        let shown: Vec<(&str, bool)> = shown.iter().map(|(n, m)| (n.as_str(), *m)).collect();
+        let printed = crate::domain::debug(&rust::pascal(&c.name), &shown);
+        s.push_str(if printed.is_empty() {
+            "#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]\n"
+        } else {
+            "#[derive(Clone, PartialEq, Serialize, Deserialize)]\n"
+        });
+        s.push_str("#[serde(deny_unknown_fields)]\n");
         if attrs.is_empty() {
             s.push_str(&format!("pub struct {} {{}}\n\n", rust::pascal(&c.name)));
         } else {
@@ -103,7 +117,9 @@ pub fn types(view: &View<'_>) -> Result<String, CartridgeError> {
                     rust::ident(&qed_model::naming::snake(&a.name))
                 ));
             }
-            s.push_str("}\n\n");
+            s.push_str("}\n");
+            s.push_str(&printed);
+            s.push('\n');
         }
         written.push(&c.id);
         for u in &unions {

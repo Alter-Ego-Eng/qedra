@@ -142,7 +142,7 @@ pub struct Customer {
 }
 
 /// A new Customer, as a client creates it.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewCustomer {
     pub name: String,
@@ -156,7 +156,7 @@ pub struct NewCustomer {
 }
 
 /// Changes to Customer: absent fields stay as they are.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CustomerChanges {
     #[serde(default)]
@@ -248,7 +248,7 @@ pub struct Order {
 }
 
 /// A new Order, as a client creates it.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewOrder {
     pub total: Decimal,
@@ -259,7 +259,7 @@ pub struct NewOrder {
 }
 
 /// Changes to Order: absent fields stay as they are; the state changes only through events.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrderChanges {
     #[serde(default)]
@@ -275,7 +275,7 @@ pub struct OrderChanges {
 }
 
 /// The parameters of `pay`.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrderPay {
     pub amount: Decimal,
@@ -399,7 +399,7 @@ impl Order {
 }
 
 /// The parameters of the query `large orders`.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrderLargeOrders {
     pub minimum: Decimal,

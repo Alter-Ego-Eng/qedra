@@ -106,7 +106,7 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
     for q in of(view, c) {
         if !q.params.is_empty() {
             s.push_str(&format!(
-                "\n/// The parameters of the query `{}`.\n#[derive(Debug, Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{\n",
+                "\n/// The parameters of the query `{}`.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{\n",
                 crate::domain::tuml_words(&q.name),
                 params_name(c, q)
             ));

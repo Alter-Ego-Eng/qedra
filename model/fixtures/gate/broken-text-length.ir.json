@@ -21,6 +21,7 @@
           },
           "name": "code",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -45,6 +46,7 @@
           },
           "name": "slug",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

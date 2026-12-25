@@ -21,6 +21,7 @@
           },
           "name": "shortId",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -45,6 +46,7 @@
           },
           "name": "longId",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -80,6 +82,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

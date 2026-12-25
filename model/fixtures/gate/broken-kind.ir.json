@@ -41,6 +41,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -79,6 +80,7 @@
           },
           "name": "left",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -103,6 +105,7 @@
           },
           "name": "right",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -141,6 +144,7 @@
           },
           "name": "items",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -186,6 +190,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

@@ -40,13 +40,28 @@ impl From<tokio_postgres::Error> for ApiError {
         {
             return ApiError::Busy;
         }
-        ApiError::Internal(e.to_string())
+        ApiError::Internal(fault(&e))
     }
+}
+
+/// What the log says of an error of the database: its code and the names of
+/// the schema it is about. Never its message or detail, which may hold the
+/// values of a row.
+fn fault(e: &tokio_postgres::Error) -> String {
+    let Some(db) = e.as_db_error() else {
+        return e.to_string();
+    };
+    let names = [db.table(), db.column(), db.constraint()];
+    let names: Vec<&str> = names.into_iter().flatten().collect();
+    format!("database error {} {}", db.code().code(), names.join(" "))
 }
 
 impl From<deadpool_postgres::PoolError> for ApiError {
     fn from(e: deadpool_postgres::PoolError) -> Self {
-        ApiError::Internal(e.to_string())
+        ApiError::Internal(match e {
+            deadpool_postgres::PoolError::Backend(e) => fault(&e),
+            e => e.to_string(),
+        })
     }
 }
 

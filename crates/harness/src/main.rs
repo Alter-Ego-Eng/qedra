@@ -478,7 +478,7 @@ fn run_cartridge(
     let mut out = qed_cartridge_api::Emitter::default();
     let model = &qed_model::lowering::lower(model);
     cartridge
-        .generate(
+        .run(
             &qed_cartridge_api::Input {
                 used,
                 model,

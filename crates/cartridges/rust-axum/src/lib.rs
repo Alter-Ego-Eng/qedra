@@ -15,6 +15,7 @@ mod query;
 mod store;
 
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
+use qed_model::ir::Sensitivity;
 use qed_model::psm::{AuthKind, Exporter, Platform};
 
 use domain::View;
@@ -35,6 +36,11 @@ impl Cartridge for RustAxum {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["local", "cloud"]
+    }
+    // Marked values print as `[redacted]`, requests cannot be printed, and an
+    // error of the database is logged without its detail.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         qed_cartridge_api::procedure::refuse_made_texts(input.model)?;

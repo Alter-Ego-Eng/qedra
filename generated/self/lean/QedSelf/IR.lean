@@ -108,6 +108,40 @@ def CodeKind.description : CodeKind → _root_.String
   | .«Type» => ""
   | .Operation => ""
 
+/-- How a value is protected. Personal data is about a person: it is left
+  out of logs, traces and errors. A secret is a text only its owner
+  knows: it is also never given back, and stored only as a hash that a
+  guess can be checked against. -/
+inductive Sensitivity where
+  | Personal
+  | Secret
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Sensitivity where
+  toJson
+    | .Personal => .str "Personal"
+    | .Secret => .str "Secret"
+
+instance : FromJson Sensitivity where
+  fromJson?
+    | .str "Personal" => .ok .Personal
+    | .str "Secret" => .ok .Secret
+    | _ => .error "expected a Sensitivity"
+
+/-- Every value, in the order of the model. -/
+def Sensitivity.all : _root_.List Sensitivity :=
+  [.Personal, .Secret]
+
+/-- The value's name in the model. -/
+def Sensitivity.name : Sensitivity → _root_.String
+  | .Personal => "Personal"
+  | .Secret => "Secret"
+
+/-- The value's description in the model (empty if it has none). -/
+def Sensitivity.description : Sensitivity → _root_.String
+  | .Personal => ""
+  | .Secret => ""
+
 structure EnumLiteral where
   id : Id
   name : String
@@ -194,6 +228,11 @@ structure Attribute where
     it`): set when it is created, and never changed (catalogue entry
     S.Creator). -/
   creator : Bool
+  /-- What the value asks of whoever handles it (`, personal data` or `,
+    secret`, after the initial value); none for a value anyone who may
+    read the object may see anywhere (catalogue entries S.Sensitive and
+    R.Secret). -/
+  sensitivity : Option Sensitivity
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Attribute where
@@ -212,7 +251,8 @@ instance : ToJson Attribute where
     ("synonyms", (Json.ofArray toJson) x.synonyms),
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
     ("format", (Json.ofOption toJson) x.format),
-    ("creator", toJson x.creator)]
+    ("creator", toJson x.creator),
+    ("sensitivity", (Json.ofOption toJson) x.sensitivity)]
 
 instance : FromJson Attribute where
   fromJson? j := do
@@ -231,7 +271,8 @@ instance : FromJson Attribute where
       synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
       format := (← j.getWith (Json.toOption fromJson?) "format"),
-      creator := (← j.getWith fromJson? "creator") }
+      creator := (← j.getWith fromJson? "creator"),
+      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity") }
 
 structure Invariant where
   id : Id

@@ -32,6 +32,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -67,6 +68,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -114,6 +116,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -168,6 +171,7 @@
           },
           "name": "loft",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

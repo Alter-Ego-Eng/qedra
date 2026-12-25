@@ -11,6 +11,7 @@
 //! anchored at both ends, written by `qed_cartridge_api::pattern` as every
 //! target reads it.
 
+use qed_model::ir::Sensitivity;
 use std::sync::LazyLock;
 
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
@@ -35,6 +36,11 @@ impl Cartridge for SqlPostgres {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["local", "cloud"]
+    }
+    // The schema holds no value. A secret needs a column for its hash, which
+    // the services do not write yet.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         out.emit("schema.sql", schema_of(input.platform()?, input.model)?)

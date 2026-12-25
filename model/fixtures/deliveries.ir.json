@@ -172,6 +172,7 @@
           },
           "name": "code",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -200,6 +201,7 @@
           },
           "name": "open",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -238,6 +240,7 @@
           },
           "name": "name",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -266,6 +269,7 @@
           },
           "name": "blocked",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -301,6 +305,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -332,6 +337,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -541,6 +547,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -569,6 +576,7 @@
           },
           "name": "destination",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -604,6 +612,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

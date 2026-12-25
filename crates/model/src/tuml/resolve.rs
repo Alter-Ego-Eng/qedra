@@ -561,6 +561,7 @@ impl Resolver {
         }
         Ok(Attribute {
             creator: decl.creator,
+            sensitivity: decl.sensitivity.clone(),
             minimum_length: *min_length,
             format: self.format(format.as_ref())?,
             synonyms: decl

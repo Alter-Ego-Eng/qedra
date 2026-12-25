@@ -134,6 +134,10 @@ An AttributeLine has:
     > `at least 0 and less than 1`: the maximum is not in the range.
   - creator: boolean
     > `, the caller who creates it`.
+  - personal: boolean
+    > `, personal data`.
+  - secret: boolean
+    > `, secret`.
 
 An AssociationDeclaration is a kind of Block and has:
 > `Association Ownership:` with its ends one a line, then its readings

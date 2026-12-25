@@ -112,6 +112,7 @@
           },
           "name": "name",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -143,6 +144,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -267,6 +269,7 @@
           },
           "name": "name",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -291,6 +294,7 @@
           },
           "name": "use",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -322,6 +326,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -357,6 +362,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -478,6 +484,7 @@
           },
           "name": "kind",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -502,6 +509,7 @@
           },
           "name": "facing",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -533,6 +541,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

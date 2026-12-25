@@ -1,0 +1,54 @@
+Patch for Qed, version 1.
+
+Replace:
+  An Attribute has:
+  > A property of a class: a value, or a reference to another class.
+    - id: identifier
+    - name: text
+    - kind: AttrKind
+    - type: TypeRef
+    - multiplicity: Multiplicity
+    - range: optional Range
+    - initial: optional Expr
+      > The value of a new object (`initially 0`): a literal of the
+      > attribute's type.
+    - description: optional text
+    - length: optional integer
+      > The most characters a text holds (`text of at most 80 characters`).
+    - unit: optional Unit
+      > The unit of a measure (`measure in millimetres`), whose values are
+      > whole numbers of that unit; none: a plain number.
+    - decimals: optional integer from 1 to 9
+      > For a measure written with decimals (`measure in metres with 2
+      > decimals`): its resolution is one unit divided by 10 to this power.
+      > Its range is in counts of the resolution (`from 0.6 to 30` is 60 to
+      > 3000); values are written as decimals and lowered to counts for the
+      > gate and the generators.
+    - synonyms: list of text
+      > Other names the attribute is also called (`- email, also called mail
+      > address: text`), as the IR names them (`mailAddress`), read as the
+      > attribute wherever its name is (catalogue entry S.Synonym).
+    - minimum length: optional integer
+      > The fewest characters a text holds (`text of at least 3 and at most
+      > 40 characters`); with the same length, `text of exactly 64
+      > characters`.
+    - format: optional reference to TextFormat
+      > The format a text is written in (`text written as a RunId`): the
+      > whole text matches its pattern.
+    - creator: boolean
+      > Whether the text is the identity of the caller who created the object
+      > (`- author: text of at most 128 characters, the caller who creates
+      > it`): set when it is created, and never changed (catalogue entry
+      > S.Creator).
+    - sensitivity: optional Sensitivity
+      > What the value asks of whoever handles it (`, personal data` or `,
+      > secret`, after the initial value); none for a value anyone who may
+      > read the object may see anywhere (catalogue entries S.Sensitive and
+      > R.Secret).
+
+Add:
+  A Sensitivity is one of: Personal, Secret.
+  > How a value is protected. Personal data is about a person: it is left
+  > out of logs, traces and errors. A secret is a text only its owner
+  > knows: it is also never given back, and stored only as a hash that a
+  > guess can be checked against.

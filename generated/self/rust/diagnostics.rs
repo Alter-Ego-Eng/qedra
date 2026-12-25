@@ -466,6 +466,17 @@ pub enum ModelRule {
     /// single text, neither optional nor a list, with no initial value: the
     /// caller's identity is its value
     SCreator,
+    /// Element: attribute.
+    /// `personal data` and `secret` are said of a value, not of an object it
+    /// refers to; a secret is a single text, optional or not, with no initial
+    /// value, and not the caller who creates the object
+    SSensitive,
+    /// Element: attribute.
+    /// nothing in the model reads or sets a secret: no rule, derived value,
+    /// condition, effect, query, actor or instance names it. It is given when
+    /// the object is made or changed, and only a guess is ever checked
+    /// against it
+    RSecret,
     /// Element: query.
     /// a query in pages (`in pages of at most 50`) has at least one answer a
     /// page and an order (`ordered by the K`), since a page of answers in no
@@ -485,7 +496,7 @@ pub enum ModelRule {
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 100] = [
+    pub const ALL: [Self; 102] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -584,6 +595,8 @@ impl ModelRule {
         Self::SHolder,
         Self::SRight,
         Self::SCreator,
+        Self::SSensitive,
+        Self::RSecret,
         Self::QPage,
         Self::QWith,
     ];
@@ -689,6 +702,8 @@ impl ModelRule {
             Self::SHolder => "SHolder",
             Self::SRight => "SRight",
             Self::SCreator => "SCreator",
+            Self::SSensitive => "SSensitive",
+            Self::RSecret => "RSecret",
             Self::QPage => "QPage",
             Self::QWith => "QWith",
         }
@@ -966,6 +981,12 @@ impl ModelRule {
             }
             Self::SCreator => {
                 "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
+            }
+            Self::SSensitive => {
+                "Element: attribute.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text, optional or not, with no initial\nvalue, and not the caller who creates the object"
+            }
+            Self::RSecret => {
+                "Element: attribute.\nnothing in the model reads or sets a secret: no rule, derived value,\ncondition, effect, query, actor or instance names it. It is given when\nthe object is made or changed, and only a guess is ever checked\nagainst it"
             }
             Self::QPage => {
                 "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"

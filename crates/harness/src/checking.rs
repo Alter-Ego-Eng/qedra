@@ -270,7 +270,7 @@ fn diagnostics_of(model: &Model, name: &str, p: &qed_mda::Profile) -> Result<Vec
         };
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut emitter = qed_cartridge_api::Emitter::default();
-            cartridge.generate(
+            cartridge.run(
                 &qed_cartridge_api::Input {
                     used: &[],
                     model,

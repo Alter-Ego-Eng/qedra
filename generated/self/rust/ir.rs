@@ -18,6 +18,7 @@ pub const DECLARED: &[&str] = &[
     "AttrKind",
     "Severity",
     "CodeKind",
+    "Sensitivity",
     "Model",
     "Enum",
     "EnumLiteral",
@@ -130,6 +131,41 @@ impl CodeKind {
         match self {
             Self::Type => "",
             Self::Operation => "",
+        }
+    }
+}
+
+/// How a value is protected. Personal data is about a person: it is left
+/// out of logs, traces and errors. A secret is a text only its owner
+/// knows: it is also never given back, and stored only as a hash that a
+/// guess can be checked against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Sensitivity {
+    Personal,
+    Secret,
+}
+
+impl Sensitivity {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Personal,
+        Self::Secret,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Personal => "Personal",
+            Self::Secret => "Secret",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Personal => "",
+            Self::Secret => "",
         }
     }
 }
@@ -271,6 +307,11 @@ pub struct Attribute {
     /// it`): set when it is created, and never changed (catalogue entry
     /// S.Creator).
     pub creator: bool,
+    /// What the value asks of whoever handles it (`, personal data` or `,
+    /// secret`, after the initial value); none for a value anyone who may
+    /// read the object may see anywhere (catalogue entries S.Sensitive and
+    /// R.Secret).
+    pub sensitivity: Option<Sensitivity>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

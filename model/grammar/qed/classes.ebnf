@@ -41,7 +41,10 @@ kind = "abstract" | small_article [ "abstract" ] "kind" "of" UPPER ;
 attributes = attribute { attribute } ;
 
 (* `- email, also called mail address: text` (step 37a); `- author: text, the
-   caller who creates it` (step 36). *)
-attribute = "-" name [ lowernames ] ":" type [ range ] [ "," attribute_value ] [ description ] ;
+   caller who creates it` (step 36); `- email: text, personal data` (step
+   58). *)
+attribute = "-" name [ lowernames ] ":" type [ range ] [ "," ( attribute_value [ "," sensitivity ] | sensitivity ) ] [ description ] ;
 
 attribute_value = "initially" literal | "the" "caller" "who" "creates" "it" ;
+
+sensitivity = "personal" "data" | "secret" ;

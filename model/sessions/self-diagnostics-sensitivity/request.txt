@@ -1,0 +1,1 @@
+Two rules of the gate for values marked as sensitive.

@@ -28,6 +28,11 @@ classDiagram
     Type
     Operation
   }
+  class Sensitivity {
+    <<enumeration>>
+    Personal
+    Secret
+  }
   class Model {
     ir version: integer
     name: text
@@ -64,6 +69,7 @@ classDiagram
     synonyms: list of text
     minimum length: optional integer
     creator: boolean
+    sensitivity: optional Sensitivity
   }
   class Association {
     id: identifier
@@ -208,6 +214,7 @@ classDiagram
   Right --> "0..1" AssociationEnd : owner end
   Right --> "0..1" Query : query
   click CodeKind href "#codekind" "What an element defined in code is, at the structure level."
+  click Sensitivity href "#sensitivity" "How a value is protected."
   click Model href "#model" "A whole model: one package of enumerations, classes and associations."
   click Attribute href "#attribute" "A property of a class: a value, or a reference to another class."
   click Diagnostic href "#diagnostic" "A gate finding, phrased with model words."
@@ -246,6 +253,18 @@ What an element defined in code is, at the structure level.
 
 - **Type**
 - **Operation**
+
+## Sensitivity
+
+*Enumeration.*
+
+How a value is protected. Personal data is about a person: it is left
+out of logs, traces and errors. A secret is a text only its owner
+knows: it is also never given back, and stored only as a hash that a
+guess can be checked against.
+
+- **Personal**
+- **Secret**
 
 ## Model
 
@@ -509,6 +528,13 @@ Attributes:
   (`- author: text of at most 128 characters, the caller who creates
   it`): set when it is created, and never changed (catalogue entry
   S.Creator).
+
+- **sensitivity**: optional Sensitivity
+
+  What the value asks of whoever handles it (`, personal data` or `,
+  secret`, after the initial value); none for a value anyone who may
+  read the object may see anywhere (catalogue entries S.Sensitive and
+  R.Secret).
 
 Rules:
 

@@ -1,0 +1,246 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Doctor.name",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "name",
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Doctor",
+      "invariants": [],
+      "name": "Doctor",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Patient.email",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "email",
+          "range": null,
+          "sensitivity": "Personal",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Patient.accessCode",
+          "initial": null,
+          "kind": "Value",
+          "length": 64,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "accessCode",
+          "range": null,
+          "sensitivity": "Secret",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Patient.key",
+          "initial": null,
+          "kind": "Value",
+          "length": 64,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "key",
+          "range": null,
+          "sensitivity": "Secret",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Patient.pin",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "pin",
+          "range": {
+            "decimals": null,
+            "max": 9999,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": "Secret",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Patient.doctor",
+          "initial": null,
+          "kind": "Ref",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "doctor",
+          "range": null,
+          "sensitivity": "Personal",
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Doctor"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Patient",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Patient.key"
+                }
+              },
+              "op": "Ne",
+              "rhs": {
+                "AttrRef": {
+                  "attr": "Patient.email"
+                }
+              }
+            }
+          },
+          "id": "Patient.keyDiffers",
+          "name": "keyDiffers",
+          "params": []
+        }
+      ],
+      "name": "Patient",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Clinic",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": null,
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.codes",
+      "joined": null,
+      "list": null,
+      "name": "codes",
+      "ordering": null,
+      "page": null,
+      "params": [],
+      "projection": "Patient.accessCode",
+      "selects": "Patient"
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "uses": [],
+  "version": 1
+}

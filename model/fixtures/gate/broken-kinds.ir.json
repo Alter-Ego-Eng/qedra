@@ -21,6 +21,7 @@
           },
           "name": "code",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -45,6 +46,7 @@
           },
           "name": "settings",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -69,6 +71,7 @@
           },
           "name": "elevation",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -93,6 +96,7 @@
           },
           "name": "box",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -251,6 +255,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -275,6 +280,7 @@
           },
           "name": "owner",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -350,6 +356,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -399,6 +406,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

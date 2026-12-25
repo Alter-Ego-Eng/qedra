@@ -1,0 +1,1 @@
+An attribute may be marked as personal data or as a secret, so that generated code keeps it out of logs and errors, and never gives a secret back.

@@ -146,6 +146,8 @@ Make an AttributeLine from an Attribute:
   - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
   - initial: the initial of the attribute
   - creator: the creator of the attribute
+  - personal: whether the sensitivity of the attribute is equal to "Personal"
+  - secret: whether the sensitivity of the attribute is equal to "Secret"
   - description: the description of the attribute
 
 Make an AssociationDeclaration from an Association:

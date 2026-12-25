@@ -24,6 +24,7 @@ use super::{
     AttrDecl, CaseDecl, Decl, Document, Expected, Expr, Ident, Name, ParamDecl, Parser, RangeDecl,
     SlotDecl, TypeSpec, is_name_word, is_upper,
 };
+use crate::ir::Sensitivity;
 use crate::tuml::Error;
 use crate::tuml::lexer::{self, Pos, Tok, Token};
 
@@ -680,6 +681,11 @@ fn made(class: &str, mut o: Object) -> Result<Value, Error> {
                 range,
                 initial: o.expr("initial"),
                 creator: o.has("creator"),
+                sensitivity: match (o.has("personal"), o.has("secret")) {
+                    (true, _) => Some(Sensitivity::Personal),
+                    (_, true) => Some(Sensitivity::Secret),
+                    _ => None,
+                },
                 description: o.text("description"),
             }))
         }

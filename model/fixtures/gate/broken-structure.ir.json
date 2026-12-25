@@ -71,6 +71,7 @@
           },
           "name": "name",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -95,6 +96,7 @@
           },
           "name": "email",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -133,6 +135,7 @@
           },
           "name": "total",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -157,6 +160,7 @@
           },
           "name": "itemCount",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -181,6 +185,7 @@
           },
           "name": "paidAmount",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -205,6 +210,7 @@
           },
           "name": "currency",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -229,6 +235,7 @@
           },
           "name": "total",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

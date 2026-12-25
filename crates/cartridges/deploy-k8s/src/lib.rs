@@ -5,6 +5,7 @@
 
 use qed_cartridge_api::yaml::{self, string};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
+use qed_model::ir::Sensitivity;
 use qed_model::psm::{Component, ComponentKind, NetworkPolicy, Platform};
 
 /// The user of the image the service runs in (distroless `nonroot`).
@@ -24,6 +25,10 @@ impl Cartridge for DeployK8s {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["cloud"]
+    }
+    // No value of an object is in a manifest.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal, Sensitivity::Secret]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let p = input.platform()?;

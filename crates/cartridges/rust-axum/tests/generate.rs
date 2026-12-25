@@ -461,3 +461,31 @@ fn a_release_build_checks_for_overflow() {
     let release = manifest.split("[profile.release]").nth(1).unwrap();
     assert!(release.contains("\noverflow-checks = true\n"), "{manifest}");
 }
+
+/// Values marked as personal data (step 58): an object prints them as
+/// `[redacted]`, a request cannot be printed at all, and the log never holds
+/// the detail of a database error, which may quote a row.
+#[test]
+fn personal_data_is_never_printed() {
+    let out = generate("model/fixtures/patients.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    for part in [
+        "#[derive(Clone, PartialEq, Serialize)]\npub struct Patient {",
+        ".field(\"email\", &\"[redacted]\")",
+        ".field(\"born\", &\"[redacted]\")",
+        ".field(\"risk\", &\"[redacted]\")",
+        ".field(\"visits\", &self.visits)",
+        "impl std::fmt::Debug for Contact {",
+        ".field(\"name\", &\"[redacted]\")",
+        "#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct NewPatient {",
+    ] {
+        assert!(model.contains(part), "missing `{part}`:\n{model}");
+    }
+    let error = &out.files()["src/error.rs"];
+    for leak in [".detail()", ".message()", "Backend(e) => e.to_string()"] {
+        assert!(!error.contains(leak), "{leak}");
+    }
+    // Without marks, nothing changes.
+    let shop = generate("model/domain/shop.tuml", "local");
+    assert!(!shop.files()["src/model.rs"].contains("[redacted]"));
+}

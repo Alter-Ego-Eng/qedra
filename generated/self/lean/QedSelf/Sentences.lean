@@ -151,6 +151,10 @@ structure AttributeLine where
   maximumExcluded : Bool
   /-- `, the caller who creates it`. -/
   creator : Bool
+  /-- `, personal data`. -/
+  personal : Bool
+  /-- `, secret`. -/
+  secret : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AttributeLine where
@@ -176,7 +180,9 @@ instance : ToJson AttributeLine where
     ("formatArticle", (Json.ofOption toJson) x.formatArticle),
     ("minimumExcluded", toJson x.minimumExcluded),
     ("maximumExcluded", toJson x.maximumExcluded),
-    ("creator", toJson x.creator)]
+    ("creator", toJson x.creator),
+    ("personal", toJson x.personal),
+    ("secret", toJson x.secret)]
 
 instance : FromJson AttributeLine where
   fromJson? j := do
@@ -202,7 +208,9 @@ instance : FromJson AttributeLine where
       formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle"),
       minimumExcluded := (← j.getWith fromJson? "minimumExcluded"),
       maximumExcluded := (← j.getWith fromJson? "maximumExcluded"),
-      creator := (← j.getWith fromJson? "creator") }
+      creator := (← j.getWith fromJson? "creator"),
+      personal := (← j.getWith fromJson? "personal"),
+      secret := (← j.getWith fromJson? "secret") }
 
 /-- `pets, also called animals: list of Pet`. -/
 structure EndLine where

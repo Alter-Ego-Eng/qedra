@@ -1,0 +1,30 @@
+[
+  {
+    "element": "Patient.pin",
+    "hint": "write \"- pin: text of at most 128 characters, secret\"",
+    "message": "pin is marked secret, but is not a single text without an initial value",
+    "rule": "S.Sensitive",
+    "severity": "Error"
+  },
+  {
+    "element": "Patient.doctor",
+    "hint": "mark the attributes of the object that are about a person",
+    "message": "doctor is marked personal data, but is an object, not a value",
+    "rule": "S.Sensitive",
+    "severity": "Error"
+  },
+  {
+    "element": "Patient.accessCode",
+    "hint": "leave the secret out: it is given when the object is made or changed, and never read back; for a value the model works with, write \"personal data\"",
+    "message": "accessCode is a secret, but the model reads it, sets it or gives it in a query, a rule, an event, an actor or an instance",
+    "rule": "R.Secret",
+    "severity": "Error"
+  },
+  {
+    "element": "Patient.key",
+    "hint": "leave the secret out: it is given when the object is made or changed, and never read back; for a value the model works with, write \"personal data\"",
+    "message": "key is a secret, but the model reads it, sets it or gives it in a query, a rule, an event, an actor or an instance",
+    "rule": "R.Secret",
+    "severity": "Error"
+  }
+]

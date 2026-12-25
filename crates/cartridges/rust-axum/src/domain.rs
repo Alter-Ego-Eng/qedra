@@ -645,21 +645,65 @@ fn gen_enum(e: &EnumView) -> String {
     s
 }
 
+/// How an object with marked values prints, for debugging: each as
+/// `[redacted]`, so that a mistake prints nothing. Empty when none is
+/// marked: the printing is derived.
+pub fn debug(name: &str, fields: &[(&str, bool)]) -> String {
+    if !fields.iter().any(|(_, marked)| *marked) {
+        return String::new();
+    }
+    let calls: Vec<String> = std::iter::once(format!("f.debug_struct({})", rust::string(name)))
+        .chain(fields.iter().map(|(ident, marked)| {
+            let shown = rust::string(ident.trim_start_matches("r#"));
+            if *marked {
+                format!(".field({shown}, &\"[redacted]\")")
+            } else {
+                format!(".field({shown}, &self.{ident})")
+            }
+        }))
+        .chain([".finish()".to_string()])
+        .collect();
+    let line = calls.concat();
+    // rustfmt keeps a chain of at most 60 characters on one line.
+    let body = if line.len() <= 60 {
+        line
+    } else {
+        calls.join("\n            ")
+    };
+    format!(
+        "\nimpl std::fmt::Debug for {name} {{\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n        {body}\n    }}\n}}\n"
+    )
+}
+
 fn gen_struct(c: &ClassView<'_>) -> String {
     let has_initial = |f: &Field<'_>| f.attr.is_some_and(|a| a.initial.is_some());
     let mut s = String::from("\n");
     s.push_str(&doc_of(&c.class.description, 0));
-    s.push_str("#[derive(Debug, Clone, PartialEq, Serialize)]\n");
+    let shown: Vec<(&str, bool)> = c
+        .fields
+        .iter()
+        .map(|f| {
+            let marked = f.attr.is_some_and(|a| a.sensitivity.is_some());
+            (f.ident.as_str(), marked)
+        })
+        .collect();
+    let printed = debug(&c.name, &shown);
+    s.push_str(if printed.is_empty() {
+        "#[derive(Debug, Clone, PartialEq, Serialize)]\n"
+    } else {
+        "#[derive(Clone, PartialEq, Serialize)]\n"
+    });
     s.push_str(&format!("pub struct {} {{\n", c.name));
     for f in &c.fields {
         s.push_str(&doc_of(&f.column.comment, 4));
         s.push_str(&format!("    pub {}: {},\n", f.ident, f.ty));
     }
     s.push_str("}\n");
+    s.push_str(&printed);
 
     let empty = c.editable().next().is_none();
     s.push_str(&format!(
-        "\n/// A new {}, as a client creates it.\n#[derive(Debug, Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{{}",
+        "\n/// A new {}, as a client creates it.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{{}",
         c.class.name,
         c.new_name(),
         if empty { "" } else { "\n" }
@@ -688,7 +732,7 @@ fn gen_struct(c: &ClassView<'_>) -> String {
     s.push_str("}\n");
 
     s.push_str(&format!(
-        "\n/// Changes to {}: absent fields stay as they are{}.\n#[derive(Debug, Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{{}",
+        "\n/// Changes to {}: absent fields stay as they are{}.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{{}",
         c.class.name,
         if c.machine.is_some() {
             "; the state changes only through events"
@@ -726,7 +770,7 @@ fn gen_params(view: &View<'_>, c: &ClassView<'_>) -> Result<String, CartridgeErr
             continue;
         }
         s.push_str(&format!(
-            "\n/// The parameters of `{}`.\n#[derive(Debug, Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{\n",
+            "\n/// The parameters of `{}`.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{\n",
             e.name,
             c.params_name(e)
         ));

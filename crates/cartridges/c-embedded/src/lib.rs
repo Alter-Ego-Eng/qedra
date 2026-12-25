@@ -43,6 +43,7 @@
 //!   `-wp-rte` no overflow, no out-of-bounds access and no unsigned wrap is
 //!   left unproved.
 
+use qed_model::ir::Sensitivity;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
@@ -67,6 +68,10 @@ impl Cartridge for CEmbedded {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["embedded"]
+    }
+    // The code writes no log and no message: an event returns a status.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;

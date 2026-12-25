@@ -20,7 +20,7 @@ pub mod yaml;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use qed_model::ir::Model;
+use qed_model::ir::{Model, Sensitivity};
 use qed_model::psm::Platform;
 
 /// What a cartridge receives: the domain model (PIM) and, for deployment
@@ -113,8 +113,43 @@ pub trait Cartridge {
     fn version(&self) -> &'static str;
     /// Profiles this cartridge can generate for, e.g. `["local", "cloud"]`.
     fn profiles(&self) -> &'static [&'static str];
-    /// Generate artifacts. Must be a pure function of `input`.
+    /// Generate artifacts. Must be a pure function of `input`. Called
+    /// through [`Cartridge::run`], which refuses what must not be generated.
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError>;
+
+    /// The marks of a value (`, personal data`, `, secret`) whose promises
+    /// the generated code keeps: personal data out of logs, traces and
+    /// errors, a secret also never given back and stored only as a hash.
+    /// None by default: a mark a generator does not know is a refusal, never
+    /// a value treated as any other.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[]
+    }
+
+    /// [`Cartridge::generate`], unless the model marks a value this
+    /// cartridge does not protect.
+    fn run(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
+        let marked = input.model.classes.iter().flat_map(|c| &c.attrs);
+        for a in marked {
+            let Some(mark) = a.sensitivity.as_ref() else {
+                continue;
+            };
+            if !self.protects().contains(mark) {
+                let what = match mark {
+                    Sensitivity::Personal => "personal data",
+                    Sensitivity::Secret => "a secret",
+                };
+                return Err(CartridgeError::Unsupported {
+                    element: a.id.clone(),
+                    reason: format!(
+                        "it is {what}, which the code of `{}` does not protect yet",
+                        self.id()
+                    ),
+                });
+            }
+        }
+        self.generate(input, out)
+    }
 }
 
 #[cfg(test)]

@@ -4,7 +4,9 @@
 //! matrix or a single number mis-ranks (Cox 2008) and colour alone biases;
 //! so each hazard is a sentence with a category word, counted per category.
 
-use qed_model::ir::{Attribute, BinaryOp, Class, Expr, Model, Range, Transition, TypeRef};
+use qed_model::ir::{
+    Attribute, BinaryOp, Class, Expr, Model, Range, Sensitivity, Transition, TypeRef,
+};
 use qed_model::tuml::{ElementKind, names};
 
 use crate::changes::{Item, Kind, name, replace_word};
@@ -71,6 +73,30 @@ fn transition<'m>(m: &'m Model, id: &str) -> Option<&'m Transition> {
         .filter_map(|c| c.statemachine.as_ref())
         .flat_map(|sm| &sm.transitions)
         .find(|t| t.id == id)
+}
+
+/// A value that is less protected than before, or newly a secret.
+fn marks(before: &Attribute, after: &Attribute, what: &str) -> Option<(Category, String)> {
+    use Sensitivity::{Personal, Secret};
+    match (&before.sensitivity, &after.sensitivity) {
+        (Some(Secret), None | Some(Personal)) => Some((
+            Category::Safety,
+            format!("{what} is no longer a secret: it is stored as it is and given back"),
+        )),
+        (Some(Personal), None) => Some((
+            Category::Safety,
+            format!(
+                "{what} is no longer marked as personal data: it may appear in logs and errors"
+            ),
+        )),
+        (None | Some(Personal), Some(Secret)) => Some((
+            Category::Data,
+            format!(
+                "makes a secret of {what}: stored values need replacing by hashes, and clients no longer get it back"
+            ),
+        )),
+        _ => None,
+    }
 }
 
 /// Bytes of the smallest fixed-width integer that holds a range.
@@ -340,6 +366,9 @@ pub fn hazards(
                         &e.id,
                         format!("changes the type of {what}: stored values need converting"),
                     );
+                }
+                if let Some((category, sentence)) = marks(b, a, &what) {
+                    put(category, &e.id, sentence);
                 }
                 if b.multiplicity != a.multiplicity || b.length != a.length {
                     put(
@@ -868,5 +897,28 @@ mod tests {
         assert!(weaker[0].contains(": weaker: "), "{weaker:?}");
         let stronger = says("alarm count is less than 9", "alarm count is less than 8");
         assert!(stronger[0].contains(": stronger: "), "{stronger:?}");
+    }
+
+    /// A value less protected than before is what a reviewer must see first.
+    #[test]
+    fn a_mark_removed_is_a_safety_hazard() {
+        let model = |mark: &str| {
+            let text = format!(
+                "Model M, version 1.\n\nA Box has:\n  - code: text of at most 9 characters{mark}\n"
+            );
+            tuml::parse(&text).unwrap()
+        };
+        let of = |a: &str, b: &str| {
+            let (old, new) = (model(a), model(b));
+            let set = change_set(&old, &new).unwrap();
+            let found = hazards(&old, &new, &set).unwrap();
+            found.first().map(|h| h.category)
+        };
+        let (personal, secret) = (", personal data", ", secret");
+        assert_eq!(of(personal, ""), Some(Category::Safety));
+        assert_eq!(of(secret, ""), Some(Category::Safety));
+        assert_eq!(of(secret, personal), Some(Category::Safety));
+        assert_eq!(of("", secret), Some(Category::Data));
+        assert_eq!(of("", personal), None);
     }
 }

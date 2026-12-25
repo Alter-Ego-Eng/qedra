@@ -52,6 +52,7 @@
           },
           "name": "name",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -80,6 +81,7 @@
           },
           "name": "away",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -118,6 +120,7 @@
           },
           "name": "title",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -146,6 +149,7 @@
           },
           "name": "urgent",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

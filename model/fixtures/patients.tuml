@@ -1,0 +1,19 @@
+Model Clinic, version 1.
+> The fixture of marked values (step 58): data about a person, which stays
+> out of logs, traces and errors.
+
+A Level is one of: Low, High.
+
+A Contact has:
+  - name: text of at most 80 characters, personal data
+  - relation: text of at most 40 characters
+
+A Patient has:
+  - email: text of at most 254 characters, personal data
+  - born: date, personal data
+  - risk: Level, initially Low, personal data
+  - visits: integer from 0 to 100, initially 0
+  - contact: Contact
+
+Query patients at risk:
+  each Patient such that the risk is equal to High.

@@ -96,6 +96,7 @@
           },
           "name": "mode",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -131,6 +132,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -280,6 +282,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -329,6 +332,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {

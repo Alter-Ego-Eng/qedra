@@ -23,3 +23,53 @@ pub fn registry() -> Vec<Box<dyn Cartridge>> {
 pub fn find(id: &str) -> Option<Box<dyn Cartridge>> {
     registry().into_iter().find(|c| c.id() == id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use qed_cartridge_api::{CartridgeError, Emitter, Input};
+    use qed_model::ir::Sensitivity;
+
+    /// A mark a cartridge does not protect is refused before anything is
+    /// generated, whatever the cartridge does with the model.
+    #[test]
+    fn a_marked_value_is_protected_or_refused() {
+        for (mark, sensitivity) in [
+            ("personal data", Sensitivity::Personal),
+            ("secret", Sensitivity::Secret),
+        ] {
+            let text = format!(
+                "Model M, version 1.\n\nA Box has:\n  - code: text of at most 9 characters, {mark}\n"
+            );
+            let model = qed_model::tuml::parse(&text).unwrap();
+            for c in registry() {
+                if c.protects().contains(&sensitivity) {
+                    continue;
+                }
+                let input = Input {
+                    used: &[],
+                    model: &model,
+                    profile: "local",
+                    platform: None,
+                    cartridges: &[],
+                    settings: None,
+                };
+                let mut out = Emitter::default();
+                let refused = c.run(&input, &mut out);
+                let Err(CartridgeError::Unsupported { element, reason }) = refused else {
+                    panic!("{} generates a value marked {mark}", c.id());
+                };
+                assert_eq!(element, "Box.code");
+                assert!(reason.contains("does not protect"), "{reason}");
+                assert!(out.files().is_empty());
+            }
+        }
+        // No cartridge keeps a secret yet but those that see no value.
+        let keeps: Vec<&str> = registry()
+            .iter()
+            .filter(|c| c.protects().contains(&Sensitivity::Secret))
+            .map(|c| c.id())
+            .collect();
+        assert_eq!(keeps, ["deploy-compose", "deploy-k8s"]);
+    }
+}

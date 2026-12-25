@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use qed_model::ir::{Class, Model, Transition};
+use qed_model::ir::{Attribute, Class, Model, Sensitivity, Transition};
 use qed_model::tuml::{self, Element, ElementKind, PrintError, names::words};
 
 use crate::changes::{self, Kind, badge, change_set};
@@ -97,6 +97,51 @@ fn class_kind(c: &Class) -> String {
     }
 }
 
+/// How the model marks a value.
+fn mark(a: &Attribute) -> Option<&'static str> {
+    a.sensitivity.as_ref().map(|m| match m {
+        Sensitivity::Personal => "personal data",
+        Sensitivity::Secret => "secret",
+    })
+}
+
+/// Every marked value, and the queries that give it: what someone who
+/// answers for personal data asks of a system.
+fn sensitive(s: &mut String, model: &Model) {
+    let mut items: Vec<Item> = Vec::new();
+    for c in &model.classes {
+        for a in &c.attrs {
+            let Some(mark) = mark(a) else { continue };
+            let gives: Vec<String> = model
+                .queries
+                .iter()
+                .filter(|q| match &q.projection {
+                    Some(p) => p == &a.id,
+                    None => {
+                        q.selects.as_ref() == Some(&c.id)
+                            && a.sensitivity != Some(Sensitivity::Secret)
+                    }
+                })
+                .map(|q| words(&q.name))
+                .collect();
+            let given = match gives.as_slice() {
+                [] => String::new(),
+                [one] => format!(", given by the query {one}"),
+                more => format!(", given by the queries {}", more.join(", ")),
+            };
+            items.push((
+                format!("{} of {}", words(&a.name), c.name),
+                format!(": {mark}{given}"),
+                None,
+            ));
+        }
+    }
+    if !items.is_empty() {
+        s.push_str("## Personal data and secrets\n\n");
+        list(s, &items);
+    }
+}
+
 /// The documentation page of a model: its description, class diagram, and
 /// one section per enumeration, class and association, with every
 /// description in full.
@@ -125,7 +170,8 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
             s.push_str("Attributes:\n\n");
             let mut items: Vec<Item> = Vec::new();
             for a in &c.attrs {
-                let rest = format!(": {}", tuml::attribute_type(a)?);
+                let mark = mark(a).map_or(String::new(), |m| format!(", {m}"));
+                let rest = format!(": {}{mark}", tuml::attribute_type(a)?);
                 items.push((words(&a.name), rest, a.description.clone()));
             }
             list(&mut s, &items);
@@ -176,6 +222,7 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
         }
         list(&mut s, &items);
     }
+    sensitive(&mut s, model);
     requirements(&mut s, model)?;
     if !model.queries.is_empty() {
         s.push_str("## Queries\n\n");

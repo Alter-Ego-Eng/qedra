@@ -2,6 +2,7 @@
 //! patches and expressions.
 
 use super::*;
+use crate::ir::Sensitivity;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ident {
@@ -506,6 +507,8 @@ pub struct AttrDecl {
     pub initial: Option<Expr>,
     /// `, the caller who creates it`.
     pub creator: bool,
+    /// `, personal data` or `, secret` (step 58).
+    pub sensitivity: Option<Sensitivity>,
     pub description: Option<String>,
 }
 

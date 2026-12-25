@@ -22,6 +22,7 @@
 //! `model/grammar/system-verilog.print.ebnf` (step 54d); this crate gives it
 //! the views of the model and checks that no name is used twice.
 
+use qed_model::ir::Sensitivity;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
@@ -48,6 +49,10 @@ impl Cartridge for Verilog {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["hardware"]
+    }
+    // The circuit writes no log and no message: an event gives a status.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;

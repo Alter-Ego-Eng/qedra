@@ -2,6 +2,7 @@
 
 use super::formats::Bounds;
 use super::*;
+use crate::ir::Sensitivity;
 
 impl<'t> Parser<'t> {
     pub(super) fn enum_or_class(&mut self) -> Result<Decl, Error> {
@@ -248,12 +249,16 @@ impl<'t> Parser<'t> {
             let range = self.range_with(spec.decimals.unwrap_or(0), spec.ty.text == "decimal")?;
             // After the type and range, a comma is `, the caller who creates
             // it` or `, initially`: a missing word is reported (and repaired)
-            // where it belongs.
+            // where it belongs. Then, or at once, `, personal data` or `,
+            // secret`.
             let mut initial = None;
             let mut creator = false;
+            let mut sensitivity = None;
             if self.at(&Tok::Comma) {
                 self.bump();
-                if self.eat_word("the") {
+                sensitivity = self.sensitivity()?;
+                if sensitivity.is_some() {
+                } else if self.eat_word("the") {
                     for w in ["caller", "who", "creates", "it"] {
                         self.word(w)?;
                     }
@@ -261,6 +266,13 @@ impl<'t> Parser<'t> {
                 } else {
                     self.word("initially")?;
                     initial = Some(self.factor()?);
+                }
+                if sensitivity.is_none() && self.at(&Tok::Comma) {
+                    self.bump();
+                    sensitivity = self.sensitivity()?;
+                    if sensitivity.is_none() {
+                        self.word("personal")?;
+                    }
                 }
             }
             let description = self.description();
@@ -271,9 +283,19 @@ impl<'t> Parser<'t> {
                 range,
                 initial,
                 creator,
+                sensitivity,
                 description,
             })
         }
+    }
+
+    /// `personal data` or `secret`, after a comma (step 58).
+    fn sensitivity(&mut self) -> Result<Option<Sensitivity>, Error> {
+        if self.eat_word("personal") {
+            self.word("data")?;
+            return Ok(Some(Sensitivity::Personal));
+        }
+        Ok(self.eat_word("secret").then_some(Sensitivity::Secret))
     }
 
     /// Note on the last error the lines skipped because of it: from the line

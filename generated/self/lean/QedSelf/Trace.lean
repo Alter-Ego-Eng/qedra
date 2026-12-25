@@ -7,7 +7,7 @@ import QedSelf.IR
 namespace Qed.Trace
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.IR (Id Decimal AttrKind Severity CodeKind Model Enum EnumLiteral Class Attribute Association AssociationEnd Invariant Diagnostic Operation Case CodeElement Query Requirement Derived Ordering Reading Actor Holder Right Model.aSuperclassIsAClass Model.associationEndsNameClasses Model.inheritanceHasNoCircles Model.everyElementHasItsOwnId Enum.theNameOfAnEnumerationIsAnIdentifier EnumLiteral.theNameOfAValueOfAnEnumerationIsAnIdentifier Class.theNameOfAClassIsAnIdentifier Attribute.theNameOfAnAttributeIsAnIdentifier Association.anAssociationHasTwoEnds Association.theNameOfAnAssociationIsAnIdentifier AssociationEnd.theNameOfAnAssociationEndIsAnIdentifier Invariant.theNameOfARuleIsAnIdentifier)
+export Qed.IR (Id Decimal AttrKind Severity CodeKind Sensitivity Model Enum EnumLiteral Class Attribute Association AssociationEnd Invariant Diagnostic Operation Case CodeElement Query Requirement Derived Ordering Reading Actor Holder Right Model.aSuperclassIsAClass Model.associationEndsNameClasses Model.inheritanceHasNoCircles Model.everyElementHasItsOwnId Enum.theNameOfAnEnumerationIsAnIdentifier EnumLiteral.theNameOfAValueOfAnEnumerationIsAnIdentifier Class.theNameOfAClassIsAnIdentifier Attribute.theNameOfAnAttributeIsAnIdentifier Association.anAssociationHasTwoEnds Association.theNameOfAnAssociationIsAnIdentifier AssociationEnd.theNameOfAnAssociationEndIsAnIdentifier Invariant.theNameOfARuleIsAnIdentifier)
 
 
 /-- Lines of a generated file that come from one model element, from the

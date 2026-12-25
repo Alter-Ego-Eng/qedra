@@ -309,6 +309,10 @@ pub struct AttributeLine {
     pub maximum_excluded: bool,
     /// `, the caller who creates it`.
     pub creator: bool,
+    /// `, personal data`.
+    pub personal: bool,
+    /// `, secret`.
+    pub secret: bool,
 }
 
 /// `pets, also called animals: list of Pet`.

@@ -111,6 +111,7 @@ Make an Attribute from a StateMachine and a Class:
   - decimals: nothing
   - synonyms: nothing
   - creator: false
+  - sensitivity: nothing
 
 Make an EnumTypeRef from a StateMachine:
   - target: the name of the state machine

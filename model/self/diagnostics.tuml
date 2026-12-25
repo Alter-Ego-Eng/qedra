@@ -448,6 +448,17 @@ A ModelRule is one of:
     > an attribute that holds the caller who creates the object is a
     > single text, neither optional nor a list, with no initial value: the
     > caller's identity is its value
+  - SSensitive
+    > Element: attribute.
+    > `personal data` and `secret` are said of a value, not of an object it
+    > refers to; a secret is a single text, optional or not, with no initial
+    > value, and not the caller who creates the object
+  - RSecret
+    > Element: attribute.
+    > nothing in the model reads or sets a secret: no rule, derived value,
+    > condition, effect, query, actor or instance names it. It is given when
+    > the object is made or changed, and only a guess is ever checked
+    > against it
   - QPage
     > Element: query.
     > a query in pages (`in pages of at most 50`) has at least one answer a

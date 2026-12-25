@@ -229,18 +229,42 @@ fn r_attribute_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
     r.parsed(parsed::ATTRIBUTE_TYPE, p, "")?;
     if r.at(Tok::Comma) {
         r.symbol(Tok::Comma)?;
-        if r.is("initially") {
-            r.keyword("initially")?;
-            r.parsed(parsed::FACTOR, p, "initial")?;
-        } else if r.is("the") {
-            r.keyword("the")?;
-            r.keyword("caller")?;
-            r.keyword("who")?;
-            r.keyword("creates")?;
-            r.keyword("it")?;
-            p.flag("creator");
+        if r.is("initially") || r.is("the") {
+            if r.is("initially") {
+                r.keyword("initially")?;
+                r.parsed(parsed::FACTOR, p, "initial")?;
+            } else if r.is("the") {
+                r.keyword("the")?;
+                r.keyword("caller")?;
+                r.keyword("who")?;
+                r.keyword("creates")?;
+                r.keyword("it")?;
+                p.flag("creator");
+            } else {
+                return Err(r.expected("\"initially\""));
+            }
+            if r.at(Tok::Comma) {
+                r.symbol(Tok::Comma)?;
+                if r.is("personal") {
+                    r.keyword("personal")?;
+                    r.keyword("data")?;
+                    p.flag("personal");
+                } else if r.is("secret") {
+                    r.keyword("secret")?;
+                    p.flag("secret");
+                } else {
+                    return Err(r.expected("a word"));
+                }
+            }
+        } else if r.is("personal") {
+            r.keyword("personal")?;
+            r.keyword("data")?;
+            p.flag("personal");
+        } else if r.is("secret") {
+            r.keyword("secret")?;
+            p.flag("secret");
         } else {
-            return Err(r.expected("\"initially\""));
+            return Err(r.expected("a word"));
         }
     }
     if r.starts(class::TUML_DESCRIPTION) {

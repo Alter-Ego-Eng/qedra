@@ -150,6 +150,7 @@
           },
           "name": "user",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -178,6 +179,7 @@
           },
           "name": "role",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "EnumTypeRef": {
@@ -216,6 +218,7 @@
           },
           "name": "code",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -240,6 +243,7 @@
           },
           "name": "members",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "ClassTypeRef": {
@@ -278,6 +282,7 @@
           },
           "name": "user",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
@@ -316,6 +321,7 @@
           },
           "name": "title",
           "range": null,
+          "sensitivity": null,
           "synonyms": [],
           "type": {
             "PrimTypeRef": {
