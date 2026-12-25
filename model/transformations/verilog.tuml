@@ -35,9 +35,15 @@ The package of a Model is the snake case of the name of the model followed by "_
 > Before each name of the package: modules do not import it (some synthesis
 > tools do not support imports).
 
-The declared of a Range is ("logic [" followed by the number of (each power of the powers of the target such that the power is at most the max of the range) followed by ":0]" if the min of the range is at least 0, otherwise "logic signed [" followed by the number of (the numbers from 1 to 1 followed by each power of the powers of the target such that the power is at most the max of the range or the power is less than negative the min of the range) followed by ":0]").
-> The register of a range: as few bits as hold it, signed when it can be
+The bits of a Range is (the number of (the numbers from 1 to 1 followed by each power of the powers of the target such that the power is at most the max of the range) if the min of the range is at least 0, otherwise the number of (the numbers from 1 to 2 followed by each power of the powers of the target such that the power is at most the max of the range or the power is less than negative the min of the range)).
+> As few bits as hold the range, one of them the sign when it can be
 > negative.
+
+The declared of a Range is "logic " followed by ("signed " if the min of the range is less than 0, otherwise "") followed by "[" followed by the bits of the range minus 1 followed by ":0]".
+> The register of a range: as wide as its bits, signed when it can be
+> negative.
+
+The zero of a Range is "" followed by the bits of the range followed by ("'sd0" if the min of the range is less than 0, otherwise "'d0").
 
 The declared of an IntKind is the declared of the range of the int kind.
 
@@ -45,12 +51,48 @@ The declared of a BoolKind is "logic".
 
 The declared of an EnumKind is the package of the model followed by the snake case of the name of the Enum identified by the enumeration of the enum kind followed by "_t".
 
+The enum literal of an EnumLiteral is the package of the model followed by the constant case of the name of the first of (each enum of the enums of the model such that there is an item of the literals of the enum such that the id of the item is equal to the id of the enum literal) followed by "_" followed by the constant case of the name of the enum literal.
+
+The ok of a Target is the package of the model followed by the constant case of the name of the model followed by "_" followed by the name of the first of (each status of the statuses of the target such that the meaning of the status is equal to "Ok").
+
 The span of a Range is "from " followed by ("negative " followed by negative the min of the range if the min of the range is less than 0, otherwise the min of the range) followed by " to " followed by ("negative " followed by negative the max of the range if the max of the range is less than 0, otherwise the max of the range).
 
 The model attribute of a Value is the Attribute identified by the attribute of the value.
 
 The register of a Value is (the snake case of the name of the model attribute of the value followed by the escape suffix of the target if there is a word of the kept words of the target such that the word is equal to the snake case of the name of the model attribute of the value, otherwise the snake case of the name of the model attribute of the value).
 > The output port holding an attribute; its next value is `<register>_d`.
+
+The state register of a BoundedClass is (the snake case of the name of the statemachine of the model class of the bounded class followed by the escape suffix of the target if there is a word of the kept words of the target such that the word is equal to the snake case of the name of the statemachine of the model class of the bounded class, otherwise the snake case of the name of the statemachine of the model class of the bounded class).
+
+The initial state of a BoundedClass is the package of the model followed by the prefix of the bounded class followed by "_" followed by the constant case of the name of the statemachine of the model class of the bounded class followed by "_" followed by the constant case of the name of the State identified by the initial of the statemachine of the model class of the bounded class.
+
+The transition top of a BoundedClass is the number of (each power of the powers of the target such that the power is at most the number of the transitions of the events of the bounded class).
+> The highest bit of the number of a transition: from 1, in the order of
+> the events, 0 for none.
+
+The state type of a BoundedClass is the package of the model followed by the snake case of the name of the model class of the bounded class followed by "_" followed by the snake case of the name of the statemachine of the model class of the bounded class followed by "_t".
+
+The status type of a Model is the package of the model followed by the snake case of the name of the model followed by "_status_t".
+
+The count type of a Value is "logic [" followed by the count bits of the value minus 1 followed by ":0]".
+> The register that counts the values a list holds.
+
+The count bits of a Value is the number of (the numbers from 1 to 1 followed by each power of the powers of the target such that the power is at most the capacity of the value).
+
+The registers of a Value are ((the register of the value followed by "_count") followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), (the register of the value followed by "_" followed by the position)) if the value has a capacity, otherwise the register of the value).
+> What holds a value: one register, or for a list its count and one for
+> each position.
+
+The declarations of a Value are ((a Declaration with type name the count type of the value and name (the register of the value followed by "_count_d")) followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), a Declaration with type name the declared of the kind of the value and name (the register of the value followed by "_" followed by the position followed by "_d")) if the value has a capacity, otherwise a Declaration with type name the declared of the kind of the value and name (the register of the value followed by "_d")).
+> The next value of each register.
+
+The zero of a Value is (the zero of the range of the kind of the value if the kind of the value is an IntKind, "1'b0" if the kind of the value is a BoolKind, otherwise the enum literal of the first of the literals of the Enum identified by the enumeration of the kind of the value).
+> What a position of a list holds before a value is added.
+
+The initial text of a Value is ("-" followed by the bits of the range of the kind of the value followed by "'sd" followed by negative the value of the initial of the model attribute of the value if the kind of the value is an IntKind and the value of the initial of the model attribute of the value is less than 0, "" followed by the bits of the range of the kind of the value followed by ("'sd" if the min of the range of the kind of the value is less than 0, otherwise "'d") followed by the value of the initial of the model attribute of the value if the kind of the value is an IntKind, "1'b1" if the kind of the value is a BoolKind and the value of the initial of the model attribute of the value is equal to true, "1'b0" if the kind of the value is a BoolKind, otherwise the enum literal of the EnumLiteral identified by the literal of the initial of the model attribute of the value).
+
+The resets of a Value are ((an Assignment with target (the register of the value followed by "_count"), kind "NonBlocking" and value (an Atom with text (the count bits of the value followed by "'d0"))) followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), an Assignment with target (the register of the value followed by "_" followed by the position), kind "NonBlocking" and value (an Atom with text the zero of the value)) if the value has a capacity, otherwise an Assignment with target the register of the value, kind "NonBlocking" and value (an Atom with text the initial text of the value)).
+> Every register to its initial value; a list is empty.
 
 The moves of an Event are each Transition identified by the transitions of the event.
 > The transitions on the event, in the order of the state machine.
@@ -85,8 +127,14 @@ Make a Design from a View and a Model and a Target:
 Make a Module from a BoundedClass:
   - banner: the banner of the model followed by a blank line followed by (the description of the model class of the bounded class if the model class of the bounded class has a description, otherwise "A " followed by the name of the model class of the bounded class followed by ".") followed by a new line followed by "Model element `" followed by the class of the bounded class followed by "`."
   - name: the snake case of the name of the model class of the bounded class
-  - ports: (a Port with declaration "input  logic clk", separated true and note nothing) followed by (a Port with declaration "input  logic rst", separated true and note "synchronous, active high: every value to its initial value") followed by (a Port, the event, from the bounded class followed by (for each event of the events of the bounded class, a Port, the argument, from each parameter of the parameters of the event, and the event) if the bounded class has a machine, otherwise nothing) followed by (for each query of the model queries of the bounded class, a Port, the question, from each parameter of the params of the query, and the query) followed by (for each value of the values of the bounded class, (a Port, the count, from the value followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), a Port with declaration ("output " followed by the declared of the kind of the value followed by " " followed by the register of the value followed by "_" followed by the position), separated true and note ("position " followed by the position followed by " of the " followed by the words of the name of the model attribute of the value followed by ", held when the count is above " followed by the position followed by (" (" followed by the span of the range of the kind of the value followed by ")" if the kind of the value is an IntKind, otherwise ""))) if the value has a capacity, otherwise a Port, the register, from the value)) followed by (a Port, the state, from the bounded class if the bounded class has a machine, otherwise nothing) followed by (for each query of the model queries of the bounded class, (a Port, the answer, from the query followed by (a Port, the misuse, from the query if there is a parameter of the params of the query such that the parameter has a range, otherwise nothing))) followed by a Port with declaration ("output " followed by the package of the model followed by the snake case of the name of the model followed by "_status_t status"), separated false and note "the result of the last event"
-  - items: nothing
+  - ports: (a Port with declaration "input  logic clk", separated true and note nothing) followed by (a Port with declaration "input  logic rst", separated true and note "synchronous, active high: every value to its initial value") followed by (a Port, the event, from the bounded class followed by (for each event of the events of the bounded class, a Port, the argument, from each parameter of the parameters of the event, and the event) if the bounded class has a machine, otherwise nothing) followed by (for each query of the model queries of the bounded class, a Port, the question, from each parameter of the params of the query, and the query) followed by (for each value of the values of the bounded class, (a Port, the count, from the value followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), a Port with declaration ("output " followed by the declared of the kind of the value followed by " " followed by the register of the value followed by "_" followed by the position), separated true and note ("position " followed by the position followed by " of the " followed by the words of the name of the model attribute of the value followed by ", held when the count is above " followed by the position followed by (" (" followed by the span of the range of the kind of the value followed by ")" if the kind of the value is an IntKind, otherwise ""))) if the value has a capacity, otherwise a Port, the register, from the value)) followed by (a Port, the state, from the bounded class if the bounded class has a machine, otherwise nothing) followed by (for each query of the model queries of the bounded class, (a Port, the answer, from the query followed by (a Port, the misuse, from the query if there is a parameter of the params of the query such that the parameter has a range, otherwise nothing))) followed by a Port with declaration ("output " followed by the status type of the model followed by " status"), separated false and note "the result of the last event"
+  - items: a BlankLine from the bounded class followed by (a CommentLine with text "Next values: the result of this cycle's event.") followed by the declarations of the values of the bounded class followed by (a Declaration with type name the state type of the bounded class and name (the state register of the bounded class followed by "_d") if the bounded class has a machine, otherwise nothing) followed by (a Declaration with type name the status type of the model and name "status_d") followed by (a Declaration with type name "logic" and name "accepted") followed by (a Declaration with type name "logic" and name "rules_ok") followed by ((a Directive with text "`ifdef FORMAL") followed by (a CommentLine with text "The transition taken in this cycle (0: none), for the covers.") followed by (a Declaration with type name ("logic [" followed by the transition top of the bounded class followed by ":0]") and name "f_transition") followed by a Directive with text "`endif" if the bounded class has a machine, otherwise nothing) followed by a BlankLine from the bounded class followed by an AlwaysFf from the bounded class
+
+Make a BlankLine from a BoundedClass.
+
+Make an AlwaysFf from a BoundedClass:
+  - trigger: "@(posedge clk)"
+  - body: an IfStatement with condition (an Atom with text "rst"), body (the resets of the values of the bounded class followed by (an Assignment with target the state register of the bounded class, kind "NonBlocking" and value (an Atom with text the initial state of the bounded class) if the bounded class has a machine, otherwise nothing) followed by an Assignment with target "status", kind "NonBlocking" and value (an Atom with text the ok of the target)) and alternatives (an Else with body ((for each register of the registers of the values of the bounded class, an Assignment with target the register, kind "NonBlocking" and value (an Atom with text (the register followed by "_d"))) followed by (an Assignment with target the state register of the bounded class, kind "NonBlocking" and value (an Atom with text (the state register of the bounded class followed by "_d")) if the bounded class has a machine, otherwise nothing) followed by an Assignment with target "status", kind "NonBlocking" and value (an Atom with text "status_d")))
 
 Make a Port, the event, from a BoundedClass:
   - declaration: "input  " followed by the package of the model followed by the snake case of the name of the model class of the bounded class followed by "_event_t ev"
@@ -109,12 +157,12 @@ Make a Port, the register, from a Value:
   - note: (the first line of the description of the model attribute of the value followed by " (" followed by the span of the range of the kind of the value followed by ")" if the kind of the value is an IntKind and the model attribute of the value has a description, the span of the range of the kind of the value if the kind of the value is an IntKind, otherwise the first line of the description of the model attribute of the value)
 
 Make a Port, the count, from a Value:
-  - declaration: "output logic [" followed by the number of (each power of the powers of the target such that the power is at most the capacity of the value) followed by ":0] " followed by the register of the value followed by "_count"
+  - declaration: "output " followed by the count type of the value followed by " " followed by the register of the value followed by "_count"
   - separated: true
   - note: "the number of the " followed by the words of the name of the model attribute of the value followed by " (from 0 to " followed by the capacity of the value followed by ")"
 
 Make a Port, the state, from a BoundedClass:
-  - declaration: "output " followed by the package of the model followed by the snake case of the name of the model class of the bounded class followed by "_" followed by the snake case of the name of the statemachine of the model class of the bounded class followed by "_t " followed by (the snake case of the name of the statemachine of the model class of the bounded class followed by the escape suffix of the target if there is a word of the kept words of the target such that the word is equal to the snake case of the name of the statemachine of the model class of the bounded class, otherwise the snake case of the name of the statemachine of the model class of the bounded class)
+  - declaration: "output " followed by the state type of the bounded class followed by " " followed by the state register of the bounded class
   - separated: true
   - note: nothing
 

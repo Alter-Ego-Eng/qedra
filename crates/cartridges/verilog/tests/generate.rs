@@ -272,7 +272,9 @@ fn ports_at_the_edges_agree_with_the_builder() {
             text += "    > A note.\n    > Its second line; assign x = 1;\n";
         }
     }
-    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Wire\n";
+    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Reg\n";
+    text += "  - signs: list of at most 3 integer from negative 4 to 4\n  - flags: list of at most 2 boolean\n  - wires: list of at most 4 Logic\n";
+    text += "\nState machine Always for a Gate:\n  - states: Idle, Begin (initial), Done\n  - on end with reg (integer from negative 3 to 3), Begin becomes Done\n  - on end with reg (integer from negative 3 to 3), Idle becomes Begin\n  - on start, Done becomes Idle\n";
     let model = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{e}"));
     let files = qed_cartridge_verilog::hand_written(&model).unwrap();
     let out = generate_text(&text).unwrap();
@@ -286,4 +288,11 @@ fn ports_at_the_edges_agree_with_the_builder() {
         "{gate}"
     );
     assert!(!gate.contains("assign x"), "{gate}");
+    for reset in [
+        "signs_count <= 2'd0;",
+        "signs_2 <= 4'sd0;",
+        "wire_ <= edges_pkg::LOGIC_REG;",
+    ] {
+        assert!(gate.contains(reset), "missing `{reset}`:\n{gate}");
+    }
 }

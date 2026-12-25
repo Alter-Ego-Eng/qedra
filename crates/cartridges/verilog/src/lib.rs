@@ -60,13 +60,14 @@ impl Cartridge for Verilog {
         let package = made.next().ok_or_else(|| missing("package"))?;
         out.emit(format!("{}_pkg.sv", g.prefix), print_unit(&package)?)?;
         for c in &g.classes {
-            // The transformation makes the banner and the ports, this crate
-            // the items, until they are made there too.
+            // The transformation makes the banner, the ports and the
+            // registers, this crate the logic and the properties, until they
+            // are made there too.
             let Some(Unit::Module {
                 banner,
                 name,
                 ports,
-                ..
+                items,
             }) = made.next()
             else {
                 return Err(missing(&c.prefix));
@@ -75,7 +76,7 @@ impl Cartridge for Verilog {
                 banner,
                 name,
                 ports,
-                items: g.items(c)?,
+                items: g.items(c, items)?,
             };
             out.emit(format!("{}.sv", c.prefix), print_unit(&unit)?)?;
         }

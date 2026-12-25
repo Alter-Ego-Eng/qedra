@@ -149,15 +149,20 @@ impl<'a> Gen<'a> {
             banner,
             name: c.prefix.clone(),
             ports,
-            items: self.items(c)?,
+            items: self.items(c, self.registers(c)?)?,
         })
     }
 
-    /// What is inside a module: the next values, the registers, the queries
-    /// and the properties.
-    pub(super) fn items(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
-        let cls = c.b.class;
-        // Next values
+    /// The declarations and the clocked registers as this builder writes
+    /// them: the oracle of those the transformation makes.
+    fn registers(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let mut items = self.declarations(c);
+        items.extend(self.clocked(c)?);
+        Ok(items)
+    }
+
+    /// The next value of each register, and what the event of the cycle does.
+    fn declarations(&self, c: &ClassGen<'_>) -> Vec<Statement> {
         let mut items = vec![
             Statement::BlankLine,
             comment_line("Next values: the result of this cycle's event."),
@@ -183,6 +188,48 @@ impl<'a> Gen<'a> {
             items.push(directive("`endif"));
         }
 
+        items
+    }
+
+    /// The registers, clocked: their initial values at reset, else the next.
+    fn clocked(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let mut reset = Vec::new();
+        for r in &c.regs {
+            reset.push(next(r.name.clone(), atom(self.initial(c, r)?)));
+        }
+        if let Some((name, _)) = &c.state {
+            let m = c.b.machine.unwrap();
+            reset.push(next(name.clone(), atom(self.qsl(c, &m.initial))));
+        }
+        reset.push(next("status", atom(self.qs(Outcome::Ok))));
+        let mut run = Vec::new();
+        for r in &c.regs {
+            run.push(next(r.name.clone(), atom(format!("{}_d", r.name))));
+        }
+        if let Some((name, _)) = &c.state {
+            run.push(next(name.clone(), atom(format!("{name}_d"))));
+        }
+        run.push(next("status", atom("status_d")));
+        Ok(vec![
+            Statement::BlankLine,
+            Statement::AlwaysFf {
+                trigger: CLOCK.into(),
+                body: chain(vec![(atom("rst"), reset)], Some(run)),
+            },
+        ])
+    }
+
+    /// What is inside a module: `made`, the declarations and the clocked
+    /// registers (which come last), with the logic between them and the
+    /// properties after them.
+    pub(super) fn items(
+        &self,
+        c: &ClassGen<'_>,
+        made: Vec<Statement>,
+    ) -> Result<Vec<Statement>, CartridgeError> {
+        let cls = c.b.class;
+        let mut items = made;
+        let clocked = items.split_off(items.len().saturating_sub(2));
         items.push(Statement::BlankLine);
         let mut body = Vec::new();
         for r in &c.regs {
@@ -228,30 +275,7 @@ impl<'a> Gen<'a> {
         items.push(always_comb(body));
 
         items.extend(self.query_logic(c)?);
-
-        // Registers
-        let mut reset = Vec::new();
-        for r in &c.regs {
-            reset.push(next(r.name.clone(), atom(self.initial(c, r)?)));
-        }
-        if let Some((name, _)) = &c.state {
-            let m = c.b.machine.unwrap();
-            reset.push(next(name.clone(), atom(self.qsl(c, &m.initial))));
-        }
-        reset.push(next("status", atom(self.qs(Outcome::Ok))));
-        let mut run = Vec::new();
-        for r in &c.regs {
-            run.push(next(r.name.clone(), atom(format!("{}_d", r.name))));
-        }
-        if let Some((name, _)) = &c.state {
-            run.push(next(name.clone(), atom(format!("{name}_d"))));
-        }
-        run.push(next("status", atom("status_d")));
-        items.push(Statement::BlankLine);
-        items.push(Statement::AlwaysFf {
-            trigger: CLOCK.into(),
-            body: chain(vec![(atom("rst"), reset)], Some(run)),
-        });
+        items.extend(clocked);
 
         // Assertions
         let ranges = self.range_checks(c, "");
