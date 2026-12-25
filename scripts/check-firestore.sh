@@ -26,9 +26,10 @@ python3 crates/cartridges/python-firestore/tests/python/check_pure.py
 if command -v ruff >/dev/null; then
   (
     cd generated/firestore/observatory/python-firestore
-    ruff check --isolated --no-cache --target-version py310 \
-      --select E,F,W,I,N,UP,B \
-      --config "lint.isort.known-first-party=['observatory_tenancy']" .
+    # With the generated pyproject (the context module is first party):
+    # ruff's default rules and the common extra sets a project enables.
+    ruff check --no-cache --target-version py310 \
+      --extend-select E,W,I,N,UP,B,SIM,C4,PIE,RET .
     ruff format --isolated --no-cache --check \
       --config "format.skip-magic-trailing-comma=true" .
   )

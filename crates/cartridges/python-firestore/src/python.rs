@@ -75,7 +75,7 @@ pub(crate) fn pyproject(s: &Schema) -> String {
          build-backend = \"setuptools.build_meta\"\n\
          \n\
          [tool.setuptools]\n\
-         packages = [\"{package}\"]\n{ruff}",
+         packages = [\"{package}\"]\n{ruff}{isort}",
         name = lit(&s.package.replace('_', "-")),
         version = s.version,
         description = lit(&format!("Firestore store of the model {}", s.model)),
@@ -85,6 +85,15 @@ pub(crate) fn pyproject(s: &Schema) -> String {
         ruff = match layout::width() {
             layout::WIDTH => String::new(),
             w => format!("\n[tool.ruff]\nline-length = {w}\n"),
+        },
+        // The profile's context module is the application's own code: its
+        // import stands with the first-party ones (ruff I001).
+        isort = match &s.context {
+            Some((module, _)) => format!(
+                "\n[tool.ruff.lint.isort]\nknown-first-party = [{}]\n",
+                lit(module.split('.').next().unwrap_or(module))
+            ),
+            None => String::new(),
         },
     )
 }

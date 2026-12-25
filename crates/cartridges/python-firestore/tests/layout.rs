@@ -96,7 +96,12 @@ fn the_default_layout_is_ruffs_at_88_columns() {
         access.contains("    \"auditor\": (\n        frozenset({\"Campaign\", "),
         "{access}"
     );
-    assert!(!out.files()["pyproject.toml"].contains("[tool.ruff]"));
+    assert!(!out.files()["pyproject.toml"].contains("[tool.ruff]\n"));
+    // The profile's context module imports as first party (ruff I001).
+    assert!(
+        out.files()["pyproject.toml"]
+            .ends_with("\n[tool.ruff.lint.isort]\nknown-first-party = [\"observatory_tenancy\"]\n")
+    );
     assert_ruff_layout(&out, 88);
 }
 
@@ -104,7 +109,7 @@ fn the_default_layout_is_ruffs_at_88_columns() {
 fn the_profile_sets_the_line_length() {
     let out = generate(Some(100));
     assert!(
-        out.files()["pyproject.toml"].ends_with("\n[tool.ruff]\nline-length = 100\n"),
+        out.files()["pyproject.toml"].contains("\n[tool.ruff]\nline-length = 100\n"),
         "{}",
         out.files()["pyproject.toml"]
     );

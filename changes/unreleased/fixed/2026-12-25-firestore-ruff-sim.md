@@ -1,0 +1,1 @@
+- The generated Firestore store passes ruff's default rules with `E`, `W`, `I`, `N`, `UP`, `B`, `SIM`, `C4`, `PIE` and `RET` (a nested `if` in `check_key` flagged by `SIM102` is one condition), and its `pyproject.toml` names the profile's context module as first-party code for import sorting.

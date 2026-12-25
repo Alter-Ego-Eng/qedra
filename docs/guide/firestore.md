@@ -26,9 +26,10 @@ checks of writes can be tested anywhere.
 
 The package is printed in `ruff format` layout (88 columns, or the profile's
 `line_length`, which `pyproject.toml` then gives ruff) and passes `ruff
-check` with the naming (`N`) and import-sorting (`I`) rules: errors end in
-`Error`, and the profile's context module is imported as first-party code,
-after the third-party imports. It passes `mypy --strict`: the three
+check` with its default rules and the `E`, `W`, `I`, `N`, `UP`, `B`, `SIM`,
+`C4`, `PIE` and `RET` sets: errors end in `Error`, and the profile's context
+module is imported as first-party code, after the third-party imports
+(`pyproject.toml` names it in `[tool.ruff.lint.isort] known-first-party`). It passes `mypy --strict`: the three
 `@firestore.transactional` lines carry `# type: ignore[untyped-decorator,
 misc, unused-ignore]`, as the client library's decorator is untyped. No
 formatter runs when generating; the layout is part of the output, the same

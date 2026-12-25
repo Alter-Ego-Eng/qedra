@@ -200,9 +200,8 @@ def check_key(
     when a text key does not match the key's pattern (that of its format)."""
     if isinstance(key, bool) or not isinstance(key, (str, int)):
         raise InvalidError(f"{what} must be a text or a whole number")
-    if pattern is not None and isinstance(key, str):
-        if re.fullmatch(pattern, key) is None:
-            raise InvalidError(_mismatch(what, pattern, format))
+    if isinstance(key, str) and pattern is not None and not re.fullmatch(pattern, key):
+        raise InvalidError(_mismatch(what, pattern, format))
     text = str(key)
     reserved = text in (".", "..") or (text.startswith("__") and text.endswith("__"))
     if not text or "/" in text or reserved or len(text.encode()) > 1500:
