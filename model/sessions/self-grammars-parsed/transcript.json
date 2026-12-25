@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-parsed/before.tuml",
+  "change": "Let a printing grammar that also reads (step 56b) leave some of its rules to the language's own parser: the values and conditions of a transformation, which the next two words cannot decide. It names them before its first rule, as it names its joins.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nReplace:\n  A PrintingGrammar has:\n  > A grammar as people write it and printers follow it (step 54a), in ISO\n  > EBNF (ISO/IEC 14977): rules made of words, classes of words,\n  > references to rules, sequences, choices, optional parts and\n  > repetitions. `qed grammar` reads it from EBNF text and writes it back;\n  > its checking form, a BnfGrammar, is what the grammar gate checks.\n    - name: text\n    - start: text\n      > The first rule.\n    - rules: one or more GrammarRule\n    - indentation: optional integer from 1 to 8\n      > The spaces each `? indent ?` adds to the lines after it (step\n      > 54d), written before the first rule as `? indentation 4 ?`; two\n      > when absent.\n    - width: optional integer from 20 to 200\n      > The longest line, which groups and alternatives that must fit\n      > measure against (step 54d), written before the first rule as `?\n      > width 100 ?`; 100 when absent.\n    - uses: list of text\n      > When the grammar is a module of a larger one (qed's own languages\n      > in `model/grammar/qed/`, step 56): the rules of other modules it\n      > refers to, written before the first rule as `? uses value, factor\n      > ?`. They are its joins, the only places where a change to another\n      > module can change how it reads: `qed grammar NAME --check` refuses\n      > a reference to another module's rule that is not among them.\n    - parsed: list of text\n      > When a parser is compiled from the grammar as well (step 56b): the\n      > rules it leaves to the language's own parser, written before the\n      > first rule as `? parsed term, condition ?`. A reference to one reads\n      > what that parser reads there, as a class of words does, and the\n      > rule's own body only prints: a transformation's values and\n      > conditions, which the next two words do not decide.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

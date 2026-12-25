@@ -218,18 +218,6 @@ impl Made for OperationParts {
     }
 }
 
-fn punctuation(word: &str) -> Option<(Tok, &'static str)> {
-    Some(match word {
-        ":" => (Tok::Colon, ":"),
-        "," => (Tok::Comma, ","),
-        "." => (Tok::Period, "."),
-        "(" => (Tok::LParen, "("),
-        ")" => (Tok::RParen, ")"),
-        "-" => (Tok::Dash, "-"),
-        _ => return None,
-    })
-}
-
 impl<'t> Reader<'t> {
     fn new(text: &'t str, tokens: &'t [Token], texts: bool, recover: bool) -> Self {
         let lines = if texts {
@@ -275,13 +263,7 @@ impl<'t> Reader<'t> {
     /// Whether the word `k` after the next is `word`.
     #[inline]
     pub(crate) fn is_at(&self, k: usize, word: &'static str) -> bool {
-        match punctuation(word) {
-            Some((t, s)) => {
-                self.p.probe(self.p.i + k, super::Expected::Symbol(s));
-                *self.p.peek_at(k) == t
-            }
-            None => self.p.is_word_at(k, word) && self.found(self.p.i + k, word),
-        }
+        self.p.is_word_at(k, word) && self.found(self.p.i + k, word)
     }
 
     /// Notes that a test found `word` at token `at`.

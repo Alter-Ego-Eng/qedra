@@ -208,6 +208,13 @@ pub struct PrintingGrammar {
     /// module can change how it reads: `qed grammar NAME --check` refuses
     /// a reference to another module's rule that is not among them.
     pub uses: Vec<String>,
+    /// When a parser is compiled from the grammar as well (step 56b): the
+    /// rules it leaves to the language's own parser, written before the
+    /// first rule as `? parsed term, condition ?`. A reference to one reads
+    /// what that parser reads there, as a class of words does, and the
+    /// rule's own body only prints: a transformation's values and
+    /// conditions, which the next two words do not decide.
+    pub parsed: Vec<String>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,

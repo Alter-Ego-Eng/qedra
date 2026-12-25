@@ -50,6 +50,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
         indentation: None,
         width: None,
         uses: Vec::new(),
+        parsed: Vec::new(),
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -97,6 +98,9 @@ pub fn to_ebnf(g: &PrintingGrammar) -> String {
     }
     if !g.uses.is_empty() {
         head.push_str(&format!("? uses {} ?\n", g.uses.join(", ")));
+    }
+    if !g.parsed.is_empty() {
+        head.push_str(&format!("? parsed {} ?\n", g.parsed.join(", ")));
     }
     head + &rules
 }
@@ -166,8 +170,11 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     // `? width 100 ?`: the longest line.
     let mut indentation = None;
     let mut width = None;
-    // `? uses value, factor ?`: a module's joins (step 56).
+    // `? uses value, factor ?`: a module's joins (step 56); `? parsed
+    // term ?`: the rules a compiled reader leaves to the language's own
+    // parser (step 56b).
     let mut uses = Vec::new();
+    let mut parsed = Vec::new();
     while let Some(Tok::Special(text)) = p.peek().cloned() {
         let line = p.line();
         let number = |word: &str, low: i64, high: i64| {
@@ -180,16 +187,12 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         } else if let Some(n) = number("width ", 20, 200) {
             width = Some(n);
         } else if let Some(names) = text.strip_prefix("uses ") {
-            uses.extend(
-                names
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|n| !n.is_empty())
-                    .map(String::from),
-            );
+            uses.extend(rule_names(names));
+        } else if let Some(names) = text.strip_prefix("parsed ") {
+            parsed.extend(rule_names(names));
         } else {
             return Err(format!(
-                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, or ? uses RULE, RULE ?"
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, ? uses RULE, RULE ? or ? parsed RULE, RULE ?"
             ));
         }
         p.at += 1;
@@ -232,7 +235,17 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         indentation,
         width,
         uses,
+        parsed,
     })
+}
+
+/// The rule names of a header mark: `value, factor`.
+fn rule_names(names: &str) -> impl Iterator<Item = String> + '_ {
+    names
+        .split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(String::from)
 }
 
 #[derive(Debug, Clone, PartialEq)]

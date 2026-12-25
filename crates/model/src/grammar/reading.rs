@@ -9,7 +9,12 @@
 //! - a class of words is a part of the model language that the model's
 //!   own parser reads (`TUML_DECLARATION`, `TUML_MODEL`): its value is the
 //!   text as written ([`crate::tuml::syntax::reading::CLASSES`]);
-//! - `x=ABSENT` and `x+=END` read nothing;
+//! - `x=ABSENT` and `x+=END` read nothing, nor do the classes a reader
+//!   knows as tests (`TUML_OWN_VARIABLE`): they say when to print;
+//! - a rule the grammar names `? parsed … ?` is read by the language's own
+//!   parser, as a class of words is: its body only prints;
+//! - a flag of one word (`many?="are"`) is read as that word, and is true
+//!   when read;
 //! - alternatives that begin with the same terms read them once, then
 //!   are decided by the next words: at most [`LOOKAHEAD`] of them, tried in
 //!   the grammar's order. When none is there, the last alternative that
@@ -76,6 +81,37 @@ pub struct Choice<'t> {
 /// The rules of a grammar, for reading.
 pub struct Reading<'g> {
     rules: BTreeMap<&'g str, &'g Term>,
+    /// The rules left to the language's own parser.
+    parsed: Vec<&'g str>,
+    /// The classes of words that read nothing.
+    tests: &'static [&'static str],
+}
+
+/// The parser compiled from a grammar reads with the reader of its
+/// language: its classes of words, and those that only test.
+pub struct Reader {
+    /// The module of the reader, in the model crate.
+    pub module: &'static str,
+    pub classes: &'static [&'static str],
+    pub tests: &'static [&'static str],
+}
+
+/// The reader of the language `g` reads: patches (the model language's
+/// parser) or transformations. A grammar of another name reads with the
+/// model language's classes.
+pub fn reader(g: &PrintingGrammar) -> Reader {
+    match g.name.as_str() {
+        "transformation.print" => Reader {
+            module: "crate::tuml::transformation::reading",
+            classes: crate::tuml::transformation::reading::CLASSES,
+            tests: crate::tuml::transformation::reading::TESTS,
+        },
+        _ => Reader {
+            module: "crate::tuml::syntax::reading",
+            classes: crate::tuml::syntax::reading::CLASSES,
+            tests: &[],
+        },
+    }
 }
 
 /// The items of a sequence, or the term alone.
@@ -86,21 +122,53 @@ pub fn items(t: &Term) -> Vec<&Term> {
     }
 }
 
-/// Terms that read nothing.
-fn silent(t: &Term) -> bool {
-    match t {
-        Term::Layout { .. } | Term::Case { .. } => true,
-        Term::Lexeme { class } => class == "END" || class == "ABSENT",
-        Term::Assignment { term, .. } => silent(term),
-        _ => false,
-    }
-}
-
 impl<'g> Reading<'g> {
     pub fn new(g: &'g PrintingGrammar) -> Self {
         Reading {
             rules: g.rules.iter().map(|r| (r.name.as_str(), &r.body)).collect(),
+            parsed: g.parsed.iter().map(String::as_str).collect(),
+            tests: reader(g).tests,
         }
+    }
+
+    /// Whether `rule` is left to the language's own parser.
+    pub fn is_parsed(&self, rule: &str) -> bool {
+        self.parsed.contains(&rule)
+    }
+
+    /// Whether `class` only tests, reading nothing.
+    pub fn is_test(&self, class: &str) -> bool {
+        class == "END" || class == "ABSENT" || self.tests.contains(&class)
+    }
+
+    /// Terms that read nothing.
+    fn silent(&self, t: &Term) -> bool {
+        match t {
+            Term::Layout { .. } | Term::Case { .. } => true,
+            Term::Lexeme { class } => self.is_test(class),
+            Term::Assignment { term, .. } => self.silent(term),
+            _ => false,
+        }
+    }
+
+    /// The rules a compiled parser reads: those the first reaches without
+    /// passing through a rule left to the language's own parser.
+    pub fn compiled(&self, start: &str) -> Vec<&'g str> {
+        let mut out: Vec<&'g str> = Vec::new();
+        let mut todo = vec![start];
+        while let Some(r) = todo.pop() {
+            let Some((&name, &body)) = self.rules.get_key_value(r) else {
+                continue;
+            };
+            if out.contains(&name) || self.is_parsed(name) {
+                continue;
+            }
+            out.push(name);
+            let mut used = Vec::new();
+            refs(body, &mut used);
+            todo.extend(used.into_iter().rev());
+        }
+        out
     }
 
     /// The words (at most `k`) that `items` can begin with, each list in
@@ -144,7 +212,14 @@ impl<'g> Reading<'g> {
             p
         };
         match first {
-            t if silent(t) => self.walk(rest.to_vec(), k, prefix, out, depth),
+            t if self.silent(t) => self.walk(rest.to_vec(), k, prefix, out, depth),
+            Term::RuleRef { rule } if self.is_parsed(rule) => self.walk(
+                rest.to_vec(),
+                k,
+                atom(Atom::Class(rule.clone())),
+                out,
+                depth,
+            ),
             Term::Literal { text } => {
                 self.walk(rest.to_vec(), k, atom(Atom::Word(text.clone())), out, depth)
             }
@@ -363,37 +438,66 @@ fn expected(options: &[usize], rests: &[Vec<&Term>]) -> String {
     }
 }
 
+/// The rules `t` refers to, in order, each once.
+pub fn refs<'t>(t: &'t Term, out: &mut Vec<&'t str>) {
+    match t {
+        Term::RuleRef { rule } => {
+            if !out.contains(&rule.as_str()) {
+                out.push(rule);
+            }
+        }
+        Term::Assignment { term, .. } | Term::Optional { term } | Term::Repetition { term } => {
+            refs(term, out)
+        }
+        Term::Sequence { items } => items.iter().for_each(|i| refs(i, out)),
+        Term::Alternatives { options } => options.iter().for_each(|o| refs(o, out)),
+        _ => {}
+    }
+}
+
 /// What reading `g` would refuse: a class no reader knows, a choice the
 /// next [`LOOKAHEAD`] words do not decide, an optional part or repetition
-/// that may read nothing.
+/// that may read nothing, a rule left to the parser that is not one. The
+/// rules left to the language's own parser, and those only they reach,
+/// are not read.
 pub fn check(g: &PrintingGrammar) -> Vec<String> {
     let reading = Reading::new(g);
+    let classes = reader(g).classes;
     let mut out = Vec::new();
-    for r in &g.rules {
-        walk_check(&reading, &r.name, &r.body, &mut out);
+    for p in &g.parsed {
+        if !g.rules.iter().any(|r| &r.name == p) {
+            out.push(format!("? parsed ?: no rule {p}"));
+        }
+    }
+    let compiled = reading.compiled(&g.start);
+    for r in g
+        .rules
+        .iter()
+        .filter(|r| compiled.contains(&r.name.as_str()))
+    {
+        walk_check(&reading, classes, &r.name, &r.body, &mut out);
     }
     out
 }
 
-fn walk_check(reading: &Reading, rule: &str, t: &Term, out: &mut Vec<String>) {
+fn walk_check(reading: &Reading, classes: &[&str], rule: &str, t: &Term, out: &mut Vec<String>) {
     match t {
         Term::Lexeme { class } => {
-            if class != "END"
-                && class != "ABSENT"
-                && !crate::tuml::syntax::reading::CLASSES.contains(&class.as_str())
-            {
+            if !reading.is_test(class) && !classes.contains(&class.as_str()) {
                 out.push(format!("{rule}: no reader for the class {class}"));
             }
         }
         Term::Assignment { term, operator, .. } => {
-            if *operator == AssignOperator::SetFlag {
-                out.push(format!("{rule}: a flag (?=) is not read yet"));
+            if *operator == AssignOperator::SetFlag && !matches!(**term, Term::Literal { .. }) {
+                out.push(format!(
+                    "{rule}: a flag (?=) is read only as one word or punctuation"
+                ));
             }
-            walk_check(reading, rule, term, out);
+            walk_check(reading, classes, rule, term, out);
         }
         Term::Sequence { items } => {
             for i in items {
-                walk_check(reading, rule, i, out);
+                walk_check(reading, classes, rule, i, out);
             }
         }
         Term::Alternatives { options } => {
@@ -401,21 +505,22 @@ fn walk_check(reading: &Reading, rule: &str, t: &Term, out: &mut Vec<String>) {
                 out.push(format!("{rule}: {e}"));
             }
             for o in options {
-                walk_check(reading, rule, o, out);
+                walk_check(reading, classes, rule, o, out);
             }
         }
         Term::Optional { term } | Term::Repetition { term } => {
             if let Err(e) = reading.starts(term) {
                 out.push(format!("{rule}: {e}"));
             }
-            walk_check(reading, rule, term, out);
+            walk_check(reading, classes, rule, term, out);
         }
         Term::Literal { .. } | Term::RuleRef { .. } | Term::Layout { .. } | Term::Case { .. } => {}
     }
 }
 
-/// Whether `g` is meant to be read: it uses a class of words a reader
-/// knows (`TUML_MODEL`).
+/// Whether `g` is meant to be read: it uses a class of words the
+/// model language's reader knows (`TUML_MODEL`), or leaves rules to a
+/// language's own parser.
 pub fn is_read(g: &PrintingGrammar) -> bool {
     fn uses(t: &Term) -> bool {
         match t {
@@ -430,7 +535,7 @@ pub fn is_read(g: &PrintingGrammar) -> bool {
             _ => false,
         }
     }
-    g.rules.iter().any(|r| uses(&r.body))
+    !g.parsed.is_empty() || g.rules.iter().any(|r| uses(&r.body))
 }
 
 #[cfg(test)]

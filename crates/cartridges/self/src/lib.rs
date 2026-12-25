@@ -80,6 +80,12 @@ impl Cartridge for SelfCartridge {
                 "rust/transformation_printer.rs".to_string(),
                 printer::transformation(input.model)?,
             )?;
+            // ... and read back by the same grammar (step 56b), the values
+            // and conditions left to the transformation parser.
+            out.emit(
+                "rust/transformation_parser.rs".to_string(),
+                parser::transformations(input.model)?,
+            )?;
         }
         Ok(())
     }

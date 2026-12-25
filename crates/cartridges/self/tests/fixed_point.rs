@@ -38,10 +38,9 @@ fn generated_self_is_a_fixed_point() {
         // The Rust and the Lean of each metamodel; with the sentences,
         // their printer and the transformation that makes them, compiled
         // (step 56a); with transformations and patches, their printer;
-        // with patches, their parser too (step 56b).
+        // with patches and transformations, their parser too (step 56b).
         let expected = match model.name.as_str() {
-            "Sentences" | "Patches" => 4,
-            "Transformation" => 3,
+            "Sentences" | "Patches" | "Transformation" => 4,
             _ => 2,
         };
         assert_eq!(out.files().len(), expected, "{rel}");

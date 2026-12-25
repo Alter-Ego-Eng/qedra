@@ -2,8 +2,8 @@
 // Regenerate with `qed gen self`; CI checks that this file is a fixed point.
 //! The printing grammar `patch.print` read in reverse (step 56b): one function
 //! per rule, deciding from the next words what the grammar wrote
-//! (`crate::grammar::reading`), the words of the model language read
-//! by the model's own parser (`crate::tuml::syntax::reading`).
+//! (`crate::grammar::reading`), the words of its language read by the
+//! language's own parser (`crate::tuml::syntax::reading`).
 
 use crate::patches::*;
 use crate::tuml::Error;

@@ -329,6 +329,13 @@ structure PrintingGrammar where
     module can change how it reads: `qed grammar NAME --check` refuses
     a reference to another module's rule that is not among them. -/
   uses : Array String
+  /-- When a parser is compiled from the grammar as well (step 56b): the
+    rules it leaves to the language's own parser, written before the
+    first rule as `? parsed term, condition ?`. A reference to one reads
+    what that parser reads there, as a class of words does, and the
+    rule's own body only prints: a transformation's values and
+    conditions, which the next two words do not decide. -/
+  parsed : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
@@ -338,7 +345,8 @@ instance : ToJson PrintingGrammar where
     ("rules", (Json.ofArray toJson) x.rules),
     ("indentation", (Json.ofOption toJson) x.indentation),
     ("width", (Json.ofOption toJson) x.width),
-    ("uses", (Json.ofArray toJson) x.uses)]
+    ("uses", (Json.ofArray toJson) x.uses),
+    ("parsed", (Json.ofArray toJson) x.parsed)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
@@ -348,7 +356,8 @@ instance : FromJson PrintingGrammar where
       rules := (← j.getWith (Json.toArray fromJson?) "rules"),
       indentation := (← j.getWith (Json.toOption fromJson?) "indentation"),
       width := (← j.getWith (Json.toOption fromJson?) "width"),
-      uses := (← j.getWith (Json.toArray fromJson?) "uses") }
+      uses := (← j.getWith (Json.toArray fromJson?) "uses"),
+      parsed := (← j.getWith (Json.toArray fromJson?) "parsed") }
 
 /-! ## Rules -/
 

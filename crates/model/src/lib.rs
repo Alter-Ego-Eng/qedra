@@ -147,6 +147,11 @@ pub mod transformation;
 #[rustfmt::skip]
 #[path = "../../../generated/self/rust/transformation_printer.rs"]
 pub mod transformation_printer;
+/// Transformations read: the same printing grammar compiled into a parser
+/// by the self cartridge (step 56b), the values and conditions read by the
+/// transformation parser (`tuml::transformation::reading`).
+#[path = "../../../generated/self/rust/transformation_parser.rs"]
+pub(crate) mod transformation_parser;
 /// The part of WIT qed writes (a component's interface), generated from
 /// `model/self/wit.tuml`: what the `wasm-component` cartridge prints with
 /// the printing grammar `model/grammar/wit.print.ebnf` (step 54d).

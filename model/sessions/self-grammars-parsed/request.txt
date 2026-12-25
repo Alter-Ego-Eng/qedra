@@ -1,0 +1,1 @@
+Let a printing grammar that also reads (step 56b) leave some of its rules to the language's own parser: the values and conditions of a transformation, which the next two words cannot decide. It names them before its first rule, as it names its joins.

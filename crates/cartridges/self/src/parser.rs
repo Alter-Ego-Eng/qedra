@@ -17,7 +17,7 @@ use std::fmt::Write;
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::rust::{ident as rust_ident, snake};
-use qed_model::grammar::reading::{Atom, Decision, Reading, items, symbol};
+use qed_model::grammar::reading::{Atom, Decision, Reading, items, reader, refs, symbol};
 use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::structure::{Base, Field, Shape, Structure};
 
@@ -34,7 +34,9 @@ struct Part {
 }
 
 /// The parts of a class: its fields, and for an abstract class its kinds
-/// with their fields.
+/// with their fields; or why the class cannot be read.
+type ClassParts = Result<Parts, String>;
+
 struct Parts {
     fields: BTreeMap<String, Part>,
     order: Vec<String>,
@@ -45,7 +47,7 @@ struct Compiler<'g> {
     g: &'g PrintingGrammar,
     reading: Reading<'g>,
     rules: BTreeMap<&'g str, (&'g Term, String)>,
-    parts: BTreeMap<String, Parts>,
+    parts: BTreeMap<String, ClassParts>,
     out: String,
     depth: usize,
     /// Whether the rule being compiled is the first one, whose objects
@@ -77,7 +79,7 @@ impl<'g> Compiler<'g> {
                 .ok_or_else(|| format!("rule {} returns no class", r.name))?;
             rules.insert(r.name.as_str(), (&r.body, class));
         }
-        let mut parts = BTreeMap::new();
+        let mut parts: BTreeMap<String, ClassParts> = BTreeMap::new();
         for r in &structure.records {
             let mut p = Parts {
                 fields: BTreeMap::new(),
@@ -106,11 +108,14 @@ impl<'g> Compiler<'g> {
                     }
                 }
             };
-            if r.union {
+            // A class whose parts cannot be read is refused where it is
+            // read only.
+            let made = if r.union {
                 let mut kinds = Vec::new();
+                let mut made = Ok(());
                 for v in &r.variants {
                     for f in &v.fields {
-                        add(&mut p, f)?;
+                        made = made.and_then(|()| add(&mut p, f));
                     }
                     kinds.push((
                         v.name.clone(),
@@ -118,12 +123,11 @@ impl<'g> Compiler<'g> {
                     ));
                 }
                 p.kinds = Some(kinds);
+                made
             } else {
-                for f in &r.fields {
-                    add(&mut p, f)?;
-                }
-            }
-            parts.insert(r.name.clone(), p);
+                r.fields.iter().try_for_each(|f| add(&mut p, f))
+            };
+            parts.insert(r.name.clone(), made.map(|()| p));
         }
         Ok(Compiler {
             g,
@@ -149,10 +153,19 @@ impl<'g> Compiler<'g> {
             .ok_or_else(|| format!("no rule {rule}"))
     }
 
+    /// The parts of `class`, or why it cannot be read.
+    fn class_parts(&self, class: &str) -> Result<&Parts, String> {
+        match self.parts.get(class) {
+            Some(Ok(p)) => Ok(p),
+            Some(Err(e)) => Err(format!("{class}: {e}")),
+            None => Err(format!("no class {class}")),
+        }
+    }
+
     fn part(&self, class: &str, attribute: &str) -> Result<Part, String> {
-        self.parts
-            .get(class)
-            .and_then(|p| p.fields.get(attribute))
+        self.class_parts(class)?
+            .fields
+            .get(attribute)
             .cloned()
             .ok_or_else(|| format!("{class} has no attribute {attribute}"))
     }
@@ -175,12 +188,12 @@ impl<'g> Compiler<'g> {
             Term::Layout { .. } => {}
             Term::Literal { text } => self.line(&read_word(text)),
             Term::Case { kind } => {
-                if self.parts.get(class).is_none_or(|p| p.kinds.is_none()) {
+                if self.class_parts(class)?.kinds.is_none() {
                     return Err(format!("#{kind} chooses a kind of {class}, which has none"));
                 }
                 self.line(&format!("p.kind = Some({class}Kind::{kind});"));
             }
-            Term::Lexeme { class: c } if c == "END" || c == "ABSENT" => {}
+            Term::Lexeme { class: c } if self.reading.is_test(c) => {}
             Term::Lexeme { class: c } => self.line(&format!("r.word(class::{c}, &mut ())?;")),
             Term::Sequence { items } => {
                 let items: Vec<&Term> = items.iter().collect();
@@ -211,6 +224,9 @@ impl<'g> Compiler<'g> {
                 self.depth -= 1;
                 self.line("}");
             }
+            Term::RuleRef { rule } if self.reading.is_parsed(rule) => {
+                self.line(&format!("r.{rule}(&mut ())?;"));
+            }
             Term::RuleRef { rule } => {
                 let of = self.class_of(rule)?;
                 if of != class {
@@ -234,7 +250,7 @@ impl<'g> Compiler<'g> {
         term: &Term,
         class: &str,
     ) -> Result<(), String> {
-        if matches!(term, Term::Lexeme { class } if class == "END" || class == "ABSENT") {
+        if matches!(term, Term::Lexeme { class } if self.reading.is_test(class)) {
             return Ok(());
         }
         let part = self.part(class, attribute)?;
@@ -243,8 +259,14 @@ impl<'g> Compiler<'g> {
             _ => format!("p.{} = Some({v});", part.rust),
         };
         match (operator, term) {
+            (AssignOperator::SetFlag, Term::Literal { text }) => {
+                self.line(&read_word(text));
+                self.line(&format!("p.{} = Some(true);", part.rust));
+            }
             (AssignOperator::SetFlag, _) => {
-                return Err(format!("{attribute}: a flag is not read yet"));
+                return Err(format!(
+                    "{attribute}: a flag of more than a word is not read"
+                ));
             }
             (_, Term::Lexeme { class: c }) => {
                 let read = if part.ty == "i64" { "number" } else { "word" };
@@ -253,6 +275,9 @@ impl<'g> Compiler<'g> {
             (_, Term::Literal { text }) => {
                 self.line(&read_word(text));
                 self.line(&set(&format!("{text:?}.to_string()")));
+            }
+            (_, Term::RuleRef { rule }) if self.reading.is_parsed(rule) => {
+                self.line(&format!("r.{rule}(&mut p.{})?;", part.rust));
             }
             (_, Term::RuleRef { rule }) => {
                 let of = self.class_of(rule)?.to_string();
@@ -307,10 +332,12 @@ impl<'g> Compiler<'g> {
         if let Some(body) = entry_body {
             refs(body, &mut used);
         }
-        for rule in used.iter().filter(|r| objects.contains_key(r.as_str())) {
+        for rule in used.iter().filter(|r| objects.contains_key(**r)) {
             let words: Vec<String> = self
                 .reading
-                .starts(&Term::RuleRef { rule: rule.clone() })?
+                .starts(&Term::RuleRef {
+                    rule: rule.to_string(),
+                })?
                 .into_iter()
                 .filter_map(|a| match a {
                     Atom::Word(w) => Some(format!("{w:?}")),
@@ -346,6 +373,7 @@ impl<'g> Compiler<'g> {
         Ok(())
     }
 
+    /// The test that the next words begin one of `atoms`.
     /// The test that the next words begin one of `atoms`.
     fn tests(&self, atoms: &[Atom]) -> Result<String, String> {
         atoms
@@ -442,10 +470,7 @@ impl<'g> Compiler<'g> {
 
     /// The parts of a class and how they are made into an object.
     fn parts(&mut self, class: &str) -> Result<(), String> {
-        let p = self
-            .parts
-            .get(class)
-            .ok_or_else(|| format!("no class {class}"))?;
+        let p = self.class_parts(class)?;
         let order = p.order.clone();
         let fields = p.fields.clone();
         let kinds = p.kinds.clone();
@@ -494,7 +519,7 @@ impl<'g> Compiler<'g> {
                 Shape::Single if ["String", "i64", "bool"].contains(&f.ty.as_str()) => {
                     format!("{}: self.{}.unwrap_or_default()", f.rust, f.rust)
                 }
-                Shape::Single => return Err(format!("{name} holds one {}, not read yet", f.ty)),
+                Shape::Single => format!("{}: self.{}.expect(\"{name} read\")", f.rust, f.rust),
                 _ => format!("{}: self.{}", f.rust, f.rust),
             })
         };
@@ -547,19 +572,20 @@ impl<'g> Compiler<'g> {
     fn compile(mut self, source: &str, module: &str) -> Result<String, String> {
         let entry = self.g.start.clone();
         let class = self.class_of(&entry)?.to_string();
+        let reader = reader(self.g).module;
         self.out = format!(
             "// @generated by qed cartridge `self` from {source}. Do not edit.\n\
              // Regenerate with `qed gen self`; CI checks that this file is a fixed point.\n\
              //! The printing grammar `{}` read in reverse (step 56b): one function\n\
              //! per rule, deciding from the next words what the grammar wrote\n\
-             //! (`crate::grammar::reading`), the words of the model language read\n\
-             //! by the model's own parser (`crate::tuml::syntax::reading`).\n\n",
+             //! (`crate::grammar::reading`), the words of its language read by the\n\
+             //! language's own parser (`{reader}`).\n\n",
             self.g.name
         );
         self.line(&format!("use crate::{module}::*;"));
         self.line("use crate::tuml::Error;");
         self.line("use crate::tuml::lexer::Tok;");
-        self.line("use crate::tuml::syntax::reading::{Reader, class};");
+        self.line(&format!("use {reader}::{{Reader, class}};"));
         self.line("");
         self.line(&format!("/// A {class} read as the grammar writes it."));
         self.line(&format!(
@@ -572,8 +598,14 @@ impl<'g> Compiler<'g> {
         self.line("r.made(p, at)");
         self.depth -= 1;
         self.line("}");
+        let compiled = self.reading.compiled(&entry);
         let mut classes: Vec<String> = Vec::new();
-        for r in &self.g.rules {
+        for r in self
+            .g
+            .rules
+            .iter()
+            .filter(|r| compiled.contains(&r.name.as_str()))
+        {
             let c = r.returns.clone().unwrap_or_default();
             if !classes.contains(&c) {
                 classes.push(c);
@@ -587,6 +619,7 @@ impl<'g> Compiler<'g> {
             .g
             .rules
             .iter()
+            .filter(|r| compiled.contains(&r.name.as_str()))
             .map(|r| {
                 (
                     r.name.clone(),
@@ -629,23 +662,6 @@ fn starts_name(rule: &str) -> String {
     format!("{}_STARTS", rule.to_uppercase())
 }
 
-/// The rules `t` refers to, in order, each once.
-fn refs(t: &Term, out: &mut Vec<String>) {
-    match t {
-        Term::RuleRef { rule } => {
-            if !out.contains(rule) {
-                out.push(rule.clone());
-            }
-        }
-        Term::Assignment { term, .. } | Term::Optional { term } | Term::Repetition { term } => {
-            refs(term, out)
-        }
-        Term::Sequence { items } => items.iter().for_each(|i| refs(i, out)),
-        Term::Alternatives { options } => options.iter().for_each(|o| refs(o, out)),
-        _ => {}
-    }
-}
-
 /// The Rust parser of `grammar`, which reads from its first rule objects
 /// of the metamodel whose structure is `structure`.
 pub fn compile(
@@ -681,5 +697,24 @@ pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeErro
         &structure,
         "model/grammar/patch.print.ebnf",
         "patches",
+    )
+}
+
+/// Transformations read as `model/grammar/transformation.print.ebnf`
+/// writes them, into `model/self/transformation.tuml`: their head, derived
+/// attributes, refusals, mappings, sources and items, the values and
+/// conditions left to the transformation parser (`? parsed … ?`).
+pub fn transformations(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(
+        "transformation.print",
+        include_str!("../../../../model/grammar/transformation.print.ebnf"),
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    compile(
+        &grammar,
+        &structure,
+        "model/grammar/transformation.print.ebnf",
+        "transformation",
     )
 }

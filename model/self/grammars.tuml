@@ -119,6 +119,13 @@ A PrintingGrammar has:
     > ?`. They are its joins, the only places where a change to another
     > module can change how it reads: `qed grammar NAME --check` refuses
     > a reference to another module's rule that is not among them.
+  - parsed: list of text
+    > When a parser is compiled from the grammar as well (step 56b): the
+    > rules it leaves to the language's own parser, written before the
+    > first rule as `? parsed term, condition ?`. A reference to one reads
+    > what that parser reads there, as a class of words does, and the
+    > rule's own body only prints: a transformation's values and
+    > conditions, which the next two words do not decide.
 
 Rule "grammar rules are named once" for a PrintingGrammar:
   no two rules have the same name.

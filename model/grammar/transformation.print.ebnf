@@ -22,7 +22,22 @@
    `term` and `condition` do, and fit only the open ones. A value before
    a comma is `closed`; a value that more words follow is an `operand`; a
    value where one value is read is a `primary`, with a join or a
-   difference in parentheses. *)
+   difference in parentheses.
+
+   The same grammar reads transformations (step 56b): the self cartridge
+   compiles it into a parser too (generated/self/rust/
+   transformation_parser.rs). The values and conditions are left to the
+   transformation parser (`? parsed ?` below): as printed, they begin
+   with a value whose end only the words after it tell (`the x is ...`,
+   `the y followed by ...`), and a parenthesis opens either a value or a
+   group of conditions, which only its `otherwise` tells; no two words
+   decide that. Read, a layout mark is spacing; WORD is a capitalised
+   name, NATURAL a number, TUML_WORDS a name in words read as the parser
+   reads it, TUML_A_CLASS a class after its article; TUML_OWN_VARIABLE
+   reads nothing, and a source without its variable is named by its
+   class. *)
+
+? parsed term, condition, primary ?
 
 transformation returns Transformation =
     "Transformation" name=WORD ? glue ? "," "version" version=NATURAL ? glue ? ","

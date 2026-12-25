@@ -14,11 +14,16 @@
 //! Like `.tuml`, the parser is hand-written, deterministic and never
 //! backtracks (one token of lookahead decides every choice), and `print`
 //! gives the one canonical form. Names are lower-case words, ended by the
-//! words of the language ([`STOP`]); class names are capitalised.
+//! words of the language ([`STOP`]); class names are capitalised. The
+//! printing grammar reads too ([`reading`], step 56b).
 
 use super::Error;
 use super::lexer::{Pos, Tok, Token, tokenize};
 use super::names::{camel, words};
+use crate::transformation::{
+    Derived, Item, Mapping, Naming, Refusal, Relation, Source, Term, Transformation,
+};
+pub mod reading;
 /// The canonical text of a transformation, as the printing grammar
 /// `model/grammar/transformation.print.ebnf` writes it (step 56a); the
 /// grammar prints every transformation the parser reads.
@@ -26,10 +31,6 @@ pub fn print(t: &Transformation) -> String {
     let printed = crate::transformation_printer::print(t);
     printed.unwrap_or_else(|| panic!("cannot print the transformation {}", t.name))
 }
-
-use crate::transformation::{
-    Derived, Item, Mapping, Naming, Refusal, Relation, Source, Term, Transformation,
-};
 
 /// The words that end a name.
 pub const STOP: &[&str] = &[
