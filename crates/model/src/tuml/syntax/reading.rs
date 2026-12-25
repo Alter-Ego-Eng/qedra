@@ -9,12 +9,17 @@
 //! and what it expected are the model parser's. Its value is the text as
 //! written (a span of the patch, each line after the first without the
 //! margin of the first), or for a description its text. What the model
-//! parser made of each part is kept too, and each operation made becomes
-//! the operation the model's patching applies.
+//! parser made of each part is kept too, and the parts of each operation
+//! read become the operation the model's patching applies: the patch is
+//! read straight into that syntax, and the Patches metamodel is made only
+//! when the texts are asked for.
 
 use std::cell::Cell;
 
-use super::{Decl, Ident, MachineItem, Name, Op, Parser, Patch as Syntax, TypeItem, is_upper};
+use super::{
+    Decl, Expected, Ident, MachineItem, Name, Op, Parser, Patch as Syntax, TypeItem, is_upper,
+};
+use crate::patch_parser::{OperationKind, OperationParts, PatchParts};
 use crate::patches::{Operation, Patch};
 use crate::tuml::Error;
 use crate::tuml::lexer::{self, Pos, Tok, Token};
@@ -93,31 +98,74 @@ pub struct Reader<'t> {
     head: Option<Ident>,
     parts: Parts,
     ops: Vec<Op>,
+    /// The patch read, as the model's patching applies it.
+    syntax: Option<Syntax>,
     /// The last words found by a test, with their places: reading one
     /// of them adds nothing to what was tried there, so it is not tried
     /// again.
     found: Cell<[(usize, &'static str); 2]>,
+    /// Where a test last found a declaration starting: read there, its
+    /// first word is not tried again.
+    started: Cell<usize>,
 }
 
-/// What an object read checks once it is made.
-pub(crate) trait Made {
-    fn made(&self, _r: &mut Reader, _at: Pos) -> Result<(), Error> {
-        Ok(())
+/// Where a value read goes: the part of an object it sets, or an item
+/// it adds; `()` when the grammar keeps no value.
+pub(crate) trait Slot<T> {
+    fn put(&mut self, v: T);
+}
+
+impl<T> Slot<T> for Option<T> {
+    #[inline]
+    fn put(&mut self, v: T) {
+        *self = Some(v);
     }
 }
 
-impl Made for Patch {}
+impl<T> Slot<T> for Vec<T> {
+    #[inline]
+    fn put(&mut self, v: T) {
+        self.push(v);
+    }
+}
 
-/// An operation made: the operation the model's patching applies, made
+impl<T> Slot<T> for () {
+    #[inline]
+    fn put(&mut self, _: T) {}
+}
+
+/// The parts of an object read, made into what the reader keeps of it:
+/// the object itself when the texts are asked for.
+pub(crate) trait Made {
+    type Object;
+    fn made(self, r: &mut Reader, at: Pos) -> Result<Option<Self::Object>, Error>;
+}
+
+/// A patch read: its head, as the model's patching applies it.
+impl Made for PatchParts {
+    type Object = Patch;
+    fn made(self, r: &mut Reader, _at: Pos) -> Result<Option<Patch>, Error> {
+        r.syntax = Some(Syntax {
+            model: r.head.take().expect("the model's name read"),
+            version: self.version.unwrap_or_default(),
+            description: self.description.clone(),
+            ops: std::mem::take(&mut r.ops),
+        });
+        Ok(r.texts.then(|| self.build()))
+    }
+}
+
+/// An operation read: the operation the model's patching applies, made
 /// of what the model parser read, and `Change:` only of instances.
-impl Made for Operation {
-    fn made(&self, r: &mut Reader, at: Pos) -> Result<(), Error> {
+impl Made for OperationParts {
+    type Object = Operation;
+    fn made(self, r: &mut Reader, at: Pos) -> Result<Option<Operation>, Error> {
         let parts = &mut r.parts;
         let take = std::mem::take::<Vec<Decl>>;
-        let op = match self {
-            Operation::Addition { .. } => Op::Add(take(&mut parts.decls)),
-            Operation::Replacement { .. } => Op::Replace(take(&mut parts.decls)),
-            Operation::Change { .. } => {
+        let op = match self.kind.expect("every alternative chooses a kind") {
+            OperationKind::Addition => Op::Add(take(&mut parts.decls)),
+            OperationKind::Replacement => Op::Replace(take(&mut parts.decls)),
+            OperationKind::Change => {
                 if !parts.decls.iter().all(|d| matches!(d, Decl::Instance(_))) {
                     return Err(Error::at(
                         at,
@@ -126,17 +174,17 @@ impl Made for Operation {
                 }
                 Op::Change(take(&mut parts.decls))
             }
-            Operation::Use { .. } => Op::Use(std::mem::take(&mut parts.idents)),
-            Operation::Move { description, .. } => {
+            OperationKind::Use => Op::Use(std::mem::take(&mut parts.idents)),
+            OperationKind::Move => {
                 let mut names = std::mem::take(&mut parts.idents);
                 let to = names.pop().expect("a destination read");
                 Op::Move {
                     names,
                     to,
-                    description: description.clone(),
+                    description: self.description.clone(),
                 }
             }
-            Operation::Removal { what, .. } => match what.as_deref() {
+            OperationKind::Removal => match self.what.as_deref() {
                 Some("operation") => Op::RemoveOperation(parts.names.pop().expect("a name read")),
                 Some("query") => Op::RemoveQuery(parts.names.pop().expect("a name read")),
                 Some(_) => {
@@ -145,7 +193,7 @@ impl Made for Operation {
                 }
                 None => Op::RemoveElement(parts.idents.pop().expect("a name read")),
             },
-            Operation::RemovalOfItems { .. } => {
+            OperationKind::RemovalOfItems => {
                 if let Some((machine, context)) = parts.machine.take() {
                     Op::RemoveFromMachine {
                         machine,
@@ -166,7 +214,7 @@ impl Made for Operation {
             }
         };
         r.ops.push(op);
-        Ok(())
+        Ok(r.texts.then(|| self.build()))
     }
 }
 
@@ -183,7 +231,7 @@ fn punctuation(word: &str) -> Option<(Tok, &'static str)> {
 }
 
 impl<'t> Reader<'t> {
-    fn new(text: &'t str, tokens: &'t [Token], texts: bool) -> Self {
+    fn new(text: &'t str, tokens: &'t [Token], texts: bool, recover: bool) -> Self {
         let lines = if texts {
             std::iter::once(0)
                 .chain(text.match_indices('\n').map(|(i, _)| i + 1))
@@ -192,7 +240,7 @@ impl<'t> Reader<'t> {
             Vec::new()
         };
         Reader {
-            p: Parser::new(tokens, false),
+            p: Parser::new(tokens, recover),
             text,
             texts,
             lines,
@@ -200,7 +248,9 @@ impl<'t> Reader<'t> {
             head: None,
             parts: Parts::default(),
             ops: Vec::new(),
+            syntax: None,
             found: Cell::new([(usize::MAX, ""); 2]),
+            started: Cell::new(usize::MAX),
         }
     }
 
@@ -213,10 +263,13 @@ impl<'t> Reader<'t> {
     /// Whether the next word is `word`.
     #[inline]
     pub(crate) fn is(&self, word: &'static str) -> bool {
-        match punctuation(word) {
-            Some((t, _)) => self.p.at(&t),
-            None => self.p.is_word(word) && self.found(self.p.i, word),
-        }
+        self.p.is_word(word) && self.found(self.p.i, word)
+    }
+
+    /// Whether the next token is the punctuation `t`.
+    #[inline]
+    pub(crate) fn at(&self, t: Tok) -> bool {
+        self.p.at(&t)
     }
 
     /// Whether the word `k` after the next is `word`.
@@ -251,10 +304,13 @@ impl<'t> Reader<'t> {
             self.p.bump();
             return Ok(());
         }
-        match punctuation(word) {
-            Some((t, _)) => self.p.punct(t),
-            None => self.p.word(word),
-        }
+        self.p.word(word)
+    }
+
+    /// Reads the punctuation `t`.
+    #[inline]
+    pub(crate) fn symbol(&mut self, t: Tok) -> Result<(), Error> {
+        self.p.punct(t)
     }
 
     /// The error of a choice none of whose words is next.
@@ -268,7 +324,13 @@ impl<'t> Reader<'t> {
     pub(crate) fn starts(&self, class: usize) -> bool {
         match class {
             TUML_DESCRIPTION => matches!(self.p.peek(), Tok::Description(_)),
-            TUML_DECLARATION => self.p.starts_declaration(),
+            TUML_DECLARATION => {
+                let yes = self.p.starts_declaration();
+                if yes {
+                    self.started.set(self.p.i);
+                }
+                yes
+            }
             TUML_MACHINE => self.p.is_word("state"),
             TUML_MODEL | TUML_ELEMENT | TUML_INSTANCE => {
                 matches!(self.p.peek(), Tok::Word(w) if is_upper(w))
@@ -277,18 +339,21 @@ impl<'t> Reader<'t> {
         }
     }
 
-    /// Reads a word of `class`: its text as written.
-    pub(crate) fn word(&mut self, class: usize) -> Result<String, Error> {
+    /// Reads a word of `class` into `to`: its text as written, when the
+    /// texts are asked for (a description's text always).
+    #[inline]
+    pub(crate) fn word(&mut self, class: usize, to: &mut impl Slot<String>) -> Result<(), Error> {
         let start = self.p.pos();
         self.read(class)?;
         if class == TUML_DESCRIPTION {
             let Tok::Description(text) = &self.p.tokens[self.p.i - 1].tok else {
                 unreachable!("a description read")
             };
-            return Ok(text.clone());
+            to.put(text.clone());
+            return Ok(());
         }
         if !self.texts {
-            return Ok(String::new());
+            return Ok(());
         }
         let end = self.p.pos();
         self.spans.push(Span {
@@ -296,14 +361,15 @@ impl<'t> Reader<'t> {
             start,
             end,
         });
-        Ok(self.written(start, end))
+        to.put(self.written(start, end));
+        Ok(())
     }
 
-    /// Reads a whole number of `class`.
-    pub(crate) fn number(&mut self, class: usize) -> Result<i64, Error> {
+    /// Reads a whole number of `class` into `to`.
+    pub(crate) fn number(&mut self, class: usize, to: &mut impl Slot<i64>) -> Result<(), Error> {
         let start = self.p.pos();
         let n = match (class, &self.head) {
-            (TUML_VERSION, Some(head)) => self.p.version(&head.clone())?,
+            (TUML_VERSION, Some(head)) => self.p.version(head)?,
             _ => self.p.error("a whole number")?,
         };
         if self.texts {
@@ -314,16 +380,51 @@ impl<'t> Reader<'t> {
                 end,
             });
         }
-        Ok(n)
+        to.put(n);
+        Ok(())
     }
 
-    /// Checks an object read, made at `at`.
+    /// Makes the parts of an object read at `at`.
     #[inline]
-    pub(crate) fn made<T: Made>(&mut self, v: &T, at: Pos) -> Result<(), Error> {
-        v.made(self, at)
+    pub(crate) fn made<T: Made>(&mut self, parts: T, at: Pos) -> Result<Option<T::Object>, Error> {
+        parts.made(self, at)
+    }
+
+    /// Reads an object of the first rule with `read`. Recovering, an
+    /// error is kept and reading resumes at the next line that begins with
+    /// one of the words the object `starts` with (the lines skipped noted
+    /// on the error).
+    #[inline]
+    pub(crate) fn resume<T>(
+        &mut self,
+        starts: &[&str],
+        read: fn(&mut Reader<'t>) -> Result<Option<T>, Error>,
+    ) -> Result<Option<T>, Error> {
+        let begin = self.p.i;
+        match read(self) {
+            Err(e) if self.p.recover => {
+                self.p.errors.push(e);
+                while *self.p.peek() != Tok::Eof {
+                    let t = &self.p.tokens[self.p.i];
+                    if self.p.i > begin
+                        && t.pos.column == 1
+                        && matches!(&t.tok, Tok::Word(w) if starts.contains(&w.as_str()))
+                    {
+                        break;
+                    }
+                    self.p.bump();
+                }
+                self.p.mark_skipped(begin);
+                // What was read of the object is left.
+                self.parts = Parts::default();
+                Ok(None)
+            }
+            r => r,
+        }
     }
 
     /// Reads a part of the model language with the model's parser.
+    #[inline(always)]
     fn read(&mut self, class: usize) -> Result<(), Error> {
         let (p, parts) = (&mut self.p, &mut self.parts);
         match class {
@@ -335,9 +436,11 @@ impl<'t> Reader<'t> {
                 }
             }
             TUML_DESCRIPTION => {
-                if p.description().is_none() {
+                // Its text is taken from the token where it is kept.
+                if !matches!(p.peek(), Tok::Description(_)) {
                     return p.error("a description (\">\")");
                 }
+                p.bump();
             }
             TUML_ELEMENT => parts
                 .idents
@@ -348,7 +451,18 @@ impl<'t> Reader<'t> {
                 let pos = p.pos();
                 parts.requirement = Some((p.requirement_name()?, pos));
             }
-            TUML_DECLARATION => parts.decls.push(p.declaration_in(false)?),
+            TUML_DECLARATION => {
+                // Most operations have one declaration: room for one
+                // first, as a declaration is large.
+                if parts.decls.capacity() == 0 {
+                    parts.decls.reserve_exact(1);
+                }
+                parts.decls.push(if self.started.get() == p.i {
+                    p.declaration_started(false)?
+                } else {
+                    p.declaration_in(false)?
+                });
+            }
             TUML_MACHINE => {
                 p.word("state")?;
                 p.word("machine")?;
@@ -406,16 +520,6 @@ impl<'t> Reader<'t> {
         }
         out
     }
-
-    /// The patch the model's patching applies.
-    fn syntax(&mut self, version: i64, description: Option<String>) -> Syntax {
-        Syntax {
-            model: self.head.take().expect("the model's name read"),
-            version,
-            description,
-            ops: std::mem::take(&mut self.ops),
-        }
-    }
 }
 
 /// A patch read by the parser compiled from its printing grammar: as
@@ -427,32 +531,55 @@ pub struct Read {
     pub syntax: Syntax,
 }
 
-/// Reads a patch with the parser compiled from its printing grammar.
+/// Reads a patch with the parser compiled from its printing grammar: as
+/// written, the span of each class of words read, and as the model's
+/// patching applies it.
 pub fn read(text: &str) -> Result<Read, Error> {
     let tokens = lexer::tokenize_in(text, true)?;
-    let mut r = Reader::new(text, &tokens, true);
-    let patch = crate::patch_parser::read(&mut r)?;
-    let syntax = r.syntax(patch.version, patch.description.clone());
+    let mut r = Reader::new(text, &tokens, true, false);
+    let patch = crate::patch_parser::read(&mut r)?.expect("the texts asked for");
     Ok(Read {
         patch,
         spans: r.spans,
-        syntax,
+        syntax: r.syntax.expect("a patch read"),
     })
 }
 
 /// Reads a patch with the parser compiled from its printing grammar, as
 /// the model's patching applies it (without the texts).
 pub fn syntax(text: &str) -> Result<Syntax, Error> {
-    read_tokens(text, &lexer::tokenize_in(text, true)?)
+    parse(&lexer::tokenize_in(text, true)?)
 }
 
-pub(crate) fn read_tokens(text: &str, tokens: &[Token]) -> Result<Syntax, Error> {
-    let mut r = Reader::new(text, tokens, false);
-    let patch = crate::patch_parser::read(&mut r)?;
-    Ok(r.syntax(patch.version, patch.description))
+/// Reads the patch of `tokens` as the model's patching applies it.
+pub(crate) fn parse(tokens: &[Token]) -> Result<Syntax, Error> {
+    let mut r = Reader::new("", tokens, false, false);
+    crate::patch_parser::read(&mut r)?;
+    Ok(r.syntax.expect("a patch read"))
 }
 
-/// Reads a patch with the hand-written parser (the oracle of [`read`]).
-pub fn by_hand(text: &str) -> Result<Syntax, Error> {
-    super::parse_patch(&lexer::tokenize_in(text, true)?)
+/// Reads the patch of `tokens`, recovering after an error in an
+/// operation: every error, in order, and the patch of the operations
+/// read (`None` when its head is wrong).
+pub(crate) fn parse_recovering(tokens: &[Token]) -> (Option<Syntax>, Vec<Error>) {
+    let mut r = Reader::new("", tokens, false, true);
+    match crate::patch_parser::read(&mut r) {
+        Ok(_) => (r.syntax, r.p.errors),
+        Err(e) => {
+            r.p.errors.push(e);
+            (None, r.p.errors)
+        }
+    }
+}
+
+/// What the parser tried at the end of `tokens`, which ends at a cursor.
+pub(crate) fn expected_at_end(tokens: &[Token]) -> Vec<Expected> {
+    let mut r = Reader::new("", tokens, false, false);
+    let _ = crate::patch_parser::read(&mut r);
+    let probes = r.p.probes.into_inner();
+    if probes.0 == tokens.len() - 1 {
+        probes.1
+    } else {
+        Vec::new()
+    }
 }

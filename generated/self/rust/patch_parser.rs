@@ -7,29 +7,28 @@
 
 use crate::patches::*;
 use crate::tuml::Error;
+use crate::tuml::lexer::Tok;
 use crate::tuml::syntax::reading::{Reader, class};
 
 /// A Patch read as the grammar writes it.
-pub(crate) fn read(r: &mut Reader) -> Result<Patch, Error> {
+pub(crate) fn read(r: &mut Reader) -> Result<Option<Patch>, Error> {
     let at = r.begin();
     let mut p = PatchParts::default();
     r_patch(r, &mut p)?;
-    let v = p.build();
-    r.made(&v, at)?;
-    Ok(v)
+    r.made(p, at)
 }
 
 /// The parts of a Patch read so far.
 #[derive(Default)]
-struct PatchParts {
-    model: Option<String>,
-    version: Option<i64>,
-    description: Option<String>,
-    operations: Vec<Operation>,
+pub(crate) struct PatchParts {
+    pub(crate) model: Option<String>,
+    pub(crate) version: Option<i64>,
+    pub(crate) description: Option<String>,
+    pub(crate) operations: Vec<Operation>,
 }
 
 impl PatchParts {
-    fn build(self) -> Patch {
+    pub(crate) fn build(self) -> Patch {
         Patch {
             model: self.model.unwrap_or_default(),
             version: self.version.unwrap_or_default(),
@@ -41,7 +40,7 @@ impl PatchParts {
 
 /// The kinds of an Operation.
 #[derive(Clone, Copy)]
-enum OperationKind {
+pub(crate) enum OperationKind {
     Addition,
     Replacement,
     Change,
@@ -53,21 +52,21 @@ enum OperationKind {
 
 /// The parts of an Operation read so far.
 #[derive(Default)]
-struct OperationParts {
-    kind: Option<OperationKind>,
-    declarations: Vec<String>,
-    what: Option<String>,
-    name: Option<String>,
-    target: Option<String>,
-    items: Vec<String>,
-    models: Vec<String>,
-    names: Vec<String>,
-    destination: Option<String>,
-    description: Option<String>,
+pub(crate) struct OperationParts {
+    pub(crate) kind: Option<OperationKind>,
+    pub(crate) declarations: Vec<String>,
+    pub(crate) what: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) target: Option<String>,
+    pub(crate) items: Vec<String>,
+    pub(crate) models: Vec<String>,
+    pub(crate) names: Vec<String>,
+    pub(crate) destination: Option<String>,
+    pub(crate) description: Option<String>,
 }
 
 impl OperationParts {
-    fn build(self) -> Operation {
+    pub(crate) fn build(self) -> Operation {
         match self.kind {
             Some(OperationKind::Addition) => Operation::Addition {
                 declarations: self.declarations,
@@ -102,27 +101,21 @@ impl OperationParts {
 fn r_patch(r: &mut Reader, p: &mut PatchParts) -> Result<(), Error> {
     r.keyword("Patch")?;
     r.keyword("for")?;
-    p.model = Some(r.word(class::TUML_MODEL)?);
-    r.keyword(",")?;
+    r.word(class::TUML_MODEL, &mut p.model)?;
+    r.symbol(Tok::Comma)?;
     r.keyword("version")?;
-    p.version = Some(r.number(class::TUML_VERSION)?);
-    r.keyword(".")?;
+    r.number(class::TUML_VERSION, &mut p.version)?;
+    r.symbol(Tok::Period)?;
     if r.starts(class::TUML_DESCRIPTION) {
-        p.description = Some(r.word(class::TUML_DESCRIPTION)?);
+        r.word(class::TUML_DESCRIPTION, &mut p.description)?;
     }
-    let at = r.begin();
-    let mut q = OperationParts::default();
-    r_operation(r, &mut q)?;
-    let v = q.build();
-    r.made(&v, at)?;
-    p.operations.push(v);
-    while !r.at_end() {
-        let at = r.begin();
-        let mut q = OperationParts::default();
-        r_operation(r, &mut q)?;
-        let v = q.build();
-        r.made(&v, at)?;
+    if let Some(v) = r.resume(OPERATION_STARTS, read_operation)? {
         p.operations.push(v);
+    }
+    while !r.at_end() {
+        if let Some(v) = r.resume(OPERATION_STARTS, read_operation)? {
+            p.operations.push(v);
+        }
     }
     Ok(())
 }
@@ -131,32 +124,32 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
     if r.is("Add") {
         p.kind = Some(OperationKind::Addition);
         r.keyword("Add")?;
-        r.keyword(":")?;
+        r.symbol(Tok::Colon)?;
         r_declarations(r, p)?;
     } else if r.is("Replace") {
         p.kind = Some(OperationKind::Replacement);
         r.keyword("Replace")?;
-        r.keyword(":")?;
+        r.symbol(Tok::Colon)?;
         r_declarations(r, p)?;
     } else if r.is("Change") {
         p.kind = Some(OperationKind::Change);
         r.keyword("Change")?;
-        r.keyword(":")?;
+        r.symbol(Tok::Colon)?;
         r_declarations(r, p)?;
     } else if r.is("Use") {
         p.kind = Some(OperationKind::Use);
         r.keyword("Use")?;
         r_models(r, p)?;
-        r.keyword(".")?;
+        r.symbol(Tok::Period)?;
     } else if r.is("Move") {
         p.kind = Some(OperationKind::Move);
         r.keyword("Move")?;
         r_names(r, p)?;
         r.keyword("to")?;
-        p.destination = Some(r.word(class::TUML_MODEL)?);
-        r.keyword(".")?;
+        r.word(class::TUML_MODEL, &mut p.destination)?;
+        r.symbol(Tok::Period)?;
         if r.starts(class::TUML_DESCRIPTION) {
-            p.description = Some(r.word(class::TUML_DESCRIPTION)?);
+            r.word(class::TUML_DESCRIPTION, &mut p.description)?;
         }
     } else if r.is("Remove") {
         if r.is_at(1, "operation") {
@@ -164,22 +157,22 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
             r.keyword("Remove")?;
             r.keyword("operation")?;
             p.what = Some("operation".to_string());
-            p.name = Some(r.word(class::TUML_OPERATION)?);
-            r.keyword(".")?;
+            r.word(class::TUML_OPERATION, &mut p.name)?;
+            r.symbol(Tok::Period)?;
         } else if r.is_at(1, "query") {
             p.kind = Some(OperationKind::Removal);
             r.keyword("Remove")?;
             r.keyword("query")?;
             p.what = Some("query".to_string());
-            p.name = Some(r.word(class::TUML_QUERY)?);
-            r.keyword(".")?;
+            r.word(class::TUML_QUERY, &mut p.name)?;
+            r.symbol(Tok::Period)?;
         } else if r.is_at(1, "requirement") {
             p.kind = Some(OperationKind::Removal);
             r.keyword("Remove")?;
             r.keyword("requirement")?;
             p.what = Some("requirement".to_string());
-            p.name = Some(r.word(class::TUML_REQUIREMENT)?);
-            r.keyword(".")?;
+            r.word(class::TUML_REQUIREMENT, &mut p.name)?;
+            r.symbol(Tok::Period)?;
         } else if r.is_at(1, "from") {
             p.kind = Some(OperationKind::RemovalOfItems);
             r.keyword("Remove")?;
@@ -188,8 +181,8 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
         } else {
             p.kind = Some(OperationKind::Removal);
             r.keyword("Remove")?;
-            p.name = Some(r.word(class::TUML_ELEMENT)?);
-            r.keyword(".")?;
+            r.word(class::TUML_ELEMENT, &mut p.name)?;
+            r.symbol(Tok::Period)?;
         }
     } else {
         return Err(
@@ -201,86 +194,96 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
 
 fn r_items_removed(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
     if r.starts(class::TUML_MACHINE) {
-        p.target = Some(r.word(class::TUML_MACHINE)?);
-        r.keyword(":")?;
-        r.keyword("-")?;
-        p.items.push(r.word(class::TUML_MACHINE_ITEM)?);
-        while r.is("-") {
-            r.keyword("-")?;
-            p.items.push(r.word(class::TUML_MACHINE_ITEM)?);
+        r.word(class::TUML_MACHINE, &mut p.target)?;
+        r.symbol(Tok::Colon)?;
+        r.symbol(Tok::Dash)?;
+        r.word(class::TUML_MACHINE_ITEM, &mut p.items)?;
+        while r.at(Tok::Dash) {
+            r.symbol(Tok::Dash)?;
+            r.word(class::TUML_MACHINE_ITEM, &mut p.items)?;
         }
     } else if r.starts(class::TUML_INSTANCE) {
-        p.target = Some(r.word(class::TUML_INSTANCE)?);
-        r.keyword(":")?;
-        r.keyword("-")?;
-        p.items.push(r.word(class::TUML_SLOT)?);
-        while r.is("-") {
-            r.keyword("-")?;
-            p.items.push(r.word(class::TUML_SLOT)?);
+        r.word(class::TUML_INSTANCE, &mut p.target)?;
+        r.symbol(Tok::Colon)?;
+        r.symbol(Tok::Dash)?;
+        r.word(class::TUML_SLOT, &mut p.items)?;
+        while r.at(Tok::Dash) {
+            r.symbol(Tok::Dash)?;
+            r.word(class::TUML_SLOT, &mut p.items)?;
         }
     } else {
-        p.target = Some(r.word(class::TUML_TYPE)?);
-        r.keyword(":")?;
-        r.keyword("-")?;
-        p.items.push(r.word(class::TUML_TYPE_ITEM)?);
-        while r.is("-") {
-            r.keyword("-")?;
-            p.items.push(r.word(class::TUML_TYPE_ITEM)?);
+        r.word(class::TUML_TYPE, &mut p.target)?;
+        r.symbol(Tok::Colon)?;
+        r.symbol(Tok::Dash)?;
+        r.word(class::TUML_TYPE_ITEM, &mut p.items)?;
+        while r.at(Tok::Dash) {
+            r.symbol(Tok::Dash)?;
+            r.word(class::TUML_TYPE_ITEM, &mut p.items)?;
         }
     }
     Ok(())
 }
 
 fn r_declarations(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
-    p.declarations.push(r.word(class::TUML_DECLARATION)?);
+    r.word(class::TUML_DECLARATION, &mut p.declarations)?;
     while r.starts(class::TUML_DECLARATION) {
-        p.declarations.push(r.word(class::TUML_DECLARATION)?);
+        r.word(class::TUML_DECLARATION, &mut p.declarations)?;
     }
     Ok(())
 }
 
 fn r_models(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
-    p.models.push(r.word(class::TUML_MODEL)?);
-    while r.is(",") {
-        r.keyword(",")?;
-        p.models.push(r.word(class::TUML_MODEL)?);
+    r.word(class::TUML_MODEL, &mut p.models)?;
+    while r.at(Tok::Comma) {
+        r.symbol(Tok::Comma)?;
+        r.word(class::TUML_MODEL, &mut p.models)?;
     }
     if r.is("and") {
         r.keyword("and")?;
-        p.models.push(r.word(class::TUML_MODEL)?);
-        while r.is(",") || r.is("and") {
-            if r.is(",") {
-                r.keyword(",")?;
+        r.word(class::TUML_MODEL, &mut p.models)?;
+        while r.at(Tok::Comma) || r.is("and") {
+            if r.at(Tok::Comma) {
+                r.symbol(Tok::Comma)?;
             } else if r.is("and") {
                 r.keyword("and")?;
             } else {
                 return Err(r.expected("\",\" or \"and\""));
             }
-            p.models.push(r.word(class::TUML_MODEL)?);
+            r.word(class::TUML_MODEL, &mut p.models)?;
         }
     }
     Ok(())
 }
 
 fn r_names(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
-    p.names.push(r.word(class::TUML_ELEMENT)?);
-    while r.is(",") {
-        r.keyword(",")?;
-        p.names.push(r.word(class::TUML_ELEMENT)?);
+    r.word(class::TUML_ELEMENT, &mut p.names)?;
+    while r.at(Tok::Comma) {
+        r.symbol(Tok::Comma)?;
+        r.word(class::TUML_ELEMENT, &mut p.names)?;
     }
     if r.is("and") {
         r.keyword("and")?;
-        p.names.push(r.word(class::TUML_ELEMENT)?);
-        while r.is(",") || r.is("and") {
-            if r.is(",") {
-                r.keyword(",")?;
+        r.word(class::TUML_ELEMENT, &mut p.names)?;
+        while r.at(Tok::Comma) || r.is("and") {
+            if r.at(Tok::Comma) {
+                r.symbol(Tok::Comma)?;
             } else if r.is("and") {
                 r.keyword("and")?;
             } else {
                 return Err(r.expected("\",\" or \"and\""));
             }
-            p.names.push(r.word(class::TUML_ELEMENT)?);
+            r.word(class::TUML_ELEMENT, &mut p.names)?;
         }
     }
     Ok(())
 }
+
+fn read_operation(r: &mut Reader) -> Result<Option<Operation>, Error> {
+    let at = r.begin();
+    let mut q = OperationParts::default();
+    r_operation(r, &mut q)?;
+    r.made(q, at)
+}
+
+/// The words an operation begins with: where reading resumes after an error.
+const OPERATION_STARTS: &[&str] = &["Add", "Replace", "Change", "Use", "Move", "Remove"];

@@ -29,6 +29,20 @@ use crate::grammars::{AssignOperator, LayoutKind, PrintingGrammar, Term};
 /// The most words a choice may look ahead.
 pub const LOOKAHEAD: usize = 2;
 
+/// The token of a punctuation mark, as the lexer names it (`":"` is
+/// `Colon`): read and tested as a token, not as a word.
+pub fn symbol(word: &str) -> Option<&'static str> {
+    Some(match word {
+        ":" => "Colon",
+        "," => "Comma",
+        "." => "Period",
+        "(" => "LParen",
+        ")" => "RParen",
+        "-" => "Dash",
+        _ => return None,
+    })
+}
+
 /// What a decision looks at: a word of the grammar or a class of words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Atom {

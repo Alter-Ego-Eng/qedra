@@ -1,6 +1,6 @@
 //! Patches read by the parser compiled from their printing grammar (step
 //! 56b, `generated/self/rust/patch_parser.rs`), back to back with the
-//! hand-written parser on every patch of the repository (its files, the
+//! hand-written reader it replaced (the oracle, [`super`]) on every patch of the repository (its files, the
 //! rounds of the sessions, the documentation's examples and the patches
 //! written in Rust sources) and on malformed patches:
 //! - the patch the model's patching applies is the same, positions
@@ -8,13 +8,18 @@
 //! - each declaration, name and item read is the text as written: read
 //!   again alone, it is what the hand-written parser read there, and the
 //!   patch printed from them reads as the text does;
-//! - errors are the same: position, message and what was expected.
+//! - errors are the same: position, message and what was expected;
+//! - recovering, the same errors and the same patch of what was read, and
+//!   at the end of every line, the same words tried there (completion).
 
 use std::path::{Path, PathBuf};
 
-use tuml::patch_printer::print;
-use tuml::tuml::syntax::reading::{Read, by_hand, read, syntax};
-use tuml::tuml::syntax::{Decl, Op, Patch as Syntax};
+use crate::patch_printer::print;
+use crate::tuml::lexer;
+use crate::tuml::syntax::reading::{self, Read, read, syntax};
+use crate::tuml::syntax::{Decl, Op, Patch as Syntax};
+
+use super::read as by_hand;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
@@ -134,7 +139,7 @@ pub fn corpus() -> Vec<(String, String)> {
     let mut sources = Vec::new();
     files(&root.join("crates"), "rs", &mut sources);
     // This file's own malformed patches are compared below.
-    sources.retain(|f| !f.ends_with("tests/patch_read.rs"));
+    sources.retain(|f| !f.ends_with("by_hand/back_to_back.rs"));
     for f in sources {
         let text = std::fs::read_to_string(&f).unwrap();
         for (n, l) in literals(&text).into_iter().enumerate() {
@@ -207,6 +212,8 @@ const ODD: &[&str] = &[
     "Patch for X, version 1.\n\nMove A and B and C to D.\n",
     "Patch for X, version 1.\n\n**Add:**\n  A Y has:\n    - a: text\n",
     "Patch for X, version 1.\n\nAdd:\n  A Y has:\n    - a: text\n\n\n\n  A Z has:\n\n    - b: text\n\nRemove Q.\n",
+    "Patch for X, version 1.\n\nRemove B\nChange:\n  The C is a Y with:\n    - a: 2\n\nUse Q.\nRemove\n",
+    "Patch for X, version 1.\n\nAdd:\n  A Y has:\n    - a text\n    - b: text\n\nUse q.\nMove A to B.\n",
 ];
 
 /// The debug text of `x` without positions, to compare what was read
@@ -281,12 +288,43 @@ fn compare(text: &str) -> Vec<String> {
         (Ok(_), Err(e)) => out.push(format!("refused by the compiled parser only: {e}")),
         (Err(e), Ok(_)) => out.push(format!("refused by the hand-written parser only: {e}")),
     }
+    out.extend(recovering(text));
+    out
+}
+
+/// The differences between the two parsers recovering after errors, and
+/// in what they tried at the end of each line.
+fn recovering(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let Ok(tokens) = lexer::tokenize_in(text, true) else {
+        return out;
+    };
+    let a = format!("{:?}", super::parse_recovering(&tokens));
+    let b = format!("{:?}", reading::parse_recovering(&tokens));
+    if a != b {
+        out.push(format!("recover otherwise:\n{a}\n{b}"));
+    }
+    let mut end = 0;
+    for line in text.split_inclusive('\n') {
+        end += line.len();
+        let at = text[..end].trim_end_matches('\n');
+        let Ok(tokens) = lexer::tokenize_in(at, true) else {
+            continue;
+        };
+        let (a, b) = (
+            super::expected_at_end(&tokens),
+            reading::expected_at_end(&tokens),
+        );
+        if a != b {
+            out.push(format!("at {at:?}, tried otherwise:\n{a:?}\n{b:?}"));
+        }
+    }
     out
 }
 
 /// Each declaration read as written: read again alone, it is the same.
-fn texts(hand: &Syntax, ops: &[tuml::patches::Operation]) -> Vec<String> {
-    use tuml::patches::Operation as O;
+fn texts(hand: &Syntax, ops: &[crate::patches::Operation]) -> Vec<String> {
+    use crate::patches::Operation as O;
     let mut out = Vec::new();
     for (op, written) in hand.ops.iter().zip(ops) {
         let (Op::Add(d) | Op::Replace(d) | Op::Change(d)) = op else {
@@ -349,7 +387,7 @@ fn a_declaration_is_its_text_as_written() {
     let r = read(text).unwrap();
     assert_eq!(r.patch.model, "Shop");
     assert_eq!(r.patch.description.as_deref(), Some("Refunds."));
-    use tuml::patches::Operation as O;
+    use crate::patches::Operation as O;
     assert_eq!(
         r.patch.operations,
         vec![
@@ -394,12 +432,12 @@ fn a_declaration_is_its_text_as_written() {
 #[test]
 fn the_patch_grammar_checks_for_printing_and_reading() {
     let text = std::fs::read_to_string(format!("{ROOT}/model/grammar/patch.print.ebnf")).unwrap();
-    let g = tuml::grammar::printing::parse_ebnf("patch.print", &text).unwrap();
-    let m = tuml::tuml::parse(
+    let g = crate::grammar::printing::parse_ebnf("patch.print", &text).unwrap();
+    let m = crate::tuml::parse(
         &std::fs::read_to_string(format!("{ROOT}/model/self/patches.tuml")).unwrap(),
     )
     .unwrap();
-    let errors: Vec<String> = tuml::grammar::mapping::check(&g, &m)
+    let errors: Vec<String> = crate::grammar::mapping::check(&g, &m)
         .into_iter()
         .filter(|f| f.error)
         .map(|f| format!("{}: {}", f.rule, f.message))
@@ -410,9 +448,9 @@ fn the_patch_grammar_checks_for_printing_and_reading() {
         "\"Remove\" \"from\" items_removed",
         "\"Remove\" items_removed",
     );
-    let g = tuml::grammar::printing::parse_ebnf("patch.print", &worse).unwrap();
+    let g = crate::grammar::printing::parse_ebnf("patch.print", &worse).unwrap();
     assert!(
-        tuml::grammar::mapping::check(&g, &m)
+        crate::grammar::mapping::check(&g, &m)
             .iter()
             .any(|f| f.error && f.message.starts_with("read: ")),
     );
@@ -420,8 +458,9 @@ fn the_patch_grammar_checks_for_printing_and_reading() {
 
 /// Work to compare the parsers by (instructions, not wall-clock time:
 /// `valgrind --tool=callgrind` on `timing::by_hand` and
-/// `timing::compiled`, each reading every patch of the repository ten
-/// times, less `timing::baseline`).
+/// `timing::compiled_without_texts` in the library's tests, built with
+/// `--release`, each reading every patch of the repository ten times,
+/// less `timing::baseline`).
 mod timing {
     use super::*;
 

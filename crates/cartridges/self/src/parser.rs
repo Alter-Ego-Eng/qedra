@@ -17,7 +17,7 @@ use std::fmt::Write;
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::rust::{ident as rust_ident, snake};
-use qed_model::grammar::reading::{Atom, Decision, Reading, items};
+use qed_model::grammar::reading::{Atom, Decision, Reading, items, symbol};
 use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::structure::{Base, Field, Shape, Structure};
 
@@ -48,6 +48,11 @@ struct Compiler<'g> {
     parts: BTreeMap<String, Parts>,
     out: String,
     depth: usize,
+    /// Whether the rule being compiled is the first one, whose objects
+    /// read recover after an error.
+    entry: bool,
+    /// The rules that read an object of their own, with the class read.
+    objects: BTreeMap<String, String>,
 }
 
 fn value_type(f: &Field) -> Result<String, String> {
@@ -127,6 +132,8 @@ impl<'g> Compiler<'g> {
             parts,
             out: String::new(),
             depth: 0,
+            entry: false,
+            objects: BTreeMap::new(),
         })
     }
 
@@ -166,7 +173,7 @@ impl<'g> Compiler<'g> {
     fn term(&mut self, t: &Term, class: &str, last: bool) -> Result<(), String> {
         match t {
             Term::Layout { .. } => {}
-            Term::Literal { text } => self.line(&format!("r.keyword({text:?})?;")),
+            Term::Literal { text } => self.line(&read_word(text)),
             Term::Case { kind } => {
                 if self.parts.get(class).is_none_or(|p| p.kinds.is_none()) {
                     return Err(format!("#{kind} chooses a kind of {class}, which has none"));
@@ -174,7 +181,7 @@ impl<'g> Compiler<'g> {
                 self.line(&format!("p.kind = Some({class}Kind::{kind});"));
             }
             Term::Lexeme { class: c } if c == "END" || c == "ABSENT" => {}
-            Term::Lexeme { class: c } => self.line(&format!("r.word(class::{c})?;")),
+            Term::Lexeme { class: c } => self.line(&format!("r.word(class::{c}, &mut ())?;")),
             Term::Sequence { items } => {
                 let items: Vec<&Term> = items.iter().collect();
                 self.items(&items, class, last)?;
@@ -240,15 +247,11 @@ impl<'g> Compiler<'g> {
                 return Err(format!("{attribute}: a flag is not read yet"));
             }
             (_, Term::Lexeme { class: c }) => {
-                let read = if part.ty == "i64" {
-                    format!("r.number(class::{c})?")
-                } else {
-                    format!("r.word(class::{c})?")
-                };
-                self.line(&set(&read));
+                let read = if part.ty == "i64" { "number" } else { "word" };
+                self.line(&format!("r.{read}(class::{c}, &mut p.{})?;", part.rust));
             }
             (_, Term::Literal { text }) => {
-                self.line(&format!("r.keyword({text:?})?;"));
+                self.line(&read_word(text));
                 self.line(&set(&format!("{text:?}.to_string()")));
             }
             (_, Term::RuleRef { rule }) => {
@@ -259,14 +262,86 @@ impl<'g> Compiler<'g> {
                         part.ty
                     ));
                 }
-                self.line("let at = r.begin();");
-                self.line(&format!("let mut q = {of}Parts::default();"));
-                self.line(&format!("r_{rule}(r, &mut q)?;"));
-                self.line("let v = q.build();");
-                self.line("r.made(&v, at)?;");
-                self.line(&set("v"));
+                self.object_read(rule, &of, &set("v"))?;
             }
             _ => return Err(format!("{attribute}: this term is not read yet")),
+        }
+        Ok(())
+    }
+
+    /// Code that reads an object with `rule`, then `set`s it to `v`.
+    fn object_read(&mut self, rule: &str, class: &str, set: &str) -> Result<(), String> {
+        self.objects.insert(rule.to_string(), class.to_string());
+        let read = if self.entry {
+            format!("r.resume({}, read_{rule})?", starts_name(rule))
+        } else {
+            format!("read_{rule}(r)?")
+        };
+        self.line(&format!("if let Some(v) = {read} {{"));
+        self.depth += 1;
+        self.line(set);
+        self.depth -= 1;
+        self.line("}");
+        Ok(())
+    }
+
+    /// The functions that read an object of their own, and for those of
+    /// the first rule the words they begin with, where reading resumes.
+    fn object_functions(&mut self, entry: &str) -> Result<(), String> {
+        let objects = std::mem::take(&mut self.objects);
+        for (rule, class) in &objects {
+            self.line("");
+            self.line(&format!(
+                "fn read_{rule}(r: &mut Reader) -> Result<Option<{class}>, Error> {{"
+            ));
+            self.depth += 1;
+            self.line("let at = r.begin();");
+            self.line(&format!("let mut q = {class}Parts::default();"));
+            self.line(&format!("r_{rule}(r, &mut q)?;"));
+            self.line("r.made(q, at)");
+            self.depth -= 1;
+            self.line("}");
+        }
+        let entry_body = self.rules.get(entry).map(|r| r.0);
+        let mut used = Vec::new();
+        if let Some(body) = entry_body {
+            refs(body, &mut used);
+        }
+        for rule in used.iter().filter(|r| objects.contains_key(r.as_str())) {
+            let words: Vec<String> = self
+                .reading
+                .starts(&Term::RuleRef { rule: rule.clone() })?
+                .into_iter()
+                .filter_map(|a| match a {
+                    Atom::Word(w) => Some(format!("{w:?}")),
+                    Atom::Class(_) => None,
+                })
+                .collect();
+            self.line("");
+            self.line(&format!(
+                "/// The words {} begins with: where reading resumes after an error.",
+                if rule.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    format!("an {rule}")
+                } else {
+                    format!("a {rule}")
+                }
+            ));
+            let one = format!(
+                "const {}: &[&str] = &[{}];",
+                starts_name(rule),
+                words.join(", ")
+            );
+            if one.len() <= WIDTH {
+                self.line(&one);
+            } else {
+                self.line(&format!("const {}: &[&str] = &[", starts_name(rule)));
+                self.depth += 1;
+                for w in &words {
+                    self.line(&format!("{w},"));
+                }
+                self.depth -= 1;
+                self.line("];");
+            }
         }
         Ok(())
     }
@@ -282,7 +357,10 @@ impl<'g> Compiler<'g> {
 
     fn test(&self, offset: usize, a: &Atom) -> Result<String, String> {
         Ok(match (offset, a) {
-            (0, Atom::Word(w)) => format!("r.is({w:?})"),
+            (0, Atom::Word(w)) => match symbol(w) {
+                Some(t) => format!("r.at(Tok::{t})"),
+                None => format!("r.is({w:?})"),
+            },
             (k, Atom::Word(w)) => format!("r.is_at({k}, {w:?})"),
             (0, Atom::Class(c)) => format!("r.starts(class::{c})"),
             (_, Atom::Class(c)) => {
@@ -379,7 +457,7 @@ impl<'g> Compiler<'g> {
         if let Some(kinds) = &kinds {
             self.line(&format!("/// The kinds of {article} {class}."));
             self.line("#[derive(Clone, Copy)]");
-            self.line(&format!("enum {class}Kind {{"));
+            self.line(&format!("pub(crate) enum {class}Kind {{"));
             self.depth += 1;
             for (kind, _) in kinds {
                 self.line(&format!("{kind},"));
@@ -390,10 +468,10 @@ impl<'g> Compiler<'g> {
         }
         self.line(&format!("/// The parts of {article} {class} read so far."));
         self.line("#[derive(Default)]");
-        self.line(&format!("struct {class}Parts {{"));
+        self.line(&format!("pub(crate) struct {class}Parts {{"));
         self.depth += 1;
         if kinds.is_some() {
-            self.line(&format!("kind: Option<{class}Kind>,"));
+            self.line(&format!("pub(crate) kind: Option<{class}Kind>,"));
         }
         for name in &order {
             let f = &fields[name];
@@ -401,14 +479,14 @@ impl<'g> Compiler<'g> {
                 Shape::Many => format!("Vec<{}>", f.ty),
                 _ => format!("Option<{}>", f.ty),
             };
-            self.line(&format!("{}: {ty},", f.rust));
+            self.line(&format!("pub(crate) {}: {ty},", f.rust));
         }
         self.depth -= 1;
         self.line("}");
         self.line("");
         self.line(&format!("impl {class}Parts {{"));
         self.depth += 1;
-        self.line(&format!("fn build(self) -> {class} {{"));
+        self.line(&format!("pub(crate) fn build(self) -> {class} {{"));
         self.depth += 1;
         let value = |name: &String| -> Result<String, String> {
             let f = &fields[name];
@@ -480,19 +558,18 @@ impl<'g> Compiler<'g> {
         );
         self.line(&format!("use crate::{module}::*;"));
         self.line("use crate::tuml::Error;");
+        self.line("use crate::tuml::lexer::Tok;");
         self.line("use crate::tuml::syntax::reading::{Reader, class};");
         self.line("");
         self.line(&format!("/// A {class} read as the grammar writes it."));
         self.line(&format!(
-            "pub(crate) fn read(r: &mut Reader) -> Result<{class}, Error> {{"
+            "pub(crate) fn read(r: &mut Reader) -> Result<Option<{class}>, Error> {{"
         ));
         self.depth += 1;
         self.line("let at = r.begin();");
         self.line(&format!("let mut p = {class}Parts::default();"));
         self.line(&format!("r_{entry}(r, &mut p)?;"));
-        self.line("let v = p.build();");
-        self.line("r.made(&v, at)?;");
-        self.line("Ok(v)");
+        self.line("r.made(p, at)");
         self.depth -= 1;
         self.line("}");
         let mut classes: Vec<String> = Vec::new();
@@ -526,13 +603,46 @@ impl<'g> Compiler<'g> {
             self.line(&sig);
             self.depth += 1;
             let last = name == entry;
+            self.entry = last;
             self.term(body, &class, last)
                 .map_err(|e| format!("rule {name}: {e}"))?;
             self.line("Ok(())");
             self.depth -= 1;
             self.line("}");
         }
+        self.entry = false;
+        self.object_functions(&entry)?;
         Ok(self.out)
+    }
+}
+
+/// The code that reads the word or punctuation `text`.
+fn read_word(text: &str) -> String {
+    match symbol(text) {
+        Some(t) => format!("r.symbol(Tok::{t})?;"),
+        None => format!("r.keyword({text:?})?;"),
+    }
+}
+
+/// The constant of the words `rule` begins with.
+fn starts_name(rule: &str) -> String {
+    format!("{}_STARTS", rule.to_uppercase())
+}
+
+/// The rules `t` refers to, in order, each once.
+fn refs(t: &Term, out: &mut Vec<String>) {
+    match t {
+        Term::RuleRef { rule } => {
+            if !out.contains(rule) {
+                out.push(rule.clone());
+            }
+        }
+        Term::Assignment { term, .. } | Term::Optional { term } | Term::Repetition { term } => {
+            refs(term, out)
+        }
+        Term::Sequence { items } => items.iter().for_each(|i| refs(i, out)),
+        Term::Alternatives { options } => options.iter().for_each(|o| refs(o, out)),
+        _ => {}
     }
 }
 

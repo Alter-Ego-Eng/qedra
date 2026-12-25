@@ -26,6 +26,12 @@ mod preferences;
 
 pub mod reading;
 
+/// The hand-written reader of a patch's head and operations, which the
+/// parser compiled from the grammar replaced (step 56b): the oracle the
+/// tests read every patch with.
+#[cfg(test)]
+mod by_hand;
+
 /// Words that end a name, so they cannot appear inside one.
 pub const RESERVED: &[&str] = &[
     "a",
@@ -97,22 +103,17 @@ pub fn parse(tokens: &[Token]) -> Result<Document, Error> {
     Parser::new(tokens, false).document()
 }
 
+/// Parse a patch with the parser compiled from its printing grammar
+/// (`model/grammar/patch.print.ebnf`, step 56b; [`reading`]).
 pub fn parse_patch(tokens: &[Token]) -> Result<Patch, Error> {
-    Parser::new(tokens, false).patch()
+    reading::parse(tokens)
 }
 
 /// Parse a patch, recovering after an error in an operation: every error, in
 /// order, and the patch of the operations that parse (`None` when the header
 /// itself is wrong).
 pub fn parse_patch_recovering(tokens: &[Token]) -> (Option<Patch>, Vec<Error>) {
-    let mut p = Parser::new(tokens, true);
-    match p.patch() {
-        Ok(patch) => (Some(patch), p.errors),
-        Err(e) => {
-            p.errors.push(e);
-            (None, p.errors)
-        }
-    }
+    reading::parse_recovering(tokens)
 }
 
 /// Parse a model, recovering after an error in a declaration: every error,
@@ -133,12 +134,11 @@ pub fn parse_recovering(tokens: &[Token]) -> (Option<Document>, Vec<Error>) {
 /// symbols and kinds of names the grammar allows there, in the order the
 /// parser tries them. Empty if the parser stops before the end.
 pub fn expected_at_end(tokens: &[Token], patch: bool) -> Vec<Expected> {
-    let mut p = Parser::new(tokens, !patch);
-    let _ = if patch {
-        p.patch().map(|_| ())
-    } else {
-        p.document().map(|_| ())
-    };
+    if patch {
+        return reading::expected_at_end(tokens);
+    }
+    let mut p = Parser::new(tokens, true);
+    let _ = p.document();
     let probes = p.probes.into_inner();
     if probes.0 == tokens.len() - 1 {
         probes.1
@@ -550,21 +550,6 @@ impl<'t> Parser<'t> {
         }
     }
 
-    /// Skip to the next patch operation: `Add`, `Replace` or `Remove` at the
-    /// start of a line, after the one that failed (which began at `begin`).
-    fn skip_operation(&mut self, begin: usize) {
-        while *self.peek() != Tok::Eof {
-            let t = &self.tokens[self.i];
-            if self.i > begin
-                && t.pos.column == 1
-                && matches!(&t.tok, Tok::Word(w) if ["Add", "Replace", "Remove", "Move"].contains(&w.as_str()))
-            {
-                break;
-            }
-            self.bump();
-        }
-    }
-
     fn version(&mut self, after: &Ident) -> Result<i64, Error> {
         match self.peek().clone() {
             Tok::Number(n) if !n.contains('.') => {
@@ -574,39 +559,6 @@ impl<'t> Parser<'t> {
             }
             _ => self.error("a whole version number"),
         }
-    }
-
-    fn patch(&mut self) -> Result<Patch, Error> {
-        self.word("Patch")?;
-        self.word("for")?;
-        let model = self.upper("a model name")?;
-        self.punct(Tok::Comma)?;
-        self.word("version")?;
-        let version = self.version(&model)?;
-        self.punct(Tok::Period)?;
-        let description = self.description();
-        let mut ops = Vec::new();
-        loop {
-            let begin = self.i;
-            match self.operation() {
-                Ok(op) => ops.push(op),
-                Err(e) if self.recover => {
-                    self.errors.push(e);
-                    self.skip_operation(begin);
-                    self.mark_skipped(begin);
-                }
-                Err(e) => return Err(e),
-            }
-            if self.at(&Tok::Eof) {
-                break;
-            }
-        }
-        Ok(Patch {
-            model,
-            version,
-            description,
-            ops,
-        })
     }
 
     fn starts_declaration(&self) -> bool {
@@ -624,134 +576,6 @@ impl<'t> Parser<'t> {
         ]
         .iter()
         .any(|w| self.is_word(w))
-    }
-
-    fn declarations(&mut self) -> Result<Vec<Decl>, Error> {
-        self.punct(Tok::Colon)?;
-        let mut decls = vec![self.declaration_in(false)?];
-        while self.starts_declaration() {
-            decls.push(self.declaration_in(false)?);
-        }
-        Ok(decls)
-    }
-
-    fn operation(&mut self) -> Result<Op, Error> {
-        if self.eat_word("Add") {
-            return Ok(Op::Add(self.declarations()?));
-        }
-        if self.eat_word("Replace") {
-            return Ok(Op::Replace(self.declarations()?));
-        }
-        if self.is_word("Change") {
-            let pos = self.pos();
-            self.bump();
-            let decls = self.declarations()?;
-            if !decls.iter().all(|d| matches!(d, Decl::Instance(_))) {
-                return Err(Error::at(
-                    pos,
-                    "\"Change:\" sets values of instances; use \"Replace:\" for other elements",
-                ));
-            }
-            return Ok(Op::Change(decls));
-        }
-        if self.eat_word("Use") {
-            let mut names = vec![self.upper("a model name")?];
-            while self.at(&Tok::Comma) || self.is_word("and") {
-                self.bump();
-                names.push(self.upper("a model name")?);
-            }
-            self.punct(Tok::Period)?;
-            return Ok(Op::Use(names));
-        }
-        if self.eat_word("Move") {
-            let mut names = vec![self.upper("the name of a class, enumeration or association")?];
-            while self.at(&Tok::Comma) || self.is_word("and") {
-                self.bump();
-                names.push(self.upper("the name of a class, enumeration or association")?);
-            }
-            self.word("to")?;
-            let to = self.upper("a model name")?;
-            self.punct(Tok::Period)?;
-            let description = self.description();
-            return Ok(Op::Move {
-                names,
-                to,
-                description,
-            });
-        }
-        if !self.eat_word("Remove") {
-            return self
-                .error("\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\"");
-        }
-        if self.eat_word("operation") {
-            let name = self.name("an operation name")?;
-            self.punct(Tok::Period)?;
-            return Ok(Op::RemoveOperation(name));
-        }
-        if self.eat_word("query") {
-            let name = self.name("a query name")?;
-            self.punct(Tok::Period)?;
-            return Ok(Op::RemoveQuery(name));
-        }
-        if self.eat_word("requirement") {
-            let pos = self.pos();
-            let name = self.requirement_name()?;
-            self.punct(Tok::Period)?;
-            return Ok(Op::RemoveRequirement(name, pos));
-        }
-        if !self.eat_word("from") {
-            let name = self.upper("the name of a class, enumeration or association")?;
-            self.punct(Tok::Period)?;
-            return Ok(Op::RemoveElement(name));
-        }
-        if self.eat_word("state") {
-            self.word("machine")?;
-            let machine = self.upper("a state machine name")?;
-            self.word("for")?;
-            self.lower_article()?;
-            let context = self.upper("a type name")?;
-            self.punct(Tok::Colon)?;
-            let mut items = Vec::new();
-            loop {
-                self.punct(Tok::Dash)?;
-                items.push(self.machine_item()?);
-                if !self.at(&Tok::Dash) {
-                    break;
-                }
-            }
-            return Ok(Op::RemoveFromMachine {
-                machine,
-                context,
-                items,
-            });
-        }
-        // `Remove from Courtyard:`: values of an instance, named without
-        // an article.
-        if matches!(self.peek(), Tok::Word(w) if is_upper(w)) {
-            let instance = self.upper("the name of an instance")?;
-            self.punct(Tok::Colon)?;
-            let mut slots = Vec::new();
-            loop {
-                self.punct(Tok::Dash)?;
-                slots.push(self.name("an attribute or the end of an association")?);
-                if !self.at(&Tok::Dash) {
-                    break;
-                }
-            }
-            return Ok(Op::RemoveFromInstance { instance, slots });
-        }
-        self.lower_article()?;
-        let ty = self.upper("a type name")?;
-        self.punct(Tok::Colon)?;
-        let mut items = Vec::new();
-        loop {
-            self.punct(Tok::Dash)?;
-            items.push(self.type_item()?);
-            if !self.at(&Tok::Dash) {
-                break;
-            }
-        }
-        Ok(Op::RemoveFromType { ty, items })
     }
 
     fn type_item(&mut self) -> Result<TypeItem, Error> {
@@ -817,30 +641,32 @@ impl<'t> Parser<'t> {
     /// `full`: a complete declaration as in a model. In a patch (`full` false),
     /// a state machine may omit its states line when only transitions are added.
     fn declaration_in(&mut self, full: bool) -> Result<Decl, Error> {
-        if self.is_word("A") || self.is_word("An") {
-            self.enum_or_class()
-        } else if self.is_word("Rule") {
-            self.rule()
-        } else if self.is_word("Preference") {
-            self.preference()
-        } else if self.is_word("State") {
-            self.statemachine(full)
-        } else if self.is_word("Association") {
-            self.association()
-        } else if self.is_word("Operation") {
-            self.operation_decl()
-        } else if self.is_word("Query") {
-            self.query()
-        } else if self.is_word("Requirement") {
-            self.requirement()
-        } else if self.is_word("The") && matches!(self.peek_at(1), Tok::Word(w) if is_upper(w)) {
-            self.instance()
-        } else if self.is_word("The") {
-            self.derived()
+        if self.starts_declaration() {
+            self.declaration_started(full)
         } else {
             self.error(
                 "a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\" or \"The\")",
             )
+        }
+    }
+
+    /// A declaration whose first word [`Self::starts_declaration`] found
+    /// (and noted for completion) already.
+    fn declaration_started(&mut self, full: bool) -> Result<Decl, Error> {
+        let Tok::Word(w) = self.peek() else {
+            unreachable!("a declaration starts with a word")
+        };
+        match w.as_str() {
+            "A" | "An" => self.enum_or_class(),
+            "Rule" => self.rule(),
+            "Preference" => self.preference(),
+            "State" => self.statemachine(full),
+            "Association" => self.association(),
+            "Operation" => self.operation_decl(),
+            "Query" => self.query(),
+            "Requirement" => self.requirement(),
+            _ if matches!(self.peek_at(1), Tok::Word(w) if is_upper(w)) => self.instance(),
+            _ => self.derived(),
         }
     }
 
