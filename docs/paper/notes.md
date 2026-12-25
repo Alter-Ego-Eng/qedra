@@ -1453,3 +1453,14 @@ reserved words was older than the language model's).
   Experiment idea: seed authorization faults (a right dropped, a holder
   condition inverted) in a hand-written Firestore store and in the
   generated one, and compare how many the emulator suite of each finds.
+- 2026-12-25, a reviewed access check. The first generated checks of rights
+  passed the gate, the linters, strict types and their own tests, and read
+  `caller=None` as a trusted server. An unauthenticated user's identity is
+  `None` in most frameworks, so the store failed open. Three more findings of
+  the same reading: a right to create given to every caller let anyone make a
+  space in another's name; values copied from a referenced document escaped
+  its right to read; refusals repeated the caller's identity. All were fixed in
+  the generator before release. Lesson: a check derived from the model is as
+  good as its defaults, and defaults belong to the generator, where one review
+  serves every system. Experiment idea: ask an LLM for the same access control
+  by hand, several times, and count which of the four faults each has.

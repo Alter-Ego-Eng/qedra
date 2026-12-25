@@ -128,16 +128,20 @@ the check that cannot be skipped.
 ## Enforcement
 
 - **Firestore (`python-firestore`).** Every repository method takes a
-  keyword-only `caller: str | None`; `None` is a trusted server acting on
-  its own (the only caller of a store without rights). `access.py` gains
+  keyword-only `caller`: the identity, or `access.SERVER` for the server
+  acting on its own. A missing identity is refused. The first version took
+  `None` for the server, which would have given an unauthenticated user
+  every right (an identity that is absent is `None` in most frameworks);
+  changed in review on 2026-12-25, before any release. `access.py` gains
   the tables `HOLDERS`, `SPECIFIC` (an actor and those that are a kind of
   it), `RIGHTS` (per class and action) and `QUERY_RIGHTS`. A write checks
   inside its transaction, before writing: the document's own fields, the
   document a reference field leads to, or a subcollection of memberships
   (`teams/T/members` where `user == caller` and `role == "Editor"`, one
   read, `limit(1)`). A change checks the stored document, and the changed
-  one when it moves the reference the right goes through (a project moved
-  to another team needs a right in both). A get refuses with `DeniedError`;
+  one when it may change who holds the right (a project moved to another
+  team needs a right in both; a space keeps its user). Values copied from
+  another document ask for the right to read it. A get refuses with `DeniedError`;
   a list and `of_<owner>` leave out what the caller may not read (each
   place read once). A query is refused before it runs unless a right lets
   the caller ask it with those parameters. Actors without holders are
@@ -168,6 +172,9 @@ the check that cannot be skipped.
 - Restrictions to the caller's own objects by a verb association (`… an
   Order that they placed`); conditions on holders other than equalities of
   the element's values with literals (refused by the Firestore store).
+- A warning when a right to create goes to every caller while the class
+  names its holder in an attribute (`A User may create a PersonalSpace.`
+  lets anyone make one in another's name; `An Owner may create …` does not).
 - Rights on events in stores (the Firestore store has no state machines).
 - Firestore security rules derived from the rights, for clients that read
   directly.

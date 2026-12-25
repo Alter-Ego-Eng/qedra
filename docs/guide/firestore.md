@@ -376,11 +376,13 @@ repository method then takes the caller's identity, keyword-only:
 store.projects.create(Project(title="Plan"), caller="ada")
 store.projects.list(caller="ada")              # those Ada may read
 store.projects.visible_projects("ada", caller="ada")
-store.teams.create(Team(code=...), caller=None) # a trusted server
+store.teams.create(Team(code=...), caller=access.SERVER)  # the server itself
 ```
 
-`caller=None` is a trusted server acting on its own: nothing is checked. A
-call another caller may not make raises `contract.DeniedError` before
+`access.SERVER` is the server acting on its own: nothing is checked, so it is
+named on purpose. A missing caller (`None`, an empty text) is refused, never
+taken for the server: a user who is not signed in gets nothing. A call the
+caller may not make raises `contract.DeniedError` before
 anything is written; a list (and `of_team`) leaves out what the caller may
 not read. `access.py` holds the tables: `HOLDERS` (where each actor is
 held), `SPECIFIC` (each actor and those that are a kind of it), `RIGHTS` per
@@ -390,8 +392,12 @@ Holding is read in Firestore, inside the write's transaction: a field of the
 document (`the user of a PersonalSpace`), or the memberships of a
 subcollection (`teams/T/members` where `user == caller` and `role ==
 "Editor"`, one read). A change is checked against the stored document, and
-also against the changed one when it moves the reference the right goes
-through. Actors held by nothing are the tenant's roles (`Tenant.roles` from
+also against the changed one when it may change who holds the right: the
+reference it goes through, or the text naming the holder (a personal space
+cannot be given to someone else). Copying the values of a document asks for
+the right to read it. A refusal says neither who asked nor which document;
+only `get` tells a document that is missing (`None`) from a refused one, so
+answer both alike where that matters. Actors held by nothing are the tenant's roles (`Tenant.roles` from
 the context function): the caller's credentials. Holder conditions are
 equalities of the element's values with literals; anything else is refused,
 as are rights on events (a store has no state machines).
