@@ -4,6 +4,7 @@ the marks `secret` and `personal data` promise, on a real database.
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import socket
 import subprocess
 import sys
 import time
@@ -17,14 +18,14 @@ COMPOSE = sys.argv[2].split()
 failures = []
 
 
-def call(method, path, body=None):
+def call(method, path, body=None, timeout=10):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(BASE + path, data=data, method=method)
     if data is not None:
         request.add_header("Content-Type", "application/json")
     request.add_header("Authorization", "Bearer " + TOKEN)
     try:
-        with urllib.request.urlopen(request, timeout=10) as r:
+        with urllib.request.urlopen(request, timeout=timeout) as r:
             text = r.read().decode()
             return r.status, json.loads(text) if text else None
     except urllib.error.HTTPError as e:
@@ -136,6 +137,32 @@ missing = "00000000-0000-4000-8000-000000000000"
 check("no patient, no answer", guess(missing, CODE)[0] == 404, guess(missing, CODE))
 check("a deleted patient leaves no hash", call("DELETE", f"/api/patients/{id}")[0] == 204
       and sql('SELECT count(*) FROM "patient_access_code_secret"') == "1")
+
+# What one request may take.
+status, answer = call("PATCH", f"/api/patients/{other}", {"email": "x" * 2_000_000})
+check("a request too large is refused", status == 413, (status, answer))
+hold = subprocess.Popen(COMPOSE + ["exec", "-T", "database", "psql", "-U", "postgres", "-d", "clinic", "-qAt",
+                                   "-c", 'BEGIN; SELECT 1 FROM "patient" FOR UPDATE; SELECT pg_sleep(45)'],
+                        stdout=subprocess.DEVNULL)
+time.sleep(2)
+start = time.time()
+status, answer = call("PATCH", f"/api/patients/{other}", {"visits": 5}, timeout=60)
+took = time.time() - start
+check("a request that waits too long is given up", status == 503 and 20 < took < 31, (status, answer, took))
+waiting = "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%FOR UPDATE%' AND query NOT LIKE '%pg_sleep%' AND pid <> pg_backend_pid()"
+check("and leaves nothing waiting in the database", sql(waiting) == "0", sql(waiting))
+hold.wait()
+check("its change is not made", call("GET", f"/api/patients/{other}")[1]["visits"] == 0)
+check("the next request is served", call("PATCH", f"/api/patients/{other}", {"visits": 5})[0] == 200)
+
+# A client that never finishes its request.
+with socket.create_connection(("127.0.0.1", 8080), timeout=60) as slow:
+    slow.sendall(f"POST /api/patients HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {TOKEN}\r\n"
+                 "Content-Type: application/json\r\nContent-Length: 500\r\n\r\n{".encode())
+    start = time.time()
+    first_line = slow.recv(100).decode().split("\r\n")[0]
+    took = time.time() - start
+check("a body that never ends is given up", " 503 " in first_line and 28 < took < 35, (first_line, took))
 
 # A failure the database explains with the row.
 sql('ALTER TABLE "patient" ADD CONSTRAINT "never" CHECK ("visits" < 7)')

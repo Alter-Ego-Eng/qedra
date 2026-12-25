@@ -6,6 +6,7 @@ mod api;
 mod auth;
 {{DATE}}mod db;
 mod error;
+mod limits;
 mod model;
 {{SECRET}}mod store;
 mod telemetry;

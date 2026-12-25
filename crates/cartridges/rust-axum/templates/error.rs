@@ -24,6 +24,8 @@ pub enum ApiError {
     /// A concurrent change locked the same objects in another order: the
     /// database undid this one, which may simply be sent again.
     Busy,
+    /// It took too long, and nothing was changed.
+    Slow,
 {{GUESSES}}    Internal(String),
 }
 
@@ -37,6 +39,9 @@ impl From<tokio_postgres::Error> for ApiError {
             || e.code() == Some(&SqlState::T_R_SERIALIZATION_FAILURE)
         {
             return ApiError::Busy;
+        }
+        if e.code() == Some(&SqlState::QUERY_CANCELED) {
+            return ApiError::Slow;
         }
         ApiError::Internal(fault(&e))
     }
@@ -109,7 +114,14 @@ impl IntoResponse for ApiError {
                     "message": "a concurrent change used the same objects: send the request again",
                 }),
             ),
-{{TOO_MANY}}            ApiError::Internal(error) => {
+{{TOO_MANY}}            ApiError::Slow => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                json!({
+                    "error": "slow",
+                    "message": "the request took too long",
+                }),
+            ),
+            ApiError::Internal(error) => {
                 tracing::error!(%error, "internal error");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,

@@ -125,6 +125,10 @@ impl Cartridge for RustAxum {
                     )
             ),
         )?;
+        out.emit(
+            "src/limits.rs",
+            format!("{header}{}", include_str!("../templates/limits.rs")),
+        )?;
         if let Some(secret) = &secret {
             out.emit("src/secret.rs", secret.clone())?;
         }

@@ -5,12 +5,15 @@
 use std::error::Error;
 use std::time::Duration;
 
-use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
+use deadpool_postgres::{Hook, HookError, Manager, ManagerConfig, Pool, RecyclingMethod};
 
 /// The schema, as the `sql-postgres` cartridge writes it.
 const SCHEMA: &str = include_str!("../schema.sql");
 /// The version of the model the schema belongs to.
 const MODEL_VERSION: i64 = 1;
+
+/// The longest a statement may take, waiting for a lock included.
+const STATEMENT: &str = "SET statement_timeout = '25s'";
 
 pub fn connect(url: &str) -> Result<Pool, Box<dyn Error>> {
     let mut config: tokio_postgres::Config = url.parse()?;
@@ -20,7 +23,16 @@ pub fn connect(url: &str) -> Result<Pool, Box<dyn Error>> {
         recycling_method: RecyclingMethod::Fast,
     };
     let manager = Manager::from_config(config, tls()?, recycling);
-    Ok(Pool::builder(manager).max_size(16).build()?)
+    let limited = Hook::async_fn(|client, _| {
+        Box::pin(async move {
+            let set = client.batch_execute(STATEMENT).await;
+            set.map_err(HookError::Backend)
+        })
+    });
+    Ok(Pool::builder(manager)
+        .max_size(16)
+        .post_create(limited)
+        .build()?)
 }
 
 /// TLS to the database, trusting the system's certificate authorities, with

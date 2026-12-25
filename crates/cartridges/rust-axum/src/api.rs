@@ -313,9 +313,9 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     let mut s = header_for(view);
     s.push_str("//! The HTTP API: one route per operation of the platform model.\n\n");
     s.push_str("use std::sync::Arc;\n\n");
-    let mut extract = vec!["State"];
+    let mut extract = vec!["DefaultBodyLimit", "State"];
     if ops.iter().any(|o| o.path.contains("{id}")) {
-        extract.insert(0, "Path");
+        extract.insert(1, "Path");
     }
     if view.classes.iter().any(|c| {
         crate::query::of(view, c)
@@ -381,9 +381,9 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     s.push('\n');
     let secret = view.classes.iter().any(|c| !c.secrets.is_empty());
     s.push_str(if secret {
-        "use crate::{secret, store, telemetry};\n"
+        "use crate::{limits, secret, store, telemetry};\n"
     } else {
-        "use crate::{store, telemetry};\n"
+        "use crate::{limits, store, telemetry};\n"
     });
     let _ = metrics_or_logs;
 
@@ -452,7 +452,7 @@ fn ensure(violations: Vec<Violation>) -> Result<(), ApiError> {
     for line in open {
         s.push_str(&line);
     }
-    s.push_str("        .merge(api)\n        .layer(middleware::from_fn(telemetry::observe))\n        .with_state(app)\n}\n");
+    s.push_str("        .merge(api)\n        .layer(DefaultBodyLimit::max(limits::BODY))\n        .layer(middleware::from_fn(limits::in_time))\n        .layer(middleware::from_fn(telemetry::observe))\n        .with_state(app)\n}\n");
     for op in ops {
         s.push_str(&handler(view, op)?);
     }

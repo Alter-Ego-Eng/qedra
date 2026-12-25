@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path, Query, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router, middleware};
@@ -16,7 +16,7 @@ use crate::model::{
     Currency, Customer, CustomerChanges, NewCustomer, NewOrder, Order, OrderChanges,
     OrderLargeOrders, OrderPay, Violation,
 };
-use crate::{store, telemetry};
+use crate::{limits, store, telemetry};
 
 /// What every handler shares.
 #[derive(Clone)]
@@ -77,6 +77,8 @@ pub fn router(app: App) -> Router {
     Router::new()
         .route("/health", get(health))
         .merge(api)
+        .layer(DefaultBodyLimit::max(limits::BODY))
+        .layer(middleware::from_fn(limits::in_time))
         .layer(middleware::from_fn(telemetry::observe))
         .with_state(app)
 }

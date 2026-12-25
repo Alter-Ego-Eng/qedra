@@ -3,7 +3,8 @@
 # the service of model/fixtures/patients.tuml for the `local` profile, start
 # it with Docker Compose, and check on PostgreSQL that a secret is stored as a
 # hash and never given back, that wrong guesses are counted and stop, sent
-# together too, and that no marked value reaches the log. Needs Docker with
+# together too, that no marked value reaches the log, and that a request has a
+# limit of size and time. Needs Docker with
 # the compose plugin, and Python 3.
 # Usage: scripts/e2e-secrets.sh [QED]
 set -euo pipefail

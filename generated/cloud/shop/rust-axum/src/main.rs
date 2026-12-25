@@ -8,6 +8,7 @@ mod api;
 mod auth;
 mod db;
 mod error;
+mod limits;
 mod model;
 mod store;
 mod telemetry;
