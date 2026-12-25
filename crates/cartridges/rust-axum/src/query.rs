@@ -589,7 +589,7 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
         let name = function(c, q);
         let konst = name.to_ascii_uppercase();
         s.push('\n');
-        s.push_str(&layout::const_str(&konst, &format!("r#\"{sql}\"#")));
+        s.push_str(&layout::const_str(&konst, &rust::raw(&sql)));
         let item = item_type(view, c, q)?;
         let mut text = q
             .description

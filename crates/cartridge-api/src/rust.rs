@@ -58,6 +58,15 @@ pub fn string(text: &str) -> String {
     format!("{text:?}")
 }
 
+/// A Rust raw string literal, `r#"…"#`, with as many `#` as the text needs:
+/// one more than follow any of its quotes, so no quote of the text ends it.
+pub fn raw(text: &str) -> String {
+    let run = |after: &str| after.chars().take_while(|&c| c == '#').count();
+    let most = text.split('"').skip(1).map(run).max().unwrap_or(0);
+    let hashes = "#".repeat(most + 1);
+    format!("r{hashes}\"{text}\"{hashes}")
+}
+
 mod optional;
 pub use optional::{GIVEN, Optional};
 use optional::{Given, optional_operand};
@@ -946,5 +955,17 @@ mod tests {
         );
         assert_eq!(expr("x", &e, &S).unwrap().0, "amount == self.total");
         assert!(expr("x", &attr("A.missing"), &S).is_err());
+    }
+}
+
+#[cfg(test)]
+mod raw_tests {
+    use super::raw;
+
+    #[test]
+    fn a_raw_string_outlasts_every_quote_of_its_text() {
+        assert_eq!(raw("SELECT \"id\""), "r#\"SELECT \"id\"\"#");
+        assert_eq!(raw("x\"#; f()"), "r##\"x\"#; f()\"##");
+        assert_eq!(raw("\"##\"#"), "r###\"\"##\"#\"###");
     }
 }

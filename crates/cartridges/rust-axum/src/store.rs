@@ -7,12 +7,8 @@ use qed_cartridge_sql_postgres::quote;
 use crate::domain::{ClassView, View, header_for};
 use crate::layout::{self, ARRAY, CALL};
 
-fn raw(sql: &str) -> String {
-    format!("r#\"{sql}\"#")
-}
-
 fn constant(name: &str, sql: &str) -> String {
-    layout::const_str(name, &raw(sql))
+    layout::const_str(name, &rust::raw(sql))
 }
 
 fn table(c: &ClassView<'_>) -> String {
