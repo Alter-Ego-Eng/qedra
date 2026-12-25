@@ -189,6 +189,13 @@ the check that cannot be skipped.
 
 ## Open
 
+- Rights per attribute. Two cases from a downstream project: a member's
+  e-mail address only administrators may read (solved by moving it to a part
+  of its own, with its own rights, which the model then shows), and a
+  reviewer who may change the status of a hypothesis and nothing else
+  (solved by letting them create a status change only). Both workarounds
+  made the model clearer, so a sentence for attributes waits for a case they
+  do not fit.
 - Use cases with names, steps and a use-case diagram (36c); the lowering
   that gives each PSM operation its roles (36d); the platform gate (36e);
   conformance tests per right (36f).
