@@ -16,8 +16,24 @@ use qed_model::ir::{
 };
 use qed_model::tuml::names::last_segment;
 
+thread_local! {
+    /// The classes that are kinds of another class, by id, while a model is
+    /// exported: an attribute of one is read through `oclAsType`, as OCL
+    /// types navigation statically.
+    static KINDS: std::cell::RefCell<std::collections::BTreeSet<String>> =
+        const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
 /// The OCL text of a model's constraints.
 pub fn export(m: &Model) -> Result<String, String> {
+    KINDS.with(|k| {
+        *k.borrow_mut() = m
+            .classes
+            .iter()
+            .filter(|c| c.superclass.is_some())
+            .map(|c| c.id.clone())
+            .collect();
+    });
     if let Some(t) = m
         .classes
         .iter()
@@ -564,7 +580,21 @@ fn atom(e: &Expr, pre: bool) -> Result<String, String> {
             atom(value, pre)?,
             if *present { "notEmpty" } else { "isEmpty" }
         ),
-        Expr::Member { object, attr } => format!("{}.{}", atom(object, pre)?, last_segment(attr)),
+        // An attribute that a kind declares (`the heights of the
+        // elevation`, read where a kind test holds): the object as that
+        // kind first.
+        Expr::Member { object, attr } => match attr.rsplit_once('.') {
+            Some((owner, name)) if KINDS.with(|k| k.borrow().contains(owner)) => format!(
+                "{}.oclAsType({}).{name}",
+                atom(object, pre)?,
+                last_segment(owner)
+            ),
+            _ => format!("{}.{}", atom(object, pre)?, last_segment(attr)),
+        },
+        // `the elevation is a ListedElevation`.
+        Expr::KindTest { value, kind } => {
+            format!("{}.oclIsKindOf({})", atom(value, pre)?, last_segment(kind))
+        }
         Expr::Before { attr } => format!("self.{}@pre", last_segment(attr)),
         Expr::DerivedRef { derived } => format!("self.{}{at}", last_segment(derived)),
         Expr::Unary { op, operand } => match op {
@@ -814,7 +844,13 @@ fn atom(e: &Expr, pre: bool) -> Result<String, String> {
             body,
         } => format!(
             "{}.{}->{}({var} | {})",
-            atom(object, pre)?,
+            match list.rsplit_once('.') {
+                // A list that a kind declares: the object as that kind.
+                Some((owner, _)) if KINDS.with(|k| k.borrow().contains(owner)) => {
+                    format!("{}.oclAsType({})", atom(object, pre)?, last_segment(owner))
+                }
+                _ => atom(object, pre)?,
+            },
             last_segment(list),
             if *all { "forAll" } else { "exists" },
             expr(body, pre)?

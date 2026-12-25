@@ -335,6 +335,7 @@ pub fn condition(e: &qed_model::ir::Expr, scope: &dyn SqlScope) -> Result<String
         | E::Spell { .. }
         | E::Reachable { .. }
         | E::TextTest { .. }
+        | E::KindTest { .. }
         | E::Distinct { .. }
         | E::AllDistinct { .. }
         | E::Consecutive { .. }

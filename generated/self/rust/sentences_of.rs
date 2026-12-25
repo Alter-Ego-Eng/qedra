@@ -167,6 +167,7 @@ fn class_of(o: &O) -> &'static str {
         O::Expr(src::Expr::OneOf { .. }) => "OneOf",
         O::Expr(src::Expr::Formula { .. }) => "Formula",
         O::Expr(src::Expr::Apply { .. }) => "Apply",
+        O::Expr(src::Expr::KindTest { .. }) => "KindTest",
         O::Instance(_) => "Instance",
         O::Invariant(_) => "Invariant",
         O::ListUpdate(_) => "ListUpdate",
@@ -278,6 +279,7 @@ fn made_class(o: &M) -> &'static str {
         M::Expr(dst::Expr::OneOf { .. }) => "OneOf",
         M::Expr(dst::Expr::Formula { .. }) => "Formula",
         M::Expr(dst::Expr::Apply { .. }) => "Apply",
+        M::Expr(dst::Expr::KindTest { .. }) => "KindTest",
         M::Head(_) => "Head",
         M::Instance(_) => "Instance",
         M::ListUpdate(_) => "ListUpdate",
@@ -377,6 +379,7 @@ fn src_ancestors(class: &str) -> &'static [&'static str] {
         "OneOf" => &["OneOf", "Expr"],
         "Formula" => &["Formula", "Expr"],
         "Apply" => &["Apply", "Expr"],
+        "KindTest" => &["KindTest", "Expr"],
         "Multiplicity" => &["Multiplicity"],
         "Range" => &["Range"],
         "TypeRef" => &["TypeRef"],
@@ -497,6 +500,7 @@ fn dst_ancestors(class: &str) -> &'static [&'static str] {
         "OneOf" => &["OneOf", "Expr"],
         "Formula" => &["Formula", "Expr"],
         "Apply" => &["Apply", "Expr"],
+        "KindTest" => &["KindTest", "Expr"],
         "Multiplicity" => &["Multiplicity"],
         "Range" => &["Range"],
         "TypeRef" => &["TypeRef"],
@@ -601,6 +605,7 @@ fn within_o<'a>(o: O<'a>, out: &mut Vec<O<'a>>) {
         O::Expr(src::Expr::OneOf { value, object, parts, .. }) => { within_o(O::Expr(&**value), out); within_o(O::Expr(&**object), out); for y in parts { within_o(O::Collected(y), out) } }
         O::Expr(src::Expr::Formula { body, .. }) => { within_o(O::Expr(&**body), out); }
         O::Expr(src::Expr::Apply { argument, others, .. }) => { within_o(O::Expr(&**argument), out); for y in others { within_o(O::Expr(y), out) } }
+        O::Expr(src::Expr::KindTest { value, .. }) => { within_o(O::Expr(&**value), out); }
         O::Instance(src::Instance { slots, .. }) => { for y in slots { within_o(O::Slot(y), out) } }
         O::Invariant(src::Invariant { expr, params, .. }) => { within_o(O::Expr(expr), out); for y in params { within_o(O::Parameter(y), out) } }
         O::ListUpdate(src::ListUpdate { value, .. }) => { if let Some(y) = value { within_o(O::Expr(y), out) } }
@@ -739,6 +744,7 @@ fn class_words(class: &str) -> &'static str {
         "OneOf" => "one of",
         "Formula" => "formula",
         "Apply" => "apply",
+        "KindTest" => "kind test",
         "Multiplicity" => "multiplicity",
         "Range" => "range",
         "TypeRef" => "type ref",
@@ -3606,6 +3612,7 @@ impl<'a> Run<'a> {
                 O::Attribute(src::Attribute { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.name()))),
                 O::Case(src::Case { kind, .. }) => Ok(match kind { Some(y) => Val::Text(Cow::Borrowed(y.as_str())), None => Val::Null }),
                 O::CodeElement(src::CodeElement { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.name()))),
+                O::Expr(src::Expr::KindTest { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.as_str()))),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"kind\""))
@@ -3613,6 +3620,7 @@ impl<'a> Run<'a> {
             },
             Val::Made(m) => match &*m {
                 M::CaseLine(dst::CaseLine { kind, .. }) => Ok(match kind { Some(y) => Val::Text(Cow::Owned(y.clone())), None => Val::Null }),
+                M::Expr(dst::Expr::KindTest { kind, .. }) => Ok(Val::Text(Cow::Owned(kind.clone()))),
                 _ => Err(format!("a {} has no \"kind\"", made_class(&m))),
             },
             other => Err(format!("\"the kind of\" needs an object, found {}", other.shape())),
@@ -5438,6 +5446,7 @@ impl<'a> Run<'a> {
                 O::Expr(src::Expr::LinkedSum { value, .. }) => Ok(Val::Obj(O::Expr(&**value))),
                 O::Expr(src::Expr::Convert { value, .. }) => Ok(Val::Obj(O::Expr(&**value))),
                 O::Expr(src::Expr::OneOf { value, .. }) => Ok(Val::Obj(O::Expr(&**value))),
+                O::Expr(src::Expr::KindTest { value, .. }) => Ok(Val::Obj(O::Expr(&**value))),
                 O::ListUpdate(src::ListUpdate { value, .. }) => Ok(match value { Some(y) => Val::Obj(O::Expr(y)), None => Val::Null }),
                 O::Slot(src::Slot { value, .. }) => Ok(Val::Obj(O::Datum(value))),
                 o => {
@@ -5465,6 +5474,7 @@ impl<'a> Run<'a> {
                 M::Expr(dst::Expr::LinkedSum { value, .. }) => Ok(Val::Made(Box::new(M::Expr((&**value).clone())))),
                 M::Expr(dst::Expr::Convert { value, .. }) => Ok(Val::Made(Box::new(M::Expr((&**value).clone())))),
                 M::Expr(dst::Expr::OneOf { value, .. }) => Ok(Val::Made(Box::new(M::Expr((&**value).clone())))),
+                M::Expr(dst::Expr::KindTest { value, .. }) => Ok(Val::Made(Box::new(M::Expr((&**value).clone())))),
                 M::ListUpdate(dst::ListUpdate { value, .. }) => Ok(match value { Some(y) => Val::Made(Box::new(M::Expr((y).clone()))), None => Val::Null }),
                 M::Slot(dst::Slot { value, .. }) => Ok(Val::Made(Box::new(M::Datum((value).clone())))),
                 _ => Err(format!("a {} has no \"value\"", made_class(&m))),

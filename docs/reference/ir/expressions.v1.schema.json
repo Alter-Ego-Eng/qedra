@@ -1350,6 +1350,32 @@
             "Apply"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`the elevation is a ListedElevation`: whether the object a value holds\nis of that kind, the kind being one of the kinds of the value's class\n(UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).\nWhere it holds (the right side of `and`, a value chosen by it), and\nwhere it fails after `not` (the right side of `or`), the object is read\nas that kind: the attributes of the kind can be read there.",
+          "properties": {
+            "KindTest": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "value": {
+                  "$ref": "#/$defs/Expr"
+                }
+              },
+              "required": [
+                "value",
+                "kind"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "KindTest"
+          ],
+          "type": "object"
         }
       ]
     },

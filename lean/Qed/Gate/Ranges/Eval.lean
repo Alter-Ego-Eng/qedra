@@ -292,6 +292,8 @@ def eval : Env → Expr → Option Val
   | _, .Consecutive _ _ _ _ => none
   | _, .EachWord _ _ _ _ => none
   | _, .OneOf _ _ _ => none
+  -- The kind of another object: unknown here, like its lists (step 58).
+  | _, .KindTest _ _ => none
   | ρ, .TextTest t sh =>
     match eval ρ t with
     | some (.text s) => some (.bool (textShape sh s))

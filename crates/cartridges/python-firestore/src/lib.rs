@@ -5,6 +5,9 @@
 //! - Each class is a collection of documents; a class composed in another
 //!   (`- revisions: list of Revision`) is its subcollection
 //!   (`projects/{project}/revisions/{revision}`).
+//! - An object contained once (`- settings: Settings`) is a map field of
+//!   the document; one of several kinds is a map naming its kind
+//!   ([`embedded`]).
 //! - A document's id is the model's identifier: the profile names the
 //!   attribute (a natural key, a text such as `H-01` or a SHA-256, with a
 //!   pattern), or the class's one `identifier` attribute is; `generated`
@@ -26,6 +29,7 @@
 //! What the model does not say is in the profile (`[firestore]`,
 //! `qed_mda::firestore`).
 
+mod embedded;
 mod layout;
 mod python;
 mod queries;
@@ -119,6 +123,8 @@ pub(crate) struct Schema {
     pub claim: String,
     /// In the model's order of classes.
     pub collections: Vec<Collection>,
+    /// The classes contained once in others, a part after those it holds.
+    pub parts: Vec<embedded::Part>,
     pub queries: Vec<queries::Query>,
     /// By name: the classes each reads and writes.
     pub roles: BTreeMap<String, (BTreeSet<String>, BTreeSet<String>)>,
@@ -187,6 +193,10 @@ pub(crate) enum Kind {
     /// A day of the calendar: a `date`, stored as its ISO 8601 text
     /// (`2026-12-24`), whose order is the order of the days.
     Date,
+    /// An object contained once: a map of its fields.
+    Object,
+    /// An object of one of several kinds: a map with a `kind` key.
+    Union,
 }
 
 /// The contract of a field or of a query's parameter.
@@ -220,8 +230,11 @@ pub(crate) struct Value {
     /// A regular expression every text matches (a format's, a key's, or a
     /// reference's path).
     pub pattern: Option<String>,
-    /// The class a reference refers to.
+    /// The class a reference refers to, or of a contained object.
     pub target: Option<String>,
+    /// The constants of the contracts a contained object may have, one
+    /// per kind.
+    pub parts: Vec<String>,
 }
 
 /// A name as Python writes it: snake case, escaped if it is a reserved
@@ -269,10 +282,7 @@ fn contained(model: &Model) -> Result<BTreeMap<String, String>, CartridgeError> 
                 continue;
             };
             if a.multiplicity.upper == Some(1) {
-                return Err(unsupported(
-                    &a.id,
-                    "a single contained object is not stored yet: make it a list (`list of`), or a reference",
-                ));
+                continue;
             }
             if let Some(other) = parent.insert(target.clone(), c.id.clone()) {
                 return Err(unsupported(
@@ -364,9 +374,23 @@ impl Schema {
             ));
         }
         let parents = contained(model)?;
-        let index_of = |id: &str| model.classes.iter().position(|c| c.id == id);
+        let parts = embedded::parts(model)?;
+        let stored: Vec<&Class> = model
+            .classes
+            .iter()
+            .filter(|c| !parts.iter().any(|p| p.class == c.name))
+            .collect();
+        for (child, parent) in &parents {
+            if !stored.iter().any(|c| &c.id == child) || !stored.iter().any(|c| &c.id == parent) {
+                return Err(unsupported(
+                    child,
+                    "the class is contained once in an object and in a list too: a map and a document are not one object",
+                ));
+            }
+        }
+        let index_of = |id: &str| stored.iter().position(|c| c.id == id);
         let mut collections = Vec::new();
-        for c in &model.classes {
+        for c in &stored {
             collections.push(collection(model, c, s)?);
         }
         for (child, parent) in &parents {
@@ -412,6 +436,7 @@ impl Schema {
             clients: s.clients,
             claim,
             collections,
+            parts,
             queries: Vec::new(),
             roles,
         };
@@ -492,7 +517,15 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
     let mut fields = Vec::new();
     for a in &c.attrs {
         match (&a.kind, &a.r#type) {
-            (AttrKind::Value, TypeRef::ClassTypeRef { .. }) => continue,
+            (AttrKind::Value, TypeRef::ClassTypeRef { .. }) if a.multiplicity.upper != Some(1) => {
+                continue;
+            }
+            (AttrKind::Value, TypeRef::ClassTypeRef { .. }) => fields.push(Field {
+                id: a.id.clone(),
+                value: embedded::value(model, a)?,
+                initial: None,
+                reference: None,
+            }),
             (AttrKind::Ref, TypeRef::ClassTypeRef { target }) => {
                 if a.multiplicity.upper != Some(1) {
                     return Err(unsupported(
@@ -617,11 +650,8 @@ impl Field {
 /// pattern of the paths it may hold.
 fn references(model: &Model, collections: &mut [Collection]) -> Result<(), CartridgeError> {
     let at = |id: &str, cs: &[Collection]| {
-        model
-            .classes
-            .iter()
-            .position(|c| c.id == id)
-            .filter(|i| *i < cs.len())
+        let name = model.classes.iter().find(|c| c.id == id)?;
+        cs.iter().position(|c| c.class == name.name)
     };
     for a in &model.associations {
         let [one, two] = &a.ends[..] else {
@@ -744,12 +774,13 @@ impl Value {
             enumeration: None,
             pattern: None,
             target: None,
+            parts: Vec::new(),
         }
     }
 }
 
 /// The contract of an attribute.
-fn attribute(model: &Model, a: &Attribute) -> Result<Value, CartridgeError> {
+pub(crate) fn attribute(model: &Model, a: &Attribute) -> Result<Value, CartridgeError> {
     let mut v = typed(
         model,
         &a.id,
@@ -890,7 +921,7 @@ fn typed(
 }
 
 /// The Python literal of an attribute's initial value.
-fn initial(model: &Model, a: &Attribute) -> Result<Option<String>, CartridgeError> {
+pub(crate) fn initial(model: &Model, a: &Attribute) -> Result<Option<String>, CartridgeError> {
     let Some(e) = &a.initial else {
         return Ok(None);
     };

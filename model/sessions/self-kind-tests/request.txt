@@ -1,0 +1,1 @@
+Let a condition test which kind of object a value holds (`the elevation is a ListedElevation`): a union of kinds is an abstract class with its kinds, as qed's own metamodels write it, contained as one object, and a test of its kind lets the attributes of that kind be read where the test holds.

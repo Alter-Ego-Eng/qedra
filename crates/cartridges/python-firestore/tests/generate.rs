@@ -520,10 +520,10 @@ fn what_firestore_cannot_hold_safely_is_refused() {
     );
     assert!(r.contains("many-to-many"), "{r}");
     let r = refusal(
-        "Model M, version 1.\n\nA Box has:\n  - code: identifier\n  - lid: Lid\n\nA Lid has:\n  - code: identifier\n",
+        "Model M, version 1.\n\nA Box has:\n  - code: identifier\n  - lid: Lid\n  - spares: list of Lid\n\nA Lid has:\n  - code: identifier\n",
         "",
     );
-    assert!(r.contains("single contained object"), "{r}");
+    assert!(r.contains("in a list too"), "{r}");
     let r = refusal(
         "Model M, version 1.\n\nA Box has:\n  - code: identifier\n  - lit: boolean, initially false\n\nState machine Life for a Box:\n  - states: Open (initial), Shut\n  - on close, Open becomes Shut\n",
         "",
@@ -600,4 +600,28 @@ fn formats_bound_lengths_and_references_check_keys() {
         model.contains("pattern=r\"projects/(?:[A-Z]{2}[0-9]{3})\""),
         "{model}"
     );
+}
+
+#[test]
+fn contained_objects_are_maps_and_kinds_are_tagged() {
+    let m = "Model Sites, version 1.\n\nA Project has:\n  - code: identifier\n  - settings: Settings\n  - pin: optional PinPoint\n  - elevation: Elevation\n\nA Settings has:\n  - level: integer from 0 to 9, initially 3\n\nA PinPoint has:\n  - latitude: integer from negative 90 to 90\n\nAn Elevation is abstract.\n\nA AutoElevation is a kind of Elevation.\n\nA ListedElevation is a kind of Elevation and has:\n  - heights: list of at most 8 integer from 0 to 9000\n\nQuery levelled projects with least (integer from 0 to 9):\n  each Project such that the level of the settings is at least the least.\n\nQuery listed projects:\n  each Project such that the elevation is a ListedElevation.\n";
+    let out = generate_with(m, Some(&profile(BASE))).unwrap();
+    let model = file(&out, "sites_firestore/model.py");
+    for want in [
+        "class Settings:",
+        "class ListedElevation(Elevation):",
+        "    settings: Settings\n",
+        "    pin: PinPoint | None = None\n",
+        "SETTINGS = Part(",
+        "kind=\"union\"",
+        "parts=(AUTO_ELEVATION, LISTED_ELEVATION)",
+    ] {
+        assert!(model.contains(want), "{want}\n{model}");
+    }
+    assert!(!model.contains("collection=\"settings"), "{model}");
+    let store = file(&out, "sites_firestore/store.py");
+    assert!(store.contains("\"settings.level\""), "{store}");
+    assert!(store.contains("\"elevation.kind\""), "{store}");
+    let indexes = file(&out, "firestore.indexes.json");
+    assert!(!indexes.is_empty());
 }

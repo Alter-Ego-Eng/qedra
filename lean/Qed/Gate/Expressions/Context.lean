@@ -70,6 +70,10 @@ structure Ctx where
   /-- For each class, the far ends it reaches whose far end holds a list,
   with that end's class (`the orders`, step 28d). -/
   lists : List (Id × List (Id × Id)) := []
+  /-- What kind tests show where an expression is read: each object (an
+  expression) with a kind it is of there (`the elevation is a
+  ListedElevation and …`). The attributes of that kind can be read on it. -/
+  known : List (Expr × Id) := []
 
 /-- The type of an attribute's value as a condition reads it: a reference
 (`reference to State`) reads as the identifier of the object it names. -/
@@ -131,6 +135,62 @@ def Ctx.member (Γ : Ctx) (c a : Id) : Option TypeRef :=
     | none => none
   | none => none
 
+/-- The kinds a kind test has shown the object `o` to be of. -/
+def Ctx.kindsOf (Γ : Ctx) (o : Expr) : List Id :=
+  Γ.known.filterMap fun p => if p.1 == o then some p.2 else none
+
+/-- `the X of the Y`, the object `o` of class `c`: an attribute of its
+class, or of a kind a kind test has shown it to be of (step 58). -/
+def Ctx.memberAt (Γ : Ctx) (o : Expr) (c a : Id) : Option TypeRef :=
+  match Γ.member c a with
+  | some t => some t
+  | none => (Γ.kindsOf o).findSome? fun k => Γ.member k a
+
+/-- The classes a class is a kind of, directly or through others, nearest
+first (at most as many steps as there are classes). -/
+def Ctx.above (Γ : Ctx) (k : Id) : List Id :=
+  go Γ.supers.length k
+where
+  go : Nat → Id → List Id
+    | 0, _ => []
+    | n + 1, k =>
+      match Γ.supers.find? (·.1 == k) with
+      | some p => p.2 :: go n p.2
+      | none => []
+
+/-- Whether `k` is a kind of `c`, directly or through others: what `the
+Y is a K` may test on an object of class `c`. -/
+def Ctx.isKindOf (Γ : Ctx) (k c : Id) : Bool :=
+  (Γ.above k).contains c
+
+/-- What holds where the condition `e` holds: the kind tests it makes,
+alone or joined by `and`. -/
+def shown : Expr → List (Expr × Id)
+  | .KindTest v k => [(v, k)]
+  | .Binary .And l r => shown l ++ shown r
+  | _ => []
+
+/-- What holds where the condition `e` fails: the kind tests under `not`,
+alone or joined by `or`. -/
+def shownFalse : Expr → List (Expr × Id)
+  | .Unary .Not x => shown x
+  | .Binary .Or l r => shownFalse l ++ shownFalse r
+  | _ => []
+
+/-- The context where the condition `e` holds. -/
+def Ctx.learn (Γ : Ctx) (e : Expr) : Ctx := { Γ with known := shown e ++ Γ.known }
+
+/-- The context where the condition `e` fails. -/
+def Ctx.learnNot (Γ : Ctx) (e : Expr) : Ctx := { Γ with known := shownFalse e ++ Γ.known }
+
+/-- The context of the right side of a binary operator: `and` reads it
+where the left side holds, `or` where it fails, as generated code
+evaluates them. -/
+def Ctx.after (Γ : Ctx) : BinaryOp → Expr → Ctx
+  | .And, l => Γ.learn l
+  | .Or, l => Γ.learnNot l
+  | _, _ => Γ
+
 /-- `the customer` read on an object of class `c`: the class at the far end
 `e` (step 28d). -/
 def Ctx.link (Γ : Ctx) (c e : Id) : Option TypeRef :=
@@ -153,6 +213,13 @@ def Ctx.memberList (Γ : Ctx) (c a : Id) : Option Attribute :=
     | some x => if x.multiplicity.upper ≠ some 1 then some x else none
     | none => none
   | none => none
+
+/-- A list attribute of the object `o` of class `c`, or of a kind a kind
+test has shown it to be of (step 58). -/
+def Ctx.memberListAt (Γ : Ctx) (o : Expr) (c a : Id) : Option Attribute :=
+  match Γ.memberList c a with
+  | some x => some x
+  | none => (Γ.kindsOf o).findSome? fun k => Γ.memberList k a
 
 def Ctx.paramType (Γ : Ctx) (p : String) : Option TypeRef :=
   (Γ.params.find? (·.name == p)).map (·.type)

@@ -1,0 +1,318 @@
+Model Alf, version 1.
+> The abstract syntax of OMG's Action Language for Foundational UML (Alf
+> 1.1), the part qed writes (step 42k): units and their members, the
+> statements of behaviour and the expressions of values. A qed model is
+> exported as Alf by a transformation written in qed, from qed's metamodel
+> to this one; a printer then only spells the result. A construct the
+> transformation cannot map is refused there, for the reason the
+> conformance statement gives (`docs/reference/fuml-alf.md`). Names are
+> already spelled for Alf (`alarmCount`), so printers decide nothing.
+
+A UnitKind is one of: PackageUnit, ClassUnit, ActiveClassUnit, DataTypeUnit, EnumerationUnit, AssociationUnit, ActivityUnit.
+> What a unit defines: a package of other units, a class (active when it
+> has a behaviour of its own, a qed state machine), a data type, an
+> enumeration, an association, or an activity (a qed operation of the
+> library).
+
+A Direction is one of: In, Out, InOut.
+> How a parameter passes its value. qed's operations take `in`
+> parameters; what an operation returns is its result type.
+
+A UnaryOperator is one of: Not, Negate.
+> `!` and unary `-`.
+
+A BinaryOperator is one of: Plus, Minus, Times, Divide, Remainder, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, ConditionalAnd, ConditionalOr.
+> Alf's binary operators, `+` to `||`. `&&` and `||` evaluate their
+> right operand only when needed, as qed's `and` and `or` may.
+
+A SequenceOperation is one of: Select, Reject, Collect, Iterate, ForAll, Exists, One, IsUnique.
+> The expansions of a sequence (`readings->select r (r > 0)`): qed's
+> quantifiers and filters are `forAll`, `exists`, `select`; `collect` and
+> `iterate` wait for collections in qed (step 42k).
+
+A Namespace has:
+> The units of one model, in the package named after it.
+  - name: text
+  - units: list of Unit
+
+Rule "units are named once" for a Namespace:
+  no two units have the same name.
+> A unit is found by its name in the package.
+
+A Unit has:
+> One unit: a class, an enumeration, an association, an activity or a
+> package, with the documentation comment printed before it.
+  - name: text
+  - kind: UnitKind
+  - description: optional text
+  - specializes: list of text
+    > The classes it is a kind of, by name.
+  - abstract: boolean
+  - literals: list of text
+    > The values of an enumeration.
+  - members: list of Member
+  - behaviour: list of Statement
+    > The classifier behaviour of an active class: what the object does
+    > from its creation, the accept statements of its state machine.
+
+Rule "unit names are spelled" for a Unit:
+  the name has only letters and digits.
+> Names are spelled before printing (`PumpController`).
+
+Rule "enumerations have values and nothing else" for a Unit:
+  (the kind is equal to EnumerationUnit and the number of the members is equal to 0) or (the kind is not equal to EnumerationUnit and the number of the literals is equal to 0).
+> An Alf enumeration lists its literals; other units have members.
+
+Rule "only active classes behave" for a Unit:
+  the kind is equal to ActiveClassUnit or the number of the behaviour is equal to 0.
+> A classifier behaviour is what makes a class active.
+
+Rule "members are named once" for a Unit:
+  no two members have the same name.
+> Alf allows overloading; qed's names are unique in a class.
+
+A Member is abstract and has:
+> A member of a unit: an attribute, an operation or a reception.
+  - name: text
+  - description: optional text
+
+Rule "member names are spelled" for a Member:
+  the name has only letters and digits.
+> Names are spelled before printing (`alarmCount`).
+
+A Property is a kind of Member and has:
+> An attribute, or an end of an association.
+  - type name: text
+  - lower: integer
+  - upper: optional integer
+    > Absent for `*`.
+  - ordered: boolean
+  - nonunique: boolean
+    > Whether a value may be listed more than once, as Alf writes it
+    > (`nonunique`).
+  - composite: boolean
+    > Whether the property contains its value, as Alf writes it
+    > (`compose`): an object contained in the object holding it, whose
+    > life ends with that object's.
+  - initial: optional Expression
+
+Rule "property bounds are in order" for a Property:
+  the lower is at least 0 and (the upper is absent or the upper is at least the lower).
+> `[lower..upper]`, `*` when the upper is absent.
+
+An Operation is a kind of Member and has:
+> An operation of a class, or the body of an activity.
+  - parameters: list of Parameter
+  - result type: optional text
+    > The type of the value returned (`: Integer`), absent when nothing
+    > is returned.
+  - result optional: boolean
+    > Whether the operation may return no value (`: Integer[0..1]`): a
+    > qed operation that may refuse.
+  - result many: boolean
+    > Whether the operation returns any number of values (`:
+    > Order[0..*]`): a qed query, which returns every element it selects.
+  - abstract: boolean
+    > Whether it has no body here (`;`): an abstract operation, or the
+    > stub of an activity bound to a library (a qed bridge).
+  - body: list of Statement
+
+Rule "parameters are named once" for an Operation:
+  no two parameters have the same name.
+> Arguments are matched by position, and named in the body.
+
+Rule "a result is optional or many" for an Operation:
+  the result optional is equal to false or the result many is equal to false.
+> `[0..1]` and `[0..*]` are two multiplicities of one result.
+
+A Reception is a kind of Member and has:
+> A signal an active class accepts: an event of its state machine.
+  - signal: text
+  - parameters: list of Parameter
+
+A Parameter has:
+> A parameter of an operation or a signal.
+  - name: text
+  - direction: Direction
+  - type name: text
+  - lower: integer
+  - upper: optional integer
+
+Rule "parameter names are spelled" for a Parameter:
+  the name has only letters and digits.
+> Names are spelled before printing.
+
+A Statement is abstract.
+> A statement of a block. Alf's `do` is left out, and `while` is only
+> the loop of an active class's behaviour: qed's other loops are
+> bounded, and print as `for` over a range with a `break`. The clauses
+> of an if or accept statement are kinds of statement too, written only
+> inside their statement: one recursive type, as the generated Lean
+> needs.
+
+A LocalName is a kind of Statement and has:
+> `let x : Integer = …;`
+  - name: text
+  - type name: text
+  - optional: boolean
+    > Whether it may hold no value (`let x : Integer[0..1] = …;`): the
+    > result of a call that may refuse.
+  - many: boolean
+    > Whether it holds a sequence (`let answers : String[] = null;`): the
+    > answers of a query that gives each once, gathered by a `for`.
+  - value: Expression
+
+Rule "a local name is optional or many" for a LocalName:
+  the optional is equal to false or the many is equal to false.
+> `[0..1]` and `[]` are two multiplicities of one name.
+
+An ExpressionStatement is a kind of Statement and has:
+> An assignment or an invocation, evaluated for its effect.
+  - expression: Expression
+
+An IfStatement is a kind of Statement and has:
+> `if (condition) { … } else if (condition) { … } else { … }`: the
+> statements of the first clause whose condition holds, else the final
+> ones. As Alf's abstract syntax has it, one statement with its clauses.
+  - clauses: one or more Statement
+    > Its if clauses, which the transformation makes.
+  - final: list of Statement
+
+A ForStatement is a kind of Statement and has:
+> `for (x in collection) { … }`: the statements for each element.
+  - variable: text
+  - collection: Expression
+  - statements: list of Statement
+
+A BreakStatement is a kind of Statement.
+> `break;`: leaves the innermost `for`.
+
+A ReturnStatement is a kind of Statement and has:
+> `return …;`
+  - value: optional Expression
+
+An AcceptStatement is a kind of Statement and has:
+> `accept (variable : Signal) { … } or accept (…) { … }`: waits for one
+> of the signals, then runs the statements of the clause that accepts
+> it.
+  - clauses: one or more Statement
+    > Its accept clauses, which the transformation makes.
+
+An Expression is abstract.
+> A value. Alf's expressions are typed by the units they name; qed's
+> gate has already typed the model they come from.
+
+A BooleanLiteral is a kind of Expression and has:
+  - value: boolean
+
+A NaturalLiteral is a kind of Expression and has:
+  - value: integer
+
+Rule "natural literals are natural" for a NaturalLiteral:
+  the value is at least 0.
+> Alf writes a negative number with unary `-`.
+
+A StringLiteral is a kind of Expression and has:
+  - value: text
+
+A NameExpression is a kind of Expression and has:
+> A local name, a parameter, or an enumeration literal by its qualified
+> name (`Mode::Running`).
+  - name: text
+
+A ThisExpression is a kind of Expression.
+> `this`, the object whose behaviour runs.
+
+A PropertyAccess is a kind of Expression and has:
+> `target.property`.
+  - target: Expression
+  - property: text
+
+A FeatureInvocation is a kind of Expression and has:
+> `target.operation(arguments)`, or sending a signal to it.
+  - target: Expression
+  - operation: text
+  - arguments: list of Expression
+
+A BehaviorInvocation is a kind of Expression and has:
+> `Activity(arguments)`: a library operation of the model.
+  - behavior: text
+  - arguments: list of Expression
+
+An InstanceCreation is a kind of Expression and has:
+> `new Class(arguments)`.
+  - class name: text
+  - arguments: list of Expression
+
+A SequenceConstruction is a kind of Expression and has:
+> `Integer[]{1, 2, 3}`.
+  - type name: text
+  - elements: list of Expression
+
+A SequenceCall is a kind of Expression and has:
+> `primary->size()`, `primary->includes(x)`: an operation of Alf's
+> library on a sequence.
+  - primary: Expression
+  - operation: text
+  - arguments: list of Expression
+
+A SequenceExpansion is a kind of Expression and has:
+> `primary->forAll x (condition)`: the argument evaluated for each
+> element, named by the variable.
+  - operation: SequenceOperation
+  - primary: Expression
+  - variable: text
+  - argument: Expression
+
+A Unary is a kind of Expression and has:
+  - operator: UnaryOperator
+  - operand: Expression
+
+A Binary is a kind of Expression and has:
+  - operator: BinaryOperator
+  - left: Expression
+  - right: Expression
+
+A Conditional is a kind of Expression and has:
+> `condition ? consequent : alternative`.
+  - condition: Expression
+  - consequent: Expression
+  - alternative: Expression
+
+An Assignment is a kind of Expression and has:
+> `target = value`: a local name or a property of an object.
+  - target: Expression
+  - value: Expression
+
+A RealLiteral is a kind of Expression and has:
+> A number with a fraction (`2.5`), written as qed keeps a decimal: its
+> digits, as text.
+  - value: text
+
+An IfClause is a kind of Statement and has:
+> `(condition) { … }`: one clause of an if statement, and only there.
+  - condition: Expression
+  - statements: list of Statement
+
+An AcceptClause is a kind of Statement and has:
+> `accept (variable : Signal) { … }`: one clause of an accept
+> statement, and only there; the signal received is named by the
+> variable in the statements.
+  - variable: text
+  - signal: text
+  - statements: list of Statement
+
+A WhileStatement is a kind of Statement and has:
+> `while (condition) { … }`: the loop of an active class's behaviour,
+> which accepts events until the object reaches a final state.
+  - condition: Expression
+  - statements: list of Statement
+
+A SequenceReduction is a kind of Expression and has:
+> `readings->reduce IntegerFunctions::'+'`: the elements combined by a
+> behaviour of Alf's library, empty when the sequence is.
+  - primary: Expression
+  - library: text
+    > The library of the behaviour (`IntegerFunctions`).
+  - behavior: text
+    > Its name, quoted by the printer when it is not a plain name (`'+'`).

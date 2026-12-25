@@ -29,6 +29,8 @@ pub(crate) fn kind(k: Kind) -> &'static str {
         Kind::Reference => "reference",
         Kind::Moment => "moment",
         Kind::Date => "date",
+        Kind::Object => "object",
+        Kind::Union => "union",
     }
 }
 
@@ -50,6 +52,7 @@ pub(crate) fn py_type(v: &Value) -> String {
         Kind::Moment => "datetime".to_string(),
         Kind::Date => "date".to_string(),
         Kind::Choice => v.enumeration.clone().unwrap_or_else(|| "str".into()),
+        Kind::Object | Kind::Union => v.target.clone().unwrap_or_else(|| "object".into()),
     };
     if v.list {
         format!("tuple[{single}, ...]")
@@ -343,6 +346,10 @@ pub(crate) fn value(v: &Value) -> Py {
     if let Some(t) = &v.target {
         args.push(keyword("target", lit(t)));
     }
+    if !v.parts.is_empty() {
+        let parts = v.parts.iter().map(|p| Py::from(p.clone())).collect();
+        args.push(keyword("parts", layout::tuple(parts)));
+    }
     layout::call("Value", args)
 }
 
@@ -407,15 +414,17 @@ pub(crate) fn model(s: &Schema) -> String {
         "",
     );
     out.push_str("\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n");
-    out.push_str(&import_times(
-        s.collections
+    let all = || {
+        s.parts
             .iter()
-            .flat_map(|c| c.fields.iter().map(|f| &f.value)),
-    ));
+            .flat_map(|p| &p.own)
+            .chain(s.collections.iter().flat_map(|c| &c.fields))
+    };
+    out.push_str(&import_times(all().map(|f| &f.value)));
     let enums: Vec<(String, Vec<String>)> = {
         let mut seen = Vec::new();
-        for c in &s.collections {
-            for f in &c.fields {
+        {
+            for f in all() {
                 if let Some(e) = &f.value.enumeration
                     && !seen.iter().any(|(n, _): &(String, Vec<String>)| n == e)
                 {
@@ -431,8 +440,9 @@ pub(crate) fn model(s: &Schema) -> String {
     let copies = s.collections.iter().any(|c| !c.copies.is_empty());
     let _ = writeln!(
         out,
-        "\nfrom .contract import {}Shape, Value",
-        if copies { "Copy, " } else { "" }
+        "\nfrom .contract import {}{}Shape, Value",
+        if copies { "Copy, " } else { "" },
+        if s.parts.is_empty() { "" } else { "Part, " }
     );
     if !enums.is_empty() {
         out.push('\n');
@@ -445,6 +455,7 @@ pub(crate) fn model(s: &Schema) -> String {
             &layout::subscript("Literal", c),
         ));
     }
+    out.push_str(&crate::embedded::python(s));
     for (i, c) in s.collections.iter().enumerate() {
         out.push_str("\n\n@dataclass(frozen=True, kw_only=True)\n");
         let _ = writeln!(out, "class {}:", c.class);

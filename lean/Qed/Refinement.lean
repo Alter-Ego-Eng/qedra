@@ -176,6 +176,8 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
   | .LinkedEach _ _ _ _ => some (.bool false)
   | .LinkedSum _ _ _ => some (.int 0)
   | .TextTest _ _ => some (.bool false)
+  -- Never reached either: fixed-size targets refuse class hierarchies.
+  | .KindTest _ _ => some (.bool false)
   -- Never reached either: fixed-size targets refuse texts made from texts.
   | .Concat _ _ | .Slice _ _ _ | .Lowercase _ | .Spell _ _ _ _ => some (.bool false)
   -- Never reached either: fixed-size targets refuse the next element, the

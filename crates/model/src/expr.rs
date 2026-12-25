@@ -89,7 +89,8 @@ pub fn type_of(model: &crate::ir::Model, e: &Expr) -> Option<crate::ir::TypeRef>
         | Expr::Contains { .. }
         | Expr::Presence { .. }
         | Expr::Reachable { .. }
-        | Expr::TextTest { .. } => prim(P::Bool),
+        | Expr::TextTest { .. }
+        | Expr::KindTest { .. } => prim(P::Bool),
         Expr::Exists { .. }
         | Expr::ForAll { .. }
         | Expr::Consecutive { .. }

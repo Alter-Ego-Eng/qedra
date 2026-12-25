@@ -26,6 +26,7 @@ fn property(n: &str, ty: &str, lower: i64, upper: Option<i64>) -> Member {
         upper,
         ordered: upper.is_none(),
         nonunique: false,
+        composite: false,
         initial: None,
     }
 }

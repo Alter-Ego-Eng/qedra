@@ -18,6 +18,7 @@ fn sql(t: &SqlType) -> &'static str {
         SqlType::Boolean => "boolean",
         SqlType::Timestamp => "timestamptz",
         SqlType::Date => "date",
+        SqlType::Jsonb => "jsonb",
     }
 }
 

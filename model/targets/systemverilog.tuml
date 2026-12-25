@@ -61,6 +61,8 @@ Refused:
     > is a moment or a date: SystemVerilog targets have no clock or calendar to keep it; count time in the unit you need (`measure in seconds`), set from an event
   - a reference to an object
     > refers to an object: not supported on SystemVerilog targets yet
+  - a contained object
+    > holds an object of another class: hardware registers hold values of their own class only; write its values in this class
   - an optional value
     > is optional: registers hold exactly one value per attribute
   - a list without a maximum

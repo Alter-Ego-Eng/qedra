@@ -366,6 +366,10 @@ fn class(c: &Class, target: &Target) -> Result<ClassView, CartridgeError> {
         if a.kind != AttrKind::Value {
             return Err(refuse(target, Construct::Reference, &a.id, &what));
         }
+        // An object contained in this one: its own reason first.
+        if matches!(a.r#type, TypeRef::ClassTypeRef { .. }) {
+            return Err(refuse(target, Construct::ContainedObject, &a.id, &what));
+        }
         // A time has no initial value to give (no literals of times): its
         // own reason comes first.
         if let TypeRef::PrimTypeRef {

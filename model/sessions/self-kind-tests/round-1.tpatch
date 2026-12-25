@@ -1,0 +1,18 @@
+Patch for Expressions, version 1.
+
+Add:
+  A Class is defined in Qed.
+
+  A KindTest is a kind of Expr and has:
+  > `the elevation is a ListedElevation`: whether the object a value holds
+  > is of that kind, the kind being one of the kinds of the value's class
+  > (UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).
+  > Where it holds (the right side of `and`, a value chosen by it), and
+  > where it fails after `not` (the right side of `or`), the object is read
+  > as that kind: the attributes of the kind can be read there.
+    - value: Expr
+      > The object tested: an attribute holding one object, an element of a
+      > quantifier, or an attribute of another object.
+    - kind: reference to Class
+      > The kind tested: a class that is a kind of the value's class,
+      > directly or through others.

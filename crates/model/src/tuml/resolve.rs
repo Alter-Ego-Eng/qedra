@@ -35,6 +35,7 @@ mod sequences;
 
 mod conversions;
 mod expressions;
+mod kinds;
 
 mod instances;
 pub(crate) mod participles;
@@ -141,6 +142,9 @@ struct Resolver {
     /// The operation whose body is being read, when it states a measure:
     /// its body may call it (step 35b).
     recursive: RefCell<Option<Operation>>,
+    /// What the kind tests around the condition being read show: each
+    /// object with a kind it is of there (step 58).
+    known: RefCell<Vec<(Expr, String)>>,
 }
 
 #[derive(Clone)]

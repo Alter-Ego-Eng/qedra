@@ -1,0 +1,202 @@
+//! Objects a tool takes or gives: a pydantic model per class (`models.py`),
+//! its fields typed and bounded as parameters are, an object contained in
+//! it (`- settings: Settings`) a nested model. An object of one of several
+//! kinds (an abstract class, `- elevation: Elevation`) is a discriminated
+//! union: each kind's model has a `kind` field naming it, and the union is
+//! `Annotated[AutoElevation | ListedElevation, Field(discriminator="kind")]`.
+//! The contract (`contract.py`) checks every field of an object again, as
+//! it checks a parameter.
+
+use std::fmt::Write as _;
+
+use qed_cartridge_api::CartridgeError;
+use qed_cartridge_api::bounded::unsupported;
+use qed_cartridge_api::contained::{self, TAG};
+use qed_model::ir::{AttrKind, Model, Parameter};
+
+use crate::{Kind, Server, Tool, Value, one_line, py_name, value};
+
+/// A class whose objects tools take or give.
+pub(crate) struct Object {
+    /// The class's name, its pydantic model's.
+    pub class: String,
+    /// The constant of its contract in `tools.py` (`SETTINGS`).
+    pub constant: String,
+    pub description: Option<String>,
+    /// Whether it is a kind of a union: its model names it under `kind`.
+    pub tagged: bool,
+    /// Every attribute, its ancestors' first.
+    pub fields: Vec<Value>,
+}
+
+/// The constant of a class's contract.
+pub(crate) fn constant(class: &str) -> String {
+    py_name(class).to_uppercase()
+}
+
+/// The classes the tools' parameters and results hold, a class after those
+/// it holds, and the unions among them.
+#[allow(clippy::type_complexity)]
+pub(crate) fn objects(
+    model: &Model,
+    tools: &[Tool],
+) -> Result<(Vec<Object>, Vec<(String, Vec<String>)>), CartridgeError> {
+    let roots: Vec<&str> = model
+        .operations
+        .iter()
+        .filter(|op| tools.iter().any(|t| t.operation == op.name))
+        .flat_map(|op| op.params.iter().chain([&op.result]))
+        .filter_map(|p| match &p.r#type {
+            qed_model::ir::TypeRef::ClassTypeRef { target } => Some(target.as_str()),
+            _ => None,
+        })
+        .collect();
+    let held = contained::ordered(model, &roots).map_err(|(id, why)| unsupported(&id, why))?;
+    let unions = contained::unions(model, &held);
+    for u in &unions {
+        if !u.r#abstract {
+            return Err(unsupported(
+                &u.id,
+                "a class with kinds that has objects of its own is not served yet: make it abstract (`is abstract`)",
+            ));
+        }
+    }
+    let mut out = Vec::new();
+    for c in &held {
+        let tagged = unions
+            .iter()
+            .any(|u| contained::chain(model, c).iter().any(|k| k.id == u.id));
+        let mut fields = Vec::new();
+        for a in contained::attributes(model, c) {
+            if a.kind == AttrKind::Ref {
+                return Err(unsupported(
+                    &a.id,
+                    "a reference is not served by tools: give the object, or its identifier",
+                ));
+            }
+            if tagged && py_name(&a.name) == TAG {
+                return Err(unsupported(
+                    &a.id,
+                    "an attribute named `kind` would hide the field naming the kind of the object",
+                ));
+            }
+            let list = a.multiplicity.upper != Some(1);
+            if list && a.multiplicity.upper.is_none() {
+                return Err(unsupported(
+                    &a.id,
+                    "a list a tool takes or gives needs a maximum: write `list of at most N …`",
+                ));
+            }
+            let p = Parameter {
+                name: a.name.clone(),
+                r#type: a.r#type.clone(),
+                range: a.range.clone(),
+                length: a.length,
+                capacity: if list { a.multiplicity.upper } else { None },
+                unit: a.unit.clone(),
+                decimals: a.decimals,
+                minimum_length: a.minimum_length,
+                fewest: (list && a.multiplicity.lower > 0).then_some(a.multiplicity.lower),
+                format: a.format.clone(),
+            };
+            let mut v = value(model, &a.id, &p)?;
+            v.optional = !list && a.multiplicity.lower == 0;
+            fields.push(v);
+        }
+        out.push(Object {
+            class: c.name.clone(),
+            constant: constant(&c.name),
+            description: c.description.as_deref().map(one_line),
+            tagged,
+            fields,
+        });
+    }
+    let unions = unions
+        .iter()
+        .map(|u| {
+            let kinds = contained::concrete(model, &u.id)
+                .iter()
+                .map(|k| k.name.clone())
+                .collect();
+            (u.name.clone(), kinds)
+        })
+        .collect();
+    Ok((out, unions))
+}
+
+/// `models.py`: the pydantic models, each after those it holds, and each
+/// union after its kinds.
+pub(crate) fn models(s: &Server) -> String {
+    let mut out = format!(
+        "\"\"\"The objects the tools of the model {} take and give, as pydantic models.\n{}\n\"\"\"\n\n",
+        s.model,
+        crate::python::HEADER
+    );
+    let literal = s.objects.iter().any(|o| o.tagged)
+        || s.objects
+            .iter()
+            .flat_map(|o| &o.fields)
+            .any(|f| f.kind == Kind::Choice);
+    let times = crate::python::times(s.objects.iter().flat_map(|o| &o.fields));
+    if !times.is_empty() {
+        let _ = writeln!(out, "from datetime import {}", times.join(", "));
+    }
+    let _ = writeln!(
+        out,
+        "from typing import Annotated{}\n\nfrom pydantic import BaseModel, ConfigDict, Field",
+        if literal { ", Literal" } else { "" }
+    );
+    let mut written: Vec<&str> = Vec::new();
+    let mut unions: Vec<&str> = Vec::new();
+    for o in &s.objects {
+        let _ = write!(out, "\n\nclass {}(BaseModel):\n", o.class);
+        let text = o
+            .description
+            .clone()
+            .unwrap_or_else(|| format!("A {}.", o.class));
+        let _ = writeln!(out, "    {}\n", crate::python::docstring(&text, "    "));
+        out.push_str("    model_config = ConfigDict(extra=\"forbid\")\n\n");
+        if o.tagged {
+            let _ = writeln!(
+                out,
+                "    {TAG}: Literal[{0}] = {0}",
+                crate::python::lit(&o.class)
+            );
+        }
+        for f in &o.fields {
+            let default = if f.optional { " = None" } else { "" };
+            let _ = writeln!(
+                out,
+                "    {}: {}{default}",
+                f.name,
+                crate::python::annotation(f)
+            );
+        }
+        written.push(&o.class);
+        for (name, kinds) in &s.unions {
+            if unions.contains(&name.as_str())
+                || !kinds.iter().all(|k| written.contains(&k.as_str()))
+            {
+                continue;
+            }
+            unions.push(name);
+            let _ = write!(
+                out,
+                "\n\n{name} = Annotated[\n    {},\n    Field(discriminator={}),\n]\n",
+                kinds.join(" | "),
+                crate::python::lit(TAG)
+            );
+        }
+    }
+    out
+}
+
+/// The Python type an object is annotated with.
+pub(crate) fn type_of(v: &Value) -> String {
+    v.object.clone().unwrap_or_else(|| "dict".into())
+}
+
+/// Whether a value is an object (a model or a union).
+pub(crate) fn is_object(v: &Value) -> bool {
+    matches!(v.kind, Kind::Object | Kind::Union)
+}

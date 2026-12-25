@@ -4,6 +4,7 @@
 //! deterministic and auditable).
 
 pub mod bounded;
+pub mod contained;
 pub mod doc;
 pub mod intervals;
 pub mod pattern;

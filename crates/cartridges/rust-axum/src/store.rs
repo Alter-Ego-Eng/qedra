@@ -295,18 +295,28 @@ pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         .filter(|e| e.stored)
         .map(|e| e.name.as_str())
         .collect();
-    if !stored.is_empty() {
+    let json: Vec<String> = crate::nested::roots(view)
+        .iter()
+        .map(|t| crate::nested::type_name(view.model, t))
+        .collect();
+    let typed = !stored.is_empty() || !json.is_empty();
+    if typed {
         s.push_str("use bytes::BytesMut;\n");
     }
-    if stored.is_empty() {
+    if !typed {
         s.push_str("use tokio_postgres::types::ToSql;\n");
-    } else {
+    } else if json.is_empty() {
         s.push_str("use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};\n");
+    } else {
+        s.push_str(
+            "use tokio_postgres::types::{FromSql, IsNull, Json, ToSql, Type, to_sql_checked};\n",
+        );
     }
     s.push_str("use tokio_postgres::{GenericClient, Row};\nuse uuid::Uuid;\n\n");
     s.push_str("use crate::error::ApiError;\n");
     let mut names: Vec<String> = view.classes.iter().map(|c| c.name.clone()).collect();
     names.extend(stored.iter().map(|n| n.to_string()));
+    names.extend(json.iter().cloned());
     for c in &view.classes {
         for q in crate::query::of(view, c) {
             if q.selects.is_some() && !q.params.is_empty() {
@@ -318,11 +328,14 @@ pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
     let import = layout::use_list("crate::model::", &names);
     s.push_str(&import);
     s.push('\n');
-    if !stored.is_empty() {
+    if typed {
         s.push_str("\ntype BoxError = Box<dyn std::error::Error + Sync + Send>;\n");
     }
     for e in &stored {
         s.push_str(&ENUM_SQL.replace("NAME", e));
+    }
+    for t in &json {
+        s.push_str(&crate::nested::JSON_SQL.replace("NAME", t));
     }
     for c in &view.classes {
         s.push_str(&table(c));

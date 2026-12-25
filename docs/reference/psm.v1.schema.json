@@ -527,6 +527,11 @@
           "const": "Date",
           "description": "A day of the calendar: `date`.",
           "type": "string"
+        },
+        {
+          "const": "Jsonb",
+          "description": "An object contained once in the row's object, with what it\ncontains: a JSON document (`jsonb`), naming its kind under `kind`\nwhen it is one of several.",
+          "type": "string"
         }
       ]
     },

@@ -122,6 +122,7 @@ def wp (t : Transition) : Expr → Option Expr
   | .AllDistinct _ => none
   | .Consecutive _ _ _ _ | .EachWord _ _ _ _ | .OneOf _ _ _ => none
   | .TextTest _ _ => none
+  | .KindTest _ _ => none
   -- Texts made from texts (step 35e): not followed.
   | .Concat _ _ | .Slice _ _ _ | .Lowercase _ | .Spell _ _ _ _ | .EndOf _ _ => none
   -- Formulas are expanded before the gate (step 57): what is left is not
@@ -225,6 +226,7 @@ theorem wp_sound (ρ : Env) (t : Transition) :
   | EachWord _ _ _ _ _ _ => intro q h; simp [wp] at h
   | OneOf _ _ _ _ _ => intro q h; simp [wp] at h
   | TextTest _ _ _ => intro q h; simp [wp] at h
+  | KindTest _ _ _ => intro q h; simp [wp] at h
   | Concat _ _ _ _ | Slice _ _ _ _ _ _ | Lowercase _ _ | Spell _ _ _ _ _ _ | EndOf _ _ =>
     intro q h; simp [wp] at h
   | Count a =>

@@ -10,6 +10,7 @@ mod api;
 mod domain;
 mod formats;
 mod layout;
+mod nested;
 mod query;
 mod store;
 
@@ -193,6 +194,20 @@ fn cargo_toml(
         for d in &mut deps {
             if d.starts_with("tokio-postgres ") {
                 *d = d.replace("\"with-uuid-1\"", "\"with-chrono-0_4\", \"with-uuid-1\"");
+            }
+        }
+    }
+    let json = p
+        .database
+        .tables
+        .iter()
+        .flat_map(|t| &t.columns)
+        .any(|c| c.r#type == qed_model::psm::SqlType::Jsonb);
+    if json {
+        // Objects contained once: JSON documents (`jsonb`).
+        for d in &mut deps {
+            if d.starts_with("tokio-postgres ") {
+                *d = d.replace("\"with-uuid-1\"", "\"with-serde_json-1\", \"with-uuid-1\"");
             }
         }
     }

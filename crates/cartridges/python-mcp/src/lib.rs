@@ -27,9 +27,15 @@
 //! and shown to the wrapper; named tool sets; and which tools a gateway
 //! forwards to a worker (`routing.py`, data without the SDK).
 //!
+//! A parameter or a result may be an object of a class (`- settings:
+//! Settings` in it holds one contained object): a pydantic model in
+//! `models.py`, checked field by field; an object of one of several kinds is
+//! a discriminated union on `kind` ([`objects`]).
+//!
 //! Library operations with a body and operations of a class are not tools:
 //! they are part of the model's behaviour, not of a library.
 
+mod objects;
 mod python;
 
 use std::collections::BTreeSet;
@@ -71,6 +77,9 @@ impl Cartridge for PythonMcp {
         out.emit(format!("{package}/__init__.py"), python::init(&server))?;
         out.emit(format!("{package}/__main__.py"), python::main_module())?;
         out.emit(format!("{package}/contract.py"), python::CONTRACT)?;
+        if !server.objects.is_empty() {
+            out.emit(format!("{package}/models.py"), objects::models(&server))?;
+        }
         out.emit(format!("{package}/tools.py"), python::tools(&server))?;
         out.emit(format!("{package}/routing.py"), python::routing(&server))?;
         out.emit(format!("{package}/server.py"), python::server(&server))?;
@@ -96,6 +105,11 @@ pub(crate) struct Server {
     /// Named tool sets, by name, each with its tools in the profile's order.
     pub sets: Vec<(String, Vec<String>)>,
     pub tools: Vec<Tool>,
+    /// The classes of the objects the tools take and give, a class after
+    /// those it holds.
+    pub objects: Vec<objects::Object>,
+    /// The unions of kinds among them: the class and its kinds' names.
+    pub unions: Vec<(String, Vec<String>)>,
 }
 
 /// The per-request context: `from module import function`, given to the
@@ -143,6 +157,11 @@ pub(crate) enum Kind {
     Moment,
     /// A day of the calendar: a `date` (`2026-12-24`).
     Date,
+    /// An object of a class: a pydantic model, a JSON object.
+    Object,
+    /// An object of one of several kinds: a JSON object naming its kind
+    /// under `kind`.
+    Union,
 }
 
 /// The contract of a parameter or of a result.
@@ -172,8 +191,13 @@ pub(crate) struct Value {
     pub fewest: Option<i64>,
     pub choices: Vec<String>,
     pub description: String,
-    /// A result that may be absent (`None`, "not found").
+    /// A result that may be absent (`None`, "not found"); a field of an
+    /// object that may be absent.
     pub optional: bool,
+    /// The Python type of an object (`Settings`, `Elevation`).
+    pub object: Option<String>,
+    /// The constants of the contracts of its kinds (`SETTINGS`).
+    pub parts: Vec<String>,
 }
 
 /// A name as Python writes it: snake case, escaped if it is a reserved word
@@ -364,6 +388,7 @@ impl Server {
             t.worker = seen.contains(t.name.as_str());
         }
         let package = format!("{}_mcp", py_name(&model.name).trim_end_matches('_'));
+        let (objects, unions) = objects::objects(model, &tools)?;
         Ok(Server {
             model: model.name.clone(),
             version: model.version,
@@ -383,6 +408,8 @@ impl Server {
             context,
             sets,
             tools,
+            objects,
+            unions,
         })
     }
 }
@@ -405,7 +432,7 @@ fn tool(
     let binding = settings.tools.get(&name);
     let mut params = Vec::new();
     for p in &op.params {
-        let mut v = value(model, op, p)?;
+        let mut v = value(model, &op.id, p)?;
         if let Some(k) = binding.and_then(|b| b.arguments.get(&v.name)) {
             if !is_identifier(k) {
                 return Err(unsupported(
@@ -456,7 +483,7 @@ fn tool(
         Some(f) => f,
         None => name.clone(),
     };
-    let mut result = value(model, op, &op.result)?;
+    let mut result = value(model, &op.id, &op.result)?;
     result.name = "result".into();
     result.optional = binding.is_some_and(|b| b.optional_result);
     Ok(Tool {
@@ -504,13 +531,13 @@ fn context(model: &str, text: &str, keyword: Option<&str>) -> Result<Context, Ca
 
 /// The contract of a parameter: refused when JSON cannot carry it with its
 /// bounds.
-fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, CartridgeError> {
+pub(crate) fn value(model: &Model, owner: &str, p: &Parameter) -> Result<Value, CartridgeError> {
     let what = if p.name == "result" {
         "the result".to_string()
     } else {
         format!("the parameter `{}`", p.name)
     };
-    let refuse = |reason: &str| unsupported(&op.id, format!("{what}: {reason}"));
+    let refuse = |reason: &str| unsupported(owner, format!("{what}: {reason}"));
     let decimals = p.decimals.map(|d| d as u32);
     // Lowered models name the resolution (`metres with 2 decimals`).
     let unit = p.unit.as_ref().map(|u| match decimals {
@@ -563,8 +590,12 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
             let choices = e.literals.iter().map(|l| l.name.clone()).collect();
             (Kind::Choice, None, None, choices)
         }
-        TypeRef::ClassTypeRef { .. } => {
-            return Err(refuse("objects are not served by tools yet"));
+        TypeRef::ClassTypeRef { target } => {
+            if qed_cartridge_api::contained::union(model, target) {
+                (Kind::Union, None, None, Vec::new())
+            } else {
+                (Kind::Object, None, None, Vec::new())
+            }
         }
     };
     let name = py_name(&p.name);
@@ -597,13 +628,27 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
         choices,
         description: String::new(),
         optional: false,
+        object: None,
+        parts: Vec::new(),
     };
+    if let TypeRef::ClassTypeRef { target } = &p.r#type {
+        let class = qed_cartridge_api::contained::class(model, target)
+            .ok_or_else(|| refuse("its class is not in the model"))?;
+        v.object = Some(class.name.clone());
+        v.parts = qed_cartridge_api::contained::concrete(model, target)
+            .iter()
+            .map(|k| objects::constant(&k.name))
+            .collect();
+    }
     let enum_text = match &p.r#type {
         TypeRef::EnumTypeRef { target } => model
             .enums
             .iter()
             .find(|e| &e.id == target)
             .and_then(|e| e.description.as_deref())
+            .map(one_line),
+        TypeRef::ClassTypeRef { target } => qed_cartridge_api::contained::class(model, target)
+            .and_then(|c| c.description.as_deref())
             .map(one_line),
         _ => None,
     };

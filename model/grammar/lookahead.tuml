@@ -129,10 +129,11 @@ The Choice CharacterKinds has:
 
 The Choice CallsAndValues has:
 > An effect that calls an operation and one that sets a value may both
-> begin with `the`, as may a test of a kind and a condition in a case: the
-> words after `the` decide.
+> begin with `the`: the words after `the` decide. (A test of a kind in a
+> case is a condition, `the shape is a Leaf`, since kind tests are
+> conditions.)
   - grammars: "model" and "patch"
-  - rules: "effect.1" and "case.3"
+  - rules: "effect.1"
 
 The Choice Items has:
 > Lists of items each begin with `-`, as does what may follow the list

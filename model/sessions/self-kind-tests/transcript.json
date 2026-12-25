@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-kind-tests/before.tuml",
+  "change": "Let a condition test which kind of object a value holds (`the elevation is a ListedElevation`): a union of kinds is an abstract class with its kinds, as qed's own metamodels write it, contained as one object, and a test of its kind lets the attributes of that kind be read where the test holds.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Expressions, version 1.\n\nAdd:\n  A Class is defined in Qed.\n\n  A KindTest is a kind of Expr and has:\n  > `the elevation is a ListedElevation`: whether the object a value holds\n  > is of that kind, the kind being one of the kinds of the value's class\n  > (UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).\n  > Where it holds (the right side of `and`, a value chosen by it), and\n  > where it fails after `not` (the right side of `or`), the object is read\n  > as that kind: the attributes of the kind can be read there.\n    - value: Expr\n      > The object tested: an attribute holding one object, an element of a\n      > quantifier, or an attribute of another object.\n    - kind: reference to Class\n      > The kind tested: a class that is a kind of the value's class,\n      > directly or through others.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

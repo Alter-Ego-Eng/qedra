@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-alf-compose/before.tuml",
+  "change": "Let an Alf property say that it contains its value (`compose`), so that an object contained once in another (`- settings: Settings`) is exported as Alf's composition rather than as a property that refers to an object.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Alf, version 1.\n\nReplace:\n  A Property is a kind of Member and has:\n  > An attribute, or an end of an association.\n    - type name: text\n    - lower: integer\n    - upper: optional integer\n      > Absent for `*`.\n    - ordered: boolean\n    - nonunique: boolean\n      > Whether a value may be listed more than once, as Alf writes it\n      > (`nonunique`).\n    - composite: boolean\n      > Whether the property contains its value, as Alf writes it\n      > (`compose`): an object contained in the object holding it, whose\n      > life ends with that object's.\n    - initial: optional Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

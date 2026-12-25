@@ -18,6 +18,10 @@ A SqlType is one of:
     > A moment: `timestamptz`, an instant kept in UTC.
   - Date
     > A day of the calendar: `date`.
+  - Jsonb
+    > An object contained once in the row's object, with what it
+    > contains: a JSON document (`jsonb`), naming its kind under `kind`
+    > when it is one of several.
 
 A DatabaseEngine is one of: Postgres.
 

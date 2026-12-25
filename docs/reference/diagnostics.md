@@ -264,6 +264,9 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `R.TextBounds` | attribute, operation, transition | a minimum length (`of at least N characters`) is on a text, at least 1, and not above the maximum length |
 | `R.ListMinimum` | operation | the fewest values of a list parameter (`list of at least N and at most M`) are at least 1 and not above its maximum |
 | `R.RangeBound` | attribute, transition (parameter), query (parameter) | a range of whole numbers has whole bounds, both written and both included: only a decimal excludes a bound (`greater than 0 and at most 1`) or has one only (`at least 0`); an integer or a measure takes the next whole number (`from 1 to 5`) and both bounds, which fixed-size targets need |
+| `S.Containment` | attribute | an object of the class an attribute contains exactly once (`- settings: Settings`) can be made: the class is not abstract and each object it contains exactly once can be made in turn, or it is abstract and one of its kinds can be made, so no class contains itself exactly once, directly or through others |
+| `E.KindTest` | rule, transition, operation, query | a kind test (`the elevation is a ListedElevation`) tests an object, for a class that is a kind of the object's class, directly or through others |
+| `E.KindRead` | rule, transition, operation, query | an attribute that only a kind of the object's class has (`the heights of the elevation`) is read only where a kind test shows the object is of that kind: on the right of `and` after the test, on the right of `or` after `not (the elevation is a …)`, or in the value a conditional value chooses when the test holds |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

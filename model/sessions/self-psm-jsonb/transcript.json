@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-psm-jsonb/before.tuml",
+  "change": "Let a column hold a JSON document (`jsonb`), so that an object contained once in another (`- settings: Settings`), or of one of several kinds, is stored in its owner's row rather than in a table of its own.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Psm, version 1.\n\nReplace:\n  A SqlType is one of:\n  > Column types; cartridges map them to each database's spelling.\n    - Uuid\n    - Text\n    - BigInt\n    - Numeric\n      > Exact decimal, without a fixed precision.\n    - Boolean\n    - Timestamp\n      > A moment: `timestamptz`, an instant kept in UTC.\n    - Date\n      > A day of the calendar: `date`.\n    - Jsonb\n      > An object contained once in the row's object, with what it\n      > contains: a JSON document (`jsonb`), naming its kind under `kind`\n      > when it is one of several.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

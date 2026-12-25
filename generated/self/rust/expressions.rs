@@ -656,6 +656,16 @@ pub enum Expr {
         argument: Box<Expr>,
         others: Vec<Expr>,
     },
+    /// `the elevation is a ListedElevation`: whether the object a value holds
+    /// is of that kind, the kind being one of the kinds of the value's class
+    /// (UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).
+    /// Where it holds (the right side of `and`, a value chosen by it), and
+    /// where it fails after `not` (the right side of `or`), the object is read
+    /// as that kind: the attributes of the kind can be read there.
+    KindTest {
+        value: Box<Expr>,
+        kind: Id,
+    },
 }
 
 /// One part of a list of values that `are distinct` compares: the lists
@@ -709,6 +719,7 @@ impl Expr {
             Expr::OneOf { value, object, .. } => vec![&**value, &**object],
             Expr::Formula { body, .. } => vec![&**body],
             Expr::Apply { argument, others, .. } => std::iter::once(&**argument).chain(others.iter()).collect(),
+            Expr::KindTest { value, .. } => vec![&**value],
             _ => Vec::new(),
         }
     }
@@ -748,6 +759,7 @@ impl Expr {
             Expr::OneOf { value, object, .. } => vec![&mut **value, &mut **object],
             Expr::Formula { body, .. } => vec![&mut **body],
             Expr::Apply { argument, others, .. } => std::iter::once(&mut **argument).chain(others.iter_mut()).collect(),
+            Expr::KindTest { value, .. } => vec![&mut **value],
             _ => Vec::new(),
         }
     }

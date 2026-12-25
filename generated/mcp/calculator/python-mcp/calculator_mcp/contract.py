@@ -25,7 +25,9 @@ class Value:
     """The contract of a parameter or of a result.
 
     `kind` is integer, number, boolean, text, choice, moment (a `datetime` in
-    UTC) or date (a `date`); bounds are in `unit`.
+    UTC), date (a `date`), object (an object of a class, its one part) or
+    union (an object of one of several kinds, each a part, named by its
+    `kind`); bounds are in `unit`.
     A text has from `min_length` to `length` characters and, with a
     `format`, matches its `pattern` whole. A list holds from `fewest` to
     `capacity` values, each within the contract.
@@ -50,6 +52,17 @@ class Value:
     fewest: int | None = None
     choices: tuple[str, ...] = ()
     optional: bool = False
+    parts: tuple[Part, ...] = ()
+
+
+@dataclass(frozen=True)
+class Part:
+    """The fields of an object of one class; a `tagged` one names its class
+    under `kind`."""
+
+    name: str
+    tagged: bool
+    fields: tuple[Value, ...]
 
 
 @dataclass(frozen=True)
@@ -88,8 +101,28 @@ def _bounds(v: Value) -> str:
     return f"{low} and {high}"
 
 
+def _field(x: Any, name: str) -> Any:
+    return x.get(name) if isinstance(x, Mapping) else getattr(x, name, None)
+
+
+def _check_object(v: Value, x: Any, what: str) -> None:
+    named = [p for p in v.parts if not p.tagged or p.name == _field(x, "kind")]
+    if not named:
+        kinds = ", ".join(p.name for p in v.parts)
+        raise ValueError(f"{what} must be one of {kinds}, named by its kind")
+    for f in named[0].fields:
+        y = _field(x, f.name)
+        if y is None and f.optional:
+            continue
+        if y is None:
+            raise ValueError(f"{what}.{f.name} is required")
+        check(f, y, f"{what}.{f.name}")
+
+
 def _check_single(v: Value, x: Any, what: str) -> None:
-    if v.kind == "boolean":
+    if v.kind in ("object", "union"):
+        _check_object(v, x, what)
+    elif v.kind == "boolean":
         if not isinstance(x, bool):
             raise ValueError(f"{what} must be true or false")
     elif v.kind in ("integer", "number"):

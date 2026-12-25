@@ -84,6 +84,8 @@ def lower : Expr → Value
   | .Member _ a => .Name a
   -- Never reached either: fixed-size targets refuse optional values.
   | .Presence _ _ => .Truth false
+  -- Never reached either: fixed-size targets refuse class hierarchies.
+  | .KindTest _ _ => .Truth false
   | .ElementsOf _ _ _ _ _ => .Truth false
   -- Never reached either: only operations over objects read parts.
   | .Parts _ _ _ _ => .Truth false

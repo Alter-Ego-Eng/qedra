@@ -18,7 +18,12 @@ The collection of a Class is "/api/" followed by the kebab case of the plural of
 The item of a Class is the collection of the class followed by "/{id}".
 > The path of one object.
 
-The concrete classes of a Model are each class of the classes of the model such that the abstract of the class is equal to false.
+The embedded of a Class is whether there is an owner of the classes of the model such that there is an attribute of the attrs of the owner such that (the kind of the attribute is equal to "Value" and the upper of the multiplicity of the attribute is equal to 1 and the type of the attribute is a ClassTypeRef and there is a link of the chain of the class such that the name of the link is equal to the target of the type of the attribute).
+> Whether objects of the class are contained once in others (`- settings:
+> Settings`), it or a class it is a kind of: each is a JSON document in its
+> owner's row, with no table of its own.
+
+The concrete classes of a Model are each class of the classes of the model such that the abstract of the class is equal to false and the embedded of the class is equal to false.
 > The classes with objects of their own, so with a table.
 
 The service of a Model is the kebab case of the name of the model.
@@ -34,7 +39,7 @@ The stored of a Class are each attribute of the attrs of the chain of the class 
 > The attributes stored in the class's own row: values, lists of values
 > (arrays) and single references (foreign keys).
 
-The references of a Class are each attribute of the stored of the class such that the type of the attribute is a ClassTypeRef.
+The references of a Class are each attribute of the stored of the class such that the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Ref".
 
 The paired of an Association is whether the number of the ends of the association is equal to 2 and (the upper of the multiplicity of the first of the ends of the association is equal to 1 or the upper of the multiplicity of the last of the ends of the association is equal to 1).
 > A binary association with an end of one: a key on the other side, no
@@ -75,15 +80,22 @@ Refuse a Profile if the profile has a scaling and the scaling of the profile has
 
 Refuse a Profile if the profile has a deployment and (the service port of the deployment of the profile is less than 1 or the service port of the deployment of the profile is greater than 65535): "service_port must be 1 to 65535".
 
-Refuse an Attribute if the type of the attribute is a ClassTypeRef and the abstract of the Class identified by the target of the type of the attribute is equal to true and there is a class of the concrete classes of the model such that there is an other of the attrs of the chain of the class such that the other is equal to the attribute: the target of the type of the attribute followed by " is abstract, so it has no table to refer to; refer to one of its concrete kinds".
+Refuse an Attribute if the type of the attribute is a ClassTypeRef and (the kind of the attribute is equal to "Ref" or the upper of the multiplicity of the attribute is not equal to 1) and the embedded of the Class identified by the target of the type of the attribute is equal to true and there is a class of the concrete classes of the model such that there is an other of the attrs of the chain of the class such that the other is equal to the attribute: the target of the type of the attribute followed by " is contained once in another object, stored in its row as JSON, so it has no table to refer to or to list".
+> An object contained once is a JSON document in its owner's row.
+
+Refuse an Attribute if the type of the attribute is a ClassTypeRef and (the kind of the attribute is equal to "Ref" or the upper of the multiplicity of the attribute is not equal to 1) and there is a class of the classes of the model such that (the embedded of the class is equal to true and there is an other of the attrs of the class such that the other is equal to the attribute): "a reference or a list of objects inside an object contained once is not stored yet: its JSON document holds values and objects contained once".
+
+Refuse an Attribute if the type of the attribute is a ClassTypeRef and (the kind of the attribute is equal to "Ref" or the upper of the multiplicity of the attribute is not equal to 1) and the abstract of the Class identified by the target of the type of the attribute is equal to true and there is a class of the concrete classes of the model such that there is an other of the attrs of the chain of the class such that the other is equal to the attribute: the target of the type of the attribute followed by " is abstract, so it has no table to refer to; refer to one of its concrete kinds".
 > A reference is a key to a table, and an abstract class has none.
+
+Refuse an AssociationEnd if the embedded of the Class identified by the participant of the association end is equal to true: the participant of the association end followed by " is contained once in another object, stored in its row as JSON, so it has no table to refer to or to list".
 
 Refuse an AssociationEnd if the abstract of the Class identified by the participant of the association end is equal to true: the participant of the association end followed by " is abstract, so it has no table to refer to; refer to one of its concrete kinds".
 
 Refuse an Attribute if not (the type of the attribute is a ClassTypeRef) and the multiplicity of the attribute has no upper and there is a class of the concrete classes of the model such that there is an other of the attrs of the chain of the class such that the other is equal to the attribute: "a list of values needs a maximum to be stored: write `list of at most N ...`".
 > A list of values is an array column, which needs a size.
 
-Refuse a Query if (the query has a selects or the query has a context) and the abstract of the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query) is equal to true: (the selects of the query if the query has a selects, otherwise the context of the query) followed by " is not stored in a table of its own (an abstract class): query a concrete class".
+Refuse a Query if (the query has a selects or the query has a context) and (the abstract of the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query) is equal to true or the embedded of the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query) is equal to true): (the selects of the query if the query has a selects, otherwise the context of the query) followed by " is not stored in a table of its own (an abstract class, or one contained once in another): query a class with a table".
 
 Refuse a Column of Psm at the source of the column if the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) is not equal to the column: "column " followed by the name of the column followed by " of table " followed by the name of the first of (each table of the tables of the database of the platform such that there is a kept of the columns of the table such that the kept is equal to the column) followed by " would store both " followed by (the source of the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) if the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) has a source, otherwise "the primary key") followed by " and " followed by the source of the column followed by "; rename one of them".
 > Two values of a class stored in one column.
@@ -134,11 +146,12 @@ Make a Column, the key, from a Class:
   - max length: nothing
 
 Make a Column from an Attribute and a Class:
-> A value, a list of values with a maximum (an array, empty at first), or
-> a reference to one object (`_id`).
-  - id: the table of the class followed by "." followed by the snake case of the name of the attribute followed by ("_id" if the type of the attribute is a ClassTypeRef, otherwise nothing)
-  - name: the snake case of the name of the attribute followed by ("_id" if the type of the attribute is a ClassTypeRef, otherwise nothing)
-  - type: ("Uuid" if the type of the attribute is a ClassTypeRef, the sql type of the type of the attribute if the type of the attribute is a PrimTypeRef, otherwise "Text")
+> A value, a list of values with a maximum (an array, empty at first), an
+> object contained once (a JSON document), or a reference to one object
+> (`_id`).
+  - id: the table of the class followed by "." followed by the snake case of the name of the attribute followed by ("_id" if the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Ref", otherwise nothing)
+  - name: the snake case of the name of the attribute followed by ("_id" if the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Ref", otherwise nothing)
+  - type: ("Jsonb" if the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Value", "Uuid" if the type of the attribute is a ClassTypeRef, the sql type of the type of the attribute if the type of the attribute is a PrimTypeRef, otherwise "Text")
   - nullable: whether the lower of the multiplicity of the attribute is equal to 0 and the upper of the multiplicity of the attribute is equal to 1
   - primary key: false
   - allowed: (the name of the literals of the Enum identified by the target of the type of the attribute if the type of the attribute is an EnumTypeRef, otherwise nothing)

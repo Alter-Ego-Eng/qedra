@@ -368,8 +368,12 @@ impl Resolver {
         let target = self.object_class(scope, list, &object)?;
         let class = self.classes.get(&target).copied();
         let n = self.name(list)?;
-        let attr = self
-            .find_attr(scope.model, class, &n)
+        // A list of a kind of the object's class (step 58).
+        let own = match self.find_attr(scope.model, class, &n) {
+            Some(a) => Some(a),
+            None => self.kind_attr(scope.model, &target, &object, list)?,
+        };
+        let attr = own
             .filter(|a| a.multiplicity.upper != Some(1))
             .ok_or_else(|| {
                 Error::at(

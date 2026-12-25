@@ -325,6 +325,7 @@ pub enum Member {
         upper: Option<i64>,
         ordered: bool,
         nonunique: bool,
+        composite: bool,
         initial: Option<Expression>,
     },
     /// An operation of a class, or the body of an activity.

@@ -406,12 +406,31 @@ pub enum ModelRule {
     /// takes the next whole number (`from 1 to 5`) and both bounds, which
     /// fixed-size targets need
     RRangeBound,
+    /// Element: attribute.
+    /// an object of the class an attribute contains exactly once (`-
+    /// settings: Settings`) can be made: the class is not abstract and each
+    /// object it contains exactly once can be made in turn, or it is
+    /// abstract and one of its kinds can be made, so no class contains
+    /// itself exactly once, directly or through others
+    SContainment,
+    /// Element: rule, transition, operation, query.
+    /// a kind test (`the elevation is a ListedElevation`) tests an object,
+    /// for a class that is a kind of the object's class, directly or through
+    /// others
+    EKindTest,
+    /// Element: rule, transition, operation, query.
+    /// an attribute that only a kind of the object's class has (`the heights
+    /// of the elevation`) is read only where a kind test shows the object is
+    /// of that kind: on the right of `and` after the test, on the right of
+    /// `or` after `not (the elevation is a …)`, or in the value a
+    /// conditional value chooses when the test holds
+    EKindRead,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 89] = [
+    pub const ALL: [Self; 92] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -501,6 +520,9 @@ impl ModelRule {
         Self::RTextBounds,
         Self::RListMinimum,
         Self::RRangeBound,
+        Self::SContainment,
+        Self::EKindTest,
+        Self::EKindRead,
     ];
 
     /// The value's name in the model.
@@ -595,6 +617,9 @@ impl ModelRule {
             Self::RTextBounds => "RTextBounds",
             Self::RListMinimum => "RListMinimum",
             Self::RRangeBound => "RRangeBound",
+            Self::SContainment => "SContainment",
+            Self::EKindTest => "EKindTest",
+            Self::EKindRead => "EKindRead",
         }
     }
 
@@ -843,6 +868,15 @@ impl ModelRule {
             }
             Self::RRangeBound => {
                 "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
+            }
+            Self::SContainment => {
+                "Element: attribute.\nan object of the class an attribute contains exactly once (`-\nsettings: Settings`) can be made: the class is not abstract and each\nobject it contains exactly once can be made in turn, or it is\nabstract and one of its kinds can be made, so no class contains\nitself exactly once, directly or through others"
+            }
+            Self::EKindTest => {
+                "Element: rule, transition, operation, query.\na kind test (`the elevation is a ListedElevation`) tests an object,\nfor a class that is a kind of the object's class, directly or through\nothers"
+            }
+            Self::EKindRead => {
+                "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
             }
         }
     }

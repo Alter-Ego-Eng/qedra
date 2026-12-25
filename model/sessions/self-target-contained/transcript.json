@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-target-contained/before.tuml",
+  "change": "Let a target refuse an object contained once in another (`- settings: Settings`), with its own reason rather than that of a reference.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Target, version 1.\n\nAdd:\n  A Construct is one of:\n    - ContainedObject\n      > An object contained once in another (`- settings: Settings`), which\n      > a fixed-size target does not lay out inside the object holding it\n      > yet.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

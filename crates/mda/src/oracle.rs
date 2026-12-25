@@ -178,12 +178,36 @@ impl<'m> Ctx<'m> {
     }
 
     fn concrete(&self) -> impl Iterator<Item = &'m Class> {
-        self.model.classes.iter().filter(|c| !c.r#abstract)
+        self.model
+            .classes
+            .iter()
+            .filter(|c| !c.r#abstract && !self.embedded(c))
+    }
+
+    /// Whether objects of the class are contained once in others (`-
+    /// settings: Settings`), it or a class it is a kind of: stored as JSON
+    /// in their owners' rows, with no table of their own.
+    fn embedded(&self, c: &Class) -> bool {
+        let Some(c) = self.by_name.get(c.name.as_str()).copied() else {
+            return false;
+        };
+        let chain = self.chain(c);
+        self.model.classes.iter().flat_map(|o| &o.attrs).any(|a| {
+            matches!(&a.r#type, TypeRef::ClassTypeRef { target } if a.kind == AttrKind::Value
+                && single(&a.multiplicity)
+                && chain.iter().any(|k| &k.name == target))
+        })
     }
 
     /// The table of a class, which must be concrete.
     fn table_of(&self, class: &str, element: &str) -> Result<String> {
         match self.by_name.get(class) {
+            Some(c) if self.embedded(c) => fail(
+                element,
+                format!(
+                    "{class} is contained once in another object, stored in its row as JSON, so it has no table to refer to or to list"
+                ),
+            ),
             Some(c) if !c.r#abstract => Ok(snake(&c.name)),
             Some(_) => fail(
                 element,
@@ -303,6 +327,19 @@ fn join_side(
 }
 
 fn storage(ctx: &Ctx<'_>) -> Result<Database> {
+    // What a JSON document holds: values and objects contained once.
+    for c in ctx.model.classes.iter().filter(|c| ctx.embedded(c)) {
+        for a in &c.attrs {
+            if matches!(a.r#type, TypeRef::ClassTypeRef { .. })
+                && (a.kind == AttrKind::Ref || !single(&a.multiplicity))
+            {
+                return fail(
+                    &a.id,
+                    "a reference or a list of objects inside an object contained once is not stored yet: its JSON document holds values and objects contained once",
+                );
+            }
+        }
+    }
     let mut tables: Vec<Table> = Vec::new();
     let mut index: BTreeMap<String, usize> = BTreeMap::new();
     // Phase 1: one table per concrete class, with its own columns.
@@ -338,6 +375,14 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
                         x.allowed = e
                             .map(|e| e.literals.iter().map(|l| l.name.clone()).collect())
                             .unwrap_or_default();
+                        x.source = Some(a.id.clone());
+                        x.comment = a.description.clone();
+                        add_column(&mut t, x)?;
+                    }
+                    (TypeRef::ClassTypeRef { .. }, true) if a.kind == AttrKind::Value => {
+                        // A contained object: a JSON document in the row.
+                        let mut x = column(&name, &col, SqlType::Jsonb);
+                        x.nullable = a.multiplicity.lower == 0;
                         x.source = Some(a.id.clone());
                         x.comment = a.description.clone();
                         add_column(&mut t, x)?;
@@ -626,7 +671,7 @@ fn api(ctx: &Ctx<'_>) -> Result<Api> {
             return fail(
                 &q.id,
                 format!(
-                    "{} is not stored in a table of its own (an abstract class): query a concrete class",
+                    "{} is not stored in a table of its own (an abstract class, or one contained once in another): query a class with a table",
                     class.map_or("its class", |c| c.as_str())
                 ),
             );

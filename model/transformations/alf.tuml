@@ -45,6 +45,8 @@ Refuse a Case if the case has no result: "a case that refuses, which Alf writes 
 
 Refuse a Query if the query has an ordering: "a query whose answers are sorted, which Alf's sequences cannot say without a library and this export does not make yet".
 
+Refuse a KindTest if the kind test has a value: "a kind test (`the elevation is a ListedElevation`), which this export does not make yet (Alf writes it with `instanceof`, and reads the attributes of the kind through a cast)".
+
 Refuse a Query if the query has a follows: "a query that follows an association end again and again (reachable through), which this export does not make yet".
 
 Make a Namespace from a Model:
@@ -101,6 +103,9 @@ Make a Property from an Attribute and a Model:
   - upper: the upper of the multiplicity of the attribute
   - ordered: whether the multiplicity of the attribute has no upper
   - nonunique: false
+  - composite: whether the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Value"
+    > An object contained in this one, once or in a list (`- settings:
+    > Settings`): Alf's composition.
   - initial: (an Expression from the initial of the attribute, and the model if the attribute has an initial, otherwise nothing)
 
 Make a Property, the end, from an AssociationEnd:
@@ -111,6 +116,7 @@ Make a Property, the end, from an AssociationEnd:
   - upper: the upper of the multiplicity of the association end
   - ordered: false
   - nonunique: false
+  - composite: false
   - initial: nothing
 
 Make an Operation from an Operation and a Model:
@@ -220,6 +226,7 @@ Make a Property, the state, from a StateMachine:
   - upper: 1
   - ordered: false
   - nonunique: false
+  - composite: false
   - initial: a NameExpression, the state, from the State identified by the initial of the state machine, and the state machine
 
 Make a NameExpression, the state, from a State and a StateMachine:

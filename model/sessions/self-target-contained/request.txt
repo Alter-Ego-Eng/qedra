@@ -1,0 +1,1 @@
+Let a target refuse an object contained once in another (`- settings: Settings`), with its own reason rather than that of a reference.

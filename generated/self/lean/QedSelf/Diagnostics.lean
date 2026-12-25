@@ -393,6 +393,25 @@ inductive ModelRule where
     takes the next whole number (`from 1 to 5`) and both bounds, which
     fixed-size targets need -/
   | RRangeBound
+  /-- Element: attribute.
+    an object of the class an attribute contains exactly once (`-
+    settings: Settings`) can be made: the class is not abstract and each
+    object it contains exactly once can be made in turn, or it is
+    abstract and one of its kinds can be made, so no class contains
+    itself exactly once, directly or through others -/
+  | SContainment
+  /-- Element: rule, transition, operation, query.
+    a kind test (`the elevation is a ListedElevation`) tests an object,
+    for a class that is a kind of the object's class, directly or through
+    others -/
+  | EKindTest
+  /-- Element: rule, transition, operation, query.
+    an attribute that only a kind of the object's class has (`the heights
+    of the elevation`) is read only where a kind test shows the object is
+    of that kind: on the right of `and` after the test, on the right of
+    `or` after `not (the elevation is a …)`, or in the value a
+    conditional value chooses when the test holds -/
+  | EKindRead
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -486,6 +505,9 @@ instance : ToJson ModelRule where
     | .RTextBounds => .str "RTextBounds"
     | .RListMinimum => .str "RListMinimum"
     | .RRangeBound => .str "RRangeBound"
+    | .SContainment => .str "SContainment"
+    | .EKindTest => .str "EKindTest"
+    | .EKindRead => .str "EKindRead"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -578,11 +600,14 @@ instance : FromJson ModelRule where
     | .str "RTextBounds" => .ok .RTextBounds
     | .str "RListMinimum" => .ok .RListMinimum
     | .str "RRangeBound" => .ok .RRangeBound
+    | .str "SContainment" => .ok .SContainment
+    | .str "EKindTest" => .ok .EKindTest
+    | .str "EKindRead" => .ok .EKindRead
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -675,6 +700,9 @@ def ModelRule.name : ModelRule → _root_.String
   | .RTextBounds => "RTextBounds"
   | .RListMinimum => "RListMinimum"
   | .RRangeBound => "RRangeBound"
+  | .SContainment => "SContainment"
+  | .EKindTest => "EKindTest"
+  | .EKindRead => "EKindRead"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -767,6 +795,9 @@ def ModelRule.description : ModelRule → _root_.String
   | .RTextBounds => "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
   | .RListMinimum => "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
   | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
+  | .SContainment => "Element: attribute.\nan object of the class an attribute contains exactly once (`-\nsettings: Settings`) can be made: the class is not abstract and each\nobject it contains exactly once can be made in turn, or it is\nabstract and one of its kinds can be made, so no class contains\nitself exactly once, directly or through others"
+  | .EKindTest => "Element: rule, transition, operation, query.\na kind test (`the elevation is a ListedElevation`) tests an object,\nfor a class that is a kind of the object's class, directly or through\nothers"
+  | .EKindRead => "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

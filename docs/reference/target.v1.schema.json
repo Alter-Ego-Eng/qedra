@@ -37,6 +37,11 @@
           "const": "Time",
           "description": "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep.",
           "type": "string"
+        },
+        {
+          "const": "ContainedObject",
+          "description": "An object contained once in another (`- settings: Settings`), which\na fixed-size target does not lay out inside the object holding it\nyet.",
+          "type": "string"
         }
       ]
     },

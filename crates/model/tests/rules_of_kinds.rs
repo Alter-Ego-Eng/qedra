@@ -15,6 +15,7 @@ fn generated_rules_of_abstract_classes_and_kinds_decide() {
         upper,
         ordered: false,
         nonunique: false,
+        composite: false,
         initial: None,
     };
     let parameter = |name: &str| Parameter {

@@ -45,7 +45,8 @@ specialization = "specializes" qualified_name { "," qualified_name } ;
    two words). *)
 member = [ DOCUMENTATION ] "public" ( property | operation | reception ) ;
 
-property = NAME ":" typed [ "=" expression ] ";" ;
+(* `compose`: the property contains its value (a composition). *)
+property = NAME ":" [ "compose" ] typed [ "=" expression ] ";" ;
 
 operation = [ "abstract" ] NAME "(" [ parameters ] ")" [ ":" typed ] ( ";" | block ) ;
 

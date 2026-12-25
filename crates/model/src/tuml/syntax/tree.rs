@@ -606,6 +606,9 @@ pub enum Expr {
     Presence(Box<Expr>, bool),
     /// `the name starts with a capital letter`, `… has only letters and digits`.
     TextTest(Box<Expr>, crate::ir::TextShape),
+    /// `the elevation is a ListedElevation`: the kind of the object a value
+    /// holds (step 58).
+    KindTest(Box<Expr>, Ident),
     /// `VALUE is reachable from ORIGIN through the EDGES from the SOURCE to
     /// the TARGET`.
     Reachable(Box<Expr>, Box<Expr>, Name, Name, Name),

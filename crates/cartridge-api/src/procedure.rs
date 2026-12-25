@@ -224,6 +224,9 @@ pub fn lower(e: &Expr) -> Value {
         },
         // The bounded view refuses text tests (`Construct::Text`).
         Expr::TextTest { .. } => unreachable!("text tests are refused before lowering"),
+        // Fixed-size targets refuse class hierarchies, services kind tests
+        // (`refuse_navigation`).
+        Expr::KindTest { .. } => unreachable!("kind tests are refused before lowering"),
         Expr::Reachable { edges, .. } => {
             unreachable!("reachability through {edges} is refused before lowering")
         }
@@ -764,6 +767,8 @@ pub fn refuse_navigation(model: &qed_model::ir::Model) -> Result<(), crate::Cart
             "the words of a text are not generated for services yet"
         } else if has(&|x| matches!(x, Expr::OneOf { .. })) {
             "`… is one of …` is not generated for services yet"
+        } else if has(&|x| matches!(x, Expr::KindTest { .. })) {
+            "a kind test (`the elevation is a ListedElevation`) is not generated for services yet"
         } else if has(&|x| {
             matches!(
                 x,

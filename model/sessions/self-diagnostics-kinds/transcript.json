@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-kinds/before.tuml",
+  "change": "Name the rules of contained objects and of kinds in the catalogue: objects that contain one another exactly once can be made (no cycle of containment), a kind test tests an object for one of its kinds, and an attribute of a kind is read only where a test shows the object is of that kind.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SContainment\n      > Element: attribute.\n      > an object of the class an attribute contains exactly once (`-\n      > settings: Settings`) can be made: the class is not abstract and each\n      > object it contains exactly once can be made in turn, or it is\n      > abstract and one of its kinds can be made, so no class contains\n      > itself exactly once, directly or through others\n    - EKindTest\n      > Element: rule, transition, operation, query.\n      > a kind test (`the elevation is a ListedElevation`) tests an object,\n      > for a class that is a kind of the object's class, directly or through\n      > others\n    - EKindRead\n      > Element: rule, transition, operation, query.\n      > an attribute that only a kind of the object's class has (`the heights\n      > of the elevation`) is read only where a kind test shows the object is\n      > of that kind: on the right of `and` after the test, on the right of\n      > `or` after `not (the elevation is a …)`, or in the value a\n      > conditional value chooses when the test holds\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

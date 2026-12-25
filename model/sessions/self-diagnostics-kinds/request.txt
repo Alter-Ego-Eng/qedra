@@ -1,0 +1,1 @@
+Name the rules of contained objects and of kinds in the catalogue: objects that contain one another exactly once can be made (no cycle of containment), a kind test tests an object for one of its kinds, and an attribute of a kind is read only where a test shows the object is of that kind.

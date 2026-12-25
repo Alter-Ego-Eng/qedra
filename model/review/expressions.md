@@ -178,6 +178,7 @@ classDiagram
   class Apply {
     function: Function
   }
+  class KindTest
   Expr <|-- BoolLit
   Expr <|-- IntLit
   Expr <|-- DecimalLit
@@ -302,6 +303,9 @@ classDiagram
   Expr <|-- Apply
   Apply *-- "1" Expr : argument
   Apply *-- "*" Expr : others
+  Expr <|-- KindTest
+  KindTest *-- "1" Expr : value
+  KindTest --> "1" Class : kind
   click BinaryOp href "#binaryop" "The operators of two values."
   click Extremum href "#extremum" "Which end of a list of integers an #96;Extreme#96; reads."
   click TextShape href "#textshape" "What a text test asks of a text."
@@ -341,6 +345,7 @@ classDiagram
   click OneOf href "#oneof" "#96;the element of the span is one of the ids of the enums of the source"
   click Formula href "#formula" "A value written in mathematical notation (#96;the torque · the speed#96;,"
   click Apply href "#apply" "A function of a formula applied to its arguments: at least one."
+  click KindTest href "#kindtest" "#96;the elevation is a ListedElevation#96;: whether the object a value holds"
 ```
 
 ## UnaryOp
@@ -1172,4 +1177,27 @@ Attributes:
 - **others**: list of Expr
 
   The arguments after the first: those of `min` and `max`.
+
+## KindTest
+
+*Class, a kind of [Expr](#expr).*
+
+`the elevation is a ListedElevation`: whether the object a value holds
+is of that kind, the kind being one of the kinds of the value's class
+(UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).
+Where it holds (the right side of `and`, a value chosen by it), and
+where it fails after `not` (the right side of `or`), the object is read
+as that kind: the attributes of the kind can be read there.
+
+Attributes:
+
+- **value**: Expr
+
+  The object tested: an attribute holding one object, an element of a
+  quantifier, or an attribute of another object.
+
+- **kind**: reference to Class
+
+  The kind tested: a class that is a kind of the value's class,
+  directly or through others.
 

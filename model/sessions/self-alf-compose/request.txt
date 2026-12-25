@@ -1,0 +1,1 @@
+Let an Alf property say that it contains its value (`compose`), so that an object contained once in another (`- settings: Settings`) is exported as Alf's composition rather than as a property that refers to an object.

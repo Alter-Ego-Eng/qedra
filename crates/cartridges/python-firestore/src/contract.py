@@ -49,7 +49,10 @@ class Value:
 
     `kind` is integer, number, boolean, text, choice, reference (the path of
     a document of the class `target`), moment (a `datetime` in UTC, stored as
-    a timestamp) or date (a `date`, stored as `2026-12-24`). Bounds are in
+    a timestamp), date (a `date`, stored as `2026-12-24`), object (an object
+    contained once, of the class `target`: a map of its fields, as its one
+    part says) or union (an object of one of the kinds of `target`, each a
+    part: a map naming its kind under `kind`). Bounds are in
     `unit`. A text has from `min_length` to `length` characters and matches
     `pattern` whole: the pattern of its `format`, of a key, or of the paths a
     reference holds. A list holds from `fewest` to `capacity` values, each
@@ -74,6 +77,17 @@ class Value:
     pattern: str | None = None
     format: str | None = None
     target: str | None = None
+    parts: tuple[Part, ...] = ()
+
+
+@dataclass(frozen=True)
+class Part:
+    """An object contained once in another, of one class (`name`, the
+    dataclass `cls`): stored as a map of its fields."""
+
+    name: str
+    cls: type
+    fields: tuple[Value, ...]
 
 
 @dataclass(frozen=True)
@@ -135,7 +149,22 @@ def _bounds(v: Value) -> str:
     return f"{low} and {high}"
 
 
+def _part(v: Value, x: Any, what: str) -> Part:
+    for p in v.parts:
+        if type(x) is p.cls:
+            return p
+    kinds = ", ".join(p.name for p in v.parts)
+    if len(v.parts) == 1:
+        raise InvalidError(f"{what} must be a {kinds}")
+    raise InvalidError(f"{what} must be one of {kinds}")
+
+
 def _single(v: Value, x: Any, what: str) -> None:
+    if v.kind in ("object", "union"):
+        p = _part(v, x, what)
+        for f in p.fields:
+            check(f, getattr(x, f.name), f"{what}.{f.name}")
+        return
     if v.kind == "boolean":
         if not isinstance(x, bool):
             raise InvalidError(f"{what} must be true or false")
@@ -227,22 +256,34 @@ def check_key(
 
 
 def _stored(v: Value, x: Any) -> Any:
+    if v.kind in ("object", "union") and x is not None:
+        p = _part(v, x, v.name)
+        data = {f.name: stored(f, getattr(x, f.name)) for f in p.fields}
+        return {"kind": p.name, **data} if v.kind == "union" else data
     return x.isoformat() if v.kind == "date" and x is not None else x
 
 
 def stored(v: Value, x: Any) -> Any:
     """A checked value as Firestore stores it: a list as a list, a date as its
-    ISO 8601 text (whose order is the order of the days)."""
+    ISO 8601 text (whose order is the order of the days), a contained object
+    as a map (with its `kind` when it is one of several)."""
     return [_stored(v, i) for i in x] if v.list else _stored(v, x)
 
 
 def _loaded(v: Value, x: Any) -> Any:
+    if v.kind in ("object", "union") and isinstance(x, Mapping):
+        named = [p for p in v.parts if v.kind == "object" or p.name == x.get("kind")]
+        if not named:
+            raise InvalidError(f"{v.name} is stored as no kind of {v.target}")
+        p = named[0]
+        return p.cls(**{f.name: loaded(f, x.get(f.name)) for f in p.fields})
     return date.fromisoformat(x) if v.kind == "date" and isinstance(x, str) else x
 
 
 def loaded(v: Value, x: Any) -> Any:
     """A stored value as the model has it: a list as a tuple, a date from its
-    text. A moment comes back from Firestore as a `datetime` in UTC."""
+    text, a contained object from its map. A moment comes back from Firestore
+    as a `datetime` in UTC."""
     return tuple(_loaded(v, i) for i in x or ()) if v.list else _loaded(v, x)
 
 

@@ -34,7 +34,7 @@ activity returns Operation =
 specialization returns Unit = "specializes" specializes+=NAME { "," specializes+=NAME } ;
 
 member returns Member = [ description=DOCUMENTATION ] "public"
-    ( #Property name=NAME ":" typeName=NAME multiplicity [ "=" initial=expression ] ";"
+    ( #Property name=NAME ":" [ composite?="compose" ] typeName=NAME multiplicity [ "=" initial=expression ] ";"
     | #Operation [ abstract?="abstract" ] name=NAME
         "(" [ parameters+=parameter { "," parameters+=parameter } ] ")"
         [ ":" resultType=NAME [ resultOptional?="[0..1]" | resultMany?="[0..*]" ] ]

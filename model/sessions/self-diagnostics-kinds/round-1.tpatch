@@ -1,0 +1,23 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A ModelRule is one of:
+    - SContainment
+      > Element: attribute.
+      > an object of the class an attribute contains exactly once (`-
+      > settings: Settings`) can be made: the class is not abstract and each
+      > object it contains exactly once can be made in turn, or it is
+      > abstract and one of its kinds can be made, so no class contains
+      > itself exactly once, directly or through others
+    - EKindTest
+      > Element: rule, transition, operation, query.
+      > a kind test (`the elevation is a ListedElevation`) tests an object,
+      > for a class that is a kind of the object's class, directly or through
+      > others
+    - EKindRead
+      > Element: rule, transition, operation, query.
+      > an attribute that only a kind of the object's class has (`the heights
+      > of the elevation`) is read only where a kind test shows the object is
+      > of that kind: on the right of `and` after the test, on the right of
+      > `or` after `not (the elevation is a …)`, or in the value a
+      > conditional value chooses when the test holds

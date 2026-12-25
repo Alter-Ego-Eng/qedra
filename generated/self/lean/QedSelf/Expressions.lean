@@ -520,6 +520,13 @@ inductive Expr where
   | Formula (body : Expr)
   /-- A function of a formula applied to its arguments: at least one. -/
   | Apply (function : Function) (argument : Expr) (others : ExprList)
+  /-- `the elevation is a ListedElevation`: whether the object a value holds
+    is of that kind, the kind being one of the kinds of the value's class
+    (UML's classification test, Alf's `instanceof`, OCL's `oclIsKindOf`).
+    Where it holds (the right side of `and`, a value chosen by it), and
+    where it fails after `not` (the right side of `or`), the object is read
+    as that kind: the attributes of the kind can be read there. -/
+  | KindTest (value : Expr) (kind : Id)
 /-- A list of an Expr, defined with it. -/
 inductive ExprList where
   | nil
@@ -587,6 +594,7 @@ partial def Expr.toJsonImpl : Expr → Json
   | .OneOf value object parts => .obj #[("OneOf", .obj #[("value", Expr.toJsonImpl value), ("object", Expr.toJsonImpl object), ("parts", (Json.ofArray toJson) parts)])]
   | .Formula body => .obj #[("Formula", .obj #[("body", Expr.toJsonImpl body)])]
   | .Apply function argument others => .obj #[("Apply", .obj #[("function", toJson function), ("argument", Expr.toJsonImpl argument), ("others", (fun xs => Json.ofArray Expr.toJsonImpl (ExprList.toArray xs)) others)])]
+  | .KindTest value kind => .obj #[("KindTest", .obj #[("value", Expr.toJsonImpl value), ("kind", toJson kind)])]
 
 instance : ToJson Expr := ⟨Expr.toJsonImpl⟩
 
@@ -640,6 +648,7 @@ partial def Expr.fromJsonImpl (j : Json) : Except String Expr := do
   | "OneOf" => return .OneOf (← body.getWith Expr.fromJsonImpl "value") (← body.getWith Expr.fromJsonImpl "object") (← body.getWith (Json.toArray fromJson?) "parts")
   | "Formula" => return .Formula (← body.getWith Expr.fromJsonImpl "body")
   | "Apply" => return .Apply (← body.getWith fromJson? "function") (← body.getWith Expr.fromJsonImpl "argument") (← body.getWith (fun j => ExprList.ofArray <$> Json.toArray Expr.fromJsonImpl j) "others")
+  | "KindTest" => return .KindTest (← body.getWith Expr.fromJsonImpl "value") (← body.getWith fromJson? "kind")
   | t => throw s!"unknown Expr variant {t}"
 
 instance : FromJson Expr := ⟨Expr.fromJsonImpl⟩
@@ -684,6 +693,7 @@ def uses (e : Expr) (name : String) : Bool :=
       | .OneOf part1 part2 _ => decide ((uses part1 name) = true) || decide ((uses part2 name) = true)
       | .Formula part1 => decide ((uses part1 name) = true)
       | .Apply _ part2 part3 => decide ((uses part2 name) = true) || uses.parts2 part3 e name
+      | .KindTest part1 _ => decide ((uses part1 name) = true)
       | _ => false) = true) then true else
   false)
   match e with
@@ -740,6 +750,7 @@ def calls (e : Expr) (operation : String) : Bool :=
       | .OneOf part1 part2 _ => decide ((calls part1 operation) = true) || decide ((calls part2 operation) = true)
       | .Formula part1 => decide ((calls part1 operation) = true)
       | .Apply _ part2 part3 => decide ((calls part2 operation) = true) || calls.parts2 part3 e operation
+      | .KindTest part1 _ => decide ((calls part1 operation) = true)
       | _ => false) = true) then true else
   false)
   match e with
@@ -797,6 +808,7 @@ def reads (e : Expr) (list : String) : Bool :=
       | .OneOf part1 part2 _ => decide ((reads part1 list) = true) || decide ((reads part2 list) = true)
       | .Formula part1 => decide ((reads part1 list) = true)
       | .Apply _ part2 part3 => decide ((reads part2 list) = true) || reads.parts2 part3 e list
+      | .KindTest part1 _ => decide ((reads part1 list) = true)
       | _ => false) = true) then true else
   false)
   match e with

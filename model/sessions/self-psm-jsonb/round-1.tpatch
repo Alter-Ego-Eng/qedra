@@ -1,0 +1,19 @@
+Patch for Psm, version 1.
+
+Replace:
+  A SqlType is one of:
+  > Column types; cartridges map them to each database's spelling.
+    - Uuid
+    - Text
+    - BigInt
+    - Numeric
+      > Exact decimal, without a fixed precision.
+    - Boolean
+    - Timestamp
+      > A moment: `timestamptz`, an instant kept in UTC.
+    - Date
+      > A day of the calendar: `date`.
+    - Jsonb
+      > An object contained once in the row's object, with what it
+      > contains: a JSON document (`jsonb`), naming its kind under `kind`
+      > when it is one of several.

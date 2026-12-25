@@ -148,7 +148,13 @@ impl Resolver {
                         end: single_end(end, name)?,
                     });
                 }
-                let Some(attr) = self.find_attr(scope.model, class, &n) else {
+                // An attribute of a kind of the object's class (step 58).
+                let own = self.find_attr(scope.model, class, &n);
+                let own = match own {
+                    Some(a) => Some(a),
+                    None => self.kind_attr(scope.model, &target, &object, name)?,
+                };
+                let Some(attr) = own else {
                     return Err(self.missing_attr(
                         scope.model,
                         class,
@@ -330,6 +336,7 @@ impl Resolver {
                     target: t.id.clone(),
                 }
             }
+            S::KindTest(value, kind) => self.kind_test(scope, value, kind)?,
             S::TextTest(text, shape) => Expr::TextTest {
                 text: Box::new(self.expr(scope, text)?),
                 shape: shape.clone(),
@@ -599,6 +606,21 @@ impl Resolver {
             S::Repeat(var, start, step, until, rounds) => {
                 self.repeat(scope, var, start, step, until, *rounds)?
             }
+            S::Choice(c, a, b) if super::kinds::tests_kind(c) => {
+                // The condition first: the chosen value is read where the
+                // kinds it tests hold, the other where they fail (step 58).
+                let condition = self.expr(scope, c)?;
+                let chosen = self.knowing(super::kinds::shown(&condition), || self.expr(scope, a));
+                let other = self.knowing(super::kinds::shown_false(&condition), || {
+                    self.expr(scope, b)
+                });
+                let (chosen, other) = self.both(chosen, other)?;
+                Expr::Choice {
+                    condition: Box::new(condition),
+                    chosen: Box::new(chosen),
+                    other: Box::new(other),
+                }
+            }
             S::Choice(c, a, b) => {
                 // In the order they are written: the chosen value, its
                 // condition, the other value.
@@ -615,7 +637,16 @@ impl Resolver {
                 }
             }
             S::Binary(op, l, r) => {
-                let (lhs, rhs) = self.both(self.expr(scope, l), self.expr(scope, r))?;
+                // The right side of `and` is read where the left side
+                // holds, that of `or` where it fails (step 58).
+                let lhs = self.expr(scope, l);
+                let facts = match (op, &lhs) {
+                    (BinOp::And, Ok(x)) => super::kinds::shown(x),
+                    (BinOp::Or, Ok(x)) => super::kinds::shown_false(x),
+                    _ => Vec::new(),
+                };
+                let rhs = self.knowing(facts, || self.expr(scope, r));
+                let (lhs, rhs) = self.both(lhs, rhs)?;
                 Expr::Binary {
                     op: match op {
                         BinOp::Plus => BinaryOp::Add,

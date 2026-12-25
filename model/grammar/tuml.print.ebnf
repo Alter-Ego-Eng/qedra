@@ -266,6 +266,7 @@ plain_clause returns Expr =
     "from" "the" source=TUML_NAME "to" "the" target=TUML_NAME
   | #TextTest text=value shape=text_shape
   | #Presence value=value "is" ( present?="present" | "absent" )
+  | #KindTest value=value "is" kind=TUML_A_CLASS
   | #Contains text=value "contains" part=value
   | #Distinct "no" "two" list=TUML_NAME [ "such" "that" filter=condition ] "have" same=same_keys
   | #AllDistinct parts+=TUML_COLLECTED { "followed" "by" parts+=TUML_COLLECTED } "are" "distinct"
@@ -400,9 +401,13 @@ operation_declaration returns OperationDeclaration =
    Literal and …`. *)
 case_line returns CaseLine =
     ( result=value | "refuses" )
-    ( "if" "the" measure=WORD "is" article=WORD kind=WORD [ "and" condition=condition ]
+    ( "if" "the" measure=WORD "is" article=WORD kind=WORD [ "and" condition=case_condition ]
     | "if" condition=condition
     | "otherwise" ) ? newline ? ;
+
+(* What follows the kind of a case: an `or` in parentheses, since the kind
+   test and it are read as one condition, which never mixes `and` and `or`. *)
+case_condition returns Expr = and_chain | clause | "(" ? glue ? or_chain ? glue ? ")" ;
 
 named_parameter returns ParameterText = name=WORD "(" ? glue ? parameter_type ? glue ? ")" ;
 

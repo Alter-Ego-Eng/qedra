@@ -60,11 +60,9 @@ bridge_end =
   | [ "," "decreasing" "the" name ] ":" [ description ] case { case }
   ;
 
-(* `if the e is a Binary [and …]`: the kind of the object the operation
-   decreases (step 35e). *)
-case = "-" ( "refuses" | value ) ( "otherwise" | "if" ( kind_test [ "and" condition ] | condition ) ) ;
-
-kind_test = "the" name "is" small_article UPPER ;
+(* `if the e is a Binary [and …]`: a kind test of the object the operation
+   decreases, first, is the case's kind (step 35e). *)
+case = "-" ( "refuses" | value ) ( "otherwise" | "if" condition ) ;
 
 bridge_parameter = name "(" bridge_type ")" ;
 

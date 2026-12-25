@@ -1,0 +1,8 @@
+Patch for Target, version 1.
+
+Add:
+  A Construct is one of:
+    - ContainedObject
+      > An object contained once in another (`- settings: Settings`), which
+      > a fixed-size target does not lay out inside the object holding it
+      > yet.

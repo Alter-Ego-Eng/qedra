@@ -354,6 +354,14 @@ impl<'t> Parser<'t> {
             ));
         }
         self.word("is")?;
+        // `is a ListedElevation`: a kind test (step 58).
+        if (self.is_word("a") || self.is_word("an"))
+            && matches!(self.peek_at(1), Tok::Word(w) if is_upper(w))
+        {
+            self.bump();
+            let kind = self.upper("a kind of object")?;
+            return Ok(Expr::KindTest(Box::new(lhs), kind));
+        }
         if self.eat_word("present") {
             return Ok(Expr::Presence(Box::new(lhs), true));
         }

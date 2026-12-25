@@ -1,0 +1,1 @@
+Let a column hold a JSON document (`jsonb`), so that an object contained once in another (`- settings: Settings`), or of one of several kinds, is stored in its owner's row rather than in a table of its own.

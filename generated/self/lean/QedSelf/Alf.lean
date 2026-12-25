@@ -511,7 +511,7 @@ instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
 /-- A member of a unit: an attribute, an operation or a reception. -/
 inductive Member where
   /-- An attribute, or an end of an association. -/
-  | Property (name : String) (description : Option String) (typeName : String) (lower : Int) (upper : Option Int) (ordered : Bool) (nonunique : Bool) (initial : Option Expression)
+  | Property (name : String) (description : Option String) (typeName : String) (lower : Int) (upper : Option Int) (ordered : Bool) (nonunique : Bool) (composite : Bool) (initial : Option Expression)
   /-- An operation of a class, or the body of an activity. -/
   | Operation (name : String) (description : Option String) (parameters : Array Parameter) (resultType : Option String) (resultOptional : Bool) (resultMany : Bool) (abstract : Bool) (body : Array Statement)
   /-- A signal an active class accepts: an event of its state machine. -/
@@ -519,7 +519,7 @@ inductive Member where
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Member.toJsonImpl : Member → Json
-  | .Property name description typeName lower upper ordered nonunique initial => .obj #[("Property", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("typeName", toJson typeName), ("lower", toJson lower), ("upper", (Json.ofOption toJson) upper), ("ordered", toJson ordered), ("nonunique", toJson nonunique), ("initial", (Json.ofOption toJson) initial)])]
+  | .Property name description typeName lower upper ordered nonunique composite initial => .obj #[("Property", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("typeName", toJson typeName), ("lower", toJson lower), ("upper", (Json.ofOption toJson) upper), ("ordered", toJson ordered), ("nonunique", toJson nonunique), ("composite", toJson composite), ("initial", (Json.ofOption toJson) initial)])]
   | .Operation name description parameters resultType resultOptional resultMany abstract body => .obj #[("Operation", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("parameters", (Json.ofArray toJson) parameters), ("resultType", (Json.ofOption toJson) resultType), ("resultOptional", toJson resultOptional), ("resultMany", toJson resultMany), ("abstract", toJson abstract), ("body", (Json.ofArray toJson) body)])]
   | .Reception name description signal parameters => .obj #[("Reception", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("signal", toJson signal), ("parameters", (Json.ofArray toJson) parameters)])]
 
@@ -528,7 +528,7 @@ instance : ToJson Member := ⟨Member.toJsonImpl⟩
 partial def Member.fromJsonImpl (j : Json) : Except String Member := do
   let (tag, body) ← j.variant
   match tag with
-  | "Property" => return .Property (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "lower") (← body.getWith (Json.toOption fromJson?) "upper") (← body.getWith fromJson? "ordered") (← body.getWith fromJson? "nonunique") (← body.getWith (Json.toOption fromJson?) "initial")
+  | "Property" => return .Property (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "typeName") (← body.getWith fromJson? "lower") (← body.getWith (Json.toOption fromJson?) "upper") (← body.getWith fromJson? "ordered") (← body.getWith fromJson? "nonunique") (← body.getWith fromJson? "composite") (← body.getWith (Json.toOption fromJson?) "initial")
   | "Operation" => return .Operation (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "resultType") (← body.getWith fromJson? "resultOptional") (← body.getWith fromJson? "resultMany") (← body.getWith fromJson? "abstract") (← body.getWith (Json.toArray fromJson?) "body")
   | "Reception" => return .Reception (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "description") (← body.getWith fromJson? "signal") (← body.getWith (Json.toArray fromJson?) "parameters")
   | t => throw s!"unknown Member variant {t}"
@@ -663,7 +663,7 @@ instance (x : Member) : Decidable (Member.memberNamesAreSpelled x) := by
   `[lower..upper]`, `*` when the upper is absent. -/
 def Member.propertyBoundsAreInOrder (x : Member) : Prop :=
   match x with
-  | .Property _ _ _ lower upper _ _ _ => ((lower ≥ (0 : Int)) ∧ ((upper.isNone = true) ∨ (Option.any (fun v => decide (v ≥ lower)) upper = true)))
+  | .Property _ _ _ lower upper _ _ _ _ => ((lower ≥ (0 : Int)) ∧ ((upper.isNone = true) ∨ (Option.any (fun v => decide (v ≥ lower)) upper = true)))
   | _ => True
 
 instance (x : Member) : Decidable (Member.propertyBoundsAreInOrder x) := by

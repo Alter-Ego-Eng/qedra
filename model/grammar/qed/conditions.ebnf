@@ -1,6 +1,6 @@
 (* Module `conditions` of qed's languages (step 56). Conditions: comparisons,
    `and`/`or` lists, quantifiers over lists. *)
-? uses name, value, relative, literal ?
+? uses name, value, relative, literal, small_article ?
 
 (* The convention that keeps conditions deterministic without parentheses: a
    quantified clause runs to the end of the condition around it, so it is
@@ -48,6 +48,9 @@ comparison =
   | value "starts" "with" ( "a" | "an" ) ( "capital" | "lowercase" ) "letter"
   | value "starts" "with" "a" "digit"
   | value "has" "only" "letters" "and" "digits"
+    (* `the elevation is a ListedElevation`: the kind of the object a value
+       holds; where it holds, the attributes of that kind can be read. *)
+  | value "is" small_article UPPER
     (* `the ids of the enums followed by the ids of the literals of the enums
        are distinct` (step 28c). *)
   | value "are" "distinct"

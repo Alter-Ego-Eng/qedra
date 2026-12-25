@@ -1,0 +1,18 @@
+Patch for Alf, version 1.
+
+Replace:
+  A Property is a kind of Member and has:
+  > An attribute, or an end of an association.
+    - type name: text
+    - lower: integer
+    - upper: optional integer
+      > Absent for `*`.
+    - ordered: boolean
+    - nonunique: boolean
+      > Whether a value may be listed more than once, as Alf writes it
+      > (`nonunique`).
+    - composite: boolean
+      > Whether the property contains its value, as Alf writes it
+      > (`compose`): an object contained in the object holding it, whose
+      > life ends with that object's.
+    - initial: optional Expression

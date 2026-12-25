@@ -6,7 +6,9 @@
 //! of the notes such that …`) queries the subcollection of one document.
 //!
 //! A condition is a conjunction of comparisons of a stored value with a
-//! parameter or a literal: Firestore's filters. A value read through an
+//! parameter or a literal: Firestore's filters. A value of an object
+//! contained once is a field of its map (`settings.level`), and a kind test
+//! compares its `kind` (`elevation.kind`). A value read through an
 //! association (`the kind of the instrument`, or `the kind of the
 //! instrument of the exposure` in a query over a list) is copied into the
 //! queried documents (`instrument__kind`), wherever they are, and kept in
@@ -64,7 +66,7 @@ pub(crate) struct Filter {
 
 impl Filter {
     fn inequality(&self) -> bool {
-        self.op != "=="
+        self.op != "==" && self.op != "in"
     }
 }
 
@@ -228,6 +230,27 @@ fn filter(
     e: &Expr,
 ) -> Result<Filter, CartridgeError> {
     let refuse = |reason: String| unsupported(&q.id, reason);
+    if let Expr::KindTest { value, kind } = e {
+        let held = stored(schema, q, target, value)?;
+        let Some(v) = held.filter(|v| v.kind == crate::Kind::Union) else {
+            return Err(refuse(
+                "a kind test filters an object contained once in the queried documents".into(),
+            ));
+        };
+        let kinds: Vec<String> = crate::embedded::concrete(model, kind)
+            .iter()
+            .map(|k| crate::python::lit(k))
+            .collect();
+        return Ok(Filter {
+            field: format!("{}.kind", v.name),
+            op: if kinds.len() == 1 { "==" } else { "in" },
+            operand: if kinds.len() == 1 {
+                kinds[0].clone()
+            } else {
+                format!("[{}]", kinds.join(", "))
+            },
+        });
+    }
     let Expr::Binary { op: o, lhs, rhs } = e else {
         return Err(refuse(
             "its condition is not a comparison of a stored value with a value: Firestore filters compare a field with a value"
@@ -287,6 +310,28 @@ fn stored(
     e: &Expr,
 ) -> Result<Option<Value>, CartridgeError> {
     let refuse = |reason: String| unsupported(&q.id, reason);
+    if let Expr::Member { object, attr } = e
+        && let Some(whole) = stored(schema, q, target, object).ok().flatten()
+        && matches!(whole.kind, crate::Kind::Object | crate::Kind::Union)
+    {
+        // `the level of the settings`: a field of the map, by its path.
+        check_filterable(&whole).map_err(refuse)?;
+        let Some(f) = schema
+            .parts
+            .iter()
+            .filter(|p| whole.parts.contains(&p.shape))
+            .flat_map(|p| &p.fields)
+            .find(|f| &f.id == attr)
+        else {
+            return Err(refuse(format!("{attr} is not stored in {}", whole.name)));
+        };
+        // A field of some kinds only: the gate has the condition test the
+        // kind first, and Firestore leaves out the maps without the field.
+        check_filterable(&f.value).map_err(refuse)?;
+        let mut v = f.value.clone();
+        v.name = format!("{}.{}", whole.name, v.name);
+        return Ok(Some(v));
+    }
     let attr = match e {
         Expr::AttrRef { attr } => attr,
         Expr::Member { object, attr } if is_element(q, object) => attr,

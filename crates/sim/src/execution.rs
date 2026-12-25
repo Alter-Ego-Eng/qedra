@@ -685,6 +685,7 @@ impl<'a> Sim<'a> {
             | Expr::Parts { .. }
             | Expr::Reachable { .. }
             | Expr::TextTest { .. }
+            | Expr::KindTest { .. }
             | Expr::Distinct { .. }
             | Expr::AllDistinct { .. }
             | Expr::Consecutive { .. }

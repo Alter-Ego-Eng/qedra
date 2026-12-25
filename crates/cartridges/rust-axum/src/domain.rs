@@ -186,6 +186,7 @@ fn sql_rust(t: &SqlType) -> String {
         SqlType::Boolean => ValueKind::TruthValues,
         SqlType::Timestamp => ValueKind::Moments,
         SqlType::Date => ValueKind::Dates,
+        SqlType::Jsonb => return "serde_json::Value".to_string(),
     };
     rust::value_type(kind)
 }
@@ -227,6 +228,9 @@ impl<'a> View<'a> {
                             TypeRef::EnumTypeRef { target } => {
                                 stored_enums.insert(target.clone());
                                 enum_name(model, target).unwrap_or_default()
+                            }
+                            TypeRef::ClassTypeRef { target } => {
+                                crate::nested::type_name(model, target)
                             }
                             _ => sql_rust(&column.r#type),
                         },
@@ -945,10 +949,17 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
             })
         })
     });
+    // As `violations` checks them: ranges, sizes, lengths and formats.
     let any_range = view.classes.iter().any(|c| {
-        c.fields
-            .iter()
-            .any(|f| f.attr.is_some_and(|a| a.range.is_some()))
+        c.fields.iter().any(|f| {
+            f.attr.is_some_and(|a| {
+                a.range.is_some()
+                    || a.minimum_length.is_some()
+                    || a.format.is_some()
+                    || f.column.max_elements.is_some()
+                    || f.column.max_length.is_some()
+            })
+        })
     });
     let any_param_range = view.classes.iter().any(|c| {
         c.events
@@ -977,6 +988,7 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
     for e in &view.enums {
         s.push_str(&gen_enum(e));
     }
+    s.push_str(&crate::nested::types(view)?);
     s.push_str(&functions::gen_functions(view)?);
     s.push_str(&crate::formats::functions(view.model));
     for c in &view.classes {

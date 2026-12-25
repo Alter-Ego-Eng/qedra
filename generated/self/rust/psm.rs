@@ -53,12 +53,16 @@ pub enum SqlType {
     Timestamp,
     /// A day of the calendar: `date`.
     Date,
+    /// An object contained once in the row's object, with what it
+    /// contains: a JSON document (`jsonb`), naming its kind under `kind`
+    /// when it is one of several.
+    Jsonb,
 }
 
 impl SqlType {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Uuid,
         Self::Text,
         Self::BigInt,
@@ -66,6 +70,7 @@ impl SqlType {
         Self::Boolean,
         Self::Timestamp,
         Self::Date,
+        Self::Jsonb,
     ];
 
     /// The value's name in the model.
@@ -78,6 +83,7 @@ impl SqlType {
             Self::Boolean => "Boolean",
             Self::Timestamp => "Timestamp",
             Self::Date => "Date",
+            Self::Jsonb => "Jsonb",
         }
     }
 
@@ -91,6 +97,9 @@ impl SqlType {
             Self::Boolean => "",
             Self::Timestamp => "A moment: `timestamptz`, an instant kept in UTC.",
             Self::Date => "A day of the calendar: `date`.",
+            Self::Jsonb => {
+                "An object contained once in the row's object, with what it\ncontains: a JSON document (`jsonb`), naming its kind under `kind`\nwhen it is one of several."
+            }
         }
     }
 }

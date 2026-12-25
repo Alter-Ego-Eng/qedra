@@ -69,6 +69,10 @@ inductive Construct where
   /-- A moment or a date, which a fixed-size target has no clock or
     calendar to keep. -/
   | Time
+  /-- An object contained once in another (`- settings: Settings`), which
+    a fixed-size target does not lay out inside the object holding it
+    yet. -/
+  | ContainedObject
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Construct where
@@ -89,6 +93,7 @@ instance : ToJson Construct where
     | .Recursion => .str "Recursion"
     | .Rounds => .str "Rounds"
     | .Time => .str "Time"
+    | .ContainedObject => .str "ContainedObject"
 
 instance : FromJson Construct where
   fromJson?
@@ -108,11 +113,12 @@ instance : FromJson Construct where
     | .str "Recursion" => .ok .Recursion
     | .str "Rounds" => .ok .Rounds
     | .str "Time" => .ok .Time
+    | .str "ContainedObject" => .ok .ContainedObject
     | _ => .error "expected a Construct"
 
 /-- Every value, in the order of the model. -/
 def Construct.all : _root_.List Construct :=
-  [.UnrangedInteger, .WideRange, .MissingInitialValue, .Decimal, .Text, .Identifier, .Reference, .OptionalValue, .SeveralValues, .Association, .Hierarchy, .UnboundedList, .Bridge, .Recursion, .Rounds, .Time]
+  [.UnrangedInteger, .WideRange, .MissingInitialValue, .Decimal, .Text, .Identifier, .Reference, .OptionalValue, .SeveralValues, .Association, .Hierarchy, .UnboundedList, .Bridge, .Recursion, .Rounds, .Time, .ContainedObject]
 
 /-- The value's name in the model. -/
 def Construct.name : Construct → _root_.String
@@ -132,6 +138,7 @@ def Construct.name : Construct → _root_.String
   | .Recursion => "Recursion"
   | .Rounds => "Rounds"
   | .Time => "Time"
+  | .ContainedObject => "ContainedObject"
 
 /-- The value's description in the model (empty if it has none). -/
 def Construct.description : Construct → _root_.String
@@ -151,6 +158,7 @@ def Construct.description : Construct → _root_.String
   | .Recursion => ""
   | .Rounds => ""
   | .Time => "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep."
+  | .ContainedObject => "An object contained once in another (`- settings: Settings`), which\na fixed-size target does not lay out inside the object holding it\nyet."
 
 inductive Outcome where
   | Ok

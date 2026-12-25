@@ -89,12 +89,16 @@ pub enum Construct {
     /// A moment or a date, which a fixed-size target has no clock or
     /// calendar to keep.
     Time,
+    /// An object contained once in another (`- settings: Settings`), which
+    /// a fixed-size target does not lay out inside the object holding it
+    /// yet.
+    ContainedObject,
 }
 
 impl Construct {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::UnrangedInteger,
         Self::WideRange,
         Self::MissingInitialValue,
@@ -111,6 +115,7 @@ impl Construct {
         Self::Recursion,
         Self::Rounds,
         Self::Time,
+        Self::ContainedObject,
     ];
 
     /// The value's name in the model.
@@ -132,6 +137,7 @@ impl Construct {
             Self::Recursion => "Recursion",
             Self::Rounds => "Rounds",
             Self::Time => "Time",
+            Self::ContainedObject => "ContainedObject",
         }
     }
 
@@ -155,6 +161,9 @@ impl Construct {
             Self::Rounds => "",
             Self::Time => {
                 "A moment or a date, which a fixed-size target has no clock or\ncalendar to keep."
+            }
+            Self::ContainedObject => {
+                "An object contained once in another (`- settings: Settings`), which\na fixed-size target does not lay out inside the object holding it\nyet."
             }
         }
     }

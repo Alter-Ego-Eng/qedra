@@ -90,6 +90,10 @@ A Property is a kind of Member and has:
   - nonunique: boolean
     > Whether a value may be listed more than once, as Alf writes it
     > (`nonunique`).
+  - composite: boolean
+    > Whether the property contains its value, as Alf writes it
+    > (`compose`): an object contained in the object holding it, whose
+    > life ends with that object's.
   - initial: optional Expression
 
 Rule "property bounds are in order" for a Property:
