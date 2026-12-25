@@ -1,0 +1,34 @@
+Patch for Types, version 1.
+
+Add:
+  Rule "a range holds a value" for a Range:
+    the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+  > A range is not empty: its minimum is below its maximum, or equal to it
+  > when both bounds are in the range (catalogue entry R.RangeEmpty).
+
+  Operation numeric with t (TypeRef) gives boolean, decreasing the t:
+  > Whether a type is a number, which may have a range: an integer (or a
+  > measure) or a decimal (catalogue entry R.RangeType).
+    - true if the t is a PrimTypeRef and (the prim of the t is equal to Int or the prim of the t is equal to Decimal)
+    - false otherwise
+
+  Operation bounds with t (TypeRef) and r (Range) gives boolean, decreasing the t:
+  > Whether a range bounds a number of the type: any range a decimal, and
+  > an integer one of whole bounds, both in the range (`from 1 to 5`, not
+  > `greater than 0 and at most 5`) (catalogue entry R.RangeBound).
+    - true if the t is a PrimTypeRef and the prim of the t is equal to Decimal
+    - true if the t is a PrimTypeRef and the prim of the t is equal to Int and the decimals of the r is absent and the min excluded of the r is equal to false and the max excluded of the r is equal to false
+    - false otherwise
+
+  Operation measures with t (TypeRef) and n (integer from negative 9223372036854775807 to 9223372036854775807) gives boolean, decreasing the t:
+  > Whether a length of n characters fits a value of the type: only texts
+  > have lengths, of at least 1 character (catalogue entry R.Length). The
+  > length is any the IR holds (a 64-bit integer).
+    - true if the t is a PrimTypeRef and the prim of the t is equal to String and the n is at least 1
+    - false otherwise
+
+  Rule "a list parameter holds at least one value and at most its maximum" for a Parameter:
+    the fewest is absent or (the fewest is at least 1 and the capacity is present and the fewest is at most the capacity).
+  > A parameter that holds at least some values (`list of at least 1 and
+  > at most 20 integer`) holds at least one, and no more than its maximum
+  > (catalogue entry R.ListMinimum).

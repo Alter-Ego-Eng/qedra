@@ -392,6 +392,43 @@ instance : FromJson TextFormat where
       pattern := (← j.getWith fromJson? "pattern"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-! ## Operations -/
+
+/-- Operation "numeric".
+
+  Whether a type is a number, which may have a range: an integer (or a
+  measure) or a decimal (catalogue entry R.RangeType). -/
+def numeric (t : TypeRef) : Bool :=
+  (let rest := false
+  match t with
+  | .PrimTypeRef t_prim => if ((t_prim = PrimType.Int) ∨ (t_prim = PrimType.Decimal)) then true else rest
+  | _ => rest)
+
+/-- Operation "bounds".
+
+  Whether a range bounds a number of the type: any range a decimal, and
+  an integer one of whole bounds, both in the range (`from 1 to 5`, not
+  `greater than 0 and at most 5`) (catalogue entry R.RangeBound). -/
+def bounds (t : TypeRef) (r : Range) : Bool :=
+  (let rest := (let rest := false
+  match t with
+  | .PrimTypeRef t_prim => if ((((t_prim = PrimType.Int) ∧ (r.decimals.isNone = true)) ∧ (r.minExcluded = false)) ∧ (r.maxExcluded = false)) then true else rest
+  | _ => rest)
+  match t with
+  | .PrimTypeRef t_prim => if (t_prim = PrimType.Decimal) then true else rest
+  | _ => rest)
+
+/-- Operation "measures".
+
+  Whether a length of n characters fits a value of the type: only texts
+  have lengths, of at least 1 character (catalogue entry R.Length). The
+  length is any the IR holds (a 64-bit integer). -/
+def measures (t : TypeRef) (n : Int) : Bool :=
+  (let rest := false
+  match t with
+  | .PrimTypeRef t_prim => if ((t_prim = PrimType.String) ∧ (n ≥ (1 : Int))) then true else rest
+  | _ => rest)
+
 /-! ## Rules -/
 
 /-- Rule "a multiplicity is a range": the lower is at least 0 and (the upper is absent or (the upper is at least 1 and the lower is at most the upper)).
@@ -404,6 +441,16 @@ def Multiplicity.aMultiplicityIsARange (x : Multiplicity) : Prop :=
 instance (x : Multiplicity) : Decidable (Multiplicity.aMultiplicityIsARange x) := by
   unfold Multiplicity.aMultiplicityIsARange; infer_instance
 
+/-- Rule "a range holds a value": the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+
+  A range is not empty: its minimum is below its maximum, or equal to it
+  when both bounds are in the range (catalogue entry R.RangeEmpty). -/
+def Range.aRangeHoldsAValue (x : Range) : Prop :=
+  ((x.min < x.max) ∨ (((x.min ≤ x.max) ∧ (x.minExcluded = false)) ∧ (x.maxExcluded = false)))
+
+instance (x : Range) : Decidable (Range.aRangeHoldsAValue x) := by
+  unfold Range.aRangeHoldsAValue; infer_instance
+
 /-- Rule "the name of a parameter is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
 
   Like `itemCount`: no markup or other stray character reaches generated code
@@ -413,6 +460,17 @@ def Parameter.theNameOfAParameterIsAnIdentifier (x : Parameter) : Prop :=
 
 instance (x : Parameter) : Decidable (Parameter.theNameOfAParameterIsAnIdentifier x) := by
   unfold Parameter.theNameOfAParameterIsAnIdentifier; infer_instance
+
+/-- Rule "a list parameter holds at least one value and at most its maximum": the fewest is absent or (the fewest is at least 1 and the capacity is present and the fewest is at most the capacity).
+
+  A parameter that holds at least some values (`list of at least 1 and
+  at most 20 integer`) holds at least one, and no more than its maximum
+  (catalogue entry R.ListMinimum). -/
+def Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum (x : Parameter) : Prop :=
+  ((x.fewest.isNone = true) ∨ (((Option.any (fun v => decide (v ≥ (1 : Int))) x.fewest = true) ∧ (x.capacity.isSome = true)) ∧ (Option.any (fun a => Option.any (fun b => decide (a ≤ b)) x.capacity) x.fewest = true)))
+
+instance (x : Parameter) : Decidable (Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum x) := by
+  unfold Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum; infer_instance
 
 /-- Rule "the name of a text format is an identifier": the name starts with a capital letter and the name has only letters and digits.
 

@@ -194,22 +194,11 @@ def writtenCheck (m : Model) (s : TextSite) : Option Diagnostic :=
             s!"lower the minimum length to {l} or less, or change the format")
         | _, _ => none
 
-def ListMinimumOk (p : Parameter) : Prop :=
-  ∀ k, p.fewest = some k → 1 ≤ k ∧ ∃ c, p.capacity = some c ∧ k ≤ c
-
-instance (p : Parameter) : Decidable (ListMinimumOk p) := by
-  unfold ListMinimumOk
-  cases p.fewest with
-  | none => exact isTrue (fun _ h => by cases h)
-  | some k =>
-    cases hc : p.capacity with
-    | none => exact isFalse (fun H => by obtain ⟨_, c, h, _⟩ := H k rfl; cases h)
-    | some c =>
-      exact if h : 1 ≤ k ∧ k ≤ c then
-        isTrue (fun k' hk => by cases hk; exact ⟨h.1, c, rfl, h.2⟩)
-      else isFalse (fun H => by
-        obtain ⟨h1, c', hc', h2⟩ := H k rfl
-        cases hc'; exact h ⟨h1, h2⟩)
+/-- A list parameter that holds at least some values holds at least one,
+and no more than its maximum. Generated from the rule "a list parameter
+holds at least one value and at most its maximum" of
+`model/self/types.tuml` (step 56f). -/
+abbrev ListMinimumOk := Qed.Types.Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum
 
 def Spec (m : Model) : Prop :=
   (∀ f ∈ m.formats.toList, FormatOk m f)

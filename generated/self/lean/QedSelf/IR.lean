@@ -12,7 +12,7 @@ namespace Qed.IR
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Types (PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier TextFormat.theNameOfATextFormatIsAnIdentifier)
+export Qed.Types (PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
 export Qed.Instances (Instance Slot Datum Preference)
 

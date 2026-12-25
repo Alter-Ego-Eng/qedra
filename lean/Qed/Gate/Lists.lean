@@ -47,9 +47,9 @@ def lengthOf (Γ : Ctx) (a : Id) : Option Int :=
 
 /-! ## Specification -/
 
-def LengthOk (t : TypeRef) (n : Int) : Prop := t = textT ∧ 1 ≤ n
-
-instance (t : TypeRef) (n : Int) : Decidable (LengthOk t n) := by unfold LengthOk; infer_instance
+/-- Only texts have lengths, of at least 1 character. Generated from the
+operation "measures" of `model/self/types.tuml` (step 56f). -/
+abbrev LengthOk (t : TypeRef) (n : Int) : Prop := Qed.Types.measures t n = true
 
 /-- An update is well typed: a list attribute, and an element of its type to add. -/
 def UpdateTyped (Γ : Ctx) (u : ListUpdate) : Prop :=

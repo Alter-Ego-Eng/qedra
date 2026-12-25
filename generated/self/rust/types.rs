@@ -290,6 +290,36 @@ impl Pattern {
     }
 }
 
+/// Operation "numeric".
+///
+/// Whether a type is a number, which may have a range: an integer (or a
+/// measure) or a decimal (catalogue entry R.RangeType).
+#[rustfmt::skip]
+pub fn numeric(t: &TypeRef) -> bool {
+    matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if ((*t_prim) == PrimType::Int) || ((*t_prim) == PrimType::Decimal))
+}
+
+/// Operation "bounds".
+///
+/// Whether a range bounds a number of the type: any range a decimal, and
+/// an integer one of whole bounds, both in the range (`from 1 to 5`, not
+/// `greater than 0 and at most 5`) (catalogue entry R.RangeBound).
+#[rustfmt::skip]
+pub fn bounds(t: &TypeRef, r: &Range) -> bool {
+    matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if (*t_prim) == PrimType::Decimal) || matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if ((((*t_prim) == PrimType::Int) && r.decimals.is_none()) && (!r.min_excluded)) && (!r.max_excluded))
+}
+
+/// Operation "measures".
+///
+/// Whether a length of n characters fits a value of the type: only texts
+/// have lengths, of at least 1 character (catalogue entry R.Length). The
+/// length is any the IR holds (a 64-bit integer).
+#[rustfmt::skip]
+pub fn measures(t: &TypeRef, n: i64) -> bool {
+    let n = &n;
+    matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if ((*t_prim) == PrimType::String) && ((*n) >= 1))
+}
+
 #[rustfmt::skip]
 impl Multiplicity {
     /// Rule "a multiplicity is a range": the lower is at least 0 and (the upper is absent or (the upper is at least 1 and the lower is at most the upper)).
@@ -299,10 +329,26 @@ impl Multiplicity {
 }
 
 #[rustfmt::skip]
+impl Range {
+    /// Rule "a range holds a value": the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+    pub fn a_range_holds_a_value(&self) -> bool {
+        (self.min < self.max) || (((self.min <= self.max) && (!self.min_excluded)) && (!self.max_excluded))
+    }
+}
+
+#[rustfmt::skip]
 impl Parameter {
     /// Rule "the name of a parameter is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
     pub fn the_name_of_a_parameter_is_an_identifier(&self) -> bool {
         crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl Parameter {
+    /// Rule "a list parameter holds at least one value and at most its maximum": the fewest is absent or (the fewest is at least 1 and the capacity is present and the fewest is at most the capacity).
+    pub fn a_list_parameter_holds_at_least_one_value_and_at_most_its_maximum(&self) -> bool {
+        self.fewest.is_none() || ((self.fewest.as_ref().is_some_and(|v| *v >= 1) && self.capacity.is_some()) && self.fewest.as_ref().is_some_and(|a| self.capacity.as_ref().is_some_and(|b| *a <= *b)))
     }
 }
 

@@ -215,6 +215,13 @@ Attributes:
 
   `less than 1`: the max is not a value of the range.
 
+Rules:
+
+- **a range holds a value**: the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+
+  A range is not empty: its minimum is below its maximum, or equal to it
+  when both bounds are in the range (catalogue entry R.RangeEmpty).
+
 ## TypeRef
 
 *Abstract class.*
@@ -300,6 +307,12 @@ Rules:
 
   Like `itemCount`: no markup or other stray character reaches generated code
   (catalogue entry S.Identifier).
+
+- **a list parameter holds at least one value and at most its maximum**: the fewest is absent or (the fewest is at least 1 and the capacity is present and the fewest is at most the capacity).
+
+  A parameter that holds at least some values (`list of at least 1 and
+  at most 20 integer`) holds at least one, and no more than its maximum
+  (catalogue entry R.ListMinimum).
 
 ## Unit
 

@@ -10,7 +10,7 @@ namespace Qed.Machines
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Types (PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Parameter.theNameOfAParameterIsAnIdentifier TextFormat.theNameOfATextFormatIsAnIdentifier)
+export Qed.Types (PrimType CharacterKind Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
 
 
 inductive ListOp where

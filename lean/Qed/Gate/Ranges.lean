@@ -302,13 +302,14 @@ def decBound (Γ : Ctx) : Expr → Option DIv
 
 /-- A range bounds a number: an integer (or a measure), whose bounds are
 whole and both included, or a decimal, whose bounds may have decimals and
-be excluded. -/
-abbrev Bounded (t : TypeRef) (r : Range) : Prop :=
-  t = decT ∨ (t = intT ∧ r.whole = true)
+be excluded. Generated from the operation "bounds" of
+`model/self/types.tuml` (step 56f). -/
+abbrev Bounded (t : TypeRef) (r : Range) : Prop := Qed.Types.bounds t r = true
 
-/-- A range holds some value: an excluded bound needs a larger maximum. -/
-abbrev NotEmpty (r : Range) : Prop :=
-  r.lo.lt r.hi = true ∨ (r.lo.le r.hi = true ∧ r.minExcluded = false ∧ r.maxExcluded = false)
+/-- A range holds some value: an excluded bound needs a larger maximum.
+Generated from the rule "a range holds a value" of `model/self/types.tuml`
+(step 56f). -/
+abbrev NotEmpty := Qed.Types.Range.aRangeHoldsAValue
 
 def WellFormed (t : TypeRef) (r : Range) : Prop := Bounded t r ∧ NotEmpty r
 
@@ -345,7 +346,7 @@ def num (v : Int) : String := if v < 0 then s!"negative {-v}" else toString v
 
 def wellFormedCheck (element what : String) (t : TypeRef) (r : Range) : Option Diagnostic :=
   if WellFormed t r then none
-  else if ¬ (t = intT ∨ t = decT) then
+  else if Qed.Types.numeric t = false then
     some (err element ModelRule.RRangeType s!"{what} has a range but is not a number"
       "only integers and decimals have ranges: remove it, or make the type integer or decimal")
   else if ¬ Bounded t r then

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-gate-range-rules/before.tuml",
+  "change": "State the gate's rules of ranges, lengths and list sizes in the model, so that they are generated for the Lean gate instead of written by hand (step 56f): a range holds a value (R.RangeEmpty); only numbers have ranges (R.RangeType); an integer's range is whole and holds both its bounds, while a decimal's may exclude one (R.RangeBound); only texts have lengths, of at least 1 character (R.Length); a list parameter that holds at least some values holds at least 1 and at most its maximum (R.ListMinimum).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Types, version 1.\n\nAdd:\n  Rule \"a range holds a value\" for a Range:\n    the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).\n  > A range is not empty: its minimum is below its maximum, or equal to it\n  > when both bounds are in the range (catalogue entry R.RangeEmpty).\n\n  Operation numeric with t (TypeRef) gives boolean, decreasing the t:\n  > Whether a type is a number, which may have a range: an integer (or a\n  > measure) or a decimal (catalogue entry R.RangeType).\n    - true if the t is a PrimTypeRef and (the prim of the t is equal to Int or the prim of the t is equal to Decimal)\n    - false otherwise\n\n  Operation bounds with t (TypeRef) and r (Range) gives boolean, decreasing the t:\n  > Whether a range bounds a number of the type: any range a decimal, and\n  > an integer one of whole bounds, both in the range (`from 1 to 5`, not\n  > `greater than 0 and at most 5`) (catalogue entry R.RangeBound).\n    - true if the t is a PrimTypeRef and the prim of the t is equal to Decimal\n    - true if the t is a PrimTypeRef and the prim of the t is equal to Int and the decimals of the r is absent and the min excluded of the r is equal to false and the max excluded of the r is equal to false\n    - false otherwise\n\n  Operation measures with t (TypeRef) and n (integer from negative 9223372036854775807 to 9223372036854775807) gives boolean, decreasing the t:\n  > Whether a length of n characters fits a value of the type: only texts\n  > have lengths, of at least 1 character (catalogue entry R.Length). The\n  > length is any the IR holds (a 64-bit integer).\n    - true if the t is a PrimTypeRef and the prim of the t is equal to String and the n is at least 1\n    - false otherwise\n\n  Rule \"a list parameter holds at least one value and at most its maximum\" for a Parameter:\n    the fewest is absent or (the fewest is at least 1 and the capacity is present and the fewest is at most the capacity).\n  > A parameter that holds at least some values (`list of at least 1 and\n  > at most 20 integer`) holds at least one, and no more than its maximum\n  > (catalogue entry R.ListMinimum).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
