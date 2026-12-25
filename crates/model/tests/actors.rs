@@ -171,7 +171,7 @@ fn a_right_on_a_part_reaches_an_end_of_its_wholes() {
             .unwrap();
         assert_eq!(right.owner_end.as_deref(), Some("TeamProjects.team"));
     }
-    assert_eq!(text::parse(&text::print(&m)).unwrap(), m);
+    assert_eq!(text::parse(&text::print(&m).unwrap()).unwrap(), m);
     // A name no whole has: the ends that exist are offered.
     let wrong = model.replace("a Comment of its team", "a Comment of its owner");
     let said = text::parse(&wrong).unwrap_err().to_string();
