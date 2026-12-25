@@ -1,0 +1,1 @@
+- A test holds every generated service to SQL statements fixed when it is compiled: values are only ever parameters.
