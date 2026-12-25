@@ -1,0 +1,1 @@
+- Rust services and the PostgreSQL schema support values marked `secret`: each is stored only as an Argon2id hash in a table of its own, is in no answer, and has an operation that checks a guess, with five wrong ones before a wait of fifteen minutes. The platform model has the operation kind `Check` and the list of hashed secrets of its database.

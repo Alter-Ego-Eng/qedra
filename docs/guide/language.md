@@ -1908,7 +1908,8 @@ cannot keep a mark's promise **refuses the model**, naming the attribute:
 
 | Target | `personal data` | `secret` |
 | --- | --- | --- |
-| `rust-axum`, `sql-postgres`, `python-firestore` | protected | refused yet |
+| `rust-axum`, `sql-postgres` | protected | protected |
+| `python-firestore` | protected | refused yet |
 | `c-embedded`, `verilog` | protected (they write no log or message) | refused |
 | `deploy-compose`, `deploy-k8s` | protected (they hold no value) | protected |
 | `python-mcp`, `rust-no-std`, `wasm-component` | refused yet | refused yet |

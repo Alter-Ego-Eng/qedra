@@ -142,6 +142,36 @@ all, and an error of the database is logged with its code and the names of
 the table and constraint, never its detail, which may quote a row. Clients that
 may read the object still get the value.
 
+## Secrets
+
+A value marked `secret` is taken when an object is created or changed, and is in
+no answer, not even as a hash. Each secret has a table of its own
+(`patient_access_code_secret`), which only `src/secret.rs` reads: its Argon2id
+hash, with a random salt, and the wrong guesses since the last right one.
+
+One operation for each secret says whether a guess is right, and nothing else.
+The guess is in the body, never in the address:
+
+```text
+POST /api/patients/{id}/access-code/check    {"guess": "…"}
+200  {"matches": true}
+```
+
+After five wrong guesses at one object, every guess at it is refused (`429`),
+the right one too, until fifteen minutes after the last wrong one. Guesses sent
+together take turns, so none is free. Mind what follows:
+
+- whoever may call the operation can also keep an owner waiting, by guessing
+  wrong on purpose;
+- the limit is per object: someone who tries one common secret on every object
+  is not stopped by it. Ask for long secrets (`text of at least 12 …`), and limit
+  requests in front of the service;
+- a secret is a value the service checks, not a way to sign in: for the
+  passwords of people, use an identity provider (OpenID Connect, above).
+
+A secret written in a format, or inside an object contained once, is refused
+yet.
+
 ## Library versions
 
 `versions.lock` names the exact version of every library a generated service

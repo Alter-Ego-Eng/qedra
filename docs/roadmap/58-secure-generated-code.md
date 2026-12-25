@@ -145,8 +145,11 @@ the main gaps:
   form); a cartridge declares the marks it protects and is refused the model
   otherwise (`Cartridge::protects`); the Rust services and the Firestore stores protect personal data;
   removing a mark is a hazard; the documentation page lists the marked values.
-  *To do*: secrets in services and Firestore (a hash, and a way to check a
-  guess), personal data in MCP, and in `no_std` Rust, whose
+  **Secrets in Rust services done (2026-12-25)**: a table of its own for each,
+  with an Argon2id hash and the wrong guesses, an operation of the platform
+  model that checks a guess, five wrong ones before a wait
+  (`scripts/e2e-secrets.sh`, twenty guesses at once included). *To do*: a limit
+  across objects and callers (58d), secrets in Firestore, personal data in MCP, and in `no_std` Rust, whose
   objects print whole. As first planned: an attribute says what it holds;
   the words are to be designed (for example `- email: personal text of at
   most 254 characters`, `- access code: secret text of …`), as the

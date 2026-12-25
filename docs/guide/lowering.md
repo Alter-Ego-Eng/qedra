@@ -89,6 +89,9 @@ Lowering refuses, with the element and a fix, what it cannot store:
   then checks the guard, applies the effects and enforces the rules.
 
 **3. Security.**
+- A value the model marks `secret` is stored in a table of its own, as a hash,
+  and gets an operation that checks a guess
+  ([services](services.md#secrets)).
 - Every operation except the health check requires authentication.
 - The profile chooses TLS and the network policy.
 - Secrets (`database-url`, `database-password`, `api-token`) appear only by
