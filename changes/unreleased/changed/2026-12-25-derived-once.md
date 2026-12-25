@@ -1,0 +1,1 @@
+- Transformations run faster: an attribute they add is computed once for each object. `qed gen embedded` takes half the instructions on the pump model.

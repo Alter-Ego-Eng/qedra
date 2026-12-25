@@ -1,10 +1,14 @@
 //! Indexes made once per run, so that a run looks names up at every step
 //! instead of searching for them.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
 use qed_model::ir::{Attribute, Class, Model};
+use serde_json::Value;
+
+use crate::V;
 
 /// FNV-1a: names are short and come from the models themselves, so a
 /// cheap hash does better here than the default, which resists inputs
@@ -85,4 +89,30 @@ pub(crate) fn classes<'a>(models: &[&'a Model]) -> Vec<Classes<'a>> {
             index
         })
         .collect()
+}
+
+/// An object of an input: its metamodel, its class and where its fields are
+/// (a variant without fields has the class only).
+type Object<'a> = (usize, &'a str, *const Value);
+
+/// The attributes the transformation adds, once computed: each depends on
+/// its object and the inputs alone, neither of which changes in a run. Only
+/// looked up, never walked, so its order decides nothing.
+#[derive(Default)]
+pub(crate) struct Derived<'a>(RefCell<HashMap<Object<'a>, Computed<'a>, BuildHasherDefault<Fnv>>>);
+
+/// The added attributes of one object, by name.
+type Computed<'a> = Vec<(&'a str, V<'a>)>;
+
+impl<'a> Derived<'a> {
+    pub(crate) fn get(&self, of: Object<'a>, name: &str) -> Option<V<'a>> {
+        let known = self.0.borrow();
+        let (_, v) = known.get(&of)?.iter().find(|(n, _)| *n == name)?;
+        Some(v.clone())
+    }
+
+    pub(crate) fn keep(&self, of: Object<'a>, name: &'a str, v: &V<'a>) {
+        let mut known = self.0.borrow_mut();
+        known.entry(of).or_default().push((name, v.clone()));
+    }
 }

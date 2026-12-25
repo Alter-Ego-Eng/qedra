@@ -94,6 +94,8 @@ struct Run<'a> {
     depth: std::cell::Cell<usize>,
     /// The deepest `depth` has been, for the contract (`port`).
     deepest: std::cell::Cell<usize>,
+    /// The derived attributes computed so far.
+    derived: lookup::Derived<'a>,
     /// The inputs, named by their class (`the model`, `the profile`)
     /// wherever no nearer name hides them; in the check of the output, the
     /// output too (`the platform`).
@@ -145,6 +147,7 @@ fn prepare<'a>(
         ids: BTreeMap::new(),
         depth: std::cell::Cell::new(0),
         deepest: std::cell::Cell::new(0),
+        derived: lookup::Derived::default(),
         globals: Vec::new(),
     })
 }
@@ -423,7 +426,11 @@ impl<'a> Run<'a> {
                 if let Some(a) = self.attrs(*m, c).iter().copied().find(|a| a.name == name) {
                     return self.field(*m, a, fields.get(&a.name).unwrap_or(&NULL));
                 }
-                let d: Option<&Derived> = self.t.derived.iter().find(|d| {
+                let object = (*m, *class, std::ptr::from_ref(*fields));
+                if let Some(v) = self.derived.get(object, name) {
+                    return Ok(v);
+                }
+                let d: Option<&'a Derived> = self.t.derived.iter().find(|d| {
                     d.name == name
                         && self
                             .source_class_in(&d.class, d.model.as_deref())
@@ -446,12 +453,14 @@ impl<'a> Run<'a> {
                         self.depth.set(depth);
                         // `are` gives a list: one value is a list of one,
                         // nothing an empty list.
-                        match (v?, d.many) {
-                            (V::List(xs), _) => Ok(V::List(xs)),
-                            (V::Null, true) => Ok(V::List(Vec::new())),
-                            (x, true) => Ok(V::List(vec![x])),
-                            (x, false) => Ok(x),
-                        }
+                        let v = match (v?, d.many) {
+                            (V::List(xs), _) => V::List(xs),
+                            (V::Null, true) => V::List(Vec::new()),
+                            (x, true) => V::List(vec![x]),
+                            (x, false) => x,
+                        };
+                        self.derived.keep(object, &d.name, &v);
+                        Ok(v)
                     }
                     None => Err(format!("a {class} has no \"{}\"", words(name))),
                 }
