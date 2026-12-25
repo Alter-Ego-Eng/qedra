@@ -1,0 +1,1 @@
+- **Security:** the Kubernetes manifests give a service its secrets as files instead of environment variables, fix the user it runs as, and always ask the registry for the image. The names and keys of the Secrets to create are the same. The local database is PostgreSQL 17.12, from 17.2.

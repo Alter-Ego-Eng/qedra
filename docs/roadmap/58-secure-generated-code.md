@@ -100,7 +100,13 @@ the main gaps:
   and used by its container's build, and audited in CI with qed's own
   (`scripts/service-versions.sh`, cargo-deny). The first audit
   (2026-12-25) found no vulnerability, and that `chrono` is no longer
-  maintained: *to do*, `jiff` in its place, which `tokio-postgres` supports. The register showed its use at once: the reason
+  maintained: *to do*, `jiff` in its place, which `tokio-postgres` supports.
+  **Kubernetes manifests and container files done (2026-12-25)**
+  (`scripts/check-deployments.sh`, Checkov, offline): secrets are now files
+  instead of environment variables, and the user of the container is fixed;
+  four rules are accepted with their reasons. The scanner knows no Compose
+  file and no version: the local database was ten maintenance releases
+  behind. *To do*: images checked for newer releases, and SQL. The register showed its use at once: the reason
   that holds for embedded code (no arithmetic overflows, proved by the gate)
   is false for a service, whose integers may have no range, and a release
   build stored a total that had wrapped around. Services now check for

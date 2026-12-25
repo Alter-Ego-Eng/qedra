@@ -92,7 +92,10 @@ Lowering refuses, with the element and a fix, what it cannot store:
 - Every operation except the health check requires authentication.
 - The profile chooses TLS and the network policy.
 - Secrets (`database-url`, `database-password`, `api-token`) appear only by
-  name: their values never appear in a model or a generated file.
+  name: their values never appear in a model or a generated file. A service
+  reads them from files (`/run/secrets/NAME`), in Docker Compose and in
+  Kubernetes: an environment variable shows in crash reports and to whoever
+  may read the pod.
 
 **4. Observability.** Logs are JSON on standard output. Traces and metrics go
 to OTLP over HTTP (port 4318). Each operation has a span named `METHOD path`, as in OpenTelemetry's
