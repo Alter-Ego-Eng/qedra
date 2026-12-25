@@ -10,7 +10,7 @@ service_port = 8080
 
 [database]
 engine = "postgres"
-image = "postgres:17.2-alpine"   # for migrations and tests; production is managed
+image = "postgres:17.12-alpine"   # for migrations and tests; production is managed
 managed = true                   # provided by the platform, reached through a secret
 
 [security]

@@ -10,7 +10,7 @@ service_port = 8080
 
 [database]
 engine = "postgres"
-image = "postgres:17.2-alpine"   # started next to the service
+image = "postgres:17.12-alpine"   # started next to the service
 managed = false
 
 [security]

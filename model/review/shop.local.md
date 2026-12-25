@@ -118,7 +118,7 @@ flowchart LR
 | Component | Image | Port | Replicas |
 | --- | --- | --- | --- |
 | `shop` | `shop:1` | 8080 | 1 |
-| `database` | `postgres:17.2-alpine` | 5432 | 1 |
+| `database` | `postgres:17.12-alpine` | 5432 | 1 |
 | `collector` | `otel/opentelemetry-collector-contrib:0.140.0` | 4318 | 1 |
 
 Settings of `shop`:

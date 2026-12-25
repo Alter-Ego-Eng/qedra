@@ -24,20 +24,21 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: "shop"
           image: "shop:1"
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080
           env:
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: database-url
-                  key: value
+            - name: DATABASE_URL_FILE
+              value: /run/secrets/database-url
             - name: LOG_FORMAT
               value: "json"
             - name: OIDC_AUDIENCE
@@ -81,6 +82,20 @@ spec:
               path: /health
               port: http
             initialDelaySeconds: 10
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+      volumes:
+        - name: secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: database-url
+                  items:
+                    - key: value
+                      path: database-url
 ---
 apiVersion: v1
 kind: Service

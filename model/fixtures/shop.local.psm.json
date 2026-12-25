@@ -452,7 +452,7 @@
       },
       {
         "cpuMillicores": null,
-        "image": "postgres:17.2-alpine",
+        "image": "postgres:17.12-alpine",
         "kind": "Database",
         "memoryMebibytes": null,
         "name": "database",

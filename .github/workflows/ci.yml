@@ -225,6 +225,11 @@ jobs:
         run: lake build
       - name: Every model generates a service that compiles and passes clippy
         run: cargo build -p qedra && scripts/check-generated-services.sh
+      - name: Deployment files have no finding of a configuration scanner beyond the accepted ones
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scanners"
+          "$RUNNER_TEMP/scanners/bin/pip" install --quiet -r scripts/scanner-tools.txt
+          PATH="$RUNNER_TEMP/scanners/bin:$PATH" scripts/check-deployments.sh
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny@0.22.3

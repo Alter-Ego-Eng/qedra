@@ -7,6 +7,12 @@ use qed_cartridge_api::yaml::{self, string};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_model::psm::{Component, ComponentKind, NetworkPolicy, Platform};
 
+/// The user of the image the service runs in (distroless `nonroot`).
+const NONROOT: u32 = 65532;
+
+/// Where the secrets are, one file each, as with Docker Compose.
+const SECRETS: &str = "/run/secrets";
+
 pub struct DeployK8s;
 
 impl Cartridge for DeployK8s {
@@ -93,25 +99,40 @@ fn manifests(p: &Platform, c: &Component) -> String {
 
     // Deployment
     s.push_str(&format!(
-        "---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {0}\n  labels:\n{1}spec:\n  replicas: {2}\n  selector:\n    matchLabels:\n{3}  template:\n    metadata:\n      labels:\n{4}    spec:\n      automountServiceAccountToken: false\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n        - name: {0}\n          image: {5}\n          ports:\n            - name: http\n              containerPort: {6}\n",
+        "---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {0}\n  labels:\n{1}spec:\n  replicas: {2}\n  selector:\n    matchLabels:\n{3}  template:\n    metadata:\n      labels:\n{4}    spec:\n      automountServiceAccountToken: false\n      securityContext:\n        runAsNonRoot: true\n        runAsUser: {7}\n        runAsGroup: {7}\n        fsGroup: {7}\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n        - name: {0}\n          image: {5}\n          imagePullPolicy: Always\n          ports:\n            - name: http\n              containerPort: {6}\n",
         string(name),
         labels(name, "    "),
         c.replicas,
         labels(name, "      "),
         labels(name, "        "),
         string(&c.image),
-        port
+        port,
+        NONROOT
     ));
+    // Secrets are files, which the service reads by `NAME_FILE`: an
+    // environment shows in crash reports and to whoever may read the pod.
+    let mut mounted: Vec<&str> = c
+        .settings
+        .iter()
+        .filter(|st| st.value.is_none())
+        .filter_map(|st| st.secret.as_deref())
+        .collect();
+    mounted.sort_unstable();
+    mounted.dedup();
     if !c.settings.is_empty() {
         s.push_str("          env:\n");
         for st in &c.settings {
+            if let (None, Some(secret)) = (&st.value, &st.secret) {
+                s.push_str(&format!(
+                    "            - name: {}_FILE\n              value: {SECRETS}/{secret}\n",
+                    st.name
+                ));
+                continue;
+            }
             s.push_str(&format!("            - name: {}\n", st.name));
             match (&st.value, &st.secret) {
                 (Some(v), _) => s.push_str(&format!("              value: {}\n", string(v))),
-                (None, Some(secret)) => s.push_str(&format!(
-                    "              valueFrom:\n                secretKeyRef:\n                  name: {secret}\n                  key: value\n"
-                )),
-                (None, None) => {
+                (None, _) => {
                     operator.push(st.name.clone());
                     s.push_str(&format!(
                         "              valueFrom:\n                configMapKeyRef:\n                  name: {settings_map}\n                  key: {}\n",
@@ -135,6 +156,16 @@ fn manifests(p: &Platform, c: &Component) -> String {
     s.push_str(
         "          securityContext:\n            allowPrivilegeEscalation: false\n            readOnlyRootFilesystem: true\n            capabilities:\n              drop: [ALL]\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: http\n          livenessProbe:\n            httpGet:\n              path: /health\n              port: http\n            initialDelaySeconds: 10\n",
     );
+    if !mounted.is_empty() {
+        s.push_str(&format!(
+            "          volumeMounts:\n            - name: secrets\n              mountPath: {SECRETS}\n              readOnly: true\n      volumes:\n        - name: secrets\n          projected:\n            defaultMode: 0440\n            sources:\n"
+        ));
+        for secret in mounted {
+            s.push_str(&format!(
+                "              - secret:\n                  name: {secret}\n                  items:\n                    - key: value\n                      path: {secret}\n"
+            ));
+        }
+    }
 
     // Service
     s.push_str(&format!(

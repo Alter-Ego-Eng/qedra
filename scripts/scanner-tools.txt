@@ -1,0 +1,4 @@
+# Scanners of deployment files, apart from the other Python tools, whose
+# versions they would constrain: installed in an environment of their own
+# (`scripts/check-deployments.sh` finds them on the path).
+checkov==3.4.17
