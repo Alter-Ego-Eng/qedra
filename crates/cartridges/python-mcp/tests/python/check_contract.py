@@ -53,6 +53,11 @@ def main() -> int:
         assert run("utilisation", {"load": 5, "capacity": 10})["result"] == 0.5
         reason = refused(lambda: run("utilisation", {"load": 5, "capacity": 0}))
         assert "greater than 0 and at most 1000000" in reason, reason
+        # A range with one bound: a load is at least 0, with no maximum, and
+        # a utilisation above 1 is a result.
+        assert run("utilisation", {"load": 3000, "capacity": 10})["result"] == 300
+        reason = refused(lambda: run("utilisation", {"load": -1, "capacity": 10}))
+        assert "must be at least 0" in reason, reason
         full = run("mean_load", {"loads": [10, 20]}, {"detail": "full"})
         assert full["result"] == 15 and full["runs"] == "worker", full
     finally:

@@ -8,9 +8,10 @@ A Rounding is one of: Down, Nearest, Up.
 Operation rectangle area with width (measure in metres with 2 decimals from 0.1 to 100) and depth (measure in metres with 2 decimals from 0.1 to 100) gives measure in square metres with 2 decimals from 0 to 10000.
 > The area of a rectangle of the given width and depth.
 
-Operation utilisation with load (decimal from 0 to 1000000) and capacity (decimal greater than 0 and at most 1000000) gives decimal from 0 to 1000 or refuses.
-> The share of a capacity a load uses (1 is full); it refuses when the load
-> is more than a thousand times the capacity.
+Operation utilisation with load (decimal at least 0) and capacity (decimal greater than 0 and at most 1000000) gives decimal at least 0 or refuses.
+> The share of a capacity a load uses (1 is full, above 1 overloaded: a
+> result, not invalid data); it refuses when the load is more than a
+> thousand times the capacity.
 
 Operation filling time with volume (measure in litres from 1 to 100000) and flow (measure in litres per hour from 1 to 5000) gives measure in minutes from 0 to 6000000 or refuses.
 > How long a tank of the given volume takes to fill at the given flow; it

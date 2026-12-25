@@ -137,7 +137,7 @@ customer` (an association end) `this.customer`.
 | DataType (values without identity) | none: every class has objects | planned (42k) |
 | Enumeration | `A Mode is one of: Manual, Automatic.` | covered |
 | PrimitiveType Boolean, Integer, String | `boolean`, `integer from 0 to 1000`, `text` | covered; integers always have a range, checked by the gate |
-| PrimitiveType Real | `decimal`, exact; with a range whose bounds may be excluded (`decimal greater than 0 and at most 1`) | partly: exact decimals with bounds; the Alf export refuses an event parameter whose range has decimals or excludes a bound |
+| PrimitiveType Real | `decimal`, exact; with a range whose bounds may be excluded (`decimal greater than 0 and at most 1`) | partly: exact decimals with bounds, or one bound (`decimal at least 0`); the Alf export refuses an event parameter whose range has decimals, excludes a bound or has one bound only |
 | none (fUML and Alf have no time type; SysML v2's `ISO8601DateTime`) | `moment` (an instant in UTC), `date` (a day), compared with `is before` and `is after` | an extension: values that only compare and order; `qed export --alf` and `--ocl` refuse them ([Times](../guide/times.md)) |
 | PrimitiveType UnlimitedNatural | upper bounds of lists (`list of at most 10 …`) | partly: lists of a class's attributes are bounded or say they are not |
 | Property, multiplicity | `- loads: list of at most 10 integer …`, `optional`, `list of` | covered |

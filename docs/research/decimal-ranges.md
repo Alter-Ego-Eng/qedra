@@ -120,6 +120,91 @@ number, which would let fixed-size targets take ratios.
 - Fixed-size targets (C, SystemVerilog, no_std Rust, WebAssembly) keep
   refusing decimals, with their reason.
 
+## Ranges with one bound (2026-12-25)
+
+A downstream engineering service checks utilisations: η is at least 0,
+and η above 1 is a failing check, a result the service reports, not
+invalid data. Most physical quantities are alike: a length, a mass, a
+stiffness is greater than 0 and has no natural maximum. A made-up maximum
+(`from 0 to 1000000`) says something false about the model and moves the
+failure to an arbitrary place.
+
+### The spelling
+
+| Bound | Written | IR |
+| --- | --- | --- |
+| a minimum, included | `at least 0` | `min = max = 0`, `unbounded: "Above"` |
+| a minimum, excluded | `greater than 0` | `minExcluded`, `unbounded: "Above"` |
+| a maximum, included | `at most 100` | `min = max = 100`, `unbounded: "Below"` |
+| a maximum, excluded | `less than 1` | `maxExcluded`, `unbounded: "Below"` |
+
+The words are those of the two-sided forms, alone: `at least 0 and less
+than 1` without its second half is `at least 0`. The grammar
+(`types.ebnf`) makes the second half of `greater than` and `at least`
+optional and adds `at most` and `less than`; `and` never follows a range,
+so the choice stays with the next word, and `qed grammar model --check` and
+`qed grammar patch --check` find no LR(1) conflict. The printing grammar
+prints the one-sided forms when a bound is absent from the sentences.
+
+### The IR
+
+`Range` keeps `min` and `max` as integers and gains `unbounded:
+optional RangeSide` (`Below` or `Above`, session `self-one-sided-ranges`):
+the side with no bound. The bound written stands for both `min` and `max`,
+and the missing side is never excluded, so one text has one IR. Optional
+`min` and `max` were the other shape: cleaner on paper, but every
+consumer of a range would have changed (the fixed-size cartridges, the
+embedded transformations, the gate's integer intervals and their proofs)
+for a feature only decimals have, and a consumer that forgot the new
+field could not be told from one that read it right. With `unbounded`,
+the consumers of decimal ranges read it through `has_min()`/`has_max()`
+(`hasMin`/`hasMax` in Lean), and every other consumer only ever sees
+integer ranges, which the gate keeps two-sided.
+
+### Integers and measures
+
+Both keep both bounds. Fixed-size targets (C, SystemVerilog, no_std Rust,
+WebAssembly) choose a width from the range, and the gate's proofs of
+integer effects speak of closed intervals of whole numbers. A measure is a
+count of its resolution in the IR, an integer, so it follows integers:
+`measure in newtons at least 0` would be useful in services, but the same
+model also goes to fixed-size targets, where it cannot have a width.
+R.RangeBound refuses `integer at least 0` and `measure in newtons at least
+0` with both bounds as the fix (`write both bounds, "from 0 to MAX", or
+make the type decimal`); `R.RangeBound`'s generated operation `bounds`
+(`types.tuml`) says so (`the unbounded of the r is absent`).
+
+### The gate
+
+- R.RangeEmpty (the generated rule "a range holds a value"): a range with
+  one bound always holds values.
+- R.InitialRange and I.Range: a value is compared with the bound there is.
+- R.EffectRange for decimals: an end of the interval may be missing,
+  below or above every number. Sums and differences with a missing end
+  have none on that side; a product with a missing end is decided by the
+  signs of the ends (zero times it is zero), so `the demand times the
+  factor` with a demand at least 0 and a factor from 0 to 2 is at least 0.
+  The interval lies within a range when each bound the range has is met.
+- Intervals of integers (`ofRange`, the bounds of calculations and their
+  32-bit check) read a decimal's range with one bound as no range, as a
+  decimal without one, so a product of such decimals is not refused as an
+  overflow of 32-bit integers it is not.
+
+### Targets
+
+- python-mcp: pydantic `ge=0` (or `gt`, `le`, `lt`) alone, and a one-line
+  description `at least 0`; python-firestore and python-mcp's contracts
+  compare with the one bound (`must be at least 0`).
+- rust-axum: one comparison with an exact `Decimal` bound (`if
+  self.utilisation < Decimal::new(0, 0)`).
+- sql-postgres: `CHECK ("utilisation" >= 0)`, and `CHECK (0 <= ALL
+  ("factors"))` for arrays; the SQL metamodel's range checks have optional
+  bounds (session `self-sql-one-sided-ranges`).
+- OCL: the export writes one comparison (`self.utilisation >= 0`), which
+  the import reads back as a range with one bound.
+- Alf: the export refuses an event parameter with such a range, as it
+  does ranges with decimals or excluded bounds.
+
 ## Left open
 
 - Guards do not narrow a decimal's interval (an integer's are narrowed):

@@ -45,7 +45,7 @@ def _tool_rectangle_area(
 
 
 def _tool_utilisation(
-    load: Annotated[float, Field(ge=0, le=1000000, description="Load: from 0 to 1000000.")],
+    load: Annotated[float, Field(ge=0, description="Load: at least 0.")],
     capacity: Annotated[float, Field(gt=0, le=1000000, description="Capacity: greater than 0 and at most 1000000.")],
     detail: Annotated[Literal["brief", "full"], Field(description="How much the answer says: brief or full.")] = "brief",
 ) -> Any:

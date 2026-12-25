@@ -123,6 +123,12 @@ def bounds():
         code="T-01", name="North", site="North", aperture=800, reflectivity=1
     )
     assert contract.document(model.TELESCOPE, full)["reflectivity"] == 1
+    # A range with one bound: the seeing is greater than 0, with no maximum.
+    blurred = Telescope(code="T-01", name="North", site="North", aperture=800, seeing=0)
+    reason = refused("one bound", lambda: contract.document(model.TELESCOPE, blurred))
+    assert reason == "seeing must be greater than 0", reason
+    wide = Telescope(code="T-01", name="North", site="North", aperture=800, seeing=1e6)
+    assert contract.document(model.TELESCOPE, wide)["seeing"] == 1e6
 
 
 def formats():

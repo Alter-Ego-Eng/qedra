@@ -261,3 +261,32 @@ fn decimal_ranges_are_checked_exactly_with_their_excluded_bounds() {
         "{schema}"
     );
 }
+
+#[test]
+fn a_decimal_range_with_one_bound_is_checked_on_that_side_only() {
+    let out = generate("model/fixtures/ratios.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    assert!(
+        model.contains("if self.demand_ratio < Decimal::new(0, 0) {"),
+        "{model}"
+    );
+    assert!(model.contains("\"the demand ratio must be at least 0\""));
+    assert!(model.contains("if self.prestress <= Decimal::new(0, 0) {"));
+    assert!(model.contains("if self.margin > Decimal::new(1, 0) {"));
+    assert!(model.contains("if self.slip >= Decimal::new(5, 1) {"));
+    assert!(model.contains("\"the slip must be less than 0.5\""));
+    // An event parameter with one bound.
+    assert!(
+        model.contains("if demand < Decimal::new(0, 0) {"),
+        "{model}"
+    );
+    let schema = &out.files()["schema.sql"];
+    for check in [
+        r#"CHECK ("demand_ratio" >= 0)"#,
+        r#"CHECK ("prestress" > 0)"#,
+        r#"CHECK ("margin" <= 1)"#,
+        r#"CHECK ("slip" < 0.5)"#,
+    ] {
+        assert!(schema.contains(check), "{check}\n{schema}");
+    }
+}

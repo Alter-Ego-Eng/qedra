@@ -31,6 +31,7 @@ class Telescope:
     site: Site
     aperture: int
     reflectivity: float = 0.9
+    seeing: float = 1
     active: bool = True
 
 
@@ -55,6 +56,7 @@ TELESCOPE = Shape(
             maximum=1,
             minimum_excluded=True,
         ),
+        Value(name="seeing", kind="number", minimum=0, minimum_excluded=True),
         Value(name="active", kind="boolean"),
     ),
     key="code",

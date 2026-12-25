@@ -30,6 +30,7 @@ A Telescope has:
   - site: Site
   - aperture: measure in millimetres from 50 to 10000
   - reflectivity: decimal greater than 0 and at most 1, initially 0.9
+  - seeing: decimal greater than 0, initially 1
   - active: boolean, initially true
   - campaigns: list of Campaign
 

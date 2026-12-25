@@ -49,7 +49,7 @@ TOOLS: dict[str, Tool] = {
     "utilisation": Tool(
         name="utilisation",
         title="Utilisation",
-        description="The share of a capacity a load uses (1 is full); it refuses when the load is more than a thousand times the capacity.",
+        description="The share of a capacity a load uses (1 is full, above 1 overloaded: a result, not invalid data); it refuses when the load is more than a thousand times the capacity.",
         operation="utilisation",
         function="utilisation",
         parameters=(
@@ -57,9 +57,8 @@ TOOLS: dict[str, Tool] = {
                 name="load",
                 keyword="load",
                 kind="number",
-                description="Load: from 0 to 1000000.",
+                description="Load: at least 0.",
                 minimum=0,
-                maximum=1000000,
             ),
             Value(
                 name="capacity",
@@ -75,9 +74,8 @@ TOOLS: dict[str, Tool] = {
             name="result",
             keyword="result",
             kind="number",
-            description="Result: from 0 to 1000.",
+            description="Result: at least 0.",
             minimum=0,
-            maximum=1000,
         ),
         refuses=True,
         effect="read-only",

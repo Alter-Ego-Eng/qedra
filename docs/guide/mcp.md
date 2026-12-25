@@ -42,7 +42,7 @@ Operation tank area with width (measure in metres with 2 decimals from 0.1 to 10
 | a parameter's range | `minimum` and `maximum` of the input schema |
 | a measure's unit | the end of the parameter's description (`in litres`) and `x-unit` |
 | a measure with decimals | a number in its unit (`0.1` to `100`), with at most that many decimals |
-| a decimal with a range ([measures](measures.md#ranges-of-decimals)) | a number within it; an excluded bound (`decimal greater than 0 and at most 1`) is `exclusiveMinimum` or `exclusiveMaximum` (pydantic `gt`, `lt`) |
+| a decimal with a range ([measures](measures.md#ranges-of-decimals)) | a number within it; an excluded bound (`decimal greater than 0 and at most 1`) is `exclusiveMinimum` or `exclusiveMaximum` (pydantic `gt`, `lt`); a range with one bound (`decimal at least 0`) has that bound alone (pydantic `ge=0`) |
 | a text's length, a list's size | `maxLength`, `maxItems` |
 | an enumeration | the names of its values (`enum`), its description |
 | `moment`, `date` ([times](times.md)) | pydantic `datetime` and `date` (`format: date-time`, `date`); a moment must be in UTC, said in the description (`a moment in UTC, as 2026-12-24T09:30:00Z`) |

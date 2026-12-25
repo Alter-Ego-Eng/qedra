@@ -1,0 +1,58 @@
+[
+  {
+    "element": "Member.count",
+    "hint": "write both bounds, \"from 0 to MAX\", or make the type decimal",
+    "message": "the range of the count (at least 0) has one bound only, but the count is an integer: fixed-size targets keep integers and measures in a width chosen from both bounds",
+    "rule": "R.RangeBound",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.force",
+    "hint": "write both bounds, \"from MIN to 100\", or make the type decimal",
+    "message": "the range of the force (at most 100) has one bound only, but the force is an integer: fixed-size targets keep integers and measures in a width chosen from both bounds",
+    "rule": "R.RangeBound",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.eta",
+    "hint": "choose an initial value within the range",
+    "message": "the initial value of the eta is outside its range (at least 0)",
+    "rule": "R.InitialRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.Steps[Open->Open on relieve]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "the eta may become any number, outside its range (at least 0)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.Steps[Open->Open on push]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "the slack may become any number, outside its range (less than 1)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Member.Steps[Open->Open on drain]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "the reserve may become anything less than 1, outside its range (greater than 0)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Beam.slack",
+    "hint": "write a value of the attribute's type and range, or the names of instances of the model",
+    "message": "a value of the slack of Beam is outside its range or length",
+    "rule": "I.Range",
+    "severity": "Error"
+  },
+  {
+    "element": "Beam.reserve",
+    "hint": "write a value of the attribute's type and range, or the names of instances of the model",
+    "message": "a value of the reserve of Beam is outside its range or length",
+    "rule": "I.Range",
+    "severity": "Error"
+  }
+]

@@ -134,6 +134,45 @@ State machine Steps for a Member:
   decimals its bounds are written with. Design note:
   `docs/research/decimal-ranges.md`.
 
+### Ranges with one bound
+
+Many physical quantities have one bound only: a utilisation is at least 0,
+and above 1 the check fails, which is a result of the check, not invalid
+data. A decimal's range may then have one bound, written with the same
+words:
+
+```tuml
+Model Checks, version 1.
+
+A Check has:
+> A design check of a member: it fails above a utilisation of 1.
+  - utilisation: decimal at least 0, initially 0
+  - stiffness factor: decimal greater than 0, initially 1
+  - margin: decimal at most 1, initially 0
+  - slip: decimal less than 0.5, initially 0
+
+State machine Steps for a Check:
+  - states: Open (initial), Done (final)
+  - on assess with demand (decimal at least 0) and capacity factor (decimal from 0 to 2), Open becomes Done, then set the utilisation to the demand times the capacity factor
+```
+
+- `at least 0`, `greater than 0`: no maximum; `at most 1`, `less than 1`:
+  no minimum. With both bounds, a range keeps the spellings above.
+- The gate checks initial values, instances and effects against the bound
+  there is: the utilisation above may become anything at least 0, which
+  its range holds; `set the slip to the slip plus the demand` is refused
+  (`may become any number`).
+- Only decimals have ranges with one bound. Integers and measures keep
+  both, because fixed-size targets choose their width from them: `integer
+  at least 0` and `measure in newtons at least 0` are refused (R.RangeBound,
+  "write both bounds, \"from 0 to MAX\", or make the type decimal").
+- Services check the bound alone: pydantic `ge=0` (python-mcp), the
+  contract's `must be at least 0` (python-firestore and python-mcp),
+  `self.utilisation < Decimal::new(0, 0)` (rust-axum) and `CHECK
+  ("utilisation" >= 0)` in PostgreSQL. The OCL export writes
+  `self.utilisation >= 0`; the Alf export refuses an event parameter with
+  such a range. Design note: `docs/research/decimal-ranges.md`.
+
 ## Numbers with units
 
 A number may be written with its unit, `9 square metres`, as a constant

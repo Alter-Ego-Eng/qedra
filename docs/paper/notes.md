@@ -1291,3 +1291,22 @@ reserved words was older than the language model's).
   inference (units, intervals) the model language does not state.
   Experiment idea: count, across the gate's rules, which are statable as
   rules, as operations, or not at all, and track the share per release.
+- 2026-12-25, decimal ranges with one bound. A downstream engineering
+  service checks utilisations (at least 0, and above 1 a failing check,
+  not invalid data) and physical quantities with a single physical bound.
+  Decision: a decimal's range may have one bound, written with the words
+  of the two-sided forms alone (`at least 0`, `greater than 0`, `at most
+  100`, `less than 1`); integers and measures keep both bounds, because
+  fixed-size targets choose a width from them and the gate's integer
+  proofs speak of closed integer intervals (R.RangeBound refuses `integer
+  at least 0` with both bounds as the fix). IR: `Range` keeps its two
+  integers and gains `unbounded` (the side with no bound), the bound
+  written standing for both, rather than optional bounds, which would
+  have touched every integer consumer (fixed-size cartridges, the
+  embedded transformations, the integer proofs) for a decimal-only
+  feature. The gate's decimal interval gains ends beyond every number
+  (a product with a missing end is decided by signs, zero times it being
+  zero); intervals of integers read such a range as none, as a decimal
+  without a range. Experiment idea: among the checks of an engineering
+  code (Eurocode, ASME), count the quantities with one physical bound
+  against those with two, to weigh the two spellings.

@@ -1,0 +1,445 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.count",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "count",
+          "range": {
+            "decimals": null,
+            "max": 0,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": "Above"
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.force",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "force",
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 100,
+            "minExcluded": false,
+            "unbounded": "Below"
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": {
+            "amount": 0,
+            "angle": 0,
+            "current": 0,
+            "denominator": 1,
+            "length": 1,
+            "luminosity": 0,
+            "mass": 1,
+            "name": "newtons",
+            "numerator": 1,
+            "temperature": 0,
+            "time": -2
+          }
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.eta",
+          "initial": {
+            "IntLit": {
+              "value": -1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "eta",
+          "range": {
+            "decimals": null,
+            "max": 0,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": "Above"
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.slack",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "slack",
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": true,
+            "min": 1,
+            "minExcluded": false,
+            "unbounded": "Below"
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Member.reserve",
+          "initial": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "reserve",
+          "range": {
+            "decimals": null,
+            "max": 0,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": true,
+            "unbounded": "Above"
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Member",
+      "invariants": [],
+      "name": "Member",
+      "statemachine": {
+        "description": null,
+        "id": "Member.Steps",
+        "initial": "Member.Steps.Open",
+        "name": "Steps",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Member.Steps.Open",
+            "name": "Open",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Member.eta",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Member.eta"
+                      }
+                    },
+                    "op": "Sub",
+                    "rhs": {
+                      "ParamRef": {
+                        "name": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "relieve",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "amount",
+                  "range": {
+                    "decimals": null,
+                    "max": 0,
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false,
+                    "unbounded": "Above"
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Member.Steps[Open->Open on relieve]",
+            "source": "Member.Steps.Open",
+            "target": "Member.Steps.Open",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Member.slack",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Member.slack"
+                      }
+                    },
+                    "op": "Add",
+                    "rhs": {
+                      "ParamRef": {
+                        "name": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "push",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "amount",
+                  "range": {
+                    "decimals": null,
+                    "max": 0,
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false,
+                    "unbounded": "Above"
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Member.Steps[Open->Open on push]",
+            "source": "Member.Steps.Open",
+            "target": "Member.Steps.Open",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Member.reserve",
+                "value": {
+                  "ParamRef": {
+                    "name": "amount"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "drain",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "amount",
+                  "range": {
+                    "decimals": null,
+                    "max": 1,
+                    "maxExcluded": true,
+                    "min": 1,
+                    "minExcluded": false,
+                    "unbounded": "Below"
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Member.Steps[Open->Open on drain]",
+            "source": "Member.Steps.Open",
+            "target": "Member.Steps.Open",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [
+    {
+      "class": "Member",
+      "description": null,
+      "name": "Beam",
+      "slots": [
+        {
+          "feature": "Member.count",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "feature": "Member.force",
+          "value": {
+            "IntDatum": {
+              "value": 10
+            }
+          }
+        },
+        {
+          "feature": "Member.eta",
+          "value": {
+            "IntDatum": {
+              "value": 0
+            }
+          }
+        },
+        {
+          "feature": "Member.slack",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "feature": "Member.reserve",
+          "value": {
+            "IntDatum": {
+              "value": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Broken",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

@@ -1,0 +1,28 @@
+Model Utilisation, version 1.
+> Decimal ranges with one bound the gate accepts (docs/guide/measures.md):
+> a utilisation at least 0 and unbounded above, set from sums and products
+> of values with one bound.
+
+A Check has:
+> A design check: above a utilisation of 1 it fails, which is a result of
+> the check, not invalid data.
+  - utilisation: decimal at least 0, initially 0
+  - demand: decimal at least 0, initially 0
+  - reserve: decimal greater than 0, initially 1
+  - slack: decimal less than 1, initially 0
+  - loss: decimal at most 0, initially 0
+
+State machine Steps for a Check:
+  - states: Open (initial), Done (final)
+  - on load with extra (decimal at least 0), Open becomes Open, then set the demand to the demand plus the extra
+  - on scale with factor (decimal from 0 to 2), Open becomes Open, then set the utilisation to the demand times the factor
+  - on strengthen with gain (decimal greater than 0), Open becomes Open, then set the reserve to the reserve plus the gain
+  - on relax with amount (decimal at least 0), Open becomes Open, then set the slack to the slack minus the amount
+  - on finish, Open becomes Done
+
+The Check Beam has:
+  - utilisation: 1.4
+  - demand: 3
+  - reserve: 0.5
+  - slack: 0.99
+  - loss: 0

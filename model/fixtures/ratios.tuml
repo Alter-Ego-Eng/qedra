@@ -1,6 +1,6 @@
 Model Ratios, version 1.
 > The fixture of decimal ranges (docs/guide/measures.md): utilisations and
-> stiffness factors, with bounds that may be excluded.
+> stiffness factors, with bounds that may be excluded, or one bound only.
 
 A Member has:
 > A structural member checked against its capacity.
@@ -9,11 +9,16 @@ A Member has:
   - stiffness factor: decimal greater than 0 and at most 1, initially 1
   - damping: decimal at least 0 and less than 0.2, initially 0.05
   - factors: list of at most 4 decimal greater than 0 and less than 10
+  - demand ratio: decimal at least 0, initially 0
+  - prestress: decimal greater than 0, initially 1
+  - margin: decimal at most 1, initially 0
+  - slip: decimal less than 0.5, initially 0
 
 State machine Review for a Member:
   - states: Open (initial), Checked (final)
   - on check with ratio (decimal greater than 0 and at most 1.5), Open becomes Checked, then set the utilisation to the ratio
   - on stiffen with factor (decimal greater than 0 and at most 1), Open becomes Open, then set the stiffness factor to the factor
+  - on assess with demand (decimal at least 0), Open becomes Open, then set the demand ratio to the demand
 
 Query loaded members with threshold (decimal greater than 0 and at most 1.5):
   each Member such that the utilisation is at least the threshold.
