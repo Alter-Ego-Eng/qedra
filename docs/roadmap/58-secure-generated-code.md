@@ -32,6 +32,10 @@ Observations from that day:
 - ruff's security rules (`S`) report nothing on the three committed Python
   packages, and `gcc -fanalyzer` nothing on the three committed C models.
   So these checks can be required from the start.
+- A downstream project that runs ruff, mypy (strict), bandit, semgrep,
+  pip-audit and gitleaks over its generated Firestore store has no open
+  finding on it. The only one so far was a style rule (`SIM102`), fixed in
+  the cartridge.
 - Several protections are generated already: parameters of SQL statements
   are bound, never written into the text; unknown JSON fields are refused;
   the token is compared in constant time; an internal error is logged but
@@ -69,16 +73,20 @@ the main gaps:
 
   | Language | First | To evaluate |
   | --- | --- | --- |
-  | Python | ruff (security rules `S` included), `mypy --strict` | bandit where ruff's port lacks a rule, semgrep, pip-audit |
+  | Python | ruff (security rules `S` and `RUF` included), `mypy --strict`, bandit, semgrep (`p/python`, metrics off), pip-audit | |
   | Rust | clippy with chosen `restriction` lints (`unwrap_used`, `panic`, `indexing_slicing`, `arithmetic_side_effects`), `unsafe_code` forbidden, cargo-deny (advisories, licences, sources) | CodeQL for Rust, cargo-geiger |
   | C | `gcc -fanalyzer`, address and undefined-behaviour sanitizers in the conformance tests | clang-tidy with its `cert-*` checks, cppcheck's CERT addon |
   | SystemVerilog | the present checks | Verible's linter, assertions written from CWE's hardware weaknesses |
   | SQL | squawk | a check that every statement binds its values |
   | Compose, Kubernetes, containers | one of Trivy, Checkov or kube-linter | hadolint for container files |
-  | qed's own workflows | zizmor | |
+  | Every output, and qed's repository | gitleaks (secrets, in the files and the history) | zizmor for the workflows |
 
   Each finding ends in one of two ways: the cartridge is fixed, or the rule
-  is turned off for a written reason, kept as the MISRA deviations are.
+  is turned off for a written reason, kept as the MISRA deviations are: a
+  register of accepted findings (tool, rule, path, reason), and a finding
+  that is not in it fails the check. A practice taken from the downstream
+  project, with its rule for audits: a vulnerable dependency fails the
+  build when a fixed version exists.
   No suppression comments in generated code without such a reason. The
   same configuration is generated with the package, so a project that runs
   these tools sees no finding either.
@@ -118,6 +126,8 @@ the main gaps:
 - **58f. The checks are checked.** For each rule, a deliberately broken
   cartridge output (a value pasted into SQL, a secret logged, a limit
   removed) that CI must catch, as the formal proofs do with their mutant.
+  The list of calls no output may hold (`eval`, `exec`, `pickle`, a shell,
+  an XML parser that resolves entities) is tested the same way.
   Without it, a silent tool looks like clean code.
 - **58g. In the user's pipeline.** `qed check PROFILE` runs the profile's
   tools when present and says which are missing; the CI definitions that
