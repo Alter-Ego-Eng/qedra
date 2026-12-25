@@ -1464,3 +1464,17 @@ reserved words was older than the language model's).
   good as its defaults, and defaults belong to the generator, where one review
   serves every system. Experiment idea: ask an LLM for the same access control
   by hand, several times, and count which of the four faults each has.
+- 2026-12-25, two faults of trust found by a downstream project and by a
+  reading of our own output. (1) A model's description was pasted into a
+  Python docstring unescaped: three quotes ended it and the rest ran as code
+  on import. The rule existed (one module is the only sanctioned way to emit
+  a description) but nothing enforced it on a new cartridge; a hostile-text
+  test per cartridge now does. (2) The Lean gate decoded a model and dropped
+  the fields it did not know, so a gate built before a feature reported as
+  checked a model that used it; the downstream project met it as a right the
+  current gate refuses. The gate now compares what it read with what it
+  understood, and `qed` refuses a gate without that check. Lesson: "the gate
+  passed" is a claim about a pair of versions; a checker must fail on what it
+  does not understand, or its proof covers less than its answer says. Design
+  note: rights on parts follow containment to the nearest end of the name,
+  with no path in the sentence.

@@ -89,9 +89,16 @@ An Administrator may create, read, change and delete a Team.
   state machine, on a class. `of its team` names the association end that
   leads from the object to the place where the actor is held: an Editor
   of the project's team. Without it, the actor is held on the object
-  itself, or, for a part of a composed list (a Member of a Team), on the
-  whole; an actor held nowhere on the class (credentials, every caller)
-  holds the right everywhere. `A Viewer may query the team projects.`
+  itself, or, for a part of a composed list (a Member of a Team), on a
+  whole it is in; an actor held by credentials or by every caller holds the
+  right everywhere. A part also reaches the ends of its wholes (since
+  2026-12-25): `A Viewer may read a Comment of its team.` is the team of the
+  project whose revision the comment is on. The end is the nearest whole's
+  that has one of the name, so the sentence needs no path: a downstream
+  model has nine classes of parts, one or two levels under its projects, and
+  the reader never has to know how many. An actor held on some class but on
+  none the right can look at is refused by the gate (S.Right) and by the
+  store's generator, whichever gate ran. `A Viewer may query the team projects.`
   grants a query: the caller holds the actor on each object its parameters
   name (`wanted (Team)`), and `with the caller as the wanted` makes a
   parameter the caller's own identity (a user may ask for their own
@@ -172,6 +179,9 @@ the check that cannot be skipped.
 - Restrictions to the caller's own objects by a verb association (`… an
   Order that they placed`); conditions on holders other than equalities of
   the element's values with literals (refused by the Firestore store).
+- Queries about an object whose own end leads to the holder (`the revisions
+  of the wanted`, a Project held through its team): a query's actor is held
+  on the object given, not yet at its ends.
 - A warning when a right to create goes to every caller while the class
   names its holder in an attribute (`A User may create a PersonalSpace.`
   lets anyone make one in another's name; `An Owner may create …` does not).

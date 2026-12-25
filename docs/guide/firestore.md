@@ -394,7 +394,10 @@ subcollection (`teams/T/members` where `user == caller` and `role ==
 "Editor"`, one read). A change is checked against the stored document, and
 also against the changed one when it may change who holds the right: the
 reference it goes through, or the text naming the holder (a personal space
-cannot be given to someone else). Copying the values of a document asks for
+cannot be given to someone else). A part's right may go through the document
+it is in (`A Viewer may read a Revision of its team.`: `Right(…, via="team",
+up=1)`, the team of the revision's project): one more read per call, and one
+for a whole list, whose documents are in the same one. Copying the values of a document asks for
 the right to read it. A refusal says neither who asked nor which document;
 only `get` tells a document that is missing (`None`) from a refused one, so
 answer both alike where that matters. Actors held by nothing are the tenant's roles (`Tenant.roles` from

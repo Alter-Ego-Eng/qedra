@@ -1799,8 +1799,13 @@ An Auditor may read a Notebook.
   actions (`create`, `read`, `change`, `delete`, or events of the class's
   state machine) on a class. `of its group` names the association end that
   leads to the object on which the actor is held; without it, the actor is
-  held on the object itself, on its whole (a part of a composed list), or
-  everywhere (credentials, every caller).
+  held on the object itself, on a whole it is part of, or everywhere
+  (credentials, every caller).
+- A part reaches the ends of the wholes it is in, however many levels up. When
+  a Notebook has pages (`pages: list of Page`), `A Reader may read a Page of
+  its group.` means the group of the page's notebook; the nearest whole with
+  an end of that name counts. An actor that can be held nowhere a right looks
+  is refused (S.Right), never taken as held everywhere.
 - `A Viewer may query the team projects.` grants a query: the caller holds
   the actor on the objects its parameters name. `with the caller as the
   wanted` makes a parameter the caller's own identity.

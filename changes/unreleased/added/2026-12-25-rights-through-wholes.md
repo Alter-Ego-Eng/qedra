@@ -1,0 +1,1 @@
+- A right on a part may go through the whole it is in, however many levels up: `A Viewer may read a Comment of its team.` is the team of the project whose revision the comment is on. The Firestore store reads the whole once per call or list, and refuses to generate a right no caller could have.
