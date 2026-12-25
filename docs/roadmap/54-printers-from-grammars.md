@@ -652,8 +652,9 @@ it turns a property qed hopes for into one it can check:
          register per position with `the numbers from 0 to N` (a list like
          any other), its note `the first line of` a description; the
          transformation makes a `Design`, the package and its modules, and
-         the Rust adds what is inside them. Next, the declarations, the
-         registers and their reset; then the expressions (the `sexpr` of
+         the Rust adds what is inside them. Third slice (2026-12-25): the
+         declarations of the next values and the clocked registers with
+         their reset. Next, the expressions (the `sexpr` of
          `src/lib.rs` as derived attributes, as `the c of a Binary` is for
          C), the events' `case`, and the assertions and formal section.
          The hand-written builders stay the oracle until then. Cost: `qed
