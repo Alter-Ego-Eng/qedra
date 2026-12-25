@@ -171,7 +171,11 @@ the main gaps:
     integer a range, so that the gate proves the arithmetic of services as
     it does that of embedded code, and an overflow is a refusal with a
     reason instead of a failed request;
-  - every request has a size and a time limit, every list a page;
+  - every request has a size and a time limit, every list a page. **Size and
+    time done for Rust services (2026-12-25)**: 1 MiB, 30 seconds, and 25 for a
+    statement of the database, tried with a held lock and with a body that
+    never ends (`scripts/e2e-secrets.sh`). *To do*: pages, calls per caller,
+    the same for MCP servers, and limits set in the profile;
   - values reach an interpreter only through its own binding: SQL
     parameters, checked document paths, no shell, no `eval`; log fields are
     structured, so a line break in a value cannot forge a line;

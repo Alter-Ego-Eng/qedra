@@ -133,6 +133,19 @@ its discovery document must give the issuer as `OIDC_ISSUER` does, to the
 letter. Its keys are fetched again, at most once a minute, when a token names
 an unknown key.
 
+## Limits
+
+What one request may take of a service (`src/limits.rs`):
+
+- its body has at most 1 MiB (`413` beyond);
+- it is answered within 30 seconds, the reading of its body included, or given
+  up with `503` and nothing changed. A statement of the database stops after 25,
+  waiting for a lock included, so none goes on for a request that is gone.
+
+They do not limit how many requests a caller sends, nor the time a client takes
+to send its headers: the proxy or the ingress in front of the service does. A
+list operation still gives every object of its class.
+
 ## Personal data
 
 Values the model marks as `personal data`
