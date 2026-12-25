@@ -926,8 +926,9 @@ actions on the objects of a class (`An Editor may create, change and
 delete a Project of its team.`), or a query (`A Viewer may query the
 team projects.`). A caller may do it when they hold the actor, or an
 actor that is a kind of it: on the object the right is about, on its
-owner at the end the right names (`of its team`), on its whole for a
-part, or everywhere (catalogue entry S.Right).
+owner at the end the right names (`of its team`), for a part on a whole
+it is in or at that whole's end, or everywhere (catalogue entry
+S.Right).
 
 Attributes:
 
@@ -947,9 +948,11 @@ Attributes:
 
 - **owner end**: optional reference to AssociationEnd
 
-  The end of an association of the class at which the object whose
-  holders may do it is (`of its team`); none: the object itself, its
-  whole, or everywhere.
+  The end of an association at which the object whose holders may do
+  it is (`of its team`): an association of the class or, for a part,
+  of the nearest whole it is in, directly or through others, that has
+  such an end; none: the object itself, a whole it is in, or
+  everywhere.
 
 - **query**: optional reference to Query
 
