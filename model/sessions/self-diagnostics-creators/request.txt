@@ -1,0 +1,1 @@
+A rule for the attribute that holds who created the object: a single required text without an initial value.

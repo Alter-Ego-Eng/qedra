@@ -257,3 +257,6 @@ QUERY_RIGHTS: dict[str, tuple[QueryRight, ...]] = {
     ),
     "visible_projects": (QueryRight("User", caller="wanted"),),
 }
+
+# Per class: the fields that hold the caller who created the document.
+CREATORS: dict[str, tuple[str, ...]] = {"Revision": ("author",)}

@@ -33,6 +33,9 @@ pub(crate) fn store(s: &Schema) -> String {
     );
     out.push_str("\nfrom __future__ import annotations\n\n");
     out.push_str("from collections.abc import Callable, Iterable, Mapping, Sequence\n");
+    if crate::rights::on(s) {
+        out.push_str("from dataclasses import replace\n");
+    }
     out.push_str(&crate::python::import_times(s.queries.iter().flat_map(
         |q| {
             let fields = &s.collections[q.target].fields;

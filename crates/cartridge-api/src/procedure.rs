@@ -927,8 +927,20 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
 
 /// A target that does not check who may do what refuses a model with
 /// rights (roadmap step 36), with `why`: ignoring them would leave open
-/// what the model closes.
+/// what the model closes. So does one with an attribute that holds the
+/// caller who creates the object: anyone could write any name.
 pub fn refuse_rights(model: &qed_model::ir::Model, why: &str) -> Result<(), crate::CartridgeError> {
+    if let Some(a) = model
+        .classes
+        .iter()
+        .flat_map(|c| &c.attrs)
+        .find(|a| a.creator)
+    {
+        return Err(crate::bounded::unsupported(
+            &a.id,
+            format!("`the caller who creates it` is not checked here yet: {why}"),
+        ));
+    }
     match model.rights.first() {
         Some(r) => Err(crate::bounded::unsupported(
             &r.id,

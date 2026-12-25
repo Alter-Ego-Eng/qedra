@@ -115,12 +115,16 @@ class Revision:
     """
 
     note: str
+    author: str = ""
 
 
 REVISION = Shape(
     name="Revision",
     collection="revisions",
-    fields=(Value(name="note", kind="text", length=80),),
+    fields=(
+        Value(name="note", kind="text", length=80),
+        Value(name="author", kind="text", length=40),
+    ),
     key=None,
     immutable=False,
     concurrency="update-time",

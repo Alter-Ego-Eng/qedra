@@ -37,6 +37,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -60,6 +61,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -83,6 +85,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "A blocked customer cannot place orders.",
           "format": null,
@@ -110,6 +113,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "The most the customer's orders may be worth together.",
           "format": null,
@@ -137,6 +141,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "The most orders the customer may have.",
           "format": null,
@@ -239,6 +244,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -262,6 +268,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -285,6 +292,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -308,6 +316,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,

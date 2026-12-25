@@ -549,7 +549,12 @@ fn collection(model: &Model, c: &Class, s: &Firestore) -> Result<Collection, Car
             _ => fields.push(Field {
                 id: a.id.clone(),
                 value: attribute(model, a)?,
-                initial: initial(model, a)?,
+                initial: if a.creator {
+                    // Left out, the store writes the caller.
+                    Some("\"\"".to_string())
+                } else {
+                    initial(model, a)?
+                },
                 reference: None,
             }),
         }

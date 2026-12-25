@@ -75,7 +75,7 @@ pub fn lower(model: &Model) -> Model {
             continue;
         };
         let counter = format!("{}.{COUNTER}", c.name);
-        c.attrs.push(Attribute { minimum_length: None, format: None,
+        c.attrs.push(Attribute { creator: false, minimum_length: None, format: None,
             synonyms: Vec::new(),
             unit: None,
             decimals: None,

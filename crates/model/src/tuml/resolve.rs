@@ -560,6 +560,7 @@ impl Resolver {
             ));
         }
         Ok(Attribute {
+            creator: decl.creator,
             minimum_length: *min_length,
             format: self.format(format.as_ref())?,
             synonyms: decl

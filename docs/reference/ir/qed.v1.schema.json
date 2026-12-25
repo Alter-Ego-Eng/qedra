@@ -124,6 +124,10 @@
       "additionalProperties": false,
       "description": "A property of a class: a value, or a reference to another class.",
       "properties": {
+        "creator": {
+          "description": "Whether the text is the identity of the caller who created the object\n(`- author: text of at most 128 characters, the caller who creates\nit`): set when it is created, and never changed (catalogue entry\nS.Creator).",
+          "type": "boolean"
+        },
         "decimals": {
           "description": "For a measure written with decimals (`measure in metres with 2\ndecimals`): its resolution is one unit divided by 10 to this power.\nIts range is in counts of the resolution (`from 0.6 to 30` is 60 to\n3000); values are written as decimals and lowered to counts for the\ngate and the generators.",
           "format": "int64",
@@ -222,7 +226,8 @@
         "kind",
         "type",
         "multiplicity",
-        "synonyms"
+        "synonyms",
+        "creator"
       ],
       "type": "object"
     },

@@ -29,6 +29,8 @@ A Comment has:
 A Revision has:
 > A state of a project.
   - note: text of at most 80 characters
+  - author: text of at most 40 characters, the caller who creates it
+    > Kept as evidence: never anyone else, never changed.
   - comments: list of Comment
 
 A Project belongs to a Team or a PersonalSpace and has:

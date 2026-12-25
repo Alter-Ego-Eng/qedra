@@ -149,6 +149,8 @@ structure AttributeLine where
   minimumExcluded : Bool
   /-- `at least 0 and less than 1`: the maximum is not in the range. -/
   maximumExcluded : Bool
+  /-- `, the caller who creates it`. -/
+  creator : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AttributeLine where
@@ -173,7 +175,8 @@ instance : ToJson AttributeLine where
     ("format", (Json.ofOption toJson) x.format),
     ("formatArticle", (Json.ofOption toJson) x.formatArticle),
     ("minimumExcluded", toJson x.minimumExcluded),
-    ("maximumExcluded", toJson x.maximumExcluded)]
+    ("maximumExcluded", toJson x.maximumExcluded),
+    ("creator", toJson x.creator)]
 
 instance : FromJson AttributeLine where
   fromJson? j := do
@@ -198,7 +201,8 @@ instance : FromJson AttributeLine where
       format := (← j.getWith (Json.toOption fromJson?) "format"),
       formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle"),
       minimumExcluded := (← j.getWith fromJson? "minimumExcluded"),
-      maximumExcluded := (← j.getWith fromJson? "maximumExcluded") }
+      maximumExcluded := (← j.getWith fromJson? "maximumExcluded"),
+      creator := (← j.getWith fromJson? "creator") }
 
 /-- `pets, also called animals: list of Pet`. -/
 structure EndLine where

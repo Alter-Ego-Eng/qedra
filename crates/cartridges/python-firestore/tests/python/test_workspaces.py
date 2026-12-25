@@ -230,6 +230,34 @@ class Workspaces(unittest.TestCase):
         with self.assertRaises(c.DeniedError):
             s.revisions.get(p, r, caller="vic")
 
+    def test_the_creator_is_the_caller(self) -> None:
+        s, m, c, server = self.store, self.m, self.c, self.server
+        s.teams.create(m.Team(code=code(1)), caller=server)
+        for user in ("eve", "ed"):
+            s.members.create(code(1), m.Member(user=user, role="Editor"), caller=server)
+        p = self.project("plan", 1, caller="eve", team=f"teams/{code(1)}").key
+        # Left out, the store writes it; given, it is the caller.
+        r = s.revisions.create(p, m.Revision(note="a"), caller="eve")
+        self.assertEqual(r.value.author, "eve")
+        s.revisions.create(p, m.Revision(note="b", author="ed"), caller="ed")
+        with self.assertRaises(c.DeniedError):
+            s.revisions.create(p, m.Revision(note="c", author="ed"), caller="eve")
+        # Nobody changes it, not even to themselves.
+        for who, name in (("ed", "ed"), ("eve", "ed"), ("eve", "eve")):
+            with self.assertRaises(c.DeniedError):
+                s.revisions.update(
+                    p, r.key, {"author": name}, caller=who, token=r.token
+                )
+        changed = s.revisions.update(
+            p, r.key, {"note": "z"}, caller="ed", token=r.token
+        )
+        self.assertEqual(changed.value.author, "eve")
+        # The server says who it acts for, always.
+        with self.assertRaises(c.InvalidError):
+            s.revisions.create(p, m.Revision(note="d"), caller=server)
+        d = s.revisions.create(p, m.Revision(note="d", author="ada"), caller=server)
+        self.assertEqual(d.value.author, "ada")
+
     def test_a_caller_is_never_assumed(self) -> None:
         s, m, c = self.store, self.m, self.c
         ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")

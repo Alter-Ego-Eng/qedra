@@ -175,6 +175,11 @@ An Attribute has:
   - format: optional reference to TextFormat
     > The format a text is written in (`text written as a RunId`): the
     > whole text matches its pattern.
+  - creator: boolean
+    > Whether the text is the identity of the caller who created the object
+    > (`- author: text of at most 128 characters, the caller who creates
+    > it`): set when it is created, and never changed (catalogue entry
+    > S.Creator).
 
 Rule "the name of an attribute is an identifier" for an Attribute:
   the name starts with a lowercase letter and the name has only letters and digits.

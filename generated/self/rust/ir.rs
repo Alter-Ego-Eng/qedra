@@ -266,6 +266,11 @@ pub struct Attribute {
     /// The format a text is written in (`text written as a RunId`): the
     /// whole text matches its pattern.
     pub format: Option<Id>,
+    /// Whether the text is the identity of the caller who created the object
+    /// (`- author: text of at most 128 characters, the caller who creates
+    /// it`): set when it is created, and never changed (catalogue entry
+    /// S.Creator).
+    pub creator: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

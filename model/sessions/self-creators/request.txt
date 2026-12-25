@@ -1,0 +1,1 @@
+An attribute may say that it holds who created the object: the caller, never someone they name (the author of a revision, who accepted a hypothesis).

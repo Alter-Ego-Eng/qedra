@@ -189,6 +189,11 @@ structure Attribute where
   /-- The format a text is written in (`text written as a RunId`): the
     whole text matches its pattern. -/
   format : Option Id
+  /-- Whether the text is the identity of the caller who created the object
+    (`- author: text of at most 128 characters, the caller who creates
+    it`): set when it is created, and never changed (catalogue entry
+    S.Creator). -/
+  creator : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Attribute where
@@ -206,7 +211,8 @@ instance : ToJson Attribute where
     ("decimals", (Json.ofOption toJson) x.decimals),
     ("synonyms", (Json.ofArray toJson) x.synonyms),
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
-    ("format", (Json.ofOption toJson) x.format)]
+    ("format", (Json.ofOption toJson) x.format),
+    ("creator", toJson x.creator)]
 
 instance : FromJson Attribute where
   fromJson? j := do
@@ -224,7 +230,8 @@ instance : FromJson Attribute where
       decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
       synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
-      format := (← j.getWith (Json.toOption fromJson?) "format") }
+      format := (← j.getWith (Json.toOption fromJson?) "format"),
+      creator := (← j.getWith fromJson? "creator") }
 
 structure Invariant where
   id : Id

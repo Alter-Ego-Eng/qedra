@@ -972,7 +972,8 @@ impl<'a> Run<'a> {
         let f_format_article = rt::optional((if (self.nav_format(v_attribute_186.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_format(v_attribute_186.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, format article: {e}"))?;
         let f_minimum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l229 = self.nav_min_excluded(self.nav_range(v_attribute_186.clone())?)?; let r230 = Val::Bool(true); l229 == r230 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum excluded: {e}"))?;
         let f_maximum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l231 = self.nav_max_excluded(self.nav_range(v_attribute_186.clone())?)?; let r232 = Val::Bool(true); l231 == r232 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum excluded: {e}"))?;
-        Ok(Val::Made(Box::new(M::AttributeLine(dst::AttributeLine { name: f_name, other_names: f_other_names, multiplicity: f_multiplicity, reference: f_reference, references: f_references, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, initial: f_initial, description: f_description, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded }))))
+        let f_creator = rt::required(self.nav_creator(v_attribute_186.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, creator: {e}"))?;
+        Ok(Val::Made(Box::new(M::AttributeLine(dst::AttributeLine { name: f_name, other_names: f_other_names, multiplicity: f_multiplicity, reference: f_reference, references: f_references, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, initial: f_initial, description: f_description, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded, creator: f_creator }))))
     }
 
     fn map_10(&self, args: Vec<V<'a>>) -> R<'a> {
@@ -3010,6 +3011,34 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"context\"", made_class(&m))),
             },
             other => Err(format!("\"the context of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_creator(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_creator(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Attribute(src::Attribute { creator, .. }) => Ok(Val::Bool(*creator)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"creator\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::AttributeLine(dst::AttributeLine { creator, .. }) => Ok(Val::Bool(*creator)),
+                _ => Err(format!("a {} has no \"creator\"", made_class(&m))),
+            },
+            other => Err(format!("\"the creator of\" needs an object, found {}", other.shape())),
         }
     }
 

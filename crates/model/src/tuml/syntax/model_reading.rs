@@ -679,6 +679,7 @@ fn made(class: &str, mut o: Object) -> Result<Value, Error> {
                 spec,
                 range,
                 initial: o.expr("initial"),
+                creator: o.has("creator"),
                 description: o.text("description"),
             }))
         }

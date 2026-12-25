@@ -498,6 +498,8 @@ pub struct AttrDecl {
     pub range: Option<RangeDecl>,
     /// `initially VALUE`.
     pub initial: Option<Expr>,
+    /// `, the caller who creates it`.
+    pub creator: bool,
     pub description: Option<String>,
 }
 

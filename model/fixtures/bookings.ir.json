@@ -6,6 +6,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -29,6 +30,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -66,6 +68,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -89,6 +92,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -112,6 +116,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -135,6 +140,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -158,6 +164,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -181,6 +188,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,

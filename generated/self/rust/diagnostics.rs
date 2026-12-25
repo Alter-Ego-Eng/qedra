@@ -461,12 +461,17 @@ pub enum ModelRule {
     /// is asked about (`for a Project`, or a parameter); no two rights of
     /// an actor are about the same class or query, and the same end
     SRight,
+    /// Element: attribute.
+    /// an attribute that holds the caller who creates the object is a
+    /// single text, neither optional nor a list, with no initial value: the
+    /// caller's identity is its value
+    SCreator,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 97] = [
+    pub const ALL: [Self; 98] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -564,6 +569,7 @@ impl ModelRule {
         Self::SActor,
         Self::SHolder,
         Self::SRight,
+        Self::SCreator,
     ];
 
     /// The value's name in the model.
@@ -666,6 +672,7 @@ impl ModelRule {
             Self::SActor => "SActor",
             Self::SHolder => "SHolder",
             Self::SRight => "SRight",
+            Self::SCreator => "SCreator",
         }
     }
 
@@ -938,6 +945,9 @@ impl ModelRule {
             }
             Self::SRight => {
                 "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
+            }
+            Self::SCreator => {
+                "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
             }
         }
     }

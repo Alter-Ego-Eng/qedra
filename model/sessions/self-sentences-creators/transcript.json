@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-creators/before.tuml",
+  "change": "The sentence of an attribute that holds who created the object ends with `, the caller who creates it`.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  An AttributeLine has:\n  > `item count, also called quantity: integer from 0 to 99`, `width:\n  > measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,\n  > `tags: list of references to Tag`.\n    - name: text\n    - other names: list of text\n    - multiplicity: Quantity\n    - reference: boolean\n    - references: boolean\n    - type name: optional text\n      > `text`, `integer`, `decimal`, `boolean`, `identifier`, or the\n      > enumeration or class; none for a measure.\n    - unit: optional text\n      > The unit of a measure.\n    - decimals: optional integer\n    - length: optional integer\n      > `of at most 80 characters`.\n    - minimum: optional text\n      > The bounds of the range as decimal numbers, without their sign.\n    - minimum under zero: boolean\n    - maximum: optional text\n    - maximum under zero: boolean\n    - initial: optional Expr\n      > Its value when an object is made, as the model wrote it.\n    - description: optional text\n    - minimum length: optional integer\n      > `of at least 3 characters`, or `of at least 3 and at most 40\n      > characters` with the length.\n    - exact length: optional integer\n      > `of exactly 64 characters`.\n    - format: optional text\n      > `written as a RunId`: the format of the text.\n    - format article: optional text\n      > `a` or `an`, before the format.\n    - minimum excluded: boolean\n      > `greater than 0 and at most 1`: the minimum is not in the range.\n    - maximum excluded: boolean\n      > `at least 0 and less than 1`: the maximum is not in the range.\n    - creator: boolean\n      > `, the caller who creates it`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

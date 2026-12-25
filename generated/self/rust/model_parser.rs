@@ -229,8 +229,19 @@ fn r_attribute_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
     r.parsed(parsed::ATTRIBUTE_TYPE, p, "")?;
     if r.at(Tok::Comma) {
         r.symbol(Tok::Comma)?;
-        r.keyword("initially")?;
-        r.parsed(parsed::FACTOR, p, "initial")?;
+        if r.is("initially") {
+            r.keyword("initially")?;
+            r.parsed(parsed::FACTOR, p, "initial")?;
+        } else if r.is("the") {
+            r.keyword("the")?;
+            r.keyword("caller")?;
+            r.keyword("who")?;
+            r.keyword("creates")?;
+            r.keyword("it")?;
+            p.flag("creator");
+        } else {
+            return Err(r.expected("\"initially\""));
+        }
     }
     if r.starts(class::TUML_DESCRIPTION) {
         r.word(class::TUML_DESCRIPTION, p, "description")?;

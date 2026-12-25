@@ -6,6 +6,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": "RunId",
@@ -29,6 +30,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": "RunId",
@@ -52,6 +54,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": "RunId",

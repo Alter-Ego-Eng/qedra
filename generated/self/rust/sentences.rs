@@ -304,6 +304,8 @@ pub struct AttributeLine {
     pub minimum_excluded: bool,
     /// `at least 0 and less than 1`: the maximum is not in the range.
     pub maximum_excluded: bool,
+    /// `, the caller who creates it`.
+    pub creator: bool,
 }
 
 /// `pets, also called animals: list of Pet`.

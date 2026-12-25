@@ -443,6 +443,11 @@ A ModelRule is one of:
     > whole, or everywhere; for a query, the class is that of an object it
     > is asked about (`for a Project`, or a parameter); no two rights of
     > an actor are about the same class or query, and the same end
+  - SCreator
+    > Element: attribute.
+    > an attribute that holds the caller who creates the object is a
+    > single text, neither optional nor a list, with no initial value: the
+    > caller's identity is its value
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

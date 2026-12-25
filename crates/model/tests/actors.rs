@@ -201,3 +201,19 @@ fn a_right_on_a_query_names_an_end_of_what_it_is_about() {
     assert!(printed.contains("may query the revisions of note of its team.\n"));
     assert_eq!(text::parse(&printed).unwrap(), m);
 }
+
+/// `, the caller who creates it` ends an attribute's line, in place of an
+/// initial value.
+#[test]
+fn an_attribute_holds_who_created_the_object() {
+    let line = "  - author: text of at most 40 characters, the caller who creates it\n";
+    let model = MODEL.replace("A Project has:\n", &format!("A Project has:\n{line}"));
+    let m = text::parse(&model).unwrap();
+    let project = m.classes.iter().find(|c| c.id == "Project").unwrap();
+    assert!(project.attrs[0].creator && !project.attrs[1].creator);
+    let printed = text::print(&m).unwrap();
+    assert!(printed.contains(line), "{printed}");
+    assert_eq!(text::parse(&printed).unwrap(), m);
+    let wrong = model.replace("who creates it", "who made it");
+    assert!(text::parse(&wrong).is_err());
+}

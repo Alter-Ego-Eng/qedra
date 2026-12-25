@@ -63,6 +63,7 @@ classDiagram
     decimals: optional integer from 1 to 9
     synonyms: list of text
     minimum length: optional integer
+    creator: boolean
   }
   class Association {
     id: identifier
@@ -498,6 +499,13 @@ Attributes:
 
   The format a text is written in (`text written as a RunId`): the
   whole text matches its pattern.
+
+- **creator**: boolean
+
+  Whether the text is the identity of the caller who created the object
+  (`- author: text of at most 128 characters, the caller who creates
+  it`): set when it is created, and never changed (catalogue entry
+  S.Creator).
 
 Rules:
 

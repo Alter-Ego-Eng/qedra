@@ -23,6 +23,9 @@ rights of the actors it is a kind of (UML's generalization between actors).
   class's objects, on an object the query is asked about (`for a Project`,
   or a parameter; the same ends count), or everywhere (by credentials, or by every caller). Each
   right is declared once.
+- S.Creator: an attribute that holds the caller who creates the object
+  (`- author: text …, the caller who creates it`) is a single required text
+  without an initial value.
 -/
 import Qed.Report
 import Qed.Model
@@ -181,17 +184,25 @@ def rightOk (m : Model) (r : Right) : Bool :=
         | none => false
       | _, _ => false
 
+/-- `the caller who creates it`: a single required text, its value the
+caller's identity. -/
+def creatorOk (a : Attribute) : Bool :=
+  a.type == textT && a.multiplicity.lower == 1 && a.multiplicity.upper == some 1 && a.initial.isNone
+
 inductive Task where
+  | creator (a : Attribute)
   | actor (a : Actor)
   | holders (a : Actor)
   | right (r : Right)
 
 def tasks (m : Model) : List Task :=
+  (m.classes.toList.flatMap (·.attrs.toList)).filter (·.creator) |>.map .creator |>.append <|
   m.actors.toList.map .actor ++ m.actors.toList.map .holders ++ m.rights.toList.map .right
 
 /-! ## Specification -/
 
 def Good (m : Model) : Task → Prop
+  | .creator a => creatorOk a = true
   | .actor a => actorOk m a = true
   | .holders a => (a.holders.toList.all (holderOk m) && onceOk a) = true
   | .right r => rightOk m r = true
@@ -201,6 +212,9 @@ def Spec (m : Model) : Prop := ∀ t ∈ tasks m, Good m t
 /-! ## Checks -/
 
 def taskCheck (m : Model) : Task → Option Diagnostic
+  | .creator a => require (creatorOk a = true) (err a.id ModelRule.SCreator
+      s!"{a.name} holds the caller who creates the object, but is not a single required text without an initial value"
+      s!"write \"- {words a.name}: text of at most 128 characters, the caller who creates it\"")
   | .actor a => require (actorOk m a = true) (err a.id ModelRule.SActor
       s!"actor {a.name} {match a.general with
         | some g => if (actorIds m).contains g then "is a kind of itself, through " ++ g
@@ -223,6 +237,10 @@ def check (m : Model) : List Diagnostic := report (tasks m) (taskCheck m)
 
 theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good m t := by
   cases t with
+  | creator a =>
+    show creatorOk a = true
+    unfold taskCheck at h
+    exact require_sound h
   | actor a =>
     show actorOk m a = true
     unfold taskCheck at h

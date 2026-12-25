@@ -1,0 +1,43 @@
+Patch for Sentences, version 1.
+
+Replace:
+  An AttributeLine has:
+  > `item count, also called quantity: integer from 0 to 99`, `width:
+  > measure in metres with 2 decimals from 0.6 to 30, initially 2.4`,
+  > `tags: list of references to Tag`.
+    - name: text
+    - other names: list of text
+    - multiplicity: Quantity
+    - reference: boolean
+    - references: boolean
+    - type name: optional text
+      > `text`, `integer`, `decimal`, `boolean`, `identifier`, or the
+      > enumeration or class; none for a measure.
+    - unit: optional text
+      > The unit of a measure.
+    - decimals: optional integer
+    - length: optional integer
+      > `of at most 80 characters`.
+    - minimum: optional text
+      > The bounds of the range as decimal numbers, without their sign.
+    - minimum under zero: boolean
+    - maximum: optional text
+    - maximum under zero: boolean
+    - initial: optional Expr
+      > Its value when an object is made, as the model wrote it.
+    - description: optional text
+    - minimum length: optional integer
+      > `of at least 3 characters`, or `of at least 3 and at most 40
+      > characters` with the length.
+    - exact length: optional integer
+      > `of exactly 64 characters`.
+    - format: optional text
+      > `written as a RunId`: the format of the text.
+    - format article: optional text
+      > `a` or `an`, before the format.
+    - minimum excluded: boolean
+      > `greater than 0 and at most 1`: the minimum is not in the range.
+    - maximum excluded: boolean
+      > `at least 0 and less than 1`: the maximum is not in the range.
+    - creator: boolean
+      > `, the caller who creates it`.

@@ -10,6 +10,7 @@ database (`access.DEFAULT_DATABASE` unless the store is made with another).
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Any, TypeVar
 
 from google.cloud import firestore
@@ -262,6 +263,7 @@ class Store:
         its parent or a document it refers to."""
         if not isinstance(value, cls):
             raise InvalidError(f"a {shape.name} is made from a {cls.__name__}")
+        value = self.signed(shape, value, caller)
         data = contract.document(shape, value)
         key = contract.key_of(shape, value)
         client = self.client(shape.name, "write")
@@ -319,6 +321,7 @@ class Store:
         was read, NotFoundError if it does not exist."""
         access.identify(caller)
         data = contract.changes(shape, given)
+        self.keep_creators(shape, data, caller)
         client = self.client(shape.name, "write")
         ref = client.document(path)
 
@@ -416,6 +419,30 @@ class Store:
         if who is not None and any(name not in (None, who) for name in given):
             raise DeniedError(f"the caller writes a {cls} in their own name only")
 
+    def signed(self, shape: Shape, value: Any, caller: access.Caller) -> Any:
+        """The object with the caller as its creator, given or left out; the server
+        says who it creates it for."""
+        who = access.identify(caller)
+        for name in access.CREATORS.get(shape.name, ()):
+            given = getattr(value, name)
+            if who is None and not given:
+                raise InvalidError(f"the server gives the {name} of a {shape.name}")
+            if who is not None and given not in ("", who):
+                raise DeniedError(f"the caller creates a {shape.name} as themselves")
+            if who is not None:
+                value = replace(value, **{name: who})
+        return value
+
+    def keep_creators(
+        self, shape: Shape, data: Mapping[str, Any], caller: access.Caller
+    ) -> None:
+        """Raise DeniedError when a caller changes who created a document."""
+        for name in access.CREATORS.get(shape.name, ()):
+            if name in data and access.identify(caller) is not None:
+                raise DeniedError(f"the {name} of a {shape.name} never changes")
+            if name in data and not data[name]:
+                raise InvalidError(f"the server gives the {name} of a {shape.name}")
+
     def allow_copies(
         self,
         client: Any,
@@ -469,13 +496,11 @@ class Store:
                 continue
             actors = access.SPECIFIC[right.actor]
             docs: dict[str, Mapping[str, Any]] = {}
-            places = [
-                _scope(client, None, r, str(given[name]), docs)
-                for name, r in right.objects
-            ]
-            if all(
-                _holds(client, None, who, roles, actors, w) for w in places or [None]
-            ):
+            places: list[tuple[str, str] | None] = []
+            for name, r in right.objects:
+                places.append(_scope(client, None, r, str(given[name]), docs))
+            asked = places or [None]
+            if all(_holds(client, None, who, roles, actors, w) for w in asked):
                 return
         raise DeniedError(f"the caller may not ask {query}")
 

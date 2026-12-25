@@ -122,3 +122,31 @@ fn the_profile_sets_the_line_length() {
     assert!(contract.contains("def check_key(key: Any, what: str, pattern: str | None = None, format: str | None = None) -> str:\n"), "{contract}");
     assert_ne!(out.files(), generate(None).files());
 }
+
+/// The checks of who may do what, as wide as the profile says.
+#[test]
+fn a_store_with_rights_is_laid_out_at_every_width() {
+    let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
+    let toml = read("model/fixtures/workspaces.firestore.toml");
+    let model = qed_model::tuml::parse(&read("model/fixtures/workspaces.tuml")).unwrap();
+    let model = qed_model::lowering::lower(&model);
+    for width in [88, 100, 120] {
+        let text = toml.replace("line_length = 88", &format!("line_length = {width}"));
+        let profile = qed_mda::Profile::parse(&text).unwrap();
+        let mut out = Emitter::default();
+        PythonFirestore
+            .generate(
+                &Input {
+                    used: &[],
+                    model: &model,
+                    profile: "firestore",
+                    platform: None,
+                    cartridges: &["python-firestore".to_string()],
+                    settings: Some(&profile),
+                },
+                &mut out,
+            )
+            .unwrap();
+        assert_ruff_layout(&out, width);
+    }
+}

@@ -246,15 +246,23 @@ impl<'t> Parser<'t> {
             self.punct(Tok::Colon)?;
             let spec = self.type_spec()?;
             let range = self.range_with(spec.decimals.unwrap_or(0), spec.ty.text == "decimal")?;
-            // After the type and range, a comma is always `, initially`: a
-            // missing word is reported (and repaired) where it belongs.
-            let initial = if self.at(&Tok::Comma) {
+            // After the type and range, a comma is `, the caller who creates
+            // it` or `, initially`: a missing word is reported (and repaired)
+            // where it belongs.
+            let mut initial = None;
+            let mut creator = false;
+            if self.at(&Tok::Comma) {
                 self.bump();
-                self.word("initially")?;
-                Some(self.factor()?)
-            } else {
-                None
-            };
+                if self.eat_word("the") {
+                    for w in ["caller", "who", "creates", "it"] {
+                        self.word(w)?;
+                    }
+                    creator = true;
+                } else {
+                    self.word("initially")?;
+                    initial = Some(self.factor()?);
+                }
+            }
             let description = self.description();
             Ok(AttrDecl {
                 name,
@@ -262,6 +270,7 @@ impl<'t> Parser<'t> {
                 spec,
                 range,
                 initial,
+                creator,
                 description,
             })
         }

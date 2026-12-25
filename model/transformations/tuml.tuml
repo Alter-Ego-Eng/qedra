@@ -145,6 +145,7 @@ Make an AttributeLine from an Attribute:
   - minimum excluded: whether the attribute has a range and the min excluded of the range of the attribute is equal to true
   - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
   - initial: the initial of the attribute
+  - creator: the creator of the attribute
   - description: the description of the attribute
 
 Make an AssociationDeclaration from an Association:

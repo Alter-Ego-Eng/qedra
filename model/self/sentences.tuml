@@ -132,6 +132,8 @@ An AttributeLine has:
     > `greater than 0 and at most 1`: the minimum is not in the range.
   - maximum excluded: boolean
     > `at least 0 and less than 1`: the maximum is not in the range.
+  - creator: boolean
+    > `, the caller who creates it`.
 
 An AssociationDeclaration is a kind of Block and has:
 > `Association Ownership:` with its ends one a line, then its readings

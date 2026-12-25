@@ -157,6 +157,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -180,6 +181,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -221,6 +223,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -244,6 +247,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -271,6 +275,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "The heaviest delivery the customer accepts.",
           "format": null,
@@ -305,6 +310,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "The weights the customer asked for lately.",
           "format": null,
@@ -509,6 +515,7 @@
       "abstract": false,
       "attrs": [
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -543,6 +550,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": null,
           "format": null,
@@ -570,6 +578,7 @@
           "unit": null
         },
         {
+          "creator": false,
           "decimals": null,
           "description": "The heaviest weight the customer accepted when the delivery shipped.",
           "format": null,

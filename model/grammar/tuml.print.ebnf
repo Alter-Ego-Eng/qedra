@@ -157,7 +157,7 @@ class_body returns ClassDeclaration =
 attribute_line returns AttributeLine =
     name=TUML_LOWER [ ? glue ? "," "also" "called" otherNames+=TUML_LOWER { "or" otherNames+=TUML_LOWER } ]
     ? glue ? ":" attribute_type
-    [ ? glue ? "," "initially" initial=factor ]
+    [ ? glue ? "," ( "initially" initial=factor | creator?=( "the" "caller" "who" "creates" "it" ) ) ]
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* The type of an attribute, also printed alone (in diagrams). *)
