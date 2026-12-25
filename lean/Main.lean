@@ -1,50 +1,66 @@
 import Qed
 open QedJson Qed.IR
 
-/-- Decode a model from canonical IR JSON. -/
-def decodeModel (text : String) : Except String Model := do
+/-- The first part of the JSON `a` that its decoded value, encoded
+again as `b`, does not have: a field this gate does not know. -/
+partial def unknown (path : String) (a b : Json) : Option String :=
+  match a, b with
+  | .obj fs, .obj gs => fs.toList.findSome? fun (k, v) =>
+      let here := if path.isEmpty then k else path ++ "." ++ k
+      match gs.toList.find? (·.1 == k) with
+      | some (_, w) => unknown here v w
+      | none => some here
+  | .arr xs, .arr ys =>
+    if xs.size != ys.size then some path
+    else (xs.toList.zip ys.toList).findSome? fun (x, y) => unknown (path ++ "[]") x y
+  | .obj _, _ | .arr _, _ => some path
+  | _, _ => none
+
+/-- Decode canonical JSON, all of it: a part this gate does not know is
+refused, never passed over. A gate older than the `qed` that wrote the file
+would otherwise accept what it did not check. -/
+def decode {α} [FromJson α] [ToJson α] (text : String) : Except String α := do
   let json ← Json.parse text
-  fromJson? json
+  let value : α ← fromJson? json
+  match unknown "" json (toJson value) with
+  | some part => .error s!"it has a part this gate does not know, {part}: qed-check is older than the qed that wrote it; build both from the same version"
+  | none => .ok value
+
+/-- Decode a model from canonical IR JSON. -/
+def decodeModel (text : String) : Except String Model :=
+  decode text
 
 /-- Decode a platform-specific model from canonical PSM JSON. -/
-def decodePlatform (text : String) : Except String Qed.Psm.Platform := do
-  let json ← Json.parse text
-  fromJson? json
+def decodePlatform (text : String) : Except String Qed.Psm.Platform :=
+  decode text
 
 /-- Decode a target model from canonical target JSON. -/
-def decodeTarget (text : String) : Except String Qed.Target.Target := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeTarget (text : String) : Except String Qed.Target.Target :=
+  decode text
 
 /-- Decode a bounded view from canonical JSON (`qed view`). -/
-def decodeView (text : String) : Except String Qed.Bounded.View := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeView (text : String) : Except String Qed.Bounded.View :=
+  decode text
 
 /-- Decode procedures from canonical JSON (`qed view --procedures`). -/
-def decodeProcedures (text : String) : Except String Qed.Procedure.Procedures := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeProcedures (text : String) : Except String Qed.Procedure.Procedures :=
+  decode text
 
 /-- Decode a trace from canonical JSON (`qed trace MODEL --dir DIR`). -/
-def decodeTrace (text : String) : Except String Qed.Trace.Trace := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeTrace (text : String) : Except String Qed.Trace.Trace :=
+  decode text
 
 /-- Decode the words of the language from canonical JSON (`qed language`). -/
-def decodeLanguage (text : String) : Except String Qed.Language.Language := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeLanguage (text : String) : Except String Qed.Language.Language :=
+  decode text
 
 /-- Decode a grammar in plain BNF (`qed grammar KIND --format bnf`). -/
-def decodeGrammar (text : String) : Except String Qed.Grammars.BnfGrammar := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeGrammar (text : String) : Except String Qed.Grammars.BnfGrammar :=
+  decode text
 
 /-- Decode the models of an assembly: a JSON array of IR models. -/
-def decodeAssembly (text : String) : Except String (Array Model) := do
-  let json ← Json.parse text
-  fromJson? json
+def decodeAssembly (text : String) : Except String (Array Model) :=
+  decode text
 
 /-- Print the diagnostics as JSON; exit 1 if any is an error. -/
 def emit (diagnostics : List Diagnostic) : IO UInt32 := do
@@ -62,9 +78,11 @@ def usage : String :=
   "       qed-check --language LANGUAGE.json | qed-check --language-roundtrip LANGUAGE.json\n" ++
   "       qed-check --assembly MODELS.json\n" ++
   "       qed-check --evaluate IR.json\n" ++
-  "       qed-check --interpret CALLS.json"
+  "       qed-check --interpret CALLS.json\n" ++
+  "       qed-check --known … : as above; `qed` asks this of the gate, and a gate that\n" ++
+  "       passes over parts it does not know (before 2026-12-25) refuses the option"
 
-def main (args : List String) : IO UInt32 := do
+def run (args : List String) : IO UInt32 := do
   match args with
   | ["--expand", path] =>
     -- Derived values and calls expanded, compactly; CI compares this with
@@ -273,3 +291,8 @@ def main (args : List String) : IO UInt32 := do
   | _ =>
     IO.eprintln usage
     return 2
+
+def main (args : List String) : IO UInt32 :=
+  match args with
+  | "--known" :: rest => run rest
+  | _ => run args

@@ -119,18 +119,25 @@ pub(super) fn run_checker_as<T: serde::de::DeserializeOwned>(
     let ir = std::env::temp_dir().join(format!("qed-check-{}.json", std::process::id()));
     std::fs::write(&ir, json)?;
     let gate = gate_command();
+    // `--known`: a gate that has the option refuses what it does not know of
+    // the model; an older one, which would pass over it, refuses the option.
     let output = std::process::Command::new(&gate)
+        .arg("--known")
         .args(args)
         .arg(&ir)
         .output();
     let _ = std::fs::remove_file(&ir);
     let output = output.map_err(|e| format!("cannot run the Lean gate {}: {e}", gate.display()))?;
     if output.status.code() == Some(2) {
-        return Err(format!(
-            "the Lean gate failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
+        let said = String::from_utf8_lossy(&output.stderr);
+        if said.starts_with("usage:") {
+            return Err(format!(
+                "the Lean gate {} is older than this qed and would not check all of the model: build both from the same version (`cd lean && lake build`), or name the new one in QED_CHECK",
+                gate.display()
+            )
+            .into());
+        }
+        return Err(format!("the Lean gate failed: {said}").into());
     }
     let stdout = String::from_utf8(output.stdout)?;
     Ok(serde_json::from_str(&stdout)?)
