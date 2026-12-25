@@ -69,6 +69,14 @@ qed-ocl = { package = "tuml-ocl", path = "crates/ocl", version = "0.1.0" }
 qed-translate = { package = "qedra-translate", path = "crates/translate", version = "0.1.0" }
 qed-adapters = { package = "qedra-adapters", path = "crates/adapters", version = "0.1.0", default-features = false }
 
+# Line numbers in backtraces, and no more: full debug information made
+# `target/` grow to 64 GB in two weeks.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # The model crate and the transformation interpreter run in every test and
 # in each `qed gen` of a debug build: optimised, generating the embedded C of
 # the pump takes 0.3 s of CPU instead of 1.7 s, and the lens-law tests,
