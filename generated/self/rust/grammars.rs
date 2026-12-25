@@ -215,6 +215,15 @@ pub struct PrintingGrammar {
     /// rule's own body only prints: a transformation's values and
     /// conditions, which the next two words do not decide.
     pub parsed: Vec<String>,
+    /// When a parser is compiled from the grammar as well (step 56b): the
+    /// phrases before which every name of the language ends, written
+    /// before the first rule as `? names end before "followed" "by", "in"
+    /// TUML_UNIT, "that" ?`, each as the words and classes of words it is
+    /// made of. A name of several words also ends where the words after it
+    /// begin what its rule reads next (at most two words), so the grammar
+    /// says where each name ends: `of` after the name of a derived value,
+    /// `for` and an article after the name of an operation.
+    pub name_ends: Vec<String>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,

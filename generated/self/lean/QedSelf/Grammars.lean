@@ -336,6 +336,15 @@ structure PrintingGrammar where
     rule's own body only prints: a transformation's values and
     conditions, which the next two words do not decide. -/
   parsed : Array String
+  /-- When a parser is compiled from the grammar as well (step 56b): the
+    phrases before which every name of the language ends, written
+    before the first rule as `? names end before "followed" "by", "in"
+    TUML_UNIT, "that" ?`, each as the words and classes of words it is
+    made of. A name of several words also ends where the words after it
+    begin what its rule reads next (at most two words), so the grammar
+    says where each name ends: `of` after the name of a derived value,
+    `for` and an article after the name of an operation. -/
+  nameEnds : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
@@ -346,7 +355,8 @@ instance : ToJson PrintingGrammar where
     ("indentation", (Json.ofOption toJson) x.indentation),
     ("width", (Json.ofOption toJson) x.width),
     ("uses", (Json.ofArray toJson) x.uses),
-    ("parsed", (Json.ofArray toJson) x.parsed)]
+    ("parsed", (Json.ofArray toJson) x.parsed),
+    ("nameEnds", (Json.ofArray toJson) x.nameEnds)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
@@ -357,7 +367,8 @@ instance : FromJson PrintingGrammar where
       indentation := (← j.getWith (Json.toOption fromJson?) "indentation"),
       width := (← j.getWith (Json.toOption fromJson?) "width"),
       uses := (← j.getWith (Json.toArray fromJson?) "uses"),
-      parsed := (← j.getWith (Json.toArray fromJson?) "parsed") }
+      parsed := (← j.getWith (Json.toArray fromJson?) "parsed"),
+      nameEnds := (← j.getWith (Json.toArray fromJson?) "nameEnds") }
 
 /-! ## Rules -/
 

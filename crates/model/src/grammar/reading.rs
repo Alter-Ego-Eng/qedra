@@ -13,11 +13,17 @@
 //!   knows as tests (`TUML_OWN_VARIABLE`): they say when to print;
 //! - a rule the grammar names `? parsed … ?` is read by the language's own
 //!   parser, as a class of words is: its body only prints;
-//! - a flag of one word (`many?="are"`) is read as that word, and is true
-//!   when read;
+//! - a flag of one word (`many?="are"`) or of several (`refuses?=( "or"
+//!   "refuses" )`) is read as those words, and is true when read;
+//! - a name of several words (a class the reader reads as a name,
+//!   `TUML_LOWER`) ends at a word of the language, before the phrases the
+//!   grammar lists (`? names end before "followed" "by", "that" ?`), and
+//!   where the next words (two at most) begin what its rule reads after
+//!   it: its follow, which the compiled parser gives the reader;
 //! - alternatives that begin with the same terms read them once, then
 //!   are decided by the next words: at most [`LOOKAHEAD`] of them, tried in
-//!   the grammar's order. When none is there, the last alternative that
+//!   the grammar's order. A class of words is tested at the next word, or
+//!   past it when it is one word the reader can test there (`TUML_UPPER`). When none is there, the last alternative that
 //!   begins with a class of words, or that may be empty, is read (and its
 //!   class says what it expected); with none, the choice says which words
 //!   it expected;
@@ -85,6 +91,8 @@ pub struct Reading<'g> {
     parsed: Vec<&'g str>,
     /// The classes of words that read nothing.
     tests: &'static [&'static str],
+    /// The classes of one word, tested past the next word too.
+    ahead: &'static [&'static str],
 }
 
 /// The parser compiled from a grammar reads with the reader of its
@@ -94,6 +102,11 @@ pub struct Reader {
     pub module: &'static str,
     pub classes: &'static [&'static str],
     pub tests: &'static [&'static str],
+    /// The classes of one word that can be tested past the next word.
+    pub ahead: &'static [&'static str],
+    /// The classes read as names of several words, which end where the
+    /// grammar says.
+    pub names: &'static [&'static str],
 }
 
 /// The reader of the language `g` reads: patches (the model language's
@@ -105,11 +118,22 @@ pub fn reader(g: &PrintingGrammar) -> Reader {
             module: "crate::tuml::transformation::reading",
             classes: crate::tuml::transformation::reading::CLASSES,
             tests: crate::tuml::transformation::reading::TESTS,
+            ahead: &[],
+            names: &[],
+        },
+        "tuml.print" => Reader {
+            module: "crate::tuml::syntax::model_reading",
+            classes: crate::tuml::syntax::model_reading::CLASSES,
+            tests: &[],
+            ahead: crate::tuml::syntax::model_reading::AHEAD,
+            names: crate::tuml::syntax::model_reading::NAMES,
         },
         _ => Reader {
             module: "crate::tuml::syntax::reading",
             classes: crate::tuml::syntax::reading::CLASSES,
             tests: &[],
+            ahead: &[],
+            names: &[],
         },
     }
 }
@@ -128,6 +152,7 @@ impl<'g> Reading<'g> {
             rules: g.rules.iter().map(|r| (r.name.as_str(), &r.body)).collect(),
             parsed: g.parsed.iter().map(String::as_str).collect(),
             tests: reader(g).tests,
+            ahead: reader(g).ahead,
         }
     }
 
@@ -289,7 +314,7 @@ impl<'g> Reading<'g> {
         for (i, r) in rests.iter().enumerate() {
             seqs.push((i, self.sequences(r, LOOKAHEAD)?));
         }
-        let decision = decide(&seqs, 0, &rests)?;
+        let decision = decide(&seqs, 0, &rests, self.ahead)?;
         Ok(Choice {
             prefix,
             rests,
@@ -304,6 +329,7 @@ fn decide(
     options: &[(usize, Vec<Vec<Atom>>)],
     offset: usize,
     rests: &[Vec<&Term>],
+    ahead: &[&str],
 ) -> Result<Decision, String> {
     if let [(only, _)] = options {
         return Ok(Decision::Take(*only));
@@ -349,7 +375,8 @@ fn decide(
         if matches!(a, Atom::Class(_)) && which.len() == 1 && Some(which[0]) == default {
             continue;
         }
-        if matches!(a, Atom::Class(_)) && (offset > 0 || which.len() > 1) {
+        let past = matches!(&a, Atom::Class(c) if offset > 0 && !ahead.contains(&c.as_str()));
+        if matches!(a, Atom::Class(_)) && (past || which.len() > 1) {
             return Err(format!(
                 "alternatives {} begin with the class {a:?}, which cannot be told apart",
                 list(&which)
@@ -371,7 +398,7 @@ fn decide(
                     )
                 })
                 .collect();
-            decide(&narrowed, offset + 1, rests)?
+            decide(&narrowed, offset + 1, rests, ahead)?
         } else {
             return Err(format!(
                 "alternatives {} begin with the same {LOOKAHEAD} words",
@@ -389,7 +416,11 @@ fn decide(
         offset,
         tests,
         default,
-        expected: expected(&shown, rests),
+        expected: if offset == 0 {
+            expected(&shown, rests)
+        } else {
+            phrases(options, offset)
+        },
     })
 }
 
@@ -429,6 +460,35 @@ fn expected(options: &[usize], rests: &[Vec<&Term>]) -> String {
         let w = format!("\"{w}\"");
         if !words.contains(&w) {
             words.push(w);
+        }
+    }
+    match words.split_last() {
+        None => "a word".into(),
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
+/// What a choice decided past the next word says it expected: the
+/// phrases of words its alternatives begin with (`"is an"`, `"is a"`).
+fn phrases(options: &[(usize, Vec<Vec<Atom>>)], offset: usize) -> String {
+    let mut words: Vec<String> = Vec::new();
+    for (_, seqs) in options {
+        for s in seqs {
+            let phrase: Option<Vec<&str>> = s.get(..=offset).and_then(|s| {
+                s.iter()
+                    .map(|a| match a {
+                        Atom::Word(w) => Some(w.as_str()),
+                        Atom::Class(_) => None,
+                    })
+                    .collect()
+            });
+            if let Some(p) = phrase {
+                let w = format!("\"{}\"", p.join(" "));
+                if !words.contains(&w) {
+                    words.push(w);
+                }
+            }
         }
     }
     match words.split_last() {
@@ -488,9 +548,9 @@ fn walk_check(reading: &Reading, classes: &[&str], rule: &str, t: &Term, out: &m
             }
         }
         Term::Assignment { term, operator, .. } => {
-            if *operator == AssignOperator::SetFlag && !matches!(**term, Term::Literal { .. }) {
+            if *operator == AssignOperator::SetFlag && !words(term) {
                 out.push(format!(
-                    "{rule}: a flag (?=) is read only as one word or punctuation"
+                    "{rule}: a flag (?=) is read only as words or punctuation"
                 ));
             }
             walk_check(reading, classes, rule, term, out);
@@ -516,6 +576,36 @@ fn walk_check(reading: &Reading, classes: &[&str], rule: &str, t: &Term, out: &m
         }
         Term::Literal { .. } | Term::RuleRef { .. } | Term::Layout { .. } | Term::Case { .. } => {}
     }
+}
+
+/// Whether `t` is words or punctuation only, as a flag is read.
+pub fn words(t: &Term) -> bool {
+    match t {
+        Term::Literal { .. } => true,
+        Term::Sequence { items } => items
+            .iter()
+            .all(|i| matches!(i, Term::Literal { .. } | Term::Layout { .. })),
+        _ => false,
+    }
+}
+
+/// The phrases before which every name ends, as the grammar lists them
+/// (`"followed" "by"`, `"in" TUML_UNIT`): each a list of words and
+/// classes of words.
+pub fn name_ends(g: &PrintingGrammar) -> Vec<Vec<Atom>> {
+    g.name_ends
+        .iter()
+        .map(|e| {
+            e.split_whitespace()
+                .map(
+                    |w| match w.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
+                        Some(w) => Atom::Word(w.to_string()),
+                        None => Atom::Class(w.to_string()),
+                    },
+                )
+                .collect()
+        })
+        .collect()
 }
 
 /// Whether `g` is meant to be read: it uses a class of words the

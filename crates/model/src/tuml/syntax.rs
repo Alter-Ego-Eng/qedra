@@ -26,6 +26,10 @@ mod preferences;
 
 pub mod reading;
 
+/// Models read by the parser compiled from their printing grammar (step
+/// 56b), back to back with this one.
+pub mod model_reading;
+
 /// The hand-written reader of a patch's head and operations, which the
 /// parser compiled from the grammar replaced (step 56b): the oracle the
 /// tests read every patch with.

@@ -20,7 +20,22 @@
    TUML_DURATION is a delay in milliseconds as words (`30 seconds`). In
    formulas, TUML_MINUS is a negative number after its sign (`−3`) and
    TUML_SUPERSCRIPT an integer exponent (`²`). TUML_SAME_ENDS prints
-   nothing and fits characters of a text whose two ends are the same. *)
+   nothing and fits characters of a text whose two ends are the same.
+
+   The same grammar reads models (step 56b): the self cartridge compiles
+   it into a parser too (generated/self/rust/model_parser.rs). Read,
+   TUML_UPPER is one capitalised word (TUML_LAST too), TUML_LOWER and
+   TUML_NAME a name of lowercase words, TUML_ARTICLE `A` or `An`,
+   TUML_SMALL_ARTICLE `a` or `an`, TUML_QUOTED a name in quotes; printed,
+   each is written as it is. A name ends at a word of the language,
+   before the phrases `? names end before ?` lists, and where the words
+   after it begin what its rule reads next (`of` after the name of a
+   derived value). The rules `? parsed ?` names are read by the model's
+   own parser: the declarations, types, values and conditions the next
+   two words do not decide. *)
+
+? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values ?
+? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 
 document returns Document =
     head=head { ? newline ? blocks+=block } ;
@@ -29,14 +44,17 @@ document returns Document =
    between the models used, one `and`, before the last of them or before
    the libraries. *)
 head returns Head =
-    "Model" name=WORD ? glue ? "," "version" version=NATURAL
-    [ ? glue ? "," "uses"
+    "Model" name=TUML_UPPER ? glue ? "," "version" version=NATURAL
+    [ ? glue ? "," uses_list ]
+    ? glue ? "." ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+uses_list returns Head =
+    "uses"
       ( [ models+=WORD { ? glue ? "," models+=WORD } "and" ] lastModel=WORD
       | [ models+=WORD { ? glue ? "," models+=WORD } "and" ]
         "the" ( oneLibrary?="library" | "libraries" )
-        [ libraries+=WORD { ? glue ? "," libraries+=WORD } "and" ] lastLibrary=WORD ) ]
-    ? glue ? "." ? newline ?
-    [ description=TUML_DESCRIPTION ? newline ? ] ;
+        [ libraries+=WORD { ? glue ? "," libraries+=WORD } "and" ] lastLibrary=WORD ) ;
 
 block returns Block =
     #CodeDeclaration code_declaration
@@ -107,19 +125,22 @@ pattern_others returns PatternWords = ( plural?="characters" | "character" ) "of
    has:`, `A Tag has no attributes.`: the attributes one a line, after the
    description. *)
 class_declaration returns ClassDeclaration =
-    article=WORD name=WORD
-    [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? "," ]
-    ( class_kind "and" "has" ? glue ? ":" ? newline ? class_body
-    | owned "and" "has" ? glue ? ":" ? newline ? class_body
-    | "has" ? glue ? ":" ? newline ? class_body
-    | class_kind ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-    | owned ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-    | "has" "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+    article=TUML_ARTICLE name=TUML_UPPER
+    [ ? glue ? "," "also" "called" otherNames+=TUML_UPPER { "or" otherNames+=TUML_UPPER } ? glue ? "," ]
+    ( class_kind
+      ( "and" "has" ? glue ? ":" ? newline ? class_body
+      | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] )
+    | owned
+      ( "and" "has" ? glue ? ":" ? newline ? class_body
+      | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] )
+    | "has"
+      ( ? glue ? ":" ? newline ? class_body
+      | "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ) ;
 
 class_kind returns ClassDeclaration =
-    abstract?="is" "an" "abstract" "kind" "of" general=WORD
+    abstract?="is" "an" "abstract" "kind" "of" general=TUML_UPPER
   | abstract?="is" "abstract"
-  | "is" "a" "kind" "of" general=WORD ;
+  | "is" "a" "kind" "of" general=TUML_UPPER ;
 
 (* `belongs to a Floor or a Wall`: the two owners of its objects. *)
 owned returns ClassDeclaration =
@@ -132,9 +153,9 @@ class_body returns ClassDeclaration =
 (* `item count, also called quantity: list of at most 4 integer from 0 to
    99`, `width: measure in metres with 2 decimals from 0.6 to 30`. *)
 attribute_line returns AttributeLine =
-    name=WORD [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ]
+    name=TUML_LOWER [ ? glue ? "," "also" "called" otherNames+=TUML_LOWER { "or" otherNames+=TUML_LOWER } ]
     ? glue ? ":" attribute_type
-    [ ? glue ? "," "initially" initial=value ]
+    [ ? glue ? "," "initially" initial=factor ]
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* The type of an attribute, also printed alone (in diagrams). *)
@@ -197,12 +218,12 @@ reading_line returns ReadingLine = "the" subject=WORD verb=WORD "the" object=WOR
 
 (* `The excess of a Pump is the delivered minus 100.` *)
 derived_declaration returns DerivedDeclaration =
-    "The" name=WORD "of" article=WORD className=WORD "is" value=value ? glue ? "." ? newline ?
+    "The" name=TUML_LOWER "of" article=TUML_SMALL_ARTICLE className=TUML_UPPER "is" value=value ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Rule "positive total" for an Order:`, its condition on the next line. *)
 rule_declaration returns RuleDeclaration =
-    "Rule" name=TUML_QUOTED "for" article=WORD className=WORD
+    "Rule" name=TUML_QUOTED "for" article=TUML_SMALL_ARTICLE className=TUML_UPPER
     [ "with" params+=named_parameter { "and" params+=named_parameter } ] ? glue ? ":" ? newline ?
     ? indent ? condition=condition ? glue ? "." ? newline ? ? dedent ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
@@ -396,18 +417,23 @@ invocation returns Expr =
 (* `Operation median with values (list of at most 8 integer) gives integer
    or refuses.`, or `:` and its cases one a line. *)
 operation_declaration returns OperationDeclaration =
-    "Operation" name=WORD [ "for" article=WORD context=WORD ]
+    "Operation" name=TUML_LOWER [ "for" article=TUML_SMALL_ARTICLE context=TUML_UPPER ]
     [ "with" params+=named_parameter { "and" params+=named_parameter } ]
     "gives" result=parameter_type [ refuses?=( "or" "refuses" ) ]
-    [ ? glue ? "," "decreasing" "the" measure=WORD ]
-    ( ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-      ? indent ? "-" cases+=case_line { "-" cases+=case_line } ? dedent ?
+    ( ? glue ? "," "decreasing" "the" measure=TUML_LOWER operation_body
+    | operation_body
     | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* Its cases, one a line: only an operation with a body calls itself, so
+   only one has a measure. *)
+operation_body returns OperationDeclaration =
+    ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? cases+=case_line { cases+=case_line } ? dedent ? ;
 
 (* `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is a
    Literal and …`. *)
 case_line returns CaseLine =
-    ( result=value | "refuses" )
+    "-" ( result=value | "refuses" )
     ( "if" "the" measure=WORD "is" article=WORD kind=WORD [ "and" condition=case_condition ]
     | "if" condition=condition
     | "otherwise" ) ? newline ? ;
@@ -416,7 +442,7 @@ case_line returns CaseLine =
    test and it are read as one condition, which never mixes `and` and `or`. *)
 case_condition returns Expr = and_chain | clause | "(" ? glue ? or_chain ? glue ? ")" ;
 
-named_parameter returns ParameterText = name=WORD "(" ? glue ? parameter_type ? glue ? ")" ;
+named_parameter returns ParameterText = name=TUML_LOWER "(" ? glue ? parameter_type ? glue ? ")" ;
 
 parameter_type returns ParameterText =
     [ "list" "of"
@@ -545,15 +571,18 @@ fix returns Effect = #SetEffect "set" "the" target=TUML_NAME "to" value=value ;
 
 (* `The House Home has:` and its values one a line, or `The Room Den.` *)
 instance_declaration returns InstanceDeclaration =
-    "The" className=TUML_LAST name=WORD
+    "The" className=TUML_LAST name=TUML_UPPER
     ( "has" ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
       ? indent ? "-" slots+=slot_line { "-" slots+=slot_line } ? dedent ?
     | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
 
 (* `rooms: Galley, Den and Hall`. *)
 slot_line returns SlotLine =
-    feature=TUML_NAME ? glue ? ":"
-    [ values+=datum { ? glue ? "," values+=datum } "and" ] lastValue=datum ? newline ? ;
+    feature=TUML_NAME ? glue ? ":" slot_values ? newline ? ;
+
+(* The values of a slot: one, or several separated by commas and `and`. *)
+slot_values returns SlotLine =
+    [ values+=datum { ? glue ? "," values+=datum } "and" ] lastValue=datum ;
 
 datum returns Datum =
     #IntDatum value=TUML_INTEGER

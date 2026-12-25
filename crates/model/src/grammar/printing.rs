@@ -51,6 +51,7 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
         width: None,
         uses: Vec::new(),
         parsed: Vec::new(),
+        name_ends: Vec::new(),
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -101,6 +102,12 @@ pub fn to_ebnf(g: &PrintingGrammar) -> String {
     }
     if !g.parsed.is_empty() {
         head.push_str(&format!("? parsed {} ?\n", g.parsed.join(", ")));
+    }
+    if !g.name_ends.is_empty() {
+        head.push_str(&format!(
+            "? names end before {} ?\n",
+            g.name_ends.join(", ")
+        ));
     }
     head + &rules
 }
@@ -175,6 +182,9 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     // parser (step 56b).
     let mut uses = Vec::new();
     let mut parsed = Vec::new();
+    // `? names end before "followed" "by", "that" ?`: the phrases before
+    // which every name of the language ends (step 56b).
+    let mut name_ends = Vec::new();
     while let Some(Tok::Special(text)) = p.peek().cloned() {
         let line = p.line();
         let number = |word: &str, low: i64, high: i64| {
@@ -190,9 +200,15 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
             uses.extend(rule_names(names));
         } else if let Some(names) = text.strip_prefix("parsed ") {
             parsed.extend(rule_names(names));
+        } else if let Some(ends) = text.strip_prefix("names end before ") {
+            name_ends.extend(
+                ends.split(',')
+                    .map(|e| e.split_whitespace().collect::<Vec<_>>().join(" "))
+                    .filter(|e| !e.is_empty()),
+            );
         } else {
             return Err(format!(
-                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, ? uses RULE, RULE ? or ? parsed RULE, RULE ?"
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, ? uses RULE, RULE ?, ? parsed RULE, RULE ? or ? names end before PHRASE, PHRASE ?"
             ));
         }
         p.at += 1;
@@ -236,6 +252,7 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         width,
         uses,
         parsed,
+        name_ends,
     })
 }
 

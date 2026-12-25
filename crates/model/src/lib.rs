@@ -117,6 +117,13 @@ pub mod patch_printer;
 #[path = "../../../generated/self/rust/patch_parser.rs"]
 pub(crate) mod patch_parser;
 
+/// Models read: the printing grammar `model/grammar/tuml.print.ebnf`
+/// compiled into a parser by the self cartridge (step 56b), the parts it
+/// leaves to the model's parser read by `tuml::syntax::model_reading`.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/model_parser.rs"]
+pub(crate) mod model_parser;
+
 /// What a transformation compiled to Rust calls (step 56a).
 pub mod transformed;
 

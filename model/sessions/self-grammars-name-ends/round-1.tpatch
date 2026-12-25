@@ -1,0 +1,44 @@
+Patch for Grammars, version 1.
+
+Replace:
+  A PrintingGrammar has:
+  > A grammar as people write it and printers follow it (step 54a), in ISO
+  > EBNF (ISO/IEC 14977): rules made of words, classes of words,
+  > references to rules, sequences, choices, optional parts and
+  > repetitions. `qed grammar` reads it from EBNF text and writes it back;
+  > its checking form, a BnfGrammar, is what the grammar gate checks.
+    - name: text
+    - start: text
+      > The first rule.
+    - rules: one or more GrammarRule
+    - indentation: optional integer from 1 to 8
+      > The spaces each `? indent ?` adds to the lines after it (step
+      > 54d), written before the first rule as `? indentation 4 ?`; two
+      > when absent.
+    - width: optional integer from 20 to 200
+      > The longest line, which groups and alternatives that must fit
+      > measure against (step 54d), written before the first rule as `?
+      > width 100 ?`; 100 when absent.
+    - uses: list of text
+      > When the grammar is a module of a larger one (qed's own languages
+      > in `model/grammar/qed/`, step 56): the rules of other modules it
+      > refers to, written before the first rule as `? uses value, factor
+      > ?`. They are its joins, the only places where a change to another
+      > module can change how it reads: `qed grammar NAME --check` refuses
+      > a reference to another module's rule that is not among them.
+    - parsed: list of text
+      > When a parser is compiled from the grammar as well (step 56b): the
+      > rules it leaves to the language's own parser, written before the
+      > first rule as `? parsed term, condition ?`. A reference to one reads
+      > what that parser reads there, as a class of words does, and the
+      > rule's own body only prints: a transformation's values and
+      > conditions, which the next two words do not decide.
+    - name ends: list of text
+      > When a parser is compiled from the grammar as well (step 56b): the
+      > phrases before which every name of the language ends, written
+      > before the first rule as `? names end before "followed" "by", "in"
+      > TUML_UNIT, "that" ?`, each as the words and classes of words it is
+      > made of. A name of several words also ends where the words after it
+      > begin what its rule reads next (at most two words), so the grammar
+      > says where each name ends: `of` after the name of a derived value,
+      > `for` and an article after the name of an operation.

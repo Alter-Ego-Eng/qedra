@@ -61,6 +61,8 @@ impl Cartridge for SelfCartridge {
         if input.model.name == "Sentences" {
             out.emit("rust/printer.rs".to_string(), printer::tuml()?)?;
             out.emit("rust/sentences_of.rs".to_string(), transformation::tuml()?)?;
+            // ... and read back by the same grammar (step 56b).
+            out.emit("rust/model_parser.rs".to_string(), reader::models()?)?;
         }
         // The printing grammar of patches, compiled.
         if input.model.name == "Patches" {
@@ -783,6 +785,7 @@ mod ops;
 pub mod parser;
 pub mod printer;
 mod queries;
+pub mod reader;
 mod rust_rules;
 mod spelling;
 pub mod transformation;
