@@ -7,7 +7,7 @@ mod auth;
 {{DATE}}mod db;
 mod error;
 mod model;
-mod store;
+{{SECRET}}mod store;
 mod telemetry;
 
 use std::error::Error;

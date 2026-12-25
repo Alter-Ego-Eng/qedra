@@ -16,6 +16,7 @@ publish = false
 path = "lib.rs"
 
 [dependencies]
+argon2 = "0.6"
 axum = "0.8"
 bytes = "1"
 deadpool-postgres = "0.14"

@@ -489,3 +489,33 @@ fn personal_data_is_never_printed() {
     let shop = generate("model/domain/shop.tuml", "local");
     assert!(!shop.files()["src/model.rs"].contains("[redacted]"));
 }
+
+/// A secret (step 58): no object, statement or answer outside
+/// `src/secret.rs` holds it, whatever else the model asks of its class;
+/// `scripts/e2e-secrets.sh` tries the rest on a database.
+#[test]
+fn a_secret_is_only_in_its_own_file() {
+    let out = generate("model/fixtures/patients.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    let object = model.split("pub struct Patient {").nth(1).unwrap();
+    let object = object.split('}').next().unwrap();
+    assert!(!object.contains("access_code"), "{object}");
+    assert!(!out.files()["src/store.rs"].contains("access_code"));
+    let secret = &out.files()["src/secret.rs"];
+    // It has no printed form and is no value of the database.
+    assert!(secret.contains("#[derive(Clone, Deserialize)]\npub struct Secret(String);"));
+    assert!(!secret.contains("impl ToSql") && !secret.contains("Debug"));
+    let schema = &out.files()["schema.sql"];
+    assert!(schema.contains("CREATE TABLE \"patient_access_code_secret\" ("));
+    let patient = schema.split("CREATE TABLE \"patient\" (").nth(1).unwrap();
+    assert!(!patient.split(");").next().unwrap().contains("access_code"));
+    let api = &out.files()["src/api.rs"];
+    assert!(
+        api.contains("\"/api/patients/{id}/access-code/check\""),
+        "{api}"
+    );
+    // A service without secrets has no such file.
+    let shop = generate("model/domain/shop.tuml", "local");
+    assert!(!shop.files().contains_key("src/secret.rs"));
+    assert!(!shop.files()["Cargo.toml"].contains("argon2"));
+}

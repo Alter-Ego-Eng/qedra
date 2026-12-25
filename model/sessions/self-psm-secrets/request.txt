@@ -1,0 +1,1 @@
+A secret is stored apart from its object, as a hash, with the number of wrong guesses since the last right one; the service has an operation that checks a guess.

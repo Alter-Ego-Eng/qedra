@@ -10,8 +10,8 @@ Transformation SqlSchema, version 1, from Psm to Sql.
 Make a Script from a Platform:
   - service: the name of the platform
   - profile: the profile of the platform
-  - tables: a CreateTable from each table of the tables of the database of the platform
-  - references: for each table of the tables of the database of the platform, a Reference from each foreign key of the foreign keys of the table, and the table
+  - tables: a CreateTable from each table of the tables of the database of the platform followed by a CreateTable from each secret of the secrets of the database of the platform
+  - references: (for each table of the tables of the database of the platform, a Reference from each foreign key of the foreign keys of the table, and the table) followed by a Reference from each secret of the secrets of the database of the platform
   - comments: for each table of the tables of the database of the platform, ((a Comment, the table, from the table followed by nothing if the table has a comment, otherwise nothing) followed by a Comment from each column of the columns of the table such that the column has a comment, and the table)
     > Each table's comment, then its columns'.
 
@@ -23,6 +23,25 @@ Make a CreateTable from a Table:
     > The rows of a class whose objects belong to one of two owners name
     > exactly one of them.
   - owners: the owner columns of the table
+
+Make a CreateTable from a HashedSecret:
+> One row for each object that has the secret: its hash, never the secret,
+> and the wrong guesses since the last right one.
+  - name: the name of the hashed secret
+  - columns: (a ColumnDefinition with name (the owner of the hashed secret followed by "_id"), type name "uuid", length nothing, array false, required true, default nothing and checks nothing) followed by (a ColumnDefinition with name "hash", type name "text", length nothing, array false, required true, default nothing and checks nothing) followed by (a ColumnDefinition with name "misses", type name "bigint", length nothing, array false, required true, default "0" and checks nothing) followed by a ColumnDefinition with name "missed", type name "timestamptz", length nothing, array false, required false, default nothing and checks nothing
+  - key: a PrimaryKey with name (the name of the hashed secret followed by "_pkey") and columns (the owner of the hashed secret followed by "_id")
+  - one owner: nothing
+  - owners: nothing
+
+Make a Reference from a HashedSecret:
+> The secret goes with its object.
+  - table: the name of the hashed secret
+  - name: the name of the hashed secret followed by "_" followed by the owner of the hashed secret followed by "_id_fkey"
+  - column: the owner of the hashed secret followed by "_id"
+  - target: the owner of the hashed secret
+  - target column: "id"
+  - cascade: true
+  - index: nothing
 
 Make a ColumnDefinition from a Column:
   - name: the name of the column

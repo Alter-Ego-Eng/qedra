@@ -39,6 +39,9 @@ An OperationKind is one of:
   - Query
     > Answers a query of the model (its source): the stored objects that
     > meet its condition, or the elements of a list of one object.
+  - Check
+    > Says whether a guess is a secret of an object (its source), and
+    > nothing else of it.
 
 A HttpMethod is one of: Get, Post, Patch, Delete.
 
@@ -116,6 +119,9 @@ Rule "services start within the scaling bounds" for a Platform:
 A Database has:
   - engine: DatabaseEngine
   - tables: list of Table
+  - secrets: list of HashedSecret
+    > What the model marks `, secret`: apart from the objects, so that no
+    > statement that reads an object reads a hash.
 
 A Table has:
 > One table per concrete class, and one per many-to-many association.
@@ -245,6 +251,28 @@ A Setting has:
   - name: text
   - value: optional text
   - secret: optional text
+
+A HashedSecret has:
+> A table of its own for one secret of a class: the key of the object, the
+> hash of the secret, and the wrong guesses since the last right one. After
+> too many, every guess is refused for a while: the hash makes a guess slow,
+> which a short secret needs more than.
+  - id: identifier
+  - name: text
+    > The table: `patient_access_code_secret`.
+  - source: identifier
+    > The attribute it stores.
+  - owner: text
+    > The table of the class.
+  - required: boolean
+    > Whether every object has one.
+  - min length: optional integer
+    > The fewest and most characters of the secret itself, checked before
+    > it is hashed.
+  - max length: optional integer
+  - guesses: integer from 1 to 100
+    > The wrong guesses allowed before the wait.
+  - wait minutes: integer from 1 to 1440
 
 Query secrets by name for a Security:
   each secret of the secrets, ordered by the name.

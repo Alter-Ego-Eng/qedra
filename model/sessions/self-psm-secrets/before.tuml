@@ -1,0 +1,260 @@
+Model Psm, version 1.
+> The platform-specific model (PSM) of a service: what the `local` and
+> `cloud` profiles lower a domain model to.
+>
+> The lowering in `crates/mda` is deterministic. Platform decisions (tables,
+> endpoints, security, observability, scaling and deployment) are made here,
+> once, so cartridges only print them and the Lean gate can check them.
+
+A SqlType is one of:
+> Column types; cartridges map them to each database's spelling.
+  - Uuid
+  - Text
+  - BigInt
+  - Numeric
+    > Exact decimal, without a fixed precision.
+  - Boolean
+  - Timestamp
+    > A moment: `timestamptz`, an instant kept in UTC.
+  - Date
+    > A day of the calendar: `date`.
+  - Jsonb
+    > An object contained once in the row's object, with what it
+    > contains: a JSON document (`jsonb`), naming its kind under `kind`
+    > when it is one of several.
+
+A DatabaseEngine is one of: Postgres.
+
+An OperationKind is one of:
+> What an API operation does.
+  - Health
+    > Liveness: the only operation that needs no authentication.
+  - List
+  - Create
+  - Read
+  - Update
+  - Delete
+  - Event
+    > Fires an event of the resource's state machine.
+  - Query
+    > Answers a query of the model (its source): the stored objects that
+    > meet its condition, or the elements of a list of one object.
+
+A HttpMethod is one of: Get, Post, Patch, Delete.
+
+An AuthKind is one of:
+  - StaticToken
+    > A bearer token from a secret; for a developer machine.
+  - Oidc
+    > OpenID Connect bearer tokens, checked against the issuer.
+
+A NetworkPolicy is one of:
+  - Open
+  - DefaultDeny
+    > Only declared connections between components are allowed.
+
+A SecretSource is one of:
+  - Generated
+    > Created on the machine at first start; never committed.
+  - External
+    > Provided by the operator, for example from a secret manager.
+
+An Exporter is one of: Otlp, Off.
+
+A LogFormat is one of: JsonStdout.
+
+A DeployTarget is one of: Compose, Kubernetes.
+
+A ComponentKind is one of: Service, Database, Collector.
+
+A Platform has:
+> The whole PSM of one domain model for one profile.
+  - name: text
+    > The service name, from the model name.
+  - profile: text
+  - model version: integer
+  - comment: optional text
+    > The domain model's description.
+  - database: Database
+  - api: Api
+  - security: Security
+  - observability: Observability
+  - scaling: Scaling
+  - deployment: Deployment
+
+Rule "a cluster serves over tls" for a Platform:
+  the target of the deployment is not equal to Kubernetes or the tls of the security is equal to true.
+> A service deployed on Kubernetes serves its API over TLS (catalogue entry
+> P.Tls).
+
+Rule "replicas are a range" for a Platform:
+  the min replicas of the scaling is at least 1 and the min replicas of the scaling is at most the max replicas of the scaling.
+> At least one replica, and no more than the maximum (catalogue entry
+> P.Replicas).
+
+Rule "foreign keys join what exists" for a Platform:
+  for each table of the tables of the database, for each key of the foreign keys of the table, (there is an other of the tables of the database such that the name of the other is equal to the target of the key) and (there is a column of the columns of the table such that the name of the column is equal to the column of the key).
+> A foreign key joins a column of its own table to a table that exists
+> (catalogue entry P.ForeignKey).
+
+Rule "settings name declared secrets" for a Platform:
+  for each component of the components of the deployment, for each setting of the settings of the component, the secret of the setting is absent or (there is a secret of the secrets of the security such that the name of the secret is equal to the secret of the setting).
+> A setting taken from a secret names one the security section declares
+> (catalogue entry P.SecretRef).
+
+Rule "credentials are never written" for a Platform:
+  for each component of the components of the deployment, for each setting of the settings of the component, the value of the setting is absent or not (the name of the setting contains "PASSWORD" or the name of the setting contains "TOKEN" or the name of the setting contains "SECRET" or the characters (the length of the name of the setting minus 3) to (the length of the name of the setting) of the name of the setting is equal to "_URL").
+> A setting whose name says it holds a credential (a password, a token, a
+> secret, or a URL that carries them) refers to a secret instead of
+> holding a value (catalogue entry P.SecretValue).
+
+Rule "services start within the scaling bounds" for a Platform:
+  for each component of the components of the deployment, the kind of the component is not equal to Service or (the replicas of the component is at least the min replicas of the scaling and the replicas of the component is at most the max replicas of the scaling).
+> A service starts with a number of replicas its scaling allows
+> (catalogue entry P.Replicas).
+
+A Database has:
+  - engine: DatabaseEngine
+  - tables: list of Table
+
+A Table has:
+> One table per concrete class, and one per many-to-many association.
+  - id: identifier
+  - name: text
+  - source: identifier
+    > The class or association it stores.
+  - columns: one or more Column
+  - foreign keys: list of ForeignKey
+  - comment: optional text
+    > From the description of its source; becomes `COMMENT ON TABLE`.
+  - owner columns: list of text
+    > The keys of the owners of a class whose objects belong to one of
+    > them (`A Load belongs to a Floor or a Wall.`), of which exactly one
+    > is set in each row; none for any other table.
+
+Rule "a table has a primary key" for a Table:
+  there is a column of the columns such that the primary key of the column is equal to true.
+> Every table has a key (catalogue entry P.PrimaryKey).
+
+A Column has:
+  - id: identifier
+  - name: text
+  - type: SqlType
+  - nullable: boolean
+  - primary key: boolean
+  - allowed: list of text
+    > The only values the column may hold (enumerations and states), as a
+    > check constraint; empty for any value.
+  - initial value: optional text
+  - source: optional identifier
+    > The attribute, association end or state machine it stores.
+  - comment: optional text
+  - max elements: optional integer
+    > For a list (`list of at most 8 integer`): the column is an array of
+    > values of its type, holding at most this many.
+  - max length: optional integer
+    > For a text with a length (`text of at most 80 characters`): the most
+    > characters it holds.
+
+Rule "arrays and lengths are sizes" for a Column:
+  (the max elements is absent or (the max elements is at least 2 and the primary key is equal to false)) and (the max length is absent or (the max length is at least 1 and the type is equal to Text)).
+> An array holds at least two values and is not part of a key; a length is
+> on a text and at least one character (catalogue entry P.Column).
+
+A ForeignKey has:
+  - id: identifier
+  - column: text
+  - target: text
+    > The referenced table; the referenced column is always its key.
+  - cascade: boolean
+    > Delete the row when the referenced row is deleted (composition).
+
+An Api has:
+  - base path: text
+  - operations: list of Operation
+
+Rule "routes are distinct" for an Api:
+  no two operations have the same method and the same path.
+> A request reaches one operation (catalogue entry P.Route).
+
+An Operation has:
+  - id: identifier
+  - kind: OperationKind
+  - method: HttpMethod
+  - path: text
+  - resource: optional text
+    > The table the operation works on.
+  - source: optional identifier
+  - event: optional text
+  - authenticated: boolean
+    > Set by the security pass.
+  - span: text
+    > The trace span name, set by the observability pass.
+
+Rule "an operation is authenticated" for an Operation:
+  the kind is equal to Health or the authenticated is equal to true.
+> Only the health check answers without authentication (catalogue entry
+> P.Auth).
+
+A Security has:
+  - auth: AuthKind
+  - tls: boolean
+  - network policy: NetworkPolicy
+  - secrets: list of Secret
+
+A Secret has:
+> A secret is referred to by name; its value never appears in a model or in
+> generated files.
+  - name: text
+  - source: SecretSource
+  - purpose: text
+
+An Observability has:
+  - service name: text
+  - logs: LogFormat
+  - traces: Exporter
+  - metrics: Exporter
+
+A Scaling has:
+  - min replicas: integer
+  - max replicas: integer
+  - target cpu percent: optional integer
+
+A Deployment has:
+  - target: DeployTarget
+  - components: list of Component
+
+A Component has:
+> A running part of the system: the service, its database, a telemetry
+> collector.
+  - name: text
+  - kind: ComponentKind
+  - image: text
+  - port: optional integer
+  - replicas: integer
+  - cpu millicores: optional integer
+    > CPU reserved for each replica; an autoscaler's target percentage is
+    > relative to it.
+  - memory mebibytes: optional integer
+    > Memory reserved for each replica, and its limit.
+  - settings: list of Setting
+
+A Setting has:
+> An environment setting of a component: a value, a secret reference, or
+> neither when the operator provides it at deployment.
+  - name: text
+  - value: optional text
+  - secret: optional text
+
+Query secrets by name for a Security:
+  each secret of the secrets, ordered by the name.
+> The secrets in the order of their names, as deployments list them.
+
+Query settings by name for a Component:
+  each setting of the settings, ordered by the name.
+> The settings in the order of their names, as deployments list them.
+
+Query replicated components for a Deployment with fewest (integer from 1 to 100):
+  each component of the components such that the replicas of the component is at least the fewest, ordered by the replicas, highest first.
+> The components that run at least that many replicas, the most
+> replicated first.

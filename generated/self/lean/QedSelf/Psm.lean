@@ -120,6 +120,9 @@ inductive OperationKind where
   /-- Answers a query of the model (its source): the stored objects that
     meet its condition, or the elements of a list of one object. -/
   | Query
+  /-- Says whether a guess is a secret of an object (its source), and
+    nothing else of it. -/
+  | Check
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson OperationKind where
@@ -132,6 +135,7 @@ instance : ToJson OperationKind where
     | .Delete => .str "Delete"
     | .Event => .str "Event"
     | .Query => .str "Query"
+    | .Check => .str "Check"
 
 instance : FromJson OperationKind where
   fromJson?
@@ -143,11 +147,12 @@ instance : FromJson OperationKind where
     | .str "Delete" => .ok .Delete
     | .str "Event" => .ok .Event
     | .str "Query" => .ok .Query
+    | .str "Check" => .ok .Check
     | _ => .error "expected a OperationKind"
 
 /-- Every value, in the order of the model. -/
 def OperationKind.all : _root_.List OperationKind :=
-  [.Health, .List, .Create, .Read, .Update, .Delete, .Event, .Query]
+  [.Health, .List, .Create, .Read, .Update, .Delete, .Event, .Query, .Check]
 
 /-- The value's name in the model. -/
 def OperationKind.name : OperationKind → _root_.String
@@ -159,6 +164,7 @@ def OperationKind.name : OperationKind → _root_.String
   | .Delete => "Delete"
   | .Event => "Event"
   | .Query => "Query"
+  | .Check => "Check"
 
 /-- The value's description in the model (empty if it has none). -/
 def OperationKind.description : OperationKind → _root_.String
@@ -170,6 +176,7 @@ def OperationKind.description : OperationKind → _root_.String
   | .Delete => ""
   | .Event => "Fires an event of the resource's state machine."
   | .Query => "Answers a query of the model (its source): the stored objects that\nmeet its condition, or the elements of a list of one object."
+  | .Check => "Says whether a guess is a secret of an object (its source), and\nnothing else of it."
 
 inductive HttpMethod where
   | Get
@@ -537,21 +544,74 @@ instance : FromJson Table where
       comment := (← j.getWith (Json.toOption fromJson?) "comment"),
       ownerColumns := (← j.getWith (Json.toArray fromJson?) "ownerColumns") }
 
+/-- A table of its own for one secret of a class: the key of the object, the
+  hash of the secret, and the wrong guesses since the last right one. After
+  too many, every guess is refused for a while: the hash makes a guess slow,
+  which a short secret needs more than. -/
+structure HashedSecret where
+  id : Id
+  /-- The table: `patient_access_code_secret`. -/
+  name : String
+  /-- The attribute it stores. -/
+  source : Id
+  /-- The table of the class. -/
+  owner : String
+  /-- Whether every object has one. -/
+  required : Bool
+  /-- The fewest and most characters of the secret itself, checked before
+    it is hashed. -/
+  minLength : Option Int
+  maxLength : Option Int
+  /-- The wrong guesses allowed before the wait. -/
+  guesses : Int
+  waitMinutes : Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson HashedSecret where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("name", toJson x.name),
+    ("source", toJson x.source),
+    ("owner", toJson x.owner),
+    ("required", toJson x.required),
+    ("minLength", (Json.ofOption toJson) x.minLength),
+    ("maxLength", (Json.ofOption toJson) x.maxLength),
+    ("guesses", toJson x.guesses),
+    ("waitMinutes", toJson x.waitMinutes)]
+
+instance : FromJson HashedSecret where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      name := (← j.getWith fromJson? "name"),
+      source := (← j.getWith fromJson? "source"),
+      owner := (← j.getWith fromJson? "owner"),
+      required := (← j.getWith fromJson? "required"),
+      minLength := (← j.getWith (Json.toOption fromJson?) "minLength"),
+      maxLength := (← j.getWith (Json.toOption fromJson?) "maxLength"),
+      guesses := (← j.getWith fromJson? "guesses"),
+      waitMinutes := (← j.getWith fromJson? "waitMinutes") }
+
 structure Database where
   engine : DatabaseEngine
   tables : Array Table
+  /-- What the model marks `, secret`: apart from the objects, so that no
+    statement that reads an object reads a hash. -/
+  secrets : Array HashedSecret
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Database where
   toJson x := .obj #[
     ("engine", toJson x.engine),
-    ("tables", (Json.ofArray toJson) x.tables)]
+    ("tables", (Json.ofArray toJson) x.tables),
+    ("secrets", (Json.ofArray toJson) x.secrets)]
 
 instance : FromJson Database where
   fromJson? j := do
     return {
       engine := (← j.getWith fromJson? "engine"),
-      tables := (← j.getWith (Json.toArray fromJson?) "tables") }
+      tables := (← j.getWith (Json.toArray fromJson?) "tables"),
+      secrets := (← j.getWith (Json.toArray fromJson?) "secrets") }
 
 structure Operation where
   id : Id

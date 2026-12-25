@@ -24,7 +24,7 @@ pub enum ApiError {
     /// A concurrent change locked the same objects in another order: the
     /// database undid this one, which may simply be sent again.
     Busy,
-    Internal(String),
+{{GUESSES}}    Internal(String),
 }
 
 impl From<tokio_postgres::Error> for ApiError {
@@ -109,7 +109,7 @@ impl IntoResponse for ApiError {
                     "message": "a concurrent change used the same objects: send the request again",
                 }),
             ),
-            ApiError::Internal(error) => {
+{{TOO_MANY}}            ApiError::Internal(error) => {
                 tracing::error!(%error, "internal error");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,

@@ -35,9 +35,12 @@ The parts of a Class are each attribute of the attrs of the chain of the class s
 The links of a Class are each attribute of the attrs of the chain of the class such that the type of the attribute is a ClassTypeRef and the upper of the multiplicity of the attribute is not equal to 1 and the kind of the attribute is equal to "Ref".
 > Lists of references: each gets a join table.
 
-The stored of a Class are each attribute of the attrs of the chain of the class such that not (the type of the attribute is a ClassTypeRef and the upper of the multiplicity of the attribute is not equal to 1).
+The stored of a Class are each attribute of the attrs of the chain of the class such that not (the type of the attribute is a ClassTypeRef and the upper of the multiplicity of the attribute is not equal to 1) and not (the sensitivity of the attribute is equal to "Secret").
 > The attributes stored in the class's own row: values, lists of values
 > (arrays) and single references (foreign keys).
+
+The secrets of a Class are each attribute of the attrs of the chain of the class such that the sensitivity of the attribute is equal to "Secret".
+> Each stored apart, as a hash.
 
 The references of a Class are each attribute of the stored of the class such that the type of the attribute is a ClassTypeRef and the kind of the attribute is equal to "Ref".
 
@@ -88,6 +91,8 @@ Refuse an Attribute if the type of the attribute is a ClassTypeRef and (the kind
 Refuse an Attribute if the type of the attribute is a ClassTypeRef and (the kind of the attribute is equal to "Ref" or the upper of the multiplicity of the attribute is not equal to 1) and the abstract of the Class identified by the target of the type of the attribute is equal to true and there is a class of the concrete classes of the model such that there is an other of the attrs of the chain of the class such that the other is equal to the attribute: the target of the type of the attribute followed by " is abstract, so it has no table to refer to; refer to one of its concrete kinds".
 > A reference is a key to a table, and an abstract class has none.
 
+Refuse an Attribute if the sensitivity of the attribute is equal to "Secret" and there is a class of the classes of the model such that (the embedded of the class is equal to true and there is an other of the attrs of the class such that the other is equal to the attribute): "a secret inside an object contained once is not stored yet: give it to the object that contains it".
+
 Refuse an AssociationEnd if the embedded of the Class identified by the participant of the association end is equal to true: the participant of the association end followed by " is contained once in another object, stored in its row as JSON, so it has no table to refer to or to list".
 
 Refuse an AssociationEnd if the abstract of the Class identified by the participant of the association end is equal to true: the participant of the association end followed by " is abstract, so it has no table to refer to; refer to one of its concrete kinds".
@@ -96,6 +101,8 @@ Refuse an Attribute if not (the type of the attribute is a ClassTypeRef) and the
 > A list of values is an array column, which needs a size.
 
 Refuse a Query if (the query has a selects or the query has a context) and (the abstract of the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query) is equal to true or the embedded of the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query) is equal to true): (the selects of the query if the query has a selects, otherwise the context of the query) followed by " is not stored in a table of its own (an abstract class, or one contained once in another): query a class with a table".
+
+Refuse a HashedSecret of Psm at the source of the hashed secret if there is a table of the tables of the database of the platform such that the name of the table is equal to the name of the hashed secret: "its table " followed by the name of the hashed secret followed by " has the name of another table; rename one of them".
 
 Refuse a Column of Psm at the source of the column if the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) is not equal to the column: "column " followed by the name of the column followed by " of table " followed by the name of the first of (each table of the tables of the database of the platform such that there is a kept of the columns of the table such that the kept is equal to the column) followed by " would store both " followed by (the source of the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) if the first of (each other of the columns of the tables of the database of the platform such that the id of the other is equal to the id of the column) has a source, otherwise "the primary key") followed by " and " followed by the source of the column followed by "; rename one of them".
 > Two values of a class stored in one column.
@@ -120,6 +127,18 @@ Make a Platform from a Model and a Profile:
 Make a Database from a Model:
   - engine: "Postgres"
   - tables: a Table from each class of the concrete classes of the model, and the model followed by (for each class of the concrete classes of the model, a Table, the link, from each attribute of the links of the class, and the class) followed by a Table, the association, from each association of the associations of the model such that the paired of the association is equal to false
+  - secrets: for each class of the concrete classes of the model, a HashedSecret from each attribute of the secrets of the class, and the class
+
+Make a HashedSecret from an Attribute and a Class:
+  - id: the table of the class followed by "." followed by the snake case of the name of the attribute followed by ".secret"
+  - name: the table of the class followed by "_" followed by the snake case of the name of the attribute followed by "_secret"
+  - source: the id of the attribute
+  - owner: the table of the class
+  - required: whether the lower of the multiplicity of the attribute is greater than 0
+  - min length: the minimum length of the attribute
+  - max length: the length of the attribute
+  - guesses: 5
+  - wait minutes: 15
 
 Make a Table from a Class and a Model:
 > One table per concrete class: a key, the class's values and references
@@ -305,7 +324,7 @@ Make an Api from a Model:
 > The health check, then for each concrete class: its collection and its
 > objects, one operation per event of its life cycles, and its queries.
   - base path: "/api"
-  - operations: an Operation, the health, from the model followed by (for each class of the concrete classes of the model, (an Operation, the list, from the class followed by an Operation, the create, from the class followed by an Operation, the read, from the class followed by an Operation, the update, from the class followed by (an Operation, the delete, from the class if the class has no machines, otherwise nothing) followed by (for each machine of the machines of the class, an Operation, the event, from each transition of the events of the machine, and the machine, and the class) followed by an Operation, the query, from each query of the queries of the model such that the selects of the query is equal to the id of the class or the context of the query is equal to the id of the class, and the class))
+  - operations: an Operation, the health, from the model followed by (for each class of the concrete classes of the model, (an Operation, the list, from the class followed by an Operation, the create, from the class followed by an Operation, the read, from the class followed by an Operation, the update, from the class followed by (an Operation, the delete, from the class if the class has no machines, otherwise nothing) followed by (for each machine of the machines of the class, an Operation, the event, from each transition of the events of the machine, and the machine, and the class) followed by an Operation, the check, from each attribute of the secrets of the class, and the class followed by an Operation, the query, from each query of the queries of the model such that the selects of the query is equal to the id of the class or the context of the query is equal to the id of the class, and the class))
 
 Make an Operation, the health, from a Model:
   - id: "health"
@@ -385,6 +404,18 @@ Make an Operation, the event, from a Transition and a StateMachine and a Class:
   - event: the name of the event of the transition
   - authenticated: true
   - span: "POST " followed by the item of the class followed by "/" followed by the kebab case of the name of the event of the transition
+
+Make an Operation, the check, from an Attribute and a Class:
+> A guess is in the body of the request, never in its address.
+  - id: the table of the class followed by ".check." followed by the snake case of the name of the attribute
+  - kind: "Check"
+  - method: "Post"
+  - path: the item of the class followed by "/" followed by the kebab case of the name of the attribute followed by "/check"
+  - resource: the table of the class
+  - source: the id of the attribute
+  - event: nothing
+  - authenticated: true
+  - span: "POST " followed by the item of the class followed by "/" followed by the kebab case of the name of the attribute followed by "/check"
 
 Make an Operation, the query, from a Query and a Class:
 > A finder answers on the collection; a query of a list, or one that

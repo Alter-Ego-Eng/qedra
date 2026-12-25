@@ -37,10 +37,10 @@ impl Cartridge for SqlPostgres {
     fn profiles(&self) -> &'static [&'static str] {
         &["local", "cloud"]
     }
-    // The schema holds no value. A secret needs a column for its hash, which
-    // the services do not write yet.
+    // The schema holds no value; a secret has a table of its own, which has a
+    // column for its hash and none for itself.
     fn protects(&self) -> &'static [Sensitivity] {
-        &[Sensitivity::Personal]
+        &[Sensitivity::Personal, Sensitivity::Secret]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         out.emit("schema.sql", schema_of(input.platform()?, input.model)?)

@@ -38,6 +38,7 @@ pub const DECLARED: &[&str] = &[
     "Deployment",
     "Component",
     "Setting",
+    "HashedSecret",
 ];
 
 /// Column types; cartridges map them to each database's spelling.
@@ -146,12 +147,15 @@ pub enum OperationKind {
     /// Answers a query of the model (its source): the stored objects that
     /// meet its condition, or the elements of a list of one object.
     Query,
+    /// Says whether a guess is a secret of an object (its source), and
+    /// nothing else of it.
+    Check,
 }
 
 impl OperationKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Health,
         Self::List,
         Self::Create,
@@ -160,6 +164,7 @@ impl OperationKind {
         Self::Delete,
         Self::Event,
         Self::Query,
+        Self::Check,
     ];
 
     /// The value's name in the model.
@@ -173,6 +178,7 @@ impl OperationKind {
             Self::Delete => "Delete",
             Self::Event => "Event",
             Self::Query => "Query",
+            Self::Check => "Check",
         }
     }
 
@@ -188,6 +194,9 @@ impl OperationKind {
             Self::Event => "Fires an event of the resource's state machine.",
             Self::Query => {
                 "Answers a query of the model (its source): the stored objects that\nmeet its condition, or the elements of a list of one object."
+            }
+            Self::Check => {
+                "Says whether a guess is a secret of an object (its source), and\nnothing else of it."
             }
         }
     }
@@ -477,6 +486,9 @@ pub struct Platform {
 pub struct Database {
     pub engine: DatabaseEngine,
     pub tables: Vec<Table>,
+    /// What the model marks `, secret`: apart from the objects, so that no
+    /// statement that reads an object reads a hash.
+    pub secrets: Vec<HashedSecret>,
 }
 
 /// One table per concrete class, and one per many-to-many association.
@@ -624,6 +636,31 @@ pub struct Setting {
     pub name: String,
     pub value: Option<String>,
     pub secret: Option<String>,
+}
+
+/// A table of its own for one secret of a class: the key of the object, the
+/// hash of the secret, and the wrong guesses since the last right one. After
+/// too many, every guess is refused for a while: the hash makes a guess slow,
+/// which a short secret needs more than.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HashedSecret {
+    pub id: Id,
+    /// The table: `patient_access_code_secret`.
+    pub name: String,
+    /// The attribute it stores.
+    pub source: Id,
+    /// The table of the class.
+    pub owner: String,
+    /// Whether every object has one.
+    pub required: bool,
+    /// The fewest and most characters of the secret itself, checked before
+    /// it is hashed.
+    pub min_length: Option<i64>,
+    pub max_length: Option<i64>,
+    /// The wrong guesses allowed before the wait.
+    pub guesses: i64,
+    pub wait_minutes: i64,
 }
 
 #[rustfmt::skip]

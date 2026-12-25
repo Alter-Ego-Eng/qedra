@@ -194,6 +194,7 @@
   "comment": null,
   "database": {
     "engine": "Postgres",
+    "secrets": [],
     "tables": [
       {
         "columns": [

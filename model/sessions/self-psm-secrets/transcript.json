@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-psm-secrets/before.tuml",
+  "change": "A secret is stored apart from its object, as a hash, with the number of wrong guesses since the last right one; the service has an operation that checks a guess.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Psm, version 1.\n\nReplace:\n  An OperationKind is one of:\n  > What an API operation does.\n    - Health\n      > Liveness: the only operation that needs no authentication.\n    - List\n    - Create\n    - Read\n    - Update\n    - Delete\n    - Event\n      > Fires an event of the resource's state machine.\n    - Query\n      > Answers a query of the model (its source): the stored objects that\n      > meet its condition, or the elements of a list of one object.\n    - Check\n      > Says whether a guess is a secret of an object (its source), and\n      > nothing else of it.\n\nAdd:\n  A Database has:\n    - secrets: list of HashedSecret\n      > What the model marks `, secret`: apart from the objects, so that no\n      > statement that reads an object reads a hash.\n\nAdd:\n  A HashedSecret has:\n  > A table of its own for one secret of a class: the key of the object, the\n  > hash of the secret, and the wrong guesses since the last right one. After\n  > too many, every guess is refused for a while: the hash makes a guess slow,\n  > which a short secret needs more than.\n    - id: identifier\n    - name: text\n      > The table: `patient_access_code_secret`.\n    - source: identifier\n      > The attribute it stores.\n    - owner: text\n      > The table of the class.\n    - required: boolean\n      > Whether every object has one.\n    - min length: optional integer\n      > The fewest and most characters of the secret itself, checked before\n      > it is hashed.\n    - max length: optional integer\n    - guesses: integer from 1 to 100\n      > The wrong guesses allowed before the wait.\n    - wait minutes: integer from 1 to 1440\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

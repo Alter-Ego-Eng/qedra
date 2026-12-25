@@ -48,6 +48,7 @@ fn handler_name(view: &View<'_>, op: &Operation) -> Result<String, CartridgeErro
             let q = query_of(view, op)?;
             crate::query::function(c, q)
         }
+        OperationKind::Check => secret_of(c, op)?.handler(),
         OperationKind::Health => unreachable!(),
     })
 }
@@ -66,6 +67,18 @@ fn class_of<'v, 'a>(
                 format!("no class is stored in the table {resource}"),
             )
         })
+}
+
+/// The secret a check is about: its source.
+fn secret_of<'c, 'a>(
+    c: &'c ClassView<'a>,
+    op: &Operation,
+) -> Result<&'c crate::secrets::SecretView<'a>, CartridgeError> {
+    let id = op.source.as_deref().unwrap_or_default();
+    c.secrets
+        .iter()
+        .find(|x| x.kept.source == id)
+        .ok_or_else(|| unsupported(&op.id, format!("no secret {id}")))
 }
 
 /// The query a query operation answers: its source.
@@ -136,7 +149,8 @@ fn handler(view: &View<'_>, op: &Operation) -> Result<String, CartridgeError> {
                 owner_checks(view, c, false)?.1,
                 own_checks(view, c, &[])?
             ));
-            if own.is_empty() {
+            let (take, hash, put) = secret_steps(c, "new");
+            if own.is_empty() && put.is_empty() {
                 s.push_str(&format!(
                     "    let item = {ty}::new(Uuid::new_v4(), new);\n    ensure(item.violations())?;\n    let db = app.pool.get().await?;\n    store::{var}_insert(&**db, &item).await?;\n    Ok((StatusCode::CREATED, Json(item)))\n}}\n"
                 ));
@@ -144,7 +158,7 @@ fn handler(view: &View<'_>, op: &Operation) -> Result<String, CartridgeError> {
                 // Stored first, so that a missing object is the reference
                 // error of the database; then the rules that read it.
                 s.push_str(&format!(
-                    "    let item = {ty}::new(Uuid::new_v4(), new);\n    ensure(item.violations())?;\n    let mut db = app.pool.get().await?;\n    let tx = db.transaction().await?;\n    store::{var}_insert(&*tx, &item).await?;\n{own}    tx.commit().await?;\n    Ok((StatusCode::CREATED, Json(item)))\n}}\n"
+                    "{take}    let item = {ty}::new(Uuid::new_v4(), new);\n    ensure(item.violations())?;\n{hash}    let mut db = app.pool.get().await?;\n    let tx = db.transaction().await?;\n    store::{var}_insert(&*tx, &item).await?;\n{put}{own}    tx.commit().await?;\n    Ok((StatusCode::CREATED, Json(item)))\n}}\n"
                 ));
             }
         }
@@ -176,8 +190,9 @@ fn handler(view: &View<'_>, op: &Operation) -> Result<String, CartridgeError> {
                 own_checks(view, c, &[])?,
                 reverse_checks(view, c)?
             ));
+            let (take, hash, put) = secret_steps(c, "changes");
             s.push_str(&format!(
-                "    let mut db = app.pool.get().await?;\n    let tx = db.transaction().await?;\n    let mut item = store::{var}_get(&*tx, id, true).await?;\n{was}    item.apply(changes);\n    ensure(item.violations())?;\n    store::{var}_update(&*tx, &item).await?;\n{checks}    tx.commit().await?;\n    Ok(Json(item))\n}}\n"
+                "{take}{hash}    let mut db = app.pool.get().await?;\n    let tx = db.transaction().await?;\n    let mut item = store::{var}_get(&*tx, id, true).await?;\n{was}    item.apply(changes);\n    ensure(item.violations())?;\n    store::{var}_update(&*tx, &item).await?;\n{put}{checks}    tx.commit().await?;\n    Ok(Json(item))\n}}\n"
             ));
         }
         OperationKind::Delete => {
@@ -268,9 +283,28 @@ fn handler(view: &View<'_>, op: &Operation) -> Result<String, CartridgeError> {
             let q = query_of(view, op)?;
             s.push_str(&crate::query::handler(view, c, q, &head, state, path)?);
         }
+        OperationKind::Check => {
+            s.push_str(&layout::signature(
+                0,
+                &head,
+                &[state, path, "Json(guess): Json<secret::Guess>".into()],
+                " -> Result<Json<secret::Checked>, ApiError>",
+            ));
+            s.push_str(&secret_of(c, op)?.answer());
+        }
         OperationKind::Health => unreachable!(),
     }
     Ok(s)
+}
+
+/// What a handler that takes an object does with its secrets: takes them
+/// from the request, hashes them, stores them.
+fn secret_steps(c: &ClassView<'_>, from: &str) -> (String, String, String) {
+    (
+        c.secrets.iter().map(|x| x.take(from)).collect(),
+        c.secrets.iter().map(|x| x.hashed(from)).collect(),
+        c.secrets.iter().map(|x| x.put(from)).collect(),
+    )
 }
 
 /// `src/api.rs`.
@@ -345,7 +379,12 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     names.dedup();
     s.push_str(&layout::use_list("crate::model::", &names));
     s.push('\n');
-    s.push_str("use crate::{store, telemetry};\n");
+    let secret = view.classes.iter().any(|c| !c.secrets.is_empty());
+    s.push_str(if secret {
+        "use crate::{secret, store, telemetry};\n"
+    } else {
+        "use crate::{store, telemetry};\n"
+    });
     let _ = metrics_or_logs;
 
     s.push_str(

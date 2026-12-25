@@ -1,0 +1,49 @@
+Patch for Psm, version 1.
+
+Replace:
+  An OperationKind is one of:
+  > What an API operation does.
+    - Health
+      > Liveness: the only operation that needs no authentication.
+    - List
+    - Create
+    - Read
+    - Update
+    - Delete
+    - Event
+      > Fires an event of the resource's state machine.
+    - Query
+      > Answers a query of the model (its source): the stored objects that
+      > meet its condition, or the elements of a list of one object.
+    - Check
+      > Says whether a guess is a secret of an object (its source), and
+      > nothing else of it.
+
+Add:
+  A Database has:
+    - secrets: list of HashedSecret
+      > What the model marks `, secret`: apart from the objects, so that no
+      > statement that reads an object reads a hash.
+
+Add:
+  A HashedSecret has:
+  > A table of its own for one secret of a class: the key of the object, the
+  > hash of the secret, and the wrong guesses since the last right one. After
+  > too many, every guess is refused for a while: the hash makes a guess slow,
+  > which a short secret needs more than.
+    - id: identifier
+    - name: text
+      > The table: `patient_access_code_secret`.
+    - source: identifier
+      > The attribute it stores.
+    - owner: text
+      > The table of the class.
+    - required: boolean
+      > Whether every object has one.
+    - min length: optional integer
+      > The fewest and most characters of the secret itself, checked before
+      > it is hashed.
+    - max length: optional integer
+    - guesses: integer from 1 to 100
+      > The wrong guesses allowed before the wait.
+    - wait minutes: integer from 1 to 1440

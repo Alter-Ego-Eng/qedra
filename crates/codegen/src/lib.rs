@@ -64,12 +64,15 @@ mod tests {
                 assert!(out.files().is_empty());
             }
         }
-        // No cartridge keeps a secret yet but those that see no value.
+        // Those that keep a secret: by a hash, or by seeing no value.
         let keeps: Vec<&str> = registry()
             .iter()
             .filter(|c| c.protects().contains(&Sensitivity::Secret))
             .map(|c| c.id())
             .collect();
-        assert_eq!(keeps, ["deploy-compose", "deploy-k8s"]);
+        assert_eq!(
+            keeps,
+            ["sql-postgres", "rust-axum", "deploy-compose", "deploy-k8s"]
+        );
     }
 }

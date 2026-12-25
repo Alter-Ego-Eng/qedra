@@ -4,12 +4,14 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use qed_model::ir::{AttrKind, Class, Model, Multiplicity, PrimType, StateMachine, TypeRef};
+use qed_model::ir::{
+    AttrKind, Attribute, Class, Model, Multiplicity, PrimType, Sensitivity, StateMachine, TypeRef,
+};
 use qed_model::psm::{
     Api, AuthKind, Column, Component, ComponentKind, Database, DatabaseEngine, DeployTarget,
-    Deployment, Exporter, ForeignKey, HttpMethod, LogFormat, NetworkPolicy, Observability,
-    Operation, OperationKind, Platform, Scaling, Secret, SecretSource, Security, Setting, SqlType,
-    Table,
+    Deployment, Exporter, ForeignKey, HashedSecret, HttpMethod, LogFormat, NetworkPolicy,
+    Observability, Operation, OperationKind, Platform, Scaling, Secret, SecretSource, Security,
+    Setting, SqlType, Table,
 };
 
 use crate::profile::{self, Profile};
@@ -331,6 +333,12 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
     // What a JSON document holds: values and objects contained once.
     for c in ctx.model.classes.iter().filter(|c| ctx.embedded(c)) {
         for a in &c.attrs {
+            if is_secret(a) {
+                return fail(
+                    &a.id,
+                    "a secret inside an object contained once is not stored yet: give it to the object that contains it",
+                );
+            }
             if matches!(a.r#type, TypeRef::ClassTypeRef { .. })
                 && (a.kind == AttrKind::Ref || !single(&a.multiplicity))
             {
@@ -359,7 +367,7 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
         key.primary_key = true;
         t.columns.push(key);
         for k in ctx.chain(c) {
-            for a in &k.attrs {
+            for a in k.attrs.iter().filter(|a| !is_secret(a)) {
                 let col = snake(&a.name);
                 match (&a.r#type, single(&a.multiplicity)) {
                     (TypeRef::PrimTypeRef { prim }, true) => {
@@ -576,10 +584,49 @@ fn storage(ctx: &Ctx<'_>) -> Result<Database> {
         }
         tables.push(j);
     }
+    let secrets = secrets(ctx, &tables)?;
     Ok(Database {
         engine: DatabaseEngine::Postgres,
         tables,
+        secrets,
     })
+}
+
+fn is_secret(a: &Attribute) -> bool {
+    a.sensitivity == Some(Sensitivity::Secret)
+}
+
+/// A table for each secret of each class, its ancestors' first.
+fn secrets(ctx: &Ctx<'_>, tables: &[Table]) -> Result<Vec<HashedSecret>> {
+    let mut out = Vec::new();
+    for c in ctx.concrete() {
+        let owner = snake(&c.name);
+        for a in ctx.chain(c).iter().flat_map(|k| &k.attrs) {
+            if !is_secret(a) {
+                continue;
+            }
+            let column = snake(&a.name);
+            let name = format!("{owner}_{column}_secret");
+            if tables.iter().any(|t| t.name == name) {
+                return fail(
+                    &a.id,
+                    format!("its table {name} has the name of another table; rename one of them"),
+                );
+            }
+            out.push(HashedSecret {
+                id: format!("{owner}.{column}.secret"),
+                name,
+                source: a.id.clone(),
+                owner: owner.clone(),
+                required: a.multiplicity.lower > 0,
+                min_length: a.minimum_length,
+                max_length: a.length,
+                guesses: 5,
+                wait_minutes: 15,
+            });
+        }
+    }
+    Ok(out)
 }
 
 // ---- 2. API -----------------------------------------------------------------
@@ -667,6 +714,22 @@ fn api(ctx: &Ctx<'_>) -> Result<Api> {
                 op.event = Some(event.to_string());
                 ops.push(op);
             }
+        }
+        // A guess at a secret, in the body of a request.
+        for a in ctx.chain(c).iter().flat_map(|k| &k.attrs) {
+            if !is_secret(a) {
+                continue;
+            }
+            let name = snake(&a.name);
+            let mut op = operation(
+                format!("{table}.check.{name}"),
+                OperationKind::Check,
+                HttpMethod::Post,
+                format!("{item}/{}/check", name.replace('_', "-")),
+            );
+            op.resource = Some(table.clone());
+            op.source = Some(a.id.clone());
+            ops.push(op);
         }
         // Queries: a finder answers on the collection, a query of a list or
         // one that follows an association on one object; all read, so all

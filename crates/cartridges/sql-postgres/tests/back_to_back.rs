@@ -102,6 +102,16 @@ fn by_hand(p: &Platform) -> String {
         s.push('\n');
         s.push_str(&create(t));
     }
+    // A secret: one row an object, with its hash and the wrong guesses.
+    for x in &p.database.secrets {
+        s.push_str(&format!(
+            "\nCREATE TABLE {} (\n  {} uuid NOT NULL,\n  \"hash\" text NOT NULL,\n  \"misses\" bigint NOT NULL DEFAULT '0',\n  \"missed\" timestamptz,\n  CONSTRAINT {} PRIMARY KEY ({})\n);\n",
+            quote(&x.name),
+            quote(&format!("{}_id", x.owner)),
+            quote(&format!("{}_pkey", x.name)),
+            quote(&format!("{}_id", x.owner)),
+        ));
+    }
     for t in &p.database.tables {
         for f in &t.foreign_keys {
             s.push('\n');
@@ -127,6 +137,15 @@ fn by_hand(p: &Platform) -> String {
                 ));
             }
         }
+    }
+    for x in &p.database.secrets {
+        s.push_str(&format!(
+            "\nALTER TABLE {} ADD CONSTRAINT {}\n  FOREIGN KEY ({}) REFERENCES {} (\"id\") ON DELETE CASCADE;\n",
+            quote(&x.name),
+            quote(&format!("{}_{}_id_fkey", x.name, x.owner)),
+            quote(&format!("{}_id", x.owner)),
+            quote(&x.owner),
+        ));
     }
     let mut comments = Vec::new();
     for t in &p.database.tables {

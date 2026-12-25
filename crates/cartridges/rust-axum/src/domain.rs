@@ -67,6 +67,7 @@ pub struct ClassView<'a> {
     pub machine: Option<(&'a StateMachine, String)>,
     pub rules: Vec<&'a Invariant>,
     pub events: Vec<Event<'a>>,
+    pub secrets: Vec<crate::secrets::SecretView<'a>>,
 }
 
 impl ClassView<'_> {
@@ -292,6 +293,7 @@ impl<'a> View<'a> {
                 machine: machine.map(|m| (m, state_enum.unwrap())),
                 rules,
                 events,
+                secrets: crate::secrets::of(model, platform, table)?,
             });
         }
         let mut enums = Vec::new();
@@ -701,7 +703,7 @@ fn gen_struct(c: &ClassView<'_>) -> String {
     s.push_str("}\n");
     s.push_str(&printed);
 
-    let empty = c.editable().next().is_none();
+    let empty = c.editable().next().is_none() && c.secrets.is_empty();
     s.push_str(&format!(
         "\n/// A new {}, as a client creates it.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{{}",
         c.class.name,
@@ -728,6 +730,9 @@ fn gen_struct(c: &ClassView<'_>) -> String {
             s.push_str("    #[serde(default)]\n");
         }
         s.push_str(&format!("    pub {}: {},\n", f.ident, f.ty));
+    }
+    for x in &c.secrets {
+        s.push_str(&x.new_field());
     }
     s.push_str("}\n");
 
@@ -758,6 +763,9 @@ fn gen_struct(c: &ClassView<'_>) -> String {
                 rust::optional(&f.ty)
             ));
         }
+    }
+    for x in &c.secrets {
+        s.push_str(&x.changes_field());
     }
     s.push_str("}\n");
     s
@@ -872,10 +880,9 @@ pub fn model_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         view.model.name
     ));
     let stored_enums = view.enums.iter().any(|e| e.stored);
-    let nullable = view
-        .classes
-        .iter()
-        .any(|c| c.editable().any(|f| f.column.nullable));
+    let nullable = view.classes.iter().any(|c| {
+        c.editable().any(|f| f.column.nullable) || c.secrets.iter().any(|x| !x.kept.required)
+    });
     let mut uses = Vec::new();
     if stored_enums {
         uses.push("use std::fmt;\nuse std::str::FromStr;\n".to_string());

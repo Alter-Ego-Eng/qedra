@@ -243,6 +243,8 @@ jobs:
           { echo "## Resources of the generated service"; echo; cat "$RUNNER_TEMP/service.md"; } >>"$GITHUB_STEP_SUMMARY"
       - name: Queries that follow associations answer from PostgreSQL as the model says, circles included
         run: scripts/e2e-queries.sh
+      - name: Secrets are stored as hashes and never given back, guesses are limited, and marked values stay out of the log
+        run: scripts/e2e-secrets.sh
       - name: The Firestore store of the Observatory fixture conforms, against the Firestore emulator only
         run: |
           docker run --rm -d --name firestore -p 8080:8080 gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators gcloud emulators firestore start --host-port=0.0.0.0:8080

@@ -12,6 +12,7 @@ mod formats;
 mod layout;
 mod nested;
 mod query;
+mod secrets;
 mod store;
 
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
@@ -37,10 +38,10 @@ impl Cartridge for RustAxum {
     fn profiles(&self) -> &'static [&'static str] {
         &["local", "cloud"]
     }
-    // Marked values print as `[redacted]`, requests cannot be printed, and an
+    // Secrets are hashed (`src/secrets.rs`). Marked values print as `[redacted]`, requests cannot be printed, and an
     // error of the database is logged without its detail.
     fn protects(&self) -> &'static [Sensitivity] {
-        &[Sensitivity::Personal]
+        &[Sensitivity::Personal, Sensitivity::Secret]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         qed_cartridge_api::procedure::refuse_made_texts(input.model)?;
@@ -107,14 +108,26 @@ impl Cartridge for RustAxum {
             qed_cartridge_sql_postgres::schema_of(platform, input.model)?,
         )?;
         let dates = domain::holds_dates(&view);
+        let secret = secrets::secret_rs(&view, &header);
         out.emit(
             "src/main.rs",
             format!(
                 "{header}{}",
                 fill(include_str!("../templates/main.rs"))
                     .replace("{{DATE}}", if dates { "mod date;\n" } else { "" })
+                    .replace(
+                        "{{SECRET}}",
+                        if secret.is_some() {
+                            "mod secret;\n"
+                        } else {
+                            ""
+                        }
+                    )
             ),
         )?;
+        if let Some(secret) = &secret {
+            out.emit("src/secret.rs", secret.clone())?;
+        }
         if dates {
             out.emit(
                 "src/date.rs",
@@ -123,7 +136,7 @@ impl Cartridge for RustAxum {
         }
         out.emit(
             "src/error.rs",
-            format!("{header}{}", include_str!("../templates/error.rs")),
+            format!("{header}{}", secrets::errors(secret.is_some())),
         )?;
         let (connector, tls, mutable, required) = if platform.security.tls {
             ("tls()?", DB_TLS, "mut ", DB_TLS_REQUIRED)
@@ -252,6 +265,10 @@ fn cargo_toml(
                 *d = d.replace("\"with-uuid-1\"", "\"with-serde_json-1\", \"with-uuid-1\"");
             }
         }
+    }
+    if !p.database.secrets.is_empty() {
+        // Secrets, hashed (Argon2id).
+        deps.push(r#"argon2 = "0.6""#.into());
     }
     if formats {
         // Text formats, matched in linear time (no back references).
