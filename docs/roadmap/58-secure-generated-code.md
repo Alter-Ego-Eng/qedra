@@ -76,8 +76,8 @@ the main gaps:
   test that no longer matched the fixture.
 - **58b. Static checks per language**, on the committed outputs and on every
   fixture. **Python done (2026-12-25)** but for semgrep and pip-audit
-  (`scripts/check-python-package.sh`), on the committed outputs; the style
-  of the MCP package is left out until its cartridge lays out its lines. Free tools that run without sending the code anywhere; rules
+  (`scripts/check-python-package.sh`), on the committed outputs of both
+  cartridges. Free tools that run without sending the code anywhere; rules
   pinned with the tool's version.
 
   | Language | First | To evaluate |

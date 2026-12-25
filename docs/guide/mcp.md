@@ -87,7 +87,7 @@ contract on both sides, because a library is not proved:
 - a library function returns `None` to refuse; that is an input error for
   an operation that `or refuses`, and a broken contract otherwise, unless
   the result is optional (below);
-- a result outside the contract raises `ContractBroken`: an error of the
+- a result outside the contract raises `ContractBrokenError`: an error of the
   library, never passed on as a result.
 
 ## The profile
@@ -105,6 +105,7 @@ server = "Calculator"            # optional: the server's name (the model's)
 context = "calculator_context:workspace"  # optional: a factory per tool call
 context_keyword = "workspace"    # the library's keyword for it (`context`)
 worker_tools = ["mean_load"]     # forwarded by a gateway to a worker
+line_length = 100                # optional: 88 (ruff's default)
 
 [mcp.sets]                       # named tool sets
 core = ["rectangle_area", "filling_time", "label"]
@@ -225,6 +226,11 @@ server with a subset of the tools; `server_of(set)` that of a tool set.
 
 ## Checks
 
+- The package is generated in `ruff format` layout at the profile's
+  `line_length`, and is clean under ruff's rules (style, imports, bugs,
+  security), `mypy --strict` and bandit; `pyproject.toml` names the team's
+  modules as first party. `tests/layout.rs` checks it at 88, 100 and 120
+  columns, `scripts/check-python-package.sh` on the committed package.
 - `cargo test -p qedra-cartridge-python-mcp` regenerates the server of the
   calculator and compares it with `generated/mcp/calculator/python-mcp/`.
 - `scripts/check-mcp.sh` checks with plain python3 the contract, the call
