@@ -654,13 +654,19 @@ it turns a property qed hopes for into one it can check:
          transformation makes a `Design`, the package and its modules, and
          the Rust adds what is inside them. Third slice (2026-12-25): the
          declarations of the next values and the clocked registers with
-         their reset. Next, the expressions (the `sexpr` of
-         `src/lib.rs` as derived attributes, as `the c of a Binary` is for
-         C), the events' `case`, and the assertions and formal section.
-         The hand-written builders stay the oracle until then. Cost: `qed
-         gen hardware` takes 79.7M to 98.5M instructions on `pump`, 141.9M
-         to 159.9M on `sampler` (reading the transformation and running
-         it), the price of every slice moved so far, as for C.
+         their reset. Fourth slice (2026-12-25): the
+         expressions (`now`, on the registers, and `later`, on the next
+         values, as derived attributes of the procedures' values), with
+         them the block of the next values, which keeps the registers when
+         a range or a rule would break, and the properties. Next, the
+         events' `case`, the queries and the formal section, which the
+         cartridge still puts in their places. The hand-written builders
+         stay the oracle until then. Cost, in instructions of a whole
+         `qed gen`: the fourth slice took `hardware` on `sampler` from
+         392M to 845M, the engine computing each derived attribute again
+         at every read; it now keeps them, one per object, since they
+         depend on the object and the inputs alone: 329M, and 233M to
+         205M on `pump`, 796M to 381M for its C.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:
