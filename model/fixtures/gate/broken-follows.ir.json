@@ -137,8 +137,11 @@
           },
           "name": "stock",
           "range": {
+            "decimals": null,
             "max": 10000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -167,8 +170,11 @@
           },
           "name": "weight",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

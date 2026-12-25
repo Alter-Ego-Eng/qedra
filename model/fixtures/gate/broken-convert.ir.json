@@ -23,8 +23,11 @@
           },
           "name": "width",
           "range": {
+            "decimals": null,
             "max": 30,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -65,8 +68,11 @@
           },
           "name": "gap",
           "range": {
+            "decimals": null,
             "max": 50000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

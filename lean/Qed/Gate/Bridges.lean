@@ -134,9 +134,12 @@ def evalArg (ρ : Env) (p : Parameter) (e : Expr) : Option Arg :=
 
 /-- A parameter or result is bounded (B.Contract). -/
 def Bounded (p : Parameter) : Prop :=
-  (p.type = intT → OptSome (fun r => r.min ≤ r.max) p.range)
+  (p.type = intT → OptSome (fun r => r.min ≤ r.max ∧ r.whole = true) p.range)
   ∧ (p.type = textT → OptSome (fun n => 1 ≤ n) p.length)
-  ∧ (p.range.isSome → p.type = intT)
+  -- A decimal's range may have decimals and exclude a bound, and holds a value.
+  ∧ (p.range.isSome → p.type = intT ∨ p.type = decT)
+  ∧ (p.type = decT → OptAll (fun r => r.lo.lt r.hi = true
+      ∨ (r.lo.le r.hi = true ∧ r.minExcluded = false ∧ r.maxExcluded = false)) p.range)
   ∧ (p.length.isSome → p.type = textT)
   ∧ OptAll (fun c => 2 ≤ c) p.capacity
 
@@ -216,7 +219,7 @@ def boundedOk (q : Operation × Parameter) : Option Diagnostic :=
         (s!"{what} is a list of fewer than 2 values", "write \"list of at most N\" with N at least 2")
       else
         (s!"{what} has an empty range, or a range or length on the wrong type",
-          "give ranges to integers (MIN at most MAX) and lengths to texts")
+          "give ranges to integers (whole, MIN at most MAX) and decimals, and lengths to texts")
     some (err q.1.id ModelRule.BContract s!"{msg}: a contract states the bounds of what it takes and gives" hint)
 
 def resultOneOk (o : Operation) : Option Diagnostic :=

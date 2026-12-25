@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-decimal-ranges/before.tuml",
+  "change": "Let decimals have ranges, as integers do: decimal from 0 to 1000, with bounds that may have decimals (from 0.05 to 1), and a bound that may be excluded (greater than 0 and at most 1). Keep the bounds as whole numbers: counts of the bounds' own decimals. Only decimals exclude a bound; an integer takes the next whole number.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Types, version 1.\n\nReplace:\n  A Range has:\n  > The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05\n  > to 1` or, with a bound excluded, `greater than 0 and at most 1`.\n  > Safety-critical targets need them to choose fixed-width types, and the\n  > gate proves that effects keep values within them.\n    - min: integer\n    - max: integer\n      > Whole numbers, or counts of a resolution: a measure's (`with 2\n      > decimals`), or the decimals of the bounds.\n    - decimals: optional integer from 1 to 9\n      > The decimals of the bounds of a decimal (`decimal from 0.05 to\n      > 1`): the min and the max are counts of one divided by 10 to this\n      > power (5 and 100). None: whole bounds, or counts of a measure's\n      > resolution.\n    - min excluded: boolean\n      > `greater than 0`: the min is not a value of the range. Only\n      > decimals exclude a bound: an integer takes the next whole number.\n    - max excluded: boolean\n      > `less than 1`: the max is not a value of the range.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

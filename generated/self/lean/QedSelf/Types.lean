@@ -141,24 +141,43 @@ instance : FromJson Multiplicity where
       lower := (← j.getWith fromJson? "lower"),
       upper := (← j.getWith (Json.toOption fromJson?) "upper") }
 
-/-- The inclusive bounds of an integer: `from 0 to 1200`. Safety-critical
-  targets need them to choose fixed-width types, and the gate proves that
-  effects keep values within them. -/
+/-- The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05
+  to 1` or, with a bound excluded, `greater than 0 and at most 1`.
+  Safety-critical targets need them to choose fixed-width types, and the
+  gate proves that effects keep values within them. -/
 structure Range where
   min : Int
+  /-- Whole numbers, or counts of a resolution: a measure's (`with 2
+    decimals`), or the decimals of the bounds. -/
   max : Int
+  /-- The decimals of the bounds of a decimal (`decimal from 0.05 to
+    1`): the min and the max are counts of one divided by 10 to this
+    power (5 and 100). None: whole bounds, or counts of a measure's
+    resolution. -/
+  decimals : Option Int
+  /-- `greater than 0`: the min is not a value of the range. Only
+    decimals exclude a bound: an integer takes the next whole number. -/
+  minExcluded : Bool
+  /-- `less than 1`: the max is not a value of the range. -/
+  maxExcluded : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Range where
   toJson x := .obj #[
     ("min", toJson x.min),
-    ("max", toJson x.max)]
+    ("max", toJson x.max),
+    ("decimals", (Json.ofOption toJson) x.decimals),
+    ("minExcluded", toJson x.minExcluded),
+    ("maxExcluded", toJson x.maxExcluded)]
 
 instance : FromJson Range where
   fromJson? j := do
     return {
       min := (← j.getWith fromJson? "min"),
-      max := (← j.getWith fromJson? "max") }
+      max := (← j.getWith fromJson? "max"),
+      decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
+      minExcluded := (← j.getWith fromJson? "minExcluded"),
+      maxExcluded := (← j.getWith fromJson? "maxExcluded") }
 
 /-- The type of an attribute or parameter. -/
 inductive TypeRef where

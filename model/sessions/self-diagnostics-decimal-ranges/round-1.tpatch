@@ -1,0 +1,380 @@
+Patch for Diagnostics, version 1.
+
+Replace:
+  A ModelRule is one of:
+  > The rules of the model gate (`lean/Qed/Gate.lean`, `qed-check IR.json`):
+  > errors make `Qed.Spec` fail, warnings are findings proved true.
+    - SIdentifier
+      > Element: any named element.
+      > the name is an identifier: `Order` (capital, letters and digits) or
+      > `itemCount` (lowercase first)
+    - SSynonym
+      > Element: class, attribute, state, enumeration value or association end.
+      > a synonym is an identifier of the element's kind (`Client`,
+      > `mailAddress`), names no other element of its namespace (the model's
+      > types and associations for a class; the attributes and derived values
+      > of its class for an attribute; the states of its machine for a state;
+      > the values of its enumeration for a value; the attributes and far ends
+      > of the near class for an end), and is declared once
+    - SUniqueId
+      > Element: any element.
+      > every id is used by exactly one element
+    - SSuperclass
+      > Element: class.
+      > `is a kind of` names a declared class
+    - SInheritance
+      > Element: class.
+      > no class is a kind of itself, directly or through other classes
+    - STypeResolves
+      > Element: attribute.
+      > the type is a primitive or a declared enumeration or class
+    - SMultiplicity
+      > Element: attribute.
+      > `0 ≤ lower`, and `1 ≤ upper` and `lower ≤ upper` when bounded
+    - SAssociationEnds
+      > Element: association.
+      > at least two ends
+    - SAssociationEnd
+      > Element: association end.
+      > refers to a declared class, valid multiplicity
+    - SMInitial
+      > Element: state machine.
+      > the initial state is one of its states
+    - SMEndpoints
+      > Element: transition.
+      > source and target are states of the machine
+    - SMReachable
+      > Element: state.
+      > reachable from the initial state through transitions
+    - SMFinalNoExit
+      > Element: transition.
+      > does not leave a final state
+    - SMDeterministic
+      > Element: transition.
+      > an unguarded transition has no rival with the same source and event
+    - SMExclusive
+      > Element: transition; a warning.
+      > rivals (same source and event) never both happen: some part of one
+      > condition compares the same calculation with numbers no value meets
+      > together (`is greater than 100` and `is at most 100`, `is 7` and `is
+      > not 7`), compares the same value with two different enumeration
+      > values, or is `there is … such that C` against `for each …, not C`. A
+      > transition without a condition rivals any other. Proved sound
+      > (`Qed.Exclusive.advice_sound`) but outside `Qed.Spec`: conditions may
+      > exclude each other for reasons it does not see, so it does not refuse
+      > the model. On the transition with fewer conditions; the hint adds the
+      > opposite of a part of the other's condition
+    - SMStuck
+      > Element: state; a warning.
+      > a reachable state that is not final has a transition out; otherwise an
+      > object that reaches it stays there. A true finding
+      > (`Qed.Coherence.stuck_sound`)
+    - SMProgress
+      > Element: state; a warning.
+      > in a machine with final states, some final state can be reached from
+      > every reachable state that has a transition out (whatever the
+      > conditions); otherwise an object that reaches it never ends. A true
+      > finding (`progress_sound`)
+    - SMNever
+      > Element: transition; a warning.
+      > its condition can hold for values within their ranges: no part of it
+      > compares a value with a number outside what the ranges and the rest of
+      > the condition allow (`the level is greater than 100` for a level from
+      > 0 to 100), and no two parts exclude each other. A true finding
+      > (`transitionNever_sound`)
+    - RNever
+      > Element: rule; a warning.
+      > the rule can hold for values within their ranges, as for `SM.Never`;
+      > otherwise no object can be valid. A true finding (`ruleNever_sound`)
+    - RInitialRule
+      > Element: rule.
+      > a new object meets the rule: with its initial values, its lists empty,
+      > the rule is not false. A rule that reads a value without an initial
+      > value, a list of at least one element (`one or more`), or the objects
+      > at the ends of an association (linked after the object is made), is
+      > not decided here
+    - ERuleType
+      > Element: rule.
+      > the rule is a well-typed true/false condition
+    - EGuardType
+      > Element: transition.
+      > the `if` condition is a well-typed true/false condition
+    - EAssignTarget
+      > Element: transition.
+      > `set` targets a single-valued attribute of the class
+    - EAssignType
+      > Element: transition.
+      > the value's type fits the attribute (an integer fits a decimal)
+    - RRangeType
+      > Element: attribute, transition (parameter), query (parameter).
+      > only numbers have ranges: integers (and measures) and decimals
+    - RRangeEmpty
+      > Element: attribute, transition (parameter), query (parameter).
+      > the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
+      > excluded
+    - RInitialType
+      > Element: attribute.
+      > the initial value is a literal of the attribute's type, on a
+      > single-valued attribute
+    - RInitialRange
+      > Element: attribute.
+      > an integer or decimal initial value lies within the range
+    - REffectRange
+      > Element: transition.
+      > every value set to a ranged attribute lies within its range, whenever
+      > the transition can happen
+    - ROverflow
+      > Element: rule, transition.
+      > every intermediate result of a bounded calculation fits 32-bit
+      > integers
+    - PType
+      > Element: transition.
+      > the postcondition (`afterwards …`) is a true/false condition on the
+      > attributes, the event's parameters and the values before the event;
+      > `the X before the event` appears only there
+    - PUnproved
+      > Element: transition.
+      > the postcondition holds after the transition, in every state that
+      > meets the ranges and the transition's condition: proved by
+      > `Qed.Post.sound` from linear arithmetic with cancellation, the ranges
+      > narrowed by the condition, comparisons of literals and of a value with
+      > itself, and the condition's own parts. What it cannot prove is
+      > refused. The hint is the condition the postcondition needs before the
+      > event, or the part of the condition that contradicts it
+    - PUnsupported
+      > Element: transition.
+      > the postcondition does not read an attribute that an operation's
+      > result sets, a list the transition changes more than once, or a list
+      > through `there is` or `for each` (the number and the sum of a list
+      > changed once are followed)
+    - RAggregate
+      > Element: rule, transition.
+      > every count (`the number of`), sum and length fits 32-bit integers
+    - RListFull
+      > Element: transition.
+      > `add … to the L` never exceeds the list's maximum: the condition shows
+      > there is room for every value the transition adds to it
+    - RTextLength
+      > Element: transition, attribute.
+      > a text set to an attribute, or its initial text, fits the attribute's
+      > length
+    - RLength
+      > Element: attribute, transition.
+      > a length is stated only on a text, and is at least 1
+    - BContract
+      > Element: operation.
+      > a contract is bounded: every integer parameter and the result have a
+      > range, every text a length, every list parameter a maximum of at least
+      > 2; the result is one value; events take single values
+    - BCall
+      > Element: transition.
+      > a call names an operation, passes one value per parameter of the
+      > parameter's type (a list attribute for a list), and sets a
+      > single-valued attribute of the result's type that nothing else in the
+      > transition sets
+    - BPre
+      > Element: transition.
+      > every value passed to an operation is within its parameter's range,
+      > length or maximum, whenever the transition can happen
+    - BPost
+      > Element: transition.
+      > every result the contract allows fits the attribute it is set to
+    - BRefusal
+      > Element: transition.
+      > a call to an operation that may refuse ends with `or refuse`, and only
+      > such a call does
+    - LBody
+      > Element: operation.
+      > a library operation's body sees only its parameters, each a single
+      > value; every condition is a condition; every case gives a value of the
+      > result's type, or refuses only if the operation may refuse
+    - LCover
+      > Element: operation.
+      > the last case of a body says `otherwise`, and only the last: some case
+      > always decides
+    - LMeets
+      > Element: operation.
+      > every value a case gives is within the contract's range and length,
+      > for all parameters within theirs, given that its condition holds and
+      > the conditions before it do not
+    - LCall
+      > Element: operation, or the element whose value calls.
+      > a value calls an operation with a body that never refuses, with one
+      > value per parameter; an operation's body calls only operations
+      > written before it, so calls end; calls are followed in rules, guards,
+      > effects, calls and bodies
+    - LCallPre
+      > Element: operation, or the element whose value calls.
+      > every value passed to a called operation is within its parameter's
+      > range and length, in every state where the call is evaluated
+    - LCallType
+      > Element: operation, or the element whose value calls.
+      > every value passed to a called operation has the type of its parameter
+    - LMeasure
+      > Element: operation.
+      > an operation calling itself names an integer parameter with a range
+      > (`decreasing the n`), and every call its body makes of itself passes a
+      > smaller value for it, so the calls end
+    - QSource
+      > Element: query.
+      > what the query selects exists: a finder names a class; a query for a
+      > class names one of its lists
+    - QType
+      > Element: query.
+      > the condition is a true/false condition on the selected object (a
+      > finder, as a rule reads it) or on the element, the parameters and the
+      > object's values (a query for a class)
+    - QProjection
+      > Element: query.
+      > `the X of each C` names a single-valued attribute of C, on a finder
+      > only
+    - QThrough
+      > Element: query.
+      > `each C reachable through the E` is a query for the class C, and E is
+      > an end of an association whose ends are all of class C, so every
+      > object reached is again a C
+    - RQName
+      > Element: requirement.
+      > the name is words of letters, digits and hyphens separated by single
+      > spaces (`SRS-12 never overdose`), so it reaches comments and reports
+      > safely
+    - RQUnique
+      > Element: requirement.
+      > no two requirements share a name
+    - RQElement
+      > Element: requirement.
+      > every element the requirement names exists in the model
+    - RQOrder
+      > Element: requirement.
+      > a requirement refines only requirements written before it, so
+      > refinement never goes round in a circle
+    - RQUnmet
+      > Element: requirement; a warning.
+      > some element meets the requirement, or some requirement refines it
+      > (`Qed.Requirements.advice_sound`). A warning, so requirements can be
+      > written before the model meets them
+    - EUpdateTarget
+      > Element: transition.
+      > `add` and `clear` change a list attribute of the class
+    - EUpdateType
+      > Element: transition.
+      > `add` adds a value of the list's element type; `clear` takes none
+    - EDerivedOrder
+      > Element: derived value.
+      > a derived value uses only the derived values written before it, so
+      > none depends on itself
+    - EDerivedType
+      > Element: derived value.
+      > the value of a derived value is well typed
+    - SMTimed
+      > Element: transition.
+      > a timed transition reaches the gate lowered: qed gives its class a
+      > `time in state` attribute and a `time passes` event first
+    - RListEnd
+      > Element: rule, transition, operation.
+      > the first or last element of a list (`the first of`, `the last of`)
+      > is read only where a condition shows the list is not empty, such as
+      > `if the number of the readings is greater than 0`
+    - QOrder
+      > Element: query.
+      > `ordered by the K` names a single integer, decimal or text attribute
+      > of the objects a finder selects (the attribute given, with
+      > `distinct`), or the element of a list a query reads
+    - IName
+      > Element: instance.
+      > no two instances of a model have the same name
+    - IClass
+      > Element: instance.
+      > an instance is of a class of the model that is not abstract
+    - ISlot
+      > Element: instance.
+      > each attribute and each end of an instance is written at most once
+    - IType
+      > Element: instance.
+      > each value written has the type of its attribute: a number for an
+      > integer, a text for a text, a value of the enumeration, one value
+      > for a single attribute and a list for a list, an instance of the
+      > class at an end or a class-typed attribute
+    - IRange
+      > Element: instance.
+      > an integer or a decimal lies within the range of its attribute, a
+      > text within its length, a list within its capacity
+    - IObject
+      > Element: instance.
+      > the instances an instance names exist
+    - IRequired
+      > Element: instance.
+      > an attribute that is neither optional, a list, nor has an initial
+      > value is written
+    - IMultiplicity
+      > Element: instance.
+      > the instances linked at each end of an association, written at
+      > either end, are as many as the end's multiplicity allows
+    - IRule
+      > Element: instance.
+      > every rule of the instance's class (and of its superclasses) holds
+      > for the instance, with the values written and the initial ones
+    - IUnevaluated
+      > Element: instance. A warning.
+      > a rule of the instance's class is one the gate cannot evaluate on
+      > instances yet (decimals, values computed in rounds, operations)
+    - UMismatch
+      > Element: rule, transition, derived value.
+      > values added, subtracted, compared or chosen between are of one
+      > unit: a number written in the model takes the unit it is used with,
+      > a product has the product of the units, and another integer or
+      > decimal is a plain number
+    - USet
+      > Element: transition.
+      > a value set to an attribute is of the attribute's unit
+    - PName
+      > Element: preference.
+      > no two preferences of a model have the same name
+    - PCondition
+      > Element: preference.
+      > the condition of a preference, and when it applies, are true/false
+      > conditions on its class, of values of one unit
+    - PWeight
+      > Element: preference.
+      > the weight of a preference is from 1 to 100
+    - PSource
+      > Element: preference.
+      > a preference has a source
+    - PConflict
+      > Element: preference.
+      > a preference conflicts only with other preferences of the model
+    - PFix
+      > Element: preference.
+      > the fix of a preference sets single-valued attributes of its class to
+      > values of their type and range
+    - UConvert
+      > Element: rule, transition, derived value.
+      > a value converted to another unit (`the width in millimetres`) is a
+      > measure of the same quantity, and its factor is the whole number of
+      > the new unit that one of the old makes
+    - SFormat
+      > Element: text format.
+      > the pattern is well formed: a text in quotes or a list of characters
+      > is not empty, a repetition comes at most once or more and never
+      > fewer times than its fewest, a group in parentheses has two parts or
+      > alternatives or more, and the format's name is given to no other
+      > type of the model
+    - RFormat
+      > Element: attribute, operation, transition.
+      > `written as` is on a text and names a format of the model, and some
+      > text of the format can have the text's length: the shortest text the
+      > pattern matches is not above the maximum length, and the longest, when
+      > there is one, is not below the minimum
+    - RTextBounds
+      > Element: attribute, operation, transition.
+      > a minimum length (`of at least N characters`) is on a text, at least
+      > 1, and not above the maximum length
+    - RListMinimum
+      > Element: operation.
+      > the fewest values of a list parameter (`list of at least N and at
+      > most M`) are at least 1 and not above its maximum
+    - RRangeBound
+      > Element: attribute, transition (parameter), query (parameter).
+      > a range of whole numbers has whole bounds, both included: only a
+      > decimal excludes a bound (`greater than 0 and at most 1`); an
+      > integer takes the next whole number (`from 1 to 5`)

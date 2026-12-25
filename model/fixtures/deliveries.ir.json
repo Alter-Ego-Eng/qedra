@@ -287,8 +287,11 @@
           },
           "name": "heaviest",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -313,8 +316,11 @@
           },
           "name": "recentWeights",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -516,8 +522,11 @@
           },
           "name": "weight",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -573,8 +582,11 @@
           },
           "name": "allowance",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -1119,8 +1131,11 @@
           "minimumLength": null,
           "name": "margin",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {

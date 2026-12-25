@@ -12,7 +12,8 @@ use super::Error;
 use super::lexer::Pos;
 use super::names::{camel, is_valid_word, transition_id, words};
 use super::syntax::{
-    self, AttrDecl, BinOp, Decl, Document, Ident, LiteralDecl, Mult, Name, ParamDecl, TypeSpec,
+    self, AttrDecl, BinOp, Decl, Document, Ident, LiteralDecl, Mult, Name, ParamDecl, RangeDecl,
+    TypeSpec,
 };
 use crate::IR_VERSION;
 use crate::ir::{
@@ -408,10 +409,7 @@ impl Resolver {
             decimals: p.decimals.map(i64::from),
             name: self.name(&p.name)?,
             r#type: self.type_ref(&p.ty)?,
-            range: p.range.map(|r| Range {
-                min: r.min,
-                max: r.max,
-            }),
+            range: p.range.map(range),
             length: p.length,
             minimum_length: p.min_length,
             format: self.format(p.format.as_ref())?,
@@ -574,10 +572,7 @@ impl Resolver {
             },
             r#type,
             multiplicity: multiplicity(*mult, *least, *max),
-            range: decl.range.map(|r| Range {
-                min: r.min,
-                max: r.max,
-            }),
+            range: decl.range.map(range),
             initial: match &decl.initial {
                 Some(e) => {
                     let v = self.literal(e)?;
@@ -890,4 +885,15 @@ pub(super) fn fits(v: &Expr, d: u32, pos: Pos) -> Result<(), Error> {
         ));
     }
     Ok(())
+}
+
+/// The range of the IR from the range as written.
+fn range(r: RangeDecl) -> Range {
+    Range {
+        min: r.min,
+        max: r.max,
+        decimals: r.decimals.map(i64::from),
+        min_excluded: r.min_excluded,
+        max_excluded: r.max_excluded,
+    }
 }

@@ -12,6 +12,73 @@ use std::collections::BTreeMap;
 
 use crate::ir::Model;
 
+impl crate::ir::Range {
+    /// `from MIN to MAX`: whole bounds, both included.
+    pub const fn whole(min: i64, max: i64) -> Self {
+        Self {
+            min,
+            max,
+            decimals: None,
+            min_excluded: false,
+            max_excluded: false,
+        }
+    }
+
+    /// Whether the bounds are whole numbers (or counts of a measure's
+    /// resolution), both included: an integer's range.
+    pub fn is_whole(&self) -> bool {
+        self.decimals.is_none() && !self.min_excluded && !self.max_excluded
+    }
+
+    /// The whole numbers the range holds, as the gate reads it
+    /// (`Qed.Ranges.ofRange`): its bounds rounded inwards, an excluded
+    /// bound that is whole left out. `greater than 0 and less than 1`
+    /// holds none (the smallest above the largest).
+    pub fn whole_bounds(&self) -> (i64, i64) {
+        let s = 10i64.pow(self.decimals.unwrap_or(0) as u32);
+        let lo = -((-self.min).div_euclid(s))
+            + i64::from(self.min_excluded && self.min.rem_euclid(s) == 0);
+        let hi =
+            self.max.div_euclid(s) - i64::from(self.max_excluded && self.max.rem_euclid(s) == 0);
+        (lo, hi)
+    }
+
+    /// The bounds as counts of `10^-scale` (`scale` at least the range's
+    /// own decimals): ranges of different decimals compared.
+    pub fn at_scale(&self, scale: u32) -> (i128, i128) {
+        let f = 10i128.pow(scale.saturating_sub(self.decimals.unwrap_or(0) as u32));
+        (i128::from(self.min) * f, i128::from(self.max) * f)
+    }
+
+    /// Whether the whole number `v` lies in the range.
+    pub fn holds_whole(&self, v: i64) -> bool {
+        let (lo, hi) = self.whole_bounds();
+        lo <= v && v <= hi
+    }
+
+    /// A bound as a number is written (`0.05`, `-40`): `count` of the
+    /// range's own decimals, or of `resolution` (a measure's decimals).
+    pub fn number(&self, count: i64, resolution: Option<i64>) -> String {
+        text(count, self.decimals.or(resolution).unwrap_or(0) as u32)
+    }
+
+    /// The range as the language writes it: `from 0.6 to 30`, `greater
+    /// than 0 and at most 1`, `at least 0 and less than 1`, `greater than
+    /// 0 and less than 1`; negative bounds as `negative 40`.
+    pub fn text(&self, resolution: Option<i64>) -> String {
+        let n = |v: i64| {
+            let t = self.number(v.abs(), resolution);
+            if v < 0 { format!("negative {t}") } else { t }
+        };
+        match (self.min_excluded, self.max_excluded) {
+            (false, false) => format!("from {} to {}", n(self.min), n(self.max)),
+            (true, false) => format!("greater than {} and at most {}", n(self.min), n(self.max)),
+            (false, true) => format!("at least {} and less than {}", n(self.min), n(self.max)),
+            (true, true) => format!("greater than {} and less than {}", n(self.min), n(self.max)),
+        }
+    }
+}
+
 /// `text` (`12`, `0.6`, `2.40`) as a count of `10^-decimals`; none if it
 /// has more decimals than that (`2.405` with 2), or is too large.
 pub fn count(text: &str, decimals: u32) -> Option<i64> {

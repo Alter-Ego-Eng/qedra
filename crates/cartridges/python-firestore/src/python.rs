@@ -315,6 +315,12 @@ pub(crate) fn value(v: &Value) -> Py {
     if let Some(m) = &v.maximum {
         args.push(keyword("maximum", m.clone()));
     }
+    if v.minimum_excluded {
+        args.push(keyword("minimum_excluded", "True"));
+    }
+    if v.maximum_excluded {
+        args.push(keyword("maximum_excluded", "True"));
+    }
     if let Some(d) = v.decimals {
         args.push(keyword("decimals", d.to_string()));
     }

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sql-ranges/before.tuml",
+  "change": "Check the ranges of numbers in the schema: a column of an integer or a decimal with a range holds only values within it (CHECK (\"ratio\" > 0 AND \"ratio\" <= 1)), and an array of them only such values (CHECK (0 <= ALL (\"readings\") AND 99 >= ALL (\"readings\"))).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sql, version 1.\n\nAdd:\n  A RangeCheck is a kind of Check and has:\n  > `CHECK (\"ratio\" > 0 AND \"ratio\" <= 1)`: a number lies within the\n  > range of its attribute, a bound excluded or not.\n    - minimum: text\n      > A number as SQL writes it: `0`, `-40`, `0.05`.\n    - maximum: text\n    - minimum excluded: boolean\n    - maximum excluded: boolean\n\n  An ArrayRangeCheck is a kind of Check and has:\n  > `CHECK (0 <= ALL (\"readings\") AND 99 >= ALL (\"readings\"))`: each\n  > value of an array lies within the range of its attribute.\n    - minimum: text\n    - maximum: text\n    - minimum excluded: boolean\n    - maximum excluded: boolean\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

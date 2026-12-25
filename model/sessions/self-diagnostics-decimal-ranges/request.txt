@@ -1,0 +1,1 @@
+Ranges are on integers and decimals now, a decimal's bounds may be excluded, and decimal values are checked against them. Say so in the catalogue, and add the rule that a range of whole numbers has whole bounds, both included.

@@ -23,8 +23,11 @@
           },
           "name": "width",
           "range": {
+            "decimals": null,
             "max": 12000,
-            "min": 600
+            "maxExcluded": false,
+            "min": 600,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -65,8 +68,11 @@
           },
           "name": "depth",
           "range": {
+            "decimals": null,
             "max": 12000,
-            "min": 600
+            "maxExcluded": false,
+            "min": 600,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -107,8 +113,11 @@
           },
           "name": "floor",
           "range": {
+            "decimals": null,
             "max": 200,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -149,8 +158,11 @@
           },
           "name": "span",
           "range": {
+            "decimals": null,
             "max": 12,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -191,8 +203,11 @@
           },
           "name": "doors",
           "range": {
+            "decimals": null,
             "max": 4,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -472,8 +487,11 @@
                   "minimumLength": null,
                   "name": "extra",
                   "range": {
+                    "decimals": null,
                     "max": 100,
-                    "min": 0
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {

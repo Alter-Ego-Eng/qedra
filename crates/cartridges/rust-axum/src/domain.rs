@@ -551,28 +551,58 @@ impl Scope for ClassScope<'_, '_> {
     }
 }
 
-/// A number as the model writes it: `negative 40`.
-fn num(v: i64) -> String {
-    if v < 0 {
-        format!("negative {}", v.unsigned_abs())
+/// `(0..=1200)`, the Rust form of a range; a decimal's bounds are
+/// `Decimal`s, exact (`Decimal::new(5, 2)` is 0.05).
+pub(crate) fn range_expr(r: &Range, ty: &TypeRef) -> String {
+    if matches!(
+        ty,
+        TypeRef::PrimTypeRef {
+            prim: PrimType::Decimal
+        }
+    ) {
+        let k = r.decimals.unwrap_or(0);
+        format!(
+            "(Decimal::new({}, {k})..=Decimal::new({}, {k}))",
+            r.min, r.max
+        )
     } else {
-        v.to_string()
+        format!("({}..={})", r.min, r.max)
     }
 }
 
-/// `(0..=1200)`, the Rust form of a range.
-pub(crate) fn range_expr(r: &Range) -> String {
-    format!("({}..={})", r.min, r.max)
+/// The condition that a value lies outside a range: `!(0..=1200).contains(
+/// REFERENCE)`, or, when a decimal's range excludes a bound, comparisons of
+/// the `value` with its bounds (`x <= Decimal::new(0, 0) || x >
+/// Decimal::new(1, 0)`).
+pub(crate) fn outside(r: &Range, ty: &TypeRef, reference: &str, value: &str) -> Doc {
+    if !r.min_excluded && !r.max_excluded {
+        let range = Doc::atom(range_expr(r, ty));
+        return Doc::wrap(
+            "!",
+            range.method("contains", vec![Doc::atom(reference)]),
+            "",
+        );
+    }
+    let k = r.decimals.unwrap_or(0);
+    let bound = |n: i64| {
+        Doc::call(
+            "Decimal::new",
+            vec![Doc::atom(n.to_string()), Doc::atom(k.to_string())],
+        )
+    };
+    let low = if r.min_excluded { "<=" } else { "<" };
+    let high = if r.max_excluded { ">=" } else { ">" };
+    Doc::binary(
+        "||",
+        Doc::binary(low, Doc::atom(value), bound(r.min)),
+        Doc::binary(high, Doc::atom(value), bound(r.max)),
+    )
 }
 
-/// The message of a value outside its range.
+/// The message of a value outside its range, the range as the model
+/// writes it (`from negative 40 to 85`, `greater than 0 and at most 1`).
 pub(crate) fn range_message(name: &str, r: &Range) -> String {
-    format!(
-        "the {} must be from {} to {}",
-        tuml_words(name),
-        num(r.min),
-        num(r.max)
-    )
+    format!("the {} must be {}", tuml_words(name), r.text(None))
 }
 
 /// IR name back to model words: `alarmCount` becomes `alarm count`.

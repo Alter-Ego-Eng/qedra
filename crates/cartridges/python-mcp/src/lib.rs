@@ -153,9 +153,12 @@ pub(crate) struct Value {
     pub keyword: String,
     pub kind: Kind,
     pub unit: Option<String>,
-    /// Bounds as Python literals, in the unit.
+    /// Bounds as Python literals, in the unit; a decimal's may be
+    /// excluded (`greater than 0`).
     pub minimum: Option<String>,
     pub maximum: Option<String>,
+    pub minimum_excluded: bool,
+    pub maximum_excluded: bool,
     pub decimals: Option<u32>,
     pub length: Option<i64>,
     /// The fewest characters of a text.
@@ -517,8 +520,8 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
             .to_string(),
         None => u.name.clone(),
     });
-    let bound = |n: i64| match decimals {
-        Some(d) => qed_model::decimals::text(n, d),
+    let bound = |n: i64| match &p.range {
+        Some(r) => r.number(n, p.decimals),
         None => n.to_string(),
     };
     let (kind, minimum, maximum, choices) = match &p.r#type {
@@ -526,7 +529,7 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
             PrimType::Int | PrimType::Decimal => {
                 let Some(r) = &p.range else {
                     return Err(refuse(
-                        "a number a tool takes or gives needs a range (`from … to …`); write a decimal as a measure with decimals",
+                        "a number a tool takes or gives needs a range (`from … to …`, or for a decimal `greater than … and at most …`)",
                     ));
                 };
                 let kind = if decimals.is_some() || *prim == PrimType::Decimal {
@@ -566,6 +569,8 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
         unit,
         minimum,
         maximum,
+        minimum_excluded: p.range.as_ref().is_some_and(|r| r.min_excluded),
+        maximum_excluded: p.range.as_ref().is_some_and(|r| r.max_excluded),
         decimals,
         length: p.length,
         min_length: p.minimum_length,
@@ -605,7 +610,12 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
 fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
     let mut each = Vec::new();
     if let (Some(lo), Some(hi)) = (&v.minimum, &v.maximum) {
-        each.push(format!("from {lo} to {hi}"));
+        each.push(match (v.minimum_excluded, v.maximum_excluded) {
+            (false, false) => format!("from {lo} to {hi}"),
+            (true, false) => format!("greater than {lo} and at most {hi}"),
+            (false, true) => format!("at least {lo} and less than {hi}"),
+            (true, true) => format!("greater than {lo} and less than {hi}"),
+        });
     }
     if let Some(d) = v.decimals {
         each.push(format!("with at most {d} decimals"));

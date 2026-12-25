@@ -23,8 +23,11 @@
           },
           "name": "level",
           "range": {
+            "decimals": null,
             "max": 500,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -185,8 +188,11 @@
           "minimumLength": null,
           "name": "x",
           "range": {
+            "decimals": null,
             "max": 100,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {
@@ -206,8 +212,11 @@
         "minimumLength": null,
         "name": "result",
         "range": {
+          "decimals": null,
           "max": 50,
-          "min": 0
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
         },
         "type": {
           "PrimTypeRef": {

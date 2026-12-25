@@ -108,7 +108,7 @@ fn elements(m: &Model) -> Vec<Element> {
             let range = a
                 .range
                 .as_ref()
-                .map(|r| format!(" from {} to {}", r.min, r.max))
+                .map(|r| format!(" {}", r.text(a.decimals)))
                 .unwrap_or_default();
             out.push(Element {
                 text: names::words(&a.name),

@@ -5,6 +5,7 @@ range rules (`Qed.Gate.Ranges`) are proved sound.
 import Qed.Report
 import Qed.Model
 import Qed.Gate.Expressions
+import Qed.Gate.Ranges.Decimals
 
 namespace Qed.Ranges
 open Qed.Diagnostics (ModelRule)
@@ -24,7 +25,14 @@ def Iv.within (i j : Iv) : Prop := j.lo ≤ i.lo ∧ i.hi ≤ j.hi
 
 instance (i j : Iv) : Decidable (i.within j) := by unfold Iv.within; infer_instance
 
-def ofRange (r : Range) : Iv := ⟨r.min, r.max⟩
+/-- The whole numbers a range holds: an integer's bounds; a decimal's
+rounded inwards, a whole bound that is excluded left out (`greater than 0.5
+and at most 2` holds 1 and 2, `greater than 0 and less than 1` none). The
+integer values set to a ranged decimal are checked against it. -/
+def ofRange (r : Range) : Iv :=
+  let s := r.scale
+  ⟨-((-r.min) / s) + (if r.minExcluded ∧ r.min % s = 0 then 1 else 0),
+   r.max / s - (if r.maxExcluded ∧ r.max % s = 0 then 1 else 0)⟩
 
 /-- 32-bit two's complement integers: the width of intermediate results. -/
 def int32 : Iv := ⟨-2147483648, 2147483647⟩

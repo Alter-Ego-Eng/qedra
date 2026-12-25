@@ -118,17 +118,18 @@ inductive ModelRule where
     the value's type fits the attribute (an integer fits a decimal) -/
   | EAssignType
   /-- Element: attribute, transition (parameter), query (parameter).
-    only integers have ranges -/
+    only numbers have ranges: integers (and measures) and decimals -/
   | RRangeType
   /-- Element: attribute, transition (parameter), query (parameter).
-    the range is not empty: `MIN ≤ MAX` -/
+    the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
+    excluded -/
   | RRangeEmpty
   /-- Element: attribute.
     the initial value is a literal of the attribute's type, on a
     single-valued attribute -/
   | RInitialType
   /-- Element: attribute.
-    an integer initial value lies within the range -/
+    an integer or decimal initial value lies within the range -/
   | RInitialRange
   /-- Element: transition.
     every value set to a ranged attribute lies within its range, whenever
@@ -307,8 +308,8 @@ inductive ModelRule where
     class at an end or a class-typed attribute -/
   | IType
   /-- Element: instance.
-    an integer lies within the range of its attribute, a text within
-    its length, a list within its capacity -/
+    an integer or a decimal lies within the range of its attribute, a
+    text within its length, a list within its capacity -/
   | IRange
   /-- Element: instance.
     the instances an instance names exist -/
@@ -384,6 +385,11 @@ inductive ModelRule where
     the fewest values of a list parameter (`list of at least N and at
     most M`) are at least 1 and not above its maximum -/
   | RListMinimum
+  /-- Element: attribute, transition (parameter), query (parameter).
+    a range of whole numbers has whole bounds, both included: only a
+    decimal excludes a bound (`greater than 0 and at most 1`); an
+    integer takes the next whole number (`from 1 to 5`) -/
+  | RRangeBound
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -476,6 +482,7 @@ instance : ToJson ModelRule where
     | .RFormat => .str "RFormat"
     | .RTextBounds => .str "RTextBounds"
     | .RListMinimum => .str "RListMinimum"
+    | .RRangeBound => .str "RRangeBound"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -567,11 +574,12 @@ instance : FromJson ModelRule where
     | .str "RFormat" => .ok .RFormat
     | .str "RTextBounds" => .ok .RTextBounds
     | .str "RListMinimum" => .ok .RListMinimum
+    | .str "RRangeBound" => .ok .RRangeBound
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -663,6 +671,7 @@ def ModelRule.name : ModelRule → _root_.String
   | .RFormat => "RFormat"
   | .RTextBounds => "RTextBounds"
   | .RListMinimum => "RListMinimum"
+  | .RRangeBound => "RRangeBound"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -690,10 +699,10 @@ def ModelRule.description : ModelRule → _root_.String
   | .EGuardType => "Element: transition.\nthe `if` condition is a well-typed true/false condition"
   | .EAssignTarget => "Element: transition.\n`set` targets a single-valued attribute of the class"
   | .EAssignType => "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
-  | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nonly integers have ranges"
-  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`"
+  | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
+  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded"
   | .RInitialType => "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
-  | .RInitialRange => "Element: attribute.\nan integer initial value lies within the range"
+  | .RInitialRange => "Element: attribute.\nan integer or decimal initial value lies within the range"
   | .REffectRange => "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
   | .ROverflow => "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers"
   | .PType => "Element: transition.\nthe postcondition (`afterwards …`) is a true/false condition on the\nattributes, the event's parameters and the values before the event;\n`the X before the event` appears only there"
@@ -735,7 +744,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .IClass => "Element: instance.\nan instance is of a class of the model that is not abstract"
   | .ISlot => "Element: instance.\neach attribute and each end of an instance is written at most once"
   | .IType => "Element: instance.\neach value written has the type of its attribute: a number for an\ninteger, a text for a text, a value of the enumeration, one value\nfor a single attribute and a list for a list, an instance of the\nclass at an end or a class-typed attribute"
-  | .IRange => "Element: instance.\nan integer lies within the range of its attribute, a text within\nits length, a list within its capacity"
+  | .IRange => "Element: instance.\nan integer or a decimal lies within the range of its attribute, a\ntext within its length, a list within its capacity"
   | .IObject => "Element: instance.\nthe instances an instance names exist"
   | .IRequired => "Element: instance.\nan attribute that is neither optional, a list, nor has an initial\nvalue is written"
   | .IMultiplicity => "Element: instance.\nthe instances linked at each end of an association, written at\neither end, are as many as the end's multiplicity allows"
@@ -754,6 +763,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .RFormat => "Element: attribute, operation, transition.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
   | .RTextBounds => "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
   | .RListMinimum => "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
+  | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both included: only a\ndecimal excludes a bound (`greater than 0 and at most 1`); an\ninteger takes the next whole number (`from 1 to 5`)"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

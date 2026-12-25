@@ -640,6 +640,21 @@ fn prefer_next_line(orig: &str, next: &str) -> bool {
         || ends(orig, '[') && !ends(next, '[')
 }
 
+/// The head of an `if` statement at `indent`, through its `{` and newline:
+/// `if cond {` when the condition fits on the line, otherwise the condition
+/// broken as rustfmt breaks it and the `{` on a line of its own.
+pub fn if_head(indent: usize, cond: &Doc) -> String {
+    let i = pad(indent);
+    let sh = Shape::indented(indent)
+        .offset_left(3)
+        .and_then(|s| s.sub_width(2));
+    match sh.and_then(|sh| fmt(cond, sh)) {
+        Some(c) if !c.contains('\n') => format!("{i}if {c} {{\n"),
+        Some(c) => format!("{i}if {c}\n{i}{{\n"),
+        None => format!("{i}if {} {{\n", cond.flat()),
+    }
+}
+
 /// An expression laid out at the start of a line at `indent` (a function's
 /// result, a block's value), without a trailing newline.
 pub fn expression(indent: usize, value: &Doc) -> String {

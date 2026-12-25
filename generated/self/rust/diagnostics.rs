@@ -131,17 +131,18 @@ pub enum ModelRule {
     /// the value's type fits the attribute (an integer fits a decimal)
     EAssignType,
     /// Element: attribute, transition (parameter), query (parameter).
-    /// only integers have ranges
+    /// only numbers have ranges: integers (and measures) and decimals
     RRangeType,
     /// Element: attribute, transition (parameter), query (parameter).
-    /// the range is not empty: `MIN ≤ MAX`
+    /// the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
+    /// excluded
     RRangeEmpty,
     /// Element: attribute.
     /// the initial value is a literal of the attribute's type, on a
     /// single-valued attribute
     RInitialType,
     /// Element: attribute.
-    /// an integer initial value lies within the range
+    /// an integer or decimal initial value lies within the range
     RInitialRange,
     /// Element: transition.
     /// every value set to a ranged attribute lies within its range, whenever
@@ -320,8 +321,8 @@ pub enum ModelRule {
     /// class at an end or a class-typed attribute
     IType,
     /// Element: instance.
-    /// an integer lies within the range of its attribute, a text within
-    /// its length, a list within its capacity
+    /// an integer or a decimal lies within the range of its attribute, a
+    /// text within its length, a list within its capacity
     IRange,
     /// Element: instance.
     /// the instances an instance names exist
@@ -397,12 +398,17 @@ pub enum ModelRule {
     /// the fewest values of a list parameter (`list of at least N and at
     /// most M`) are at least 1 and not above its maximum
     RListMinimum,
+    /// Element: attribute, transition (parameter), query (parameter).
+    /// a range of whole numbers has whole bounds, both included: only a
+    /// decimal excludes a bound (`greater than 0 and at most 1`); an
+    /// integer takes the next whole number (`from 1 to 5`)
+    RRangeBound,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 88] = [
+    pub const ALL: [Self; 89] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -491,6 +497,7 @@ impl ModelRule {
         Self::RFormat,
         Self::RTextBounds,
         Self::RListMinimum,
+        Self::RRangeBound,
     ];
 
     /// The value's name in the model.
@@ -584,6 +591,7 @@ impl ModelRule {
             Self::RFormat => "RFormat",
             Self::RTextBounds => "RTextBounds",
             Self::RListMinimum => "RListMinimum",
+            Self::RRangeBound => "RRangeBound",
         }
     }
 
@@ -651,16 +659,16 @@ impl ModelRule {
                 "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
             }
             Self::RRangeType => {
-                "Element: attribute, transition (parameter), query (parameter).\nonly integers have ranges"
+                "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
             }
             Self::RRangeEmpty => {
-                "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`"
+                "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded"
             }
             Self::RInitialType => {
                 "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
             }
             Self::RInitialRange => {
-                "Element: attribute.\nan integer initial value lies within the range"
+                "Element: attribute.\nan integer or decimal initial value lies within the range"
             }
             Self::REffectRange => {
                 "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
@@ -782,7 +790,7 @@ impl ModelRule {
                 "Element: instance.\neach value written has the type of its attribute: a number for an\ninteger, a text for a text, a value of the enumeration, one value\nfor a single attribute and a list for a list, an instance of the\nclass at an end or a class-typed attribute"
             }
             Self::IRange => {
-                "Element: instance.\nan integer lies within the range of its attribute, a text within\nits length, a list within its capacity"
+                "Element: instance.\nan integer or a decimal lies within the range of its attribute, a\ntext within its length, a list within its capacity"
             }
             Self::IObject => "Element: instance.\nthe instances an instance names exist",
             Self::IRequired => {
@@ -829,6 +837,9 @@ impl ModelRule {
             }
             Self::RListMinimum => {
                 "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
+            }
+            Self::RRangeBound => {
+                "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both included: only a\ndecimal excludes a bound (`greater than 0 and at most 1`); an\ninteger takes the next whole number (`from 1 to 5`)"
             }
         }
     }

@@ -3,8 +3,10 @@
 //! made by the lowering; this cartridge only spells it in SQL, by a
 //! transformation and a printing grammar written in qed (step 54d).
 //!
-//! The lower bounds and the formats of texts are checked from the domain
-//! model's attributes ([`schema_of`]): `char_length` for a minimum length,
+//! The ranges of numbers, the lower bounds and the formats of texts are
+//! checked from the domain model's attributes ([`schema_of`]): comparisons
+//! with the bounds (`ALL` of an array's values) for a range, a decimal's
+//! bounds excluded or not, `char_length` for a minimum length,
 //! `cardinality` for a minimum of values, and `~` with the format's pattern
 //! anchored at both ends, written by `qed_cartridge_api::pattern` as every
 //! target reads it.
@@ -102,6 +104,30 @@ fn bounds(script: &mut Script, p: &Platform, model: &Model) -> Result<(), Cartri
                 continue;
             };
             let array = column.max_elements.is_some();
+            // The range of a number, a bound of a decimal excluded or not;
+            // of each value of an array.
+            if let Some(r) = &a.range {
+                let (minimum, maximum) = (r.number(r.min, None), r.number(r.max, None));
+                let (minimum_excluded, maximum_excluded) = (r.min_excluded, r.max_excluded);
+                let column = column.name.clone();
+                def.checks.push(if array {
+                    Check::ArrayRangeCheck {
+                        column,
+                        minimum,
+                        maximum,
+                        minimum_excluded,
+                        maximum_excluded,
+                    }
+                } else {
+                    Check::RangeCheck {
+                        column,
+                        minimum,
+                        maximum,
+                        minimum_excluded,
+                        maximum_excluded,
+                    }
+                });
+            }
             if array && a.multiplicity.lower > 0 {
                 def.checks.push(Check::FewestCheck {
                     column: column.name.clone(),

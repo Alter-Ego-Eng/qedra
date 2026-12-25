@@ -23,8 +23,11 @@
           },
           "name": "target",
           "range": {
+            "decimals": null,
             "max": 5,
-            "min": 50
+            "maxExcluded": false,
+            "min": 50,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -49,8 +52,11 @@
           },
           "name": "label",
           "range": {
+            "decimals": null,
             "max": 3,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -79,8 +85,11 @@
           },
           "name": "power",
           "range": {
+            "decimals": null,
             "max": 100,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -109,8 +118,11 @@
           },
           "name": "level",
           "range": {
+            "decimals": null,
             "max": 10,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -139,8 +151,11 @@
           },
           "name": "energy",
           "range": {
+            "decimals": null,
             "max": 2000000000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -238,8 +253,11 @@
                   "minimumLength": null,
                   "name": "step",
                   "range": {
+                    "decimals": null,
                     "max": 20,
-                    "min": 1
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {
@@ -311,8 +329,11 @@
                   "minimumLength": null,
                   "name": "factor",
                   "range": {
+                    "decimals": null,
                     "max": 2000000000,
-                    "min": 0
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {
@@ -386,8 +407,11 @@
                   "minimumLength": null,
                   "name": "step",
                   "range": {
+                    "decimals": null,
                     "max": 1,
-                    "min": 5
+                    "maxExcluded": false,
+                    "min": 5,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {

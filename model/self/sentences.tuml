@@ -125,6 +125,10 @@ An AttributeLine has:
     > `written as a RunId`: the format of the text.
   - format article: optional text
     > `a` or `an`, before the format.
+  - minimum excluded: boolean
+    > `greater than 0 and at most 1`: the minimum is not in the range.
+  - maximum excluded: boolean
+    > `at least 0 and less than 1`: the maximum is not in the range.
 
 An AssociationDeclaration is a kind of Block and has:
 > `Association Ownership:` with its ends one a line, then its readings
@@ -191,6 +195,8 @@ A ParameterText has:
   - exact length: optional integer
   - format: optional text
   - format article: optional text
+  - minimum excluded: boolean
+  - maximum excluded: boolean
 
 A StateMachineDeclaration is a kind of Block and has:
 > `State machine Lifecycle for an Order:`, its states on one line, or

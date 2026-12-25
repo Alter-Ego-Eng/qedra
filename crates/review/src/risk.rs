@@ -348,7 +348,13 @@ pub fn hazards(
                 }
                 match (&b.range, &a.range) {
                     (Some(rb), Some(ra)) if rb != ra => {
-                        if ra.min > rb.min || ra.max < rb.max {
+                        // Decimal bounds compared at one scale.
+                        let ((alo, ahi), (blo, bhi)) = (ra.at_scale(9), rb.at_scale(9));
+                        if alo > blo
+                            || ahi < bhi
+                            || ra.min_excluded && !rb.min_excluded
+                            || ra.max_excluded && !rb.max_excluded
+                        {
                             put(
                                 Category::Data,
                                 &e.id,
@@ -357,7 +363,11 @@ pub fn hazards(
                                 ),
                             );
                         }
-                        if ra.min < rb.min || ra.max > rb.max {
+                        if alo < blo
+                            || ahi > bhi
+                            || rb.min_excluded && !ra.min_excluded
+                            || rb.max_excluded && !ra.max_excluded
+                        {
                             put(
                                 Category::Behaviour,
                                 &e.id,
@@ -565,13 +575,11 @@ pub fn hazards(
                             Category::Interface,
                             &e.id,
                             format!(
-                                "the query {} accepts the {} from {} to {} instead of from {} to {}",
+                                "the query {} accepts the {} {} instead of {}",
                                 names::words(names::last_segment(&e.id)),
                                 names::words(&pa.name),
-                                ra.min,
-                                ra.max,
-                                rb.min,
-                                rb.max
+                                ra.text(pa.decimals),
+                                rb.text(pb.decimals)
                             ),
                         );
                         said = true;
@@ -818,11 +826,7 @@ mod tests {
 
     #[test]
     fn number_lines_share_one_scale() {
-        let [b, a] = number_line(
-            &Range { min: 0, max: 1200 },
-            &Range { min: 0, max: 1500 },
-            11,
-        );
+        let [b, a] = number_line(&Range::whole(0, 1200), &Range::whole(0, 1500), 11);
         assert_eq!(b, "before ┃━━━━━━━┃·· 0 to 1200");
         assert_eq!(a, "after  ┃━━━━━━━━━┃ 0 to 1500");
     }

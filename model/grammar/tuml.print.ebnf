@@ -138,8 +138,18 @@ attribute_type returns AttributeLine =
     [ "with" decimals=NATURAL "decimals" ]
     [ "of" text_length "characters" ]
     [ "written" "as" formatArticle=WORD format=WORD ]
-    [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
-      "to" [ maximumUnderZero?="negative" ] maximum=WORD ] ;
+    [ attribute_range ] ;
+
+(* `from 0 to 1`; for a decimal, a bound excluded: `greater than 0 and at
+   most 1`, `at least 0 and less than 1`, `greater than 0 and less than
+   1`. The alternatives with an excluded bound come first. *)
+attribute_range returns AttributeLine =
+    minimumExcluded?=( "greater" "than" ) [ minimumUnderZero?="negative" ] minimum=WORD
+      "and" ( maximumExcluded?=( "less" "than" ) | "at" "most" ) [ maximumUnderZero?="negative" ] maximum=WORD
+  | "at" "least" [ minimumUnderZero?="negative" ] minimum=WORD
+      "and" maximumExcluded?=( "less" "than" ) [ maximumUnderZero?="negative" ] maximum=WORD
+  | "from" [ minimumUnderZero?="negative" ] minimum=WORD
+      "to" [ maximumUnderZero?="negative" ] maximum=WORD ;
 
 (* `exactly 64`, `at least 3 and at most 40`, `at least 3`, `at most 40`. *)
 text_length returns AttributeLine =
@@ -397,8 +407,18 @@ parameter_type returns ParameterText =
     [ "with" decimals=NATURAL "decimals" ]
     [ "of" parameter_length "characters" ]
     [ "written" "as" formatArticle=WORD format=WORD ]
-    [ "from" [ minimumUnderZero?="negative" ] minimum=WORD
-      "to" [ maximumUnderZero?="negative" ] maximum=WORD ] ;
+    [ parameter_range ] ;
+
+(* `from 0 to 1`; for a decimal, a bound excluded: `greater than 0 and at
+   most 1`, `at least 0 and less than 1`, `greater than 0 and less than
+   1`. The alternatives with an excluded bound come first. *)
+parameter_range returns ParameterText =
+    minimumExcluded?=( "greater" "than" ) [ minimumUnderZero?="negative" ] minimum=WORD
+      "and" ( maximumExcluded?=( "less" "than" ) | "at" "most" ) [ maximumUnderZero?="negative" ] maximum=WORD
+  | "at" "least" [ minimumUnderZero?="negative" ] minimum=WORD
+      "and" maximumExcluded?=( "less" "than" ) [ maximumUnderZero?="negative" ] maximum=WORD
+  | "from" [ minimumUnderZero?="negative" ] minimum=WORD
+      "to" [ maximumUnderZero?="negative" ] maximum=WORD ;
 
 parameter_length returns ParameterText =
     "exactly" exactLength=NATURAL

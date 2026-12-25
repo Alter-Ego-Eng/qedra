@@ -19,8 +19,11 @@
           },
           "name": "readings",
           "range": {
+            "decimals": null,
             "max": 100000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -45,8 +48,11 @@
           },
           "name": "small",
           "range": {
+            "decimals": null,
             "max": 10,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -269,8 +275,11 @@
                   "minimumLength": null,
                   "name": "value",
                   "range": {
+                    "decimals": null,
                     "max": 20,
-                    "min": 0
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {

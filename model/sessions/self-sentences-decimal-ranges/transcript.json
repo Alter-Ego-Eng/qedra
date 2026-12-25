@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-decimal-ranges/before.tuml",
+  "change": "Print ranges whose bounds are excluded: greater than 0 and at most 1, at least 0 and less than 1, greater than 0 and less than 1. An attribute line and a parameter say which bound is excluded.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  An AttributeLine has:\n    - minimum excluded: boolean\n      > `greater than 0 and at most 1`: the minimum is not in the range.\n    - maximum excluded: boolean\n      > `at least 0 and less than 1`: the maximum is not in the range.\n\n  A ParameterText has:\n    - minimum excluded: boolean\n    - maximum excluded: boolean\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

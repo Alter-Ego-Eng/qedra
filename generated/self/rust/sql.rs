@@ -87,6 +87,24 @@ pub enum Check {
     /// whole, written as a regular expression that PostgreSQL reads as the
     /// other targets do (`qed_cartridge_api::pattern`).
     PatternCheck { column: String, pattern: String },
+    /// `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
+    /// range of its attribute, a bound excluded or not.
+    RangeCheck {
+        column: String,
+        minimum: String,
+        maximum: String,
+        minimum_excluded: bool,
+        maximum_excluded: bool,
+    },
+    /// `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
+    /// value of an array lies within the range of its attribute.
+    ArrayRangeCheck {
+        column: String,
+        minimum: String,
+        maximum: String,
+        minimum_excluded: bool,
+        maximum_excluded: bool,
+    },
 }
 
 /// `CONSTRAINT "order_pkey" PRIMARY KEY ("id")`.
@@ -131,7 +149,7 @@ pub struct Comment {
 impl Check {
     /// The column of every kind.
     pub fn column(&self) -> &String {
-        match self { Check::CardinalityCheck { column, .. } | Check::ValuesCheck { column, .. } | Check::ArrayValuesCheck { column, .. } | Check::LengthCheck { column, .. } | Check::FewestCheck { column, .. } | Check::PatternCheck { column, .. } => column }
+        match self { Check::CardinalityCheck { column, .. } | Check::ValuesCheck { column, .. } | Check::ArrayValuesCheck { column, .. } | Check::LengthCheck { column, .. } | Check::FewestCheck { column, .. } | Check::PatternCheck { column, .. } | Check::RangeCheck { column, .. } | Check::ArrayRangeCheck { column, .. } => column }
     }
 }
 

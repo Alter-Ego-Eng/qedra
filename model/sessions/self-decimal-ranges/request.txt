@@ -1,0 +1,1 @@
+Let decimals have ranges, as integers do: decimal from 0 to 1000, with bounds that may have decimals (from 0.05 to 1), and a bound that may be excluded (greater than 0 and at most 1). Keep the bounds as whole numbers: counts of the bounds' own decimals. Only decimals exclude a bound; an integer takes the next whole number.

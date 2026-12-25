@@ -130,6 +130,8 @@ class Value:
     unit: str | None = None
     minimum: int | float | None = None
     maximum: int | float | None = None
+    minimum_excluded: bool = False
+    maximum_excluded: bool = False
     decimals: int | None = None
     length: int | None = None
     min_length: int | None = None
@@ -163,6 +165,16 @@ class Tool:
     runs: str = "gateway"
 
 
+def _bounds(v: Value) -> str:
+    """The range of a number as the model writes it: `from 0 to 1`, `greater
+    than 0 and at most 1`."""
+    if not (v.minimum_excluded or v.maximum_excluded):
+        return f"from {v.minimum} to {v.maximum}"
+    low = f"greater than {v.minimum}" if v.minimum_excluded else f"at least {v.minimum}"
+    high = f"less than {v.maximum}" if v.maximum_excluded else f"at most {v.maximum}"
+    return f"{low} and {high}"
+
+
 def _check_single(v: Value, x: Any, what: str) -> None:
     if v.kind == "boolean":
         if not isinstance(x, bool):
@@ -175,10 +187,14 @@ def _check_single(v: Value, x: Any, what: str) -> None:
         if v.kind == "integer" and not float(x).is_integer():
             raise ValueError(f"{what} must be a whole number")
         unit = f" {v.unit}" if v.unit else ""
-        if (v.minimum is not None and x < v.minimum) or (
-            v.maximum is not None and x > v.maximum
-        ):
-            raise ValueError(f"{what} must be from {v.minimum} to {v.maximum}{unit}")
+        low = v.minimum is not None and (
+            x <= v.minimum if v.minimum_excluded else x < v.minimum
+        )
+        high = v.maximum is not None and (
+            x >= v.maximum if v.maximum_excluded else x > v.maximum
+        )
+        if low or high:
+            raise ValueError(f"{what} must be {_bounds(v)}{unit}")
         if v.decimals is not None:
             scaled = x * 10**v.decimals
             if abs(scaled - round(scaled)) > 1e-9 * max(1.0, abs(scaled)):
@@ -298,6 +314,12 @@ fn value(v: &Value, indent: &str) -> String {
     }
     if let Some(m) = &v.maximum {
         field("maximum", m.clone());
+    }
+    if v.minimum_excluded {
+        field("minimum_excluded", "True".into());
+    }
+    if v.maximum_excluded {
+        field("maximum_excluded", "True".into());
     }
     if v.decimals.is_some() {
         field("decimals", opt_int(v.decimals.map(i64::from)));
@@ -430,10 +452,12 @@ fn annotation(v: &Value) -> String {
     };
     let mut single = Vec::new();
     if let Some(m) = &v.minimum {
-        single.push(format!("ge={m}"));
+        let op = if v.minimum_excluded { "gt" } else { "ge" };
+        single.push(format!("{op}={m}"));
     }
     if let Some(m) = &v.maximum {
-        single.push(format!("le={m}"));
+        let op = if v.maximum_excluded { "lt" } else { "le" };
+        single.push(format!("{op}={m}"));
     }
     if let Some(n) = v.min_length {
         single.push(format!("min_length={n}"));

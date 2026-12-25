@@ -25,6 +25,7 @@ calls of operations, text shapes and a few others have no value here yet.
 -/
 import Qed.Report
 import Qed.Model
+import Qed.Gate.Ranges.Decimals
 
 namespace Qed.InstanceGate
 open Qed Qed.IR Qed.Expressions
@@ -321,7 +322,10 @@ def typed (m : Model) : TypeRef → Datum → Bool
 
 def inRange (a : Attribute) : Datum → Bool
   | .IntDatum n => match a.range with
-    | some r => decide (r.min ≤ n) && decide (n ≤ r.max)
+    | some r => r.holds (.ofInt n)
+    | none => true
+  | .DecimalDatum v => match a.range with
+    | some r => (Ranges.parseDecimal v).any r.holds
     | none => true
   | .TextDatum s => match a.length with
     | some k => decide ((s.length : Int) ≤ k)

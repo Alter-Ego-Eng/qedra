@@ -38,7 +38,7 @@ use qed_cartridge_api::bounded::unsupported;
 use qed_cartridge_api::targets;
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_mda::firestore::{Concurrency, Firestore, FirestoreClients};
-use qed_model::ir::{AttrKind, Attribute, Class, Expr, Model, Parameter, PrimType, TypeRef};
+use qed_model::ir::{AttrKind, Attribute, Class, Expr, Model, Parameter, PrimType, Range, TypeRef};
 
 pub struct PythonFirestore;
 
@@ -201,9 +201,12 @@ pub(crate) struct Value {
     pub fewest: i64,
     pub capacity: Option<i64>,
     pub unit: Option<String>,
-    /// Bounds as Python literals, in the unit.
+    /// Bounds as Python literals, in the unit; a decimal's may be
+    /// excluded (`greater than 0`).
     pub minimum: Option<String>,
     pub maximum: Option<String>,
+    pub minimum_excluded: bool,
+    pub maximum_excluded: bool,
     pub decimals: Option<u32>,
     pub length: Option<i64>,
     /// The fewest characters of a text.
@@ -731,6 +734,8 @@ impl Value {
             unit: None,
             minimum: None,
             maximum: None,
+            minimum_excluded: false,
+            maximum_excluded: false,
             decimals: None,
             length: None,
             min_length: None,
@@ -750,7 +755,7 @@ fn attribute(model: &Model, a: &Attribute) -> Result<Value, CartridgeError> {
         &a.id,
         &a.name,
         &a.r#type,
-        a.range.as_ref().map(|r| (r.min, r.max)),
+        a.range.as_ref(),
         (a.minimum_length, a.length),
         a.format.as_deref(),
         a.decimals,
@@ -779,7 +784,7 @@ pub(crate) fn parameter(
         owner,
         &p.name,
         &p.r#type,
-        p.range.as_ref().map(|r| (r.min, r.max)),
+        p.range.as_ref(),
         (p.minimum_length, p.length),
         p.format.as_deref(),
         p.decimals,
@@ -804,17 +809,14 @@ fn typed(
     element: &str,
     name: &str,
     ty: &TypeRef,
-    range: Option<(i64, i64)>,
+    range: Option<&Range>,
     (min_length, length): (Option<i64>, Option<i64>),
     format: Option<&str>,
     decimals: Option<i64>,
     unit: Option<&str>,
 ) -> Result<Value, CartridgeError> {
+    let resolution = decimals;
     let decimals = decimals.map(|d| d as u32);
-    let bound = |n: i64| match decimals {
-        Some(d) => qed_model::decimals::text(n, d),
-        None => n.to_string(),
-    };
     let mut v = Value::plain(py_name(name), Kind::Text);
     // Lowered models name the resolution (`metres with 2 decimals`).
     v.unit = unit.map(|u| match decimals {
@@ -853,9 +855,11 @@ fn typed(
                 } else {
                     Kind::Integer
                 };
-                if let Some((lo, hi)) = range {
-                    v.minimum = Some(bound(lo));
-                    v.maximum = Some(bound(hi));
+                if let Some(r) = range {
+                    v.minimum = Some(r.number(r.min, resolution));
+                    v.maximum = Some(r.number(r.max, resolution));
+                    v.minimum_excluded = r.min_excluded;
+                    v.maximum_excluded = r.max_excluded;
                 }
             }
             PrimType::Bool => v.kind = Kind::Boolean,

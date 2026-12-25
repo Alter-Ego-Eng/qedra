@@ -1,0 +1,488 @@
+Model Expressions, version 1, uses Types.
+> The expressions of qed's IR: values and conditions in rules, guards,
+> effects, derived values and queries. A package of the IR (step 32b): the
+> model `Qed` holds them by value; they name its attributes, values of
+> enumerations and derived values by reference only, declared below, so
+> the two models form no cycle.
+
+An Attribute is defined in Qed.
+
+A Derived is defined in Qed.
+
+An EnumLiteral is defined in Qed.
+
+An Operation is defined in Qed.
+
+An AssociationEnd is defined in Qed.
+
+A UnaryOp is one of: Not, Neg.
+
+A BinaryOp is one of:
+> The operators of two values. `Div` and `Pow` are written only in a
+> formula (`a / b`, `a^b`).
+  - Add
+  - Sub
+  - Mul
+  - Eq
+  - Ne
+  - Lt
+  - Le
+  - Gt
+  - Ge
+  - And
+  - Or
+  - Div
+    > The exact quotient: a decimal, rounded only where the formula says
+    > so (`⌊a / b⌋`).
+  - Pow
+    > A power: the type of the base for a whole exponent, a decimal
+    > otherwise.
+  - Earlier
+    > `is before`: a moment earlier than another, or a date; both of the
+    > same kind of time.
+  - Later
+    > `is after`: a moment later than another, or a date.
+
+An Extremum is one of: Largest, Smallest.
+> Which end of a list of integers an `Extreme` reads.
+
+A TextShape is one of:
+> What a text test asks of a text.
+  - CapitalFirst
+    > `starts with a capital letter`
+  - LowercaseFirst
+    > `starts with a lowercase letter`
+  - LettersAndDigits
+    > `has only letters and digits` (true of an empty text)
+  - DigitFirst
+    > `starts with a digit`
+
+A ListEnd is one of: First, Last.
+> Which end of a list an `EndOf` reads.
+
+A Function is one of:
+> The functions of a formula (step 57).
+  - Sqrt
+    > `√(x)`
+  - Abs
+    > `|x|`, also written `abs(x)`
+  - Min
+    > `min(a, b, …)`
+  - Max
+    > `max(a, b, …)`
+  - Exp
+    > `exp(x)`
+  - Ln
+    > `ln(x)`
+  - Sin
+    > `sin(x)`
+  - Cos
+    > `cos(x)`
+  - Tan
+    > `tan(x)`
+  - Floor
+    > `⌊x⌋`: the largest integer at most x.
+  - Ceiling
+    > `⌈x⌉`: the smallest integer at least x.
+
+Operation uses with e (Expr) and name (text of at most 200 characters) gives boolean, decreasing the e:
+> Whether the expression reads the parameter named so, in itself or in
+> any of its parts (`qed_model::expr::uses_param`).
+  - true if the e is a ParamRef and the name of the e is equal to the name
+  - true if there is a part of the parts of the e such that the result of uses with (the part, the name) is equal to true
+  - false otherwise
+
+Operation calls with e (Expr) and operation (identifier) gives boolean, decreasing the e:
+> Whether the expression calls the operation of that identifier, in
+> itself or in any of its parts (`qed_model::expr::calls`).
+  - true if the e is an Invoke and the operation of the e is equal to the operation
+  - true if there is a part of the parts of the e such that the result of calls with (the part, the operation) is equal to true
+  - false otherwise
+
+Operation reads with e (Expr) and list (identifier) gives boolean, decreasing the e:
+> Whether the expression reads the list attribute of that identifier, by
+> an aggregate or a quantifier, in itself or in any of its parts
+> (`qed_model::expr::reads_list`).
+  - true if the e is a Count and the list of the e is equal to the list
+  - true if the e is a Sum and the list of the e is equal to the list
+  - true if the e is an Extreme and the list of the e is equal to the list
+  - true if the e is an EndOf and the list of the e is equal to the list
+  - true if the e is an Exists and the list of the e is equal to the list
+  - true if the e is a ForAll and the list of the e is equal to the list
+  - true if the e is an Accumulate and the list of the e is equal to the list
+  - true if the e is a Distinct and the list of the e is equal to the list
+  - true if there is a part of the parts of the e such that the result of reads with (the part, the list) is equal to true
+  - false otherwise
+
+Operation binds with e (Expr) and name (text of at most 200 characters) gives boolean, decreasing the e:
+> Whether the expression names one of its own variables so: a part of it
+> that reads the name reads that variable, not a parameter of the same
+> name (`qed_model::expr::rename_param` leaves such parts alone).
+  - true if the e is an Exists and the var of the e is equal to the name
+  - true if the e is a ForAll and the var of the e is equal to the name
+  - true if the e is an Accumulate and the var of the e is equal to the name
+  - true if the e is an ElementsOf and the var of the e is equal to the name
+  - true if the e is a Repeat and the var of the e is equal to the name
+  - true if the e is a Parts and the var of the e is equal to the name
+  - true if the e is a Distinct and the var of the e is equal to the name
+  - true if the e is a Distinct and the other of the e is equal to the name
+  - true if the e is a Spell and the var of the e is equal to the name
+  - true if the e is a Spell and the index of the e is equal to the name
+  - true if the e is a LinkedEach and the var of the e is equal to the name
+  - true if the e is a LinkedSum and the var of the e is equal to the name
+  - false otherwise
+
+An Expr is abstract.
+> A side-effect-free expression of the bounded action language.
+
+A BoolLit is a kind of Expr and has:
+  - value: boolean
+
+An IntLit is a kind of Expr and has:
+  - value: integer
+
+A DecimalLit is a kind of Expr and has:
+  - value: decimal
+
+A StringLit is a kind of Expr and has:
+  - value: text
+
+An EnumLit is a kind of Expr and has:
+  - literal: reference to EnumLiteral
+
+An AttrRef is a kind of Expr and has:
+  - attr: reference to Attribute
+
+A ParamRef is a kind of Expr and has:
+  - name: text
+
+A Unary is a kind of Expr and has:
+  - op: UnaryOp
+  - operand: Expr
+
+A Binary is a kind of Expr and has:
+  - op: BinaryOp
+  - lhs: Expr
+  - rhs: Expr
+
+A Count is a kind of Expr and has:
+  - list: reference to Attribute
+    > `the number of the doses`: how many elements the list holds.
+
+A Sum is a kind of Expr and has:
+  - list: reference to Attribute
+    > `the sum of the doses`: the sum of a list of integers, 0 when empty.
+
+A Length is a kind of Expr and has:
+  - text: Expr
+    > `the length of the name`: how many characters the text has.
+
+A Contains is a kind of Expr and has:
+  - text: Expr
+  - part: Expr
+    > `the name contains "x"`: whether the part occurs in the text.
+
+An Exists is a kind of Expr and has:
+  - var: text
+    > The element's name in the condition (`there is a dose of the doses
+    > such that the dose is greater than 40`).
+  - list: reference to Attribute
+  - body: Expr
+
+A ForAll is a kind of Expr and has:
+  - var: text
+    > The element's name in the condition (`for each dose of the doses,
+    > the dose is at most 50`).
+  - list: reference to Attribute
+  - body: Expr
+
+A Before is a kind of Expr and has:
+> The value of an attribute before the event (`the delivered before the
+> event`), OCL's `@pre`: only in a postcondition.
+  - attr: reference to Attribute
+
+A Choice is a kind of Expr and has:
+> A conditional value (`(5 if the total is less than 50, otherwise 0)`):
+> the chosen value when the condition holds, else the other. Both have
+> the same type.
+  - condition: Expr
+  - chosen: Expr
+  - other: Expr
+
+A DerivedRef is a kind of Expr and has:
+> `the excess`: a derived value of the object. Expanded to its value
+> before the gate and the generators read the model.
+  - derived: reference to Derived
+
+An Extreme is a kind of Expr and has:
+> `the largest of the readings`, `the smallest of the readings`: the
+> largest or smallest element of a list of integers. An empty list has the
+> value of `empty`, which qed fills in from the elements' range: its lowest
+> value for the largest, its highest for the smallest (never written).
+  - list: reference to Attribute
+  - extremum: Extremum
+  - empty: integer
+
+A Member is a kind of Expr and has:
+> `the source of the transition`, `the lower of the multiplicity`: an
+> attribute of an object reached from this one, an element of a list in a
+> quantifier or a single attribute of a class type (navigation down through
+> containment, step 28a).
+  - object: Expr
+  - attr: reference to Attribute
+
+A Presence is a kind of Expr and has:
+> `the upper of the multiplicity is absent` (present false), `… is present`
+> (present true): whether an optional value is given.
+  - value: Expr
+  - present: boolean
+
+An ElementsOf is a kind of Expr and has:
+> `for each end of the ends of the association, …` (all true) and `there is
+> an end of the ends of the association such that …` (all false): a
+> quantifier over a list of another object, the object an element or an
+> attribute of a class type.
+  - all: boolean
+  - var: text
+  - object: Expr
+  - list: reference to Attribute
+  - body: Expr
+
+A Reachable is a kind of Expr and has:
+> `the id of the state is reachable from the initial through the transitions
+> from the source to the target`: the value is the origin, or the target of
+> an element of the edges whose source is reachable (zero or more steps).
+  - value: Expr
+  - origin: Expr
+  - edges: reference to Attribute
+  - source: reference to Attribute
+  - target: reference to Attribute
+
+A TextTest is a kind of Expr and has:
+> `the name starts with a capital letter`, `the name has only letters and
+> digits`: a condition on the characters of a text.
+  - text: Expr
+  - shape: TextShape
+
+A Distinct is a kind of Expr and has:
+> `no two states have the same name`, `no two transitions such that its
+> guard is absent have the same source and the same name of the event`:
+> for two elements at different places of a list that both meet the
+> filter, the condition `same` is false. `same` compares the keys of the
+> two elements, named `var` and `other`; the filter is `true` when the
+> sentence has none.
+  - var: text
+    > The first element's name in the filter and in `same`.
+  - other: text
+    > The second element's name in `same`.
+  - list: reference to Attribute
+  - filter: Expr
+  - same: Expr
+    > The keys are equal: `the name of var is equal to the name of other`,
+    > joined with `and` for several keys.
+
+An Invoke is a kind of Expr and has:
+> `the result of fault margin with (the raw)`: the value a library
+> operation gives for these arguments. Only operations with a body, which
+> never refuse, and only those written before the operation or rule that
+> calls them, so calls end (step 35d).
+  - operation: reference to Operation
+  - args: list of Expr
+
+A Repeat is a kind of Expr and has:
+> `(starting at the n, the x becomes the x minus 7 until the x is less
+> than 7, at most 150 times)`: a value computed in rounds (step 35c). The
+> variable starts at the start; each round, it stays once the stop
+> condition holds, else becomes the step. After the stated number of
+> rounds the value is the variable's.
+  - var: text
+  - start: Expr
+  - step: Expr
+  - stop: Expr
+  - rounds: integer
+
+An Accumulate is a kind of Expr and has:
+> `(the sum, for each line of the lines, of the price of the line)`: the
+> sum of a value over the elements of a list, 0 when it is empty (step
+> 35c). The element is named in the value as in a quantifier.
+  - var: text
+  - list: reference to Attribute
+  - value: Expr
+
+A Parts is a kind of Expr and has:
+> `there is a part of the parts of the e such that …`, `for each part of
+> the parts of the e, …`: a condition on every object of the same kind
+> that an object directly contains, through any of its attributes (step
+> 35e). An operation that calls itself on such a part ends, as each part
+> is smaller than the object.
+  - all: boolean
+  - var: text
+  - object: Expr
+  - body: Expr
+
+A Concat is a kind of Expr and has:
+> `the name followed by "s"`: the characters of the first text, then
+> those of the second (step 35e).
+  - first: Expr
+  - second: Expr
+
+A Slice is a kind of Expr and has:
+> `the characters 1 to 3 of the name`, `the character 2 of the name`: the
+> characters of a text from one position to another, counted from 1 and
+> both included (step 35e). Positions outside the text are left out, so
+> the slice is empty when none is inside.
+  - text: Expr
+  - start: Expr
+  - end: Expr
+
+A Lowercase is a kind of Expr and has:
+> `the lowercase of the name`: the text with each capital letter A to Z
+> written as its lowercase letter, other characters unchanged (step 35e).
+  - text: Expr
+
+A Spell is a kind of Expr and has:
+> `(the concatenation, for each character c at position i of the name,
+> of VALUE)`: a text made character by character (step 35e). For each
+> character of the text, in order, the value is a text in which `the c`
+> is that character (a text of one character) and `the i` its position,
+> counted from 1; the result is these texts one after the other, empty
+> when the text is.
+  - var: text
+  - index: text
+  - text: Expr
+  - value: Expr
+
+An EndOf is a kind of Expr and has:
+> `the first of the readings`, `the last of the readings`: the first or
+> last element of a list of values (step 27). An empty list has none,
+> so the gate accepts it only where a condition shows the list is not
+> empty, such as `if the number of the readings is greater than 0`.
+  - list: reference to Attribute
+  - which: ListEnd
+
+A Collected has:
+> One part of a list of values that `are distinct` compares: the lists
+> walked from the object, outermost first (`the literals of the enums`
+> walks the enums, then the literals of each), and the attribute read from
+> each element reached (`the ids of …`), absent when the elements are
+> themselves the values (`the reserved`, a list of texts). Walking a list
+> collects and flattens, as OCL's `collect`.
+  - path: list of references to Attribute
+    > The list attributes walked, outermost first; at least one.
+  - key: optional reference to Attribute
+    > The single attribute read from each element reached.
+
+An AllDistinct is a kind of Expr and has:
+> `the ids of the enums followed by the ids of the literals of the enums
+> are distinct`: no value occurs twice in the parts one after the other
+> (step 28c). The parts have one type: identifiers, texts, integers or
+> values of one enumeration.
+  - parts: list of Collected
+    > The parts joined by `followed by`, in order; at least one.
+
+A PowerOfTwo is a kind of Expr and has:
+> `2 to the power of the bits`: an integer, written with the base 2 only
+> (step 28c). It binds tighter than `times`, so `2 to the power of the
+> bits minus 1` is one less than the power; the exponent needs
+> parentheses when it is a sum (`2 to the power of (the bits minus 1)`).
+  - exponent: Expr
+    > An integer from 0 to 62, so the power fits 64 bits.
+
+A Linked is a kind of Expr and has:
+> `the customer`: the object at the far end of an association whose end
+> holds at most one object, followed from this object (navigation through
+> associations, step 28d). `the name of the customer` reads an attribute
+> of it, as for an object reached through containment.
+  - end: reference to AssociationEnd
+    > The far end, named by its name in the association.
+
+A LinkedFrom is a kind of Expr and has:
+> `the customer of the order`: the same, followed from another object.
+  - object: Expr
+    > The object the association is followed from.
+  - end: reference to AssociationEnd
+    > The far end, named by its name in the association.
+
+A LinkedCount is a kind of Expr and has:
+> `the number of the orders`: how many objects the far end of an
+> association holds for this object, when it holds a list (step 28d).
+  - end: reference to AssociationEnd
+    > The far end, named by its name in the association.
+
+A LinkedEach is a kind of Expr and has:
+> `for each order of the orders, …` (all true) and `there is an order of
+> the orders such that …` (all false): a quantifier over the objects the
+> far end of an association holds for this object (step 28d).
+  - all: boolean
+  - var: text
+    > The object's name in the condition.
+  - end: reference to AssociationEnd
+    > The far end, named by its name in the association.
+  - body: Expr
+
+A LinkedSum is a kind of Expr and has:
+> `(the sum, for each order of the orders, of the total of the order)`:
+> the sum of a value over the objects the far end of an association holds
+> for this object, 0 when it holds none (step 28d). The object is named in
+> the value as in a quantifier.
+  - var: text
+    > The object's name in the value.
+  - end: reference to AssociationEnd
+    > The far end, named by its name in the association.
+  - value: Expr
+    > An integer, read for each object.
+
+A Convert is a kind of Expr and has:
+> `the width in millimetres`: a measure in another unit of the same
+> quantity. The factor is how many of the new unit one of the old makes,
+> a whole number qed fills in (never written), so a conversion is exact:
+> only to a unit as fine or finer. The unit gate checks the factor.
+  - value: Expr
+  - unit: Unit
+  - factor: integer
+
+A Consecutive is a kind of Expr and has:
+> `for each span and the next span of the spans, …`: the condition holds
+> for every element of a list of the object and the element after it,
+> from the first two to the last two; it holds for a list of fewer than
+> two elements.
+  - var: text
+    > The element's name in the condition (`the span`).
+  - next: text
+    > The next element's name (`the next span`).
+  - list: reference to Attribute
+  - body: Expr
+
+An EachWord is a kind of Expr and has:
+> `for each word w of the canonical, …` (all true) and `there is a word w
+> of the canonical such that …` (all false): a quantifier over the words
+> of a text, the parts between spaces that are not empty, in order.
+  - all: boolean
+  - var: text
+    > The word's name in the condition (`the w`), a text.
+  - text: Expr
+  - body: Expr
+
+A OneOf is a kind of Expr and has:
+> `the element of the span is one of the ids of the enums of the source
+> followed by the ids of the classes of the source`: whether a value
+> occurs among the values collected from an object, the parts one after
+> the other. The parts have the type of the value.
+  - value: Expr
+  - object: Expr
+    > The object the parts are collected from.
+  - parts: list of Collected
+    > The parts joined by `followed by`, in order; at least one.
+
+A Formula is a kind of Expr and has:
+> A value written in mathematical notation (`the torque · the speed`,
+> step 57): its parts are ordinary expressions, kept apart so that the
+> formula is printed back as it was written.
+  - body: Expr
+
+An Apply is a kind of Expr and has:
+> A function of a formula applied to its arguments: at least one.
+  - function: Function
+  - argument: Expr
+  - others: list of Expr
+    > The arguments after the first: those of `min` and `max`.

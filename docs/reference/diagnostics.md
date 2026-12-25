@@ -199,10 +199,10 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `E.GuardType` | transition | the `if` condition is a well-typed true/false condition |
 | `E.AssignTarget` | transition | `set` targets a single-valued attribute of the class |
 | `E.AssignType` | transition | the value's type fits the attribute (an integer fits a decimal) |
-| `R.RangeType` | attribute, transition (parameter), query (parameter) | only integers have ranges |
-| `R.RangeEmpty` | attribute, transition (parameter), query (parameter) | the range is not empty: `MIN ≤ MAX` |
+| `R.RangeType` | attribute, transition (parameter), query (parameter) | only numbers have ranges: integers (and measures) and decimals |
+| `R.RangeEmpty` | attribute, transition (parameter), query (parameter) | the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is excluded |
 | `R.InitialType` | attribute | the initial value is a literal of the attribute's type, on a single-valued attribute |
-| `R.InitialRange` | attribute | an integer initial value lies within the range |
+| `R.InitialRange` | attribute | an integer or decimal initial value lies within the range |
 | `R.EffectRange` | transition | every value set to a ranged attribute lies within its range, whenever the transition can happen |
 | `R.Overflow` | rule, transition | every intermediate result of a bounded calculation fits 32-bit integers |
 | `P.Type` | transition | the postcondition (`afterwards …`) is a true/false condition on the attributes, the event's parameters and the values before the event; `the X before the event` appears only there |
@@ -244,7 +244,7 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `I.Class` | instance | an instance is of a class of the model that is not abstract |
 | `I.Slot` | instance | each attribute and each end of an instance is written at most once |
 | `I.Type` | instance | each value written has the type of its attribute: a number for an integer, a text for a text, a value of the enumeration, one value for a single attribute and a list for a list, an instance of the class at an end or a class-typed attribute |
-| `I.Range` | instance | an integer lies within the range of its attribute, a text within its length, a list within its capacity |
+| `I.Range` | instance | an integer or a decimal lies within the range of its attribute, a text within its length, a list within its capacity |
 | `I.Object` | instance | the instances an instance names exist |
 | `I.Required` | instance | an attribute that is neither optional, a list, nor has an initial value is written |
 | `I.Multiplicity` | instance | the instances linked at each end of an association, written at either end, are as many as the end's multiplicity allows |
@@ -263,6 +263,7 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `R.Format` | attribute, operation, transition | `written as` is on a text and names a format of the model, and some text of the format can have the text's length: the shortest text the pattern matches is not above the maximum length, and the longest, when there is one, is not below the minimum |
 | `R.TextBounds` | attribute, operation, transition | a minimum length (`of at least N characters`) is on a text, at least 1, and not above the maximum length |
 | `R.ListMinimum` | operation | the fewest values of a list parameter (`list of at least N and at most M`) are at least 1 and not above its maximum |
+| `R.RangeBound` | attribute, transition (parameter), query (parameter) | a range of whole numbers has whole bounds, both included: only a decimal excludes a bound (`greater than 0 and at most 1`); an integer takes the next whole number (`from 1 to 5`) |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

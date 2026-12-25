@@ -145,6 +145,10 @@ structure AttributeLine where
   format : Option String
   /-- `a` or `an`, before the format. -/
   formatArticle : Option String
+  /-- `greater than 0 and at most 1`: the minimum is not in the range. -/
+  minimumExcluded : Bool
+  /-- `at least 0 and less than 1`: the maximum is not in the range. -/
+  maximumExcluded : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AttributeLine where
@@ -167,7 +171,9 @@ instance : ToJson AttributeLine where
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
     ("exactLength", (Json.ofOption toJson) x.exactLength),
     ("format", (Json.ofOption toJson) x.format),
-    ("formatArticle", (Json.ofOption toJson) x.formatArticle)]
+    ("formatArticle", (Json.ofOption toJson) x.formatArticle),
+    ("minimumExcluded", toJson x.minimumExcluded),
+    ("maximumExcluded", toJson x.maximumExcluded)]
 
 instance : FromJson AttributeLine where
   fromJson? j := do
@@ -190,7 +196,9 @@ instance : FromJson AttributeLine where
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
       exactLength := (← j.getWith (Json.toOption fromJson?) "exactLength"),
       format := (← j.getWith (Json.toOption fromJson?) "format"),
-      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle") }
+      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle"),
+      minimumExcluded := (← j.getWith fromJson? "minimumExcluded"),
+      maximumExcluded := (← j.getWith fromJson? "maximumExcluded") }
 
 /-- `pets, also called animals: list of Pet`. -/
 structure EndLine where
@@ -261,6 +269,8 @@ structure ParameterText where
   exactLength : Option Int
   format : Option String
   formatArticle : Option String
+  minimumExcluded : Bool
+  maximumExcluded : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ParameterText where
@@ -280,7 +290,9 @@ instance : ToJson ParameterText where
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
     ("exactLength", (Json.ofOption toJson) x.exactLength),
     ("format", (Json.ofOption toJson) x.format),
-    ("formatArticle", (Json.ofOption toJson) x.formatArticle)]
+    ("formatArticle", (Json.ofOption toJson) x.formatArticle),
+    ("minimumExcluded", toJson x.minimumExcluded),
+    ("maximumExcluded", toJson x.maximumExcluded)]
 
 instance : FromJson ParameterText where
   fromJson? j := do
@@ -300,7 +312,9 @@ instance : FromJson ParameterText where
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
       exactLength := (← j.getWith (Json.toOption fromJson?) "exactLength"),
       format := (← j.getWith (Json.toOption fromJson?) "format"),
-      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle") }
+      formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle"),
+      minimumExcluded := (← j.getWith fromJson? "minimumExcluded"),
+      maximumExcluded := (← j.getWith fromJson? "maximumExcluded") }
 
 /-- `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
   also called Waiting)`. -/

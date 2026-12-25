@@ -11,10 +11,11 @@ Transformation Tuml, version 1, from Qed to Sentences.
 > on every model of the repository and of the documentation
 > (`crates/transform/src/tuml.rs`).
 
-The scale of an Attribute is (the decimals of the attribute if the attribute has a decimals, otherwise 0).
-> The bounds of a measure with decimals are counts of its resolution.
+The scale of an Attribute is (the decimals of the attribute if the attribute has a decimals, the decimals of the range of the attribute if the attribute has a range and the range of the attribute has a decimals, otherwise 0).
+> The bounds of a measure with decimals are counts of its resolution; those
+> of a decimal, counts of the decimals they are written with.
 
-The scale of a Parameter is (the decimals of the parameter if the parameter has a decimals, otherwise 0).
+The scale of a Parameter is (the decimals of the parameter if the parameter has a decimals, the decimals of the range of the parameter if the parameter has a range and the range of the parameter has a decimals, otherwise 0).
 
 The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
 > The class and the classes it is a kind of: a requirement names their
@@ -139,6 +140,8 @@ Make an AttributeLine from an Attribute:
   - minimum under zero: whether the attribute has a range and the min of the range of the attribute is less than 0
   - maximum: (the decimal of (0 minus the max of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the max of the range of the attribute is less than 0, the decimal of the max of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
   - maximum under zero: whether the attribute has a range and the max of the range of the attribute is less than 0
+  - minimum excluded: whether the attribute has a range and the min excluded of the range of the attribute is equal to true
+  - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
   - initial: the initial of the attribute
   - description: the description of the attribute
 
@@ -192,6 +195,8 @@ Make a ParameterText from a Parameter:
   - minimum under zero: whether the parameter has a range and the min of the range of the parameter is less than 0
   - maximum: (the decimal of (0 minus the max of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the max of the range of the parameter is less than 0, the decimal of the max of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
   - maximum under zero: whether the parameter has a range and the max of the range of the parameter is less than 0
+  - minimum excluded: whether the parameter has a range and the min excluded of the range of the parameter is equal to true
+  - maximum excluded: whether the parameter has a range and the max excluded of the range of the parameter is equal to true
 
 Make an OperationDeclaration from an Operation:
   - name: the words of the name of the operation

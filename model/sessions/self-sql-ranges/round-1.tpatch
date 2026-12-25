@@ -1,0 +1,19 @@
+Patch for Sql, version 1.
+
+Add:
+  A RangeCheck is a kind of Check and has:
+  > `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
+  > range of its attribute, a bound excluded or not.
+    - minimum: text
+      > A number as SQL writes it: `0`, `-40`, `0.05`.
+    - maximum: text
+    - minimum excluded: boolean
+    - maximum excluded: boolean
+
+  An ArrayRangeCheck is a kind of Check and has:
+  > `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
+  > value of an array lies within the range of its attribute.
+    - minimum: text
+    - maximum: text
+    - minimum excluded: boolean
+    - maximum excluded: boolean

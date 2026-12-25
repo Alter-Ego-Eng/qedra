@@ -11,9 +11,7 @@ use qed_cartridge_api::{CartridgeError, doc};
 use qed_cartridge_sql_postgres::{SqlScope, quote};
 use qed_model::ir::{Parameter, Query};
 
-use crate::domain::{
-    ClassScope, ClassView, View, prim_type, range_expr, range_message, unsupported,
-};
+use crate::domain::{ClassScope, ClassView, View, outside, prim_type, range_message, unsupported};
 use crate::layout::{self, CALL, WIDTH};
 
 /// The queries a class answers: those that select it or read one of its
@@ -101,11 +99,16 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                 let name = param_ident(p);
                 let mut checks = match (&p.range, p.length) {
                     (Some(r), _) => vec![(
-                        format!("!{}.contains(&self.{name})", range_expr(r)),
+                        outside(
+                            r,
+                            &p.r#type,
+                            &format!("&self.{name}"),
+                            &format!("self.{name}"),
+                        ),
                         range_message(&p.name, r),
                     )],
                     (None, Some(n)) => vec![(
-                        format!("self.{name}.chars().count() > {n}"),
+                        Doc::atom(format!("self.{name}.chars().count() > {n}")),
                         format!(
                             "the {} must have at most {n} characters",
                             crate::domain::tuml_words(&p.name)
@@ -113,14 +116,18 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                     )],
                     (None, None) => Vec::new(),
                 };
-                checks.extend(crate::formats::text_checks(
-                    &format!("self.{name}.as_str()"),
-                    p.minimum_length,
-                    p.format.as_deref(),
-                    &crate::domain::tuml_words(&p.name),
-                ));
+                checks.extend(
+                    crate::formats::text_checks(
+                        &format!("self.{name}.as_str()"),
+                        p.minimum_length,
+                        p.format.as_deref(),
+                        &crate::domain::tuml_words(&p.name),
+                    )
+                    .into_iter()
+                    .map(|(test, message)| (Doc::atom(test), message)),
+                );
                 for (test, message) in checks {
-                    s.push_str(&format!("        if {test} {{\n"));
+                    s.push_str(&rust_layout::if_head(8, &test));
                     let call = layout::list(
                         12,
                         "return refuse(",

@@ -1,0 +1,12 @@
+Patch for Sentences, version 1.
+
+Add:
+  An AttributeLine has:
+    - minimum excluded: boolean
+      > `greater than 0 and at most 1`: the minimum is not in the range.
+    - maximum excluded: boolean
+      > `at least 0 and less than 1`: the maximum is not in the range.
+
+  A ParameterText has:
+    - minimum excluded: boolean
+    - maximum excluded: boolean

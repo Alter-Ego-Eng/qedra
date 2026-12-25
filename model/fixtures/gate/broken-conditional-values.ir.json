@@ -23,8 +23,11 @@
           },
           "name": "level",
           "range": {
+            "decimals": null,
             "max": 100,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -53,8 +56,11 @@
           },
           "name": "fee",
           "range": {
+            "decimals": null,
             "max": 10,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -146,8 +152,11 @@
                   "minimumLength": null,
                   "name": "amount",
                   "range": {
+                    "decimals": null,
                     "max": 20,
-                    "min": 1
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {
@@ -281,8 +290,11 @@
                   "minimumLength": null,
                   "name": "amount",
                   "range": {
+                    "decimals": null,
                     "max": 20,
-                    "min": 1
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {

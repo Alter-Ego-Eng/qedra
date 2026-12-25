@@ -23,8 +23,11 @@
           },
           "name": "day",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -53,8 +56,11 @@
           },
           "name": "weekday",
           "range": {
+            "decimals": null,
             "max": 7,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -308,8 +314,11 @@
           "minimumLength": null,
           "name": "n",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {
@@ -329,8 +338,11 @@
         "minimumLength": null,
         "name": "result",
         "range": {
+          "decimals": null,
           "max": 6,
-          "min": 0
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
         },
         "type": {
           "PrimTypeRef": {
@@ -384,8 +396,11 @@
           "minimumLength": null,
           "name": "day",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {
@@ -405,8 +420,11 @@
         "minimumLength": null,
         "name": "result",
         "range": {
+          "decimals": null,
           "max": 7,
-          "min": 1
+          "maxExcluded": false,
+          "min": 1,
+          "minExcluded": false
         },
         "type": {
           "PrimTypeRef": {
@@ -516,8 +534,11 @@
           "minimumLength": null,
           "name": "n",
           "range": {
+            "decimals": null,
             "max": 200,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {
@@ -537,8 +558,11 @@
         "minimumLength": null,
         "name": "result",
         "range": {
+          "decimals": null,
           "max": 200,
-          "min": 0
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
         },
         "type": {
           "PrimTypeRef": {

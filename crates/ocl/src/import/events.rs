@@ -70,7 +70,7 @@ pub(super) fn import_event(
                     Some(r) => params[pi].range = Some(r),
                     None => {
                         return Err(format!(
-                            "line {}: the range of {} is written `{n} >= MIN and {n} <= MAX`",
+                            "line {}: the range of {} is written `{n} >= MIN and {n} <= MAX` (`>` or `<` for an excluded bound)",
                             c.line,
                             params[pi].name,
                             n = params[pi].name

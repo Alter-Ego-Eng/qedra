@@ -285,20 +285,39 @@
     },
     "Range": {
       "additionalProperties": false,
-      "description": "The inclusive bounds of an integer: `from 0 to 1200`. Safety-critical\ntargets need them to choose fixed-width types, and the gate proves that\neffects keep values within them.",
+      "description": "The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05\nto 1` or, with a bound excluded, `greater than 0 and at most 1`.\nSafety-critical targets need them to choose fixed-width types, and the\ngate proves that effects keep values within them.",
       "properties": {
+        "decimals": {
+          "description": "The decimals of the bounds of a decimal (`decimal from 0.05 to\n1`): the min and the max are counts of one divided by 10 to this\npower (5 and 100). None: whole bounds, or counts of a measure's\nresolution.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "max": {
+          "description": "Whole numbers, or counts of a resolution: a measure's (`with 2\ndecimals`), or the decimals of the bounds.",
           "format": "int64",
           "type": "integer"
+        },
+        "maxExcluded": {
+          "description": "`less than 1`: the max is not a value of the range.",
+          "type": "boolean"
         },
         "min": {
           "format": "int64",
           "type": "integer"
+        },
+        "minExcluded": {
+          "description": "`greater than 0`: the min is not a value of the range. Only\ndecimals exclude a bound: an integer takes the next whole number.",
+          "type": "boolean"
         }
       },
       "required": [
         "min",
-        "max"
+        "max",
+        "minExcluded",
+        "maxExcluded"
       ],
       "type": "object"
     },

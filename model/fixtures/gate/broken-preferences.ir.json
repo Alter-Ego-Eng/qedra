@@ -23,8 +23,11 @@
           },
           "name": "rooms",
           "range": {
+            "decimals": null,
             "max": 9,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -53,8 +56,11 @@
           },
           "name": "floor",
           "range": {
+            "decimals": null,
             "max": 300,
-            "min": 20
+            "maxExcluded": false,
+            "min": 20,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -95,8 +101,11 @@
           },
           "name": "width",
           "range": {
+            "decimals": null,
             "max": 30000,
-            "min": 3000
+            "maxExcluded": false,
+            "min": 3000,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

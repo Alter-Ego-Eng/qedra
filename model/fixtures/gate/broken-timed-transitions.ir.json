@@ -23,8 +23,11 @@
           },
           "name": "level",
           "range": {
+            "decimals": null,
             "max": 10,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

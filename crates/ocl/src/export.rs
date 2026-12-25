@@ -87,7 +87,7 @@ fn class(s: &mut String, m: &Model, c: &Class) -> Result<(), String> {
         let path = format!("self.{}", a.name);
         let list = a.multiplicity.upper != Some(1);
         if let Some(r) = &a.range {
-            let bounds = |x: &str| format!("{x} >= {} and {x} <= {}", int(r.min), int(r.max));
+            let bounds = |x: &str| range_bounds(x, r);
             if list {
                 let max = a
                     .multiplicity
@@ -174,7 +174,7 @@ fn ranges(s: &mut String, ps: &[Parameter]) {
     for p in ps {
         if let Some(r) = &p.range {
             let x = &p.name;
-            let bounds = |x: &str| format!("{x} >= {} and {x} <= {}", int(r.min), int(r.max));
+            let bounds = |x: &str| range_bounds(x, r);
             let text = match p.capacity {
                 Some(n) => format!("{x}->size() <= {n} and {x}->forAll(v | {})", bounds("v")),
                 None => bounds(x),
@@ -293,9 +293,8 @@ fn operation(s: &mut String, m: &Model, o: &Operation) -> Result<(), String> {
     }
     if let Some(r) = &o.result.range {
         s.push_str(&format!(
-            "post resultRange: result >= {} and result <= {}\n",
-            int(r.min),
-            int(r.max)
+            "post resultRange: {}\n",
+            range_bounds("result", r)
         ));
     }
     if !o.cases.is_empty() {
@@ -449,8 +448,16 @@ pub(crate) fn rule_name(name: &str) -> String {
     name.to_string()
 }
 
-fn int(v: i64) -> String {
-    v.to_string()
+/// `x >= 0 and x <= 1200`: a range's bounds as numbers (a decimal's with
+/// its decimals), an excluded one compared with `>` or `<`.
+fn range_bounds(x: &str, r: &qed_model::ir::Range) -> String {
+    let lo = if r.min_excluded { ">" } else { ">=" };
+    let hi = if r.max_excluded { "<" } else { "<=" };
+    format!(
+        "{x} {lo} {} and {x} {hi} {}",
+        r.number(r.min, None),
+        r.number(r.max, None)
+    )
 }
 
 fn ty(m: &Model, t: &TypeRef, list: bool) -> String {

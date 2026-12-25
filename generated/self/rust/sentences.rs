@@ -276,6 +276,10 @@ pub struct AttributeLine {
     pub format: Option<String>,
     /// `a` or `an`, before the format.
     pub format_article: Option<String>,
+    /// `greater than 0 and at most 1`: the minimum is not in the range.
+    pub minimum_excluded: bool,
+    /// `at least 0 and less than 1`: the maximum is not in the range.
+    pub maximum_excluded: bool,
 }
 
 /// `pets, also called animals: list of Pet`.
@@ -323,6 +327,8 @@ pub struct ParameterText {
     pub exact_length: Option<i64>,
     pub format: Option<String>,
     pub format_article: Option<String>,
+    pub minimum_excluded: bool,
+    pub maximum_excluded: bool,
 }
 
 /// `Draft (initial)`, `Running (also called Active)`, `Idle (initial,

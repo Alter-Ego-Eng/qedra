@@ -34,6 +34,12 @@ inductive Check where
     whole, written as a regular expression that PostgreSQL reads as the
     other targets do (`qed_cartridge_api::pattern`). -/
   | PatternCheck (column : String) (pattern : String)
+  /-- `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
+    range of its attribute, a bound excluded or not. -/
+  | RangeCheck (column : String) (minimum : String) (maximum : String) (minimumExcluded : Bool) (maximumExcluded : Bool)
+  /-- `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
+    value of an array lies within the range of its attribute. -/
+  | ArrayRangeCheck (column : String) (minimum : String) (maximum : String) (minimumExcluded : Bool) (maximumExcluded : Bool)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Check.toJsonImpl : Check → Json
@@ -43,6 +49,8 @@ partial def Check.toJsonImpl : Check → Json
   | .LengthCheck column minimum => .obj #[("LengthCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
   | .FewestCheck column minimum => .obj #[("FewestCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
   | .PatternCheck column pattern => .obj #[("PatternCheck", .obj #[("column", toJson column), ("pattern", toJson pattern)])]
+  | .RangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("RangeCheck", .obj #[("column", toJson column), ("minimum", toJson minimum), ("maximum", toJson maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
+  | .ArrayRangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("ArrayRangeCheck", .obj #[("column", toJson column), ("minimum", toJson minimum), ("maximum", toJson maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
 
 instance : ToJson Check := ⟨Check.toJsonImpl⟩
 
@@ -55,6 +63,8 @@ partial def Check.fromJsonImpl (j : Json) : Except String Check := do
   | "LengthCheck" => return .LengthCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
   | "FewestCheck" => return .FewestCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
   | "PatternCheck" => return .PatternCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "pattern")
+  | "RangeCheck" => return .RangeCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum") (← body.getWith fromJson? "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
+  | "ArrayRangeCheck" => return .ArrayRangeCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum") (← body.getWith fromJson? "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
   | t => throw s!"unknown Check variant {t}"
 
 instance : FromJson Check := ⟨Check.fromJsonImpl⟩
@@ -231,6 +241,8 @@ def Check.column : Check → String
   | .LengthCheck column .. => column
   | .FewestCheck column .. => column
   | .PatternCheck column .. => column
+  | .RangeCheck column .. => column
+  | .ArrayRangeCheck column .. => column
 
 /-- Rule "lengths are positive": the length is absent or the length is at least 1.
 

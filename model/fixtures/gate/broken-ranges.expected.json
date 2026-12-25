@@ -8,8 +8,8 @@
   },
   {
     "element": "Heater.label",
-    "hint": "only integers have ranges: remove it, or make the type integer",
-    "message": "the label has a range but is not an integer",
+    "hint": "only integers and decimals have ranges: remove it, or make the type integer or decimal",
+    "message": "the label has a range but is not a number",
     "rule": "R.RangeType",
     "severity": "Error"
   },

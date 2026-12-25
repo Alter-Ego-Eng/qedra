@@ -23,8 +23,11 @@
           },
           "name": "count",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -53,8 +56,11 @@
           },
           "name": "position",
           "range": {
+            "decimals": null,
             "max": 6,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -324,8 +330,11 @@
           "minimumLength": null,
           "name": "n",
           "range": {
+            "decimals": null,
             "max": 1000,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {
@@ -345,8 +354,11 @@
         "minimumLength": null,
         "name": "result",
         "range": {
+          "decimals": null,
           "max": 6,
-          "min": 0
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
         },
         "type": {
           "PrimTypeRef": {

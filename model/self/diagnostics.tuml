@@ -114,17 +114,18 @@ A ModelRule is one of:
     > the value's type fits the attribute (an integer fits a decimal)
   - RRangeType
     > Element: attribute, transition (parameter), query (parameter).
-    > only integers have ranges
+    > only numbers have ranges: integers (and measures) and decimals
   - RRangeEmpty
     > Element: attribute, transition (parameter), query (parameter).
-    > the range is not empty: `MIN ≤ MAX`
+    > the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
+    > excluded
   - RInitialType
     > Element: attribute.
     > the initial value is a literal of the attribute's type, on a
     > single-valued attribute
   - RInitialRange
     > Element: attribute.
-    > an integer initial value lies within the range
+    > an integer or decimal initial value lies within the range
   - REffectRange
     > Element: transition.
     > every value set to a ranged attribute lies within its range, whenever
@@ -303,8 +304,8 @@ A ModelRule is one of:
     > class at an end or a class-typed attribute
   - IRange
     > Element: instance.
-    > an integer lies within the range of its attribute, a text within
-    > its length, a list within its capacity
+    > an integer or a decimal lies within the range of its attribute, a
+    > text within its length, a list within its capacity
   - IObject
     > Element: instance.
     > the instances an instance names exist
@@ -379,6 +380,11 @@ A ModelRule is one of:
     > Element: operation.
     > the fewest values of a list parameter (`list of at least N and at
     > most M`) are at least 1 and not above its maximum
+  - RRangeBound
+    > Element: attribute, transition (parameter), query (parameter).
+    > a range of whole numbers has whole bounds, both included: only a
+    > decimal excludes a bound (`greater than 0 and at most 1`); an
+    > integer takes the next whole number (`from 1 to 5`)
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

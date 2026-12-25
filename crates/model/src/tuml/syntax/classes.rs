@@ -214,7 +214,7 @@ impl<'t> Parser<'t> {
             let synonyms = self.other_lower_names("another name of the attribute")?;
             self.punct(Tok::Colon)?;
             let spec = self.type_spec()?;
-            let range = self.range_with(spec.decimals.unwrap_or(0))?;
+            let range = self.range_with(spec.decimals.unwrap_or(0), spec.ty.text == "decimal")?;
             // After the type and range, a comma is always `, initially`: a
             // missing word is reported (and repaired) where it belongs.
             let initial = if self.at(&Tok::Comma) {
@@ -289,18 +289,106 @@ impl<'t> Parser<'t> {
         }
     }
 
-    /// `from [negative] N to [negative] M`, for a measure with `decimals` decimals: bounds in
-    /// counts of its resolution (`from 0.6 to 30` with 2 is 60 to 3000).
-    pub(super) fn range_with(&mut self, decimals: u32) -> Result<Option<RangeDecl>, Error> {
-        if !self.is_word("from") {
-            return Ok(None);
-        }
+    /// A range after a type: `from [negative] N to [negative] M`, or with a
+    /// bound excluded (`greater than N and at most M`, `at least N and less
+    /// than M`, `greater than N and less than M`; the gate keeps those for
+    /// decimals). For a measure with `decimals` decimals, bounds in counts
+    /// of its resolution (`from 0.6 to 30` with 2 is 60 to 3000); for a
+    /// decimal (`plain`), counts of the decimals its bounds are written
+    /// with (`from 0.05 to 1` is 5 to 100, with 2).
+    pub(super) fn range_with(
+        &mut self,
+        decimals: u32,
+        plain: bool,
+    ) -> Result<Option<RangeDecl>, Error> {
         let pos = self.pos();
-        self.bump();
-        let min = self.bound(decimals)?;
-        self.word("to")?;
-        let max = self.bound(decimals)?;
-        Ok(Some(RangeDecl { min, max, pos }))
+        let (min_excluded, max_excluded);
+        let (lo, hi) = if self.eat_word("from") {
+            let lo = self.bound_text()?;
+            self.word("to")?;
+            min_excluded = false;
+            max_excluded = false;
+            (lo, self.bound_text()?)
+        } else if self.is_word("greater") {
+            self.bump();
+            self.word("than")?;
+            let lo = self.bound_text()?;
+            self.word("and")?;
+            min_excluded = true;
+            max_excluded = if self.eat_word("less") {
+                self.word("than")?;
+                true
+            } else {
+                self.word("at")?;
+                self.word("most")?;
+                false
+            };
+            (lo, self.bound_text()?)
+        } else if self.is_word("at") && self.is_word_at(1, "least") {
+            self.bump();
+            self.bump();
+            let lo = self.bound_text()?;
+            self.word("and")?;
+            if self.is_word("at") && self.is_word_at(1, "most") {
+                return Err(Error::at(
+                    self.pos(),
+                    "write \"from N to M\" when both bounds are in the range",
+                ));
+            }
+            self.word("less")?;
+            self.word("than")?;
+            min_excluded = false;
+            max_excluded = true;
+            (lo, self.bound_text()?)
+        } else {
+            return Ok(None);
+        };
+        // A decimal's bounds are counted at the decimals written.
+        let places = |b: &(bool, String, Pos)| {
+            b.1.split_once('.')
+                .map_or(0, |(_, f)| f.trim_end_matches('0').len() as u32)
+        };
+        let scale = if plain && decimals == 0 {
+            places(&lo).max(places(&hi))
+        } else {
+            decimals
+        };
+        if scale > 9 {
+            return Err(Error::at(pos, "a bound has more than 9 decimals"));
+        }
+        let count = |b: &(bool, String, Pos)| -> Result<i64, Error> {
+            if scale == 0 && b.1.contains('.') && !plain {
+                return Err(Error::at(b.2, "a whole number (a bound of the range)"));
+            }
+            let v = crate::decimals::count(&b.1, scale).ok_or_else(|| {
+                Error::at(
+                    b.2,
+                    format!("{} is not a number with at most {scale} decimals", b.1),
+                )
+            })?;
+            Ok(if b.0 { -v } else { v })
+        };
+        Ok(Some(RangeDecl {
+            min: count(&lo)?,
+            max: count(&hi)?,
+            decimals: (plain && decimals == 0 && scale > 0).then_some(scale as u8),
+            min_excluded,
+            max_excluded,
+            pos,
+        }))
+    }
+
+    /// A bound as written: its sign, its digits and where it is.
+    fn bound_text(&mut self) -> Result<(bool, String, Pos), Error> {
+        let negative = self.eat_word("negative");
+        let pos = self.pos();
+        match self.peek().clone() {
+            Tok::Number(n) => {
+                self.bump();
+                Ok((negative, n, pos))
+            }
+            _ => self.error("a number (a bound of the range)"),
+        }
     }
 
     pub(super) fn bound(&mut self, decimals: u32) -> Result<i64, Error> {
@@ -414,6 +502,8 @@ impl<'t> Parser<'t> {
                         && w != "from"
                         && w != "with"
                         && w != "initially"
+                        && w != "greater"
+                        && w != "at"
                         && !is_upper(&w) =>
                 {
                     self.bump();

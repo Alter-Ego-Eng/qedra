@@ -19,8 +19,11 @@
           },
           "name": "items",
           "range": {
+            "decimals": null,
             "max": 50,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -49,8 +52,11 @@
           },
           "name": "heavy",
           "range": {
+            "decimals": null,
             "max": 8,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -79,8 +85,11 @@
           },
           "name": "load",
           "range": {
+            "decimals": null,
             "max": 900,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -157,8 +166,11 @@
                   "minimumLength": null,
                   "name": "weight",
                   "range": {
+                    "decimals": null,
                     "max": 50,
-                    "min": 0
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
                   },
                   "type": {
                     "PrimTypeRef": {

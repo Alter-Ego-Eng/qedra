@@ -87,10 +87,7 @@ pub fn lower(model: &Model) -> Model {
                 lower: 1,
                 upper: Some(1),
             },
-            range: Some(Range {
-                min: 0,
-                max: 2 * longest,
-            }),
+            range: Some(Range::whole(0, 2 * longest)),
             initial: Some(Expr::IntLit { value: 0 }),
             description: Some(
                 "The milliseconds spent in the current state; counting stops at the longest delay of a timed transition."
@@ -108,10 +105,7 @@ pub fn lower(model: &Model) -> Model {
                 unit: None,
                 name: ELAPSED.to_string(),
                 r#type: int(),
-                range: Some(Range {
-                    min: 1,
-                    max: longest,
-                }),
+                range: Some(Range::whole(1, longest)),
                 length: None,
                 capacity: None,
             }],

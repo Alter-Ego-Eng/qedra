@@ -394,7 +394,9 @@ def condHolds (o : Obj) (env : Env) (b : Branch) : Bool :=
 /-- The procedure's semantics of an event. -/
 def perform (w : World) (p : Procedure) (o : Obj) (env : Env) : Outcome × Obj :=
   if !(p.arguments.toList.all fun a =>
-      inRange (a.range.map fun r => { min := r.min, max := r.max }) (lookup env a.name))
+      inRange (a.range.map fun r =>
+        { min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false })
+        (lookup env a.name))
   then (.outOfRange, o)
   else match p.branches.toList.find? (fun b => b.source == o.state && condHolds o env b) with
     | some b => runB w o env b
@@ -428,15 +430,22 @@ theorem refines (w : World) (m : Model) (e : Qed.Bounded.Event) (o : Obj) (env :
   -- The arguments are the parameters, with the same ranges.
   have hargs : ∀ (ts : List Transition) (ps : List Parameter),
       ((ps.map (argument ts)).all fun a =>
-        inRange (a.range.map fun r => ({ min := r.min, max := r.max } : Range)) (lookup env a.name))
+        inRange (a.range.map fun r => ({ min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false } : Range))
+          (lookup env a.name))
       = ps.all fun p => inRange p.range (lookup env p.name) := by
     intro ts ps
     induction ps with
     | nil => rfl
     | cons p ps ih =>
       simp only [List.map_cons, List.all_cons, ih, argument, Option.map_map]
-      congr 2
-      cases p.range <;> rfl
+      congr 1
+      -- `inRange` reads the bounds alone.
+      cases p.range with
+      | none => rfl
+      | some r =>
+        cases lookup env p.name with
+        | none => rfl
+        | some v => cases v <;> rfl
   -- The first branch taken is made from the first transition taken.
   have hfind : ∀ (ts : List Transition),
       (ts.map branch).find? (fun b => b.source == o.state && condHolds o env b)

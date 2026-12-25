@@ -121,8 +121,11 @@
           },
           "name": "storeys",
           "range": {
+            "decimals": null,
             "max": 3,
-            "min": 1
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -264,8 +267,11 @@
           },
           "name": "area",
           "range": {
+            "decimals": null,
             "max": 200,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {
@@ -307,8 +313,11 @@
           },
           "name": "level",
           "range": {
+            "decimals": null,
             "max": 5,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

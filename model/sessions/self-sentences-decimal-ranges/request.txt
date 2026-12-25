@@ -1,0 +1,1 @@
+Print ranges whose bounds are excluded: greater than 0 and at most 1, at least 0 and less than 1, greater than 0 and less than 1. An attribute line and a parameter say which bound is excluded.

@@ -453,7 +453,7 @@ impl<'t> Parser<'t> {
         } else {
             None
         };
-        let range = self.range_with(decimals.unwrap_or(0))?;
+        let range = self.range_with(decimals.unwrap_or(0), ty.text == "decimal")?;
         Ok(ParamDecl {
             name,
             ty,

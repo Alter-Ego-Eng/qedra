@@ -1,8 +1,16 @@
-(* Module `types` of qed's languages (step 56). Types: ranges, measures with
-   units, multiplicities, text lengths, `written as`, times. *)
+(* Module `types` of qed's languages (step 56). Types: ranges (a bound of a
+   decimal excluded), measures with units, multiplicities, text lengths,
+   `written as`, times. *)
 ? uses name, small_article ?
 
-range = "from" bound "to" bound ;
+(* `from 0 to 1200`; a decimal may exclude a bound: `greater than 0 and at
+   most 1`, `at least 0 and less than 1`, `greater than 0 and less than 1`
+   (both bounds included is always `from … to …`). *)
+range =
+    "from" bound "to" bound
+  | "greater" "than" bound "and" ( "less" "than" | "at" "most" ) bound
+  | "at" "least" bound "and" "less" "than" bound
+  ;
 
 bound = [ "negative" ] NUMBER ;
 

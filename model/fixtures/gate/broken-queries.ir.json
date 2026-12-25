@@ -524,8 +524,11 @@
           "minimumLength": null,
           "name": "floor",
           "range": {
+            "decimals": null,
             "max": 0,
-            "min": 10
+            "maxExcluded": false,
+            "min": 10,
+            "minExcluded": false
           },
           "type": {
             "PrimTypeRef": {

@@ -379,11 +379,19 @@ pub struct UnitPhrase {
     pub pos: Pos,
 }
 
-/// `from MIN to MAX`: inclusive integer bounds.
+/// `from MIN to MAX`, or for a decimal a bound excluded: `greater than MIN
+/// and at most MAX`, `at least MIN and less than MAX`, `greater than MIN
+/// and less than MAX`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RangeDecl {
     pub min: i64,
     pub max: i64,
+    /// The decimals of a decimal's bounds: `min` and `max` count tenths to
+    /// that power (`from 0.05 to 1` is 5 to 100 with 2).
+    /// (A byte: the declaration stays as small as before.)
+    pub decimals: Option<u8>,
+    pub min_excluded: bool,
+    pub max_excluded: bool,
     pub pos: Pos,
 }
 

@@ -38,12 +38,18 @@ check returns Check = "CHECK" "(" ? glue ?
         ">=" minimum=NATURAL
     | #LengthCheck "char_length" ? glue ? "(" ? glue ? column=SQL_NAME ? glue ? ")"
         ">=" minimum=NATURAL
+      (* `0 <= ALL ("readings") AND 99 >= ALL ("readings")`: each value. *)
+    | #ArrayRangeCheck minimum=WORD ( minimumExcluded?="<" | "<=" ) "ALL" "(" ? glue ? column=SQL_NAME ? glue ? ")"
+        "AND" maximum=WORD ( maximumExcluded?=">" | ">=" ) "ALL" "(" ? glue ? column=SQL_NAME ? glue ? ")"
     | column=SQL_NAME
         ( #ValuesCheck "IN" "(" ? glue ?
             values+=SQL_STRING { ? glue ? "," values+=SQL_STRING } ? glue ? ")"
         | #ArrayValuesCheck "<@" "ARRAY" ? glue ? "[" ? glue ?
             values+=SQL_STRING { ? glue ? "," values+=SQL_STRING } ? glue ? "]" ? glue ? "::text[]"
-        | #PatternCheck "~" pattern=SQL_STRING ) )
+        | #PatternCheck "~" pattern=SQL_STRING
+          (* `"ratio" > 0 AND "ratio" <= 1`: a bound excluded or not. *)
+        | #RangeCheck ( minimumExcluded?=">" | ">=" ) minimum=WORD
+            "AND" column=SQL_NAME ( maximumExcluded?="<" | "<=" ) maximum=WORD ) )
     ? glue ? ")" ;
 
 primary_key returns PrimaryKey =

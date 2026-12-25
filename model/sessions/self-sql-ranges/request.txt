@@ -1,0 +1,1 @@
+Check the ranges of numbers in the schema: a column of an integer or a decimal with a range holds only values within it (CHECK ("ratio" > 0 AND "ratio" <= 1)), and an array of them only such values (CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))).

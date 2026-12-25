@@ -202,22 +202,19 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
             }
         }
         for (f, a, r) in &ranged {
+            let ty = &a.r#type;
+            let field = Doc::atom(format!("self.{}", f.ident));
             let cond = if f.column.max_elements.is_some() {
-                format!(
-                    "self.{}.iter().any(|v| !{}.contains(v))",
-                    f.ident,
-                    range_expr(r)
-                )
+                let each = Doc::closure("|v|", outside(r, ty, "v", "*v"));
+                field.method("iter", vec![]).method("any", vec![each])
             } else if f.column.nullable {
-                format!(
-                    "self.{}.is_some_and(|v| !{}.contains(&v))",
-                    f.ident,
-                    range_expr(r)
-                )
+                let each = Doc::closure("|v|", outside(r, ty, "&v", "v"));
+                field.method("is_some_and", vec![each])
             } else {
-                format!("!{}.contains(&self.{})", range_expr(r), f.ident)
+                let value = format!("self.{}", f.ident);
+                outside(r, ty, &format!("&{value}"), &value)
             };
-            s.push_str(&format!("        if {cond} {{\n"));
+            s.push_str(&rust_layout::if_head(8, &cond));
             let call = layout::list(
                 12,
                 "violations.push(Violation::rule(",
@@ -332,9 +329,9 @@ pub(super) fn gen_event(
     for p in e.params {
         let Some(r) = &p.range else { continue };
         let name = rust::ident(&rust::snake(&p.name));
-        s.push_str(&format!(
-            "        if !{}.contains(&{name}) {{\n",
-            range_expr(r)
+        s.push_str(&rust_layout::if_head(
+            8,
+            &outside(r, &p.r#type, &format!("&{name}"), &name),
         ));
         let call = layout::list(
             12,

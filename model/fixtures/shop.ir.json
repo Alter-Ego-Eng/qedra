@@ -154,8 +154,11 @@
           },
           "name": "orderLimit",
           "range": {
+            "decimals": null,
             "max": 100,
-            "min": 0
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
           },
           "synonyms": [],
           "type": {

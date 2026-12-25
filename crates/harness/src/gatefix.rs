@@ -210,7 +210,9 @@ fn effect_range(model: &Model, transition: &str, message: &str) -> Option<String
         let Some((_, target)) = attribute(model, &a.target) else {
             continue;
         };
-        let Some(Range { min, max }) = target.range else {
+        // A decimal's bounds are counts of its decimals, maybe excluded:
+        // the fixes below write whole bounds only.
+        let Some(Range { min, max, .. }) = target.range.clone().filter(whole) else {
             continue;
         };
         let name = the(&target.name);
@@ -271,7 +273,9 @@ fn effect_range(model: &Model, transition: &str, message: &str) -> Option<String
             // a condition on it, as a parameter.
             Expr::Member { attr, .. } => {
                 let (_, x) = attribute(model, attr)?;
-                let Range { min: lo, max: hi } = x.range.clone()?;
+                let Range {
+                    min: lo, max: hi, ..
+                } = x.range.clone().filter(whole)?;
                 let p = qed_model::tuml::value_text(&a.value).ok()?;
                 match (lo < min, hi > max) {
                     (true, true) => format!("{p} is at least {min} and {p} is at most {max}"),
@@ -481,6 +485,11 @@ fn exclusive(model: &Model, element: &str, message: &str) -> Option<String> {
     })
 }
 
+/// Whether a range has whole bounds, both included: what the fixes write.
+fn whole(r: &Range) -> bool {
+    r.decimals.is_none() && !r.min_excluded && !r.max_excluded
+}
+
 /// The bounds in order: from the message (`(from 1200 to 1) is empty`) for
 /// attributes and event parameters; for a contract, from its first
 /// parameter or result whose range is empty.
@@ -509,10 +518,7 @@ fn range_empty(model: &Model, element: &str, message: &str) -> Option<String> {
             None => x.parse().ok(),
         }
     };
-    order(&Range {
-        min: num(a)?,
-        max: num(b)?,
-    })
+    order(&Range::whole(num(a)?, num(b)?))
 }
 
 /// Whether an event is named after a state (`deliver` and `Delivered`,
@@ -565,7 +571,7 @@ fn reachable(model: &Model, element: &str) -> Option<String> {
 
 fn initial_range(model: &Model, element: &str) -> Option<String> {
     let (_, a) = attribute(model, element)?;
-    let r = a.range.as_ref()?;
+    let r = a.range.as_ref().filter(|r| whole(r))?;
     let Some(Expr::IntLit { value }) = a.initial else {
         return None;
     };

@@ -7,7 +7,7 @@ CREATE TABLE "customer" (
   "email" text NOT NULL,
   "blocked" boolean NOT NULL,
   "credit_limit" numeric NOT NULL,
-  "order_limit" bigint NOT NULL,
+  "order_limit" bigint NOT NULL CHECK ("order_limit" >= 0 AND "order_limit" <= 100),
   CONSTRAINT "customer_pkey" PRIMARY KEY ("id")
 );
 
