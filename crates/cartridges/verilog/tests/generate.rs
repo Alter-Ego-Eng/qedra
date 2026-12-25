@@ -160,3 +160,75 @@ fn the_formal_section_covers_every_transition_and_cast() {
     let rest = &sv[formal..];
     assert!(rest.find("`else\n`ifndef SYNTHESIS").unwrap() < rest.find("assert property").unwrap());
 }
+
+/// Every model of the repository and every example of the documentation.
+fn every_model() -> Vec<(String, String)> {
+    fn walk(dir: &Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                walk(&p, ext, out);
+            } else if p.extension().is_some_and(|x| x == ext) {
+                out.push(p);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    for dir in ["model/domain", "model/fixtures", "model/sessions"] {
+        walk(&root().join(dir), "tuml", &mut files);
+    }
+    let mut docs = vec![root().join("README.md")];
+    walk(&root().join("docs"), "md", &mut docs);
+    files.sort();
+    docs.sort();
+    let mut out: Vec<(String, String)> = files
+        .into_iter()
+        .map(|p| {
+            (
+                p.display().to_string(),
+                std::fs::read_to_string(&p).unwrap(),
+            )
+        })
+        .collect();
+    for d in docs {
+        let text = std::fs::read_to_string(&d).unwrap();
+        let mut block: Option<String> = None;
+        for (i, line) in text.lines().enumerate() {
+            match &mut block {
+                None if line.trim() == "```tuml" => block = Some(String::new()),
+                Some(b) if line.trim() == "```" => {
+                    out.push((format!("{}:{}", d.display(), i + 1), std::mem::take(b)));
+                    block = None;
+                }
+                Some(b) => {
+                    b.push_str(line);
+                    b.push('\n');
+                }
+                None => {}
+            }
+        }
+    }
+    out
+}
+
+/// The transformation `model/transformations/verilog.tuml` writes the
+/// package the hand-written builder of this crate writes, byte for byte,
+/// for every model of the repository and example of the documentation the
+/// cartridge accepts: the builder is its oracle.
+#[test]
+fn the_transformation_writes_the_package_the_hand_written_builder_writes() {
+    let mut compared = 0;
+    for (at, text) in every_model() {
+        let Ok(model) = qed_model::tuml::parse(&text) else {
+            continue;
+        };
+        let Ok(out) = generate_text(&text) else {
+            continue;
+        };
+        let package = qed_cartridge_verilog::hand_written_package(&model).unwrap();
+        let name = format!("{}_pkg.sv", qed_cartridge_api::rust::snake(&model.name));
+        assert_eq!(out.files()[&name], package, "{at}");
+        compared += 1;
+    }
+    assert!(compared >= 20, "only {compared} models compared");
+}

@@ -323,16 +323,28 @@ header's types, structures and prototypes, and the source's functions
 (the rules, `init`, the events, the queries, the library operations and
 the helpers beside them, bounded loops with their ACSL annotations). ACSL's
 clauses are its expressions too, with ACSL's own operators (`==>`,
-`<==>`, `\forall`, ranges). The `c-embedded` cartridge builds each with the decisions it
-made before (types, casts, helper calls) and prints it with
-[`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf).
+`<==>`, `\forall`, ranges). The transformation
+[`model/transformations/c-embedded.tuml`](../../model/transformations/c-embedded.tuml)
+makes both from the bounded view, the procedures, the model and the C
+target, and [`model/grammar/c.print.ebnf`](../../model/grammar/c.print.ebnf)
+prints them; the `c-embedded` cartridge only checks the names and runs
+them. The Rust printer they replaced was compared with them byte for byte
+on every model of the repository, of the documentation and of the tests,
+then retired; what it wrote is recorded
+(`crates/cartridges/c-embedded/tests/back_to_back.txt`), and a test
+compares the transformation with that record.
 
 [`model/self/system-verilog.tuml`](../../model/self/system-verilog.tuml)
 is the part of SystemVerilog qed writes for hardware targets (a package
 and its modules: ports, `always` blocks, `case`, assertions, compiler
 directives, expressions), printed by
 [`model/grammar/system-verilog.print.ebnf`](../../model/grammar/system-verilog.print.ebnf)
-for the `verilog` cartridge.
+for the `verilog` cartridge. The package (the statuses, the model's
+enumerations, the states and events of each class) is made by the
+transformation
+[`model/transformations/verilog.tuml`](../../model/transformations/verilog.tuml),
+back to back with the Rust that built it, now its oracle; the modules are
+still built in Rust.
 
 [`model/self/rust.tuml`](../../model/self/rust.tuml) is the part of Rust
 qed writes for `no_std` targets (a source file, its items, and the
@@ -646,8 +658,10 @@ gate (`Qed.Procedures.check`, proved sound) and the Rust procedures for
 `procedures.tuml`, the Rust lowering for `lowering.tuml`, the fixed point
 of `qed gen self` for `self.tuml` and `structure.tuml`, the compiled
 transformation and the canonical files for `tuml.tuml`, the SQL printer it
-replaced for `sql.tuml`, the C run back to back with the simulator for
-`c-embedded.tuml`, and the printing tests for `alf.tuml`.
+replaced for `sql.tuml`, the C run back to back with the simulator and
+the recorded outputs of the C printer it replaced for `c-embedded.tuml`,
+the builder of the package it replaces for `verilog.tuml`, and the
+printing tests for `alf.tuml`.
 
 The engine is therefore not part of the trusted base: nothing it gives is
 believed without a check. The trusted base is the Lean gate, its semantics

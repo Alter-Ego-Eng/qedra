@@ -615,6 +615,48 @@ it turns a property qed hopes for into one it can check:
          definition that applies is taken, so a definition for a general
          class must follow those for its subclasses; the check now refuses
          a definition hidden by an earlier one.
+       - ~~C's printer retired~~ (2026-12-25). Before it went, the
+         cartridge ran both on every model it was given, with the printer
+         also asked whether it refused: across every model, fixture and
+         session of the repository, every ```` ```tuml ```` example of the
+         documentation and every model the workspace's tests generate
+         (128 distinct outputs), the bytes were the same, the printer never
+         refused a model the transformation wrote, and the printer's
+         fallback for library operations the transformation does not
+         write was never taken (it is now a refusal). The transformation
+         is the cartridge's only path: the crate checks the C names and runs
+         it (`src/lib.rs`, 284 lines, from 3,225 in seven files; 3,149 lines
+         removed with the tests' oracle calls). As SQL and WIT keep their
+         printers as oracles in a test, C keeps what its printer wrote:
+         `tests/back_to_back.txt`, a digest of each model's text, header
+         and source (66 distinct models), which `tests/back_to_back.rs`
+         compares the transformation with (`QED_BLESS=1` records a
+         deliberate change). `qed gen embedded`, release builds, callgrind
+         instructions before and after (the same output): `pump` 641.4M to
+         627.0M, `sampler` 521.1M to 506.0M, `probe` 463.5M to 454.1M,
+         and the fixtures `rounds`, `basket`, `pool` 2 to 3% fewer, the
+         procedures and the bounded view now computed once for both
+         files instead of once for each and once more for the printer.
+       - *SystemVerilog*, the same path (2026-12-25, first slice): the
+         package. `model/transformations/verilog.tuml`, from the bounded
+         view, the model and the SystemVerilog target to SystemVerilog's
+         metamodel (already a self model with its printing grammar, slice
+         3), makes the banner, the statuses as the target names them, the
+         model's enumerations, and the states and events of each class with
+         a state machine, each type as wide as its values need (a choice of
+         widths, the transformation language having no logarithm). The Rust
+         that built it is its oracle (`hand_written_package`), the same bytes
+         on every model of the repository and of the documentation the
+         cartridge accepts. Next, the modules: their ports and registers
+         unroll each list into one register per position, which needs a
+         range of integers (`each position from 0 to N`) the transformation
+         language does not have yet; then the expressions (the `sexpr` of
+         `src/lib.rs` as derived attributes, as `the c of a Binary` is for
+         C), the events' `case`, and the assertions and formal section.
+         The hand-written builders stay the oracle until then. Cost: `qed
+         gen hardware` takes 79.7M to 98.5M instructions on `pump`, 141.9M
+         to 159.9M on `sampler` (reading the transformation and running
+         it), the price of every slice moved so far, as for C.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

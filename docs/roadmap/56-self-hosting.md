@@ -273,6 +273,18 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   print) moves into transformations to platform models, as procedures did
   in step 21. The same is done for the lifters, read through the inverse
   of the printing mappings (step 54, lifting).
+  **Progress (2026-12-25):** the `c-embedded` cartridge is a
+  transformation and a grammar: `c-embedded.tuml` makes the whole header
+  and source, `c.print.ebnf` prints them, and the hand-written printer
+  (3,149 lines) is retired after a back-to-back run on every model of the
+  repository, the documentation and the tests; what it wrote is recorded
+  for the test that replaces it (step 54d). The `verilog` cartridge's
+  package is made by `verilog.tuml`, back to back with its Rust builder;
+  its modules are next (they need ranges of integers in the
+  transformation language). Measure (`qed architecture`): the C
+  cartridge 3,193 to 284 lines, `model/transformations` 3,007 to 3,090;
+  27% to 28% generated or written in qed, 3% ports, 8% trusted, 61%
+  hand-written.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

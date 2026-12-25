@@ -1366,3 +1366,23 @@ reserved words was older than the language model's).
   the model means" was entirely in the cartridges; the gate needed no rule.
   Experiment idea: count, across the shipped fixtures, the queries the gate
   accepts that some store refuses, as a measure of that gap.
+- 2026-12-25, step 54d, the C printer retired. The transformation
+  `c-embedded.tuml` had written every function the printer wrote for a
+  day; retiring the printer needed one more check than "the same bytes":
+  that the printer never refused a model the transformation wrote (a
+  refusal lost would let unsafe C through), and that its fallback for
+  what the transformation does not write was never taken. Both were
+  measured by running the two inside the cartridge over the whole
+  workspace's tests (128 outputs): no difference, no lost refusal, no
+  fallback. Decision: the oracle is not kept as code, as SQL's and WIT's
+  are (some 3,000 lines would stay to be maintained), but as what it
+  wrote: a digest per model text of the header and source, compared on
+  every model whose text has not changed since. Reason: the oracle's
+  value is the equality at the moment of retirement; after it, a
+  changed model has no oracle either way, and the committed outputs and
+  the compiled, Frama-C-proved C check it. SystemVerilog started on the
+  same path with its package; its modules unroll lists into one register
+  per position, which a transformation cannot say without a range of
+  integers. Experiment idea: count the decisions per cartridge that need
+  such a range (unrolling, bit widths, positions) against those a
+  derived attribute over the bounded view states, to size the extension.

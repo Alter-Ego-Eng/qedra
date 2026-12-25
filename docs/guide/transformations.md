@@ -15,17 +15,20 @@ Two more are run by qed: the lowering of a domain model to its platform
 ([`lowering.tuml`](../../model/transformations/lowering.tuml)), and the data
 structures of qed's own metamodels, which the self cartridge prints in Rust
 and Lean
-([`structure.tuml`](../../model/transformations/structure.tuml)). Two
+([`structure.tuml`](../../model/transformations/structure.tuml)). Three
 make the code of cartridges, printed by printing grammars: the PostgreSQL
 schema of a service
-([`sql.tuml`](../../model/transformations/sql.tuml)) and the start of the
-embedded C header, from the bounded view, the model, the C target and
-the procedures: enumerations, structures, prototypes and ACSL contracts,
+([`sql.tuml`](../../model/transformations/sql.tuml)); the whole embedded
+C, from the bounded view, the model, the C target and the procedures: in
+the header the enumerations, structures, prototypes and ACSL contracts,
 and in the source the `init` functions, the predicates and `rules_hold`
 functions with the helper functions their loops call, the events with the
 operations they call, the queries on lists, and the functions of the
 library operations
-([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml)).
+([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml), the
+`c-embedded` cartridge's only way to write C); and the SystemVerilog
+package of the statuses, enumerations, states and events
+([`verilog.tuml`](../../model/transformations/verilog.tuml)).
 
 ## A first look
 
