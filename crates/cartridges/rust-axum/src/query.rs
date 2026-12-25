@@ -50,6 +50,34 @@ fn param_ident(p: &Parameter) -> String {
     rust::ident(&rust::snake(&p.name))
 }
 
+/// The Rust type of a query's parameter: a value's, or for an object of a
+/// stored class (`wanted (Team)`) in a finder, its id (`?wanted=<uuid>`),
+/// compared with the foreign key of an end in SQL.
+fn param_type(view: &View<'_>, q: &Query, p: &Parameter) -> Result<String, CartridgeError> {
+    if let Some((ty, _)) = prim_type(view.model, &p.r#type) {
+        return Ok(ty);
+    }
+    let qed_model::ir::TypeRef::ClassTypeRef { target } = &p.r#type else {
+        unreachable!("values have Rust types")
+    };
+    if q.selects.is_none() || q.follows.is_some() {
+        return Err(unsupported(
+            &q.id,
+            format!(
+                "the parameter {} is an object: services compare objects given as parameters in a finder's condition only (\"each Project such that the team is equal to the {}\")",
+                p.name, p.name
+            ),
+        ));
+    }
+    if !view.classes.iter().any(|c| &c.class.id == target) {
+        return Err(unsupported(
+            &q.id,
+            format!("the parameter {}: {target} is not stored", p.name),
+        ));
+    }
+    Ok("Uuid".to_string())
+}
+
 /// What a query answers, as a Rust type: the class, a projected value or
 /// an element of the list.
 pub fn item_type(view: &View<'_>, c: &ClassView<'_>, q: &Query) -> Result<String, CartridgeError> {
@@ -83,9 +111,7 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                 params_name(c, q)
             ));
             for p in &q.params {
-                let (ty, _) = prim_type(view.model, &p.r#type).ok_or_else(|| {
-                    unsupported(&q.id, format!("parameter {} has a class type", p.name))
-                })?;
+                let ty = param_type(view, q, p)?;
                 s.push_str(&format!("    pub {}: {ty},\n", param_ident(p)));
             }
             s.push_str("}\n");
@@ -407,6 +433,18 @@ impl SqlScope for FinderScope<'_, '_> {
             .iter()
             .position(|p| p.name == name)
             .map(|i| i + 1 + self.offset)
+    }
+    fn end(&self, end: &str) -> Option<String> {
+        let f = self
+            .class
+            .fields
+            .iter()
+            .find(|f| f.column.source.as_deref() == Some(end))?;
+        Some(format!(
+            "{}.{}",
+            quote(&self.class.table.name),
+            quote(&f.column.name)
+        ))
     }
     fn literal(&self, id: &str) -> Option<String> {
         self.view

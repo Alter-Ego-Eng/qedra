@@ -140,7 +140,24 @@ pub(crate) fn query(
     };
     let mut params = Vec::new();
     for p in &q.params {
-        params.push(crate::parameter(model, &q.id, p)?);
+        params.push(match &p.r#type {
+            // An object (`wanted (Team)`): its document's path, compared
+            // with a reference field.
+            qed_model::ir::TypeRef::ClassTypeRef { target } => {
+                let Some(t) = schema.find(target) else {
+                    return Err(refuse(&format!(
+                        "the parameter `{}`: {target} is not stored",
+                        p.name
+                    )));
+                };
+                let c = &schema.collections[t];
+                let mut v = Value::plain(py_name(&p.name), crate::Kind::Reference);
+                v.pattern = Some(crate::path_pattern(&schema.collections, c));
+                v.target = Some(c.class.clone());
+                v
+            }
+            _ => crate::parameter(model, &q.id, p)?,
+        });
     }
     let mut filters = Vec::new();
     if let Some(c) = &q.condition {
@@ -278,6 +295,12 @@ fn filter(
     let Some(op) = op(o, flipped) else {
         return Err(refuse("arithmetic is not a Firestore filter".into()));
     };
+    if op == "!=" && field.kind == crate::Kind::Reference && field.optional {
+        return Err(refuse(format!(
+            "`{}` may be absent: Firestore's `!=` leaves out the documents without it, which differ from every object in the model",
+            field.name
+        )));
+    }
     let operand = match value.as_ref() {
         Expr::ParamRef { name } if q.element.as_deref() != Some(name.as_str()) => {
             if !q.params.iter().any(|p| &p.name == name) {
@@ -333,6 +356,23 @@ fn stored(
         return Ok(Some(v));
     }
     let attr = match e {
+        // An end to one object (`the team`): the reference field, the
+        // referred document's path. Firestore's `==` leaves out documents
+        // without it, as the model compares an absent end (equal to no
+        // object); its `!=` would leave them out too, where the model has
+        // them differ from every object: refused below.
+        Expr::Linked { end } => {
+            let Some(f) = schema.collections[target]
+                .fields
+                .iter()
+                .find(|f| &f.id == end && f.reference.is_some())
+            else {
+                return Err(refuse(format!(
+                    "{end} is not a reference the queried documents hold"
+                )));
+            };
+            return Ok(Some(f.value.clone()));
+        }
         Expr::AttrRef { attr } => attr,
         Expr::Member { object, attr } if is_element(q, object) => attr,
         // `the kind of the instrument` in a finder, `the code of the

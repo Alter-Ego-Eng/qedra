@@ -45,6 +45,14 @@ PARAMETERS: dict[str, tuple[Value, ...]] = {
         ),
         Value(name="minimum", kind="integer", unit="seconds", minimum=1, maximum=3600),
     ),
+    "instrument_exposures": (
+        Value(
+            name="wanted",
+            kind="reference",
+            pattern=r"instruments/[^/]+",
+            target="Instrument",
+        ),
+    ),
     "spectra": (),
     "urgent_campaigns": (Value(name="lowest", kind="integer", minimum=1, maximum=5),),
     "active_telescopes": (),
@@ -450,6 +458,19 @@ class ExposureRepository:
         query = client.collection_group("exposures")
         query = query.where(filter=FieldFilter("band", "==", wanted))
         query = query.where(filter=FieldFilter("seconds", ">=", minimum))
+        query = query.order_by("seconds", direction=firestore.Query.DESCENDING)
+        query = query.order_by("__name__")
+        return [_wrap(model.EXPOSURE, Exposure, snap) for snap in query.stream()]
+
+    def instrument_exposures(self, wanted: str) -> Sequence[Read[Exposure]]:
+        """The exposures taken with one instrument, the longest first, across every
+        campaign: the instrument is given by its document's path, compared with the
+        reference each exposure holds (query `instrument exposures`).
+        """
+        _check("instrument_exposures", (wanted,))
+        client = self._store.client("Exposure", "read")
+        query = client.collection_group("exposures")
+        query = query.where(filter=FieldFilter("instrument", "==", wanted))
         query = query.order_by("seconds", direction=firestore.Query.DESCENDING)
         query = query.order_by("__name__")
         return [_wrap(model.EXPOSURE, Exposure, snap) for snap in query.stream()]

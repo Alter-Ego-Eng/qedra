@@ -254,6 +254,18 @@ class Emulator(unittest.TestCase):
         both = s.exposures.long_exposures("Red", 1)
         self.assertEqual([r.value.seconds for r in both], [600, 30])
         self.assertEqual([r.key for r in s.exposures.spectra()], [OTHER])
+        # An object given as a parameter: its path, compared with the reference.
+        s.exposures.create(
+            "T-01", "C-07", self.exposure("ef" * 32, seconds=90)
+        )
+        taken = s.exposures.instrument_exposures("instruments/CAM-1")
+        self.assertEqual([r.value.seconds for r in taken], [90, 30])
+        spec = s.exposures.instrument_exposures("instruments/SPEC-1")
+        self.assertEqual([r.key for r in spec], [OTHER])
+        self.assertEqual(s.exposures.instrument_exposures("instruments/NONE"), [])
+        with self.assertRaises(self.c.InvalidError):
+            s.exposures.instrument_exposures("telescopes/T-01")
+        self.assertTrue(s.exposures.delete("T-01", "C-07", "ef" * 32))
         self.assertEqual(list(s.exposures.bands_in_use()), ["Red"])
         with self.assertRaises(self.c.InvalidError):
             s.exposures.long_exposures("Purple", 1)

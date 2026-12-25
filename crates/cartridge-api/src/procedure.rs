@@ -623,14 +623,38 @@ pub fn linked_path(e: &Expr) -> Option<Vec<String>> {
 }
 
 /// Whether an object reached through associations is used other than to
-/// read one of its values.
-fn stray_links(e: &Expr) -> bool {
+/// read one of its values. In a finder (`finder`), an end of the selected
+/// class compared with an object given as a parameter (`the team is equal
+/// to the wanted`) is its foreign key compared with the parameter's id.
+fn stray_links(e: &Expr, finder: bool) -> bool {
     match e {
         Expr::Member { object, .. } if linked_path(object).is_some() => false,
         // Whether the object is there (`the assignee is present`).
         Expr::Presence { value, .. } if linked_path(value).is_some() => false,
+        _ if finder && end_comparison(e).is_some() => false,
         Expr::Linked { .. } | Expr::LinkedFrom { .. } => true,
-        _ => qed_model::expr::children(e).into_iter().any(stray_links),
+        _ => qed_model::expr::children(e)
+            .into_iter()
+            .any(|c| stray_links(c, finder)),
+    }
+}
+
+/// An end of the object compared with a parameter (`the team is equal to
+/// the wanted`, either way round): the end, the parameter's name, and
+/// whether the comparison is an equality.
+pub fn end_comparison(e: &Expr) -> Option<(&str, &str, bool)> {
+    let Expr::Binary { op, lhs, rhs } = e else {
+        return None;
+    };
+    let equal = match op {
+        qed_model::ir::BinaryOp::Eq => true,
+        qed_model::ir::BinaryOp::Ne => false,
+        _ => return None,
+    };
+    match (lhs.as_ref(), rhs.as_ref()) {
+        (Expr::Linked { end }, Expr::ParamRef { name })
+        | (Expr::ParamRef { name }, Expr::Linked { end }) => Some((end, name, equal)),
+        _ => None,
     }
 }
 
@@ -750,14 +774,14 @@ pub fn refuse_navigation(model: &qed_model::ir::Model) -> Result<(), crate::Cart
     let mut found: Option<(String, &str)> = None;
     // Values of objects reached through associations (step 28d) are read
     // everywhere: the handler loads the objects (a finder reads them in SQL).
-    let mut look = |e: &Expr, element: &str| {
+    let mut look = |e: &Expr, element: &str, finder: bool| {
         if found.is_some() {
             return;
         }
         let has = |f: &dyn Fn(&Expr) -> bool| qed_model::expr::any(e, &f);
         let reason = if has(&|x| matches!(x, Expr::PowerOfTwo { .. })) {
             "`2 to the power of …` is not generated for services yet"
-        } else if stray_links(e) {
+        } else if stray_links(e, finder) {
             "an object reached through an association is used as a whole; services read its values (\"the name of the customer\")"
         } else if has(&|x| matches!(x, Expr::AllDistinct { .. })) {
             "`… are distinct` is not generated for services yet"
@@ -788,19 +812,19 @@ pub fn refuse_navigation(model: &qed_model::ir::Model) -> Result<(), crate::Cart
     };
     for c in &model.classes {
         for r in &c.invariants {
-            look(&r.expr, &r.id);
+            look(&r.expr, &r.id, false);
         }
         if let Some(sm) = &c.statemachine {
             for t in &sm.transitions {
                 if let Some(g) = &t.guard {
-                    look(g, &t.id);
+                    look(g, &t.id, false);
                 }
                 for a in &t.effect {
-                    look(&a.value, &t.id);
+                    look(&a.value, &t.id, false);
                 }
                 // Proved by the gate; services do not check it again.
                 if let Some(p) = &t.afterwards {
-                    look(p, &t.id);
+                    look(p, &t.id, false);
                 }
             }
         }
@@ -809,7 +833,7 @@ pub fn refuse_navigation(model: &qed_model::ir::Model) -> Result<(), crate::Cart
         if let Some(e) = &q.condition {
             // A finder's condition is SQL, which reads other objects by
             // subqueries; a query of a list gets them from its handler.
-            look(e, &q.id);
+            look(e, &q.id, q.selects.is_some());
         }
     }
     match found {

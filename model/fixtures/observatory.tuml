@@ -78,6 +78,12 @@ Query long exposures with wanted (Band) and minimum (measure in seconds from 1 t
 > The exposures in a band of at least the given length, the longest first,
 > across every campaign.
 
+Query instrument exposures with wanted (Instrument):
+  each Exposure such that the instrument is equal to the wanted, ordered by the seconds, highest first.
+> The exposures taken with one instrument, the longest first, across every
+> campaign: the instrument is given by its document's path, compared with
+> the reference each exposure holds.
+
 Query spectra:
   each Exposure such that the kind of the instrument is equal to Spectrograph.
 > The exposures taken with a spectrograph: the kind is read from the

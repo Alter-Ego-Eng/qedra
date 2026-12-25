@@ -149,6 +149,24 @@
       "queryScope": "COLLECTION_GROUP"
     },
     {
+      "collectionGroup": "exposures",
+      "fields": [
+        {
+          "fieldPath": "instrument",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "seconds",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "queryScope": "COLLECTION_GROUP"
+    },
+    {
       "collectionGroup": "telescopes",
       "fields": [
         {

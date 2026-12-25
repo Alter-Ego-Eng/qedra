@@ -205,16 +205,51 @@ pub trait SqlScope {
         let _ = (object, attr);
         Err("a finder's condition reads values of the selected class".to_string())
     }
+    /// The foreign key that stores an end of the selected class to one
+    /// object (`"project"."team_id"`), which may be `NULL`.
+    fn end(&self, end: &str) -> Option<String> {
+        let _ = end;
+        None
+    }
 }
 
 /// A condition of a finder as a `WHERE` clause (step 24), fully
 /// parenthesised. Columns are `NOT NULL`, so SQL's third truth value never
-/// arises and the clause means what the condition means. Lists and
-/// quantifiers have no counterpart here: refused with the reason.
+/// arises and the clause means what the condition means; the one nullable
+/// column read, the foreign key of an end compared with an object given as
+/// a parameter (`the team is equal to the wanted`), is tested for `NULL`
+/// first, as OCL compares an absent end: equal to no object, different
+/// from every one (`IS NOT NULL AND … = $1`, which an index on the key
+/// still serves; `IS NULL OR … <> $1`). Lists and quantifiers have no
+/// counterpart here: refused with the reason.
 pub fn condition(e: &qed_model::ir::Expr, scope: &dyn SqlScope) -> Result<String, String> {
     use qed_model::ir::{BinaryOp as B, Expr as E, UnaryOp as U};
     let text = |s: &str| format!("'{}'", s.replace('\'', "''"));
+    if let Some((end, param, equal)) = qed_cartridge_api::procedure::end_comparison(e) {
+        let column = scope
+            .end(end)
+            .ok_or_else(|| format!("{end} is not a foreign key of the selected table"))?;
+        let n = scope
+            .param(param)
+            .ok_or_else(|| format!("{param} is not a parameter"))?;
+        return Ok(if equal {
+            format!("({column} IS NOT NULL AND {column} = ${n})")
+        } else {
+            format!("({column} IS NULL OR {column} <> ${n})")
+        });
+    }
     Ok(match e {
+        // Whether an end of the selected class has an object.
+        E::Presence { value, present } if matches!(value.as_ref(), E::Linked { .. }) => {
+            let E::Linked { end } = value.as_ref() else {
+                unreachable!("matched")
+            };
+            let column = scope
+                .end(end)
+                .ok_or_else(|| format!("{end} is not a foreign key of the selected table"))?;
+            let not = if *present { " NOT" } else { "" };
+            format!("({column} IS{not} NULL)")
+        }
         E::BoolLit { value } => if *value { "TRUE" } else { "FALSE" }.to_string(),
         E::IntLit { value } => value.to_string(),
         E::DecimalLit { value } => value.to_string(),
@@ -394,6 +429,9 @@ mod tests {
         fn literal(&self, id: &str) -> Option<String> {
             (id == "Currency.EUR").then(|| "EUR".to_string())
         }
+        fn end(&self, end: &str) -> Option<String> {
+            (end == "Places.customer").then(|| "\"order\".\"customer_id\"".to_string())
+        }
     }
 
     fn bin(op: BinaryOp, lhs: Expr, rhs: Expr) -> Expr {
@@ -436,5 +474,32 @@ mod tests {
             list: "Order.items".into(),
         };
         assert!(condition(&e, &S).unwrap_err().contains("lists"));
+    }
+
+    /// An end compared with an object given as a parameter: its foreign
+    /// key, which may be `NULL`, compared as OCL compares an absent end.
+    #[test]
+    fn an_end_is_compared_by_its_key_without_null_answers() {
+        let customer = || Expr::Linked {
+            end: "Places.customer".into(),
+        };
+        let wanted = || Expr::ParamRef {
+            name: "minimum".into(),
+        };
+        let key = "\"order\".\"customer_id\"";
+        assert_eq!(
+            condition(&bin(BinaryOp::Eq, customer(), wanted()), &S).unwrap(),
+            format!("({key} IS NOT NULL AND {key} = $1)")
+        );
+        assert_eq!(
+            condition(&bin(BinaryOp::Ne, wanted(), customer()), &S).unwrap(),
+            format!("({key} IS NULL OR {key} <> $1)")
+        );
+        let present = Expr::Presence {
+            value: Box::new(customer()),
+            present: false,
+        };
+        assert_eq!(condition(&present, &S).unwrap(), format!("({key} IS NULL)"));
+        assert!(condition(&customer(), &S).is_err());
     }
 }

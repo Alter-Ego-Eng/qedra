@@ -749,7 +749,7 @@ fn references(model: &Model, collections: &mut [Collection]) -> Result<(), Cartr
 /// The regular expression of the paths of a collection's documents: each
 /// key as its pattern says (the format's or the profile's), so that a
 /// malformed reference is refused when written, not later as missing.
-fn path_pattern(collections: &[Collection], c: &Collection) -> String {
+pub(crate) fn path_pattern(collections: &[Collection], c: &Collection) -> String {
     let segment = |c: &Collection| {
         let key = c
             .key
