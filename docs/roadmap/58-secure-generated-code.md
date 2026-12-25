@@ -124,7 +124,12 @@ the main gaps:
   - identifiers written into SQL, YAML or code come from the model and pass
     the target model's quoting. Descriptions of the model are data as well:
     a hostile one must not end a comment or a string (models may come from
-    others, and be written by an LLM);
+    others, and be written by an LLM). **Found and fixed on 2026-12-25** in
+    both Python generators: a description holding `"""` ended its docstring
+    and the rest ran as code when the package was imported. The other
+    targets held against the same text. Each Python cartridge now has a test
+    with hostile descriptions (`tests/hostile.rs`); the same test for every
+    cartridge, for names and for profile settings is open;
   - for MCP, a tool's description and its result are read by an LLM: text
     that came from users is marked as data.
 - **58e. Hostile tests, generated from the model.** Out-of-range, oversized

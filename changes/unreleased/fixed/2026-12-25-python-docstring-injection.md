@@ -1,0 +1,1 @@
+- **Security:** a description could end the docstring it is written in and run as code in the Python packages generated for Firestore and MCP, when the model came from someone else or from an LLM. Descriptions are escaped now; packages generated from trusted models are not affected, and regenerating is enough otherwise.
