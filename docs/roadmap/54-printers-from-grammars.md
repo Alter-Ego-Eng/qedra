@@ -648,9 +648,9 @@ it turns a property qed hopes for into one it can check:
          that built it is its oracle (`hand_written_package`), the same bytes
          on every model of the repository and of the documentation the
          cartridge accepts. Next, the modules: their ports and registers
-         unroll each list into one register per position, which needs a
-         range of integers (`each position from 0 to N`) the transformation
-         language does not have yet; then the expressions (the `sexpr` of
+         unroll each list into one register per position, with
+         `the numbers from 0 to N` (in the transformation language since
+         2026-12-25, a list like any other); then the expressions (the `sexpr` of
          `src/lib.rs` as derived attributes, as `the c of a Binary` is for
          C), the events' `case`, and the assertions and formal section.
          The hand-written builders stay the oracle until then. Cost: `qed

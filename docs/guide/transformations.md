@@ -81,6 +81,7 @@ Make a Branch from a Transition:
 | `the part of the values of the class before the value` | the elements of a list before the first equal to a value, in order; an error when the value is not in the list. A loop invariant repeats this way what the checks before the loop found (`for each earlier value of the part of ... before the value, the conjuncts of the earlier value`) |
 | `for each machine of the machines of the class, an Operation from ...` | the value for each element, with the element named, as one list (a `such that` may come before the comma) |
 | `each move of the moves of the event such that ...` | the elements of a list that meet a condition |
+| `the numbers from 0 to (the capacity of the list minus 1)` | the whole numbers from one to another, both included, as a list; none when the last is smaller, and at most 65,536. A loop over them makes something for each position (a register of a circuit) |
 | `for each parameter of the params of the operation and each argument of the arguments of the call, ...` | two lists walked side by side: the elements at the same position, both named, as far as the shorter list goes |
 | `the capacity of the value minus 1` | an integer less another, read from the left |
 | `the Transition identified by ...`, `each Transition identified by ...` | the objects of that class with these ids, from any input |
