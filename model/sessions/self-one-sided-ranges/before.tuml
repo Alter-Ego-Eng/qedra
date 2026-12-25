@@ -31,7 +31,7 @@ A CharacterKind is one of: Digit, Letter, Uppercase, Lowercase, Any.
 Operation numeric with t (TypeRef) gives boolean, decreasing the t:
 > Whether a type is a number, which may have a range: an integer (or a
 > measure) or a decimal (catalogue entry R.RangeType).
-  - true if the t is a PrimTypeRef and the prim of the t is equal to Int or the prim of the t is equal to Decimal
+  - true if the t is a PrimTypeRef and (the prim of the t is equal to Int or the prim of the t is equal to Decimal)
   - false otherwise
 
 Operation bounds with t (TypeRef) and r (Range) gives boolean, decreasing the t:
