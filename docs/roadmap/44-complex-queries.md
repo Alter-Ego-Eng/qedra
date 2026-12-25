@@ -76,3 +76,13 @@ each answer holds, as `_mem` and `_sorted` do today for the self cartridge.
 Filtering and projections first (they need no new result types), then
 aggregates and grouping with having, then joins with step 28d, then
 subqueries, map and reduce, broadcasting and windows.
+
+## Progress
+
+- 2026-12-25: pages (`…, in pages of at most 50`), asked by a downstream
+  project in place of projections, once the question was what its screens
+  lack. The bound is in the model, since callers count on it; the cursor is
+  the order's value and the object's path. Firestore stores generate them,
+  merged queries included. Open: pages in services (SQL's row comparison on
+  the key and the id), a count, and next a query that gives the objects at
+  an end of each answer (the runs behind the uses of a hypothesis).

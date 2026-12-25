@@ -1591,6 +1591,26 @@ elements of a list; its meaning is OCL's `sortedBy`. Fixed-size targets
 refuse an ordering: sorting needs room for the answers, which they do not
 give.
 
+A query that may have many answers gives them **in pages**, at the end of
+its sentence:
+
+```tuml
+Model History, version 1.
+
+A Run has:
+  - tool: text of at most 40 characters
+  - finished: integer from 0 to 4000000000
+
+Query recent runs with wanted (text of at most 40 characters):
+  each Run such that the tool is equal to the wanted, ordered by the finished, highest first, in pages of at most 50.
+```
+
+The number is the most answers a caller gets at once; the next page goes on
+from where one ended. Pages need an order and give whole objects (`Q.Page`).
+Firestore stores generate them ([Pages](firestore.md)); services and qed's
+own metamodels refuse them, with the reason. The OCL export gives the whole
+answer, with a comment.
+
 A list of objects, as qed's own metamodels have (`secrets: list of
 Secret`), is ordered by an attribute of its elements (`each secret of the
 secrets, ordered by the name`); the self cartridge generates it, and

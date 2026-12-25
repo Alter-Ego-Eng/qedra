@@ -1508,3 +1508,14 @@ reserved words was older than the language model's).
   is a noninterference property: free text must not influence code. Only a
   small lexer per language is trusted. Experiment idea: apply the same test
   to hand-written and LLM-written template generators, and count holes.
+- 2026-12-25, pages before projections. Asked for its concrete cases, the
+  downstream project that had listed "projections" needed pages: whole
+  objects were small, histories were long. `in pages of at most 50` states a
+  bound callers count on; the generator derives the cursor (the key and the
+  path, so ties neither skip nor repeat), its validation, the extra row that
+  tells whether more follow, and the indexes. For a query merged from
+  several, the first n + 1 of each branch contain the first n + 1 of the
+  whole, so the cost of a page no longer grows with the data. Lesson for the
+  method: ask for the screen, not for the feature. Experiment idea: have an
+  LLM write cursor pagination over the same merged query, and test ties at
+  every page size.

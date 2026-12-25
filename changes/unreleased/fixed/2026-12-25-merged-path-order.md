@@ -1,0 +1,1 @@
+- Answers of merged Firestore queries whose documents lie in several collections are ordered by path as Firestore compares paths, part by part.

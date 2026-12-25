@@ -290,7 +290,31 @@ distinct teams, and `s` personal spaces, whose visible projects are `p`:
 plus one per chunk that returns none. A user in 45 teams with 200 projects
 reads about 45 + 1 + 200 documents in five queries (two lookups, two chunks
 of teams, one of spaces). Every answer is
-read before the first is returned: the query has no limit and no pages.
+read before the first is returned, unless the query gives pages.
+
+**Pages.** A query that says `in pages of at most 50` gives a
+`contract.Page` instead of a sequence, and takes two more arguments:
+
+```python
+page = store.projects.recent_projects(team, caller="ada", limit=20)
+page.items                      # at most 20; without `limit`, the 50 of the model
+page.after                      # a text for the next page; None on the last
+store.projects.recent_projects(team, caller="ada", limit=20, after=page.after)
+```
+
+The answers are ordered by the query's key, then by path, and `after` holds
+both of the last one: rows with equal keys are neither skipped nor repeated
+at the end of a page, and rows that arrive meanwhile move none. It is not
+signed and need not be: a text that is not a position in this query raises
+`InvalidError`, another only starts elsewhere in the same answers, and the
+caller's rights are checked on every page. A page reads one document more
+than it gives, to know whether others follow.
+
+In a merged query each branch reads its first answers only, in order: a page of
+`n` reads at most `n + 1` documents a chunk, plus the lookups, however many
+projects there are. The branches are then ordered in Firestore, so
+`firestore.indexes.json` declares their composite indexes (`team`, `updated`,
+path): deploy it before the code that asks.
 
 **Values of another document.** Firestore has no joins. A query that reads a
 value through an association (`each Exposure such that the kind of the
