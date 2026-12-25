@@ -98,7 +98,19 @@ An Administrator may create, read, change and delete a Team.
   model has nine classes of parts, one or two levels under its projects, and
   the reader never has to know how many. An actor held on some class but on
   none the right can look at is refused by the gate (S.Right) and by the
-  store's generator, whichever gate ran. `A Viewer may query the team projects.`
+  store's generator, whichever gate ran. A query is asked about the object it is `for`
+  and its parameters: `A Viewer may query the recent revisions of its team.`
+  looks at the same ends. The end is always written: following every end to a
+  class where the actor is held would open an object to a second team the
+  day the model gains a second association to Team.
+- **In one's own name.** Rights only add, so no sentence can say "may create
+  a Comment, but only as its author". An attribute that names a holder (`the
+  author of a Comment`) therefore takes the caller's identity only, on every
+  create and change, whichever right allowed it; the server
+  (`access.SERVER`) may write any. Both cases met so far (a personal space, a
+  comment) wanted this, and forgetting it lets anyone write as anyone.
+  Attributes that name a person without holding an actor (the author of a
+  revision, say) are not covered: a sentence for them is open. `A Viewer may query the team projects.`
   grants a query: the caller holds the actor on each object its parameters
   name (`wanted (Team)`), and `with the caller as the wanted` makes a
   parameter the caller's own identity (a user may ask for their own
@@ -179,12 +191,6 @@ the check that cannot be skipped.
 - Restrictions to the caller's own objects by a verb association (`… an
   Order that they placed`); conditions on holders other than equalities of
   the element's values with literals (refused by the Firestore store).
-- Queries about an object whose own end leads to the holder (`the revisions
-  of the wanted`, a Project held through its team): a query's actor is held
-  on the object given, not yet at its ends.
-- A warning when a right to create goes to every caller while the class
-  names its holder in an attribute (`A User may create a PersonalSpace.`
-  lets anyone make one in another's name; `An Owner may create …` does not).
 - Rights on events in stores (the Firestore store has no state machines).
 - Firestore security rules derived from the rights, for clients that read
   directly.

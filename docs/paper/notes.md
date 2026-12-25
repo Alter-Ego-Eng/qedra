@@ -1478,3 +1478,14 @@ reserved words was older than the language model's).
   does not understand, or its proof covers less than its answer says. Design
   note: rights on parts follow containment to the nearest end of the name,
   with no path in the sentence.
+- 2026-12-25, rights met a real matrix. A downstream project wrote its five
+  roles in 117 lines, one sentence per actor, object and owner, checked and
+  generated without help. Three findings. Ends are written, not inferred
+  (`of its team`), because an inferred end grants access when an association
+  is added. Additive rights cannot say "only as oneself", which every
+  authored object needs, so the store imposes it wherever an attribute names
+  a holder. Rights are per object: a reviewer who may only accept or reject
+  a hypothesis still needs server code, which argues for rights on events of
+  a state machine in stores (the acceptance is an event). Experiment idea:
+  the same matrix as prose to an LLM writing Firestore rules by hand; count
+  the grants that differ from the intended table.

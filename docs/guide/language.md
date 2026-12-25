@@ -1808,7 +1808,11 @@ An Auditor may read a Notebook.
   is refused (S.Right), never taken as held everywhere.
 - `A Viewer may query the team projects.` grants a query: the caller holds
   the actor on the objects its parameters name. `with the caller as the
-  wanted` makes a parameter the caller's own identity.
+  wanted` makes a parameter the caller's own identity. A query about an
+  object (`Query recent revisions for a Project`, or a parameter of its
+  class) may name an end as a right on a class does: `A Viewer may query the
+  recent revisions of its team.` When an object may have one of two owners,
+  write one sentence for each.
 
 Rights only add: a call is allowed when one right lets the caller. One
 sentence per actor, class and end. Which targets enforce them, and how, is

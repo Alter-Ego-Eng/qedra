@@ -397,7 +397,12 @@ reference it goes through, or the text naming the holder (a personal space
 cannot be given to someone else). A part's right may go through the document
 it is in (`A Viewer may read a Revision of its team.`: `Right(…, via="team",
 up=1)`, the team of the revision's project): one more read per call, and one
-for a whole list, whose documents are in the same one. Copying the values of a document asks for
+for a whole list, whose documents are in the same one. A query about a document asks there
+too (`A Viewer may query the recent revisions of its team.`), before it says
+whether the document exists. A caller writes the text that
+names a holder (the author of a comment, the user of a space) with their own
+identity only, whatever right lets them write: nobody comments in another's
+name; the server may. Copying the values of a document asks for
 the right to read it. A refusal says neither who asked nor which document;
 only `get` tells a document that is missing (`None`) from a refused one, so
 answer both alike where that matters. Actors held by nothing are the tenant's roles (`Tenant.roles` from
