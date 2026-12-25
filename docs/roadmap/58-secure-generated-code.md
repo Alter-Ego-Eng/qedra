@@ -95,8 +95,12 @@ the main gaps:
   first line, with MISRA's 8.7, of the register below
   (`scripts/accepted-findings.tsv`). **Rust services**: the same lints and no
   `unsafe`, on every model and profile
-  (`scripts/check-generated-services.sh`); their dependencies have no lock
-  file and no audit yet. The register showed its use at once: the reason
+  (`scripts/check-generated-services.sh`); their libraries have
+  one list of exact versions, written into every service as `versions.lock`
+  and used by its container's build, and audited in CI with qed's own
+  (`scripts/service-versions.sh`, cargo-deny). The first audit
+  (2026-12-25) found no vulnerability, and that `chrono` is no longer
+  maintained: *to do*, `jiff` in its place, which `tokio-postgres` supports. The register showed its use at once: the reason
   that holds for embedded code (no arithmetic overflows, proved by the gate)
   is false for a service, whose integers may have no range, and a release
   build stored a total that had wrapped around. Services now check for

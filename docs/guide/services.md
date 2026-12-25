@@ -133,6 +133,20 @@ its discovery document must give the issuer as `OIDC_ISSUER` does, to the
 letter. Its keys are fetched again, at most once a minute, when a token names
 an unknown key.
 
+## Library versions
+
+`versions.lock` names the exact version of every library a generated service
+may use. It is the same for all services, checked with each release of qed
+against the known vulnerabilities (RustSec) and against every example model.
+The container's build uses it. To build outside the container with the same
+versions, copy it first; cargo leaves out what the service does not use:
+
+```sh
+cp versions.lock Cargo.lock && cargo build --release
+```
+
+A newer version comes with a newer qed: generate again.
+
 ## Observability
 
 - **Logs.** One JSON object per line on standard output, with one line per

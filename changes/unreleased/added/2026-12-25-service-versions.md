@@ -1,0 +1,1 @@
+- Generated Rust services carry the exact versions of their libraries (`versions.lock`), and their containers are built with them; before, each build took the newest of the day. The list is audited for known vulnerabilities in CI, as are the libraries of qed.
