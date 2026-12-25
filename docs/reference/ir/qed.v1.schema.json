@@ -1,5 +1,43 @@
 {
   "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "description": "A role of the people or systems that use what the model describes\n(UML's actor). An actor has the rights of the actor it is a kind of,\nas in UML's generalization between actors: an Owner, a kind of Editor,\nmay do what an Editor may.",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "general": {
+          "description": "The actor whose rights this one has too (`An Owner is an actor and\na kind of Editor.`); none: it has only its own (catalogue entry\nS.Actor).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "holders": {
+          "description": "The callers who hold the actor, on objects of a class or\neverywhere (`, held by:` and one a line); none: the callers whose\ncredentials name it, a claim of their token that the profile maps\n(catalogue entry S.Holder).",
+          "items": {
+            "$ref": "#/$defs/Holder"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "holders"
+      ],
+      "type": "object"
+    },
     "Association": {
       "additionalProperties": false,
       "properties": {
@@ -437,6 +475,52 @@
       ],
       "type": "object"
     },
+    "Holder": {
+      "additionalProperties": false,
+      "description": "Who holds an actor: on an object of a class, the caller whose identity\nis a text of the object (`the user of a PersonalSpace`) or of an\nelement of one of its lists that meets a condition (`the user of each\nmember of the members of a Team such that the role of the member is\nequal to Editor`); or every caller (`every caller`). A caller's identity\nis the text authentication gives (the subject of a token).",
+      "properties": {
+        "class": {
+          "description": "The class on whose objects the actor is held; none: every caller\nholds it, everywhere.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "$ref": "expressions.v1.schema.json#/$defs/Expr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What an element of the list must meet; none: every element."
+        },
+        "element": {
+          "description": "The name of the list's element in the condition (`member`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "list": {
+          "description": "The list of objects of the class whose elements name the callers;\nnone: the class's own attribute does.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "user": {
+          "description": "The text attribute, of the class or of the list's elements, equal\nto the identity of a caller who holds the actor.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Invariant": {
       "additionalProperties": false,
       "properties": {
@@ -475,6 +559,13 @@
       "additionalProperties": false,
       "description": "A whole model: one package of enumerations, classes and associations.",
       "properties": {
+        "actors": {
+          "description": "The roles of the people and systems that use what the model\ndescribes (UML's actors: `An Editor is an actor and a kind of\nViewer.`), each with the callers who hold it (step 36).",
+          "items": {
+            "$ref": "#/$defs/Actor"
+          },
+          "type": "array"
+        },
         "associations": {
           "items": {
             "$ref": "#/$defs/Association"
@@ -563,6 +654,13 @@
           },
           "type": "array"
         },
+        "rights": {
+          "description": "What each actor may do (UML's use cases, each with its actor: `An\nEditor may create, change and delete a Project of its team.`).",
+          "items": {
+            "$ref": "#/$defs/Right"
+          },
+          "type": "array"
+        },
         "uses": {
           "description": "The models this one depends on (`uses Catalog and Payments`): a\nmodel is one module of an assembly of loosely coupled models, as a\ncodebase is of modules.",
           "items": {
@@ -591,7 +689,9 @@
         "requirements",
         "instances",
         "preferences",
-        "formats"
+        "formats",
+        "actors",
+        "rights"
       ],
       "title": "Model",
       "type": "object"
@@ -843,6 +943,65 @@
         "name",
         "satisfiedBy",
         "refines"
+      ],
+      "type": "object"
+    },
+    "Right": {
+      "additionalProperties": false,
+      "description": "What an actor may do (UML's use case, associated with its actor): the\nactions on the objects of a class (`An Editor may create, change and\ndelete a Project of its team.`), or a query (`A Viewer may query the\nteam projects.`). A caller may do it when they hold the actor, or an\nactor that is a kind of it: on the object the right is about, on its\nowner at the end the right names (`of its team`), on its whole for a\npart, or everywhere (catalogue entry S.Right).",
+      "properties": {
+        "actions": {
+          "description": "What may be done on the class's objects: `create`, `read`,\n`change`, `delete`, or an event of its state machine; none for a\nquery.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "caller": {
+          "description": "The parameter of the query that must be the caller's identity\n(`with the caller as the wanted`); none: any value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class": {
+          "description": "The class whose objects the right is about; none for a query.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "ownerEnd": {
+          "description": "The end of an association of the class at which the object whose\nholders may do it is (`of its team`); none: the object itself, its\nwhole, or everywhere.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "The query the actor may ask; none for actions.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "actor",
+        "actions"
       ],
       "type": "object"
     }

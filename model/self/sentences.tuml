@@ -394,3 +394,46 @@ A PatternWords is a kind of PatternPhrase and has:
     > A group of parts joined by `then`.
   - choices: list of PatternPhrase
     > A group of alternatives joined by `or`.
+
+An ActorDeclaration is a kind of Block and has:
+> `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
+> held by:` with who holds it one a line.
+  - article: text
+  - name: text
+  - general: optional text
+    > The actor it is a kind of.
+  - holders: list of HolderLine
+  - description: optional text
+
+A HolderLine has:
+> `every caller`, `the user of a PersonalSpace`, or `the user of each
+> member of the members of a Team such that the role of the member is
+> equal to Editor`.
+  - everyone: boolean
+    > `every caller`.
+  - attribute: optional text
+    > The text equal to the caller's identity.
+  - element: optional text
+  - list: optional text
+    > `each member of the members`: the list whose elements name the
+    > callers.
+  - class name: optional text
+    > The class, after its article.
+  - condition: optional Expr
+
+A RightDeclaration is a kind of Block and has:
+> `An Editor may create, change and delete a Project of its team.`, or
+> `A Viewer may query the team projects.`
+  - article: text
+  - actor: text
+  - actions: list of text
+    > The actions but the last, joined by commas, the last after `and`.
+  - last action: optional text
+  - class name: optional text
+    > The class, after its article.
+  - owner end: optional text
+    > `of its team`.
+  - query: optional text
+  - caller: optional text
+    > `with the caller as the wanted`: the parameter.
+  - description: optional text

@@ -21,6 +21,7 @@ mod conditions;
 mod formulas;
 mod values;
 
+mod actors;
 mod instances;
 mod preferences;
 
@@ -315,6 +316,10 @@ impl<'t> Parser<'t> {
         } else {
             self.error(&describe(&t))
         }
+    }
+    /// Whether the token `k` ahead is a capitalised word (no probe).
+    fn upper_at(&self, k: usize) -> bool {
+        matches!(self.peek_at(k), Tok::Word(w) if is_upper(w))
     }
     fn upper(&mut self, what: &str) -> Result<Ident, Error> {
         self.probe(self.i, Expected::Upper(what.to_string()));
@@ -661,6 +666,17 @@ impl<'t> Parser<'t> {
             unreachable!("a declaration starts with a word")
         };
         match w.as_str() {
+            // `A Viewer may …`, `A Viewer is an actor` (step 36): looked at
+            // only after a capitalised name, as the compiled reader does.
+            "A" | "An" if self.upper_at(1) && self.is_word_at(2, "may") => self.right(),
+            "A" | "An"
+                if self.upper_at(1)
+                    && self.is_word_at(2, "is")
+                    && self.is_word_at(3, "an")
+                    && self.is_word_at(4, "actor") =>
+            {
+                self.actor()
+            }
             "A" | "An" => self.enum_or_class(),
             "Rule" => self.rule(),
             "Preference" => self.preference(),

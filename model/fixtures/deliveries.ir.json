@@ -1,4 +1,5 @@
 {
+  "actors": [],
   "associations": [
     {
       "description": null,
@@ -1158,6 +1159,7 @@
     }
   ],
   "requirements": [],
+  "rights": [],
   "uses": [],
   "version": 1
 }

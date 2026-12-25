@@ -103,6 +103,17 @@ pub fn positions(doc: &Document) -> SourceMap {
             Decl::Operation { name, .. } => put(camel(&name.words), name.pos),
             Decl::Query(q) => put(format!("query.{}", camel(&q.name.words)), q.name.pos),
             Decl::Requirement(r) => put(format!("requirement.{}", r.name), r.name_pos),
+            Decl::Actor(a) => put(a.name.text.clone(), a.name.pos),
+            // `right.Editor.Project.team`, `right.Viewer.query.teamProjects`.
+            Decl::Right(r) => {
+                let what = match (&r.query, &r.class, &r.owner_end) {
+                    (Some(q), _, _) => format!("query.{}", camel(&q.words)),
+                    (None, Some(c), Some(e)) => format!("{}.{}", c.text, camel(&e.words)),
+                    (None, Some(c), None) => c.text.clone(),
+                    (None, None, _) => String::new(),
+                };
+                put(format!("right.{}.{what}", r.actor.text), r.actor.pos);
+            }
             Decl::Association { name, ends, .. } => {
                 put(name.text.clone(), name.pos);
                 for e in ends {

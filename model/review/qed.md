@@ -127,6 +127,20 @@ classDiagram
   class Reading {
     verb: text
   }
+  class Actor {
+    id: identifier
+    name: text
+    description: optional text
+  }
+  class Holder {
+    element: optional text
+  }
+  class Right {
+    id: identifier
+    actions: list of text
+    caller: optional text
+    description: optional text
+  }
   Model *-- "*" Enum : enums
   Model *-- "*" Class : classes
   Model *-- "*" Association : associations
@@ -137,6 +151,8 @@ classDiagram
   Model *-- "*" Instance : instances
   Model *-- "*" Preference : preferences
   Model *-- "*" TextFormat : formats
+  Model *-- "*" Actor : actors
+  Model *-- "*" Right : rights
   Enum *-- "*" EnumLiteral : literals
   Class --> "0..1" Class : superclass
   Class *-- "*" Attribute : attrs
@@ -177,6 +193,16 @@ classDiagram
   Ordering --> "0..1" Attribute : key
   Reading --> "1" AssociationEnd : subject
   Reading --> "1" AssociationEnd : object
+  Actor --> "0..1" Actor : general
+  Actor *-- "*" Holder : holders
+  Holder --> "0..1" Class : class
+  Holder --> "0..1" Attribute : list
+  Holder --> "0..1" Attribute : user
+  Holder *-- "0..1" Expr : condition
+  Right --> "1" Actor : actor
+  Right --> "0..1" Class : class
+  Right --> "0..1" AssociationEnd : owner end
+  Right --> "0..1" Query : query
   click CodeKind href "#codekind" "What an element defined in code is, at the structure level."
   click Model href "#model" "A whole model: one package of enumerations, classes and associations."
   click Attribute href "#attribute" "A property of a class: a value, or a reference to another class."
@@ -189,6 +215,9 @@ classDiagram
   click Derived href "#derived" "A value computed from others (#96;The excess of a Pump is the delivered"
   click Ordering href "#ordering" "The order a query gives its answers in (step 27): #96;ordered by the"
   click Reading href "#reading" "A sentence that names an association by a verb, declared with it: the"
+  click Actor href "#actor" "A role of the people or systems that use what the model describes"
+  click Holder href "#holder" "Who holds an actor: on an object of a class, the caller whose identity"
+  click Right href "#right" "What an actor may do (UML's use case, associated with its actor): the"
 ```
 
 ## AttrKind
@@ -284,6 +313,17 @@ Attributes:
   The formats of texts the model declares (`A RunId is text written
   as an uppercase letter then "-" then 2 digits.`), named by its
   attributes and parameters.
+
+- **actors**: list of Actor
+
+  The roles of the people and systems that use what the model
+  describes (UML's actors: `An Editor is an actor and a kind of
+  Viewer.`), each with the callers who hold it (step 36).
+
+- **rights**: list of Right
+
+  What each actor may do (UML's use cases, each with its actor: `An
+  Editor may create, change and delete a Project of its team.`).
 
 Rules:
 
@@ -810,6 +850,117 @@ Attributes:
 - **subject**: reference to AssociationEnd
 - **verb**: text
 - **object**: reference to AssociationEnd
+
+## Actor
+
+*Class.*
+
+A role of the people or systems that use what the model describes
+(UML's actor). An actor has the rights of the actor it is a kind of,
+as in UML's generalization between actors: an Owner, a kind of Editor,
+may do what an Editor may.
+
+Attributes:
+
+- **id**: identifier
+
+- **name**: text
+
+- **general**: optional reference to Actor
+
+  The actor whose rights this one has too (`An Owner is an actor and
+  a kind of Editor.`); none: it has only its own (catalogue entry
+  S.Actor).
+
+- **holders**: list of Holder
+
+  The callers who hold the actor, on objects of a class or
+  everywhere (`, held by:` and one a line); none: the callers whose
+  credentials name it, a claim of their token that the profile maps
+  (catalogue entry S.Holder).
+
+- **description**: optional text
+
+## Holder
+
+*Class.*
+
+Who holds an actor: on an object of a class, the caller whose identity
+is a text of the object (`the user of a PersonalSpace`) or of an
+element of one of its lists that meets a condition (`the user of each
+member of the members of a Team such that the role of the member is
+equal to Editor`); or every caller (`every caller`). A caller's identity
+is the text authentication gives (the subject of a token).
+
+Attributes:
+
+- **class**: optional reference to Class
+
+  The class on whose objects the actor is held; none: every caller
+  holds it, everywhere.
+
+- **list**: optional reference to Attribute
+
+  The list of objects of the class whose elements name the callers;
+  none: the class's own attribute does.
+
+- **element**: optional text
+
+  The name of the list's element in the condition (`member`).
+
+- **user**: optional reference to Attribute
+
+  The text attribute, of the class or of the list's elements, equal
+  to the identity of a caller who holds the actor.
+
+- **condition**: optional Expr
+
+  What an element of the list must meet; none: every element.
+
+## Right
+
+*Class.*
+
+What an actor may do (UML's use case, associated with its actor): the
+actions on the objects of a class (`An Editor may create, change and
+delete a Project of its team.`), or a query (`A Viewer may query the
+team projects.`). A caller may do it when they hold the actor, or an
+actor that is a kind of it: on the object the right is about, on its
+owner at the end the right names (`of its team`), on its whole for a
+part, or everywhere (catalogue entry S.Right).
+
+Attributes:
+
+- **id**: identifier
+
+- **actor**: reference to Actor
+
+- **actions**: list of text
+
+  What may be done on the class's objects: `create`, `read`,
+  `change`, `delete`, or an event of its state machine; none for a
+  query.
+
+- **class**: optional reference to Class
+
+  The class whose objects the right is about; none for a query.
+
+- **owner end**: optional reference to AssociationEnd
+
+  The end of an association of the class at which the object whose
+  holders may do it is (`of its team`); none: the object itself, its
+  whole, or everywhere.
+
+- **query**: optional reference to Query
+
+  The query the actor may ask; none for actions.
+
+- **caller**: optional text
+
+  The parameter of the query that must be the caller's identity
+  (`with the caller as the wanted`); none: any value.
+
+- **description**: optional text
 
 ## Requirements
 

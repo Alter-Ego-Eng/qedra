@@ -15,8 +15,9 @@ mod instances;
 mod kinds;
 mod other_names;
 mod preferences;
+mod roles;
 
-use kinds::{kind, top_name};
+use kinds::{code_decl_for, kind, same_code, top_name};
 
 pub fn apply(doc: Document, patch: &Patch) -> Result<Document, Error> {
     let (doc, mut errors) = apply_all(doc, patch);
@@ -156,40 +157,6 @@ fn list(items: impl IntoIterator<Item = String>) -> String {
     }
 }
 
-/// The element defined in code that `d` makes precise, if any: a class or an
-/// enumeration for a type, an operation for an operation, of the same name.
-fn code_decl_for(doc: &Document, d: &Decl) -> Option<usize> {
-    use super::resolve::code_id;
-    use super::syntax::CodeDeclKind;
-    let (kind, id) = match d {
-        Decl::Class { name, .. } | Decl::Enum { name, .. } => {
-            (CodeDeclKind::Type, name.text.clone())
-        }
-        Decl::Operation { name, .. } => (CodeDeclKind::Operation, super::names::camel(&name.words)),
-        _ => return None,
-    };
-    doc.decls.iter().position(|e| match e {
-        Decl::Code {
-            kind: k,
-            name,
-            quoted,
-            ..
-        } if *k == kind => {
-            let code = if *quoted || kind == CodeDeclKind::Type {
-                name.clone()
-            } else {
-                name.replace(' ', "_")
-            };
-            code_id(kind, &code) == id
-        }
-        _ => false,
-    })
-}
-
-fn same_code(a: &Decl, b: &Decl) -> bool {
-    matches!((a, b), (Decl::Code { kind: k1, name: n1, .. }, Decl::Code { kind: k2, name: n2, .. }) if k1 == k2 && n1 == n2)
-}
-
 fn find_operation(doc: &Document, op: &Name) -> Option<usize> {
     doc.decls
         .iter()
@@ -303,6 +270,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
     match d {
         Decl::Instance(new) => instances::add(doc, new, d)?,
         Decl::Preference(_) => preferences::add(doc, d)?,
+        Decl::Actor(_) | Decl::Right(_) => roles::add(doc, d)?,
         Decl::Format { name, .. } => match find_top(doc, &name.text) {
             None => doc.decls.push(d.clone()),
             Some(i) => return Err(already(name, &doc.decls[i])),
@@ -657,11 +625,13 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
         doc.decls[i] = d.clone();
         return Ok(());
     }
-    if let Decl::Preference(_) = d {
-        return preferences::replace(doc, d);
+    match d {
+        Decl::Preference(_) => return preferences::replace(doc, d),
+        Decl::Actor(_) | Decl::Right(_) => return roles::replace(doc, d),
+        _ => {}
     }
     let (found, pos, what) = match d {
-        Decl::Preference(_) => unreachable!("replaced above"),
+        Decl::Preference(_) | Decl::Actor(_) | Decl::Right(_) => unreachable!("replaced above"),
         Decl::Instance(i) => (
             instances::find(doc, &i.name.text),
             i.name.pos,
@@ -769,6 +739,7 @@ fn remove_element(doc: &mut Document, name: &Ident) -> Result<(), Error> {
     };
     let is_class = matches!(doc.decls[i], Decl::Class { .. });
     doc.decls.remove(i);
+    roles::removed(doc, &name.text);
     if is_class {
         // Rules, the state machine and the queries of the class belong to it.
         doc.decls.retain(|d| match d {

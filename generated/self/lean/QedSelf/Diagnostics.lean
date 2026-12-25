@@ -423,6 +423,29 @@ inductive ModelRule where
     an instance of a class that belongs to one of its owners is linked
     to exactly one owner, at the end of one of the associations to them -/
   | IOwner
+  /-- Element: actor.
+    an actor's name is no class's, enumeration's or other actor's, and
+    `a kind of` names an actor of the model; no actor is a kind of
+    itself, directly or through other actors -/
+  | SActor
+  /-- Element: actor.
+    who holds an actor (`the user of a PersonalSpace`, `the user of
+    each member of the members of a Team such that …`) is a single
+    text attribute of a class of the model, or of the objects of one of
+    its lists; the condition is a boolean of the list's element; an
+    actor is held once on a class -/
+  | SHolder
+  /-- Element: right.
+    a right names an actor of the model, and either actions on a
+    class (`create`, `read`, `change`, `delete` or an event of its
+    state machine, each once) or a query, whose `with the caller as`
+    names one of its text parameters; its actor, or an actor that is a
+    kind of it, can be held where the right applies: at the end it
+    names (`of its team`: an end of an association of the class that
+    holds at most one object), on the class's objects, on the whole of
+    a part, on an object a query takes, or everywhere; no two rights
+    of an actor are about the same class and end, or the same query -/
+  | SRight
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -521,6 +544,9 @@ instance : ToJson ModelRule where
     | .EKindRead => .str "EKindRead"
     | .SOwners => .str "SOwners"
     | .IOwner => .str "IOwner"
+    | .SActor => .str "SActor"
+    | .SHolder => .str "SHolder"
+    | .SRight => .str "SRight"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -618,11 +644,14 @@ instance : FromJson ModelRule where
     | .str "EKindRead" => .ok .EKindRead
     | .str "SOwners" => .ok .SOwners
     | .str "IOwner" => .ok .IOwner
+    | .str "SActor" => .ok .SActor
+    | .str "SHolder" => .ok .SHolder
+    | .str "SRight" => .ok .SRight
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -720,6 +749,9 @@ def ModelRule.name : ModelRule → _root_.String
   | .EKindRead => "EKindRead"
   | .SOwners => "SOwners"
   | .IOwner => "IOwner"
+  | .SActor => "SActor"
+  | .SHolder => "SHolder"
+  | .SRight => "SRight"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -817,6 +849,9 @@ def ModelRule.description : ModelRule → _root_.String
   | .EKindRead => "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
   | .SOwners => "Element: class.\na class that belongs to one of its owners (`A Load belongs to a\nFloor or a Wall.`) names two distinct classes of the model, and is\nrelated to each by exactly one association of two ends: its end at\nthe owner holds at most one object (`- floor: optional Floor`), its\nend at the class a list (`- loads: list of Load`)"
   | .IOwner => "Element: instance.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
+  | .SActor => "Element: actor.\nan actor's name is no class's, enumeration's or other actor's, and\n`a kind of` names an actor of the model; no actor is a kind of\nitself, directly or through other actors"
+  | .SHolder => "Element: actor.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
+  | .SRight => "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association of the class that\nholds at most one object), on the class's objects, on the whole of\na part, on an object a query takes, or everywhere; no two rights\nof an actor are about the same class and end, or the same query"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

@@ -502,6 +502,42 @@ partial def PatternPhrase.fromJsonImpl (j : Json) : Except String PatternPhrase 
 
 instance : FromJson PatternPhrase := ⟨PatternPhrase.fromJsonImpl⟩
 
+/-- `every caller`, `the user of a PersonalSpace`, or `the user of each
+  member of the members of a Team such that the role of the member is
+  equal to Editor`. -/
+structure HolderLine where
+  /-- `every caller`. -/
+  everyone : Bool
+  /-- The text equal to the caller's identity. -/
+  «attribute» : Option String
+  element : Option String
+  /-- `each member of the members`: the list whose elements name the
+    callers. -/
+  list : Option String
+  /-- The class, after its article. -/
+  className : Option String
+  condition : Option Expr
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson HolderLine where
+  toJson x := .obj #[
+    ("everyone", toJson x.everyone),
+    ("attribute", (Json.ofOption toJson) x.«attribute»),
+    ("element", (Json.ofOption toJson) x.element),
+    ("list", (Json.ofOption toJson) x.list),
+    ("className", (Json.ofOption toJson) x.className),
+    ("condition", (Json.ofOption toJson) x.condition)]
+
+instance : FromJson HolderLine where
+  fromJson? j := do
+    return {
+      everyone := (← j.getWith fromJson? "everyone"),
+      «attribute» := (← j.getWith (Json.toOption fromJson?) "attribute"),
+      element := (← j.getWith (Json.toOption fromJson?) "element"),
+      list := (← j.getWith (Json.toOption fromJson?) "list"),
+      className := (← j.getWith (Json.toOption fromJson?) "className"),
+      condition := (← j.getWith (Json.toOption fromJson?) "condition") }
+
 /-- A declaration as it is printed. -/
 inductive Block where
   /-- `A Mode is one of: Eco, Normal.`, or, when a value is described, one
@@ -544,6 +580,12 @@ inductive Block where
   /-- `A RunId is text written as an uppercase letter then "-" then 2
     digits.`: its parts joined by `then`, then its description. -/
   | FormatDeclaration (article : String) (name : String) (parts : Array PatternPhrase) (description : Option String)
+  /-- `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
+    held by:` with who holds it one a line. -/
+  | ActorDeclaration (article : String) (name : String) (general : Option String) (holders : Array HolderLine) (description : Option String)
+  /-- `An Editor may create, change and delete a Project of its team.`, or
+    `A Viewer may query the team projects.` -/
+  | RightDeclaration (article : String) (actor : String) (actions : Array String) (lastAction : Option String) (className : Option String) (ownerEnd : Option String) (query : Option String) (caller : Option String) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Block.toJsonImpl : Block → Json
@@ -560,6 +602,8 @@ partial def Block.toJsonImpl : Block → Json
   | .PreferenceDeclaration name article className condition weight applies conflicts lastConflict source fixes description => .obj #[("PreferenceDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("weight", toJson weight), ("applies", (Json.ofOption toJson) applies), ("conflicts", (Json.ofArray toJson) conflicts), ("lastConflict", (Json.ofOption toJson) lastConflict), ("source", toJson source), ("fixes", (Json.ofArray toJson) fixes), ("description", (Json.ofOption toJson) description)])]
   | .InstanceDeclaration className name slots description => .obj #[("InstanceDeclaration", .obj #[("className", toJson className), ("name", toJson name), ("slots", (Json.ofArray toJson) slots), ("description", (Json.ofOption toJson) description)])]
   | .FormatDeclaration article name parts description => .obj #[("FormatDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("parts", (Json.ofArray toJson) parts), ("description", (Json.ofOption toJson) description)])]
+  | .ActorDeclaration article name general holders description => .obj #[("ActorDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("general", (Json.ofOption toJson) general), ("holders", (Json.ofArray toJson) holders), ("description", (Json.ofOption toJson) description)])]
+  | .RightDeclaration article actor actions lastAction className ownerEnd query caller description => .obj #[("RightDeclaration", .obj #[("article", toJson article), ("actor", toJson actor), ("actions", (Json.ofArray toJson) actions), ("lastAction", (Json.ofOption toJson) lastAction), ("className", (Json.ofOption toJson) className), ("ownerEnd", (Json.ofOption toJson) ownerEnd), ("query", (Json.ofOption toJson) query), ("caller", (Json.ofOption toJson) caller), ("description", (Json.ofOption toJson) description)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -579,6 +623,8 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "PreferenceDeclaration" => return .PreferenceDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "weight") (← body.getWith (Json.toOption fromJson?) "applies") (← body.getWith (Json.toArray fromJson?) "conflicts") (← body.getWith (Json.toOption fromJson?) "lastConflict") (← body.getWith fromJson? "source") (← body.getWith (Json.toArray fromJson?) "fixes") (← body.getWith (Json.toOption fromJson?) "description")
   | "InstanceDeclaration" => return .InstanceDeclaration (← body.getWith fromJson? "className") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "slots") (← body.getWith (Json.toOption fromJson?) "description")
   | "FormatDeclaration" => return .FormatDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parts") (← body.getWith (Json.toOption fromJson?) "description")
+  | "ActorDeclaration" => return .ActorDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "general") (← body.getWith (Json.toArray fromJson?) "holders") (← body.getWith (Json.toOption fromJson?) "description")
+  | "RightDeclaration" => return .RightDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "actor") (← body.getWith (Json.toArray fromJson?) "actions") (← body.getWith (Json.toOption fromJson?) "lastAction") (← body.getWith (Json.toOption fromJson?) "className") (← body.getWith (Json.toOption fromJson?) "ownerEnd") (← body.getWith (Json.toOption fromJson?) "query") (← body.getWith (Json.toOption fromJson?) "caller") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

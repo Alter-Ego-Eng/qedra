@@ -98,9 +98,11 @@ The Choice Declarations has:
 > defined in code): the words after the name (`has`, `is defined in
 > code`) tell them apart. After `A Pump`, an enumeration goes on `is one
 > of`, a kind of class `is a kind of` and a text format `is text written
-> as`: the word after `is` decides.
+> as`: the word after `is` decides. An actor (`A Viewer is an actor`)
+> and a kind of class (`An Editor is an abstract kind of …`) both go on
+> with `is an`: the word after `an` decides.
   - grammars: "model"
-  - rules: "declaration"
+  - rules: "declaration" and "declaration.7"
 
 The Choice PatchDeclarations has:
 > As in models, the declarations a patch adds or replaces begin with an

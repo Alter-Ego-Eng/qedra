@@ -34,7 +34,7 @@
    own parser: the declarations, types, values and conditions the next
    two words do not decide. *)
 
-? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values ?
+? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values, actor_declaration, right_declaration ?
 ? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 
 document returns Document =
@@ -60,6 +60,8 @@ block returns Block =
     #CodeDeclaration code_declaration
   | #Enumeration enumeration
   | #FormatDeclaration format_declaration
+  | #ActorDeclaration actor_declaration
+  | #RightDeclaration right_declaration
   | #OperationDeclaration operation_declaration
   | #ClassDeclaration class_declaration
   | #DerivedDeclaration derived_declaration
@@ -552,6 +554,32 @@ requirement_declaration returns RequirementDeclaration =
     ( ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
       ? indent ? "-" items+=WORD ? newline ? { "-" items+=WORD ? newline ? } ? dedent ?
     | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
+   held by:` and who holds it, one a line (step 36). *)
+actor_declaration returns ActorDeclaration =
+    article=WORD name=WORD "is" "an" "actor" [ "and" "a" "kind" "of" general=WORD ]
+    ( ? glue ? "," "held" "by" ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+      ? indent ? "-" holders+=holder_line { "-" holders+=holder_line } ? dedent ?
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+
+(* `every caller`, `the user of a PersonalSpace`, `the user of each member
+   of the members of a Team such that the role of the member is equal to
+   Editor`. *)
+holder_line returns HolderLine =
+    ( everyone?=( "every" "caller" )
+    | "the" attribute=TUML_NAME "of" "each" element=TUML_WORDS "of" "the" list=TUML_NAME
+      "of" className=TUML_A_CLASS [ "such" "that" condition=condition ]
+    | "the" attribute=TUML_NAME "of" className=TUML_A_CLASS ) ? newline ? ;
+
+(* `An Editor may create, change and delete a Project of its team.`, `A
+   Viewer may query the team projects.` (step 36). *)
+right_declaration returns RightDeclaration =
+    article=WORD actor=WORD "may"
+    ( [ actions+=TUML_WORDS { ? glue ? "," actions+=TUML_WORDS } "and" ] lastAction=TUML_WORDS
+      className=TUML_A_CLASS [ "of" "its" ownerEnd=TUML_NAME ]
+    | "query" "the" query=TUML_NAME [ "with" "the" "caller" "as" "the" caller=TUML_WORDS ] )
+    ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Preference "quiet nights" for a Room:`, its condition, then its items
    in their one order, and its description last. *)

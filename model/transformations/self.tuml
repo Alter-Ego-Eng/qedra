@@ -60,6 +60,8 @@ Make a Model from a Model:
   - instances: the instances of the model
   - preferences: the preferences of the model
   - formats: the formats of the model
+  - actors: the actors of the model
+  - rights: the rights of the model
 
 Make an Enum from a Class:
 > The states of the machine.

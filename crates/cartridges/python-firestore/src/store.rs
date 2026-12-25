@@ -57,6 +57,7 @@ pub(crate) fn store(s: &Schema) -> String {
         ".contract",
         &[
             "ConflictError",
+            "DeniedError",
             "InvalidError",
             "NotFoundError",
             "Read",
@@ -64,7 +65,10 @@ pub(crate) fn store(s: &Schema) -> String {
             "Shape",
             "Value",
         ]
-        .map(String::from),
+        .into_iter()
+        .filter(|n| *n != "DeniedError" || crate::rights::on(s))
+        .map(String::from)
+        .collect::<Vec<_>>(),
     ));
     out.push_str(&import_from(".model", &imports(s)));
     out.push('\n');
@@ -78,6 +82,9 @@ pub(crate) fn store(s: &Schema) -> String {
     );
     parameters(s, &mut out);
     out.push_str(HELPERS);
+    if crate::rights::on(s) {
+        out.push_str(&crate::rights::helpers());
+    }
     out.push_str(&store_class(s));
     for (i, _) in s.collections.iter().enumerate() {
         out.push_str(&repository(s, i));
@@ -239,7 +246,15 @@ fn store_class(s: &Schema) -> String {
          \x20       given = {given}\n\
          \x20       tenant = access.resolve(given, self._database)\n"
     );
-    out.push_str(STORE_METHODS);
+    if crate::rights::on(s) {
+        out.push_str(&crate::rights::checked(STORE_METHODS));
+        let methods = crate::rights::store_methods(given);
+        out.truncate(out.len() - 1);
+        out.push_str(&methods);
+        out.push('\n');
+    } else {
+        out.push_str(STORE_METHODS);
+    }
     out
 }
 
@@ -424,6 +439,7 @@ fn repository(s: &Schema, i: usize) -> String {
     );
     let mut with_value = parent_typed.to_vec();
     with_value.push(format!("value: {cls}"));
+    let with_value = crate::rights::with_caller(s, with_value);
     out.push_str(&signature("create", &with_value, &format!("Read[{cls}]")));
     let article = qed_model::naming::article(cls, false);
     out.push_str(&doc(
@@ -434,21 +450,25 @@ fn repository(s: &Schema, i: usize) -> String {
     out.push_str(&wrapped(
         "        ",
         "return self._store.create_document",
-        &[shape.clone(), cls.clone(), where_.into(), "value".into()],
+        &crate::rights::args(
+            s,
+            vec![shape.clone(), cls.clone(), where_.into(), "value".into()],
+        ),
     ));
     out.push('\n');
-    out.push_str(&signature("get", &typed, &format!("Read[{cls}] | None")));
+    let get = crate::rights::with_caller(s, typed.clone());
+    out.push_str(&signature("get", &get, &format!("Read[{cls}] | None")));
     out.push_str(&doc(&format!("The {cls}, or None."), "        "));
     out.push_str(&path);
     out.push_str(&wrapped(
         "        ",
         "return self._store.get_document",
-        &[shape.clone(), cls.clone(), "path".into()],
+        &crate::rights::args(s, vec![shape.clone(), cls.clone(), "path".into()]),
     ));
     out.push('\n');
     out.push_str(&signature(
         "list",
-        parent_typed,
+        &crate::rights::with_caller(s, parent_typed.to_vec()),
         &format!("Sequence[Read[{cls}]]"),
     ));
     out.push_str(&doc(
@@ -469,7 +489,7 @@ fn repository(s: &Schema, i: usize) -> String {
     out.push_str(&wrapped(
         "        ",
         "return self._store.list_documents",
-        &[shape.clone(), cls.clone(), where_.into()],
+        &crate::rights::args(s, vec![shape.clone(), cls.clone(), where_.into()]),
     ));
     out.push('\n');
     if !c.immutable {
@@ -477,6 +497,7 @@ fn repository(s: &Schema, i: usize) -> String {
         params.push("changes: Mapping[str, Any]".into());
         params.push("*".into());
         params.push("token: Any = None".into());
+        let params = crate::rights::with_caller(s, params);
         out.push_str(&signature("update", &params, &format!("Read[{cls}]")));
         out.push_str(&doc(
             if c.concurrency == qed_mda::firestore::Concurrency::None {
@@ -490,19 +511,23 @@ fn repository(s: &Schema, i: usize) -> String {
         out.push_str(&wrapped(
             "        ",
             "return self._store.update_document",
-            &[
-                shape.clone(),
-                cls.clone(),
-                "path".into(),
-                "changes".into(),
-                "token".into(),
-            ],
+            &crate::rights::args(
+                s,
+                vec![
+                    shape.clone(),
+                    cls.clone(),
+                    "path".into(),
+                    "changes".into(),
+                    "token".into(),
+                ],
+            ),
         ));
         out.push('\n');
     }
     let mut params = typed.clone();
     params.push("*".into());
     params.push("token: Any = None".into());
+    let params = crate::rights::with_caller(s, params);
     out.push_str(&signature("delete", &params, "bool"));
     out.push_str(&doc(
         &format!("Delete the {cls}: False when there is none."),
@@ -512,7 +537,7 @@ fn repository(s: &Schema, i: usize) -> String {
     out.push_str(&wrapped(
         "        ",
         "return self._store.delete_document",
-        &[shape.clone(), "path".into(), "token".into()],
+        &crate::rights::args(s, vec![shape.clone(), "path".into(), "token".into()]),
     ));
     out.push('\n');
     for (field, o) in &c.owners {
@@ -538,7 +563,7 @@ fn owner_method(s: &Schema, i: usize, field: &str, o: usize) -> String {
     let cls = &c.class;
     let mut out = signature(
         &format!("of_{field}"),
-        &[format!("{field}: str")],
+        &crate::rights::with_caller(s, vec![format!("{field}: str")]),
         &format!("Sequence[Read[{cls}]]"),
     );
     out.push_str(&doc(
@@ -577,6 +602,7 @@ fn owner_method(s: &Schema, i: usize, field: &str, o: usize) -> String {
     let call = layout::call("query.where", vec![layout::keyword("filter", filter)]);
     out.push_str(&layout::statement("        ", "query = ", &call));
     out.push_str("        query = query.order_by(\"__name__\")\n");
+    let stream = crate::rights::stream(s, cls, &mut out);
     let wrap = layout::call(
         "_wrap",
         vec![
@@ -585,7 +611,7 @@ fn owner_method(s: &Schema, i: usize, field: &str, o: usize) -> String {
             "snap".into(),
         ],
     );
-    let values = layout::list_for(wrap, STREAM);
+    let values = layout::list_for(wrap, stream);
     out.push_str(&layout::statement("        ", "return ", &values));
     out.push('\n');
     out
@@ -616,6 +642,7 @@ fn query_method(s: &Schema, q: &Query) -> String {
         }
         None => format!("Sequence[Read[{}]]", t.class),
     };
+    let params = crate::rights::with_caller(s, params);
     let mut out = signature(&q.name, &params, &result);
     out.push_str(&doc(
         &format!(
@@ -633,6 +660,7 @@ fn query_method(s: &Schema, q: &Query) -> String {
         let check = layout::call("_check", vec![lit(&q.name).into(), tuple(&given)]);
         out.push_str(&layout::statement("        ", "", &check));
     }
+    crate::rights::ask(s, q, &mut out);
     if !q.branches.is_empty() {
         out.push_str(&crate::fanout::body(s, q));
         out.push('\n');

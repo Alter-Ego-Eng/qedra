@@ -144,6 +144,53 @@ pub enum Decl {
     /// `Preference "NAME" for a CLASS:` with its condition, weight,
     /// applicability, conflicts, source and fix (step 49).
     Preference(Box<PreferenceDecl>),
+    /// `An Owner is an actor and a kind of Editor, held by:` and who holds
+    /// it, one a line (step 36).
+    Actor(Box<ActorDecl>),
+    /// `An Editor may create, change and delete a Project of its team.`,
+    /// `A Viewer may query the team projects.` (step 36).
+    Right(Box<RightDecl>),
+}
+
+/// `An Owner is an actor and a kind of Editor, held by:` then who holds it,
+/// one a line; `A Viewer is an actor.` with no holders.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActorDecl {
+    pub name: Ident,
+    /// `and a kind of Editor`.
+    pub general: Option<Ident>,
+    pub holders: Vec<HolderDecl>,
+    pub description: Option<String>,
+}
+
+/// `- every caller`, `- the user of a PersonalSpace`, `- the user of each
+/// member of the members of a Team such that …`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HolderDecl {
+    pub pos: Pos,
+    /// The text equal to the caller's identity; none: `every caller`.
+    pub attribute: Option<Name>,
+    /// `each member of the members`: the element, then the list.
+    pub element: Option<Name>,
+    pub list: Option<Name>,
+    pub class: Option<Ident>,
+    pub condition: Option<Expr>,
+}
+
+/// `A[n] ACTOR may ACTIONS a CLASS [of its END].` or `A[n] ACTOR may query
+/// the QUERY [with the caller as the PARAMETER].`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RightDecl {
+    pub actor: Ident,
+    /// `create, change and delete`, or the events of a state machine.
+    pub actions: Vec<Name>,
+    pub class: Option<Ident>,
+    /// `of its team`.
+    pub owner_end: Option<Name>,
+    pub query: Option<Name>,
+    /// `with the caller as the wanted`.
+    pub caller: Option<Name>,
+    pub description: Option<String>,
 }
 
 /// `Preference "NAME" for a CLASS:`, its condition, then `- weight N`,

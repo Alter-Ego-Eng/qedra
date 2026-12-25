@@ -418,6 +418,29 @@ A ModelRule is one of:
     > Element: instance.
     > an instance of a class that belongs to one of its owners is linked
     > to exactly one owner, at the end of one of the associations to them
+  - SActor
+    > Element: actor.
+    > an actor's name is no class's, enumeration's or other actor's, and
+    > `a kind of` names an actor of the model; no actor is a kind of
+    > itself, directly or through other actors
+  - SHolder
+    > Element: actor.
+    > who holds an actor (`the user of a PersonalSpace`, `the user of
+    > each member of the members of a Team such that …`) is a single
+    > text attribute of a class of the model, or of the objects of one of
+    > its lists; the condition is a boolean of the list's element; an
+    > actor is held once on a class
+  - SRight
+    > Element: right.
+    > a right names an actor of the model, and either actions on a
+    > class (`create`, `read`, `change`, `delete` or an event of its
+    > state machine, each once) or a query, whose `with the caller as`
+    > names one of its text parameters; its actor, or an actor that is a
+    > kind of it, can be held where the right applies: at the end it
+    > names (`of its team`: an end of an association of the class that
+    > holds at most one object), on the class's objects, on the whole of
+    > a part, on an object a query takes, or everywhere; no two rights
+    > of an actor are about the same class and end, or the same query
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

@@ -23,6 +23,7 @@ use crate::ir::{
     StateMachine, Transition, TypeRef, UnaryOp,
 };
 
+mod actors;
 mod document;
 
 mod machines;

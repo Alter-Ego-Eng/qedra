@@ -39,6 +39,10 @@ impl Cartridge for RustAxum {
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         qed_cartridge_api::procedure::refuse_made_texts(input.model)?;
         qed_cartridge_api::procedure::refuse_navigation(input.model)?;
+        qed_cartridge_api::procedure::refuse_rights(
+            input.model,
+            "the handlers authenticate the caller but do not read their memberships (docs/research/roles.md)",
+        )?;
         // Timed transitions are lowered to a counter and a `time passes` event,
         // which a fixed-size target's application sends from its clock; a
         // service needs a scheduler instead (roadmap, time in state machines).

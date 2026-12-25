@@ -1,4 +1,5 @@
 {
+  "actors": [],
   "associations": [
     {
       "description": "A part is made of its components; a component goes into at most one\nassembly.",
@@ -239,6 +240,7 @@
     }
   ],
   "requirements": [],
+  "rights": [],
   "uses": [],
   "version": 1
 }

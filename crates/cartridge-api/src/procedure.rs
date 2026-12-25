@@ -924,3 +924,16 @@ pub fn refuse_made_texts(model: &qed_model::ir::Model) -> Result<(), crate::Cart
         None => Ok(()),
     }
 }
+
+/// A target that does not check who may do what refuses a model with
+/// rights (roadmap step 36), with `why`: ignoring them would leave open
+/// what the model closes.
+pub fn refuse_rights(model: &qed_model::ir::Model, why: &str) -> Result<(), crate::CartridgeError> {
+    match model.rights.first() {
+        Some(r) => Err(crate::bounded::unsupported(
+            &r.id,
+            format!("the model's rights are not checked here yet: {why}"),
+        )),
+        None => Ok(()),
+    }
+}

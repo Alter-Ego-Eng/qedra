@@ -1,4 +1,5 @@
 {
+  "actors": [],
   "associations": [],
   "classes": [],
   "declared": [],
@@ -414,6 +415,7 @@
   "preferences": [],
   "queries": [],
   "requirements": [],
+  "rights": [],
   "uses": [],
   "version": 1
 }

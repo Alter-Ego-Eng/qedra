@@ -123,6 +123,8 @@ impl Resolver {
             declared: Vec::new(),
             instances: Vec::new(),
             preferences: Vec::new(),
+            actors: Vec::new(),
+            rights: Vec::new(),
         };
         for (list, out, what) in [
             (&doc.uses, &mut model.uses, "model"),
@@ -582,6 +584,8 @@ impl Resolver {
                 | Decl::Derived { .. }
                 | Decl::Instance(_)
                 | Decl::Preference(_)
+                | Decl::Actor(_)
+                | Decl::Right(_)
                 | Decl::Code { .. } => {}
             }
         }
@@ -600,6 +604,8 @@ impl Resolver {
                 }
             }
         }
+        // Actors and their rights after the queries they name.
+        r.actors(&mut model, doc);
         // Requirements last: they name every other kind of element.
         let names: Vec<String> = doc
             .decls

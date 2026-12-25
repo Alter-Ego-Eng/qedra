@@ -30,6 +30,7 @@ pub const DECLARED: &[&str] = &[
     "CaseLine",
     "SlotLine",
     "PatternPhrase",
+    "HolderLine",
 ];
 
 /// A model as qed's language prints it (step 56a): its head, then its
@@ -207,6 +208,28 @@ pub enum Block {
         article: String,
         name: String,
         parts: Vec<PatternPhrase>,
+        description: Option<String>,
+    },
+    /// `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
+    /// held by:` with who holds it one a line.
+    ActorDeclaration {
+        article: String,
+        name: String,
+        general: Option<String>,
+        holders: Vec<HolderLine>,
+        description: Option<String>,
+    },
+    /// `An Editor may create, change and delete a Project of its team.`, or
+    /// `A Viewer may query the team projects.`
+    RightDeclaration {
+        article: String,
+        actor: String,
+        actions: Vec<String>,
+        last_action: Option<String>,
+        class_name: Option<String>,
+        owner_end: Option<String>,
+        query: Option<String>,
+        caller: Option<String>,
         description: Option<String>,
     },
 }
@@ -431,6 +454,25 @@ pub enum PatternPhrase {
         parts: Vec<PatternPhrase>,
         choices: Vec<PatternPhrase>,
     },
+}
+
+/// `every caller`, `the user of a PersonalSpace`, or `the user of each
+/// member of the members of a Team such that the role of the member is
+/// equal to Editor`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HolderLine {
+    /// `every caller`.
+    pub everyone: bool,
+    /// The text equal to the caller's identity.
+    pub attribute: Option<String>,
+    pub element: Option<String>,
+    /// `each member of the members`: the list whose elements name the
+    /// callers.
+    pub list: Option<String>,
+    /// The class, after its article.
+    pub class_name: Option<String>,
+    pub condition: Option<Expr>,
 }
 
 impl PatternPhrase {

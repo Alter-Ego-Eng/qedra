@@ -41,10 +41,11 @@ Refuse a Parameter if the parameter has a fewest and the parameter has no capaci
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a FormatDeclaration from each format of the formats of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a FormatDeclaration from each format of the formats of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
     > In the order the canonical form has: the formats of texts after the
     > enumerations, the operations of the library before the classes, and each class followed by its operations,
-    > derived attributes, rules and state machine.
+    > derived attributes, rules and state machine; the actors and their
+    > rights last.
 
 Make a Head from a Model:
   - name: the name of the model
@@ -312,3 +313,33 @@ Make a SlotLine from a Slot:
   - feature: the feature of the slot
   - values: (the part of the items of the value of the slot before the last of the items of the value of the slot if the value of the slot is a ListDatum and the number of the items of the value of the slot is greater than 0, otherwise nothing)
   - last value: (the last of the items of the value of the slot if the value of the slot is a ListDatum, otherwise the value of the slot)
+
+Make an ActorDeclaration from an Actor:
+> `An Owner is an actor and a kind of Editor, held by:` and who holds it
+> (step 36).
+  - article: the capital article of the name of the actor
+  - name: the name of the actor
+  - general: the general of the actor
+  - holders: a HolderLine from each holder of the holders of the actor
+  - description: the description of the actor
+
+Make a HolderLine from a Holder:
+  - everyone: whether the holder has no class
+  - attribute: the user of the holder
+  - element: the element of the holder
+  - list: the list of the holder
+  - class name: the class of the holder
+  - condition: the condition of the holder
+
+Make a RightDeclaration from a Right:
+> `An Editor may create, change and delete a Project of its team.`, `A
+> Viewer may query the team projects.`
+  - article: the capital article of the actor of the right
+  - actor: the actor of the right
+  - actions: (the part of the actions of the right before the last of the actions of the right if the number of the actions of the right is greater than 0, otherwise nothing)
+  - last action: (the last of the actions of the right if the number of the actions of the right is greater than 0, otherwise nothing)
+  - class name: the class of the right
+  - owner end: the owner end of the right
+  - query: the query of the right
+  - caller: the caller of the right
+  - description: the description of the right

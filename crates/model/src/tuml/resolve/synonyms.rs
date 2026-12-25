@@ -140,6 +140,11 @@ pub(super) fn canonical(doc: &Document, used: &[Model]) -> (Document, Vec<Error>
             }
             Decl::Instance(i) => fix(&mut i.class),
             Decl::Preference(p) => fix(&mut p.context),
+            Decl::Actor(a) => a
+                .holders
+                .iter_mut()
+                .for_each(|h| h.class.iter_mut().for_each(fix)),
+            Decl::Right(r) => r.class.iter_mut().for_each(fix),
             Decl::Enum { .. } | Decl::Code { .. } | Decl::Format { .. } => {}
         }
     }

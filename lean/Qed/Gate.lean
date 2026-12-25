@@ -23,6 +23,7 @@ import Qed.Gate.Preferences
 import Qed.Gate.Formats
 import Qed.Gate.Containment
 import Qed.Gate.Owners
+import Qed.Gate.Actors
 
 namespace Qed
 open Qed.IR
@@ -32,7 +33,7 @@ def Spec (m : Model) : Prop :=
   ∧ Lists.Spec m ∧ Bridges.Spec m ∧ Library.Spec m ∧ Coherence.Spec m ∧ Post.Spec m
   ∧ Queries.Spec m ∧ Requirements.Spec m ∧ Ends.Spec m ∧ InstanceGate.Spec m
   ∧ UnitGate.Spec m ∧ PreferenceGate.Spec m ∧ FormatGate.Spec m ∧ Containment.Spec m
-  ∧ Owners.Spec m
+  ∧ Owners.Spec m ∧ Actors.Spec m
 
 /-- All diagnostics, root causes first, without duplicates. -/
 def gate (m : Model) : List Diagnostic :=
@@ -41,26 +42,27 @@ def gate (m : Model) : List Diagnostic :=
     ++ Coherence.check m ++ Post.check m ++ Queries.check m ++ Requirements.check m
     ++ Ends.check m ++ InstanceGate.check m ++ UnitGate.check m
     ++ PreferenceGate.check m ++ FormatGate.check m ++ Containment.check m
-    ++ Owners.check m).eraseDups
+    ++ Owners.check m ++ Actors.check m).eraseDups
 
 theorem gate_sound (m : Model) (h : gate m = []) : Spec m := by
   unfold gate at h
-  have h16 : Names.check m ++ Structure.check m ++ StateMachines.check m
+  have h17 : Names.check m ++ Structure.check m ++ StateMachines.check m
       ++ Expressions.check m ++ Ranges.check m ++ Lists.check m ++ Bridges.check m
       ++ Library.check m ++ Coherence.check m ++ Post.check m ++ Queries.check m
       ++ Requirements.check m ++ Ends.check m ++ InstanceGate.check m
       ++ UnitGate.check m ++ PreferenceGate.check m ++ FormatGate.check m
-      ++ Containment.check m ++ Owners.check m = [] := by
+      ++ Containment.check m ++ Owners.check m ++ Actors.check m = [] := by
     cases hc : Names.check m ++ Structure.check m ++ StateMachines.check m
       ++ Expressions.check m ++ Ranges.check m ++ Lists.check m ++ Bridges.check m
       ++ Library.check m ++ Coherence.check m ++ Post.check m ++ Queries.check m
       ++ Requirements.check m ++ Ends.check m ++ InstanceGate.check m
       ++ UnitGate.check m ++ PreferenceGate.check m ++ FormatGate.check m
-      ++ Containment.check m ++ Owners.check m with
+      ++ Containment.check m ++ Owners.check m ++ Actors.check m with
     | nil => rfl
     | cons d ds =>
       rw [hc, List.eraseDups_cons] at h
       cases h
+  have h16 := append_eq_nil_left h17
   have h15 := append_eq_nil_left h16
   have h14 := append_eq_nil_left h15
   have h13 := append_eq_nil_left h14
@@ -89,6 +91,7 @@ theorem gate_sound (m : Model) (h : gate m = []) : Spec m := by
     PreferenceGate.sound m (append_eq_nil_right h13),
     FormatGate.sound m (append_eq_nil_right h14),
     Containment.sound m (append_eq_nil_right h15),
-    Owners.sound m (append_eq_nil_right h16)⟩
+    Owners.sound m (append_eq_nil_right h16),
+    Actors.sound m (append_eq_nil_right h17)⟩
 
 end Qed

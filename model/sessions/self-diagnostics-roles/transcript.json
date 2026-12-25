@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-roles/before.tuml",
+  "change": "Catalogue the rules of actors and rights (roadmap step 36): an actor is a kind of another actor of the model and never of itself; who holds an actor is a text of a class or of the elements of one of its lists; a right names an actor, actions its class allows or a query, and an object on which its actor can be held.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SActor\n      > Element: actor.\n      > an actor's name is no class's, enumeration's or other actor's, and\n      > `a kind of` names an actor of the model; no actor is a kind of\n      > itself, directly or through other actors\n    - SHolder\n      > Element: actor.\n      > who holds an actor (`the user of a PersonalSpace`, `the user of\n      > each member of the members of a Team such that …`) is a single\n      > text attribute of a class of the model, or of the objects of one of\n      > its lists; the condition is a boolean of the list's element; an\n      > actor is held once on a class\n    - SRight\n      > Element: right.\n      > a right names an actor of the model, and either actions on a\n      > class (`create`, `read`, `change`, `delete` or an event of its\n      > state machine, each once) or a query, whose `with the caller as`\n      > names one of its text parameters; its actor, or an actor that is a\n      > kind of it, can be held where the right applies: at the end it\n      > names (`of its team`: an end of an association of the class that\n      > holds at most one object), on the class's objects, on the whole of\n      > a part, on an object a query takes, or everywhere; no two rights\n      > of an actor are about the same class and end, or the same query\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

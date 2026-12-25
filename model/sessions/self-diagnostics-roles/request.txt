@@ -1,0 +1,1 @@
+Catalogue the rules of actors and rights (roadmap step 36): an actor is a kind of another actor of the model and never of itself; who holds an actor is a text of a class or of the elements of one of its lists; a right names an actor, actions its class allows or a query, and an object on which its actor can be held.

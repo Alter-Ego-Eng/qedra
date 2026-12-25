@@ -64,6 +64,10 @@ impl Cartridge for PythonMcp {
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;
+        qed_cartridge_api::procedure::refuse_rights(
+            model,
+            "an MCP server has no caller identity to check (docs/research/roles.md)",
+        )?;
         let Some(settings) = input.settings.and_then(|p| p.mcp.as_ref()) else {
             return Err(unsupported(
                 &model.name,

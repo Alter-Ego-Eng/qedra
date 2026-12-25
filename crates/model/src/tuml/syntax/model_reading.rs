@@ -94,6 +94,8 @@ pub(crate) mod parsed {
     pub const REQUIREMENT_DECLARATION: usize = 13;
     pub const PREFERENCE_DECLARATION: usize = 14;
     pub const SLOT_VALUES: usize = 15;
+    pub const ACTOR_DECLARATION: usize = 16;
+    pub const RIGHT_DECLARATION: usize = 17;
 }
 
 /// The rules [`parsed`] numbers, in order: what the self cartridge checks
@@ -115,6 +117,8 @@ pub const PARSED: &[&str] = &[
     "requirement_declaration",
     "preference_declaration",
     "slot_values",
+    "actor_declaration",
+    "right_declaration",
 ];
 
 /// A word or a class of words of a phrase that ends a name.
@@ -268,6 +272,8 @@ fn declaration(rule: usize) -> &'static str {
         parsed::ASSOCIATION_DECLARATION => "AssociationDeclaration",
         parsed::QUERY_DECLARATION => "QueryDeclaration",
         parsed::REQUIREMENT_DECLARATION => "RequirementDeclaration",
+        parsed::ACTOR_DECLARATION => "ActorDeclaration",
+        parsed::RIGHT_DECLARATION => "RightDeclaration",
         _ => "PreferenceDeclaration",
     }
 }
@@ -395,6 +401,13 @@ impl<'t> Reader<'t> {
             parsed::QUERY_DECLARATION => p.is_word("Query"),
             parsed::REQUIREMENT_DECLARATION => p.is_word("Requirement"),
             parsed::PREFERENCE_DECLARATION => p.is_word("Preference"),
+            // `An Editor is an actor`, `An Editor may` (step 36).
+            parsed::ACTOR_DECLARATION => article() && upper_is("an") && p.is_word_at(4, "actor"),
+            parsed::RIGHT_DECLARATION => {
+                article()
+                    && matches!(p.peek_at(1), Tok::Word(x) if is_upper(x))
+                    && p.is_word_at(2, "may")
+            }
             parsed::CASE_LINE => p.at(&Tok::Dash),
             _ => false,
         }
@@ -527,6 +540,8 @@ impl<'t> Reader<'t> {
             parsed::ASSOCIATION_DECLARATION => Value::Decl(Box::new(p.association()?)),
             parsed::QUERY_DECLARATION => Value::Decl(Box::new(p.query()?)),
             parsed::REQUIREMENT_DECLARATION => Value::Decl(Box::new(p.requirement()?)),
+            parsed::ACTOR_DECLARATION => Value::Decl(Box::new(p.actor()?)),
+            parsed::RIGHT_DECLARATION => Value::Decl(Box::new(p.right()?)),
             // The last choice of a declaration: none of the others began,
             // so the model's parser says what may begin one.
             parsed::PREFERENCE_DECLARATION => Value::Decl(Box::new(p.declaration_in(true)?)),

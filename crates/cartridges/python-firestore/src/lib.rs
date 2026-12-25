@@ -34,6 +34,7 @@ mod fanout;
 mod layout;
 mod python;
 mod queries;
+mod rights;
 mod rules;
 mod store;
 
@@ -129,6 +130,8 @@ pub(crate) struct Schema {
     pub queries: Vec<queries::Query>,
     /// By name: the classes each reads and writes.
     pub roles: BTreeMap<String, (BTreeSet<String>, BTreeSet<String>)>,
+    /// The model's actors and rights (step 36), checked on every call.
+    pub rights: Option<rights::Rights>,
 }
 
 /// The collection of one class.
@@ -445,6 +448,7 @@ impl Schema {
             parts,
             queries: Vec::new(),
             roles,
+            rights: None,
         };
         for q in &model.queries {
             let query = queries::query(model, &mut schema, q)?;
@@ -463,6 +467,7 @@ impl Schema {
             }
             schema.queries.push(query);
         }
+        schema.rights = rights::rights(model, &schema, s)?;
         Ok(schema)
     }
 

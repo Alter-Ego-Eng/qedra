@@ -659,6 +659,132 @@ instance : FromJson Requirement where
       refines := (← j.getWith (Json.toArray fromJson?) "refines"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-- Who holds an actor: on an object of a class, the caller whose identity
+  is a text of the object (`the user of a PersonalSpace`) or of an
+  element of one of its lists that meets a condition (`the user of each
+  member of the members of a Team such that the role of the member is
+  equal to Editor`); or every caller (`every caller`). A caller's identity
+  is the text authentication gives (the subject of a token). -/
+structure Holder where
+  /-- The class on whose objects the actor is held; none: every caller
+    holds it, everywhere. -/
+  «class» : Option Id
+  /-- The list of objects of the class whose elements name the callers;
+    none: the class's own attribute does. -/
+  list : Option Id
+  /-- The name of the list's element in the condition (`member`). -/
+  element : Option String
+  /-- The text attribute, of the class or of the list's elements, equal
+    to the identity of a caller who holds the actor. -/
+  user : Option Id
+  /-- What an element of the list must meet; none: every element. -/
+  condition : Option Expr
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Holder where
+  toJson x := .obj #[
+    ("class", (Json.ofOption toJson) x.«class»),
+    ("list", (Json.ofOption toJson) x.list),
+    ("element", (Json.ofOption toJson) x.element),
+    ("user", (Json.ofOption toJson) x.user),
+    ("condition", (Json.ofOption toJson) x.condition)]
+
+instance : FromJson Holder where
+  fromJson? j := do
+    return {
+      «class» := (← j.getWith (Json.toOption fromJson?) "class"),
+      list := (← j.getWith (Json.toOption fromJson?) "list"),
+      element := (← j.getWith (Json.toOption fromJson?) "element"),
+      user := (← j.getWith (Json.toOption fromJson?) "user"),
+      condition := (← j.getWith (Json.toOption fromJson?) "condition") }
+
+/-- A role of the people or systems that use what the model describes
+  (UML's actor). An actor has the rights of the actor it is a kind of,
+  as in UML's generalization between actors: an Owner, a kind of Editor,
+  may do what an Editor may. -/
+structure Actor where
+  id : Id
+  name : String
+  /-- The actor whose rights this one has too (`An Owner is an actor and
+    a kind of Editor.`); none: it has only its own (catalogue entry
+    S.Actor). -/
+  general : Option Id
+  /-- The callers who hold the actor, on objects of a class or
+    everywhere (`, held by:` and one a line); none: the callers whose
+    credentials name it, a claim of their token that the profile maps
+    (catalogue entry S.Holder). -/
+  holders : Array Holder
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Actor where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("name", toJson x.name),
+    ("general", (Json.ofOption toJson) x.general),
+    ("holders", (Json.ofArray toJson) x.holders),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson Actor where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      name := (← j.getWith fromJson? "name"),
+      general := (← j.getWith (Json.toOption fromJson?) "general"),
+      holders := (← j.getWith (Json.toArray fromJson?) "holders"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- What an actor may do (UML's use case, associated with its actor): the
+  actions on the objects of a class (`An Editor may create, change and
+  delete a Project of its team.`), or a query (`A Viewer may query the
+  team projects.`). A caller may do it when they hold the actor, or an
+  actor that is a kind of it: on the object the right is about, on its
+  owner at the end the right names (`of its team`), on its whole for a
+  part, or everywhere (catalogue entry S.Right). -/
+structure Right where
+  id : Id
+  actor : Id
+  /-- What may be done on the class's objects: `create`, `read`,
+    `change`, `delete`, or an event of its state machine; none for a
+    query. -/
+  actions : Array String
+  /-- The class whose objects the right is about; none for a query. -/
+  «class» : Option Id
+  /-- The end of an association of the class at which the object whose
+    holders may do it is (`of its team`); none: the object itself, its
+    whole, or everywhere. -/
+  ownerEnd : Option Id
+  /-- The query the actor may ask; none for actions. -/
+  query : Option Id
+  /-- The parameter of the query that must be the caller's identity
+    (`with the caller as the wanted`); none: any value. -/
+  caller : Option String
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Right where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("actor", toJson x.actor),
+    ("actions", (Json.ofArray toJson) x.actions),
+    ("class", (Json.ofOption toJson) x.«class»),
+    ("ownerEnd", (Json.ofOption toJson) x.ownerEnd),
+    ("query", (Json.ofOption toJson) x.query),
+    ("caller", (Json.ofOption toJson) x.caller),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson Right where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      actor := (← j.getWith fromJson? "actor"),
+      actions := (← j.getWith (Json.toArray fromJson?) "actions"),
+      «class» := (← j.getWith (Json.toOption fromJson?) "class"),
+      ownerEnd := (← j.getWith (Json.toOption fromJson?) "ownerEnd"),
+      query := (← j.getWith (Json.toOption fromJson?) "query"),
+      caller := (← j.getWith (Json.toOption fromJson?) "caller"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
 /-- A whole model: one package of enumerations, classes and associations. -/
 structure Model where
   /-- Version of the IR format, not of the model. -/
@@ -697,6 +823,13 @@ structure Model where
     as an uppercase letter then "-" then 2 digits.`), named by its
     attributes and parameters. -/
   formats : Array TextFormat
+  /-- The roles of the people and systems that use what the model
+    describes (UML's actors: `An Editor is an actor and a kind of
+    Viewer.`), each with the callers who hold it (step 36). -/
+  actors : Array Actor
+  /-- What each actor may do (UML's use cases, each with its actor: `An
+    Editor may create, change and delete a Project of its team.`). -/
+  rights : Array Right
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Model where
@@ -716,7 +849,9 @@ instance : ToJson Model where
     ("requirements", (Json.ofArray toJson) x.requirements),
     ("instances", (Json.ofArray toJson) x.instances),
     ("preferences", (Json.ofArray toJson) x.preferences),
-    ("formats", (Json.ofArray toJson) x.formats)]
+    ("formats", (Json.ofArray toJson) x.formats),
+    ("actors", (Json.ofArray toJson) x.actors),
+    ("rights", (Json.ofArray toJson) x.rights)]
 
 instance : FromJson Model where
   fromJson? j := do
@@ -736,7 +871,9 @@ instance : FromJson Model where
       requirements := (← j.getWith (Json.toArray fromJson?) "requirements"),
       instances := (← j.getWith (Json.toArray fromJson?) "instances"),
       preferences := (← j.getWith (Json.toArray fromJson?) "preferences"),
-      formats := (← j.getWith (Json.toArray fromJson?) "formats") }
+      formats := (← j.getWith (Json.toArray fromJson?) "formats"),
+      actors := (← j.getWith (Json.toArray fromJson?) "actors"),
+      rights := (← j.getWith (Json.toArray fromJson?) "rights") }
 
 /-- A gate finding, phrased with model words. -/
 structure Diagnostic where

@@ -28,7 +28,28 @@ declaration =
   | code_element
   | instance
   | preference
+  | actor
+  | right
   ;
+
+(* `An Owner is an actor and a kind of Editor, held by:` and who holds it,
+   one a line (UML's actors and their generalization, step 36). Without
+   `held by`, the callers whose credentials name the actor hold it. *)
+actor = article UPPER "is" "an" "actor" [ "and" "a" "kind" "of" UPPER ] ( "." [ description ] | "," "held" "by" ":" [ description ] holder { holder } ) ;
+
+(* `the user of a PersonalSpace`, `the user of each member of the members of
+   a Team such that the role of the member is equal to Editor`: the text
+   equal to the caller's identity; or `every caller`. *)
+holder = "-" ( "every" "caller" | "the" name "of" ( small_article UPPER | "each" name "of" "the" name "of" small_article UPPER [ "such" "that" condition ] ) ) ;
+
+(* `An Editor may create, change and delete a Project of its team.`, `A
+   Viewer may query the team projects.` (UML's use cases with their actors,
+   step 36). *)
+right = article UPPER "may" ( actions small_article UPPER [ "of" "its" name ] | "query" "the" name [ "with" "the" "caller" "as" "the" name ] ) "." [ description ] ;
+
+(* `read`, `create and change`, `create, change and delete`: actions on
+   objects of the class, or events of its state machine. *)
+actions = name [ { "," name } "and" name ] ;
 
 query = "Query" name [ "for" small_article UPPER ] [ "with" parameter { "and" parameter } ] ":" selection "." [ description ] ;
 

@@ -151,6 +151,8 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
                 requirements: Vec::new(),
                 instances: Vec::new(),
                 preferences: Vec::new(),
+                actors: Vec::new(),
+                rights: Vec::new(),
             },
             dir.join(file_name(&mv.to)),
             true,

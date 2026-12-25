@@ -436,12 +436,35 @@ pub enum ModelRule {
     /// an instance of a class that belongs to one of its owners is linked
     /// to exactly one owner, at the end of one of the associations to them
     IOwner,
+    /// Element: actor.
+    /// an actor's name is no class's, enumeration's or other actor's, and
+    /// `a kind of` names an actor of the model; no actor is a kind of
+    /// itself, directly or through other actors
+    SActor,
+    /// Element: actor.
+    /// who holds an actor (`the user of a PersonalSpace`, `the user of
+    /// each member of the members of a Team such that …`) is a single
+    /// text attribute of a class of the model, or of the objects of one of
+    /// its lists; the condition is a boolean of the list's element; an
+    /// actor is held once on a class
+    SHolder,
+    /// Element: right.
+    /// a right names an actor of the model, and either actions on a
+    /// class (`create`, `read`, `change`, `delete` or an event of its
+    /// state machine, each once) or a query, whose `with the caller as`
+    /// names one of its text parameters; its actor, or an actor that is a
+    /// kind of it, can be held where the right applies: at the end it
+    /// names (`of its team`: an end of an association of the class that
+    /// holds at most one object), on the class's objects, on the whole of
+    /// a part, on an object a query takes, or everywhere; no two rights
+    /// of an actor are about the same class and end, or the same query
+    SRight,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 94] = [
+    pub const ALL: [Self; 97] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -536,6 +559,9 @@ impl ModelRule {
         Self::EKindRead,
         Self::SOwners,
         Self::IOwner,
+        Self::SActor,
+        Self::SHolder,
+        Self::SRight,
     ];
 
     /// The value's name in the model.
@@ -635,6 +661,9 @@ impl ModelRule {
             Self::EKindRead => "EKindRead",
             Self::SOwners => "SOwners",
             Self::IOwner => "IOwner",
+            Self::SActor => "SActor",
+            Self::SHolder => "SHolder",
+            Self::SRight => "SRight",
         }
     }
 
@@ -898,6 +927,15 @@ impl ModelRule {
             }
             Self::IOwner => {
                 "Element: instance.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
+            }
+            Self::SActor => {
+                "Element: actor.\nan actor's name is no class's, enumeration's or other actor's, and\n`a kind of` names an actor of the model; no actor is a kind of\nitself, directly or through other actors"
+            }
+            Self::SHolder => {
+                "Element: actor.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
+            }
+            Self::SRight => {
+                "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association of the class that\nholds at most one object), on the class's objects, on the whole of\na part, on an object a query takes, or everywhere; no two rights\nof an actor are about the same class and end, or the same query"
             }
         }
     }

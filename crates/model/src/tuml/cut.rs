@@ -92,6 +92,17 @@ pub(crate) fn key(d: &Decl) -> String {
         Decl::Requirement(r) => format!("requirement \"{}\"", r.name),
         Decl::Instance(i) => format!("instance {}", i.name.text),
         Decl::Preference(p) => format!("preference {} \"{}\"", p.context.text, p.name),
+        Decl::Actor(a) => format!("actor {}", a.name.text),
+        Decl::Right(r) => format!(
+            "right {} {} {}",
+            r.actor.text,
+            r.query
+                .as_ref()
+                .map(|q| format!("query {}", words(q)))
+                .or_else(|| r.class.as_ref().map(|c| c.text.clone()))
+                .unwrap_or_default(),
+            r.owner_end.as_ref().map(words).unwrap_or_default()
+        ),
     }
 }
 

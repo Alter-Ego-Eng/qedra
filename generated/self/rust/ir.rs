@@ -35,6 +35,9 @@ pub const DECLARED: &[&str] = &[
     "Derived",
     "Ordering",
     "Reading",
+    "Actor",
+    "Holder",
+    "Right",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -171,6 +174,13 @@ pub struct Model {
     /// as an uppercase letter then "-" then 2 digits.`), named by its
     /// attributes and parameters.
     pub formats: Vec<TextFormat>,
+    /// The roles of the people and systems that use what the model
+    /// describes (UML's actors: `An Editor is an actor and a kind of
+    /// Viewer.`), each with the callers who hold it (step 36).
+    pub actors: Vec<Actor>,
+    /// What each actor may do (UML's use cases, each with its actor: `An
+    /// Editor may create, change and delete a Project of its team.`).
+    pub rights: Vec<Right>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -468,6 +478,81 @@ pub struct Reading {
     pub subject: Id,
     pub verb: String,
     pub object: Id,
+}
+
+/// A role of the people or systems that use what the model describes
+/// (UML's actor). An actor has the rights of the actor it is a kind of,
+/// as in UML's generalization between actors: an Owner, a kind of Editor,
+/// may do what an Editor may.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Actor {
+    pub id: Id,
+    pub name: String,
+    /// The actor whose rights this one has too (`An Owner is an actor and
+    /// a kind of Editor.`); none: it has only its own (catalogue entry
+    /// S.Actor).
+    pub general: Option<Id>,
+    /// The callers who hold the actor, on objects of a class or
+    /// everywhere (`, held by:` and one a line); none: the callers whose
+    /// credentials name it, a claim of their token that the profile maps
+    /// (catalogue entry S.Holder).
+    pub holders: Vec<Holder>,
+    pub description: Option<String>,
+}
+
+/// Who holds an actor: on an object of a class, the caller whose identity
+/// is a text of the object (`the user of a PersonalSpace`) or of an
+/// element of one of its lists that meets a condition (`the user of each
+/// member of the members of a Team such that the role of the member is
+/// equal to Editor`); or every caller (`every caller`). A caller's identity
+/// is the text authentication gives (the subject of a token).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Holder {
+    /// The class on whose objects the actor is held; none: every caller
+    /// holds it, everywhere.
+    pub class: Option<Id>,
+    /// The list of objects of the class whose elements name the callers;
+    /// none: the class's own attribute does.
+    pub list: Option<Id>,
+    /// The name of the list's element in the condition (`member`).
+    pub element: Option<String>,
+    /// The text attribute, of the class or of the list's elements, equal
+    /// to the identity of a caller who holds the actor.
+    pub user: Option<Id>,
+    /// What an element of the list must meet; none: every element.
+    pub condition: Option<Expr>,
+}
+
+/// What an actor may do (UML's use case, associated with its actor): the
+/// actions on the objects of a class (`An Editor may create, change and
+/// delete a Project of its team.`), or a query (`A Viewer may query the
+/// team projects.`). A caller may do it when they hold the actor, or an
+/// actor that is a kind of it: on the object the right is about, on its
+/// owner at the end the right names (`of its team`), on its whole for a
+/// part, or everywhere (catalogue entry S.Right).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Right {
+    pub id: Id,
+    pub actor: Id,
+    /// What may be done on the class's objects: `create`, `read`,
+    /// `change`, `delete`, or an event of its state machine; none for a
+    /// query.
+    pub actions: Vec<String>,
+    /// The class whose objects the right is about; none for a query.
+    pub class: Option<Id>,
+    /// The end of an association of the class at which the object whose
+    /// holders may do it is (`of its team`); none: the object itself, its
+    /// whole, or everywhere.
+    pub owner_end: Option<Id>,
+    /// The query the actor may ask; none for actions.
+    pub query: Option<Id>,
+    /// The parameter of the query that must be the caller's identity
+    /// (`with the caller as the wanted`); none: any value.
+    pub caller: Option<String>,
+    pub description: Option<String>,
 }
 
 /// Operation "resolves".

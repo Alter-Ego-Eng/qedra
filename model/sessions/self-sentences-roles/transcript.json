@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-roles/before.tuml",
+  "change": "Print actors and rights (roadmap step 36): `An Owner is an actor and a kind of Editor, held by:` with who holds it one a line (`the user of a PersonalSpace`, `the user of each member of the members of a Team such that …`, `every caller`), and `An Editor may create, change and delete a Project of its team.`, `A Viewer may query the team projects.`",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  An ActorDeclaration is a kind of Block and has:\n  > `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,\n  > held by:` with who holds it one a line.\n    - article: text\n    - name: text\n    - general: optional text\n      > The actor it is a kind of.\n    - holders: list of HolderLine\n    - description: optional text\n\nAdd:\n  A HolderLine has:\n  > `every caller`, `the user of a PersonalSpace`, or `the user of each\n  > member of the members of a Team such that the role of the member is\n  > equal to Editor`.\n    - everyone: boolean\n      > `every caller`.\n    - attribute: optional text\n      > The text equal to the caller's identity.\n    - element: optional text\n    - list: optional text\n      > `each member of the members`: the list whose elements name the\n      > callers.\n    - class name: optional text\n      > The class, after its article.\n    - condition: optional Expr\n\nAdd:\n  A RightDeclaration is a kind of Block and has:\n  > `An Editor may create, change and delete a Project of its team.`, or\n  > `A Viewer may query the team projects.`\n    - article: text\n    - actor: text\n    - actions: list of text\n      > The actions but the last, joined by commas, the last after `and`.\n    - last action: optional text\n    - class name: optional text\n      > The class, after its article.\n    - owner end: optional text\n      > `of its team`.\n    - query: optional text\n    - caller: optional text\n      > `with the caller as the wanted`: the parameter.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

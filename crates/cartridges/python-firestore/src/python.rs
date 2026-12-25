@@ -615,8 +615,13 @@ pub(crate) fn paths(s: &Schema) -> String {
 pub(crate) fn access(s: &Schema) -> String {
     let mut out = doc(
         &format!(
-            "Who may do what in the store of the model {}, and which database a call goes to.\n\n{HEADER} Plain Python: nothing here imports Firestore.\n\nThe context function of the profile receives a `Request` and gives the database's id (a text), a `Tenant`, or None for the default database. A `Tenant` with roles has every call checked against `ROLES`; without roles the caller is trusted (a server acting on its own).",
-            s.model
+            "Who may do what in the store of the model {}, and which database a call goes to.\n\n{HEADER} Plain Python: nothing here imports Firestore.\n\nThe context function of the profile receives a `Request` and gives the database's id (a text), a `Tenant`, or None for the default database. {}",
+            s.model,
+            if s.rights.is_some() {
+                "Every call names its caller, checked against the actors and rights of the model (`RIGHTS`, `QUERY_RIGHTS`): who holds an actor is read in Firestore (`HOLDERS`), or a `Tenant`'s roles name the actors the caller's credentials give; a caller of None is a trusted server."
+            } else {
+                "A `Tenant` with roles has every call checked against `ROLES`; without roles the caller is trusted (a server acting on its own)."
+            }
         ),
         "",
     );
@@ -663,6 +668,9 @@ pub(crate) fn access(s: &Schema) -> String {
     }
     let _ = writeln!(out, "DEFAULT_DATABASE = {}\n\n", lit(&s.database));
     out.push_str(ACCESS_FUNCTIONS);
+    if let Some(r) = &s.rights {
+        out.push_str(&crate::rights::access(r));
+    }
     out
 }
 

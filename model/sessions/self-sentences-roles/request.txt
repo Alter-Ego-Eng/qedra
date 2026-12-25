@@ -1,0 +1,1 @@
+Print actors and rights (roadmap step 36): `An Owner is an actor and a kind of Editor, held by:` with who holds it one a line (`the user of a PersonalSpace`, `the user of each member of the members of a Team such that …`, `every caller`), and `An Editor may create, change and delete a Project of its team.`, `A Viewer may query the team projects.`

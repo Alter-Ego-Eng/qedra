@@ -55,6 +55,12 @@ fn r_block(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
     } else if r.begins(parsed::FORMAT_DECLARATION) {
         r.kind(p, "FormatDeclaration");
         r.parsed(parsed::FORMAT_DECLARATION, p, "")?;
+    } else if r.begins(parsed::ACTOR_DECLARATION) {
+        r.kind(p, "ActorDeclaration");
+        r.parsed(parsed::ACTOR_DECLARATION, p, "")?;
+    } else if r.begins(parsed::RIGHT_DECLARATION) {
+        r.kind(p, "RightDeclaration");
+        r.parsed(parsed::RIGHT_DECLARATION, p, "")?;
     } else if r.is("Operation") {
         r.kind(p, "OperationDeclaration");
         r_operation_declaration(r, p)?;
