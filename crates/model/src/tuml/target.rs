@@ -45,7 +45,7 @@ use super::Error;
 use super::lexer::{Pos, Tok, Token, tokenize};
 
 pub use super::target_words::*;
-use super::target_words::{CONSTRUCTS, OUTCOMES, REWRITES, outcome_words};
+use super::target_words::{OUTCOMES, REWRITES, outcome_words};
 use crate::target::{
     Construct, Emulation, Idiom, IdiomUse, LanguageFact, Outcome, Refusal, Rewrite, Status,
     Storage, StorageType, Target, TypeSpelling, ValueKind,

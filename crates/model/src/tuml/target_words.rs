@@ -139,7 +139,7 @@ pub fn fact_words(f: &LanguageFact) -> String {
 }
 
 /// The constructs a target may refuse, in words.
-pub(super) const CONSTRUCTS: [(Construct, &str); 16] = [
+pub const CONSTRUCTS: [(Construct, &str); 16] = [
     (Construct::UnrangedInteger, "an integer without a range"),
     (Construct::WideRange, "a range wider than 32 bits"),
     (

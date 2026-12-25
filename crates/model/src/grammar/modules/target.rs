@@ -173,23 +173,10 @@ fn target_rules() -> Vec<(&'static str, G)> {
         ),
         (
             "construct",
-            alt(vec![
-                phrase("an integer without a range"),
-                phrase("a range wider than 32 bits"),
-                phrase("a value without an initial value"),
-                phrase("a decimal"),
-                lit("text"),
-                phrase("an identifier"),
-                phrase("a reference to an object"),
-                phrase("an optional value"),
-                phrase("several values"),
-                phrase("a list without a maximum"),
-                phrase("an association"),
-                phrase("a class hierarchy"),
-                phrase("a call to an operation"),
-                phrase("a recursive operation"),
-                phrase("a value computed in rounds"),
-            ]),
+            alt(crate::tuml::target::CONSTRUCTS
+                .iter()
+                .map(|(_, w)| phrase(w))
+                .collect()),
         ),
         (
             "outcome",
