@@ -1,0 +1,79 @@
+[
+  {
+    "element": "Sensor.ratio",
+    "hint": "a range that excludes a bound needs a larger maximum: widen it, or include both bounds (\"from MIN to MAX\")",
+    "message": "the range of the ratio (at least 1 and less than 1) is empty",
+    "rule": "R.RangeEmpty",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.flag",
+    "hint": "only integers and decimals have ranges: remove it, or make the type integer or decimal",
+    "message": "the flag has a range but is not a number",
+    "rule": "R.RangeType",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.Life[Idle->Busy on start]",
+    "hint": "write the whole numbers it holds, \"from 0 to 9\", or make the type decimal",
+    "message": "the range of the parameter speed (at least 0 and less than 10) has a bound that is not a whole number, or excludes one, but the parameter speed is an integer",
+    "rule": "R.RangeBound",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.Life[Idle->Busy on start]",
+    "hint": "only integers and decimals have ranges: remove it, or make the type integer or decimal",
+    "message": "the parameter label has a range but is not a number",
+    "rule": "R.RangeType",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.Life[Busy->Idle on stop]",
+    "hint": "write the smaller bound first",
+    "message": "the range of the parameter gain (from 5 to 1) is empty",
+    "rule": "R.RangeEmpty",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.code",
+    "hint": "write \"text of at most N characters\" with N at least 1",
+    "message": "the code has a length of 0 characters, but a text holds at least 1",
+    "rule": "R.Length",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.level",
+    "hint": "only texts have lengths: remove \"of at most ... characters\"",
+    "message": "the level has a length but is not a text",
+    "rule": "R.Length",
+    "severity": "Error"
+  },
+  {
+    "element": "Sensor.Life[Idle->Busy on start]",
+    "hint": "write \"text of at most N characters\" with N at least 1",
+    "message": "the parameter label has a length of negative 1 characters, but a text holds at least 1",
+    "rule": "R.Length",
+    "severity": "Error"
+  },
+  {
+    "element": "query.busySensors",
+    "hint": "write the whole numbers it holds, \"from 0 to 10\", or make the type decimal",
+    "message": "the range of the parameter lowest (from 0 to 10) has a bound that is not a whole number, or excludes one, but the parameter lowest is an integer",
+    "rule": "R.RangeBound",
+    "severity": "Error"
+  },
+  {
+    "element": "mean",
+    "hint": "write \"list of at least N and at most M\" with 1 \u2264 N < M, or \"list of exactly N\"",
+    "message": "the parameter values holds at least some values, but not at least 1 and at most its maximum",
+    "rule": "R.ListMinimum",
+    "severity": "Error"
+  },
+  {
+    "element": "total",
+    "hint": "write \"list of at least N and at most M\" with 1 \u2264 N < M, or \"list of exactly N\"",
+    "message": "the parameter values holds at least some values, but not at least 1 and at most its maximum",
+    "rule": "R.ListMinimum",
+    "severity": "Error"
+  }
+]

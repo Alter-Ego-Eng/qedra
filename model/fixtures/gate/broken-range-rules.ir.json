@@ -1,0 +1,452 @@
+{
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Sensor.code",
+          "initial": null,
+          "kind": "Value",
+          "length": 0,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "code",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Sensor.level",
+          "initial": null,
+          "kind": "Value",
+          "length": 5,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Sensor.note",
+          "initial": null,
+          "kind": "Value",
+          "length": 20,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "note",
+          "range": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Sensor.ratio",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "ratio",
+          "range": {
+            "decimals": 1,
+            "max": 10,
+            "maxExcluded": true,
+            "min": 10,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Sensor.flag",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "flag",
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Bool"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Sensor",
+      "invariants": [],
+      "name": "Sensor",
+      "statemachine": {
+        "description": null,
+        "id": "Sensor.Life",
+        "initial": "Sensor.Life.Idle",
+        "name": "Life",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Sensor.Life.Idle",
+            "name": "Idle",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "final": false,
+            "id": "Sensor.Life.Busy",
+            "name": "Busy",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "start",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "speed",
+                  "range": {
+                    "decimals": null,
+                    "max": 10,
+                    "maxExcluded": true,
+                    "min": 0,
+                    "minExcluded": false
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Int"
+                    }
+                  },
+                  "unit": null
+                },
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": -1,
+                  "minimumLength": null,
+                  "name": "label",
+                  "range": {
+                    "decimals": null,
+                    "max": 3,
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "String"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Sensor.Life[Idle->Busy on start]",
+            "source": "Sensor.Life.Idle",
+            "target": "Sensor.Life.Busy",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "stop",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "gain",
+                  "range": {
+                    "decimals": null,
+                    "max": 1,
+                    "maxExcluded": false,
+                    "min": 5,
+                    "minExcluded": false
+                  },
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Sensor.Life[Busy->Idle on stop]",
+            "source": "Sensor.Life.Busy",
+            "target": "Sensor.Life.Idle",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Ranges, lengths and list sizes the gate refuses, back to back with the\nrules generated from model/self/types.tuml (step 56f).",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenRangeRules",
+  "operations": [
+    {
+      "cases": [],
+      "context": null,
+      "description": "The mean of some values.",
+      "id": "mean",
+      "measure": null,
+      "name": "mean",
+      "params": [
+        {
+          "capacity": 8,
+          "decimals": null,
+          "fewest": 0,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "values",
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "range": {
+          "decimals": null,
+          "max": 100,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
+        },
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [],
+      "context": null,
+      "description": "The total of some values.",
+      "id": "total",
+      "measure": null,
+      "name": "total",
+      "params": [
+        {
+          "capacity": 8,
+          "decimals": null,
+          "fewest": 9,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "values",
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "range": {
+          "decimals": null,
+          "max": 800,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false
+        },
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    }
+  ],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Sensor.level"
+            }
+          },
+          "op": "Ge",
+          "rhs": {
+            "ParamRef": {
+              "name": "lowest"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": "The sensors at or above a level.",
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.busySensors",
+      "list": null,
+      "name": "busySensors",
+      "ordering": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "lowest",
+          "range": {
+            "decimals": 1,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false
+          },
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Sensor"
+    }
+  ],
+  "requirements": [],
+  "uses": [],
+  "version": 1
+}

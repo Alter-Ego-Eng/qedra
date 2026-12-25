@@ -1277,3 +1277,17 @@ reserved words was older than the language model's).
   target checks the bounds, PostgreSQL included (`CHECK`). Experiment
   idea: count the out-of-range values the database's `CHECK` stops in a
   service whose code was edited by hand against one generated with them.
+- 2026-12-25, step 56f, range rules generated. The gate's rules of
+  ranges, lengths and list sizes moved into `types.tuml`: two rules and
+  three operations, the operations where a rule speaks of a pair (a type
+  and a range) that is no single object of the metamodel. Decision: the
+  gate's proposition is the generated function's result (`bounds t r =
+  true`), so checkers and soundness proofs did not change, and the
+  hand-written propositions were deleted only after the gate gave the same
+  diagnostics byte for byte on every fixture and model (126 outputs).
+  Lesson: a 64-bit parameter of a metamodel operation still needs a range
+  (B.Contract), written as the IR's whole 64-bit range; the measure moved
+  little (10 hand-written Lean lines), since what remains of the gate is
+  inference (units, intervals) the model language does not state.
+  Experiment idea: count, across the gate's rules, which are statable as
+  rules, as operations, or not at all, and track the share per release.

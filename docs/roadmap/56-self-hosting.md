@@ -340,7 +340,19 @@ Parsers, interpreters and the Lean kernel need more than that. So:
 - **56f. More of the gate generated.** Structural rules are already
   generated from `diagnostics.tuml` (step 27). Extend that to the range,
   unit and list rules where a rule can be stated in the model language;
-  the kernel and the soundness proofs stay hand-written.
+  the kernel and the soundness proofs stay hand-written. **Progress
+  (2026-12-25):** `R.RangeEmpty` and `R.ListMinimum` are rules of
+  `types.tuml`, `R.RangeType`, `R.RangeBound` and `R.Length` operations
+  of it (`numeric`, `bounds`, `measures`; session `self-gate-range-rules`),
+  generated for the gate in place of the hand-written propositions, which
+  are deleted. Back to back, the gate gives identical diagnostics on every
+  gate fixture and every model of `model/` (126 outputs, 280 diagnostics;
+  new fixture `broken-range-rules`). Measure (`qed architecture`): the
+  gate 12,730 to 12,720 hand-written lines, generated 31,218 to 31,322,
+  models 13,869 to 13,901; the parts are unchanged. Open: unit rules
+  (`U.*`, unit inference through expressions), `R.TextBounds` (a text
+  site, which the metamodel has no class for) and the decimal interval of
+  effects (no decimals in the model language's operations yet).
 - **56g. The bootstrap in CI.** A job that builds stage N with the pinned
   stage N-1 and checks:
   - `qed gen self` and every self transformation reproduce `generated/`

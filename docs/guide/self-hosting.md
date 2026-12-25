@@ -138,6 +138,31 @@ has only letters and digits`) call the predicates of `QedRules`, which the
 gate's own evaluation uses as well. The gate fixtures and the gate benchmark give
 the same results as with the hand-written propositions.
 
+Rules of ranges, lengths and list sizes (step 56f) are stated in
+`types.tuml` (session `self-gate-range-rules`) where the model language
+can say them:
+
+| Catalogue entry | In `types.tuml` | In the gate |
+| --- | --- | --- |
+| `R.RangeEmpty` | rule "a range holds a value" (`the min is less than the max or (the min is at most the max and the min excluded is equal to false and …)`) | `Ranges.NotEmpty` |
+| `R.RangeType` | operation `numeric with t (TypeRef)`, a case for a `PrimTypeRef` | which diagnostic `Ranges.wellFormedCheck` gives |
+| `R.RangeBound` | operation `bounds with t (TypeRef) and r (Range)`: any range for a decimal, a whole inclusive one for an integer | `Ranges.Bounded` |
+| `R.Length` | operation `measures with t (TypeRef) and n (integer …)` | `Lists.LengthOk` |
+| `R.ListMinimum` | rule "a list parameter holds at least one value and at most its maximum" | `Formats.ListMinimumOk` |
+
+An operation serves where the rule speaks of a pair that is not one object
+of the metamodel (a type and a range, shared by attributes, event
+parameters and query parameters): the gate's proposition is the generated
+function's result (`Qed.Types.bounds t r = true`), so its checker and
+soundness proofs are unchanged. The hand-written propositions are deleted;
+the gate gives the same diagnostics, byte for byte, on every gate fixture
+and on every model of `model/` (fixture `broken-range-rules` covers each
+entry for attributes, event parameters, query parameters and operation
+parameters). Unit rules (`U.*`) infer units through expressions and stay
+hand-written, and `R.TextBounds` reads a site of a text (an attribute, a
+parameter of an event, an operation or a query, a result) that the
+metamodel has no class for.
+
 A metamodel's rules pass the same gate as any model's, including
 `R.InitialRule` (a new object meets its rules). A list that is never empty is
 declared so (`states: one or more State`, `ends: one or more
