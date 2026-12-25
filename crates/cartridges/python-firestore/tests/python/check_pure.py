@@ -88,14 +88,22 @@ def bounds():
     for what, (value, message) in cases.items():
         reason = refused(what, lambda v=value: contract.document(E, v))
         assert message in reason, (what, reason)
-    # A campaign's key follows its format, which the profile repeats.
+    # A campaign's key follows its format, which the profile repeats, and
+    # has the lengths the format fixes (4 to 8 characters).
     reason = refused(
         "campaign key",
+        lambda: contract.document(
+            model.CAMPAIGN, Campaign(code="X1-0", title="t", opened=DAY)
+        ),
+    )
+    assert reason == "code is not written as CampaignCode", reason
+    reason = refused(
+        "short campaign key",
         lambda: contract.document(
             model.CAMPAIGN, Campaign(code="X1", title="t", opened=DAY)
         ),
     )
-    assert reason == "code is not written as CampaignCode", reason
+    assert reason == "code has fewer than 4 characters", reason
     # The fewest characters of a text.
     short = Telescope(code="T-01", name="N", site="North", aperture=800)
     reason = refused("short name", lambda: contract.document(model.TELESCOPE, short))
@@ -118,8 +126,12 @@ def formats():
     tags = model.EXPOSURE.field("tags")
     assert (tags.fewest, tags.capacity, tags.min_length) == (1, 4, 1), tags
     assert model.TELESCOPE.field("name").min_length == 2
+    # The lengths the format fixes, when the model states none.
+    assert (code.min_length, code.length) == (4, 8), code
+    reason = refused("C-1", lambda: contract.check(code, "C-1"))
+    assert reason == "code has fewer than 4 characters", reason
     # The whole text matches, never a part of it.
-    for bad in ["C-1", "C-1234567", "c-07", " C-07", "C-07\n", "XC-07"]:
+    for bad in ["C-12345a", "c-07", " C-07", "C-07\n", "XC-07", "C-0a"]:
         reason = refused(repr(bad), lambda b=bad: contract.check(code, b))
         assert reason == "code is not written as CampaignCode", (bad, reason)
     for good in ["C-07", "C-123456"]:

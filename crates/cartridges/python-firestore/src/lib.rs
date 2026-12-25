@@ -67,16 +67,40 @@ impl Cartridge for PythonFirestore {
                 "the Firestore store needs a `[firestore]` section in the profile",
             ));
         };
+        let width = settings.line_length.unwrap_or(layout::WIDTH);
+        // The fixed parts are written in lines of at most 88 columns.
+        if !(layout::WIDTH..=320).contains(&width) {
+            return Err(unsupported(
+                &model.name,
+                format!(
+                    "the line length {width} is not from 88 (the fixed parts' lines) to 320 (ruff's limit)"
+                ),
+            ));
+        }
+        layout::with_width(width, || self.files(model, settings, out))
+    }
+}
+
+impl PythonFirestore {
+    fn files(
+        &self,
+        model: &Model,
+        settings: &Firestore,
+        out: &mut Emitter,
+    ) -> Result<(), CartridgeError> {
         let schema = Schema::new(model, settings)?;
         let p = schema.package.clone();
         out.emit("pyproject.toml", python::pyproject(&schema))?;
         out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
         out.emit(format!("{p}/__init__.py"), python::init(&schema))?;
-        out.emit(format!("{p}/contract.py"), python::CONTRACT)?;
+        out.emit(format!("{p}/contract.py"), python::relaid(python::CONTRACT))?;
         out.emit(format!("{p}/model.py"), python::model(&schema))?;
         out.emit(format!("{p}/paths.py"), python::paths(&schema))?;
         out.emit(format!("{p}/access.py"), python::access(&schema))?;
-        out.emit(format!("{p}/store.py"), store::store(&schema))?;
+        out.emit(
+            format!("{p}/store.py"),
+            python::relaid(&store::store(&schema)),
+        )?;
         out.emit("firestore.rules", rules::rules(&schema))?;
         out.emit("firestore.indexes.json", queries::indexes(&schema))?;
         Ok(())
@@ -674,12 +698,21 @@ fn references(model: &Model, collections: &mut [Collection]) -> Result<(), Cartr
     Ok(())
 }
 
-/// The regular expression of the paths of a collection's documents.
+/// The regular expression of the paths of a collection's documents: each
+/// key as its pattern says (the format's or the profile's), so that a
+/// malformed reference is refused when written, not later as missing.
 fn path_pattern(collections: &[Collection], c: &Collection) -> String {
-    let mut parts = vec![format!("{}/[^/]+", c.name)];
+    let segment = |c: &Collection| {
+        let key = c
+            .key
+            .and_then(|k| c.fields[k].value.pattern.as_deref())
+            .map_or("[^/]+".to_string(), |p| format!("(?:{p})"));
+        format!("{}/{key}", c.name)
+    };
+    let mut parts = vec![segment(c)];
     let mut at = c.parent;
     while let Some(p) = at {
-        parts.push(format!("{}/[^/]+", collections[p].name));
+        parts.push(segment(&collections[p]));
         at = collections[p].parent;
     }
     parts.reverse();
@@ -802,6 +835,15 @@ fn typed(
         };
         v.format = Some(f.name.clone());
         v.pattern = Some(qed_cartridge_api::pattern::regex(&f.pattern));
+        // The lengths the format fixes, when the model states none (`2
+        // uppercase letters`: exactly 2 characters).
+        if v.length.is_none() {
+            v.length = qed_cartridge_api::pattern::longest(&f.pattern);
+        }
+        if v.min_length.is_none() {
+            let fewest = qed_cartridge_api::pattern::shortest(&f.pattern);
+            v.min_length = (fewest > 0).then_some(fewest);
+        }
     }
     match ty {
         TypeRef::PrimTypeRef { prim } => match prim {

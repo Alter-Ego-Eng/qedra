@@ -24,11 +24,15 @@ qed gen firestore --model model/fixtures/observatory.tuml
 Only `store.py` imports Firestore; the other modules are plain Python, so the
 checks of writes can be tested anywhere.
 
-The package is printed in `ruff format` layout (88 columns) and passes `ruff
+The package is printed in `ruff format` layout (88 columns, or the profile's
+`line_length`, which `pyproject.toml` then gives ruff) and passes `ruff
 check` with the naming (`N`) and import-sorting (`I`) rules: errors end in
 `Error`, and the profile's context module is imported as first-party code,
-after the third-party imports. No formatter runs when generating; the layout
-is part of the output, the same on every machine. Texts name collections as
+after the third-party imports. It passes `mypy --strict`: the three
+`@firestore.transactional` lines carry `# type: ignore[untyped-decorator,
+misc, unused-ignore]`, as the client library's decorator is untyped. No
+formatter runs when generating; the layout is part of the output, the same
+on every machine. Texts name collections as
 the profile does (`collection = "hypotheses"`: "The hypotheses at …").
 
 ## Classes, composition and keys
@@ -67,13 +71,13 @@ A Comment has:
 | an attribute | a field, named in snake case (`maxLoad` is `max_load`) |
 | `integer from 1 to 9999`, `measure in metres with 2 decimals from 0.1 to 10` | an integer, a number in its unit; checked against the range and the resolution |
 | `text of at most 120 characters`, `text of at least 3 and at most 40 characters`, `text of exactly 64 characters` | a text, checked against its lengths (`has fewer than 3 characters`) |
-| `text written as a Digest` ([text formats](text-formats.md)) | a text the format's pattern matches whole (`re.fullmatch`; `is not written as Digest`) |
+| `text written as a Digest` ([text formats](text-formats.md)) | a text the format's pattern matches whole (`re.fullmatch`; `is not written as Digest`), with the lengths the format fixes when the model states none (`2 uppercase letters`: exactly 2 characters) |
 | `moment`, `date` ([times](times.md)) | a moment is a Firestore timestamp, written and read as a `datetime` in UTC (a naive one, or one in another zone, is refused: `must be a moment in UTC`); a date is its ISO 8601 text (`"2026-12-24"`, whose order is the days' order), read back as a `date` |
 | an enumeration | the name of the value (`"Observing"`), one of the values |
 | `optional …` | the field is `null` when absent |
 | `list of at most 4 text`, `list of at least 1 and at most 4 text` | an array of so many values, each checked (`needs at least 1 values`) |
 | `, initially true` | the default of the dataclass's field |
-| an association with one end to one object, `reference to …` | a field holding the path of the referenced document (`instruments/CAM-1`), which must exist when written |
+| an association with one end to one object, `reference to …` | a field holding the path of the referenced document (`instruments/CAM-1`), which must exist when written; each key of the path matches its pattern, so a malformed reference is refused before the write (`is not the path of a document it may refer to`) |
 
 A document's id is the model's identifier of the object. By default it is the
 class's one `identifier` attribute (`code` above). The language cannot yet
@@ -280,6 +284,7 @@ clients = "read"                           # or "none" (the default)
 claim = "roles"                            # the token's claim listing roles
 concurrency = "update-time"                # or "version", or "none"
 package = "observatory_firestore"          # optional: <model>_firestore
+line_length = 100                          # optional: 88 (ruff's default)
 
 [firestore.classes.Exposure]
 key = "digest"                             # or "generated"; default: the identifier
@@ -297,6 +302,11 @@ read = ["Telescope", "Campaign", "Exposure", "Instrument"]
 read = ["Telescope", "Instrument"]
 write = ["Campaign", "Exposure", "Note"]
 ```
+
+`line_length` is from 88 to 320: the fixed parts of the package
+(`contract.py`, the store's helpers) write every statement but their `def`
+lines on one line of at most 88 columns, and those `def` lines are laid out
+again, so the package is in ruff's layout at every width from 88.
 
 A class, role or attribute the model does not have, a key that is optional or
 not a text, identifier or integer, a pattern with quotes, a pattern other

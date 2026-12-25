@@ -26,6 +26,8 @@ claim = "roles"
 # How updates prove they saw the latest document, unless a class says
 # otherwise: "update-time", "version" or "none".
 concurrency = "update-time"
+# The widest line of the generated Python, for `ruff format` (88 to 320).
+line_length = 88
 
 # Per class: the key (an attribute, or "generated"; by default the class's
 # one `identifier` attribute), a pattern every key matches (by default the

@@ -1,0 +1,1 @@
+- python-firestore: a text with a format and no stated length gets the lengths the format fixes; a reference's path pattern holds each key's pattern, so a malformed reference is refused before the transaction; sets of roles and one-line docstrings are in ruff's layout; `@firestore.transactional` passes `mypy --strict`.

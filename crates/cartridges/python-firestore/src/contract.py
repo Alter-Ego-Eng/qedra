@@ -50,10 +50,10 @@ class Value:
     `kind` is integer, number, boolean, text, choice, reference (the path of
     a document of the class `target`), moment (a `datetime` in UTC, stored as
     a timestamp) or date (a `date`, stored as `2026-12-24`). Bounds are in
-    `unit`. A text has from
-    `min_length` to `length` characters and matches `pattern` whole: the
-    pattern of its `format`, of a key, or of the paths a reference holds. A
-    list holds from `fewest` to `capacity` values, each within the contract.
+    `unit`. A text has from `min_length` to `length` characters and matches
+    `pattern` whole: the pattern of its `format`, of a key, or of the paths a
+    reference holds. A list holds from `fewest` to `capacity` values, each
+    within the contract.
     """
 
     name: str
@@ -134,9 +134,9 @@ def _single(v: Value, x: Any, what: str) -> None:
         if isinstance(x, int) and not INT64_MIN <= x <= INT64_MAX:
             raise InvalidError(f"{what} does not fit in 64 bits")
         unit = f" {v.unit}" if v.unit else ""
-        if (v.minimum is not None and x < v.minimum) or (
-            v.maximum is not None and x > v.maximum
-        ):
+        low = v.minimum is not None and x < v.minimum
+        high = v.maximum is not None and x > v.maximum
+        if low or high:
             raise InvalidError(f"{what} must be from {v.minimum} to {v.maximum}{unit}")
         if v.decimals is not None:
             scaled = x * 10**v.decimals
@@ -200,20 +200,12 @@ def check_key(
     when a text key does not match the key's pattern (that of its format)."""
     if isinstance(key, bool) or not isinstance(key, (str, int)):
         raise InvalidError(f"{what} must be a text or a whole number")
-    if (
-        pattern is not None
-        and isinstance(key, str)
-        and re.fullmatch(pattern, key) is None
-    ):
-        raise InvalidError(_mismatch(what, pattern, format))
+    if pattern is not None and isinstance(key, str):
+        if re.fullmatch(pattern, key) is None:
+            raise InvalidError(_mismatch(what, pattern, format))
     text = str(key)
-    if (
-        not text
-        or "/" in text
-        or text in (".", "..")
-        or (text.startswith("__") and text.endswith("__"))
-        or len(text.encode()) > 1500
-    ):
+    reserved = text in (".", "..") or (text.startswith("__") and text.endswith("__"))
+    if not text or "/" in text or reserved or len(text.encode()) > 1500:
         raise InvalidError(f"{what} is not a document id: {text!r}")
     return text
 

@@ -425,6 +425,7 @@ fn the_profile_is_checked() {
         ("context = \"tenancy\"\n", "not `module:function`"),
         ("package = \"my-store\"\n", "not a Python name"),
         ("database = \"Team A\"\n", "not a Firestore database id"),
+        ("line_length = 79\n", "is not from 88"),
         ("clients = \"read\"\n", "add `[firestore.roles.NAME]`"),
         (
             "[firestore.classes.Crate]\nimmutable = true\n",
@@ -577,4 +578,26 @@ fn times_are_datetimes_and_dates() {
     assert!(store.contains("contract.loaded("), "{store}");
     let contract = file(&out, "diary_firestore/contract.py");
     assert!(contract.contains("must be a moment in UTC"), "{contract}");
+}
+
+#[test]
+fn formats_bound_lengths_and_references_check_keys() {
+    let m = "Model Lab, version 1.\n\nA Code is text written as 2 uppercase letters then 3 digits.\n> A project's code.\n\nA Project has:\n  - code: text written as a Code\n\nA Run has:\n  - name: identifier\n  - project: reference to Project\n";
+    let p = profile(&format!(
+        "{BASE}\n[firestore.classes.Project]\nkey = \"code\"\n"
+    ));
+    let out = generate_with(m, Some(&p)).unwrap();
+    let model = file(&out, "lab_firestore/model.py");
+    // The format alone gives the pattern and the lengths it fixes.
+    assert!(
+        model.contains(
+            "Value(name=\"code\", kind=\"text\", length=5, min_length=5, pattern=r\"[A-Z]{2}[0-9]{3}\", format=\"Code\")"
+        ) || model.contains("            length=5,\n            min_length=5,\n            pattern=r\"[A-Z]{2}[0-9]{3}\",\n"),
+        "{model}"
+    );
+    // A reference holds a path whose key matches the target's pattern.
+    assert!(
+        model.contains("pattern=r\"projects/(?:[A-Z]{2}[0-9]{3})\""),
+        "{model}"
+    );
 }

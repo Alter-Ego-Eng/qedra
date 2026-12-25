@@ -1,4 +1,5 @@
-//! Python expressions laid out as `ruff format` lays them out (88 columns),
+//! Python expressions laid out as `ruff format` lays them out (88 columns,
+//! or the profile's `line_length`),
 //! so the generated package is already formatted: no formatter runs when
 //! generating, and the output is the same everywhere.
 //!
@@ -9,10 +10,30 @@
 //! same way. A single item gets no comma (except a one-item tuple's own),
 //! and a comprehension puts its `for` clause on a line of its own.
 
+use std::cell::Cell;
 use std::fmt::Write as _;
 
-/// The widest line.
+/// The widest line of ruff's default layout.
 pub(crate) const WIDTH: usize = 88;
+
+thread_local! {
+    static LINE: Cell<usize> = const { Cell::new(WIDTH) };
+}
+
+/// The widest line of the package being generated.
+pub(crate) fn width() -> usize {
+    LINE.with(Cell::get)
+}
+
+/// Runs `f` with lines of at most `w` characters (`[firestore]
+/// line_length`), then restores the width: the output depends on the
+/// input only.
+pub(crate) fn with_width<T>(w: usize, f: impl FnOnce() -> T) -> T {
+    let old = LINE.with(|l| l.replace(w));
+    let out = f();
+    LINE.with(|l| l.set(old));
+    out
+}
 
 /// An expression, as far as its layout goes.
 #[derive(Clone, Debug)]
@@ -80,6 +101,17 @@ pub(crate) fn subscript(head: &str, items: Vec<Py>) -> Py {
     }
 }
 
+/// `{a, b}`: a set.
+pub(crate) fn set(items: Vec<Py>) -> Py {
+    Py::Group {
+        open: "{".into(),
+        items,
+        close: "}",
+        tuple: false,
+        literal: true,
+    }
+}
+
 /// `[a, b]`.
 pub(crate) fn list(items: Vec<Py>) -> Py {
     Py::Group {
@@ -139,7 +171,7 @@ fn join(items: &[Py]) -> String {
 }
 
 fn fits(line: &str) -> bool {
-    line.chars().count() <= WIDTH
+    line.chars().count() <= width()
 }
 
 /// The lines of `prefix` + the expression + `suffix` at `indent`, each
@@ -194,6 +226,22 @@ pub(crate) fn statement(indent: &str, prefix: &str, e: &Py) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_set_has_one_item_per_line() {
+        let names: Vec<Py> = (1..=9).map(|n| Py::from(format!("\"Class{n}\""))).collect();
+        let set = call("frozenset", vec![self::set(names)]);
+        let out = lines(&set, "        ", "", ",");
+        assert!(
+            out.starts_with("        frozenset(\n            {\n                \"Class1\",\n"),
+            "{out}"
+        );
+        assert!(out.ends_with("            }\n        ),\n"), "{out}");
+        // Wider lines: on one line.
+        let wide = with_width(200, || lines(&set, "        ", "", ","));
+        assert_eq!(wide.lines().count(), 1, "{wide}");
+        assert_eq!(width(), WIDTH);
+    }
 
     #[test]
     fn as_ruff_lays_them_out() {

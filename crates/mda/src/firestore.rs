@@ -33,6 +33,9 @@ pub struct Firestore {
     /// that does not say otherwise.
     #[serde(default)]
     pub concurrency: Concurrency,
+    /// The widest line of the generated Python, as `ruff format
+    /// --line-length` takes it; none: 88, ruff's default.
+    pub line_length: Option<usize>,
     /// Per class, by its name in the model (`[firestore.classes.Exposure]`).
     #[serde(default)]
     pub classes: BTreeMap<String, FirestoreClass>,

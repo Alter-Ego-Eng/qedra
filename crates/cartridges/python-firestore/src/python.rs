@@ -75,12 +75,17 @@ pub(crate) fn pyproject(s: &Schema) -> String {
          build-backend = \"setuptools.build_meta\"\n\
          \n\
          [tool.setuptools]\n\
-         packages = [\"{package}\"]\n",
+         packages = [\"{package}\"]\n{ruff}",
         name = lit(&s.package.replace('_', "-")),
         version = s.version,
         description = lit(&format!("Firestore store of the model {}", s.model)),
         sdk = crate::FIRESTORE_SDK,
         package = s.package,
+        // The layout the package is generated in, for `ruff format`.
+        ruff = match layout::width() {
+            layout::WIDTH => String::new(),
+            w => format!("\n[tool.ruff]\nline-length = {w}\n"),
+        },
     )
 }
 
@@ -94,16 +99,17 @@ pub(crate) fn init(s: &Schema) -> String {
     )
 }
 
-/// A docstring at `indent`, wrapped to 88 columns: one line when it fits.
+/// A docstring at `indent`, wrapped to the line width: one line when it
+/// fits, or when its text takes one line (ruff then closes it there).
 /// Paragraphs are separated by blank lines.
 pub(crate) fn doc(text: &str, indent: &str) -> String {
     let one = format!("{indent}\"\"\"{text}\"\"\"\n");
-    if one.chars().count() <= 88 && !text.contains('\n') {
+    if one.chars().count() <= layout::width() && !text.contains('\n') {
         return one;
     }
     // Room for closing quotes: a docstring that does not fit on one line
     // takes two at least, as ruff and black keep it.
-    let width = 85 - indent.len();
+    let width = layout::width() - 3 - indent.len();
     let mut out = String::new();
     for (n, paragraph) in text.split("\n\n").enumerate() {
         if n > 0 {
@@ -129,6 +135,10 @@ pub(crate) fn doc(text: &str, indent: &str) -> String {
         }
         let _ = writeln!(out, "{indent}{line}");
     }
+    // Text on one line: ruff closes the docstring on it, however long.
+    if out.lines().count() == 1 {
+        return format!("{}\"\"\"\n", out.trim_end_matches('\n'));
+    }
     let _ = writeln!(out, "{indent}\"\"\"");
     out
 }
@@ -144,12 +154,12 @@ pub(crate) fn wrapped(indent: &str, head: &str, args: &[String]) -> String {
 /// line with a trailing comma.
 pub(crate) fn def(indent: &str, name: &str, params: &[String], result: &str) -> String {
     let one = format!("{indent}def {name}({}) -> {result}:", params.join(", "));
-    if one.chars().count() <= 88 {
+    if one.chars().count() <= layout::width() {
         return one + "\n";
     }
     let inner = format!("{indent}    {}", params.join(", "));
     let close = format!("{indent}) -> {result}:");
-    if inner.chars().count() <= 88 && close.chars().count() <= 88 {
+    if inner.chars().count() <= layout::width() && close.chars().count() <= layout::width() {
         return format!("{indent}def {name}(\n{inner}\n{close}\n");
     }
     let mut s = format!("{indent}def {name}(\n");
@@ -164,7 +174,7 @@ pub(crate) fn def(indent: &str, name: &str, params: &[String], result: &str) -> 
 /// when it fits, else one name per line in parentheses.
 pub(crate) fn import_from(module: &str, names: &[String]) -> String {
     let one = format!("from {module} import {}", names.join(", "));
-    if one.chars().count() <= 88 {
+    if one.chars().count() <= layout::width() {
         return one + "\n";
     }
     let mut s = format!("from {module} import (\n");
@@ -173,6 +183,95 @@ pub(crate) fn import_from(module: &str, names: &[String]) -> String {
     }
     s.push_str(")\n");
     s
+}
+
+/// The functions of the fixed parts (`contract.py`, the store's helpers)
+/// whose `def` line breaks at 88 columns: indent, name, parameters, result.
+const FIXED_DEFS: &[(&str, &str, &[&str], &str)] = &[
+    (
+        "",
+        "check_key",
+        &[
+            "key: Any",
+            "what: str",
+            "pattern: str | None = None",
+            "format: str | None = None",
+        ],
+        "str",
+    ),
+    (
+        "",
+        "_referrers",
+        &[
+            "client: Any",
+            "tx: Any",
+            "shape: Shape",
+            "field: str",
+            "path: str",
+            "limit: int",
+        ],
+        "list[Any]",
+    ),
+    (
+        "",
+        "_dependents",
+        &[
+            "client: Any",
+            "tx: Any",
+            "shape: Shape",
+            "path: str",
+            "data: Mapping[str, Any]",
+        ],
+        "list[tuple[Any, dict[str, Any]]]",
+    ),
+    (
+        "    ",
+        "create_document",
+        &[
+            "self",
+            "shape: Shape",
+            "cls: type[T]",
+            "parent: str | None",
+            "value: T",
+        ],
+        "Read[T]",
+    ),
+    (
+        "    ",
+        "list_documents",
+        &["self", "shape: Shape", "cls: type[T]", "parent: str | None"],
+        "list[Read[T]]",
+    ),
+    (
+        "    ",
+        "update_document",
+        &[
+            "self",
+            "shape: Shape",
+            "cls: type[T]",
+            "path: str",
+            "given: Mapping[str, Any]",
+            "token: Any",
+        ],
+        "Read[T]",
+    ),
+];
+
+/// A fixed part, written for 88 columns, laid out for the line width: its
+/// `def` lines are the only statements it breaks (every other statement
+/// fits on one line of 88 columns, so on every wider one). The tests check
+/// that each of [`FIXED_DEFS`] is in the output.
+pub(crate) fn relaid(text: &str) -> String {
+    let mut out = text.to_string();
+    if layout::width() == layout::WIDTH {
+        return out;
+    }
+    for (indent, name, params, result) in FIXED_DEFS {
+        let params: Vec<String> = params.iter().map(|p| p.to_string()).collect();
+        let fixed = layout::with_width(layout::WIDTH, || def(indent, name, &params, result));
+        out = out.replace(&fixed, &def(indent, name, &params, result));
+    }
+    out
 }
 
 /// A tuple of texts: `("a", "b")`, `("a",)`.
@@ -363,28 +462,23 @@ pub(crate) fn model(s: &Schema) -> String {
             let _ = writeln!(out, "    {}: {ty}{default}", f.value.name);
         }
         out.push_str("\n\n");
-        let _ = writeln!(out, "{} = Shape(", c.shape);
-        let _ = writeln!(out, "    name={},", lit(&c.class));
-        let _ = writeln!(out, "    collection={},", lit(&c.name));
-        out.push_str("    fields=(\n");
-        for f in &c.fields {
-            out.push_str(&layout::lines(&value(&f.value), "        ", "", ","));
-        }
-        out.push_str("    ),\n");
-        let _ = writeln!(
-            out,
-            "    key={},",
-            c.key
-                .map_or_else(|| "None".to_string(), |k| lit(&c.fields[k].value.name))
-        );
-        let _ = writeln!(
-            out,
-            "    immutable={},",
-            if c.immutable { "True" } else { "False" }
-        );
-        let _ = writeln!(out, "    concurrency={},", lit(concurrency(c.concurrency)));
+        let mut args: Vec<Py> = vec![
+            keyword("name", lit(&c.class)),
+            keyword("collection", lit(&c.name)),
+            keyword(
+                "fields",
+                layout::tuple(c.fields.iter().map(|f| value(&f.value)).collect()),
+            ),
+            keyword(
+                "key",
+                c.key
+                    .map_or_else(|| "None".to_string(), |k| lit(&c.fields[k].value.name)),
+            ),
+            keyword("immutable", if c.immutable { "True" } else { "False" }),
+            keyword("concurrency", lit(concurrency(c.concurrency))),
+        ];
         if let Some(p) = c.parent {
-            let _ = writeln!(out, "    parent={},", lit(&s.collections[p].class));
+            args.push(keyword("parent", lit(&s.collections[p].class)));
         }
         if !c.parts.is_empty() {
             let parts: Vec<String> = c
@@ -392,12 +486,11 @@ pub(crate) fn model(s: &Schema) -> String {
                 .iter()
                 .map(|p| lit(&s.collections[*p].name))
                 .collect();
-            out.push_str(&layout::lines(&tuple(&parts), "    ", "parts=", ","));
+            args.push(keyword("parts", tuple(&parts)));
         }
         if !c.copies.is_empty() {
-            out.push_str("    copies=(\n");
-            for x in &c.copies {
-                let copy = layout::call(
+            let copies = c.copies.iter().map(|x| {
+                layout::call(
                     "Copy",
                     vec![
                         keyword("field", lit(&x.field)),
@@ -405,12 +498,12 @@ pub(crate) fn model(s: &Schema) -> String {
                         keyword("source", lit(&s.collections[x.source].class)),
                         keyword("attr", lit(&x.attr)),
                     ],
-                );
-                out.push_str(&layout::lines(&copy, "        ", "", ","));
-            }
-            out.push_str("    ),\n");
+                )
+            });
+            args.push(keyword("copies", layout::tuple(copies.collect())));
         }
-        out.push_str(")\n");
+        let shape = layout::call("Shape", args);
+        out.push_str(&layout::statement("", &format!("{} = ", c.shape), &shape));
     }
     out.push_str("\n# Every class, by name.\nSHAPES: dict[str, Shape] = {\n");
     for c in &s.collections {
@@ -479,7 +572,7 @@ pub(crate) fn paths(s: &Schema) -> String {
             c.name,
             args.join(", ")
         );
-        if one.chars().count() <= 88 {
+        if one.chars().count() <= layout::width() {
             let _ = writeln!(out, "{one}");
         } else {
             out.push_str(&wrapped("    ", "key = check_key", &args));
@@ -520,18 +613,17 @@ pub(crate) fn access(s: &Schema) -> String {
     out.push_str("# Per role: the classes it reads, and those it writes (and reads).\n");
     out.push_str("ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {\n");
     let set = |names: &std::collections::BTreeSet<String>| {
-        if names.is_empty() {
-            "frozenset()".to_string()
+        let n: Vec<Py> = names.iter().map(|n| Py::from(lit(n))).collect();
+        if n.is_empty() {
+            layout::call("frozenset", n)
         } else {
-            let n: Vec<String> = names.iter().map(|n| lit(n)).collect();
-            format!("frozenset({{{}}})", n.join(", "))
+            layout::call("frozenset", vec![layout::set(n)])
         }
     };
     for (role, (read, write)) in &s.roles {
-        let _ = writeln!(out, "    {}: (", lit(role));
-        let _ = writeln!(out, "        {},", set(read));
-        let _ = writeln!(out, "        {},", set(write));
-        out.push_str("    ),\n");
+        let pair = layout::tuple(vec![set(read), set(write)]);
+        let head = format!("{}: ", lit(role));
+        out.push_str(&layout::lines(&pair, "    ", &head, ","));
     }
     if s.roles.is_empty() {
         out.truncate(out.len() - 2);

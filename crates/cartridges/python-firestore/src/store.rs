@@ -190,19 +190,15 @@ def _dependents(
     for other in model.SHAPES.values():
         mine = [c for c in other.copies if c.source == shape.name]
         for reference in sorted({c.reference for c in mine}):
-            change = {
-                c.field: data[c.attr]
-                for c in mine
-                if c.reference == reference and c.attr in data
-            }
+            given = [c for c in mine if c.reference == reference and c.attr in data]
+            change = {c.field: data[c.attr] for c in given}
             if not change:
                 continue
             for doc in _referrers(client, tx, other, reference, path, MAX_COPIES + 1):
                 out.append((doc.reference, change))
             if len(out) > MAX_COPIES:
-                raise RefusedError(
-                    f"{path}: more than {MAX_COPIES} documents copy what this changes"
-                )
+                more = f"more than {MAX_COPIES} documents copy what this changes"
+                raise RefusedError(f"{path}: {more}")
     return out
 
 
@@ -271,7 +267,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         where = _collection(shape, parent)
         ref = client.collection(where).document(key)
 
-        @firestore.transactional
+        @firestore.transactional  # type: ignore[untyped-decorator, misc, unused-ignore]
         def run(tx: Any) -> None:
             if parent is not None:
                 _require(client, tx, parent)
@@ -310,7 +306,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         client = self.client(shape.name, "write")
         ref = client.document(path)
 
-        @firestore.transactional
+        @firestore.transactional  # type: ignore[untyped-decorator, misc, unused-ignore]
         def run(tx: Any) -> None:
             snap = ref.get(transaction=tx)
             if not snap.exists:
@@ -335,7 +331,7 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
         client = self.client(shape.name, "write")
         ref = client.document(path)
 
-        @firestore.transactional
+        @firestore.transactional  # type: ignore[untyped-decorator, misc, unused-ignore]
         def run(tx: Any) -> bool:
             snap = ref.get(transaction=tx)
             if not snap.exists:
@@ -347,9 +343,8 @@ const STORE_METHODS: &str = r#"        access.authorize(tenant, cls, action)
                     raise RefusedError(f"{path} has {part}: delete them first")
             for other in model.SHAPES.values():
                 for f in other.fields:
-                    if f.target == shape.name and _referrers(
-                        client, tx, other, f.name, path, 1
-                    ):
+                    refers = f.target == shape.name
+                    if refers and _referrers(client, tx, other, f.name, path, 1):
                         raise RefusedError(f"a {other.name} refers to {path}")
             tx.delete(ref)
             return True

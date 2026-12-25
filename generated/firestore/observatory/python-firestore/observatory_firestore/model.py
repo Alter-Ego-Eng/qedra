@@ -75,7 +75,14 @@ CAMPAIGN = Shape(
     name="Campaign",
     collection="campaigns",
     fields=(
-        Value(name="code", kind="text", pattern=r"C-[0-9]{2,6}", format="CampaignCode"),
+        Value(
+            name="code",
+            kind="text",
+            length=8,
+            min_length=4,
+            pattern=r"C-[0-9]{2,6}",
+            format="CampaignCode",
+        ),
         Value(name="title", kind="text", length=120),
         Value(name="opened", kind="date"),
         Value(name="status", kind="choice", choices=("Planned", "Observing", "Closed")),

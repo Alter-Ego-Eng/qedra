@@ -1,0 +1,1 @@
+- python-firestore: `[firestore] line_length` (88 to 320, default 88) lays the generated package out for `ruff format` at that width, and writes it into `pyproject.toml`; the fixed parts are written so that ruff's layout holds at every width from 88.
