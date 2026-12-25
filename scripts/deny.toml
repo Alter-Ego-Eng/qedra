@@ -2,9 +2,7 @@
 # itself. An advisory is ignored only here, with its reason.
 [advisories]
 yanked = "deny"
-ignore = [
-  { id = "RUSTSEC-2026-0543", reason = "chrono is no longer maintained; it has no known vulnerability. Only services whose models have dates or times use it, and jiff is to replace it (docs/roadmap/58-secure-generated-code.md)." },
-]
+ignore = []
 
 [sources]
 unknown-registry = "deny"

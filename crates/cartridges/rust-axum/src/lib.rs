@@ -100,10 +100,21 @@ impl Cartridge for RustAxum {
             "schema.sql",
             qed_cartridge_sql_postgres::schema_of(platform, input.model)?,
         )?;
+        let dates = domain::holds_dates(&view);
         out.emit(
             "src/main.rs",
-            format!("{header}{}", fill(include_str!("../templates/main.rs"))),
+            format!(
+                "{header}{}",
+                fill(include_str!("../templates/main.rs"))
+                    .replace("{{DATE}}", if dates { "mod date;\n" } else { "" })
+            ),
         )?;
+        if dates {
+            out.emit(
+                "src/date.rs",
+                format!("{header}{}", include_str!("../templates/date.rs")),
+            )?;
+        }
         out.emit(
             "src/error.rs",
             format!("{header}{}", include_str!("../templates/error.rs")),
@@ -210,12 +221,15 @@ fn cargo_toml(
         deps.push(r#"rust_decimal = { version = "1", features = ["db-tokio-postgres"] }"#.into());
     }
     if times {
-        // Moments (`DateTime<Utc>`, ISO 8601 with a `Z` in JSON, `timestamptz`
-        // in PostgreSQL) and dates (`NaiveDate`, `date`).
-        deps.push(r#"chrono = { version = "0.4", default-features = false, features = ["serde", "std"] }"#.into());
+        // Moments (`jiff::Timestamp`, ISO 8601 with a `Z` in JSON, `timestamptz`
+        // in PostgreSQL) and dates (`src/date.rs`, `date`).
+        deps.push(
+            r#"jiff = { version = "1", default-features = false, features = ["serde", "std"] }"#
+                .into(),
+        );
         for d in &mut deps {
             if d.starts_with("tokio-postgres ") {
-                *d = d.replace("\"with-uuid-1\"", "\"with-chrono-0_4\", \"with-uuid-1\"");
+                *d = d.replace("\"with-uuid-1\"", "\"with-jiff-1\", \"with-uuid-1\"");
             }
         }
     }

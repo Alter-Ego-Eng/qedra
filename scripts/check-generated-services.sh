@@ -19,7 +19,7 @@ for model in model/domain/shop.tuml model/fixtures/described.tuml \
              model/fixtures/basket.tuml model/fixtures/pool.tuml \
              model/fixtures/bom.tuml model/fixtures/deliveries.tuml \
              model/fixtures/optional-ends.tuml model/domain/house.tuml \
-             model/fixtures/site.tuml; do
+             model/fixtures/site.tuml model/fixtures/bookings.tuml; do
   for profile in local cloud; do
     out=$work/$(basename "$model" .tuml)-$profile
     "$qed" gen "$profile" --model "$model" --out "$out" >/dev/null
@@ -33,13 +33,17 @@ for model in model/domain/shop.tuml model/fixtures/described.tuml \
     if ! scripts/service-versions.sh covers "$out/rust-axum/Cargo.lock"; then
       echo "FAIL: versions, $model ($profile)"; status=1
     fi
-    if [ "$model $profile" = "model/domain/shop.tuml cloud" ]; then
-      cat crates/cartridges/rust-axum/tests/rust/auth_oidc.rs >> "$out/rust-axum/src/auth.rs"
-      if (cd "$out/rust-axum" && cargo test -q tests::); then
-        echo "tokens are checked: $model ($profile)"
-      else
-        echo "FAIL: tokens, $model ($profile)"; status=1
-      fi
+    # Hand-written tests of a module, run inside the service.
+    case "$model $profile" in
+      "model/domain/shop.tuml cloud") module=auth; tests=auth_oidc ;;
+      "model/fixtures/bookings.tuml local") module=date; tests=date ;;
+      *) continue ;;
+    esac
+    cat "crates/cartridges/rust-axum/tests/rust/$tests.rs" >> "$out/rust-axum/src/$module.rs"
+    if (cd "$out/rust-axum" && cargo test -q "$module::tests"); then
+      echo "tested in the service ($tests): $model ($profile)"
+    else
+      echo "FAIL: $tests, $model ($profile)"; status=1
     fi
   done
 done

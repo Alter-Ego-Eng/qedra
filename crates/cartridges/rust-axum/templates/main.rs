@@ -4,7 +4,7 @@
 
 mod api;
 mod auth;
-mod db;
+{{DATE}}mod db;
 mod error;
 mod model;
 mod store;

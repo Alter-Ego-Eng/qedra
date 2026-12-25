@@ -265,28 +265,26 @@ fn ordered_queries_sort_in_sql_and_texts_by_their_bytes() {
 }
 
 #[test]
-fn times_are_chrono_types_only_when_used() {
+fn times_are_jiff_types_only_when_used() {
     let out = generate("model/fixtures/bookings.tuml", "local");
     let cargo = &out.files()["Cargo.toml"];
     assert!(
         cargo.contains(
-            "chrono = { version = \"0.4\", default-features = false, features = [\"serde\", \"std\"] }\n"
+            "jiff = { version = \"1\", default-features = false, features = [\"serde\", \"std\"] }\n"
         ),
         "{cargo}"
     );
     assert!(
-        cargo.contains("tokio-postgres = { version = \"0.7\", features = [\"with-chrono-0_4\", \"with-uuid-1\"] }"),
+        cargo.contains(
+            "tokio-postgres = { version = \"0.7\", features = [\"with-jiff-1\", \"with-uuid-1\"] }"
+        ),
         "{cargo}"
     );
     let model = &out.files()["src/model.rs"];
+    assert!(model.contains("pub created: jiff::Timestamp,"), "{model}");
+    assert!(model.contains("pub day: crate::date::Date,"), "{model}");
     assert!(
-        model.contains("use chrono::{DateTime, NaiveDate, Utc};"),
-        "{model}"
-    );
-    assert!(model.contains("pub created: DateTime<Utc>,"), "{model}");
-    assert!(model.contains("pub day: NaiveDate,"), "{model}");
-    assert!(
-        model.contains("pub cancelled: Option<DateTime<Utc>>,"),
+        model.contains("pub cancelled: Option<jiff::Timestamp>,"),
         "{model}"
     );
     // The rule: `the end is after the start`.
@@ -299,7 +297,9 @@ fn times_are_chrono_types_only_when_used() {
     assert!(schema.contains("\"day\" date NOT NULL"), "{schema}");
     // A model without times keeps its dependencies.
     let shop = generate("model/domain/shop.tuml", "local");
-    assert!(!shop.files()["Cargo.toml"].contains("chrono"));
+    assert!(!shop.files()["Cargo.toml"].contains("jiff"));
+    assert!(out.files().contains_key("src/date.rs"));
+    assert!(!shop.files().contains_key("src/date.rs"));
 }
 
 #[test]
