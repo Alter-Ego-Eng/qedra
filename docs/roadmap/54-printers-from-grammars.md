@@ -658,15 +658,21 @@ it turns a property qed hopes for into one it can check:
          expressions (`now`, on the registers, and `later`, on the next
          values, as derived attributes of the procedures' values), with
          them the block of the next values, which keeps the registers when
-         a range or a rule would break, and the properties. Next, the
-         events' `case`, the queries and the formal section, which the
-         cartridge still puts in their places. The hand-written builders
-         stay the oracle until then. Cost, in instructions of a whole
-         `qed gen`: the fourth slice took `hardware` on `sampler` from
-         392M to 845M, the engine computing each derived attribute again
-         at every read; it now keeps them, one per object, since they
-         depend on the object and the inputs alone: 329M, and 233M to
-         205M on `pump`, 796M to 381M for its C.
+         a range or a rule would break, and the properties. Fifth slice
+         (2026-12-25): the events' `case`, the queries and the formal
+         section, so the transformation makes every file whole. A query on
+         a list says for each position whether it is selected
+         (`Selection.positions`, made by the rewrite that unrolls lists,
+         session `self-procedure-positions`). The hand-written builder is
+         left as the oracle and for the refusals of what hardware cannot
+         hold; next, refusals in the transformation, then the builder
+         retired for digests, as for C. Cost, in instructions of a whole
+         `qed gen`: the engine now keeps each derived attribute, one per
+         object, since it depends on the object and the inputs alone, and
+         the printers read what it made without converting it to Rust types
+         and back: the C of `pump` 361M
+         (796M that morning), `hardware` 256M on `pump` (233M) and 529M on
+         `sampler` (392M), where both builders run today.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

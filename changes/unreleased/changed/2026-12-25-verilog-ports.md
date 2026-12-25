@@ -1,1 +1,1 @@
-- The SystemVerilog modules, but for their events, queries and formal section, are made by the transformation `model/transformations/verilog.tuml`; the output is the same.
+- The SystemVerilog modules are made whole by the transformation `model/transformations/verilog.tuml`; the output is the same.
