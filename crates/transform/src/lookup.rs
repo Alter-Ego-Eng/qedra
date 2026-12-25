@@ -4,11 +4,12 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
+use std::rc::Rc;
 
 use qed_model::ir::{Attribute, Class, Model};
 use serde_json::Value;
 
-use crate::V;
+use crate::{Run, V};
 
 /// FNV-1a: names are short and come from the models themselves, so a
 /// cheap hash does better here than the default, which resists inputs
@@ -114,5 +115,52 @@ impl<'a> Derived<'a> {
     pub(crate) fn keep(&self, of: Object<'a>, name: &'a str, v: &V<'a>) {
         let mut known = self.0.borrow_mut();
         known.entry(of).or_default().push((name, v.clone()));
+    }
+}
+
+/// Every object within an object, once walked: a transformation looks
+/// through the same branch or rule for one class after another.
+#[derive(Default)]
+pub(crate) struct Inside<'a>(RefCell<HashMap<Object<'a>, All<'a>, BuildHasherDefault<Fnv>>>);
+
+type All<'a> = Rc<Vec<V<'a>>>;
+
+impl<'a> Run<'a> {
+    /// The objects within a value that are of a class, in document order.
+    pub(crate) fn inside(&self, v: &V<'a>, class: &str) -> Result<Vec<V<'a>>, String> {
+        let roots = match v {
+            V::List(items) => items.as_slice(),
+            one => std::slice::from_ref(one),
+        };
+        let mut out = Vec::new();
+        for root in roots {
+            for o in self.all_inside(root)?.iter() {
+                // An object of that class in its own metamodel: two sources
+                // may each have a `Repeat`.
+                if let V::Obj(m, c, _) = o
+                    && (*c == class || self.class(*m, class).is_some() && self.is_a(*m, c, class))
+                {
+                    out.push(o.clone());
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn all_inside(&self, root: &V<'a>) -> Result<All<'a>, String> {
+        let key = match root {
+            V::Obj(m, class, fields) => Some((*m, *class, std::ptr::from_ref(*fields))),
+            _ => None,
+        };
+        if let Some(known) = key.and_then(|k| self.inside.0.borrow().get(&k).cloned()) {
+            return Ok(known);
+        }
+        let mut all = Vec::new();
+        self.within(root, &mut all)?;
+        let all = Rc::new(all);
+        if let Some(k) = key {
+            self.inside.0.borrow_mut().insert(k, all.clone());
+        }
+        Ok(all)
     }
 }

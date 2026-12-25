@@ -32,6 +32,7 @@ pub(crate) fn check_output(
         depth: std::cell::Cell::new(0),
         deepest: std::cell::Cell::new(0),
         derived: super::lookup::Derived::default(),
+        inside: super::lookup::Inside::default(),
         globals: Vec::new(),
     };
     let root = target

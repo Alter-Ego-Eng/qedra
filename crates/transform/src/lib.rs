@@ -96,6 +96,8 @@ struct Run<'a> {
     deepest: std::cell::Cell<usize>,
     /// The derived attributes computed so far.
     derived: lookup::Derived<'a>,
+    /// The objects within those looked through so far.
+    inside: lookup::Inside<'a>,
     /// The inputs, named by their class (`the model`, `the profile`)
     /// wherever no nearer name hides them; in the check of the output, the
     /// output too (`the platform`).
@@ -148,6 +150,7 @@ fn prepare<'a>(
         depth: std::cell::Cell::new(0),
         deepest: std::cell::Cell::new(0),
         derived: lookup::Derived::default(),
+        inside: lookup::Inside::default(),
         globals: Vec::new(),
     })
 }
@@ -930,18 +933,9 @@ impl<'a> Run<'a> {
             } => {
                 let v = self.eval(list, scope)?;
                 let candidates = match class {
-                    // An object of that class in its own metamodel: two
-                    // sources may each have a `Repeat`.
                     Some(c) => {
                         self.source_class(c)?;
-                        let mut all = Vec::new();
-                        self.within(&v, &mut all)?;
-                        all.into_iter()
-                            .filter(|o| {
-                                matches!(o, V::Obj(m, oc, _)
-                                    if self.class(*m, c).is_some() && self.is_a(*m, oc, c))
-                            })
-                            .collect()
+                        self.inside(&v, c)?
                     }
                     None => match v {
                         V::List(items) => items,
