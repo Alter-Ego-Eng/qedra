@@ -38,7 +38,7 @@ class Workspaces(unittest.TestCase):
         assert EMULATOR and PROJECT.startswith("demo-")
         from google.auth.credentials import AnonymousCredentials
         from google.cloud import firestore
-        from workspaces_firestore import contract, model
+        from workspaces_firestore import access, contract, model
         from workspaces_firestore.store import Store
 
         def client(database: str) -> firestore.Client:
@@ -49,6 +49,7 @@ class Workspaces(unittest.TestCase):
             )
 
         cls.c = contract
+        cls.server = access.SERVER
         cls.m = model
         cls.store = Store(PROJECT, client_factory=client)
 
@@ -56,40 +57,43 @@ class Workspaces(unittest.TestCase):
         clear()
 
     def project(self, title: str, updated: int, caller=None, **owner: str):
+        caller = self.server if caller is None else caller
         return self.store.projects.create(
             self.m.Project(title=title, updated=updated, **owner), caller=caller
         )
 
     def test_an_owners_projects_newest_first(self) -> None:
         s, m = self.store, self.m
-        s.teams.create(m.Team(code=code(1)))
-        s.teams.create(m.Team(code=code(2)))
+        s.teams.create(m.Team(code=code(1)), caller=self.server)
+        s.teams.create(m.Team(code=code(2)), caller=self.server)
         self.project("old", 1, team=f"teams/{code(1)}")
         self.project("new", 9, team=f"teams/{code(1)}")
         self.project("other", 5, team=f"teams/{code(2)}")
-        found = s.projects.team_projects(f"teams/{code(1)}", caller=None)
+        found = s.projects.team_projects(f"teams/{code(1)}", caller=self.server)
         self.assertEqual([r.value.title for r in found], ["new", "old"])
         with self.assertRaises(self.c.InvalidError):
-            s.projects.team_projects("projects/x", caller=None)
+            s.projects.team_projects("projects/x", caller=self.server)
 
     def test_the_projects_a_user_can_see(self) -> None:
         s, m = self.store, self.m
         # Ada is a member of 31 teams: two `in` queries of at most 30 paths.
         for i in range(31):
-            s.teams.create(m.Team(code=code(i)))
-            s.members.create(code(i), m.Member(user="ada"), caller=None)
+            s.teams.create(m.Team(code=code(i)), caller=self.server)
+            s.members.create(code(i), m.Member(user="ada"), caller=self.server)
             self.project(f"team {i}", i, team=f"teams/{code(i)}")
         # Twice a member of one team: its projects come once.
-        s.members.create(code(3), m.Member(user="ada"), caller=None)
-        s.teams.create(m.Team(code=code(99)))
-        s.members.create(code(99), m.Member(user="bob"), caller=None)
+        s.members.create(code(3), m.Member(user="ada"), caller=self.server)
+        s.teams.create(m.Team(code=code(99)), caller=self.server)
+        s.members.create(code(99), m.Member(user="bob"), caller=self.server)
         self.project("bob's team", 50, team=f"teams/{code(99)}")
-        mine = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller=None)
+        mine = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller=self.server)
         self.project("notes", 40, space=mine.path)
         self.project("same time", 30, space=mine.path)
-        theirs = s.personal_spaces.create(m.PersonalSpace(user="bob"), caller=None)
+        theirs = s.personal_spaces.create(
+            m.PersonalSpace(user="bob"), caller=self.server
+        )
         self.project("bob's notes", 60, space=theirs.path)
-        seen = s.projects.visible_projects("ada", caller=None)
+        seen = s.projects.visible_projects("ada", caller=self.server)
         self.assertEqual(len(seen), 33)
         self.assertEqual(len({r.path for r in seen}), 33)
         updated = [r.value.updated for r in seen]
@@ -100,18 +104,23 @@ class Workspaces(unittest.TestCase):
         self.assertEqual(sorted(r.value.title for r in same), ["same time", "team 30"])
         self.assertEqual([r.path for r in same], sorted(r.path for r in same))
         self.assertEqual(
-            [r.value.title for r in s.projects.visible_projects("bob", caller=None)],
+            [
+                r.value.title
+                for r in s.projects.visible_projects("bob", caller=self.server)
+            ],
             ["bob's notes", "bob's team"],
         )
-        self.assertEqual(s.projects.visible_projects("nobody", caller=None), [])
+        self.assertEqual(s.projects.visible_projects("nobody", caller=self.server), [])
         with self.assertRaises(self.c.InvalidError):
-            s.projects.visible_projects("x" * 41, caller=None)
+            s.projects.visible_projects("x" * 41, caller=self.server)
 
     def test_who_may_do_what(self) -> None:
         s, m, c = self.store, self.m, self.c
-        team = s.teams.create(m.Team(code=code(1)), caller=None).path
+        team = s.teams.create(m.Team(code=code(1)), caller=self.server).path
         for user, role in (("olga", "Owner"), ("eve", "Editor"), ("vic", "Viewer")):
-            s.members.create(code(1), m.Member(user=user, role=role), caller=None)
+            s.members.create(
+                code(1), m.Member(user=user, role=role), caller=self.server
+            )
         # An editor writes the team's projects; a viewer only reads them.
         p = self.project("plan", 1, caller="eve", team=team)
         with self.assertRaises(c.DeniedError):
@@ -133,7 +142,7 @@ class Workspaces(unittest.TestCase):
             self.project("not bob's", 3, caller="eve", space=theirs.path)
         seen = s.projects.list(caller="vic")
         self.assertEqual([r.value.title for r in seen], ["Plan"])
-        self.assertEqual(len(s.projects.list(caller=None)), 2)
+        self.assertEqual(len(s.projects.list(caller=self.server)), 2)
         # Moving a project to a team needs a right in both.
         with self.assertRaises(c.DeniedError):
             moved = {"team": None, "space": theirs.path}
@@ -152,6 +161,41 @@ class Workspaces(unittest.TestCase):
         with self.assertRaises(c.DeniedError):
             s.projects.delete(p.key, caller="vic")
         self.assertTrue(s.projects.delete(p.key, caller="eve"))
+
+    def test_a_caller_is_never_assumed(self) -> None:
+        s, m, c = self.store, self.m, self.c
+        ada = s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="ada")
+        plan = self.project("plan", 1, caller="ada", space=ada.path)
+        # A missing identity is a user who is not signed in, not the server.
+        for nobody in (None, ""):
+            for call in (
+                lambda: s.projects.get(plan.key, caller=nobody),
+                lambda: s.projects.get("0" * 20, caller=nobody),
+                lambda: s.projects.list(caller=nobody),
+                lambda: s.projects.of_space(ada.path, caller=nobody),
+                lambda: s.projects.visible_projects("ada", caller=nobody),
+                lambda: s.projects.update(plan.key, {"title": "x"}, caller=nobody),
+                lambda: s.projects.delete(plan.key, caller=nobody),
+                lambda: s.personal_spaces.create(
+                    m.PersonalSpace(user="ada"), caller=nobody
+                ),
+            ):
+                with self.assertRaises(c.DeniedError):
+                    call()
+        # Nobody makes a space in another's name, nor gives them theirs.
+        with self.assertRaises(c.DeniedError):
+            s.personal_spaces.create(m.PersonalSpace(user="ada"), caller="eve")
+        with self.assertRaises(c.DeniedError):
+            s.personal_spaces.update(
+                ada.key, {"user": "eve"}, caller="ada", token=ada.token
+            )
+        # A stranger is refused alike whether the team exists or not, and the
+        # refusal repeats neither who asked nor what.
+        with self.assertRaises(c.DeniedError) as refused:
+            self.project("no", 2, caller="eve", team=f"teams/{code(7)}")
+        self.assertEqual(
+            str(refused.exception), "the caller may not create this Project"
+        )
 
 
 if __name__ == "__main__":

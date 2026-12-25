@@ -8,11 +8,13 @@ The context function of the profile receives a `Request` and gives the database'
 (a text), a `Tenant`, or None for the default database. Every call names its caller,
 checked against the actors and rights of the model (`RIGHTS`, `QUERY_RIGHTS`): who
 holds an actor is read in Firestore (`HOLDERS`), or a `Tenant`'s roles name the
-actors the caller's credentials give; a caller of None is a trusted server.
+actors the caller's credentials give; the server acting on its own is `SERVER`, and a
+missing caller is refused.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -71,6 +73,27 @@ def authorize(tenant: Tenant, cls: str, action: str) -> None:
         raise DeniedError(f"no role of the caller may {action} {cls}")
 
 
+class Server:
+    """The server itself as a caller, acting on its own: nothing is checked for it.
+    Give `SERVER` on purpose; a missing identity is never taken for it."""
+
+
+SERVER = Server()
+
+# Who makes a call: the identity authentication gave, or the server.
+Caller = str | Server
+
+
+def identify(caller: Caller) -> str | None:
+    """The caller's identity, None for the server; DeniedError when it is missing
+    (None, an empty text), as for a user who is not signed in."""
+    if isinstance(caller, Server):
+        return None
+    if not isinstance(caller, str) or not caller:
+        raise DeniedError("a call names its caller")
+    return caller
+
+
 @dataclass(frozen=True)
 class Holder:
     """Who holds an actor: on the documents of `cls` (None: every caller), the
@@ -102,6 +125,16 @@ class QueryRight:
     actor: str
     objects: tuple[tuple[str, str], ...] = ()
     caller: str | None = None
+
+
+def moves(cls: str, changed: Mapping[str, Any]) -> bool:
+    """Whether changing these values of a document may change who holds a right on
+    it: the reference a right goes through, or the text that names a holder."""
+    rights = RIGHTS.get((cls, "change"), ())
+    if any(r.via in changed for r in rights if r.via is not None):
+        return True
+    own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
+    return any(h.user in changed for h in own if h.parts is None)
 
 
 # Per actor of the model: who holds it; none: the callers whose credentials
@@ -138,7 +171,7 @@ RIGHTS: dict[tuple[str, str], tuple[Right, ...]] = {
     ("Member", "delete"): (Right("Owner", on="Team"),),
     ("Member", "read"): (Right("Viewer", on="Team"),),
     ("PersonalSpace", "change"): (Right("Owner", on="PersonalSpace"),),
-    ("PersonalSpace", "create"): (Right("User"),),
+    ("PersonalSpace", "create"): (Right("Owner", on="PersonalSpace"),),
     ("PersonalSpace", "delete"): (Right("Owner", on="PersonalSpace"),),
     ("PersonalSpace", "read"): (Right("Owner", on="PersonalSpace"),),
     ("Project", "change"): (

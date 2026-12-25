@@ -2,8 +2,8 @@
 //! enforced by the store on every call.
 //!
 //! Every repository method takes the caller's identity (`caller`, the
-//! subject authentication gave; `None` for a trusted server acting on its
-//! own). A call is allowed when one of the rights of its class and action
+//! subject authentication gave, or `access.SERVER` for the server acting on
+//! its own; a missing identity is refused, never taken for the server). A call is allowed when one of the rights of its class and action
 //! (or of its query) lets the caller: the caller holds the right's actor, or
 //! an actor that is a kind of it, on the document the right is about (the
 //! document itself, the one a reference field leads to, its parent's), or
@@ -413,6 +413,27 @@ fn close(out: &mut String, empty: bool) {
 
 const ACCESS_CLASSES: &str = r#"
 
+class Server:
+    """The server itself as a caller, acting on its own: nothing is checked for it.
+    Give `SERVER` on purpose; a missing identity is never taken for it."""
+
+
+SERVER = Server()
+
+# Who makes a call: the identity authentication gave, or the server.
+Caller = str | Server
+
+
+def identify(caller: Caller) -> str | None:
+    """The caller's identity, None for the server; DeniedError when it is missing
+    (None, an empty text), as for a user who is not signed in."""
+    if isinstance(caller, Server):
+        return None
+    if not isinstance(caller, str) or not caller:
+        raise DeniedError("a call names its caller")
+    return caller
+
+
 @dataclass(frozen=True)
 class Holder:
     """Who holds an actor: on the documents of `cls` (None: every caller), the
@@ -444,6 +465,16 @@ class QueryRight:
     actor: str
     objects: tuple[tuple[str, str], ...] = ()
     caller: str | None = None
+
+
+def moves(cls: str, changed: Mapping[str, Any]) -> bool:
+    """Whether changing these values of a document may change who holds a right on
+    it: the reference a right goes through, or the text that names a holder."""
+    rights = RIGHTS.get((cls, "change"), ())
+    if any(r.via in changed for r in rights if r.via is not None):
+        return True
+    own = [h for hs in HOLDERS.values() for h in hs if h.cls == cls]
+    return any(h.user in changed for h in own if h.parts is None)
 
 
 "#;
@@ -582,7 +613,7 @@ pub(crate) fn store_methods(given: &str) -> String {
             "self".into(),
             "client: Any".into(),
             "tx: Any".into(),
-            "caller: str | None".into(),
+            "caller: access.Caller".into(),
             "cls: str".into(),
             "action: str".into(),
             "path: str".into(),
@@ -597,7 +628,7 @@ pub(crate) fn store_methods(given: &str) -> String {
         &[
             "self".into(),
             "client: Any".into(),
-            "caller: str | None".into(),
+            "caller: access.Caller".into(),
             "cls: str".into(),
             "snaps: Iterable[Any]".into(),
         ],
@@ -609,7 +640,7 @@ pub(crate) fn store_methods(given: &str) -> String {
         "ask",
         &[
             "self".into(),
-            "caller: str | None".into(),
+            "caller: access.Caller".into(),
             "cls: str".into(),
             "query: str".into(),
             "given: Mapping[str, Any]".into(),
@@ -621,18 +652,36 @@ pub(crate) fn store_methods(given: &str) -> String {
 }
 
 const ALLOW_BODY: &str = r#"        """Raise DeniedError unless the caller may do the action on the document at
-        `path` (`caller` None: a trusted server, which may)."""
-        if caller is None:
+        `path`; the server may."""
+        who = access.identify(caller)
+        if who is None:
             return
         roles = self.roles(cls, action)
-        if not _allowed(client, tx, caller, roles, cls, action, path, data):
-            raise DeniedError(f"{caller} may not {action} {path}")
+        if not _allowed(client, tx, who, roles, cls, action, path, data):
+            raise DeniedError(f"the caller may not {action} this {cls}")
+
+    def allow_copies(
+        self,
+        client: Any,
+        tx: Any,
+        caller: access.Caller,
+        shape: Shape,
+        data: Mapping[str, Any],
+    ) -> None:
+        """Raise DeniedError unless the caller may read the documents whose values
+        `data` copies: a copy shows them."""
+        for reference, cls in sorted({(c.reference, c.source) for c in shape.copies}):
+            path = data.get(reference)
+            if path is not None and access.identify(caller) is not None:
+                source = _require(client, tx, path)
+                self.allow(client, tx, caller, cls, "read", path, source)
 
 "#;
 
 const READABLE_BODY: &str = r#"        """The documents the caller may read, in their order: whether the caller holds
         an actor on a document is read once per document."""
-        if caller is None:
+        who = access.identify(caller)
+        if who is None:
             return list(snaps)
         roles = self.roles(cls, "read")
         seen: dict[tuple[Any, ...], bool] = {}
@@ -644,7 +693,7 @@ const READABLE_BODY: &str = r#"        """The documents the caller may read, in 
             if (cls, path) in key:
                 key = (path,)
             if key not in seen:
-                args = (client, None, caller, roles, cls, "read", path, data)
+                args = (client, None, who, roles, cls, "read", path, data)
                 seen[key] = _allowed(*args)
             if seen[key]:
                 out.append(snap)
@@ -653,20 +702,21 @@ const READABLE_BODY: &str = r#"        """The documents the caller may read, in 
 "#;
 
 const ASK_BODY: &str = r#"        """Raise DeniedError unless the caller may ask the query with the parameters
-        `given` (`caller` None: a trusted server, which may)."""
-        if caller is None:
+        `given`; the server may."""
+        who = access.identify(caller)
+        if who is None:
             return
         client = self.client(cls, "read")
         roles = self.roles(cls, "read")
         for right in access.QUERY_RIGHTS.get(query, ()):
-            if right.caller is not None and given[right.caller] != caller:
+            if right.caller is not None and given[right.caller] != who:
                 continue
             actors = access.SPECIFIC[right.actor]
             objects = [(c, str(given[p])) for p, c in right.objects]
             places: list[tuple[str, str] | None] = [*objects] or [None]
-            if all(_holds(client, None, caller, roles, actors, w) for w in places):
+            if all(_holds(client, None, who, roles, actors, w) for w in places):
                 return
-        raise DeniedError(f"{caller} may not ask {query}")
+        raise DeniedError(f"the caller may not ask {query}")
 
 "#;
 
@@ -677,7 +727,7 @@ pub(crate) fn with_caller(s: &Schema, mut params: Vec<String>) -> Vec<String> {
             params.push("*".into());
         }
         let star = params.iter().position(|p| p == "*").expect("a star");
-        params.insert(star + 1, "caller: str | None".into());
+        params.insert(star + 1, "caller: access.Caller".into());
     }
     params
 }
@@ -693,7 +743,7 @@ pub(crate) fn args(s: &Schema, mut args: Vec<String>) -> Vec<String> {
 /// The fixed methods of the store as they read with rights checked: each
 /// takes the caller and checks it inside its transaction.
 pub(crate) fn checked(methods: &str) -> String {
-    let edits: [(&str, String); 10] = [
+    let edits: [(&str, String); 13] = [
         ("        access.authorize(tenant, cls, action)\n", String::new()),
         (
             "    def create_document(\n        self, shape: Shape, cls: type[T], parent: str | None, value: T\n    ) -> Read[T]:\n",
@@ -706,14 +756,14 @@ pub(crate) fn checked(methods: &str) -> String {
                     "cls: type[T]".into(),
                     "parent: str | None".into(),
                     "value: T".into(),
-                    "caller: str | None".into(),
+                    "caller: access.Caller".into(),
                 ],
                 "Read[T]",
             ),
         ),
         (
-            "            _fill(client, tx, shape, data)\n            if ref.get(transaction=tx).exists:\n",
-            "            _fill(client, tx, shape, data)\n            self.allow(client, tx, caller, shape.name, \"create\", ref.path, data)\n            if ref.get(transaction=tx).exists:\n".into(),
+            "            if parent is not None:\n                _require(client, tx, parent)\n            _fill(client, tx, shape, data)\n",
+            "            self.allow(client, tx, caller, shape.name, \"create\", ref.path, data)\n            if parent is not None:\n                _require(client, tx, parent)\n            _fill(client, tx, shape, data)\n            self.allow_copies(client, tx, caller, shape, data)\n".into(),
         ),
         (
             "    def get_document(self, shape: Shape, cls: type[T], path: str) -> Read[T] | None:\n        \"\"\"The document at `path`, or None.\"\"\"\n        snap = self.client(shape.name, \"read\").document(path).get()\n        return _wrap(shape, cls, snap) if snap.exists else None\n",
@@ -725,10 +775,10 @@ pub(crate) fn checked(methods: &str) -> String {
                     "shape: Shape".into(),
                     "cls: type[T]".into(),
                     "path: str".into(),
-                    "caller: str | None".into(),
+                    "caller: access.Caller".into(),
                 ],
                 "Read[T] | None",
-            ) + "        \"\"\"The document at `path`, or None; DeniedError if the caller may not\n        read it.\"\"\"\n        client = self.client(shape.name, \"read\")\n        snap = client.document(path).get()\n        if not snap.exists:\n            return None\n        data = snap.to_dict() or {}\n        self.allow(client, None, caller, shape.name, \"read\", path, data)\n        return _wrap(shape, cls, snap)\n",
+            ) + "        \"\"\"The document at `path`, or None; DeniedError if the caller may not\n        read it.\"\"\"\n        access.identify(caller)\n        client = self.client(shape.name, \"read\")\n        snap = client.document(path).get()\n        if not snap.exists:\n            return None\n        data = snap.to_dict() or {}\n        self.allow(client, None, caller, shape.name, \"read\", path, data)\n        return _wrap(shape, cls, snap)\n",
         ),
         (
             "    def list_documents(\n        self, shape: Shape, cls: type[T], parent: str | None\n    ) -> list[Read[T]]:\n        \"\"\"Every document of a collection, by key.\"\"\"\n",
@@ -740,7 +790,7 @@ pub(crate) fn checked(methods: &str) -> String {
                     "shape: Shape".into(),
                     "cls: type[T]".into(),
                     "parent: str | None".into(),
-                    "caller: str | None".into(),
+                    "caller: access.Caller".into(),
                 ],
                 "list[Read[T]]",
             ) + "        \"\"\"Every document of a collection that the caller may read, by key.\"\"\"\n",
@@ -751,11 +801,23 @@ pub(crate) fn checked(methods: &str) -> String {
         ),
         (
             "        given: Mapping[str, Any],\n        token: Any,\n    ) -> Read[T]:\n",
-            "        given: Mapping[str, Any],\n        token: Any,\n        caller: str | None,\n    ) -> Read[T]:\n".into(),
+            "        given: Mapping[str, Any],\n        token: Any,\n        caller: access.Caller,\n    ) -> Read[T]:\n".into(),
         ),
         (
             "            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**(snap.to_dict() or {}), **data})\n",
-            "            stored = snap.to_dict() or {}\n            self.allow(client, tx, caller, shape.name, \"change\", path, stored)\n            rights = access.RIGHTS.get((shape.name, \"change\"), ())\n            if any(r.via in data for r in rights if r.via is not None):\n                merged = {**stored, **data}\n                self.allow(client, tx, caller, shape.name, \"change\", path, merged)\n            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**stored, **data})\n".into(),
+            "            stored = snap.to_dict() or {}\n            self.allow(client, tx, caller, shape.name, \"change\", path, stored)\n            if access.moves(shape.name, data):\n                merged = {**stored, **data}\n                self.allow(client, tx, caller, shape.name, \"change\", path, merged)\n            contract.check_token(shape, token, _token(shape, snap))\n            contract.check_owners(shape, {**stored, **data})\n".into(),
+        ),
+        (
+            "            _fill(client, tx, shape, data)\n            copies = _dependents(",
+            "            _fill(client, tx, shape, data)\n            self.allow_copies(client, tx, caller, shape, data)\n            copies = _dependents(".into(),
+        ),
+        (
+            "        data = contract.changes(shape, given)\n",
+            "        access.identify(caller)\n        data = contract.changes(shape, given)\n".into(),
+        ),
+        (
+            "`token` (when given) was read.\"\"\"\n",
+            "`token` (when given) was read.\"\"\"\n        access.identify(caller)\n".into(),
         ),
         (
             "    def delete_document(self, shape: Shape, path: str, token: Any) -> bool:\n",
@@ -767,7 +829,7 @@ pub(crate) fn checked(methods: &str) -> String {
                     "shape: Shape".into(),
                     "path: str".into(),
                     "token: Any".into(),
-                    "caller: str | None".into(),
+                    "caller: access.Caller".into(),
                 ],
                 "bool",
             ),

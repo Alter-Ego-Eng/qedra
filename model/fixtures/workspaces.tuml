@@ -81,9 +81,9 @@ An Owner may change and delete a Team.
 A User may create a Team.
 > Its first owner is made a member by the server.
 
-A User may create a PersonalSpace.
-
-An Owner may read, change and delete a PersonalSpace.
+An Owner may create, read, change and delete a PersonalSpace.
+> Their own only: the space names the caller as its user, so nobody makes one
+> in another's name.
 
 An Administrator may create, read, change and delete a Team.
 

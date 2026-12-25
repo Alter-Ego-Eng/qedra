@@ -235,7 +235,7 @@ class Store:
         cls: type[T],
         parent: str | None,
         value: T,
-        caller: str | None,
+        caller: access.Caller,
     ) -> Read[T]:
         """Create a document; ConflictError if it exists, NotFoundError without
         its parent or a document it refers to."""
@@ -249,10 +249,11 @@ class Store:
 
         @firestore.transactional  # type: ignore[untyped-decorator, misc, unused-ignore]
         def run(tx: Any) -> None:
+            self.allow(client, tx, caller, shape.name, "create", ref.path, data)
             if parent is not None:
                 _require(client, tx, parent)
             _fill(client, tx, shape, data)
-            self.allow(client, tx, caller, shape.name, "create", ref.path, data)
+            self.allow_copies(client, tx, caller, shape, data)
             if ref.get(transaction=tx).exists:
                 raise ConflictError(f"{ref.path} exists already")
             tx.create(ref, data)
@@ -261,10 +262,11 @@ class Store:
         return _wrap(shape, cls, ref.get())
 
     def get_document(
-        self, shape: Shape, cls: type[T], path: str, caller: str | None
+        self, shape: Shape, cls: type[T], path: str, caller: access.Caller
     ) -> Read[T] | None:
         """The document at `path`, or None; DeniedError if the caller may not
         read it."""
+        access.identify(caller)
         client = self.client(shape.name, "read")
         snap = client.document(path).get()
         if not snap.exists:
@@ -274,7 +276,7 @@ class Store:
         return _wrap(shape, cls, snap)
 
     def list_documents(
-        self, shape: Shape, cls: type[T], parent: str | None, caller: str | None
+        self, shape: Shape, cls: type[T], parent: str | None, caller: access.Caller
     ) -> list[Read[T]]:
         """Every document of a collection that the caller may read, by key."""
         client = self.client(shape.name, "read")
@@ -289,10 +291,11 @@ class Store:
         path: str,
         given: Mapping[str, Any],
         token: Any,
-        caller: str | None,
+        caller: access.Caller,
     ) -> Read[T]:
         """Change some values; ConflictError if the document changed since `token`
         was read, NotFoundError if it does not exist."""
+        access.identify(caller)
         data = contract.changes(shape, given)
         client = self.client(shape.name, "write")
         ref = client.document(path)
@@ -304,13 +307,13 @@ class Store:
                 raise NotFoundError(f"no document at {path}")
             stored = snap.to_dict() or {}
             self.allow(client, tx, caller, shape.name, "change", path, stored)
-            rights = access.RIGHTS.get((shape.name, "change"), ())
-            if any(r.via in data for r in rights if r.via is not None):
+            if access.moves(shape.name, data):
                 merged = {**stored, **data}
                 self.allow(client, tx, caller, shape.name, "change", path, merged)
             contract.check_token(shape, token, _token(shape, snap))
             contract.check_owners(shape, {**stored, **data})
             _fill(client, tx, shape, data)
+            self.allow_copies(client, tx, caller, shape, data)
             copies = _dependents(client, tx, shape, path, data)
             if shape.concurrency == "version":
                 version = (snap.to_dict() or {}).get(contract.VERSION, 0)
@@ -323,11 +326,12 @@ class Store:
         return _wrap(shape, cls, ref.get())
 
     def delete_document(
-        self, shape: Shape, path: str, token: Any, caller: str | None
+        self, shape: Shape, path: str, token: Any, caller: access.Caller
     ) -> bool:
         """Delete a document: False when there is none. RefusedError while it has
         parts or another document refers to it; ConflictError if it changed since
         `token` (when given) was read."""
+        access.identify(caller)
         client = self.client(shape.name, "write")
         ref = client.document(path)
 
@@ -363,26 +367,44 @@ class Store:
         self,
         client: Any,
         tx: Any,
-        caller: str | None,
+        caller: access.Caller,
         cls: str,
         action: str,
         path: str,
         data: Mapping[str, Any],
     ) -> None:
         """Raise DeniedError unless the caller may do the action on the document at
-        `path` (`caller` None: a trusted server, which may)."""
-        if caller is None:
+        `path`; the server may."""
+        who = access.identify(caller)
+        if who is None:
             return
         roles = self.roles(cls, action)
-        if not _allowed(client, tx, caller, roles, cls, action, path, data):
-            raise DeniedError(f"{caller} may not {action} {path}")
+        if not _allowed(client, tx, who, roles, cls, action, path, data):
+            raise DeniedError(f"the caller may not {action} this {cls}")
+
+    def allow_copies(
+        self,
+        client: Any,
+        tx: Any,
+        caller: access.Caller,
+        shape: Shape,
+        data: Mapping[str, Any],
+    ) -> None:
+        """Raise DeniedError unless the caller may read the documents whose values
+        `data` copies: a copy shows them."""
+        for reference, cls in sorted({(c.reference, c.source) for c in shape.copies}):
+            path = data.get(reference)
+            if path is not None and access.identify(caller) is not None:
+                source = _require(client, tx, path)
+                self.allow(client, tx, caller, cls, "read", path, source)
 
     def readable(
-        self, client: Any, caller: str | None, cls: str, snaps: Iterable[Any]
+        self, client: Any, caller: access.Caller, cls: str, snaps: Iterable[Any]
     ) -> list[Any]:
         """The documents the caller may read, in their order: whether the caller holds
         an actor on a document is read once per document."""
-        if caller is None:
+        who = access.identify(caller)
+        if who is None:
             return list(snaps)
         roles = self.roles(cls, "read")
         seen: dict[tuple[Any, ...], bool] = {}
@@ -394,30 +416,31 @@ class Store:
             if (cls, path) in key:
                 key = (path,)
             if key not in seen:
-                args = (client, None, caller, roles, cls, "read", path, data)
+                args = (client, None, who, roles, cls, "read", path, data)
                 seen[key] = _allowed(*args)
             if seen[key]:
                 out.append(snap)
         return out
 
     def ask(
-        self, caller: str | None, cls: str, query: str, given: Mapping[str, Any]
+        self, caller: access.Caller, cls: str, query: str, given: Mapping[str, Any]
     ) -> None:
         """Raise DeniedError unless the caller may ask the query with the parameters
-        `given` (`caller` None: a trusted server, which may)."""
-        if caller is None:
+        `given`; the server may."""
+        who = access.identify(caller)
+        if who is None:
             return
         client = self.client(cls, "read")
         roles = self.roles(cls, "read")
         for right in access.QUERY_RIGHTS.get(query, ()):
-            if right.caller is not None and given[right.caller] != caller:
+            if right.caller is not None and given[right.caller] != who:
                 continue
             actors = access.SPECIFIC[right.actor]
             objects = [(c, str(given[p])) for p, c in right.objects]
             places: list[tuple[str, str] | None] = [*objects] or [None]
-            if all(_holds(client, None, caller, roles, actors, w) for w in places):
+            if all(_holds(client, None, who, roles, actors, w) for w in places):
                 return
-        raise DeniedError(f"{caller} may not ask {query}")
+        raise DeniedError(f"the caller may not ask {query}")
 
 
 class MemberRepository:
@@ -426,17 +449,21 @@ class MemberRepository:
     def __init__(self, store: Store) -> None:
         self._store = store
 
-    def create(self, team: str, value: Member, *, caller: str | None) -> Read[Member]:
+    def create(
+        self, team: str, value: Member, *, caller: access.Caller
+    ) -> Read[Member]:
         """Create a Member; ConflictError if it exists."""
         parent = paths.team_path(team)
         return self._store.create_document(model.MEMBER, Member, parent, value, caller)
 
-    def get(self, team: str, member: str, *, caller: str | None) -> Read[Member] | None:
+    def get(
+        self, team: str, member: str, *, caller: access.Caller
+    ) -> Read[Member] | None:
         """The Member, or None."""
         path = paths.member_path(team, member)
         return self._store.get_document(model.MEMBER, Member, path, caller)
 
-    def list(self, team: str, *, caller: str | None) -> Sequence[Read[Member]]:
+    def list(self, team: str, *, caller: access.Caller) -> Sequence[Read[Member]]:
         """Every Member of a Team, by key."""
         parent = paths.team_path(team)
         return self._store.list_documents(model.MEMBER, Member, parent, caller)
@@ -447,7 +474,7 @@ class MemberRepository:
         member: str,
         changes: Mapping[str, Any],
         *,
-        caller: str | None,
+        caller: access.Caller,
         token: Any = None,
     ) -> Read[Member]:
         """Change some values, with the token `get` gave; ConflictError if the
@@ -459,7 +486,7 @@ class MemberRepository:
         )
 
     def delete(
-        self, team: str, member: str, *, caller: str | None, token: Any = None
+        self, team: str, member: str, *, caller: access.Caller, token: Any = None
     ) -> bool:
         """Delete the Member: False when there is none."""
         path = paths.member_path(team, member)
@@ -472,16 +499,16 @@ class TeamRepository:
     def __init__(self, store: Store) -> None:
         self._store = store
 
-    def create(self, value: Team, *, caller: str | None) -> Read[Team]:
+    def create(self, value: Team, *, caller: access.Caller) -> Read[Team]:
         """Create a Team; ConflictError if it exists."""
         return self._store.create_document(model.TEAM, Team, None, value, caller)
 
-    def get(self, team: str, *, caller: str | None) -> Read[Team] | None:
+    def get(self, team: str, *, caller: access.Caller) -> Read[Team] | None:
         """The Team, or None."""
         path = paths.team_path(team)
         return self._store.get_document(model.TEAM, Team, path, caller)
 
-    def list(self, *, caller: str | None) -> Sequence[Read[Team]]:
+    def list(self, *, caller: access.Caller) -> Sequence[Read[Team]]:
         """Every Team, by key."""
         return self._store.list_documents(model.TEAM, Team, None, caller)
 
@@ -490,7 +517,7 @@ class TeamRepository:
         team: str,
         changes: Mapping[str, Any],
         *,
-        caller: str | None,
+        caller: access.Caller,
         token: Any = None,
     ) -> Read[Team]:
         """Change some values, with the token `get` gave; ConflictError if the
@@ -501,7 +528,7 @@ class TeamRepository:
             model.TEAM, Team, path, changes, token, caller
         )
 
-    def delete(self, team: str, *, caller: str | None, token: Any = None) -> bool:
+    def delete(self, team: str, *, caller: access.Caller, token: Any = None) -> bool:
         """Delete the Team: False when there is none."""
         path = paths.team_path(team)
         return self._store.delete_document(model.TEAM, path, token, caller)
@@ -514,7 +541,7 @@ class PersonalSpaceRepository:
         self._store = store
 
     def create(
-        self, value: PersonalSpace, *, caller: str | None
+        self, value: PersonalSpace, *, caller: access.Caller
     ) -> Read[PersonalSpace]:
         """Create a PersonalSpace; ConflictError if it exists."""
         return self._store.create_document(
@@ -522,7 +549,7 @@ class PersonalSpaceRepository:
         )
 
     def get(
-        self, personal_space: str, *, caller: str | None
+        self, personal_space: str, *, caller: access.Caller
     ) -> Read[PersonalSpace] | None:
         """The PersonalSpace, or None."""
         path = paths.personal_space_path(personal_space)
@@ -530,7 +557,7 @@ class PersonalSpaceRepository:
             model.PERSONAL_SPACE, PersonalSpace, path, caller
         )
 
-    def list(self, *, caller: str | None) -> Sequence[Read[PersonalSpace]]:
+    def list(self, *, caller: access.Caller) -> Sequence[Read[PersonalSpace]]:
         """Every PersonalSpace, by key."""
         return self._store.list_documents(
             model.PERSONAL_SPACE, PersonalSpace, None, caller
@@ -541,7 +568,7 @@ class PersonalSpaceRepository:
         personal_space: str,
         changes: Mapping[str, Any],
         *,
-        caller: str | None,
+        caller: access.Caller,
         token: Any = None,
     ) -> Read[PersonalSpace]:
         """Change some values, with the token `get` gave; ConflictError if the
@@ -553,7 +580,7 @@ class PersonalSpaceRepository:
         )
 
     def delete(
-        self, personal_space: str, *, caller: str | None, token: Any = None
+        self, personal_space: str, *, caller: access.Caller, token: Any = None
     ) -> bool:
         """Delete the PersonalSpace: False when there is none."""
         path = paths.personal_space_path(personal_space)
@@ -566,16 +593,16 @@ class ProjectRepository:
     def __init__(self, store: Store) -> None:
         self._store = store
 
-    def create(self, value: Project, *, caller: str | None) -> Read[Project]:
+    def create(self, value: Project, *, caller: access.Caller) -> Read[Project]:
         """Create a Project; ConflictError if it exists."""
         return self._store.create_document(model.PROJECT, Project, None, value, caller)
 
-    def get(self, project: str, *, caller: str | None) -> Read[Project] | None:
+    def get(self, project: str, *, caller: access.Caller) -> Read[Project] | None:
         """The Project, or None."""
         path = paths.project_path(project)
         return self._store.get_document(model.PROJECT, Project, path, caller)
 
-    def list(self, *, caller: str | None) -> Sequence[Read[Project]]:
+    def list(self, *, caller: access.Caller) -> Sequence[Read[Project]]:
         """Every Project, by key."""
         return self._store.list_documents(model.PROJECT, Project, None, caller)
 
@@ -584,7 +611,7 @@ class ProjectRepository:
         project: str,
         changes: Mapping[str, Any],
         *,
-        caller: str | None,
+        caller: access.Caller,
         token: Any = None,
     ) -> Read[Project]:
         """Change some values, with the token `get` gave; ConflictError if the
@@ -595,12 +622,12 @@ class ProjectRepository:
             model.PROJECT, Project, path, changes, token, caller
         )
 
-    def delete(self, project: str, *, caller: str | None, token: Any = None) -> bool:
+    def delete(self, project: str, *, caller: access.Caller, token: Any = None) -> bool:
         """Delete the Project: False when there is none."""
         path = paths.project_path(project)
         return self._store.delete_document(model.PROJECT, path, token, caller)
 
-    def of_team(self, team: str, *, caller: str | None) -> Sequence[Read[Project]]:
+    def of_team(self, team: str, *, caller: access.Caller) -> Sequence[Read[Project]]:
         """The projects that belong to the Team at the path `team` (as
         `paths.team_path` gives it).
         """
@@ -611,7 +638,7 @@ class ProjectRepository:
         snaps = self._store.readable(client, caller, "Project", query.stream())
         return [_wrap(model.PROJECT, Project, snap) for snap in snaps]
 
-    def of_space(self, space: str, *, caller: str | None) -> Sequence[Read[Project]]:
+    def of_space(self, space: str, *, caller: access.Caller) -> Sequence[Read[Project]]:
         """The projects that belong to the PersonalSpace at the path `space` (as
         `paths.personal_space_path` gives it).
         """
@@ -623,7 +650,7 @@ class ProjectRepository:
         return [_wrap(model.PROJECT, Project, snap) for snap in snaps]
 
     def team_projects(
-        self, wanted: str, *, caller: str | None
+        self, wanted: str, *, caller: access.Caller
     ) -> Sequence[Read[Project]]:
         """The projects of one team, the most recently updated first (query `team
         projects`).
@@ -638,7 +665,7 @@ class ProjectRepository:
         return [_wrap(model.PROJECT, Project, snap) for snap in query.stream()]
 
     def visible_projects(
-        self, wanted: str, *, caller: str | None
+        self, wanted: str, *, caller: access.Caller
     ) -> Sequence[Read[Project]]:
         """The projects a user can see: those of their personal space and those of
         every team they are a member of, the most recently updated first (query

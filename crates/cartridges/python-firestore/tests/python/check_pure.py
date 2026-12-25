@@ -314,6 +314,21 @@ def rights_tables():
     assert ("Project", "approve") not in rights.RIGHTS
     asked = rights.QUERY_RIGHTS["visible_projects"]
     assert asked == (rights.QueryRight("User", caller="wanted"),)
+    # The server is named on purpose; a missing caller is refused.
+    assert rights.identify("ada") == "ada"
+    assert rights.identify(rights.SERVER) is None
+    for nobody in (None, "", 7):
+        try:
+            rights.identify(nobody)
+        except contract.DeniedError:
+            raise AssertionError("another package's error") from None
+        except PermissionError:
+            continue
+        raise AssertionError(f"{nobody!r} was taken for a caller")
+    # What moves a right is checked before and after the change.
+    assert rights.moves("Project", {"team": None})
+    assert not rights.moves("Project", {"title": "x"})
+    assert rights.moves("PersonalSpace", {"user": "eve"})
 
 
 for check in [
