@@ -101,6 +101,15 @@ fn every_fixture_generates_rustfmt_clean_rust() {
     if !rustfmt_available() {
         return;
     }
+    every_service(|at, file, code| {
+        if let Err(diff) = rustfmt_clean(code) {
+            panic!("{at} {file} is not rustfmt-clean:\n{diff}");
+        }
+    });
+}
+
+/// `look` at each Rust file of the service of each model that has one.
+fn every_service(look: impl Fn(&str, &str, &str)) {
     let toml = std::fs::read_to_string(format!("{ROOT}/profiles/local.toml")).unwrap();
     let profile = qed_mda::Profile::parse(&toml).unwrap();
     let mut paths: Vec<_> = ["model/domain", "model/fixtures"]
@@ -133,14 +142,81 @@ fn every_fixture_generates_rustfmt_clean_rust() {
         }
         checked += 1;
         for (file, code) in out.files() {
-            if file.ends_with(".rs")
-                && let Err(diff) = rustfmt_clean(code)
-            {
-                panic!("{} {file} is not rustfmt-clean:\n{diff}", path.display());
+            if file.ends_with(".rs") {
+                look(&path.display().to_string(), file, code);
             }
         }
     }
     assert!(checked >= 13, "only {checked} models generate services");
+}
+
+/// The statement of a call to the database, when it is not a text fixed when
+/// the service is compiled: a constant, a literal, or a name bound to them.
+fn unfixed_statement(code: &str) -> Option<String> {
+    let calls = [
+        "query",
+        "query_opt",
+        "query_one",
+        "query_raw",
+        "execute",
+        "batch_execute",
+        "prepare",
+    ];
+    let fixed = |x: &str| {
+        x.starts_with('"')
+            || x.starts_with("r#\"")
+            || !x.is_empty()
+                && x.chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+    };
+    for call in calls {
+        for (at, _) in code.match_indices(&format!(".{call}(")) {
+            let rest = code[at + call.len() + 2..].trim_start();
+            let end = rest.find([',', ')']).unwrap_or(rest.len());
+            let statement = rest[..end].trim();
+            if fixed(statement) {
+                continue;
+            }
+            // `let sql = if lock { A } else { B };`: each branch is fixed.
+            let bound = code[..at].rfind(&format!("let {statement} = ")).map(|b| {
+                let value = &code[b..][code[b..].find('=').unwrap() + 1..];
+                let value = value[..value.find(';').unwrap()].trim();
+                match value.strip_prefix("if ") {
+                    Some(choice) => choice
+                        .split('{')
+                        .skip(1)
+                        .all(|x| fixed(x.split('}').next().unwrap().trim())),
+                    None => fixed(value),
+                }
+            });
+            if bound != Some(true) {
+                return Some(statement.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// No value is ever written into SQL: each statement is a text fixed when
+/// the service is compiled, and values are its parameters.
+#[test]
+fn every_statement_is_fixed_and_binds_its_values() {
+    let calls = std::cell::Cell::new(0);
+    every_service(|at, file, code| {
+        if let Some(statement) = unfixed_statement(code) {
+            panic!("{at} {file}: a statement made while running: {statement}");
+        }
+        calls.set(calls.get() + code.matches("db.query").count());
+    });
+    assert!(calls.get() > 20, "only {} calls seen", calls.get());
+    // The check sees what it should.
+    for code in [
+        "db.query(&format!(\"SELECT {x}\"), &[])",
+        "let sql = format!(\"DELETE FROM {t}\"); tx.execute(&sql, &[])",
+        "let sql = if a { A } else { &other }; db.query(sql, &[])",
+    ] {
+        assert!(unfixed_statement(code).is_some(), "{code}");
+    }
 }
 
 #[test]
