@@ -1,0 +1,1 @@
+A decimal's range may have one bound only (at least 0), which always holds values; integers and measures keep both bounds. Say so in the catalogue.

@@ -118,7 +118,8 @@ A ModelRule is one of:
   - RRangeEmpty
     > Element: attribute, transition (parameter), query (parameter).
     > the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
-    > excluded
+    > excluded; a decimal's range with one bound (`at least 0`) always
+    > holds values
   - RInitialType
     > Element: attribute.
     > the initial value is a literal of the attribute's type, on a
@@ -382,9 +383,11 @@ A ModelRule is one of:
     > most M`) are at least 1 and not above its maximum
   - RRangeBound
     > Element: attribute, transition (parameter), query (parameter).
-    > a range of whole numbers has whole bounds, both included: only a
-    > decimal excludes a bound (`greater than 0 and at most 1`); an
-    > integer takes the next whole number (`from 1 to 5`)
+    > a range of whole numbers has whole bounds, both written and both
+    > included: only a decimal excludes a bound (`greater than 0 and at
+    > most 1`) or has one only (`at least 0`); an integer or a measure
+    > takes the next whole number (`from 1 to 5`) and both bounds, which
+    > fixed-size targets need
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

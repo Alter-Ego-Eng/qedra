@@ -122,7 +122,8 @@ inductive ModelRule where
   | RRangeType
   /-- Element: attribute, transition (parameter), query (parameter).
     the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
-    excluded -/
+    excluded; a decimal's range with one bound (`at least 0`) always
+    holds values -/
   | RRangeEmpty
   /-- Element: attribute.
     the initial value is a literal of the attribute's type, on a
@@ -386,9 +387,11 @@ inductive ModelRule where
     most M`) are at least 1 and not above its maximum -/
   | RListMinimum
   /-- Element: attribute, transition (parameter), query (parameter).
-    a range of whole numbers has whole bounds, both included: only a
-    decimal excludes a bound (`greater than 0 and at most 1`); an
-    integer takes the next whole number (`from 1 to 5`) -/
+    a range of whole numbers has whole bounds, both written and both
+    included: only a decimal excludes a bound (`greater than 0 and at
+    most 1`) or has one only (`at least 0`); an integer or a measure
+    takes the next whole number (`from 1 to 5`) and both bounds, which
+    fixed-size targets need -/
   | RRangeBound
   deriving Repr, BEq, DecidableEq, Inhabited
 
@@ -700,7 +703,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .EAssignTarget => "Element: transition.\n`set` targets a single-valued attribute of the class"
   | .EAssignType => "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
   | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
-  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded"
+  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded; a decimal's range with one bound (`at least 0`) always\nholds values"
   | .RInitialType => "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
   | .RInitialRange => "Element: attribute.\nan integer or decimal initial value lies within the range"
   | .REffectRange => "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
@@ -763,7 +766,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .RFormat => "Element: attribute, operation, transition.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
   | .RTextBounds => "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
   | .RListMinimum => "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
-  | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both included: only a\ndecimal excludes a bound (`greater than 0 and at most 1`); an\ninteger takes the next whole number (`from 1 to 5`)"
+  | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

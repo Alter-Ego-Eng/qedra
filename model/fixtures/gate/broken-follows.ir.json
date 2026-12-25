@@ -141,7 +141,8 @@
             "max": 10000,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -174,7 +175,8 @@
             "max": 1000,
             "maxExcluded": false,
             "min": 1,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {

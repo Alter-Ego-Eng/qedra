@@ -15,6 +15,7 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "PrimType",
     "CharacterKind",
+    "RangeSide",
     "Multiplicity",
     "Range",
     "TypeRef",
@@ -133,6 +134,39 @@ impl CharacterKind {
     }
 }
 
+/// The side on which a range has no bound: `at most 1` and `less than 1`
+/// are unbounded below, `at least 0` and `greater than 0` above.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum RangeSide {
+    Below,
+    Above,
+}
+
+impl RangeSide {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Below,
+        Self::Above,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Below => "Below",
+            Self::Above => "Above",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Below => "",
+            Self::Above => "",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Multiplicity {
@@ -141,9 +175,10 @@ pub struct Multiplicity {
 }
 
 /// The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05
-/// to 1` or, with a bound excluded, `greater than 0 and at most 1`.
-/// Safety-critical targets need them to choose fixed-width types, and the
-/// gate proves that effects keep values within them.
+/// to 1` or, with a bound excluded, `greater than 0 and at most 1`, or a
+/// single bound, `at least 0`. Safety-critical targets need both bounds to
+/// choose fixed-width types, and the gate proves that effects keep values
+/// within them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Range {
@@ -161,6 +196,11 @@ pub struct Range {
     pub min_excluded: bool,
     /// `less than 1`: the max is not a value of the range.
     pub max_excluded: bool,
+    /// The side without a bound, for a decimal's range written with one
+    /// (`at least 0`: above; `less than 1`: below). The min and the max
+    /// are then both the bound written, and the missing side is not
+    /// excluded. None: both bounds hold.
+    pub unbounded: Option<RangeSide>,
 }
 
 /// The type of an attribute or parameter.
@@ -302,11 +342,12 @@ pub fn numeric(t: &TypeRef) -> bool {
 /// Operation "bounds".
 ///
 /// Whether a range bounds a number of the type: any range a decimal, and
-/// an integer one of whole bounds, both in the range (`from 1 to 5`, not
-/// `greater than 0 and at most 5`) (catalogue entry R.RangeBound).
+/// an integer (or a measure) one of whole bounds, both written and both in
+/// the range (`from 1 to 5`, not `greater than 0 and at most 5` or `at
+/// least 1`) (catalogue entry R.RangeBound).
 #[rustfmt::skip]
 pub fn bounds(t: &TypeRef, r: &Range) -> bool {
-    matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if (*t_prim) == PrimType::Decimal) || matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if ((((*t_prim) == PrimType::Int) && r.decimals.is_none()) && (!r.min_excluded)) && (!r.max_excluded))
+    matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if (*t_prim) == PrimType::Decimal) || matches!(t, TypeRef::PrimTypeRef { prim: t_prim, .. } if (((((*t_prim) == PrimType::Int) && r.decimals.is_none()) && (!r.min_excluded)) && (!r.max_excluded)) && r.unbounded.is_none())
 }
 
 /// Operation "measures".
@@ -330,9 +371,9 @@ impl Multiplicity {
 
 #[rustfmt::skip]
 impl Range {
-    /// Rule "a range holds a value": the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+    /// Rule "a range holds a value": the unbounded is present or the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
     pub fn a_range_holds_a_value(&self) -> bool {
-        (self.min < self.max) || (((self.min <= self.max) && (!self.min_excluded)) && (!self.max_excluded))
+        (self.unbounded.is_some() || (self.min < self.max)) || (((self.min <= self.max) && (!self.min_excluded)) && (!self.max_excluded))
     }
 }
 

@@ -64,7 +64,8 @@
             "max": 5000,
             "maxExcluded": false,
             "min": -100,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -88,7 +89,8 @@
           "max": 4095,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {
@@ -152,7 +154,8 @@
             "max": 9,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -176,7 +179,8 @@
           "max": 9,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {
@@ -250,7 +254,8 @@
             "max": 9,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -274,7 +279,8 @@
           "max": 9,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {
@@ -368,7 +374,8 @@
             "max": 9,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -392,7 +399,8 @@
           "max": 9,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {

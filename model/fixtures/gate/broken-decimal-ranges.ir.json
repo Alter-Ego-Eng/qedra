@@ -23,7 +23,8 @@
             "max": 10,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": true
+            "minExcluded": true,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -52,7 +53,8 @@
             "max": 1,
             "maxExcluded": false,
             "min": 1,
-            "minExcluded": true
+            "minExcluded": true,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -85,7 +87,8 @@
             "max": 1,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": true
+            "minExcluded": true,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -118,7 +121,8 @@
             "max": 2,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -151,7 +155,8 @@
             "max": 1,
             "maxExcluded": true,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -259,7 +264,8 @@
                     "max": 2,
                     "maxExcluded": false,
                     "min": 0,
-                    "minExcluded": false
+                    "minExcluded": false,
+                    "unbounded": null
                   },
                   "type": {
                     "PrimTypeRef": {

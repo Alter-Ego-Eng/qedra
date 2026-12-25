@@ -28,6 +28,10 @@ A CharacterKind is one of: Digit, Letter, Uppercase, Lowercase, Any.
 > `character`, any character but a line break. Letters are the Latin
 > alphabet's on every target: no locale decides what a format accepts.
 
+A RangeSide is one of: Below, Above.
+> The side on which a range has no bound: `at most 1` and `less than 1`
+> are unbounded below, `at least 0` and `greater than 0` above.
+
 Operation numeric with t (TypeRef) gives boolean, decreasing the t:
 > Whether a type is a number, which may have a range: an integer (or a
 > measure) or a decimal (catalogue entry R.RangeType).
@@ -36,10 +40,11 @@ Operation numeric with t (TypeRef) gives boolean, decreasing the t:
 
 Operation bounds with t (TypeRef) and r (Range) gives boolean, decreasing the t:
 > Whether a range bounds a number of the type: any range a decimal, and
-> an integer one of whole bounds, both in the range (`from 1 to 5`, not
-> `greater than 0 and at most 5`) (catalogue entry R.RangeBound).
+> an integer (or a measure) one of whole bounds, both written and both in
+> the range (`from 1 to 5`, not `greater than 0 and at most 5` or `at
+> least 1`) (catalogue entry R.RangeBound).
   - true if the t is a PrimTypeRef and the prim of the t is equal to Decimal
-  - true if the t is a PrimTypeRef and the prim of the t is equal to Int and the decimals of the r is absent and the min excluded of the r is equal to false and the max excluded of the r is equal to false
+  - true if the t is a PrimTypeRef and the prim of the t is equal to Int and the decimals of the r is absent and the min excluded of the r is equal to false and the max excluded of the r is equal to false and the unbounded of the r is absent
   - false otherwise
 
 Operation measures with t (TypeRef) and n (integer from negative 9223372036854775807 to 9223372036854775807) gives boolean, decreasing the t:
@@ -60,9 +65,10 @@ Rule "a multiplicity is a range" for a Multiplicity:
 
 A Range has:
 > The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05
-> to 1` or, with a bound excluded, `greater than 0 and at most 1`.
-> Safety-critical targets need them to choose fixed-width types, and the
-> gate proves that effects keep values within them.
+> to 1` or, with a bound excluded, `greater than 0 and at most 1`, or a
+> single bound, `at least 0`. Safety-critical targets need both bounds to
+> choose fixed-width types, and the gate proves that effects keep values
+> within them.
   - min: integer
   - max: integer
     > Whole numbers, or counts of a resolution: a measure's (`with 2
@@ -77,11 +83,17 @@ A Range has:
     > decimals exclude a bound: an integer takes the next whole number.
   - max excluded: boolean
     > `less than 1`: the max is not a value of the range.
+  - unbounded: optional RangeSide
+    > The side without a bound, for a decimal's range written with one
+    > (`at least 0`: above; `less than 1`: below). The min and the max
+    > are then both the bound written, and the missing side is not
+    > excluded. None: both bounds hold.
 
 Rule "a range holds a value" for a Range:
-  the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+  the unbounded is present or the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
 > A range is not empty: its minimum is below its maximum, or equal to it
-> when both bounds are in the range (catalogue entry R.RangeEmpty).
+> when both bounds are in the range; a range with one bound always holds
+> values (catalogue entry R.RangeEmpty).
 
 A TypeRef is abstract.
 > The type of an attribute or parameter.

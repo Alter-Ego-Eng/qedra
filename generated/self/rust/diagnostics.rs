@@ -135,7 +135,8 @@ pub enum ModelRule {
     RRangeType,
     /// Element: attribute, transition (parameter), query (parameter).
     /// the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
-    /// excluded
+    /// excluded; a decimal's range with one bound (`at least 0`) always
+    /// holds values
     RRangeEmpty,
     /// Element: attribute.
     /// the initial value is a literal of the attribute's type, on a
@@ -399,9 +400,11 @@ pub enum ModelRule {
     /// most M`) are at least 1 and not above its maximum
     RListMinimum,
     /// Element: attribute, transition (parameter), query (parameter).
-    /// a range of whole numbers has whole bounds, both included: only a
-    /// decimal excludes a bound (`greater than 0 and at most 1`); an
-    /// integer takes the next whole number (`from 1 to 5`)
+    /// a range of whole numbers has whole bounds, both written and both
+    /// included: only a decimal excludes a bound (`greater than 0 and at
+    /// most 1`) or has one only (`at least 0`); an integer or a measure
+    /// takes the next whole number (`from 1 to 5`) and both bounds, which
+    /// fixed-size targets need
     RRangeBound,
 }
 
@@ -662,7 +665,7 @@ impl ModelRule {
                 "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
             }
             Self::RRangeEmpty => {
-                "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded"
+                "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded; a decimal's range with one bound (`at least 0`) always\nholds values"
             }
             Self::RInitialType => {
                 "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
@@ -839,7 +842,7 @@ impl ModelRule {
                 "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
             }
             Self::RRangeBound => {
-                "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both included: only a\ndecimal excludes a bound (`greater than 0 and at most 1`); an\ninteger takes the next whole number (`from 1 to 5`)"
+                "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
             }
         }
     }

@@ -856,8 +856,9 @@ fn typed(
                     Kind::Integer
                 };
                 if let Some(r) = range {
-                    v.minimum = Some(r.number(r.min, resolution));
-                    v.maximum = Some(r.number(r.max, resolution));
+                    // A decimal's range may have one bound only.
+                    v.minimum = r.has_min().then(|| r.number(r.min, resolution));
+                    v.maximum = r.has_max().then(|| r.number(r.max, resolution));
                     v.minimum_excluded = r.min_excluded;
                     v.maximum_excluded = r.max_excluded;
                 }

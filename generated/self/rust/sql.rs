@@ -88,20 +88,22 @@ pub enum Check {
     /// other targets do (`qed_cartridge_api::pattern`).
     PatternCheck { column: String, pattern: String },
     /// `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
-    /// range of its attribute, a bound excluded or not.
+    /// range of its attribute, a bound excluded or not; a range with one
+    /// bound checks it alone (`CHECK ("utilisation" >= 0)`).
     RangeCheck {
         column: String,
-        minimum: String,
-        maximum: String,
+        minimum: Option<String>,
+        maximum: Option<String>,
         minimum_excluded: bool,
         maximum_excluded: bool,
     },
     /// `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
-    /// value of an array lies within the range of its attribute.
+    /// value of an array lies within the range of its attribute; a range
+    /// with one bound checks it alone (`CHECK (0 <= ALL ("factors"))`).
     ArrayRangeCheck {
         column: String,
-        minimum: String,
-        maximum: String,
+        minimum: Option<String>,
+        maximum: Option<String>,
         minimum_excluded: bool,
         maximum_excluded: bool,
     },

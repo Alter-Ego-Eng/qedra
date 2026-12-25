@@ -528,7 +528,8 @@
             "max": 0,
             "maxExcluded": false,
             "min": 10,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {

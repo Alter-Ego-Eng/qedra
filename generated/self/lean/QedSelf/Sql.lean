@@ -35,11 +35,13 @@ inductive Check where
     other targets do (`qed_cartridge_api::pattern`). -/
   | PatternCheck (column : String) (pattern : String)
   /-- `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
-    range of its attribute, a bound excluded or not. -/
-  | RangeCheck (column : String) (minimum : String) (maximum : String) (minimumExcluded : Bool) (maximumExcluded : Bool)
+    range of its attribute, a bound excluded or not; a range with one
+    bound checks it alone (`CHECK ("utilisation" >= 0)`). -/
+  | RangeCheck (column : String) (minimum : Option String) (maximum : Option String) (minimumExcluded : Bool) (maximumExcluded : Bool)
   /-- `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
-    value of an array lies within the range of its attribute. -/
-  | ArrayRangeCheck (column : String) (minimum : String) (maximum : String) (minimumExcluded : Bool) (maximumExcluded : Bool)
+    value of an array lies within the range of its attribute; a range
+    with one bound checks it alone (`CHECK (0 <= ALL ("factors"))`). -/
+  | ArrayRangeCheck (column : String) (minimum : Option String) (maximum : Option String) (minimumExcluded : Bool) (maximumExcluded : Bool)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Check.toJsonImpl : Check → Json
@@ -49,8 +51,8 @@ partial def Check.toJsonImpl : Check → Json
   | .LengthCheck column minimum => .obj #[("LengthCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
   | .FewestCheck column minimum => .obj #[("FewestCheck", .obj #[("column", toJson column), ("minimum", toJson minimum)])]
   | .PatternCheck column pattern => .obj #[("PatternCheck", .obj #[("column", toJson column), ("pattern", toJson pattern)])]
-  | .RangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("RangeCheck", .obj #[("column", toJson column), ("minimum", toJson minimum), ("maximum", toJson maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
-  | .ArrayRangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("ArrayRangeCheck", .obj #[("column", toJson column), ("minimum", toJson minimum), ("maximum", toJson maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
+  | .RangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("RangeCheck", .obj #[("column", toJson column), ("minimum", (Json.ofOption toJson) minimum), ("maximum", (Json.ofOption toJson) maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
+  | .ArrayRangeCheck column minimum maximum minimumExcluded maximumExcluded => .obj #[("ArrayRangeCheck", .obj #[("column", toJson column), ("minimum", (Json.ofOption toJson) minimum), ("maximum", (Json.ofOption toJson) maximum), ("minimumExcluded", toJson minimumExcluded), ("maximumExcluded", toJson maximumExcluded)])]
 
 instance : ToJson Check := ⟨Check.toJsonImpl⟩
 
@@ -63,8 +65,8 @@ partial def Check.fromJsonImpl (j : Json) : Except String Check := do
   | "LengthCheck" => return .LengthCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
   | "FewestCheck" => return .FewestCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum")
   | "PatternCheck" => return .PatternCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "pattern")
-  | "RangeCheck" => return .RangeCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum") (← body.getWith fromJson? "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
-  | "ArrayRangeCheck" => return .ArrayRangeCheck (← body.getWith fromJson? "column") (← body.getWith fromJson? "minimum") (← body.getWith fromJson? "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
+  | "RangeCheck" => return .RangeCheck (← body.getWith fromJson? "column") (← body.getWith (Json.toOption fromJson?) "minimum") (← body.getWith (Json.toOption fromJson?) "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
+  | "ArrayRangeCheck" => return .ArrayRangeCheck (← body.getWith fromJson? "column") (← body.getWith (Json.toOption fromJson?) "minimum") (← body.getWith (Json.toOption fromJson?) "maximum") (← body.getWith fromJson? "minimumExcluded") (← body.getWith fromJson? "maximumExcluded")
   | t => throw s!"unknown Check variant {t}"
 
 instance : FromJson Check := ⟨Check.fromJsonImpl⟩

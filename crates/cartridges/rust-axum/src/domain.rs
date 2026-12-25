@@ -571,11 +571,11 @@ pub(crate) fn range_expr(r: &Range, ty: &TypeRef) -> String {
 }
 
 /// The condition that a value lies outside a range: `!(0..=1200).contains(
-/// REFERENCE)`, or, when a decimal's range excludes a bound, comparisons of
-/// the `value` with its bounds (`x <= Decimal::new(0, 0) || x >
-/// Decimal::new(1, 0)`).
+/// REFERENCE)`, or, when a decimal's range excludes a bound or has one
+/// only, comparisons of the `value` with its bounds (`x <= Decimal::new(0,
+/// 0) || x > Decimal::new(1, 0)`, `x < Decimal::new(0, 0)`).
 pub(crate) fn outside(r: &Range, ty: &TypeRef, reference: &str, value: &str) -> Doc {
-    if !r.min_excluded && !r.max_excluded {
+    if !r.min_excluded && !r.max_excluded && r.unbounded.is_none() {
         let range = Doc::atom(range_expr(r, ty));
         return Doc::wrap(
             "!",
@@ -592,11 +592,13 @@ pub(crate) fn outside(r: &Range, ty: &TypeRef, reference: &str, value: &str) -> 
     };
     let low = if r.min_excluded { "<=" } else { "<" };
     let high = if r.max_excluded { ">=" } else { ">" };
-    Doc::binary(
-        "||",
-        Doc::binary(low, Doc::atom(value), bound(r.min)),
-        Doc::binary(high, Doc::atom(value), bound(r.max)),
-    )
+    let low = Doc::binary(low, Doc::atom(value), bound(r.min));
+    let high = Doc::binary(high, Doc::atom(value), bound(r.max));
+    match (r.has_min(), r.has_max()) {
+        (true, false) => low,
+        (false, true) => high,
+        _ => Doc::binary("||", low, high),
+    }
 }
 
 /// The message of a value outside its range, the range as the model

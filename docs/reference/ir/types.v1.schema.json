@@ -285,7 +285,7 @@
     },
     "Range": {
       "additionalProperties": false,
-      "description": "The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05\nto 1` or, with a bound excluded, `greater than 0 and at most 1`.\nSafety-critical targets need them to choose fixed-width types, and the\ngate proves that effects keep values within them.",
+      "description": "The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05\nto 1` or, with a bound excluded, `greater than 0 and at most 1`, or a\nsingle bound, `at least 0`. Safety-critical targets need both bounds to\nchoose fixed-width types, and the gate proves that effects keep values\nwithin them.",
       "properties": {
         "decimals": {
           "description": "The decimals of the bounds of a decimal (`decimal from 0.05 to\n1`): the min and the max are counts of one divided by 10 to this\npower (5 and 100). None: whole bounds, or counts of a measure's\nresolution.",
@@ -311,6 +311,17 @@
         "minExcluded": {
           "description": "`greater than 0`: the min is not a value of the range. Only\ndecimals exclude a bound: an integer takes the next whole number.",
           "type": "boolean"
+        },
+        "unbounded": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeSide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The side without a bound, for a decimal's range written with one\n(`at least 0`: above; `less than 1`: below). The min and the max\nare then both the bound written, and the missing side is not\nexcluded. None: both bounds hold."
         }
       },
       "required": [
@@ -320,6 +331,14 @@
         "maxExcluded"
       ],
       "type": "object"
+    },
+    "RangeSide": {
+      "description": "The side on which a range has no bound: `at most 1` and `less than 1`\nare unbounded below, `at least 0` and `greater than 0` above.",
+      "enum": [
+        "Below",
+        "Above"
+      ],
+      "type": "string"
     },
     "TextFormat": {
       "additionalProperties": false,

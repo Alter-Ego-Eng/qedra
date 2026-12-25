@@ -381,7 +381,9 @@ pub struct UnitPhrase {
 
 /// `from MIN to MAX`, or for a decimal a bound excluded: `greater than MIN
 /// and at most MAX`, `at least MIN and less than MAX`, `greater than MIN
-/// and less than MAX`.
+/// and less than MAX`; or one bound only: `at least MIN`, `greater than
+/// MIN`, `at most MAX`, `less than MAX` (`min` and `max` are then both the
+/// bound written).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RangeDecl {
     pub min: i64,
@@ -390,9 +392,51 @@ pub struct RangeDecl {
     /// that power (`from 0.05 to 1` is 5 to 100 with 2).
     /// (A byte: the declaration stays as small as before.)
     pub decimals: Option<u8>,
-    pub min_excluded: bool,
-    pub max_excluded: bool,
+    pub ends: RangeEnds,
     pub pos: Pos,
+}
+
+/// The bounds a range leaves out or does not have, in one byte (the
+/// declaration stays as small as before).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RangeEnds(u8);
+
+impl RangeEnds {
+    const MIN_EXCLUDED: u8 = 1;
+    const MAX_EXCLUDED: u8 = 2;
+    const NO_MIN: u8 = 4;
+    const NO_MAX: u8 = 8;
+
+    /// `min_excluded`: `greater than`; `max_excluded`: `less than`;
+    /// `no_min`: `at most`, `less than` alone; `no_max`: `at least`,
+    /// `greater than` alone.
+    pub fn new(min_excluded: bool, max_excluded: bool, no_min: bool, no_max: bool) -> Self {
+        let flag = |on: bool, bit: u8| if on { bit } else { 0 };
+        Self(
+            flag(min_excluded, Self::MIN_EXCLUDED)
+                | flag(max_excluded, Self::MAX_EXCLUDED)
+                | flag(no_min, Self::NO_MIN)
+                | flag(no_max, Self::NO_MAX),
+        )
+    }
+
+    pub fn min_excluded(self) -> bool {
+        self.0 & Self::MIN_EXCLUDED != 0
+    }
+
+    pub fn max_excluded(self) -> bool {
+        self.0 & Self::MAX_EXCLUDED != 0
+    }
+
+    /// No lower bound (`at most 1`, `less than 1`).
+    pub fn no_min(self) -> bool {
+        self.0 & Self::NO_MIN != 0
+    }
+
+    /// No upper bound (`at least 0`, `greater than 0`).
+    pub fn no_max(self) -> bool {
+        self.0 & Self::NO_MAX != 0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -21,7 +21,11 @@ open Qed Qed.IR Qed.Expressions
 
 /-! ## The bounds of a model -/
 
-def rangeOf (r : Option Range) : Option Iv := r.map ofRange
+/-- The whole numbers a range bounds, for intervals of integers: none for a
+decimal's range with one bound (`at least 0`), which bounds no calculation,
+as a decimal without a range. -/
+def rangeOf (r : Option Range) : Option Iv :=
+  r.bind fun r => if r.unbounded.isSome then none else some (ofRange r)
 
 def attrBounds (attrs : List Attribute) (a : Id) : Option Iv :=
   (attrs.find? (·.id == a)).bind (rangeOf ·.range)
@@ -349,6 +353,10 @@ def wellFormedCheck (element what : String) (t : TypeRef) (r : Range) : Option D
   else if Qed.Types.numeric t = false then
     some (err element ModelRule.RRangeType s!"{what} has a range but is not a number"
       "only integers and decimals have ranges: remove it, or make the type integer or decimal")
+  else if ¬ Bounded t r ∧ r.unbounded.isSome then
+    let both := if r.hasMax then s!"from MIN to {r.hi.text}" else s!"from {r.lo.text} to MAX"
+    some (err element ModelRule.RRangeBound s!"the range of {what} ({rangeText r}) has one bound only, but {what} is an integer: fixed-size targets keep integers and measures in a width chosen from both bounds"
+      s!"write both bounds, \"{both}\", or make the type decimal")
   else if ¬ Bounded t r then
     some (err element ModelRule.RRangeBound s!"the range of {what} ({rangeText r}) has a bound that is not a whole number, or excludes one, but {what} is an integer"
       s!"write the whole numbers it holds, \"{r.wholeText}\", or make the type decimal")
@@ -475,7 +483,9 @@ theorem wellFormedCheck_sound {e w : String} {t : TypeRef} {r : Range}
   · assumption
   · split at h
     · cases h
-    · split at h <;> cases h
+    · split at h
+      · cases h
+      · split at h <;> cases h
 
 theorem initialCheck_sound {m : Model} {a : Attribute} {e : Expr} (h : initialCheck m a e = none) :
     IsLiteral e ∧ a.multiplicity.upper = some 1

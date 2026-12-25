@@ -190,6 +190,7 @@ fn interval(e: &Expr, params: &[Parameter]) -> Option<(i64, i64)> {
             .iter()
             .find(|p| &p.name == name)
             .and_then(|p| p.range.as_ref())
+            .filter(|r| whole(r))
             .map(|r| (r.min, r.max)),
         _ => None,
     }
@@ -485,9 +486,10 @@ fn exclusive(model: &Model, element: &str, message: &str) -> Option<String> {
     })
 }
 
-/// Whether a range has whole bounds, both included: what the fixes write.
+/// Whether a range has whole bounds, both written and both included: what
+/// the fixes write.
 fn whole(r: &Range) -> bool {
-    r.decimals.is_none() && !r.min_excluded && !r.max_excluded
+    r.is_whole()
 }
 
 /// The bounds in order: from the message (`(from 1200 to 1) is empty`) for
@@ -697,7 +699,7 @@ fn initial_rule(model: &Model, element: &str) -> Option<String> {
                     _ => continue,
                 };
                 if let Some(r) = &x.range
-                    && (want < r.min || want > r.max)
+                    && !r.holds_whole(want)
                 {
                     continue;
                 }

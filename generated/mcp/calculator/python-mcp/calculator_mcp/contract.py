@@ -76,11 +76,15 @@ class Tool:
 
 def _bounds(v: Value) -> str:
     """The range of a number as the model writes it: `from 0 to 1`, `greater
-    than 0 and at most 1`."""
-    if not (v.minimum_excluded or v.maximum_excluded):
-        return f"from {v.minimum} to {v.maximum}"
+    than 0 and at most 1`, or one bound, `at least 0`."""
     low = f"greater than {v.minimum}" if v.minimum_excluded else f"at least {v.minimum}"
     high = f"less than {v.maximum}" if v.maximum_excluded else f"at most {v.maximum}"
+    if v.maximum is None:
+        return low
+    if v.minimum is None:
+        return high
+    if not (v.minimum_excluded or v.maximum_excluded):
+        return f"from {v.minimum} to {v.maximum}"
     return f"{low} and {high}"
 
 

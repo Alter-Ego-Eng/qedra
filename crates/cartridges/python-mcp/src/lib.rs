@@ -529,7 +529,7 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
             PrimType::Int | PrimType::Decimal => {
                 let Some(r) = &p.range else {
                     return Err(refuse(
-                        "a number a tool takes or gives needs a range (`from … to …`, or for a decimal `greater than … and at most …`)",
+                        "a number a tool takes or gives needs a range (`from … to …`, or for a decimal `greater than … and at most …` or `at least …`)",
                     ));
                 };
                 let kind = if decimals.is_some() || *prim == PrimType::Decimal {
@@ -537,7 +537,13 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
                 } else {
                     Kind::Integer
                 };
-                (kind, Some(bound(r.min)), Some(bound(r.max)), Vec::new())
+                // A decimal's range may have one bound only (`at least 0`).
+                (
+                    kind,
+                    r.has_min().then(|| bound(r.min)),
+                    r.has_max().then(|| bound(r.max)),
+                    Vec::new(),
+                )
             }
             PrimType::Bool => (Kind::Boolean, None, None, Vec::new()),
             PrimType::String => {
@@ -609,13 +615,23 @@ fn value(model: &Model, op: &Operation, p: &Parameter) -> Result<Value, Cartridg
 /// `Width: from 0.1 to 100, with at most 2 decimals, in metres.`
 fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
     let mut each = Vec::new();
-    if let (Some(lo), Some(hi)) = (&v.minimum, &v.maximum) {
-        each.push(match (v.minimum_excluded, v.maximum_excluded) {
-            (false, false) => format!("from {lo} to {hi}"),
-            (true, false) => format!("greater than {lo} and at most {hi}"),
-            (false, true) => format!("at least {lo} and less than {hi}"),
-            (true, true) => format!("greater than {lo} and less than {hi}"),
-        });
+    let low = |lo: &str| match v.minimum_excluded {
+        true => format!("greater than {lo}"),
+        false => format!("at least {lo}"),
+    };
+    let high = |hi: &str| match v.maximum_excluded {
+        true => format!("less than {hi}"),
+        false => format!("at most {hi}"),
+    };
+    match (&v.minimum, &v.maximum) {
+        (Some(lo), Some(hi)) if !v.minimum_excluded && !v.maximum_excluded => {
+            each.push(format!("from {lo} to {hi}"));
+        }
+        (Some(lo), Some(hi)) => each.push(format!("{} and {}", low(lo), high(hi))),
+        // A decimal with one bound (`at least 0`).
+        (Some(lo), None) if v.kind == Kind::Number => each.push(low(lo)),
+        (None, Some(hi)) if v.kind == Kind::Number => each.push(high(hi)),
+        _ => {}
     }
     if let Some(d) = v.decimals {
         each.push(format!("with at most {d} decimals"));

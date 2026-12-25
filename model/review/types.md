@@ -29,6 +29,11 @@ classDiagram
     Lowercase
     Any
   }
+  class RangeSide {
+    <<enumeration>>
+    Below
+    Above
+  }
   class Multiplicity {
     lower: integer
     upper: optional integer
@@ -39,6 +44,7 @@ classDiagram
     decimals: optional integer from 1 to 9
     min excluded: boolean
     max excluded: boolean
+    unbounded: optional RangeSide
   }
   class TypeRef {
     <<abstract>>
@@ -110,6 +116,7 @@ classDiagram
   PatternChoice *-- "*" Pattern : choices
   click PrimType href "#primtype" "The built-in types of values: #96;boolean#96;, #96;integer#96; (and #96;measure in#96;"
   click CharacterKind href "#characterkind" "The kinds of characters a format names: #96;digit#96; (0 to 9), #96;letter#96; (A to"
+  click RangeSide href "#rangeside" "The side on which a range has no bound: #96;at most 1#96; and #96;less than 1#96;"
   click Range href "#range" "The bounds of a number: #96;from 0 to 1200#96;, and for a decimal #96;from 0.05"
   click TypeRef href "#typeref" "The type of an attribute or parameter."
   click Unit href "#unit" "The unit of a measure (#96;measure in square metres#96;, step 48): its name as"
@@ -165,6 +172,16 @@ alphabet's on every target: no locale decides what a format accepts.
 - **Lowercase**
 - **Any**
 
+## RangeSide
+
+*Enumeration.*
+
+The side on which a range has no bound: `at most 1` and `less than 1`
+are unbounded below, `at least 0` and `greater than 0` above.
+
+- **Below**
+- **Above**
+
 ## Multiplicity
 
 *Class.*
@@ -186,9 +203,10 @@ Rules:
 *Class.*
 
 The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05
-to 1` or, with a bound excluded, `greater than 0 and at most 1`.
-Safety-critical targets need them to choose fixed-width types, and the
-gate proves that effects keep values within them.
+to 1` or, with a bound excluded, `greater than 0 and at most 1`, or a
+single bound, `at least 0`. Safety-critical targets need both bounds to
+choose fixed-width types, and the gate proves that effects keep values
+within them.
 
 Attributes:
 
@@ -215,12 +233,20 @@ Attributes:
 
   `less than 1`: the max is not a value of the range.
 
+- **unbounded**: optional RangeSide
+
+  The side without a bound, for a decimal's range written with one
+  (`at least 0`: above; `less than 1`: below). The min and the max
+  are then both the bound written, and the missing side is not
+  excluded. None: both bounds hold.
+
 Rules:
 
-- **a range holds a value**: the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+- **a range holds a value**: the unbounded is present or the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
 
   A range is not empty: its minimum is below its maximum, or equal to it
-  when both bounds are in the range (catalogue entry R.RangeEmpty).
+  when both bounds are in the range; a range with one bound always holds
+  values (catalogue entry R.RangeEmpty).
 
 ## TypeRef
 

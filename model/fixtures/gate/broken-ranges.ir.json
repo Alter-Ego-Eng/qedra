@@ -27,7 +27,8 @@
             "max": 5,
             "maxExcluded": false,
             "min": 50,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -56,7 +57,8 @@
             "max": 3,
             "maxExcluded": false,
             "min": 1,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -89,7 +91,8 @@
             "max": 100,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -122,7 +125,8 @@
             "max": 10,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -155,7 +159,8 @@
             "max": 2000000000,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -257,7 +262,8 @@
                     "max": 20,
                     "maxExcluded": false,
                     "min": 1,
-                    "minExcluded": false
+                    "minExcluded": false,
+                    "unbounded": null
                   },
                   "type": {
                     "PrimTypeRef": {
@@ -333,7 +339,8 @@
                     "max": 2000000000,
                     "maxExcluded": false,
                     "min": 0,
-                    "minExcluded": false
+                    "minExcluded": false,
+                    "unbounded": null
                   },
                   "type": {
                     "PrimTypeRef": {
@@ -411,7 +418,8 @@
                     "max": 1,
                     "maxExcluded": false,
                     "min": 5,
-                    "minExcluded": false
+                    "minExcluded": false,
+                    "unbounded": null
                   },
                   "type": {
                     "PrimTypeRef": {

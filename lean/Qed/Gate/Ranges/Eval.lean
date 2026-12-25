@@ -27,12 +27,16 @@ instance (i j : Iv) : Decidable (i.within j) := by unfold Iv.within; infer_insta
 
 /-- The whole numbers a range holds: an integer's bounds; a decimal's
 rounded inwards, a whole bound that is excluded left out (`greater than 0.5
-and at most 2` holds 1 and 2, `greater than 0 and less than 1` none). The
-integer values set to a ranged decimal are checked against it. -/
+and at most 2` holds 1 and 2, `greater than 0 and less than 1` none), a
+missing bound the end of 64-bit integers, which the IR holds (`at least 0`
+holds 0 to 9223372036854775807). The integer values set to a ranged
+decimal are checked against it. -/
 def ofRange (r : Range) : Iv :=
   let s := r.scale
-  ⟨-((-r.min) / s) + (if r.minExcluded ∧ r.min % s = 0 then 1 else 0),
-   r.max / s - (if r.maxExcluded ∧ r.max % s = 0 then 1 else 0)⟩
+  ⟨if r.unbounded = some .Below then -9223372036854775808
+   else -((-r.min) / s) + (if r.minExcluded ∧ r.min % s = 0 then 1 else 0),
+   if r.unbounded = some .Above then 9223372036854775807
+   else r.max / s - (if r.maxExcluded ∧ r.max % s = 0 then 1 else 0)⟩
 
 /-- 32-bit two's complement integers: the width of intermediate results. -/
 def int32 : Iv := ⟨-2147483648, 2147483647⟩

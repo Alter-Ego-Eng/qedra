@@ -291,55 +291,76 @@ impl<'t> Parser<'t> {
 
     /// A range after a type: `from [negative] N to [negative] M`, or with a
     /// bound excluded (`greater than N and at most M`, `at least N and less
-    /// than M`, `greater than N and less than M`; the gate keeps those for
-    /// decimals). For a measure with `decimals` decimals, bounds in counts
-    /// of its resolution (`from 0.6 to 30` with 2 is 60 to 3000); for a
-    /// decimal (`plain`), counts of the decimals its bounds are written
-    /// with (`from 0.05 to 1` is 5 to 100, with 2).
+    /// than M`, `greater than N and less than M`), or with one bound only
+    /// (`at least N`, `greater than N`, `at most M`, `less than M`); the
+    /// gate keeps those for decimals. For a measure with `decimals`
+    /// decimals, bounds in counts of its resolution (`from 0.6 to 30` with
+    /// 2 is 60 to 3000); for a decimal (`plain`), counts of the decimals its
+    /// bounds are written with (`from 0.05 to 1` is 5 to 100, with 2). A
+    /// range with one bound has it as both its min and its max.
     pub(super) fn range_with(
         &mut self,
         decimals: u32,
         plain: bool,
     ) -> Result<Option<RangeDecl>, Error> {
         let pos = self.pos();
-        let (min_excluded, max_excluded);
+        let (mut min_excluded, mut max_excluded) = (false, false);
+        let (mut below, mut above) = (false, false);
         let (lo, hi) = if self.eat_word("from") {
             let lo = self.bound_text()?;
             self.word("to")?;
-            min_excluded = false;
-            max_excluded = false;
             (lo, self.bound_text()?)
         } else if self.is_word("greater") {
             self.bump();
             self.word("than")?;
             let lo = self.bound_text()?;
-            self.word("and")?;
             min_excluded = true;
-            max_excluded = if self.eat_word("less") {
-                self.word("than")?;
-                true
+            if !self.eat_word("and") {
+                above = true;
+                (lo.clone(), lo)
             } else {
-                self.word("at")?;
-                self.word("most")?;
-                false
-            };
-            (lo, self.bound_text()?)
+                max_excluded = if self.eat_word("less") {
+                    self.word("than")?;
+                    true
+                } else {
+                    self.word("at")?;
+                    self.word("most")?;
+                    false
+                };
+                (lo, self.bound_text()?)
+            }
         } else if self.is_word("at") && self.is_word_at(1, "least") {
             self.bump();
             self.bump();
             let lo = self.bound_text()?;
-            self.word("and")?;
-            if self.is_word("at") && self.is_word_at(1, "most") {
-                return Err(Error::at(
-                    self.pos(),
-                    "write \"from N to M\" when both bounds are in the range",
-                ));
+            if !self.eat_word("and") {
+                above = true;
+                (lo.clone(), lo)
+            } else {
+                if self.is_word("at") && self.is_word_at(1, "most") {
+                    return Err(Error::at(
+                        self.pos(),
+                        "write \"from N to M\" when both bounds are in the range",
+                    ));
+                }
+                self.word("less")?;
+                self.word("than")?;
+                max_excluded = true;
+                (lo, self.bound_text()?)
             }
-            self.word("less")?;
-            self.word("than")?;
-            min_excluded = false;
+        } else if self.is_word("at") && self.is_word_at(1, "most") {
+            self.bump();
+            self.bump();
+            below = true;
+            let hi = self.bound_text()?;
+            (hi.clone(), hi)
+        } else if self.is_word("less") && self.is_word_at(1, "than") {
+            self.bump();
+            self.bump();
+            below = true;
             max_excluded = true;
-            (lo, self.bound_text()?)
+            let hi = self.bound_text()?;
+            (hi.clone(), hi)
         } else {
             return Ok(None);
         };
@@ -372,8 +393,7 @@ impl<'t> Parser<'t> {
             min: count(&lo)?,
             max: count(&hi)?,
             decimals: (plain && decimals == 0 && scale > 0).then_some(scale as u8),
-            min_excluded,
-            max_excluded,
+            ends: RangeEnds::new(min_excluded, max_excluded, below, above),
             pos,
         }))
     }
@@ -504,6 +524,7 @@ impl<'t> Parser<'t> {
                         && w != "initially"
                         && w != "greater"
                         && w != "at"
+                        && w != "less"
                         && !is_upper(&w) =>
                 {
                     self.bump();

@@ -75,6 +75,10 @@ fn transition<'m>(m: &'m Model, id: &str) -> Option<&'m Transition> {
 
 /// Bytes of the smallest fixed-width integer that holds a range.
 fn width(r: &Range) -> u8 {
+    // A range with one bound (a decimal's) has no fixed width.
+    if r.unbounded.is_some() {
+        return 8;
+    }
     let fits = |lo: i64, hi: i64| r.min >= lo && r.max <= hi;
     if fits(i64::from(i8::MIN), i64::from(u8::MAX)) && (r.min >= 0 || r.max <= i64::from(i8::MAX)) {
         1
@@ -715,14 +719,22 @@ pub fn summary(hazards: &[Hazard]) -> String {
 }
 
 /// Two ranges on one number line, `width` characters for the span of both:
-/// before above, after below.
+/// before above, after below. A missing bound (`at least 0`) runs to the
+/// end of the line.
 pub fn number_line(before: &Range, after: &Range, width: usize) -> [String; 2] {
     let lo = before.min.min(after.min);
     let hi = before.max.max(after.max);
     let span = (hi - lo).max(1) as f64;
     let at = |v: i64| ((v - lo) as f64 / span * (width - 1) as f64).round() as usize;
     let line = |r: &Range, label: &str| {
-        let (a, b) = (at(r.min), at(r.max));
+        let a = if r.has_min() { at(r.min) } else { 0 };
+        let b = if r.has_max() { at(r.max) } else { width - 1 };
+        if r.unbounded.is_some() {
+            let s: String = (0..width)
+                .map(|i| if i >= a && i <= b { '━' } else { '·' })
+                .collect();
+            return format!("{label} {s} {}", r.text(None));
+        }
         let mut s = String::new();
         for i in 0..width {
             s.push(if i == a || i == b {

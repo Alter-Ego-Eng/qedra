@@ -1,0 +1,1 @@
+Let a decimal's range have one bound only: at least 0, greater than 0, at most 100, less than 1 (a utilisation is at least 0, and above 1 it is a failing check, not invalid data). Keep both bounds for integers and measures, which fixed-size targets keep in integers of a chosen width.

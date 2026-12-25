@@ -14,7 +14,7 @@
 
 use qed_model::ir::{
     Assignment, BinaryOp, Call, Class, Event, Expr, Invariant, ListOp, ListUpdate, Model,
-    Parameter, PrimType, Range, Transition, TypeRef, UnaryOp,
+    Parameter, PrimType, Transition, TypeRef, UnaryOp,
 };
 use qed_model::patches::{Operation, Patch};
 use qed_model::tuml;
@@ -23,7 +23,9 @@ use qed_model::tuml::names::words;
 use crate::export::{export, rule_name};
 use crate::syntax::{self, Constraint, X};
 
+mod bounds;
 mod events;
+use bounds::bounds;
 use events::*;
 
 /// The result of an import: a patch (none when the OCL agrees with the
@@ -667,46 +669,6 @@ fn and_all(mut parts: Vec<Expr>) -> Option<Expr> {
         lhs: Box::new(acc),
         rhs: Box::new(p),
     }))
-}
-
-/// `x >= a and x <= b` on `x`, as a range; `>` and `<` exclude a bound,
-/// and bounds with decimals keep the most written (`x > 0 and x <= 1.5`).
-fn bounds(x: &X, on: &X) -> Option<Range> {
-    let number = |v: &X| match v {
-        X::Int(n) => Some((*n < 0, n.unsigned_abs().to_string())),
-        X::Real(s) => Some((false, s.clone())),
-        X::Neg(b) => match &**b {
-            X::Int(n) => Some((true, n.to_string())),
-            X::Real(s) => Some((true, s.clone())),
-            _ => None,
-        },
-        _ => None,
-    };
-    let X::Bin(op, a, b) = x else { return None };
-    let (X::Bin(o1, l1, r1), X::Bin(o2, l2, r2)) = (&**a, &**b) else {
-        return None;
-    };
-    let ops = matches!(o1.as_str(), ">=" | ">") && matches!(o2.as_str(), "<=" | "<");
-    if op != "and" || !ops || **l1 != *on || **l2 != *on {
-        return None;
-    }
-    let (lo, hi) = (number(r1)?, number(r2)?);
-    let places = |s: &str| {
-        s.split_once('.')
-            .map_or(0, |(_, f)| f.trim_end_matches('0').len())
-    };
-    let k = places(&lo.1).max(places(&hi.1)) as u32;
-    let count = |(negative, s): (bool, String)| {
-        let v = qed_model::decimals::count(&s, k)?;
-        Some(if negative { -v } else { v })
-    };
-    Some(Range {
-        min: count(lo)?,
-        max: count(hi)?,
-        decimals: (k > 0).then_some(i64::from(k)),
-        min_excluded: o1 == ">",
-        max_excluded: o2 == "<",
-    })
 }
 
 fn state_of(sm: &qed_model::ir::StateMachine, x: &X, pre: bool) -> Option<String> {

@@ -5,11 +5,14 @@
 
 (* `from 0 to 1200`; a decimal may exclude a bound: `greater than 0 and at
    most 1`, `at least 0 and less than 1`, `greater than 0 and less than 1`
-   (both bounds included is always `from … to …`). *)
+   (both bounds included is always `from … to …`), or have one bound only:
+   `at least 0`, `greater than 0`, `at most 100`, `less than 1`. *)
 range =
     "from" bound "to" bound
-  | "greater" "than" bound "and" ( "less" "than" | "at" "most" ) bound
-  | "at" "least" bound "and" "less" "than" bound
+  | "greater" "than" bound [ "and" ( "less" "than" | "at" "most" ) bound ]
+  | "at" "least" bound [ "and" "less" "than" bound ]
+  | "at" "most" bound
+  | "less" "than" bound
   ;
 
 bound = [ "negative" ] NUMBER ;

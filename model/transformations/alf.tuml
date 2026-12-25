@@ -33,7 +33,7 @@ Refuse a Transition if the number of (each call of the calls of the transition s
 
 Refuse an Event if there is a parameter of the params of the event such that (the parameter has a range and the parameter has a decimals): "an event parameter with decimals, whose range is kept in counts of its resolution and this export does not scale yet".
 
-Refuse an Event if there is a parameter of the params of the event such that (the parameter has a range and (the range of the parameter has a decimals or the min excluded of the range of the parameter is equal to true or the max excluded of the range of the parameter is equal to true)): "an event parameter whose range has decimals or excludes a bound, which this export does not make yet".
+Refuse an Event if there is a parameter of the params of the event such that (the parameter has a range and (the range of the parameter has a decimals or the min excluded of the range of the parameter is equal to true or the max excluded of the range of the parameter is equal to true or the range of the parameter has an unbounded)): "an event parameter whose range has decimals, excludes a bound or has one bound only, which this export does not make yet".
 
 Refuse an Attribute if the type of the attribute is a PrimTypeRef and (the prim of the type of the attribute is equal to "Moment" or the prim of the type of the attribute is equal to "Date"): "a moment or a date, for which Alf has no type".
 > Alf's primitive types are Boolean, Integer, Real, String and

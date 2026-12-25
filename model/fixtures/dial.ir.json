@@ -27,7 +27,8 @@
             "max": 1000,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -60,7 +61,8 @@
             "max": 7,
             "maxExcluded": false,
             "min": 1,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -318,7 +320,8 @@
             "max": 1000,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -342,7 +345,8 @@
           "max": 6,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {
@@ -400,7 +404,8 @@
             "max": 1000,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -424,7 +429,8 @@
           "max": 7,
           "maxExcluded": false,
           "min": 1,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {
@@ -538,7 +544,8 @@
             "max": 200,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -562,7 +569,8 @@
           "max": 200,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {

@@ -125,6 +125,38 @@ def CharacterKind.description : CharacterKind → _root_.String
   | .Lowercase => ""
   | .Any => ""
 
+/-- The side on which a range has no bound: `at most 1` and `less than 1`
+  are unbounded below, `at least 0` and `greater than 0` above. -/
+inductive RangeSide where
+  | Below
+  | Above
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson RangeSide where
+  toJson
+    | .Below => .str "Below"
+    | .Above => .str "Above"
+
+instance : FromJson RangeSide where
+  fromJson?
+    | .str "Below" => .ok .Below
+    | .str "Above" => .ok .Above
+    | _ => .error "expected a RangeSide"
+
+/-- Every value, in the order of the model. -/
+def RangeSide.all : _root_.List RangeSide :=
+  [.Below, .Above]
+
+/-- The value's name in the model. -/
+def RangeSide.name : RangeSide → _root_.String
+  | .Below => "Below"
+  | .Above => "Above"
+
+/-- The value's description in the model (empty if it has none). -/
+def RangeSide.description : RangeSide → _root_.String
+  | .Below => ""
+  | .Above => ""
+
 structure Multiplicity where
   lower : Int
   upper : Option Int
@@ -142,9 +174,10 @@ instance : FromJson Multiplicity where
       upper := (← j.getWith (Json.toOption fromJson?) "upper") }
 
 /-- The bounds of a number: `from 0 to 1200`, and for a decimal `from 0.05
-  to 1` or, with a bound excluded, `greater than 0 and at most 1`.
-  Safety-critical targets need them to choose fixed-width types, and the
-  gate proves that effects keep values within them. -/
+  to 1` or, with a bound excluded, `greater than 0 and at most 1`, or a
+  single bound, `at least 0`. Safety-critical targets need both bounds to
+  choose fixed-width types, and the gate proves that effects keep values
+  within them. -/
 structure Range where
   min : Int
   /-- Whole numbers, or counts of a resolution: a measure's (`with 2
@@ -160,6 +193,11 @@ structure Range where
   minExcluded : Bool
   /-- `less than 1`: the max is not a value of the range. -/
   maxExcluded : Bool
+  /-- The side without a bound, for a decimal's range written with one
+    (`at least 0`: above; `less than 1`: below). The min and the max
+    are then both the bound written, and the missing side is not
+    excluded. None: both bounds hold. -/
+  unbounded : Option RangeSide
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Range where
@@ -168,7 +206,8 @@ instance : ToJson Range where
     ("max", toJson x.max),
     ("decimals", (Json.ofOption toJson) x.decimals),
     ("minExcluded", toJson x.minExcluded),
-    ("maxExcluded", toJson x.maxExcluded)]
+    ("maxExcluded", toJson x.maxExcluded),
+    ("unbounded", (Json.ofOption toJson) x.unbounded)]
 
 instance : FromJson Range where
   fromJson? j := do
@@ -177,7 +216,8 @@ instance : FromJson Range where
       max := (← j.getWith fromJson? "max"),
       decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
       minExcluded := (← j.getWith fromJson? "minExcluded"),
-      maxExcluded := (← j.getWith fromJson? "maxExcluded") }
+      maxExcluded := (← j.getWith fromJson? "maxExcluded"),
+      unbounded := (← j.getWith (Json.toOption fromJson?) "unbounded") }
 
 /-- The type of an attribute or parameter. -/
 inductive TypeRef where
@@ -407,12 +447,13 @@ def numeric (t : TypeRef) : Bool :=
 /-- Operation "bounds".
 
   Whether a range bounds a number of the type: any range a decimal, and
-  an integer one of whole bounds, both in the range (`from 1 to 5`, not
-  `greater than 0 and at most 5`) (catalogue entry R.RangeBound). -/
+  an integer (or a measure) one of whole bounds, both written and both in
+  the range (`from 1 to 5`, not `greater than 0 and at most 5` or `at
+  least 1`) (catalogue entry R.RangeBound). -/
 def bounds (t : TypeRef) (r : Range) : Bool :=
   (let rest := (let rest := false
   match t with
-  | .PrimTypeRef t_prim => if ((((t_prim = PrimType.Int) ∧ (r.decimals.isNone = true)) ∧ (r.minExcluded = false)) ∧ (r.maxExcluded = false)) then true else rest
+  | .PrimTypeRef t_prim => if (((((t_prim = PrimType.Int) ∧ (r.decimals.isNone = true)) ∧ (r.minExcluded = false)) ∧ (r.maxExcluded = false)) ∧ (r.unbounded.isNone = true)) then true else rest
   | _ => rest)
   match t with
   | .PrimTypeRef t_prim => if (t_prim = PrimType.Decimal) then true else rest
@@ -441,12 +482,13 @@ def Multiplicity.aMultiplicityIsARange (x : Multiplicity) : Prop :=
 instance (x : Multiplicity) : Decidable (Multiplicity.aMultiplicityIsARange x) := by
   unfold Multiplicity.aMultiplicityIsARange; infer_instance
 
-/-- Rule "a range holds a value": the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
+/-- Rule "a range holds a value": the unbounded is present or the min is less than the max or (the min is at most the max and the min excluded is equal to false and the max excluded is equal to false).
 
   A range is not empty: its minimum is below its maximum, or equal to it
-  when both bounds are in the range (catalogue entry R.RangeEmpty). -/
+  when both bounds are in the range; a range with one bound always holds
+  values (catalogue entry R.RangeEmpty). -/
 def Range.aRangeHoldsAValue (x : Range) : Prop :=
-  ((x.min < x.max) ∨ (((x.min ≤ x.max) ∧ (x.minExcluded = false)) ∧ (x.maxExcluded = false)))
+  (((x.unbounded.isSome = true) ∨ (x.min < x.max)) ∨ (((x.min ≤ x.max) ∧ (x.minExcluded = false)) ∧ (x.maxExcluded = false)))
 
 instance (x : Range) : Decidable (Range.aRangeHoldsAValue x) := by
   unfold Range.aRangeHoldsAValue; infer_instance

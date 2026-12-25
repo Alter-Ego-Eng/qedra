@@ -107,7 +107,12 @@ fn bounds(script: &mut Script, p: &Platform, model: &Model) -> Result<(), Cartri
             // The range of a number, a bound of a decimal excluded or not;
             // of each value of an array.
             if let Some(r) = &a.range {
-                let (minimum, maximum) = (r.number(r.min, None), r.number(r.max, None));
+                // A decimal's range may have one bound only (`CHECK
+                // ("utilisation" >= 0)`).
+                let (minimum, maximum) = (
+                    r.has_min().then(|| r.number(r.min, None)),
+                    r.has_max().then(|| r.number(r.max, None)),
+                );
                 let (minimum_excluded, maximum_excluded) = (r.min_excluded, r.max_excluded);
                 let column = column.name.clone();
                 def.checks.push(if array {

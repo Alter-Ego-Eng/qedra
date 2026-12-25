@@ -27,7 +27,8 @@
             "max": 500,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -192,7 +193,8 @@
             "max": 100,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "type": {
             "PrimTypeRef": {
@@ -216,7 +218,8 @@
           "max": 50,
           "maxExcluded": false,
           "min": 0,
-          "minExcluded": false
+          "minExcluded": false,
+          "unbounded": null
         },
         "type": {
           "PrimTypeRef": {

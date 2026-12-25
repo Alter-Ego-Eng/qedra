@@ -200,7 +200,7 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `E.AssignTarget` | transition | `set` targets a single-valued attribute of the class |
 | `E.AssignType` | transition | the value's type fits the attribute (an integer fits a decimal) |
 | `R.RangeType` | attribute, transition (parameter), query (parameter) | only numbers have ranges: integers (and measures) and decimals |
-| `R.RangeEmpty` | attribute, transition (parameter), query (parameter) | the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is excluded |
+| `R.RangeEmpty` | attribute, transition (parameter), query (parameter) | the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is excluded; a decimal's range with one bound (`at least 0`) always holds values |
 | `R.InitialType` | attribute | the initial value is a literal of the attribute's type, on a single-valued attribute |
 | `R.InitialRange` | attribute | an integer or decimal initial value lies within the range |
 | `R.EffectRange` | transition | every value set to a ranged attribute lies within its range, whenever the transition can happen |
@@ -263,7 +263,7 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `R.Format` | attribute, operation, transition | `written as` is on a text and names a format of the model, and some text of the format can have the text's length: the shortest text the pattern matches is not above the maximum length, and the longest, when there is one, is not below the minimum |
 | `R.TextBounds` | attribute, operation, transition | a minimum length (`of at least N characters`) is on a text, at least 1, and not above the maximum length |
 | `R.ListMinimum` | operation | the fewest values of a list parameter (`list of at least N and at most M`) are at least 1 and not above its maximum |
-| `R.RangeBound` | attribute, transition (parameter), query (parameter) | a range of whole numbers has whole bounds, both included: only a decimal excludes a bound (`greater than 0 and at most 1`); an integer takes the next whole number (`from 1 to 5`) |
+| `R.RangeBound` | attribute, transition (parameter), query (parameter) | a range of whole numbers has whole bounds, both written and both included: only a decimal excludes a bound (`greater than 0 and at most 1`) or has one only (`at least 0`); an integer or a measure takes the next whole number (`from 1 to 5`) and both bounds, which fixed-size targets need |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

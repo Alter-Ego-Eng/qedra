@@ -395,7 +395,7 @@ def condHolds (o : Obj) (env : Env) (b : Branch) : Bool :=
 def perform (w : World) (p : Procedure) (o : Obj) (env : Env) : Outcome × Obj :=
   if !(p.arguments.toList.all fun a =>
       inRange (a.range.map fun r =>
-        { min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false })
+        { min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false, unbounded := none })
         (lookup env a.name))
   then (.outOfRange, o)
   else match p.branches.toList.find? (fun b => b.source == o.state && condHolds o env b) with
@@ -430,7 +430,7 @@ theorem refines (w : World) (m : Model) (e : Qed.Bounded.Event) (o : Obj) (env :
   -- The arguments are the parameters, with the same ranges.
   have hargs : ∀ (ts : List Transition) (ps : List Parameter),
       ((ps.map (argument ts)).all fun a =>
-        inRange (a.range.map fun r => ({ min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false } : Range))
+        inRange (a.range.map fun r => ({ min := r.min, max := r.max, decimals := none, minExcluded := false, maxExcluded := false, unbounded := none } : Range))
           (lookup env a.name))
       = ps.all fun p => inRange p.range (lookup env p.name) := by
     intro ts ps

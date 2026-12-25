@@ -21,33 +21,67 @@ impl crate::ir::Range {
             decimals: None,
             min_excluded: false,
             max_excluded: false,
+            unbounded: None,
         }
     }
 
+    /// Whether the range has a lower bound (`at most 1` has none).
+    pub fn has_min(&self) -> bool {
+        self.unbounded != Some(crate::ir::RangeSide::Below)
+    }
+
+    /// Whether the range has an upper bound (`at least 0` has none).
+    pub fn has_max(&self) -> bool {
+        self.unbounded != Some(crate::ir::RangeSide::Above)
+    }
+
     /// Whether the bounds are whole numbers (or counts of a measure's
-    /// resolution), both included: an integer's range.
+    /// resolution), both written and both included: an integer's range.
     pub fn is_whole(&self) -> bool {
-        self.decimals.is_none() && !self.min_excluded && !self.max_excluded
+        self.decimals.is_none()
+            && !self.min_excluded
+            && !self.max_excluded
+            && self.unbounded.is_none()
     }
 
     /// The whole numbers the range holds, as the gate reads it
     /// (`Qed.Ranges.ofRange`): its bounds rounded inwards, an excluded
     /// bound that is whole left out. `greater than 0 and less than 1`
-    /// holds none (the smallest above the largest).
+    /// holds none (the smallest above the largest). A missing bound is the
+    /// end of 64-bit integers.
     pub fn whole_bounds(&self) -> (i64, i64) {
         let s = 10i64.pow(self.decimals.unwrap_or(0) as u32);
-        let lo = -((-self.min).div_euclid(s))
-            + i64::from(self.min_excluded && self.min.rem_euclid(s) == 0);
-        let hi =
-            self.max.div_euclid(s) - i64::from(self.max_excluded && self.max.rem_euclid(s) == 0);
+        let lo = if self.has_min() {
+            -((-self.min).div_euclid(s))
+                + i64::from(self.min_excluded && self.min.rem_euclid(s) == 0)
+        } else {
+            i64::MIN
+        };
+        let hi = if self.has_max() {
+            self.max.div_euclid(s) - i64::from(self.max_excluded && self.max.rem_euclid(s) == 0)
+        } else {
+            i64::MAX
+        };
         (lo, hi)
     }
 
     /// The bounds as counts of `10^-scale` (`scale` at least the range's
-    /// own decimals): ranges of different decimals compared.
+    /// own decimals): ranges of different decimals compared. A missing
+    /// bound is the end of 128-bit integers.
     pub fn at_scale(&self, scale: u32) -> (i128, i128) {
         let f = 10i128.pow(scale.saturating_sub(self.decimals.unwrap_or(0) as u32));
-        (i128::from(self.min) * f, i128::from(self.max) * f)
+        (
+            if self.has_min() {
+                i128::from(self.min) * f
+            } else {
+                i128::MIN
+            },
+            if self.has_max() {
+                i128::from(self.max) * f
+            } else {
+                i128::MAX
+            },
+        )
     }
 
     /// Whether the whole number `v` lies in the range.
@@ -64,17 +98,30 @@ impl crate::ir::Range {
 
     /// The range as the language writes it: `from 0.6 to 30`, `greater
     /// than 0 and at most 1`, `at least 0 and less than 1`, `greater than
-    /// 0 and less than 1`; negative bounds as `negative 40`.
+    /// 0 and less than 1`, or one bound, `at least 0`, `less than 1`;
+    /// negative bounds as `negative 40`.
     pub fn text(&self, resolution: Option<i64>) -> String {
         let n = |v: i64| {
             let t = self.number(v.abs(), resolution);
             if v < 0 { format!("negative {t}") } else { t }
         };
-        match (self.min_excluded, self.max_excluded) {
-            (false, false) => format!("from {} to {}", n(self.min), n(self.max)),
-            (true, false) => format!("greater than {} and at most {}", n(self.min), n(self.max)),
-            (false, true) => format!("at least {} and less than {}", n(self.min), n(self.max)),
-            (true, true) => format!("greater than {} and less than {}", n(self.min), n(self.max)),
+        let low = if self.min_excluded {
+            format!("greater than {}", n(self.min))
+        } else {
+            format!("at least {}", n(self.min))
+        };
+        let high = if self.max_excluded {
+            format!("less than {}", n(self.max))
+        } else {
+            format!("at most {}", n(self.max))
+        };
+        match (self.has_min(), self.has_max()) {
+            (true, false) => low,
+            (false, true) => high,
+            _ if !self.min_excluded && !self.max_excluded => {
+                format!("from {} to {}", n(self.min), n(self.max))
+            }
+            _ => format!("{low} and {high}"),
         }
     }
 }

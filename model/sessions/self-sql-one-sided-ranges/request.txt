@@ -1,0 +1,1 @@
+Check a range with one bound in the schema: CHECK ("utilisation" >= 0) for a decimal at least 0, CHECK ("ratio" < 1) for one less than 1, and for an array CHECK (0 <= ALL ("factors")).

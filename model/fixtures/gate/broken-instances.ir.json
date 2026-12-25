@@ -137,7 +137,8 @@
             "max": 5000,
             "maxExcluded": false,
             "min": 50,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -311,7 +312,8 @@
             "max": 500,
             "maxExcluded": false,
             "min": 1,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -344,7 +346,8 @@
             "max": 3,
             "maxExcluded": false,
             "min": 0,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {
@@ -515,7 +518,8 @@
             "max": 6000,
             "maxExcluded": false,
             "min": 300,
-            "minExcluded": false
+            "minExcluded": false,
+            "unbounded": null
           },
           "synonyms": [],
           "type": {

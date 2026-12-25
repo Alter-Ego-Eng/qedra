@@ -893,7 +893,14 @@ fn range(r: RangeDecl) -> Range {
         min: r.min,
         max: r.max,
         decimals: r.decimals.map(i64::from),
-        min_excluded: r.min_excluded,
-        max_excluded: r.max_excluded,
+        min_excluded: r.ends.min_excluded(),
+        max_excluded: r.ends.max_excluded(),
+        unbounded: if r.ends.no_min() {
+            Some(crate::ir::RangeSide::Below)
+        } else if r.ends.no_max() {
+            Some(crate::ir::RangeSide::Above)
+        } else {
+            None
+        },
     }
 }

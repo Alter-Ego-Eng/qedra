@@ -449,15 +449,18 @@ pub(crate) fn rule_name(name: &str) -> String {
 }
 
 /// `x >= 0 and x <= 1200`: a range's bounds as numbers (a decimal's with
-/// its decimals), an excluded one compared with `>` or `<`.
+/// its decimals), an excluded one compared with `>` or `<`; a range with
+/// one bound compares with it alone (`x >= 0`).
 fn range_bounds(x: &str, r: &qed_model::ir::Range) -> String {
     let lo = if r.min_excluded { ">" } else { ">=" };
     let hi = if r.max_excluded { "<" } else { "<=" };
-    format!(
-        "{x} {lo} {} and {x} {hi} {}",
-        r.number(r.min, None),
-        r.number(r.max, None)
-    )
+    let low = format!("{x} {lo} {}", r.number(r.min, None));
+    let high = format!("{x} {hi} {}", r.number(r.max, None));
+    match (r.has_min(), r.has_max()) {
+        (true, false) => low,
+        (false, true) => high,
+        _ => format!("{low} and {high}"),
+    }
 }
 
 fn ty(m: &Model, t: &TypeRef, list: bool) -> String {
