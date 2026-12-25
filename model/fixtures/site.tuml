@@ -22,3 +22,8 @@ Association Supports:
 Association Carries:
   - wall: optional Wall
   - loads: list of Load
+
+Query floor loads with wanted (Floor):
+  each Load such that the floor is equal to the wanted, ordered by the weight, highest first.
+> The loads one floor carries, the heaviest first: the floor is given as
+> an object, compared with the end of each load.

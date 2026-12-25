@@ -1596,6 +1596,50 @@ Secret`), is ordered by an attribute of its elements (`each secret of the
 secrets, ordered by the name`); the self cartridge generates it, and
 services, which store lists of values only, refuse it.
 
+### Objects as parameters
+
+A query's parameter may be an object of a class (`wanted (Team)`), compared
+with an end of the selected class that holds one object: `the team is equal
+to the wanted`. With an ordering, it gives the objects of one owner in the
+order the model asks, here a team's projects, the most recently updated
+first:
+
+```tuml
+Model Workspaces, version 1.
+
+A Team has:
+  - code: text of exactly 20 characters
+
+A PersonalSpace has:
+  - user: text of at most 40 characters
+
+A Project belongs to a Team or a PersonalSpace and has:
+  - title: text of at most 80 characters
+  - updated: integer from 0 to 4000000000, initially 0
+
+Association TeamProjects:
+  - team: optional Team
+  - projects: list of Project
+
+Association SpaceProjects:
+  - space: optional PersonalSpace
+  - projects: list of Project
+
+Query team projects with wanted (Team):
+  each Project such that the team is equal to the wanted, ordered by the updated, highest first.
+> The projects of one team, the most recently updated first.
+```
+
+An end with no object (a personal project's `team`) is equal to no object
+and differs from every one, as in OCL (`project.team = wanted`). The gate
+types the comparison as any other: an object of another class (`wanted
+(PersonalSpace)` compared with the team) is refused (`Q.Type`). Services
+take the object's id (`?wanted=…`) and compare it with the end's foreign
+key in SQL ([services](services.md)); Firestore takes its document's path
+and filters the reference field by equality, with the composite index the
+ordering needs ([Firestore](firestore.md#queries)). Fixed-size targets
+refuse finders.
+
 ### Queries that follow an association
 
 A query for a class can follow an association of the class with itself

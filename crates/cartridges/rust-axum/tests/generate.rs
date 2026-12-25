@@ -307,3 +307,29 @@ fn an_object_of_one_of_two_owners_names_exactly_one() {
     );
     assert!(model.contains("\"a Load belongs to exactly one of a Floor or a Wall\""));
 }
+
+/// An object given as a query's parameter (`with wanted (Floor)`) is its id
+/// in the query string, compared in SQL with the foreign key of the end; a
+/// load without a floor is equal to no floor, and the key's index serves
+/// the comparison.
+#[test]
+fn an_object_parameter_is_compared_with_the_key_of_an_end() {
+    let out = generate("model/fixtures/site.tuml", "local");
+    let model = &out.files()["src/model.rs"];
+    assert!(
+        model.contains("pub struct LoadFloorLoads {\n    pub wanted: Uuid,\n}"),
+        "{model}"
+    );
+    let store = &out.files()["src/store.rs"];
+    assert!(
+        store.contains(
+            "FROM \"load\" WHERE (\"load\".\"floor_id\" IS NOT NULL AND \"load\".\"floor_id\" = $1) ORDER BY \"weight\" DESC, \"id\""
+        ),
+        "{store}"
+    );
+    let api = &out.files()["src/api.rs"];
+    assert!(
+        api.contains("Query(params): Query<LoadFloorLoads>,"),
+        "{api}"
+    );
+}

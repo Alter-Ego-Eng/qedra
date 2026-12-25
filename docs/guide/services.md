@@ -57,7 +57,12 @@ Each class has these routes:
   answered by one SQL statement whose `WHERE` clause is the query's
   condition; a query of a list at `/api/<plural>/{id}/queries/<query>`,
   answered by the class's method over the list. A parameter outside its
-  range is refused (`409`, as for an event), a missing one too (`400`).
+  range is refused (`409`, as for an event), a missing one too (`400`). A
+  finder's parameter that is an object (`wanted (Floor)`) is its id
+  (`/api/loads/queries/floor-loads?wanted=6f1c…`), compared with the foreign
+  key of the end (`("load"."floor_id" IS NOT NULL AND "load"."floor_id" =
+  $1)`, served by the key's index); a load without a floor is equal to no
+  floor and differs from every one, as in OCL.
 
 Objects are JSON, with the column names of the platform model:
 

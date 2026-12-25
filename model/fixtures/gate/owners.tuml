@@ -24,6 +24,10 @@ Association SpaceProjects:
   - space: optional PersonalSpace
   - projects: list of Project
 
+Query team projects with wanted (Team):
+  each Project such that the team is equal to the wanted, ordered by the updated, highest first.
+> The projects of one team, the most recently updated first.
+
 The Team Survey has:
   - code: "0123456789abcdef0123"
 

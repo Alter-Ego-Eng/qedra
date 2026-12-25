@@ -149,12 +149,32 @@ there). A `belongs to a Team` condition would be a second spelling of it.
 ## The downstream queries
 
 1. *The projects of an owner, newest first.* The repository's `of_team` and
-   `of_space` give the projects of one owner by its path. Ordering them, and
-   writing the query in the model (`each Project such that the team is equal
-   to the wanted, ordered by the updated, highest first`), needs a query
-   that compares an association end with a parameter that is an object (a
-   reference parameter); Firestore queries compare stored values only today.
-   Open.
+   `of_space` give the projects of one owner by its path, in path order.
+   Ordered, it is a query of the model with the owner as a parameter:
+
+   ```
+   Query team projects with wanted (Team):
+     each Project such that the team is equal to the wanted, ordered by the updated, highest first.
+   ```
+
+   No new construct was needed (2026-12-25): a parameter's type may already
+   name a class, the resolver reads `the team` as the end and the gate types
+   the comparison (`Alike`: the same class on both sides, `Q.Type`
+   otherwise). What was missing was in the targets. Its meaning is OCL's
+   `Project.allInstances()->select(p | p.team = wanted)->sortedBy(p |
+   -p.updated)`: an end with no object is equal to no object and differs
+   from every one. PostgreSQL compares the foreign key, tested for `NULL`
+   first so that no third truth value reaches the `WHERE` clause and the
+   key's index still serves it (`("project"."team_id" IS NOT NULL AND
+   "project"."team_id" = $1)`, `IS NULL OR … <> $1` for a difference);
+   services take the id in the query string (`?wanted=<uuid>`). Firestore
+   takes the owner's path, checked against the paths of its collection, and
+   filters the reference field by `==`, ordered by `updated` descending then
+   by path: a composite index (`team ASC, updated DESC, __name__ ASC`),
+   which `firestore.indexes.json` declares; one read per project, one when
+   there is none. Its `!=` would leave out the documents without the field,
+   which the model has differ from every object, so `is not equal to` on an
+   end that may be absent is refused there.
 2. *The owner of a project.* `the team of the project` in the model; in the
    stores, the reference field is the owner's key or path: a key lookup.
 3. *Every project a user can see.* Its condition, "the team is one of the
@@ -169,8 +189,6 @@ there). A `belongs to a Team` condition would be a second spelling of it.
 
 ## What is open
 
-- Queries comparing an end with an object parameter (`the team is equal to
-  the wanted`), with an order: the natural form of downstream query 1.
 - The fan-out query of downstream query 3.
 - A class that belongs to an owner pair and is also a kind of another class,
   or a pair with more than two owners (`a Floor, a Wall or a Roof`): the

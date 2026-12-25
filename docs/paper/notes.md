@@ -1350,3 +1350,19 @@ reserved words was older than the language model's).
   Experiment idea: in models an LLM writes from the same prose, count the
   hand-written rules tying an id to a kind tag with and without the
   sentence in the language reference, and the referential checks lost.
+- 2026-12-25, an owner's objects, newest first. The downstream's first
+  query over exclusive owners (`each Project such that the team is equal
+  to the wanted, ordered by the updated, highest first`) needed no new
+  construct: a parameter's type could already name a class, the resolver
+  read `the team` as the end, and the gate typed the comparison. Only the
+  targets lacked it. Decision: the meaning is OCL's (an absent end is equal
+  to no object, differs from every one); PostgreSQL tests the nullable
+  foreign key before comparing, which keeps SQL's third truth value out of
+  the `WHERE` clause and still lets the key's index serve it (`COALESCE`
+  would not); Firestore filters the reference field by the owner's path and
+  declares the composite index, and refuses `!=` on a reference that may be
+  absent rather than answer differently from the model. Observation: the
+  gap between "the language can say it" and "every target answers it as
+  the model means" was entirely in the cartridges; the gate needed no rule.
+  Experiment idea: count, across the shipped fixtures, the queries the gate
+  accepts that some store refuses, as a measure of that gap.

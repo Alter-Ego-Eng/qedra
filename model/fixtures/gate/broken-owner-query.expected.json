@@ -1,0 +1,9 @@
+[
+  {
+    "element": "query.teamProjects",
+    "hint": "write a comparison such as \"the total is at least the minimum\"",
+    "message": "the condition of query \"team projects\" is not a true/false condition: \"is equal to\" cannot combine Team and PersonalSpace",
+    "rule": "Q.Type",
+    "severity": "Error"
+  }
+]

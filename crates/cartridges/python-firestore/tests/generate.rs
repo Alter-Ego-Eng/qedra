@@ -240,17 +240,18 @@ fn queries_become_methods_indexes_and_copies() {
     let indexes: serde_json::Value =
         serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap();
     // Composite indexes only where Firestore needs one: an equality with an
-    // order or a range (long exposures, urgent campaigns, active
-    // telescopes); not for equalities alone (red spectra, retired cameras).
+    // order or a range (long exposures, instrument exposures, urgent
+    // campaigns, active telescopes); not for equalities alone (red spectra,
+    // retired cameras).
     let composite = indexes["indexes"].as_array().unwrap();
-    assert_eq!(composite.len(), 3, "{indexes}");
+    assert_eq!(composite.len(), 4, "{indexes}");
     let groups: Vec<&str> = composite
         .iter()
         .map(|i| i["collectionGroup"].as_str().unwrap())
         .collect();
     assert_eq!(
         groups,
-        ["campaigns", "exposures", "telescopes"],
+        ["campaigns", "exposures", "exposures", "telescopes"],
         "{indexes}"
     );
     assert_eq!(
@@ -662,4 +663,50 @@ fn an_object_of_one_of_two_owners_refers_to_exactly_one() {
     );
     let contract = file(&out, "workspaces_firestore/contract.py");
     assert!(contract.contains("def check_owners(shape: Shape, data: Mapping[str, Any]) -> None:"));
+}
+
+/// The objects of one owner, newest first (`each Project such that the team
+/// is equal to the wanted, ordered by the updated, highest first`): the
+/// owner is given by its document's path, checked against the paths of its
+/// collection, and filtered by equality on the reference field; the order
+/// needs a composite index, which `firestore.indexes.json` declares.
+#[test]
+fn an_owners_objects_come_newest_first_with_their_index() {
+    let text = std::fs::read_to_string(root().join("model/fixtures/gate/owners.tuml")).unwrap();
+    let p = profile(&format!(
+        "{BASE}[firestore.classes.Team]\nkey = \"code\"\n\n[firestore.classes.PersonalSpace]\nkey = \"generated\"\n\n[firestore.classes.Project]\nkey = \"generated\"\n"
+    ));
+    let out = generate_with(&text, Some(&p)).unwrap();
+    let store = file(&out, "workspaces_firestore/store.py");
+    for line in [
+        "    def team_projects(self, wanted: str) -> Sequence[Read[Project]]:",
+        "        _check(\"team_projects\", (wanted,))",
+        "        query = query.where(filter=FieldFilter(\"team\", \"==\", wanted))",
+        "        query = query.order_by(\"updated\", direction=firestore.Query.DESCENDING)",
+        "        query = query.order_by(\"__name__\")",
+        "Value(name=\"wanted\", kind=\"reference\", pattern=r\"teams/[^/]+\", target=\"Team\"),",
+    ] {
+        assert!(store.contains(line), "{line}\n{store}");
+    }
+    let indexes: serde_json::Value =
+        serde_json::from_str(&file(&out, "firestore.indexes.json")).unwrap();
+    assert_eq!(
+        indexes["indexes"][0],
+        serde_json::json!({
+            "collectionGroup": "projects",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "team", "order": "ASCENDING"},
+                {"fieldPath": "updated", "order": "DESCENDING"},
+                {"fieldPath": "__name__", "order": "ASCENDING"},
+            ],
+        })
+    );
+    // `!=` leaves out the documents without the reference, which the model
+    // has differ from every object: refused.
+    let reason = refusal(
+        "Model M, version 1.\n\nA Team has:\n  - code: identifier\n\nA Project has:\n  - code: identifier\n\nAssociation Owns:\n  - team: optional Team\n  - projects: list of Project\n\nQuery others with wanted (Team):\n  each Project such that the team is not equal to the wanted.\n",
+        "[firestore.classes.Team]\nkey = \"code\"\n\n[firestore.classes.Project]\nkey = \"code\"\n",
+    );
+    assert!(reason.contains("absent"), "{reason}");
 }

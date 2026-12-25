@@ -104,3 +104,47 @@ fn a_patch_gives_owners_to_a_class_that_has_none() {
     .to_string();
     assert!(e.contains("already belongs to other owners"), "{e}");
 }
+
+/// The objects of one owner, newest first: a query whose parameter is an
+/// object (`wanted (Floor)`) compared with the end at the owner. The
+/// parameter has the owner's class as its type, the end is read as any
+/// optional end is, and the sentence prints as written.
+#[test]
+fn a_query_compares_an_owner_end_with_an_object_parameter() {
+    let query = "
+Query floor loads with wanted (Floor):
+  each Load such that the floor is equal to the wanted, ordered by the weight, highest first.
+";
+    let model = format!("{MODEL}{query}");
+    let m = text::parse(&model).unwrap();
+    let q = &m.queries[0];
+    assert_eq!(
+        q.params[0].r#type,
+        tuml::ir::TypeRef::ClassTypeRef {
+            target: "Floor".into()
+        }
+    );
+    assert_eq!(
+        q.condition,
+        Some(tuml::ir::Expr::Binary {
+            op: tuml::ir::BinaryOp::Eq,
+            lhs: Box::new(tuml::ir::Expr::Linked {
+                end: "Supports.floor".into()
+            }),
+            rhs: Box::new(tuml::ir::Expr::ParamRef {
+                name: "wanted".into()
+            }),
+        })
+    );
+    assert!(q.ordering.as_ref().is_some_and(|o| o.descending));
+    assert_eq!(text::format(&model).unwrap(), model);
+    let patched = text::apply(
+        MODEL,
+        &format!(
+            "Patch for Site, version 1.\n\nAdd:\n  {}\n",
+            query.trim().replace('\n', "\n  ")
+        ),
+    )
+    .unwrap();
+    assert_eq!(patched.queries, m.queries);
+}

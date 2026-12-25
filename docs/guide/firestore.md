@@ -139,8 +139,13 @@ without it, and an update whose result, merged with the stored document,
 lacks it (`a Project belongs to exactly one team or space`). Its
 repository lists the objects of one owner by the owner's path:
 `store.projects.of_team(paths.team_path("0123456789abcdef0123"))`, across
-every parent when the class is a subcollection. Design:
-`docs/research/exclusive-owners.md`.
+every parent when the class is a subcollection, in the order of their paths.
+The objects of one owner in another order are a query with the owner as a
+parameter (`Query team projects with wanted (Team): each Project such that
+the team is equal to the wanted, ordered by the updated, highest first.`):
+`store.projects.team_projects("teams/0123456789abcdef0123")`, one equality
+on the reference field and an order, served by a composite index (below).
+Design: `docs/research/exclusive-owners.md`.
 
 ### Contained objects and their kinds
 
@@ -202,8 +207,17 @@ it reads.
 | `Query pinned notes for a Campaign: each note of the notes such that …` | the subcollection of one campaign (`NotFoundError` without it) |
 | `the distinct band of each Exposure` | the values of one field, each once, in order |
 | `ordered by the seconds, highest first` | `order_by("seconds", DESCENDING)`, then by path, so that equal keys keep the documents' order as on every target |
+| `with wanted (Instrument)`: `each Exposure such that the instrument is equal to the wanted` | `where(instrument == wanted)`: the parameter is the path of an instrument's document |
 
-Parameters are checked against their contracts before the query runs.
+Parameters are checked against their contracts before the query runs. A
+parameter that is an object of a stored class (`wanted (Instrument)`) is the
+path of its document, a `str` checked against the paths of that collection
+(`InvalidError` for `telescopes/T-01`), and is compared with a reference
+field by equality. The query reads one document per answer, plus one read
+when there is none; a reference that may be absent (an owner's end) leaves
+out the documents without it, which is what `is equal to` means in the
+model, while `is not equal to` is refused: Firestore's `!=` would leave
+those documents out too, and the model has them differ from every object.
 
 **Indexes.** `firestore.indexes.json` holds the indexes the queries and the
 store's own lookups need, and no others; the file is sorted and has no
@@ -213,7 +227,9 @@ reasons are here:
 
 - **Composite indexes** (`indexes`), only for a query that needs one: an
   equality with an inequality or an order (`the band is equal to the wanted
-  and the seconds is at least the minimum`), or several orders (`highest
+  and the seconds is at least the minimum`, `the instrument is equal to the
+  wanted, ordered by the seconds`: the reference, then the order), or
+  several orders (`highest
   first` orders by the key, then by the path). Fields come as Firestore
   wants them: equalities first (by field name), then the range or the order.
   Equalities alone need none: Firestore answers them by merging single-field
@@ -255,7 +271,8 @@ generating, with the reason:
 
 - a disjunction (`or`), a negation, arithmetic, lists, quantifiers;
 - a comparison of an optional value (Firestore leaves out documents without
-  it, the model does not), or an ordering by one;
+  it, the model does not), or an ordering by one; an end that may be absent
+  compared with an object is kept for `is equal to` only;
 - an inequality on two fields, or an inequality on one field and an order by
   another (Firestore would order by the first);
 - a value read through two associations (`the code of the owner of the
