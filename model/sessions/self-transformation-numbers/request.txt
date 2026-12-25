@@ -1,0 +1,1 @@
+A transformation may count: a list of whole numbers from one to another, so that hardware can hold a list as one register per position.

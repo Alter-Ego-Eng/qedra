@@ -681,3 +681,39 @@ Make an Entry from a Kind:
     );
     assert_eq!(out["entries"][0]["table"], serde_json::json!("2"));
 }
+
+/// `the numbers from A to B`: a loop over them makes something for each
+/// position of a list, as a circuit holds one (a register each).
+#[test]
+fn numbers_from_one_to_another() {
+    let source = tuml::parse(
+        "Model Buffers, version 1.\n\nA Buffers has:\n  - lists: list of Buffer\n\nA Buffer has:\n  - name: text\n  - capacity: integer\n  - labels: list of text\n",
+    )
+    .unwrap();
+    let target = tuml::parse(
+        "Model Registers, version 1.\n\nA Registers has:\n  - names: list of text\n  - total: integer\n",
+    )
+    .unwrap();
+    let text = "Transformation Unrolling, version 1, from Buffers to Registers.\n\nMake a Registers from a Buffers:\n  - names: for each buffer of the lists of the buffers, ((for each position of the numbers from 0 to (the capacity of the buffer minus 1), (the name of the buffer followed by \"_\" followed by the position)) followed by (for each label of the labels of the buffer and each position of the numbers from 1 to 9, (the label followed by the position)))\n  - total: the number of (for each buffer of the lists of the buffers, (for each position of the numbers from 1 to the capacity of the buffer such that the position is greater than 1, the position))\n";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    let printed = tuml::transformation::print(&t);
+    assert_eq!(
+        tuml::transformation::parse(&printed).unwrap(),
+        t,
+        "{printed}"
+    );
+    let run = |capacity: serde_json::Value| {
+        let input = serde_json::json!({"lists": [
+            {"name": "samples", "capacity": 3, "labels": ["a", "b"]},
+            {"name": "none", "capacity": capacity, "labels": []},
+        ]});
+        qed_transform::run(&t, &[&source], &target, &[input])
+    };
+    let out = run(0.into()).unwrap();
+    let names = ["samples_0", "samples_1", "samples_2", "a1", "b2"];
+    assert_eq!(out["names"], serde_json::json!(names));
+    assert_eq!(out["total"], 2);
+    // A bound read from a model may be anything: it is not unrolled.
+    let many = run(4_000_000_000_i64.into()).unwrap_err();
+    assert!(many.contains("more than 65536"), "{many}");
+}

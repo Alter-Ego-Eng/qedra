@@ -302,6 +302,36 @@ pub fn decimal<'a, O, M>(count: Val<'a, O, M>, decimals: Val<'a, O, M>) -> Out<'
     })
 }
 
+/// The most numbers a transformation counts: what a target unrolls is far
+/// fewer, and a bound taken from a model's range may be billions.
+const MOST_NUMBERS: i64 = 65_536;
+
+/// `the numbers from LOW to HIGH`: both included, none when the last is the
+/// smaller.
+pub fn numbers(low: i64, high: i64) -> Result<std::ops::RangeInclusive<i64>, String> {
+    if i128::from(high) - i128::from(low) >= i128::from(MOST_NUMBERS) {
+        return Err(format!(
+            "\"the numbers from {low} to {high}\" are more than {MOST_NUMBERS}"
+        ));
+    }
+    Ok(low..=high)
+}
+
+/// Said of a bound that is no whole number.
+pub fn not_a_bound(shape: &str) -> String {
+    format!("\"the numbers from … to …\" go from a whole number to another, found {shape}")
+}
+
+/// [`numbers`] of two values.
+pub fn numbers_from<'a, O, M>(low: Val<'a, O, M>, high: Val<'a, O, M>) -> Out<'a, O, M> {
+    match (low, high) {
+        (Val::Int(low), Val::Int(high)) => {
+            Ok(Val::List(numbers(low, high)?.map(Val::Int).collect()))
+        }
+        (Val::Int(_), other) | (other, _) => Err(not_a_bound(other.shape())),
+    }
+}
+
 /// `the concatenation of …`.
 pub fn concatenation<'a, O, M>(list: Val<'a, O, M>) -> Out<'a, O, M> {
     match list {
@@ -412,5 +442,23 @@ pub fn many<'a, O, M, T>(
         Val::Null => Ok(Vec::new()),
         Val::List(items) => items.into_iter().map(f).collect(),
         one => Ok(vec![f(one)?]),
+    }
+}
+
+#[cfg(test)]
+mod numbers_tests {
+    use super::*;
+
+    /// The compiled form counts as the interpreter does: the same function.
+    #[test]
+    fn numbers_include_both_ends_and_have_a_limit() {
+        let all = |a, b| numbers(a, b).map(Iterator::collect::<Vec<_>>);
+        assert_eq!(all(1, 3).unwrap(), [1, 2, 3]);
+        assert_eq!(all(-1, 0).unwrap(), [-1, 0]);
+        assert!(all(1, 0).unwrap().is_empty());
+        assert_eq!(all(1, 65_536).unwrap().len(), 65_536);
+        assert!(all(0, 65_536).is_err());
+        assert!(all(i64::MIN, i64::MAX).is_err());
+        assert!(all(i64::MAX, i64::MIN).unwrap().is_empty());
     }
 }

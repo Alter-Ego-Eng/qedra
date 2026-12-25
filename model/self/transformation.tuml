@@ -286,3 +286,11 @@ A Decimal is a kind of Term and has:
 > `-0.05`); step 56a.
   - count: Term
   - decimals: Term
+
+A Numbers is a kind of Term and has:
+> `the numbers from 1 to the capacity of the list`: the whole numbers from
+> the first to the last, both in the list, in order; none when the last is
+> smaller. A loop over them makes something for each position of a list
+> (a register of a circuit, which holds a list as one for each).
+  - low: Term
+  - high: Term

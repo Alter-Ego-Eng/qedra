@@ -722,6 +722,14 @@ impl<'a> Run<'a> {
                 }
             }
             Term::TextTerm { value } => V::Text(value.clone()),
+            Term::Numbers { low, high } => {
+                let bound = |t: &Term| match self.eval(t, scope)? {
+                    V::Int(n) => Ok(n),
+                    other => Err(qed_model::transformed::not_a_bound(shape(&other))),
+                };
+                let numbers = qed_model::transformed::numbers(bound(low)?, bound(high)?)?;
+                V::List(numbers.map(V::Int).collect())
+            }
             Term::Concatenation { list } => match self.eval(list, scope)? {
                 V::List(items) => {
                     let mut out = String::new();

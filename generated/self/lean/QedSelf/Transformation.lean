@@ -216,6 +216,11 @@ inductive Term where
     with decimals (`60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is
     `-0.05`); step 56a. -/
   | Decimal (count : Term) (decimals : Term)
+  /-- `the numbers from 1 to the capacity of the list`: the whole numbers from
+    the first to the last, both in the list, in order; none when the last is
+    smaller. A loop over them makes something for each position of a list
+    (a register of a circuit, which holds a list as one for each). -/
+  | Numbers (low : Term) (high : Term)
   deriving Repr, BEq, Inhabited
 
 partial def Term.toJsonImpl : Term → Json
@@ -250,6 +255,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Before list item => .obj #[("Before", .obj #[("list", Term.toJsonImpl list), ("item", Term.toJsonImpl item)])]
   | .Difference left right => .obj #[("Difference", .obj #[("left", Term.toJsonImpl left), ("right", Term.toJsonImpl right)])]
   | .Decimal count decimals => .obj #[("Decimal", .obj #[("count", Term.toJsonImpl count), ("decimals", Term.toJsonImpl decimals)])]
+  | .Numbers low high => .obj #[("Numbers", .obj #[("low", Term.toJsonImpl low), ("high", Term.toJsonImpl high)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -287,6 +293,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Before" => return .Before (← body.getWith Term.fromJsonImpl "list") (← body.getWith Term.fromJsonImpl "item")
   | "Difference" => return .Difference (← body.getWith Term.fromJsonImpl "left") (← body.getWith Term.fromJsonImpl "right")
   | "Decimal" => return .Decimal (← body.getWith Term.fromJsonImpl "count") (← body.getWith Term.fromJsonImpl "decimals")
+  | "Numbers" => return .Numbers (← body.getWith Term.fromJsonImpl "low") (← body.getWith Term.fromJsonImpl "high")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

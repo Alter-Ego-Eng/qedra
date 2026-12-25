@@ -77,7 +77,7 @@ item returns Item =
 
 (* Values. *)
 term returns Term =
-    var | nav | first | last | before | concatenation | decimal | count
+    var | nav | first | last | before | concatenation | numbers | decimal | count
   | for_each | lookup | each | make | instance | integer | opposite
   | difference | text | texts | truth | indented | nothing | join | named
   | cases | "whether" condition_kind ;
@@ -88,6 +88,7 @@ first returns Term = #First "the" "first" "of" list=operand ;
 last returns Term = #Last "the" "last" "of" list=operand ;
 before returns Term = #Before "the" "part" "of" list=operand "before" item=operand ;
 concatenation returns Term = #Concatenation "the" "concatenation" "of" list=operand ;
+numbers returns Term = #Numbers "the" "numbers" "from" low=operand "to" high=operand ;
 decimal returns Term = #Decimal "the" "decimal" "of" count=operand "with" "decimals" decimals=operand ;
 count returns Term = #Count "the" "number" "of" list=operand ;
 lookup returns Term = #Lookup ( each?="each" | "the" ) class=WORD "identified" "by" ids=primary ;
@@ -194,6 +195,7 @@ open_operand_kind returns Term =
   | #Concatenation "the" "concatenation" "of" list=open_operand
   | #Count "the" "number" "of" list=open_operand
   | #Before "the" "part" "of" list=operand "before" item=open_operand
+  | #Numbers "the" "numbers" "from" low=operand "to" high=open_operand
   | #Decimal "the" "decimal" "of" count=operand "with" "decimals" decimals=open_operand
   | #Opposite "negative" part=open_operand ;
 open_for_each returns Term =
@@ -278,7 +280,7 @@ such_any returns Term = "(" ? glue ? any ? glue ? ")" ;
 such_all returns Term = "(" ? glue ? all ? glue ? ")" ;
 truth_true returns Term = #TruthTerm value=TUML_TRUE ;
 term_not_true returns Term =
-    var | nav | first | last | before | concatenation | decimal | count
+    var | nav | first | last | before | concatenation | numbers | decimal | count
   | for_each | lookup | each | make | instance | integer | opposite
   | difference | text | texts | #TruthTerm value=TUML_FALSE | indented | nothing | join
   | named | cases ;

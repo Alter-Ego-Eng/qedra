@@ -202,6 +202,11 @@ impl Compiler<'_, '_> {
                 let r = self.eval(right, env)?;
                 format!("rt::difference({l}, {r})?")
             }
+            Term::Numbers { low, high } => format!(
+                "rt::numbers_from({}, {})?",
+                self.eval(low, env)?,
+                self.eval(high, env)?
+            ),
             Term::Concatenation { list } => {
                 format!("rt::concatenation({})?", self.eval(list, env)?)
             }

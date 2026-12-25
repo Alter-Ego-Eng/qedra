@@ -389,6 +389,14 @@ pub enum Term {
         count: Box<Term>,
         decimals: Box<Term>,
     },
+    /// `the numbers from 1 to the capacity of the list`: the whole numbers from
+    /// the first to the last, both in the list, in order; none when the last is
+    /// smaller. A loop over them makes something for each position of a list
+    /// (a register of a circuit, which holds a list as one for each).
+    Numbers {
+        low: Box<Term>,
+        high: Box<Term>,
+    },
 }
 
 /// `Refuse an Attribute if ...: "message".`: an object of a source class,
@@ -442,6 +450,7 @@ impl Term {
             Term::Before { list, item, .. } => vec![&**list, &**item],
             Term::Difference { left, right, .. } => vec![&**left, &**right],
             Term::Decimal { count, decimals, .. } => vec![&**count, &**decimals],
+            Term::Numbers { low, high, .. } => vec![&**low, &**high],
             _ => Vec::new(),
         }
     }
@@ -475,6 +484,7 @@ impl Term {
             Term::Before { list, item, .. } => vec![&mut **list, &mut **item],
             Term::Difference { left, right, .. } => vec![&mut **left, &mut **right],
             Term::Decimal { count, decimals, .. } => vec![&mut **count, &mut **decimals],
+            Term::Numbers { low, high, .. } => vec![&mut **low, &mut **high],
             _ => Vec::new(),
         }
     }

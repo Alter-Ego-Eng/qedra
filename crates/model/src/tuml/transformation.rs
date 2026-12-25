@@ -751,30 +751,29 @@ impl Parser {
                         }
                         return Ok(Term::TextsTerm { values });
                     }
-                    if self.is_word("first") {
-                        self.next();
-                        self.word("of")?;
-                        return Ok(Term::First {
-                            list: Box::new(self.primary()?),
+                    if ["first", "concatenation", "last", "number"]
+                        .iter()
+                        .any(|w| self.is_word(w))
+                        && self.is_word_at(1, "of")
+                    {
+                        let Tok::Word(of) = self.peek().clone() else {
+                            unreachable!("a word")
+                        };
+                        self.words(&format!("{of} of"))?;
+                        let list = Box::new(self.primary()?);
+                        return Ok(match of.as_str() {
+                            "first" => Term::First { list },
+                            "concatenation" => Term::Concatenation { list },
+                            "last" => Term::Last { list },
+                            _ => Term::Count { list },
                         });
                     }
-                    if self.is_word("concatenation") && self.is_word_at(1, "of") {
-                        self.words("concatenation of")?;
-                        return Ok(Term::Concatenation {
-                            list: Box::new(self.primary()?),
-                        });
-                    }
-                    if self.is_word("last") && self.is_word_at(1, "of") {
-                        self.words("last of")?;
-                        return Ok(Term::Last {
-                            list: Box::new(self.primary()?),
-                        });
-                    }
-                    if self.is_word("number") && self.is_word_at(1, "of") {
-                        self.words("number of")?;
-                        return Ok(Term::Count {
-                            list: Box::new(self.primary()?),
-                        });
+                    if self.is_word("numbers") && self.is_word_at(1, "from") {
+                        self.words("numbers from")?;
+                        let low = Box::new(self.primary()?);
+                        self.word("to")?;
+                        let high = Box::new(self.primary()?);
+                        return Ok(Term::Numbers { low, high });
                     }
                     if self.is_word("decimal") && self.is_word_at(1, "of") {
                         self.words("decimal of")?;
