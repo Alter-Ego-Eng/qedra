@@ -1877,6 +1877,45 @@ It is a single required text without an initial value (S.Creator), and needs no
 actor: `the author of a Comment` under `held by:` is a separate choice, that
 the author may do something.
 
+### Personal data and secrets
+
+A value may be marked by what it holds, at the end of its line (after
+`initially …`, when there is one):
+
+```tuml
+Model Clinic, version 1.
+
+A Patient has:
+  - email: text of at most 254 characters, personal data
+  - born: date, personal data
+  - access code: text of at least 8 and at most 64 characters, secret
+  - visits: integer from 0 to 100, initially 0
+```
+
+- **Personal data** is about a person. Generated code keeps it out of logs,
+  traces and errors; the system works with it otherwise as with any value. The
+  documentation page (`qed render`) lists it, with the queries that give it.
+- **A secret** is a text only its owner knows. It is also never given back, and
+  is stored only as a hash, against which a guess can be checked. Nothing in
+  the model may read it or set it (R.Secret): it is given when the object is
+  made or changed.
+
+A mark is said of a value, not of an object it refers to: mark that object's
+values (S.Sensitive). Removing a mark is a hazard in the review of a change.
+
+qed protects what the model marks, and does not guess. A generator that
+cannot keep a mark's promise **refuses the model**, naming the attribute:
+
+| Target | `personal data` | `secret` |
+| --- | --- | --- |
+| `rust-axum`, `sql-postgres` | protected | refused yet |
+| `c-embedded`, `verilog` | protected (they write no log or message) | refused |
+| `deploy-compose`, `deploy-k8s` | protected (they hold no value) | protected |
+| `python-firestore`, `python-mcp`, `rust-no-std`, `wasm-component` | refused yet | refused yet |
+
+A [command cartridge](cli.md) of your own receives the marks in the model
+(`sensitivity`) and is not checked: it must honour them itself.
+
 Rights only add: a call is allowed when one right lets the caller. One
 sentence per actor, class and end. Which targets enforce them, and how, is
 in [Firestore stores](firestore.md#actors-and-rights); Rust services and MCP

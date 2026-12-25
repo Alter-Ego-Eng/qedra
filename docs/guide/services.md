@@ -133,6 +133,15 @@ its discovery document must give the issuer as `OIDC_ISSUER` does, to the
 letter. Its keys are fetched again, at most once a minute, when a token names
 an unknown key.
 
+## Personal data
+
+Values the model marks as `personal data`
+([language](language.md#personal-data-and-secrets)) do not reach the log: an
+object that holds one prints it as `[redacted]`, a request cannot be printed at
+all, and an error of the database is logged with its code and the names of
+the table and constraint, never its detail, which may quote a row. Clients that
+may read the object still get the value.
+
 ## Library versions
 
 `versions.lock` names the exact version of every library a generated service

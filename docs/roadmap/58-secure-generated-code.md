@@ -138,7 +138,16 @@ the main gaps:
   No suppression comments in generated code without such a reason. The
   same configuration is generated with the package, so a project that runs
   these tools sees no finding either.
-- **58c. Sensitive data in the language.** An attribute says what it holds;
+- **58c. Sensitive data in the language.** **First slice done
+  (2026-12-25)**: the maintainer chose two endings of an attribute's line,
+  `, personal data` and `, secret`. The gate checks them (S.Sensitive,
+  R.Secret: nothing in the model names a secret, by a walk of its canonical
+  form); a cartridge declares the marks it protects and is refused the model
+  otherwise (`Cartridge::protects`); the Rust services protect personal data;
+  removing a mark is a hazard; the documentation page lists the marked values.
+  *To do*: secrets in services and Firestore (a hash, and a way to check a
+  guess), personal data in Firestore and MCP, and in `no_std` Rust, whose
+  objects print whole. As first planned: an attribute says what it holds;
   the words are to be designed (for example `- email: personal text of at
   most 254 characters`, `- access code: secret text of …`), as the
   classification step 33 plans. Then, from the model alone:
