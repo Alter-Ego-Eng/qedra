@@ -56,7 +56,8 @@ the main gaps:
   accepts a `text` with no maximum; lists of values in services already
   need one.
 - **Values repeated in messages.** The Firestore store writes a refused
-  document id into its error, which may hold what a user typed. The database's
+  document id into its error, which may hold what a user typed; the MCP
+  server's refusals repeat the argument (pydantic's `input_value=…`). The database's
   own errors, logged in full, may hold values of a row.
 
 ## Steps
@@ -66,9 +67,17 @@ the main gaps:
   (`QED_REQUIRE_TOOLS=1`, in place of a switch per script) with which a
   missing tool is a failure instead of a skip, in every
   `scripts/check-*.sh` and in the tests that call tools. ruff and
-  `check-mcp.sh` first: they close the gaps above.
+  `check-mcp.sh` first: they close the gaps above. **Done (2026-12-25)** for
+  the scripts and CI: `scripts/lib-tools.sh` holds the switch, set for the
+  whole workflow; `scripts/check-tools.sh` stops the job before the Rust
+  tests when a tool they call is missing (they skip on a developer's
+  machine); `scripts/python-tools.txt` pins ruff, mypy and bandit. The first
+  run of the MCP checks found a type error in the generated server and an import
+  test that no longer matched the fixture.
 - **58b. Static checks per language**, on the committed outputs and on every
-  fixture. Free tools that run without sending the code anywhere; rules
+  fixture. **Python done (2026-12-25)** but for semgrep and pip-audit
+  (`scripts/check-python-package.sh`), on the committed outputs; the style
+  of the MCP package is left out until its cartridge lays out its lines. Free tools that run without sending the code anywhere; rules
   pinned with the tool's version.
 
   | Language | First | To evaluate |

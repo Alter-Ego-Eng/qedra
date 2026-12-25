@@ -1,0 +1,1 @@
+- Checks whose tool is missing fail in CI instead of being skipped (`QED_REQUIRE_TOOLS=1`, `scripts/lib-tools.sh`), and CI runs the checks of the MCP server and pinned Python tools: ruff with its security rules, `mypy --strict` and bandit, on every generated Python package (step 58a).
