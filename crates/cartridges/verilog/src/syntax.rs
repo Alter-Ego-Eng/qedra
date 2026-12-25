@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
 pub(super) use qed_model::systemverilog::{
-    AssignmentKind, BinaryOperator, CheckKind, EnumDeclaration, EnumValue, Expression as Sv, Port,
-    Statement, UnaryOperator, Unit,
+    AssignmentKind, BinaryOperator, CheckKind, Design, EnumDeclaration, EnumValue,
+    Expression as Sv, Port, Statement, UnaryOperator, Unit,
 };
 
 use super::CartridgeError;

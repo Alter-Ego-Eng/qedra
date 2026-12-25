@@ -7,12 +7,35 @@ use qed_model::tuml::names::words;
 
 use crate::Run;
 
+/// The phrases of the language read before `of`: an attribute added with one
+/// of these names could never be read. (`first` is no name at all, and `the
+/// last of` an object reads its attribute.)
+const PHRASES: &[&str] = &[
+    "number",
+    "concatenation",
+    "decimal",
+    "snake case",
+    "kebab case",
+    "camel case",
+    "constant case",
+    "words",
+    "plural",
+    "article",
+    "capital article",
+];
+
 /// The names a transformation uses exist, and every mapping sets every
 /// attribute of the class it makes, once.
 pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     let target = r.models.len() - 1;
     for (i, d) in r.t.derived.iter().enumerate() {
         let (k, class) = r.source_class_in(&d.class, d.model.as_deref())?;
+        if let Some(phrase) = PHRASES.iter().find(|p| **p == words(&d.name)) {
+            return Err(format!(
+                "\"the {phrase} of\" a {} could never be read: \"the {phrase} of\" has a meaning of its own in transformations; choose another name",
+                d.class
+            ));
+        }
         // The first definition that applies is taken: one after another
         // of the same name for the same class or a class above it would
         // never be.

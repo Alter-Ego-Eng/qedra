@@ -52,6 +52,12 @@ pub fn words(name: &str) -> String {
     s
 }
 
+/// The first line of a description, for a note that has one line: a line
+/// break in a `//` note would write the rest of the text as code.
+pub fn first_line(text: &str) -> &str {
+    text.lines().next().unwrap_or_default().trim_end()
+}
+
 /// "a" or "an", decided from spelling only (deterministic): "an" before a vowel,
 /// except before a "you" or "w" sound spelled U+consonant+vowel (Unary, Unit,
 /// User), "Eu" (Euro) or "One"; from the first letter, past any symbol

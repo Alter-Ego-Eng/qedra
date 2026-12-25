@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "EnumValue",
     "Port",
     "Statement",
+    "Design",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -342,6 +343,13 @@ pub enum Statement {
     },
     /// `pump_pkg::PUMP_EV_START: begin … end`, or `default`.
     CaseItem { label: String, body: Vec<Statement> },
+}
+
+/// The files of one model: its package, then the module of each class.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Design {
+    pub units: Vec<Unit>,
 }
 
 impl Expression {

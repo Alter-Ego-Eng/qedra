@@ -171,3 +171,7 @@ A CaseItem is a kind of Statement and has:
 > `pump_pkg::PUMP_EV_START: begin … end`, or `default`.
   - label: text
   - body: list of Statement
+
+A Design has:
+> The files of one model: its package, then the module of each class.
+  - units: list of Unit

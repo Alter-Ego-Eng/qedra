@@ -78,7 +78,9 @@ impl Relation {
 /// `ITEM_COUNT`, as C names the values of its enumerations; the words of
 /// `startInfusion` are `start infusion`, as models write it. The article
 /// of `Order` is `an` and of `User` `a`, as qed's language writes them
-/// (step 56a); the capital article is `An` and `A`.
+/// (step 56a); the capital article is `An` and `A`. The first line of a
+/// description is what a note of one line holds: up to its first line
+/// break, without the spaces at its end.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Naming {
     SnakeCase,
@@ -89,12 +91,13 @@ pub enum Naming {
     Words,
     Article,
     CapitalArticle,
+    FirstLine,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
@@ -103,6 +106,7 @@ impl Naming {
         Self::Words,
         Self::Article,
         Self::CapitalArticle,
+        Self::FirstLine,
     ];
 
     /// The value's name in the model.
@@ -116,6 +120,7 @@ impl Naming {
             Self::Words => "Words",
             Self::Article => "Article",
             Self::CapitalArticle => "CapitalArticle",
+            Self::FirstLine => "FirstLine",
         }
     }
 
@@ -130,6 +135,7 @@ impl Naming {
             Self::Words => "",
             Self::Article => "",
             Self::CapitalArticle => "",
+            Self::FirstLine => "",
         }
     }
 }

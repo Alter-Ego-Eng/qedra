@@ -1,0 +1,6 @@
+Patch for SystemVerilog, version 1.
+
+Add:
+  A Design has:
+  > The files of one model: its package, then the module of each class.
+    - units: list of Unit

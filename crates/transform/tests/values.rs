@@ -717,3 +717,32 @@ fn numbers_from_one_to_another() {
     let many = run(4_000_000_000_i64.into()).unwrap_err();
     assert!(many.contains("more than 65536"), "{many}");
 }
+
+/// `the first line of`: a note of one line, whatever the description holds.
+#[test]
+fn the_first_line_of_a_text() {
+    let source =
+        tuml::parse("Model Texts, version 1.\n\nA Texts has:\n  - note: optional text\n").unwrap();
+    let target =
+        tuml::parse("Model Notes, version 1.\n\nA Notes has:\n  - line: optional text\n").unwrap();
+    let text = "Transformation Lines, version 1, from Texts to Notes.\n\nMake a Notes from a Texts:\n  - line: the first line of the note of the texts\n";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    for (note, line) in [
+        (
+            serde_json::json!("One.  \nassign x = 1;"),
+            serde_json::json!("One."),
+        ),
+        (serde_json::json!("One.\r\nTwo."), serde_json::json!("One.")),
+        (serde_json::json!(""), serde_json::json!("")),
+        (serde_json::Value::Null, serde_json::Value::Null),
+    ] {
+        let out = qed_transform::run(
+            &t,
+            &[&source],
+            &target,
+            &[serde_json::json!({"note": note})],
+        );
+        assert_eq!(out.unwrap()["line"], line);
+    }
+}

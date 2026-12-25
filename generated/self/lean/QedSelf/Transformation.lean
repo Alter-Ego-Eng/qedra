@@ -70,7 +70,9 @@ def Relation.description : Relation → _root_.String
   `ITEM_COUNT`, as C names the values of its enumerations; the words of
   `startInfusion` are `start infusion`, as models write it. The article
   of `Order` is `an` and of `User` `a`, as qed's language writes them
-  (step 56a); the capital article is `An` and `A`. -/
+  (step 56a); the capital article is `An` and `A`. The first line of a
+  description is what a note of one line holds: up to its first line
+  break, without the spaces at its end. -/
 inductive Naming where
   | SnakeCase
   | KebabCase
@@ -80,6 +82,7 @@ inductive Naming where
   | Words
   | Article
   | CapitalArticle
+  | FirstLine
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -92,6 +95,7 @@ instance : ToJson Naming where
     | .Words => .str "Words"
     | .Article => .str "Article"
     | .CapitalArticle => .str "CapitalArticle"
+    | .FirstLine => .str "FirstLine"
 
 instance : FromJson Naming where
   fromJson?
@@ -103,11 +107,12 @@ instance : FromJson Naming where
     | .str "Words" => .ok .Words
     | .str "Article" => .ok .Article
     | .str "CapitalArticle" => .ok .CapitalArticle
+    | .str "FirstLine" => .ok .FirstLine
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle, .FirstLine]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -119,6 +124,7 @@ def Naming.name : Naming → _root_.String
   | .Words => "Words"
   | .Article => "Article"
   | .CapitalArticle => "CapitalArticle"
+  | .FirstLine => "FirstLine"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -130,6 +136,7 @@ def Naming.description : Naming → _root_.String
   | .Words => ""
   | .Article => ""
   | .CapitalArticle => ""
+  | .FirstLine => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a

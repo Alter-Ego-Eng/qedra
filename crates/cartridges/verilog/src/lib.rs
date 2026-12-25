@@ -36,8 +36,8 @@ mod modules;
 mod syntax;
 
 use syntax::{
-    BinaryOperator, EnumDeclaration, EnumValue, Statement, Sv, UnaryOperator, Unit, all, atom,
-    binary, comment_text, paren, print_unit, signed, sized, unary,
+    BinaryOperator, Design, EnumDeclaration, EnumValue, Statement, Sv, UnaryOperator, Unit, all,
+    atom, binary, comment_text, paren, print_unit, signed, sized, unary,
 };
 
 pub struct Verilog;
@@ -56,21 +56,50 @@ impl Cartridge for Verilog {
         let bounded = bounded::classes(input.model, targets::systemverilog())?;
         let queries = bounded::queries(input.model, targets::systemverilog())?;
         let g = Gen::new(input.model, &bounded, queries)?;
-        out.emit(format!("{}_pkg.sv", g.prefix), print_unit(&g.made(None)?)?)?;
+        let mut made = g.made()?.units.into_iter();
+        let package = made.next().ok_or_else(|| missing("package"))?;
+        out.emit(format!("{}_pkg.sv", g.prefix), print_unit(&package)?)?;
         for c in &g.classes {
-            out.emit(format!("{}.sv", c.prefix), g.module(c)?)?;
+            // The transformation makes the banner and the ports, this crate
+            // the items, until they are made there too.
+            let Some(Unit::Module {
+                banner,
+                name,
+                ports,
+                ..
+            }) = made.next()
+            else {
+                return Err(missing(&c.prefix));
+            };
+            let unit = Unit::Module {
+                banner,
+                name,
+                ports,
+                items: g.items(c)?,
+            };
+            out.emit(format!("{}.sv", c.prefix), print_unit(&unit)?)?;
         }
         Ok(())
     }
 }
 
-/// The package as the hand-written builder of this crate writes it: the
-/// oracle `model/transformations/verilog.tuml` is checked against
+/// Said of a file the transformation did not make.
+fn missing(name: &str) -> CartridgeError {
+    CartridgeError::Transformation(format!("verilog: no unit for `{name}`"))
+}
+
+/// The files as the hand-written builder of this crate writes them, by
+/// name: the oracle `model/transformations/verilog.tuml` is checked against
 /// (`tests/generate.rs`), until the transformation alone is trusted.
-pub fn hand_written_package(model: &Model) -> Result<String, CartridgeError> {
+pub fn hand_written(model: &Model) -> Result<Vec<(String, String)>, CartridgeError> {
     let bounded = bounded::classes(model, targets::systemverilog())?;
     let queries = bounded::queries(model, targets::systemverilog())?;
-    Gen::new(model, &bounded, queries)?.package()
+    let g = Gen::new(model, &bounded, queries)?;
+    let mut files = vec![(format!("{}_pkg.sv", g.prefix), g.package()?)];
+    for c in &g.classes {
+        files.push((format!("{}.sv", c.prefix), g.module(c)?));
+    }
+    Ok(files)
 }
 
 /// Names every generated module declares itself: model names must not take
@@ -536,10 +565,9 @@ impl<'a> Gen<'a> {
         s
     }
 
-    /// The unit the transformation `model/transformations/verilog.tuml`
-    /// makes from its entry labelled `entry`, or from its first (the
-    /// package).
-    fn made(&self, entry: Option<&str>) -> Result<Unit, CartridgeError> {
+    /// The files the transformation `model/transformations/verilog.tuml`
+    /// makes: the package, then the module of each class.
+    fn made(&self) -> Result<Design, CartridgeError> {
         static TRANSFORMATION: std::sync::LazyLock<qed_model::transformation::Transformation> =
             std::sync::LazyLock::new(|| {
                 qed_model::tuml::transformation::parse(include_str!(
@@ -551,9 +579,8 @@ impl<'a> Gen<'a> {
         let fail = |e: String| CartridgeError::Transformation(format!("verilog: {e}"));
         let json = |v: serde_json::Result<serde_json::Value>| v.map_err(|e| fail(e.to_string()));
         let target = targets::systemverilog();
-        let out = qed_transform::run_entry(
+        let out = qed_transform::run(
             &TRANSFORMATION,
-            entry,
             &[
                 metamodels::bounded(),
                 metamodels::qed(),
@@ -567,16 +594,12 @@ impl<'a> Gen<'a> {
             ],
         )
         .map_err(fail)?;
-        let out = match out {
-            serde_json::Value::Object(ref o) if o.len() == 1 && o.contains_key("Package") => out,
-            other => serde_json::json!({ "Package": other }),
-        };
         serde_json::from_value(out).map_err(|e| fail(e.to_string()))
     }
 
     /// The package: the statuses, the enumerations of the model, and the
     /// states and events of each class, printed by the grammar. Kept as
-    /// the oracle of [`Gen::made`] ([`hand_written_package`]).
+    /// the oracle of [`Gen::made`] ([`hand_written`]).
     fn package(&self) -> Result<String, CartridgeError> {
         let statuses = &targets::systemverilog().statuses;
         let mut types = vec![enum_declaration(

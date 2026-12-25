@@ -9,7 +9,7 @@ Model Transformation, version 1.
 
 A Relation is one of: Equal, NotEqual, Less, Greater, AtLeast, AtMost.
 
-A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words, Article, CapitalArticle.
+A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words, Article, CapitalArticle, FirstLine.
 > The naming conventions of the platform (`docs/guide/lowering.md`):
 > `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 > the plural of `order_line` is `order_lines`; `Progress` in camel case is
@@ -17,7 +17,9 @@ A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words
 > `ITEM_COUNT`, as C names the values of its enumerations; the words of
 > `startInfusion` are `start infusion`, as models write it. The article
 > of `Order` is `an` and of `User` `a`, as qed's language writes them
-> (step 56a); the capital article is `An` and `A`.
+> (step 56a); the capital article is `An` and `A`. The first line of a
+> description is what a note of one line holds: up to its first line
+> break, without the spaces at its end.
 
 A Transformation has:
   - name: text

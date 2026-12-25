@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-transformation-first-line/before.tuml",
+  "change": "A transformation writes the first line of a text, for a note that has one line.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Transformation, version 1.\n\nReplace:\n  A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words, Article, CapitalArticle, FirstLine.\n  > The naming conventions of the platform (`docs/guide/lowering.md`):\n  > `itemCount` in snake case is `item_count`, in kebab case `item-count`;\n  > the plural of `order_line` is `order_lines`; `Progress` in camel case is\n  > `progress`, as attributes are named; `itemCount` in constant case is\n  > `ITEM_COUNT`, as C names the values of its enumerations; the words of\n  > `startInfusion` are `start infusion`, as models write it. The article\n  > of `Order` is `an` and of `User` `a`, as qed's language writes them\n  > (step 56a); the capital article is `An` and `A`. The first line of a\n  > description is what a note of one line holds: up to its first line\n  > break, without the spaces at its end.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

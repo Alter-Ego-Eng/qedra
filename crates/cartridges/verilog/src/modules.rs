@@ -29,6 +29,8 @@ fn kept() -> Sv {
 }
 
 impl<'a> Gen<'a> {
+    /// The module as this builder writes it: the oracle of the banner and the
+    /// ports the transformation makes.
     pub(super) fn module(&self, c: &ClassGen<'_>) -> Result<String, CartridgeError> {
         let cls = c.b.class;
         let banner = self.banner(Some(&format!(
@@ -143,6 +145,18 @@ impl<'a> Gen<'a> {
             })
             .collect();
 
+        print_unit(&Unit::Module {
+            banner,
+            name: c.prefix.clone(),
+            ports,
+            items: self.items(c)?,
+        })
+    }
+
+    /// What is inside a module: the next values, the registers, the queries
+    /// and the properties.
+    pub(super) fn items(&self, c: &ClassGen<'_>) -> Result<Vec<Statement>, CartridgeError> {
+        let cls = c.b.class;
         // Next values
         let mut items = vec![
             Statement::BlankLine,
@@ -272,12 +286,7 @@ impl<'a> Gen<'a> {
             items.push(directive("`endif"));
         }
         items.push(directive("`endif"));
-        print_unit(&Unit::Module {
-            banner,
-            name: c.prefix.clone(),
-            ports,
-            items,
-        })
+        Ok(items)
     }
 
     /// The formal section (`ifdef FORMAL`, read by Yosys for

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sv-design/before.tuml",
+  "change": "The files made from one model are one object: the package, then a module for each class.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for SystemVerilog, version 1.\n\nAdd:\n  A Design has:\n  > The files of one model: its package, then the module of each class.\n    - units: list of Unit\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -274,6 +274,7 @@ pub fn named<'a, O, M>(convention: &Naming, value: Val<'a, O, M>) -> Out<'a, O, 
             Naming::Plural => naming::plural(&t),
             Naming::Article => naming::article(&t, false).to_string(),
             Naming::CapitalArticle => naming::article(&t, true).to_string(),
+            Naming::FirstLine => naming::first_line(&t).to_string(),
         })),
         Val::Null => Val::Null,
         other => {

@@ -212,23 +212,78 @@ fn every_model() -> Vec<(String, String)> {
 }
 
 /// The transformation `model/transformations/verilog.tuml` writes the
-/// package the hand-written builder of this crate writes, byte for byte,
-/// for every model of the repository and example of the documentation the
-/// cartridge accepts: the builder is its oracle.
+/// package and the ports of the modules as the hand-written builder of this
+/// crate does, byte for byte, for every model of the repository and example
+/// of the documentation the cartridge accepts: the builder is its oracle.
 #[test]
-fn the_transformation_writes_the_package_the_hand_written_builder_writes() {
+fn the_transformation_writes_what_the_hand_written_builder_writes() {
     let mut compared = 0;
     for (at, text) in every_model() {
         let Ok(model) = qed_model::tuml::parse(&text) else {
             continue;
         };
-        let Ok(out) = generate_text(&text) else {
+        // What the builder refuses, the transformation is not asked for; what
+        // it accepts, the cartridge must write.
+        let Ok(files) = qed_cartridge_verilog::hand_written(&model) else {
             continue;
         };
-        let package = qed_cartridge_verilog::hand_written_package(&model).unwrap();
-        let name = format!("{}_pkg.sv", qed_cartridge_api::rust::snake(&model.name));
-        assert_eq!(out.files()[&name], package, "{at}");
+        let out = generate_text(&text).unwrap_or_else(|e| panic!("{at}: {e}"));
+        assert_eq!(out.files().len(), files.len(), "{at}");
+        for (name, text) in files {
+            assert_eq!(out.files()[&name], text, "{at}: {name}");
+        }
         compared += 1;
     }
     assert!(compared >= 20, "only {compared} models compared");
+}
+
+/// Widths at their edges, reserved words, signs, notes of several lines: the
+/// models of the repository hold few of these.
+#[test]
+fn ports_at_the_edges_agree_with_the_builder() {
+    let mut text = String::from(
+        "Model Edges, version 1.\n\nA Logic is one of: Wire, Reg.\n\nA Gate has:\n> The first line.\n> The second.\n",
+    );
+    for (i, (min, max)) in [
+        ("0", "0"),
+        ("0", "1"),
+        ("0", "2"),
+        ("0", "255"),
+        ("0", "256"),
+        ("3", "2147483647"),
+        ("0", "1073741823"),
+        ("0", "1073741824"),
+        ("negative 1", "0"),
+        ("negative 2", "1"),
+        ("negative 2", "2"),
+        ("negative 128", "127"),
+        ("negative 129", "0"),
+        ("negative 1073741824", "0"),
+        ("negative 1073741825", "0"),
+        ("negative 2147483648", "2147483647"),
+        ("negative 9", "negative 5"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let name = char::from(b'a' + u8::try_from(i).unwrap());
+        text += &format!("  - edge{name}: integer from {min} to {max}, initially {max}\n");
+        if i % 3 == 0 {
+            text += "    > A note.\n    > Its second line; assign x = 1;\n";
+        }
+    }
+    text += "  - status: integer from 0 to 9, initially 0\n  - module: boolean, initially false\n  - wire: Logic, initially Wire\n";
+    let model = qed_model::tuml::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    let files = qed_cartridge_verilog::hand_written(&model).unwrap();
+    let out = generate_text(&text).unwrap();
+    for (name, text) in files {
+        assert_eq!(out.files()[&name], text, "{name}");
+    }
+    let gate = &out.files()["gate.sv"];
+    assert!(gate.contains(" module_"), "{gate}");
+    assert!(
+        gate.contains(" status_,") && gate.contains(" wire_,"),
+        "{gate}"
+    );
+    assert!(!gate.contains("assign x"), "{gate}");
 }

@@ -50,7 +50,7 @@ primary =
   | article UPPER "with" name primary { "," name primary } [ "and" name primary ]
   | "for" "each" name "of" primary [ "and" "each" name "of" primary ] [ "such" "that" tcondition ] "," primary
   | "each" ( UPPER "identified" "by" primary | name "of" primary [ "such" "that" tcondition ] [ "sorted" "by" primary ] )
-  | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary | ( "snake" "case" | "kebab" "case" | "camel" "case" | "constant" "case" | "words" | "plural" | "article" | "capital" "article" ) "of" primary | "decimal" "of" primary "with" "decimals" primary | "numbers" "from" primary "to" primary | UPPER "identified" "by" primary | "distinct" ( name "of" | "of" ) primary | name "of" primary [ "before" primary ] | name )
+  | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary | ( "snake" "case" | "kebab" "case" | "camel" "case" | "constant" "case" | "words" | "plural" | "article" | "capital" "article" | "first" "line" ) "of" primary | "decimal" "of" primary "with" "decimals" primary | "numbers" "from" primary "to" primary | UPPER "identified" "by" primary | "distinct" ( name "of" | "of" ) primary | name "of" primary [ "before" primary ] | name )
   ;
 
 tcondition = tclause ( { "and" tclause } | "or" tclause { "or" tclause } ) ;

@@ -103,7 +103,8 @@ named returns Term = #Named "the" naming=naming "of" text=primary ;
 naming returns Naming =
     #SnakeCase "snake" "case" | #KebabCase "kebab" "case" | #CamelCase "camel" "case"
   | #ConstantCase "constant" "case" | #Words "words" | #Plural "plural"
-  | #Article "article" | #CapitalArticle "capital" "article" ;
+  | #Article "article" | #CapitalArticle "capital" "article"
+  | #FirstLine "first" "line" ;
 
 (* A condition or an order before the comma ends where the `from` list of
    a value would not: in parentheses when it is open. *)

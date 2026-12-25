@@ -431,4 +431,18 @@ partial def Unit.fromJsonImpl (j : Json) : Except String Unit := do
 
 instance : FromJson Unit := ⟨Unit.fromJsonImpl⟩
 
+/-- The files of one model: its package, then the module of each class. -/
+structure Design where
+  units : Array Unit
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Design where
+  toJson x := .obj #[
+    ("units", (Json.ofArray toJson) x.units)]
+
+instance : FromJson Design where
+  fromJson? j := do
+    return {
+      units := (← j.getWith (Json.toArray fromJson?) "units") }
+
 end Qed.SystemVerilog

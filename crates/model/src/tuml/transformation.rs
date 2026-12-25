@@ -793,6 +793,7 @@ impl Parser {
                         ("words of", Naming::Words),
                         ("article of", Naming::Article),
                         ("capital article of", Naming::CapitalArticle),
+                        ("first line of", Naming::FirstLine),
                     ] {
                         let ws: Vec<&str> = phrase.split(' ').collect();
                         if ws.iter().enumerate().all(|(k, w)| self.is_word_at(k, w)) {

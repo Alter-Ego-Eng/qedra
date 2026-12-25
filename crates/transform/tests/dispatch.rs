@@ -98,3 +98,16 @@ The size of a Shape is 0.
 ")
     .unwrap();
 }
+
+/// `the words of` is a naming convention: an attribute of that name could
+/// never be read, and is refused instead of hidden.
+#[test]
+fn a_definition_named_as_a_phrase_of_the_language_is_an_error() {
+    for name in ["words", "constant case"] {
+        let e = run(&format!(
+            "\nThe {name} of a Circle is the radius of the circle.\n"
+        ))
+        .unwrap_err();
+        assert!(e.contains("could never be read"), "{e}");
+    }
+}
