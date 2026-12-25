@@ -1499,3 +1499,12 @@ reserved words was older than the language model's).
   may it be left out, must the server give it). Experiment idea: ask an LLM
   to add an audit trail to a store and test whether a caller can sign as
   someone else.
+- 2026-12-25, testing that text stays text. Two injections through a model
+  had passed review, linters and types (a Python docstring, a Rust raw
+  string around SQL that was itself escaped correctly: the hole was between
+  two languages). The test that now covers every target needs no list of
+  attacks per language: generate from a harmless and a hostile version of
+  one model, take out comments and strings, and the code must be equal. It
+  is a noninterference property: free text must not influence code. Only a
+  small lexer per language is trusted. Experiment idea: apply the same test
+  to hand-written and LLM-written template generators, and count holes.

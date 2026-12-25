@@ -128,8 +128,14 @@ the main gaps:
     both Python generators: a description holding `"""` ended its docstring
     and the rest ran as code when the package was imported. The other
     targets held against the same text. Each Python cartridge now has a test
-    with hostile descriptions (`tests/hostile.rs`); the same test for every
-    cartridge, for names and for profile settings is open;
+    with hostile descriptions (`tests/hostile.rs`), and one test runs every
+    other generator on a harmless and a hostile version of the same models
+    (`crates/harness/tests/hostile.rs`): without comments and strings, the
+    code must be the same. It covers descriptions, initial values, rules,
+    conditions of queries and text formats. Writing it found a second hole:
+    a text with `"#` in a query's condition ended the Rust raw string around
+    the SQL, and what followed was compiled. Names cannot carry such text
+    (letters and digits only, S.Identifier); profile settings are open;
   - for MCP, a tool's description and its result are read by an LLM: text
     that came from users is marked as data.
 - **58e. Hostile tests, generated from the model.** Out-of-range, oversized

@@ -1,0 +1,1 @@
+- **Security:** a text in the condition of a query could end the Rust raw string around its SQL (`"#`) and be compiled as Rust in generated services, when the model came from someone else or from an LLM. Raw strings take as many `#` as their text needs. A test now runs every generator on hostile descriptions and quoted texts.

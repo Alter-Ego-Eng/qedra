@@ -119,9 +119,13 @@ fn code(name: &str, text: &str) -> Option<String> {
             let q = s[i];
             i += 1;
             while i < s.len() {
-                if ext != "sql" && s[i] == '\\' {
-                    i += 2;
-                } else if s[i] == q && ext == "sql" && s.get(i + 1) == Some(&q) {
+                // A quote of the text: `\"`, or doubled in SQL.
+                let escaped = if ext == "sql" {
+                    s[i] == q && s.get(i + 1) == Some(&q)
+                } else {
+                    s[i] == '\\'
+                };
+                if escaped {
                     i += 2;
                 } else if s[i] == q {
                     break;
