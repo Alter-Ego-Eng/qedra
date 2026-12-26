@@ -199,6 +199,7 @@ impl<'a> Printer<'a> {
         out: &mut Vec<Token>,
         depth: usize,
     ) -> bool {
+        crate::clock::look();
         if depth > DEPTH {
             return false;
         }

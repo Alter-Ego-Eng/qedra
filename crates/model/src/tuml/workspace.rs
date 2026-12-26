@@ -104,21 +104,29 @@ pub fn used_models(file: &Path) -> Result<Vec<Model>, String> {
 /// (a model's text, or only its first sentence): for a patch that adds
 /// uses (`Use House.`) before the file has them.
 pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
-    if uses_of(&text).is_empty() {
-        return Ok(Vec::new());
-    }
-    let dir = file
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    used_models_among(&models_in(dir), text)
+    used_models_from(text, || {
+        models_in(
+            file.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )
+    })
 }
 
-/// The models a model uses, read from `text`, among those of `directory`.
-pub fn used_models_among(directory: &Directory, text: String) -> Result<Vec<Model>, String> {
+/// The models a model uses, read from `text`, among those of `directory`,
+/// which is asked for only when the model uses some.
+pub fn used_models_from(
+    text: String,
+    directory: impl FnOnce() -> Directory,
+) -> Result<Vec<Model>, String> {
     if uses_of(&text).is_empty() {
         return Ok(Vec::new());
     }
+    used_models_among(&directory(), text)
+}
+
+/// [`used_models_from`] with the directory already read.
+pub fn used_models_among(directory: &Directory, text: String) -> Result<Vec<Model>, String> {
     let known = &directory.models;
     let me = declared_name(&text).unwrap_or_default();
     // The models reachable from this one, with their texts and uses.

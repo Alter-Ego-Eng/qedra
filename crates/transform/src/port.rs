@@ -138,11 +138,15 @@ pub fn run_entry(
     // Evaluation recurses with the terms and the derived attributes: on a
     // thread of its own with a stack that holds [`DEPTH`] levels with room
     // to spare, whatever thread calls (test threads have 2 MiB).
+    // The caller's time limit holds there too.
+    let limit = qed_model::clock::current();
     std::thread::scope(|s| {
         std::thread::Builder::new()
             .name("qed-transform".into())
             .stack_size(STACK)
-            .spawn_scoped(s, || checked(t, entry, sources, target, inputs))
+            .spawn_scoped(s, move || {
+                qed_model::clock::under(limit, || checked(t, entry, sources, target, inputs))
+            })
             .map_err(|e| format!("cannot start the transformation: {e}"))?
             .join()
             .unwrap_or_else(|p| std::panic::resume_unwind(p))

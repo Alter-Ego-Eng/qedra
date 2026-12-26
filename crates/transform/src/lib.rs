@@ -490,6 +490,7 @@ impl<'a> Run<'a> {
     }
 
     fn eval(&self, t: &Term, scope: &Scope<'a>) -> Result<V<'a>, String> {
+        qed_model::clock::look();
         Ok(match t {
             Term::Var { name } => scope
                 .iter()

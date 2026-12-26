@@ -9,6 +9,8 @@ mod cut;
 pub mod fitting;
 pub mod fix;
 pub(crate) mod lexer;
+mod nesting;
+pub use nesting::nests_beyond;
 mod locate;
 pub mod moving;
 pub mod names;

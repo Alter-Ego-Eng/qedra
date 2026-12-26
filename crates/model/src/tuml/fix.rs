@@ -308,6 +308,8 @@ pub fn fixes_with(text: &str, other: &str, e: &Error) -> Vec<Fix> {
 /// Whether `text` (the model, or the patch against the model `other`) has
 /// no problem left on the line of `e`, syntax or names.
 fn line_clean(text: &str, other: &str, e: &Error) -> bool {
+    // Each edit tried reads the text again, and a line may have very many.
+    crate::clock::look();
     let patch = e.pos.patch;
     let line = e.pos.line;
     let left = if patch {
