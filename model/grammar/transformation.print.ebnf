@@ -113,7 +113,8 @@ naming returns Naming =
     #SnakeCase "snake" "case" | #KebabCase "kebab" "case" | #CamelCase "camel" "case"
   | #ConstantCase "constant" "case" | #Words "words" | #Plural "plural"
   | #Article "article" | #CapitalArticle "capital" "article"
-  | #FirstLine "first" "line" ;
+  | #FirstLine "first" "line" | #SingleLine "single" "line"
+  | #SentenceCase "sentence" "case" | #Phrase "phrase" ;
 
 (* A condition or an order before the comma ends where the `from` list of
    a value would not: in parentheses when it is open. *)

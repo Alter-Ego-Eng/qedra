@@ -72,7 +72,11 @@ def Relation.description : Relation → _root_.String
   of `Order` is `an` and of `User` `a`, as qed's language writes them
   (step 56a); the capital article is `An` and `A`. The first line of a
   description is what a note of one line holds: up to its first line
-  break, without the spaces at its end. -/
+  break, without the spaces at its end. The single line of a description
+  is the whole of it on one line, its line breaks and runs of spaces one
+  space each. `start infusion` in sentence case is `Start infusion`, as a
+  title is written. The phrase of `How a label rounds.` is `how a label
+  rounds`: a sentence as a part of another one. -/
 inductive Naming where
   | SnakeCase
   | KebabCase
@@ -83,6 +87,9 @@ inductive Naming where
   | Article
   | CapitalArticle
   | FirstLine
+  | SingleLine
+  | SentenceCase
+  | Phrase
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -96,6 +103,9 @@ instance : ToJson Naming where
     | .Article => .str "Article"
     | .CapitalArticle => .str "CapitalArticle"
     | .FirstLine => .str "FirstLine"
+    | .SingleLine => .str "SingleLine"
+    | .SentenceCase => .str "SentenceCase"
+    | .Phrase => .str "Phrase"
 
 instance : FromJson Naming where
   fromJson?
@@ -108,11 +118,14 @@ instance : FromJson Naming where
     | .str "Article" => .ok .Article
     | .str "CapitalArticle" => .ok .CapitalArticle
     | .str "FirstLine" => .ok .FirstLine
+    | .str "SingleLine" => .ok .SingleLine
+    | .str "SentenceCase" => .ok .SentenceCase
+    | .str "Phrase" => .ok .Phrase
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle, .FirstLine]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle, .FirstLine, .SingleLine, .SentenceCase, .Phrase]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -125,6 +138,9 @@ def Naming.name : Naming → _root_.String
   | .Article => "Article"
   | .CapitalArticle => "CapitalArticle"
   | .FirstLine => "FirstLine"
+  | .SingleLine => "SingleLine"
+  | .SentenceCase => "SentenceCase"
+  | .Phrase => "Phrase"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -137,6 +153,9 @@ def Naming.description : Naming → _root_.String
   | .Article => ""
   | .CapitalArticle => ""
   | .FirstLine => ""
+  | .SingleLine => ""
+  | .SentenceCase => ""
+  | .Phrase => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a

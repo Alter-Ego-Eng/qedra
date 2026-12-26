@@ -37,9 +37,45 @@ pub struct Token {
     pub mark: Option<LayoutKind>,
     /// The width of a group (`? group 60 ?`).
     pub width: Option<usize>,
+    /// How the layout makes the text fit its line, when only the layout
+    /// knows its margin and width.
+    pub fitted: Option<Fitted>,
     /// The layouts of an alternative that must fit (`? fits ?`), in
     /// order: the first that fits is written, else the last.
     pub choices: Vec<Vec<Token>>,
+}
+
+/// A text written on lines of its own, broken where they are full.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fitted {
+    /// A Python docstring (`PYTHON_DOC`), of a member of a class: wrapped
+    /// as after four spaces at least.
+    Docstring,
+    /// The docstring of a Python module (`PYTHON_MODULE_DOC`).
+    ModuleDocstring,
+    /// A Python text as literals, one a line (`PYTHON_PARTS`).
+    Literals,
+}
+
+impl Fitted {
+    /// How a word of `class` is fitted, if it is.
+    fn of(class: &str) -> Option<Fitted> {
+        match class {
+            "PYTHON_DOC" => Some(Fitted::Docstring),
+            "PYTHON_MODULE_DOC" => Some(Fitted::ModuleDocstring),
+            "PYTHON_PARTS" => Some(Fitted::Literals),
+            _ => None,
+        }
+    }
+
+    /// `text` on lines of `max` columns after a margin of `margin`.
+    fn lines(self, text: &str, margin: usize, max: usize) -> String {
+        match self {
+            Fitted::Docstring => super::python::docstring(text, margin.max(4), max),
+            Fitted::ModuleDocstring => super::python::docstring(text, margin, max),
+            Fitted::Literals => super::python::literals(text, margin, max),
+        }
+    }
 }
 
 /// The text of `value` printed by the rule `rule` of `g`: laid out by the
@@ -291,6 +327,7 @@ impl<'a> Printer<'a> {
                     keyword: true,
                     mark: None,
                     width: None,
+                    fitted: None,
                     choices: Vec::new(),
                 });
                 true
@@ -322,7 +359,8 @@ impl<'a> Printer<'a> {
                         keyword: false,
                         mark: None,
                         width: None,
-                        choices: Vec::new(),
+                        fitted: Fitted::of(class),
+                    choices: Vec::new(),
                     });
                     true
                 }
@@ -336,6 +374,7 @@ impl<'a> Printer<'a> {
                     keyword: true,
                     mark: Some(kind.clone()),
                     width: width.map(|w| w as usize),
+                    fitted: None,
                     choices: Vec::new(),
                 });
                 true
@@ -382,6 +421,7 @@ impl<'a> Printer<'a> {
                         keyword: true,
                         mark: None,
                         width: None,
+                        fitted: None,
                         choices,
                     });
                 }
@@ -677,14 +717,9 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
-        // Python's words (step 60g): a string literal, and docstrings
-        // wrapped to lines of 88 columns, of a member of a class (after
-        // four spaces) and of a module.
+        // Python's words (step 60g): a string literal; a docstring and a
+        // long text are fitted to their lines by the layout ([`Fitted`]).
         "PYTHON_STRING" => crate::grammar::python::literal(&text),
-        "PYTHON_DOC" => crate::grammar::python::docstring(&text, 4, crate::grammar::python::WIDTH),
-        "PYTHON_MODULE_DOC" => {
-            crate::grammar::python::docstring(&text, 0, crate::grammar::python::WIDTH)
-        }
         // SystemVerilog comment lines, `//` alone on an empty line.
         "SV_COMMENT" | "RUST_COMMENT" => text
             .lines()

@@ -41,6 +41,15 @@ A JsonShape is one of: Tagged, Canonical.
 > shape of qed's own data: names as the model has them (`irVersion`), keys
 > sorted, an object of one of several kinds under the name of its kind.
 
+A ToolEffect is one of:
+> What a tool does to the world, as its annotations say.
+  - ReadOnly
+    > Changes nothing.
+  - Writer
+    > Adds or changes things, never removing what it did not write.
+  - Destructive
+    > May overwrite or remove what exists.
+
 A Profile has:
 > One target profile.
   - name: text
@@ -59,6 +68,7 @@ A Profile has:
     > Programs outside qed that generate files from the model, named in
     > `cartridges` like the cartridges built into qed (step 49).
   - types: optional TypeSettings
+  - tool server: optional ToolServerSettings
 
 A DeploymentSettings has:
 > Where and how the service is deployed.
@@ -127,3 +137,56 @@ A TypeSettings has:
     > answers it.
   - checks: boolean
     > Whether an object is checked against the model when it is made.
+
+A ToolServerSettings has:
+> How an MCP server serves the model's operations (`[mcp]`).
+  - library: text
+    > The Python module that implements the operations.
+  - wrapper: optional text
+    > A Python module called around every tool.
+  - server: optional text
+    > The server's name, as clients see it; none: the model's name.
+  - options: list of ToolOptionSettings
+  - context: optional ContextSettings
+  - context keyword: optional text
+    > The library's keyword for the context; `context` by default.
+  - sets: list of ToolSetSettings
+  - worker tools: list of text
+    > The tools a gateway forwards to a worker process.
+  - tools: list of ToolSettings
+    > What the profile says of a tool, by its name.
+  - line length: optional integer
+    > The widest line of the generated package; 88 by default.
+
+A ToolOptionSettings has:
+> A parameter added to every tool, given to the wrapper only: one of a
+> few words, with a default.
+  - name: text
+  - description: text
+  - values: list of text
+  - default: text
+
+A ContextSettings has:
+> A factory `module:function` called once per call of a tool.
+  - module: text
+  - function: text
+
+A ToolSetSettings has:
+  - name: text
+  - tools: list of text
+
+A ToolSettings has:
+  - name: text
+  - effect: ToolEffect
+  - open world: boolean
+    > Whether it reaches outside the server.
+  - function: optional text
+    > The library's function, when its name is not the tool's.
+  - arguments: list of ArgumentSettings
+  - optional result: boolean
+    > Whether the result may be absent.
+
+An ArgumentSettings has:
+> The library's keyword for a parameter, when it is not its name.
+  - parameter: text
+  - keyword: text

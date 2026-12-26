@@ -389,6 +389,21 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   cartridge 3,193 to 284 lines, `model/transformations` 3,007 to 3,090;
   27% to 28% generated or written in qed, 3% ports, 8% trusted, 61%
   hand-written.
+  **Python, first cartridge (2026-12-26):** `python-mcp` is two
+  transformations and the printing grammar of Python that `python-types`
+  brought. `tool-server.tuml` makes a `ToolServer`
+  (`model/self/tool-server.tuml`: tools, the contracts of their values, the
+  objects they hold), whatever its language, with its refusals;
+  `python-mcp.tuml` makes the modules of the package from it. The Python
+  metamodel grew functions with typed parameters, blocks, tuples, lists and
+  long texts, all laid out by the grammar at the profile's width. The
+  transformation language grew three phrases only (`the single line of`,
+  `the sentence case of`, `the phrase of`). Back to back with the printer
+  they replaced, then retired it for a record of what it wrote. Left in the
+  crate, and why: whether a name of the profile is a Python name (a
+  transformation reads no text letter by letter); a class that holds itself
+  (following it has no end); the regular expression of a pattern;
+  `pyproject.toml`.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

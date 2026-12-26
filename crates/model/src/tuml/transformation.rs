@@ -96,6 +96,9 @@ const NAMINGS: &[(&[&str], Naming)] = &[
     (&["article", "of"], Naming::Article),
     (&["capital", "article", "of"], Naming::CapitalArticle),
     (&["first", "line", "of"], Naming::FirstLine),
+    (&["single", "line", "of"], Naming::SingleLine),
+    (&["sentence", "case", "of"], Naming::SentenceCase),
+    (&["phrase", "of"], Naming::Phrase),
 ];
 
 /// Adds a word to a name in camel case.

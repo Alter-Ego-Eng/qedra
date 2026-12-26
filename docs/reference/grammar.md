@@ -176,9 +176,10 @@ text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
 `RUST_INNER_DOC` as `//!` the same way, `PYTHON_STRING` as a Python literal,
-`PYTHON_DOC` and `PYTHON_MODULE_DOC` as docstrings wrapped to 88 columns, of a
-member of a class and of a module; any other class (`WORD`,
-`NATURAL`) writes the value as it is.
+`PYTHON_DOC` as a docstring, `PYTHON_MODULE_DOC` as a module's, and `PYTHON_PARTS` as a long text in several
+literals, one a line, both broken by the layout where their lines are full
+(from the margin they are written at, to the grammar's `? width N ?`); any
+other class (`WORD`, `NATURAL`) writes the value as it is.
 
 **Reading from a printing grammar (step 56b).** The grammar that prints
 patches, `model/grammar/patch.print.ebnf`, also reads them: the self

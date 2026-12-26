@@ -117,6 +117,72 @@ pub struct Mcp {
     pub line_length: Option<usize>,
 }
 
+impl Mcp {
+    /// The module and the function of the context's factory, when they are
+    /// written `module:function`.
+    pub fn factory(&self) -> Option<(&str, &str)> {
+        self.context.as_deref()?.split_once(':')
+    }
+
+    /// The section as the metamodel of profiles has it.
+    fn to_model(&self) -> qed_model::profile::ToolServerSettings {
+        use qed_model::profile as m;
+        m::ToolServerSettings {
+            library: self.library.clone(),
+            wrapper: self.wrapper.clone(),
+            server: self.server.clone(),
+            options: self
+                .options
+                .iter()
+                .map(|o| m::ToolOptionSettings {
+                    name: o.name.clone(),
+                    description: o.description.clone(),
+                    values: o.values.clone(),
+                    default: o.default.clone(),
+                })
+                .collect(),
+            context: self.factory().map(|(module, function)| m::ContextSettings {
+                module: module.into(),
+                function: function.into(),
+            }),
+            context_keyword: self.context_keyword.clone(),
+            sets: self
+                .sets
+                .iter()
+                .map(|(name, tools)| m::ToolSetSettings {
+                    name: name.clone(),
+                    tools: tools.clone(),
+                })
+                .collect(),
+            worker_tools: self.worker_tools.clone(),
+            tools: self
+                .tools
+                .iter()
+                .map(|(name, t)| m::ToolSettings {
+                    name: name.clone(),
+                    effect: match t.effect {
+                        McpEffect::ReadOnly => m::ToolEffect::ReadOnly,
+                        McpEffect::Writer => m::ToolEffect::Writer,
+                        McpEffect::Destructive => m::ToolEffect::Destructive,
+                    },
+                    open_world: t.open_world,
+                    function: t.function.clone(),
+                    arguments: t
+                        .arguments
+                        .iter()
+                        .map(|(parameter, keyword)| m::ArgumentSettings {
+                            parameter: parameter.clone(),
+                            keyword: keyword.clone(),
+                        })
+                        .collect(),
+                    optional_result: t.optional_result,
+                })
+                .collect(),
+            line_length: self.line_length.map(|w| w as i64),
+        }
+    }
+}
+
 /// A parameter every tool takes, for the wrapper (`[[mcp.options]]`): one
 /// of a few words, with a default.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -314,6 +380,7 @@ impl Profile {
                 identity: t.identity,
                 checks: t.checks,
             }),
+            tool_server: self.mcp.as_ref().map(Mcp::to_model),
         }
     }
 }

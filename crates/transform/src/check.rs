@@ -22,6 +22,9 @@ const PHRASES: &[&str] = &[
     "plural",
     "article",
     "capital article",
+    "single line",
+    "sentence case",
+    "phrase",
 ];
 
 /// The names a transformation uses exist, and every mapping sets every

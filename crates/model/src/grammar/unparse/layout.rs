@@ -81,8 +81,10 @@ impl Layout {
             .all(|l| l.chars().count() <= max)
     }
 
-    fn word(&mut self, text: &str, step: usize) {
+    fn word(&mut self, t: &Token, step: usize, max: usize) {
         let margin = " ".repeat(self.indent * step);
+        let fitted = t.fitted.map(|f| f.lines(&t.text, margin.len(), max));
+        let text = fitted.as_deref().unwrap_or(&t.text);
         if self.line_start && self.flush {
             self.flush = false;
         } else if self.line_start {
@@ -152,7 +154,7 @@ impl Layout {
                     }
                     i = end;
                 }
-                None => self.word(&t.text, step),
+                None => self.word(t, step, max),
             }
             i += 1;
         }

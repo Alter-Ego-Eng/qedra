@@ -1,5 +1,22 @@
 {
   "$defs": {
+    "ArgumentSettings": {
+      "additionalProperties": false,
+      "description": "The library's keyword for a parameter, when it is not its name.",
+      "properties": {
+        "keyword": {
+          "type": "string"
+        },
+        "parameter": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "parameter",
+        "keyword"
+      ],
+      "type": "object"
+    },
     "Authentication": {
       "description": "How callers prove who they are: a bearer token shared with them, or\nOpenID Connect.",
       "enum": [
@@ -39,6 +56,23 @@
         "name",
         "program",
         "rerun"
+      ],
+      "type": "object"
+    },
+    "ContextSettings": {
+      "additionalProperties": false,
+      "description": "A factory `module:function` called once per call of a tool.",
+      "properties": {
+        "function": {
+          "type": "string"
+        },
+        "module": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "function"
       ],
       "type": "object"
     },
@@ -243,6 +277,196 @@
       ],
       "type": "object"
     },
+    "ToolEffect": {
+      "description": "What a tool does to the world, as its annotations say.",
+      "oneOf": [
+        {
+          "const": "ReadOnly",
+          "description": "Changes nothing.",
+          "type": "string"
+        },
+        {
+          "const": "Writer",
+          "description": "Adds or changes things, never removing what it did not write.",
+          "type": "string"
+        },
+        {
+          "const": "Destructive",
+          "description": "May overwrite or remove what exists.",
+          "type": "string"
+        }
+      ]
+    },
+    "ToolOptionSettings": {
+      "additionalProperties": false,
+      "description": "A parameter added to every tool, given to the wrapper only: one of a\nfew words, with a default.",
+      "properties": {
+        "default": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "values",
+        "default"
+      ],
+      "type": "object"
+    },
+    "ToolServerSettings": {
+      "additionalProperties": false,
+      "description": "How an MCP server serves the model's operations (`[mcp]`).",
+      "properties": {
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContextSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contextKeyword": {
+          "description": "The library's keyword for the context; `context` by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "library": {
+          "description": "The Python module that implements the operations.",
+          "type": "string"
+        },
+        "lineLength": {
+          "description": "The widest line of the generated package; 88 by default.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ToolOptionSettings"
+          },
+          "type": "array"
+        },
+        "server": {
+          "description": "The server's name, as clients see it; none: the model's name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sets": {
+          "items": {
+            "$ref": "#/$defs/ToolSetSettings"
+          },
+          "type": "array"
+        },
+        "tools": {
+          "description": "What the profile says of a tool, by its name.",
+          "items": {
+            "$ref": "#/$defs/ToolSettings"
+          },
+          "type": "array"
+        },
+        "workerTools": {
+          "description": "The tools a gateway forwards to a worker process.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "wrapper": {
+          "description": "A Python module called around every tool.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "library",
+        "options",
+        "sets",
+        "workerTools",
+        "tools"
+      ],
+      "type": "object"
+    },
+    "ToolSetSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "tools"
+      ],
+      "type": "object"
+    },
+    "ToolSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "items": {
+            "$ref": "#/$defs/ArgumentSettings"
+          },
+          "type": "array"
+        },
+        "effect": {
+          "$ref": "#/$defs/ToolEffect"
+        },
+        "function": {
+          "description": "The library's function, when its name is not the tool's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "openWorld": {
+          "description": "Whether it reaches outside the server.",
+          "type": "boolean"
+        },
+        "optionalResult": {
+          "description": "Whether the result may be absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "effect",
+        "openWorld",
+        "arguments",
+        "optionalResult"
+      ],
+      "type": "object"
+    },
     "TypeSettings": {
       "additionalProperties": false,
       "description": "The settings of the cartridges that write a model's types (`[types]`).",
@@ -355,6 +579,16 @@
       "anyOf": [
         {
           "$ref": "#/$defs/SecuritySettings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "toolServer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToolServerSettings"
         },
         {
           "type": "null"

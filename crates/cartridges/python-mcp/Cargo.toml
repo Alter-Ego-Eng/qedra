@@ -18,4 +18,5 @@ name = "qed_cartridge_python_mcp"
 qed-model.workspace = true
 qed-mda.workspace = true
 qed-cartridge-api.workspace = true
+qed-transform.workspace = true
 serde_json.workspace = true

@@ -1,7 +1,8 @@
 Model Python, version 1.
-> The part of Python that qed writes from a grammar (roadmap step 60g): a module
-> of types, printed by `model/grammar/python.print.ebnf`. Names are already
-> spelled for Python (`class_`, `Currency.EUR`).
+> The part of Python that qed writes from a grammar (roadmap steps 60g and
+> 56c): the modules of a package, printed by
+> `model/grammar/python.print.ebnf`. Names are already spelled for Python
+> (`class_`, `Currency.EUR`).
 
 An Operator is one of: Or, And, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, Add, Sub, Mul, In, NotIn, Either.
 > `Either` is the `|` between two types.
@@ -65,20 +66,22 @@ A Comprehension is a kind of Expression and has:
   - source: text
 
 A Table is a kind of Expression and has:
-> `{"a": "b"}`: a dictionary of texts.
-  - entries: list of TableEntry
-
-A TableEntry has:
-  - key: text
-  - value: text
+> `{"a": "b"}`: a dictionary whose keys are texts.
+  - entries: list of Expression
+    > Each an `Entry`.
 
 A Module has:
 > A file: what it says of itself, its imports, then its definitions.
-  - documentation: text
+  - documentation: optional text
+  - future: boolean
+    > Whether its annotations are not evaluated (`from __future__ import
+    > annotations`).
   - standard: list of Import
     > Of Python's own library.
   - outside: list of Import
     > Of packages that are installed.
+  - team: list of Import
+    > Of the modules of the team that uses the package.
   - inside: list of Import
     > Of the package itself.
   - items: list of Item
@@ -124,26 +127,80 @@ A FieldItem is a kind of Item and has:
   - documentation: optional text
 
 An AssignmentItem is a kind of Item and has:
-> `EUR = "EUR"`, in a class.
+> `EUR = "EUR"`, in a class; `ROUTES: dict[str, str] = {}`.
   - target: text
+  - annotation: optional text
   - value: Expression
   - documentation: optional text
 
 A FunctionItem is a kind of Item and has:
-> A method: its first line, then its statements.
+> A function or a method: its decorators, its first line, what it says of
+> itself, then its statements.
+  - decorators: list of Expression
   - name: text
-  - parameters: list of text
+  - parameters: list of FunctionParameter
   - result: text
+  - documentation: optional text
   - body: one or more Item
 
 A StatementItem is a kind of Item and has:
-> A call.
+> A call; `return` or `raise` and a value.
+  - keyword: optional text
   - value: Expression
-
-A WithItem is a kind of Item and has:
-> `with exact():` and its statements.
-  - context: text
-  - body: one or more Item
 
 A BlankLine is a kind of Item.
 > An empty line.
+
+An Entry is a kind of Expression and has:
+> `"a": b`, in a table only.
+  - key: text
+  - value: Expression
+
+A Package has:
+> The modules of a package that a transformation makes together.
+  - files: list of PackageFile
+
+A PackageFile has:
+  - path: text
+    > From the package's root (`calculator_mcp/server.py`).
+  - content: Module
+
+A Keyword is a kind of Expression and has:
+> `name=value`, an argument.
+  - name: text
+  - value: Expression
+
+A Prose is a kind of Expression and has:
+> A text, in quotes: split at its spaces, in parentheses, when it is too
+> long for its line.
+  - text: text
+
+A TupleDisplay is a kind of Expression and has:
+> `("a", "b")`, `("a",)`: too long for its line, one item a line.
+  - items: list of Expression
+
+A ListDisplay is a kind of Expression and has:
+> `["a", "b"]`: too long for its line, one item a line.
+  - items: list of Expression
+
+A FunctionParameter has:
+> `self`, `width: int`, `detail: str = "brief"`.
+  - name: text
+  - annotation: optional Expression
+  - initial: optional Expression
+
+A BlockItem is a kind of Item and has:
+> `with exact():`, `for x in xs:` or `if x:` and its statements.
+  - head: text
+  - body: one or more Item
+
+A LineItem is a kind of Item and has:
+> A line that is the same for every model.
+  - text: text
+
+A FixedPart is a kind of Item and has:
+> Lines that are the same for every model, kept in a file of the
+> cartridge.
+  - name: text
+  - text: text
+    > Filled by the cartridge.
