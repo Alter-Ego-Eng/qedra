@@ -171,6 +171,16 @@ def withBodies (s : Site) : List Site :=
 
 def sites (m : Model) : List Site := (baseSites m).flatMap withBodies
 
+/-- What runs at a base site runs at one of the sites, in the state of the
+site or of one of its bodies, and the site's bounds hold there. -/
+theorem site_of_run {m : Model} {s : Site} (hs : s ∈ baseSites m) {ρ : Env} (hB : Fits s.bounds ρ)
+    (hg : GuardHolds ρ s.guard) {ρ' : Env} {n : Expr} (hr : Runs ρ s.expr ρ' n) :
+    ∃ s' ∈ sites m, Fits (refineOpt s'.bounds s'.guard) ρ' ∧ Here ρ' s'.expr n := by
+  rcases runs_covered hr s.bounds hB with ⟨rfl, hm⟩ | ⟨p, hp, hf, hm⟩
+  · exact ⟨s, List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_self ..⟩, refineOpt_sound hB hg, hm⟩
+  · exact ⟨⟨s.element, p.1, none, p.2⟩,
+      List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p, hp, rfl⟩)⟩, hf, hm⟩
+
 def eventParams (m : Model) : List (Transition × Parameter) :=
   (classTransitions m).flatMap fun p => p.2.event.params.toList.map (p.2, ·)
 
@@ -447,15 +457,14 @@ theorem effectCheck_sound {what : String} {Γ : Ctx} {t : Transition} {e : Expr}
 
 theorem overflowOk_sound {s : Site} (h : overflowOk s = none) :
     ∀ n ∈ arithTerms s.expr, ∀ i, bound (refineOpt s.bounds s.guard) n = some i →
-      ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
-      ∀ w, eval ρ n = some w → w.isIn int32 := by
-  intro n hn i hi ρ hB hg w hw
+      ∀ ρ, Fits (refineOpt s.bounds s.guard) ρ → ∀ w, eval ρ n = some w → w.isIn int32 := by
+  intro n hn i hi ρ hB w hw
   unfold overflowOk at h
   simp only at h
   split at h
   next hf =>
     have hn' := List.find?_eq_none.mp hf n hn
-    exact fitsInt32_sound (refineOpt_sound hB hg) (by simpa using hn') hi hw
+    exact fitsInt32_sound hB (by simpa using hn') hi hw
   · cases h
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
@@ -491,13 +500,9 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
       simp only [ht, decide_false, ↓reduceIte] at this
       exact effectCheck_sound this
   · intro s hs ρ hB hg ρ' n hr hn
-    rcases runs_covered hr hn s.bounds hB with ⟨rfl, hm⟩ | ⟨p, hp, hf, hm⟩
-    · have hsite : s ∈ sites m := List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_self ..⟩
-      exact ⟨s, hsite, refineOpt_sound hB hg, hm, fun i hi w hw =>
-        overflowOk_sound (report_sound h5 _ hsite) n hm i hi ρ' hB hg w hw⟩
-    · have hsite : (⟨s.element, p.1, none, p.2⟩ : Site) ∈ sites m :=
-        List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p, hp, rfl⟩)⟩
-      exact ⟨_, hsite, hf, hm, fun i hi w hw =>
-        overflowOk_sound (report_sound h5 _ hsite) n hm i hi ρ' hf trivial w hw⟩
+    obtain ⟨s', hs', hf, hm⟩ := site_of_run hs hB hg hr
+    have hn := arith_here hm hn
+    exact ⟨s', hs', hf, hn, fun i hi w hw =>
+      overflowOk_sound (report_sound h5 s' hs') n hn i hi ρ' hf w hw⟩
 
 end Qed.Ranges

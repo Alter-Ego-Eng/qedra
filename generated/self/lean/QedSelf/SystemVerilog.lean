@@ -219,14 +219,21 @@ def ExpressionList.ofList : List Expression → ExpressionList
 
 def ExpressionList.ofArray (xs : Array Expression) : ExpressionList := ExpressionList.ofList xs.toList
 
-partial def Expression.toJsonImpl : Expression → Json
+mutual
+def Expression.toJsonImpl : Expression → Json
   | .Atom text => .obj #[("Atom", .obj #[("text", toJson text)])]
   | .SizeCast width operand => .obj #[("SizeCast", .obj #[("width", toJson width), ("operand", Expression.toJsonImpl operand)])]
-  | .Call function arguments => .obj #[("Call", .obj #[("function", toJson function), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
+  | .Call function arguments => .obj #[("Call", .obj #[("function", toJson function), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
   | .Unary operator operand => .obj #[("Unary", .obj #[("operator", toJson operator), ("operand", Expression.toJsonImpl operand)])]
   | .Binary operator left right => .obj #[("Binary", .obj #[("operator", toJson operator), ("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
   | .Paren inner => .obj #[("Paren", .obj #[("inner", Expression.toJsonImpl inner)])]
   | .Conditional condition chosen other => .obj #[("Conditional", .obj #[("condition", Expression.toJsonImpl condition), ("chosen", Expression.toJsonImpl chosen), ("other", Expression.toJsonImpl other)])]
+termination_by structural x => x
+def ExpressionList.toJsonItems : ExpressionList → List Json
+  | .nil => []
+  | .cons h t => Expression.toJsonImpl h :: ExpressionList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -364,23 +371,30 @@ def StatementList.ofList : List Statement → StatementList
 
 def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
 
-partial def Statement.toJsonImpl : Statement → Json
+mutual
+def Statement.toJsonImpl : Statement → Json
   | .CommentLine text => .obj #[("CommentLine", .obj #[("text", toJson text)])]
   | .BlankLine => .str "BlankLine"
   | .Directive text => .obj #[("Directive", .obj #[("text", toJson text)])]
   | .Declaration typeName name => .obj #[("Declaration", .obj #[("typeName", toJson typeName), ("name", toJson name)])]
-  | .AlwaysComb body => .obj #[("AlwaysComb", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
-  | .AlwaysFf trigger body => .obj #[("AlwaysFf", .obj #[("trigger", toJson trigger), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .AlwaysComb body => .obj #[("AlwaysComb", .obj #[("body", .arr (StatementList.toJsonItems body).toArray)])]
+  | .AlwaysFf trigger body => .obj #[("AlwaysFf", .obj #[("trigger", toJson trigger), ("body", .arr (StatementList.toJsonItems body).toArray)])]
   | .InitialStatement body => .obj #[("InitialStatement", .obj #[("body", Statement.toJsonImpl body)])]
   | .Assignment target kind value => .obj #[("Assignment", .obj #[("target", toJson target), ("kind", toJson kind), ("value", toJson value)])]
-  | .IfStatement condition body alternatives => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
-  | .ElseIf condition body => .obj #[("ElseIf", .obj #[("condition", toJson condition), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
-  | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .IfStatement condition body alternatives => .obj #[("IfStatement", .obj #[("condition", toJson condition), ("body", .arr (StatementList.toJsonItems body).toArray), ("alternatives", .arr (StatementList.toJsonItems alternatives).toArray)])]
+  | .ElseIf condition body => .obj #[("ElseIf", .obj #[("condition", toJson condition), ("body", .arr (StatementList.toJsonItems body).toArray)])]
+  | .Else body => .obj #[("Else", .obj #[("body", .arr (StatementList.toJsonItems body).toArray)])]
   | .Guarded condition statement => .obj #[("Guarded", .obj #[("condition", toJson condition), ("statement", Statement.toJsonImpl statement)])]
   | .Check kind condition note => .obj #[("Check", .obj #[("kind", toJson kind), ("condition", toJson condition), ("note", (Json.ofOption toJson) note)])]
   | .PropertyAssertion label clock reset condition => .obj #[("PropertyAssertion", .obj #[("label", toJson label), ("clock", toJson clock), ("reset", toJson reset), ("condition", toJson condition)])]
-  | .CaseStatement subject items => .obj #[("CaseStatement", .obj #[("subject", toJson subject), ("items", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) items)])]
-  | .CaseItem label body => .obj #[("CaseItem", .obj #[("label", toJson label), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .CaseStatement subject items => .obj #[("CaseStatement", .obj #[("subject", toJson subject), ("items", .arr (StatementList.toJsonItems items).toArray)])]
+  | .CaseItem label body => .obj #[("CaseItem", .obj #[("label", toJson label), ("body", .arr (StatementList.toJsonItems body).toArray)])]
+termination_by structural x => x
+def StatementList.toJsonItems : StatementList → List Json
+  | .nil => []
+  | .cons h t => Statement.toJsonImpl h :: StatementList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -416,7 +430,7 @@ inductive Unit where
   | Module (banner : String) (name : String) (ports : Array Port) (items : Array Statement)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Unit.toJsonImpl : Unit → Json
+def Unit.toJsonImpl : Unit → Json
   | .Package banner name types => .obj #[("Package", .obj #[("banner", toJson banner), ("name", toJson name), ("types", (Json.ofArray toJson) types)])]
   | .Module banner name ports items => .obj #[("Module", .obj #[("banner", toJson banner), ("name", toJson name), ("ports", (Json.ofArray toJson) ports), ("items", (Json.ofArray toJson) items)])]
 

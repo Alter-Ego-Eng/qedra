@@ -350,18 +350,19 @@ def ExpressionList.ofList : List Expression → ExpressionList
 
 def ExpressionList.ofArray (xs : Array Expression) : ExpressionList := ExpressionList.ofList xs.toList
 
-partial def Expression.toJsonImpl : Expression → Json
+mutual
+def Expression.toJsonImpl : Expression → Json
   | .BooleanLiteral value => .obj #[("BooleanLiteral", .obj #[("value", toJson value)])]
   | .NaturalLiteral value => .obj #[("NaturalLiteral", .obj #[("value", toJson value)])]
   | .StringLiteral value => .obj #[("StringLiteral", .obj #[("value", toJson value)])]
   | .NameExpression name => .obj #[("NameExpression", .obj #[("name", toJson name)])]
   | .ThisExpression => .str "ThisExpression"
   | .PropertyAccess target property => .obj #[("PropertyAccess", .obj #[("target", Expression.toJsonImpl target), ("property", toJson property)])]
-  | .FeatureInvocation target operation arguments => .obj #[("FeatureInvocation", .obj #[("target", Expression.toJsonImpl target), ("operation", toJson operation), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
-  | .BehaviorInvocation behavior arguments => .obj #[("BehaviorInvocation", .obj #[("behavior", toJson behavior), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
-  | .InstanceCreation className arguments => .obj #[("InstanceCreation", .obj #[("className", toJson className), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
-  | .SequenceConstruction typeName elements => .obj #[("SequenceConstruction", .obj #[("typeName", toJson typeName), ("elements", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) elements)])]
-  | .SequenceCall primary operation arguments => .obj #[("SequenceCall", .obj #[("primary", Expression.toJsonImpl primary), ("operation", toJson operation), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
+  | .FeatureInvocation target operation arguments => .obj #[("FeatureInvocation", .obj #[("target", Expression.toJsonImpl target), ("operation", toJson operation), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
+  | .BehaviorInvocation behavior arguments => .obj #[("BehaviorInvocation", .obj #[("behavior", toJson behavior), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
+  | .InstanceCreation className arguments => .obj #[("InstanceCreation", .obj #[("className", toJson className), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
+  | .SequenceConstruction typeName elements => .obj #[("SequenceConstruction", .obj #[("typeName", toJson typeName), ("elements", .arr (ExpressionList.toJsonItems elements).toArray)])]
+  | .SequenceCall primary operation arguments => .obj #[("SequenceCall", .obj #[("primary", Expression.toJsonImpl primary), ("operation", toJson operation), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
   | .SequenceExpansion operation primary «variable» argument => .obj #[("SequenceExpansion", .obj #[("operation", toJson operation), ("primary", Expression.toJsonImpl primary), ("variable", toJson «variable»), ("argument", Expression.toJsonImpl argument)])]
   | .Unary operator operand => .obj #[("Unary", .obj #[("operator", toJson operator), ("operand", Expression.toJsonImpl operand)])]
   | .Binary operator left right => .obj #[("Binary", .obj #[("operator", toJson operator), ("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
@@ -369,6 +370,12 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Assignment target value => .obj #[("Assignment", .obj #[("target", Expression.toJsonImpl target), ("value", Expression.toJsonImpl value)])]
   | .RealLiteral value => .obj #[("RealLiteral", .obj #[("value", toJson value)])]
   | .SequenceReduction primary library behavior => .obj #[("SequenceReduction", .obj #[("primary", Expression.toJsonImpl primary), ("library", toJson library), ("behavior", toJson behavior)])]
+termination_by structural x => x
+def ExpressionList.toJsonItems : ExpressionList → List Json
+  | .nil => []
+  | .cons h t => Expression.toJsonImpl h :: ExpressionList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -477,17 +484,24 @@ def StatementList.ofList : List Statement → StatementList
 
 def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
 
-partial def Statement.toJsonImpl : Statement → Json
+mutual
+def Statement.toJsonImpl : Statement → Json
   | .LocalName name typeName optional many value => .obj #[("LocalName", .obj #[("name", toJson name), ("typeName", toJson typeName), ("optional", toJson optional), ("many", toJson many), ("value", toJson value)])]
   | .ExpressionStatement expression => .obj #[("ExpressionStatement", .obj #[("expression", toJson expression)])]
-  | .IfStatement clauses final => .obj #[("IfStatement", .obj #[("clauses", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) clauses), ("final", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) final)])]
-  | .ForStatement «variable» collection statements => .obj #[("ForStatement", .obj #[("variable", toJson «variable»), ("collection", toJson collection), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
+  | .IfStatement clauses final => .obj #[("IfStatement", .obj #[("clauses", .arr (StatementList.toJsonItems clauses).toArray), ("final", .arr (StatementList.toJsonItems final).toArray)])]
+  | .ForStatement «variable» collection statements => .obj #[("ForStatement", .obj #[("variable", toJson «variable»), ("collection", toJson collection), ("statements", .arr (StatementList.toJsonItems statements).toArray)])]
   | .BreakStatement => .str "BreakStatement"
   | .ReturnStatement value => .obj #[("ReturnStatement", .obj #[("value", (Json.ofOption toJson) value)])]
-  | .AcceptStatement clauses => .obj #[("AcceptStatement", .obj #[("clauses", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) clauses)])]
-  | .IfClause condition statements => .obj #[("IfClause", .obj #[("condition", toJson condition), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
-  | .AcceptClause «variable» signal statements => .obj #[("AcceptClause", .obj #[("variable", toJson «variable»), ("signal", toJson signal), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
-  | .WhileStatement condition statements => .obj #[("WhileStatement", .obj #[("condition", toJson condition), ("statements", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) statements)])]
+  | .AcceptStatement clauses => .obj #[("AcceptStatement", .obj #[("clauses", .arr (StatementList.toJsonItems clauses).toArray)])]
+  | .IfClause condition statements => .obj #[("IfClause", .obj #[("condition", toJson condition), ("statements", .arr (StatementList.toJsonItems statements).toArray)])]
+  | .AcceptClause «variable» signal statements => .obj #[("AcceptClause", .obj #[("variable", toJson «variable»), ("signal", toJson signal), ("statements", .arr (StatementList.toJsonItems statements).toArray)])]
+  | .WhileStatement condition statements => .obj #[("WhileStatement", .obj #[("condition", toJson condition), ("statements", .arr (StatementList.toJsonItems statements).toArray)])]
+termination_by structural x => x
+def StatementList.toJsonItems : StatementList → List Json
+  | .nil => []
+  | .cons h t => Statement.toJsonImpl h :: StatementList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -518,7 +532,7 @@ inductive Member where
   | Reception (name : String) (description : Option String) (signal : String) (parameters : Array Parameter)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Member.toJsonImpl : Member → Json
+def Member.toJsonImpl : Member → Json
   | .Property name description typeName lower upper ordered nonunique composite initial => .obj #[("Property", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("typeName", toJson typeName), ("lower", toJson lower), ("upper", (Json.ofOption toJson) upper), ("ordered", toJson ordered), ("nonunique", toJson nonunique), ("composite", toJson composite), ("initial", (Json.ofOption toJson) initial)])]
   | .Operation name description parameters resultType resultOptional resultMany abstract body => .obj #[("Operation", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("parameters", (Json.ofArray toJson) parameters), ("resultType", (Json.ofOption toJson) resultType), ("resultOptional", toJson resultOptional), ("resultMany", toJson resultMany), ("abstract", toJson abstract), ("body", (Json.ofArray toJson) body)])]
   | .Reception name description signal parameters => .obj #[("Reception", .obj #[("name", toJson name), ("description", (Json.ofOption toJson) description), ("signal", toJson signal), ("parameters", (Json.ofArray toJson) parameters)])]

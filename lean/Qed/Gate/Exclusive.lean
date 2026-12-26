@@ -231,7 +231,7 @@ theorem opposite_false {op n : BinaryOp} (hn : negOp op = some n) {a b : Option 
   cases x <;> cases y <;> try (simp [valOp] at v1; done)
   all_goals
     cases op <;> cases hn <;>
-      simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
         reduceCtorEq, decide_eq_true_eq, ne_eq] at v1 h2 <;>
       first | contradiction | omega | grind
 
@@ -250,14 +250,12 @@ theorem some_all_false {ρ : Env} {v : String} {a : Id} {op n : BinaryOp} {l r :
     (hn : negOp op = some n)
     (h1 : eval ρ (.Exists v a (.Binary op l r)) = some (.bool true))
     (h2 : eval ρ (.ForAll v a (.Binary n l r)) = some (.bool true)) : False := by
-  simp only [eval, Option.map_eq_some_iff, Val.bool.injEq] at h1 h2
-  obtain ⟨xs, hxs, hany⟩ := h1
-  obtain ⟨ys, hys, hall⟩ := h2
+  simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff, Val.bool.injEq] at h1 h2
+  obtain ⟨xs, hxs, _, hany, rfl⟩ := h1
+  obtain ⟨ys, hys, _, hall, rfl⟩ := h2
   rw [hxs] at hys; cases hys
-  simp only [List.any_eq_true, beq_iff_eq] at hany
-  simp only [List.all_eq_true, beq_iff_eq] at hall
-  obtain ⟨x, hx, hb⟩ := hany
-  exact opposite_false hn hb (hall x hx)
+  obtain ⟨x, hx, hb⟩ := seqAny_true hany
+  exact opposite_false hn (asBool_some hb) (asBool_some (seqAll_true hall x hx))
 
 theorem quantApart_sound {ρ : Env} {c1 c2 : Expr} (h : quantApart c1 c2 = true)
     (h1 : eval ρ c1 = some (.bool true)) (h2 : eval ρ c2 = some (.bool true)) : False := by

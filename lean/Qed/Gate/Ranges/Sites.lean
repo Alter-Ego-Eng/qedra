@@ -5,8 +5,10 @@ round, each with the bounds of the state it is read in (`bodies`).
 
 `Runs ρ e ρ' n` says what that must cover, without naming either function:
 evaluating `e` in the state `ρ` may evaluate `n` in `ρ'`. `runs_covered`
-proves that every calculation that runs is one the gate checks, with bounds
-that hold where it runs. Each case is written out: a new kind of expression
+proves that what runs is in the expression itself or in one of its `bodies`,
+with bounds that hold where it runs; `arith_here`, that a calculation there is
+one the gate checks. The calls (`Qed.Calls`) and the ends of lists
+(`Qed.Ends`) use the same theorem. Each case is written out: a new kind of expression
 does not compile until it says what it evaluates. (A last case `_ => []`
 once left out the inside of `⌊ ⌋` and of `2 to the power of`.)
 -/
@@ -134,51 +136,58 @@ inductive Arg : Expr → ExprList → Prop
   | head {e : Expr} {t : ExprList} : Arg e (.cons e t)
   | tail {e h : Expr} {t : ExprList} : Arg e t → Arg e (.cons h t)
 
-/-- The parts of an expression read in the state it is read in. -/
-inductive Part : Expr → Expr → Prop
-  | unary {op : UnaryOp} {e : Expr} : Part (.Unary op e) e
-  | left {op : BinaryOp} {l r : Expr} : Part (.Binary op l r) l
-  | right {op : BinaryOp} {l r : Expr} : Part (.Binary op l r) r
-  | length {e : Expr} : Part (.Length e) e
-  | convert {e : Expr} {u : Qed.Types.Unit} {f : Int} : Part (.Convert e u f) e
-  | power {e : Expr} : Part (.PowerOfTwo e) e
-  | text {t p : Expr} : Part (.Contains t p) t
-  | part {t p : Expr} : Part (.Contains t p) p
-  | condition {c a b : Expr} : Part (.Choice c a b) c
-  | chosen {c a b : Expr} : Part (.Choice c a b) a
-  | other {c a b : Expr} : Part (.Choice c a b) b
-  | member {o : Expr} {a : Id} : Part (.Member o a) o
-  | presence {v : Expr} {p : Bool} : Part (.Presence v p) v
-  | textTest {t : Expr} {s : TextShape} : Part (.TextTest t s) t
-  | kindTest {v : Expr} {k : Id} : Part (.KindTest v k) v
-  | linkedFrom {o : Expr} {e : Id} : Part (.LinkedFrom o e) o
-  | lowercase {t : Expr} : Part (.Lowercase t) t
-  | formula {e : Expr} : Part (.Formula e) e
-  | reached {v o : Expr} {l s t : Id} : Part (.Reachable v o l s t) v
-  | origin {v o : Expr} {l s t : Id} : Part (.Reachable v o l s t) o
-  | among {v o : Expr} {ps : Array Collected} : Part (.OneOf v o ps) v
-  | collected {v o : Expr} {ps : Array Collected} : Part (.OneOf v o ps) o
-  | first {a b : Expr} : Part (.Concat a b) a
-  | second {a b : Expr} : Part (.Concat a b) b
-  | sliced {t s e : Expr} : Part (.Slice t s e) t
-  | start {t s e : Expr} : Part (.Slice t s e) s
-  | stop {t s e : Expr} : Part (.Slice t s e) e
-  | argument {o : Id} {args : ExprList} {e : Expr} : Arg e args → Part (.Invoke o args) e
-  | applied {f : Function} {x : Expr} {others : ExprList} : Part (.Apply f x others) x
+/-- The parts of an expression read in the state it is read in: a chosen
+value only where its condition holds, the other where it fails, the right
+side of `and` and `or` only where the left does not decide. -/
+inductive Part (ρ : Env) : Expr → Expr → Prop
+  | unary {op : UnaryOp} {e : Expr} : Part ρ (.Unary op e) e
+  | left {op : BinaryOp} {l r : Expr} : Part ρ (.Binary op l r) l
+  | right {op : BinaryOp} {l r : Expr} : (op = .And → eval ρ l = some (.bool true)) →
+      (op = .Or → eval ρ l = some (.bool false)) → Part ρ (.Binary op l r) r
+  | length {e : Expr} : Part ρ (.Length e) e
+  | convert {e : Expr} {u : Qed.Types.Unit} {f : Int} : Part ρ (.Convert e u f) e
+  | power {e : Expr} : Part ρ (.PowerOfTwo e) e
+  | text {t p : Expr} : Part ρ (.Contains t p) t
+  | part {t p : Expr} : Part ρ (.Contains t p) p
+  | condition {c a b : Expr} : Part ρ (.Choice c a b) c
+  | chosen {c a b : Expr} : eval ρ c = some (.bool true) → Part ρ (.Choice c a b) a
+  | other {c a b : Expr} : eval ρ c = some (.bool false) → Part ρ (.Choice c a b) b
+  | member {o : Expr} {a : Id} : Part ρ (.Member o a) o
+  | presence {v : Expr} {p : Bool} : Part ρ (.Presence v p) v
+  | textTest {t : Expr} {s : TextShape} : Part ρ (.TextTest t s) t
+  | kindTest {v : Expr} {k : Id} : Part ρ (.KindTest v k) v
+  | linkedFrom {o : Expr} {e : Id} : Part ρ (.LinkedFrom o e) o
+  | lowercase {t : Expr} : Part ρ (.Lowercase t) t
+  | formula {e : Expr} : Part ρ (.Formula e) e
+  | reached {v o : Expr} {l s t : Id} : Part ρ (.Reachable v o l s t) v
+  | origin {v o : Expr} {l s t : Id} : Part ρ (.Reachable v o l s t) o
+  | among {v o : Expr} {ps : Array Collected} : Part ρ (.OneOf v o ps) v
+  | collected {v o : Expr} {ps : Array Collected} : Part ρ (.OneOf v o ps) o
+  | first {a b : Expr} : Part ρ (.Concat a b) a
+  | second {a b : Expr} : Part ρ (.Concat a b) b
+  | sliced {t s e : Expr} : Part ρ (.Slice t s e) t
+  | start {t s e : Expr} : Part ρ (.Slice t s e) s
+  | stop {t s e : Expr} : Part ρ (.Slice t s e) e
+  | argument {o : Id} {args : ExprList} {e : Expr} : Arg e args → Part ρ (.Invoke o args) e
+  | applied {f : Function} {x : Expr} {others : ExprList} : Part ρ (.Apply f x others) x
   | others {f : Function} {x e : Expr} {others : ExprList} :
-      Arg e others → Part (.Apply f x others) e
-  | repeated {v : String} {s st u : Expr} {n : Int} : Part (.Repeat v s st u n) s
-  | spelled {v i : String} {t b : Expr} : Part (.Spell v i t b) t
-  | words {all : Bool} {v : String} {t b : Expr} : Part (.EachWord all v t b) t
-  | elementsOf {all : Bool} {v : String} {o b : Expr} {a : Id} : Part (.ElementsOf all v o a b) o
-  | partsOf {all : Bool} {v : String} {o b : Expr} : Part (.Parts all v o b) o
+      Arg e others → Part ρ (.Apply f x others) e
+  | repeated {v : String} {s st u : Expr} {n : Int} : Part ρ (.Repeat v s st u n) s
+  | spelled {v i : String} {t b : Expr} : Part ρ (.Spell v i t b) t
+  | words {all : Bool} {v : String} {t b : Expr} : Part ρ (.EachWord all v t b) t
+  | elementsOf {all : Bool} {v : String} {o b : Expr} {a : Id} : Part ρ (.ElementsOf all v o a b) o
+  | partsOf {all : Bool} {v : String} {o b : Expr} : Part ρ (.Parts all v o b) o
+
+/-- The second expression is evaluated by the first, in the same state. -/
+inductive Here (ρ : Env) : Expr → Expr → Prop
+  | self {e : Expr} : Here ρ e e
+  | part {e p n : Expr} : Part ρ e p → Here ρ p n → Here ρ e n
 
 /-- Evaluating the expression in the first state may evaluate the second
-expression in the second state. A choice counts both values, and `and` and
-`or` both sides, though only one may run. -/
+expression in the second state. -/
 inductive Runs : Env → Expr → Env → Expr → Prop
   | self {ρ : Env} {e : Expr} : Runs ρ e ρ e
-  | part {ρ ρ' : Env} {e p n : Expr} : Part e p → Runs ρ p ρ' n → Runs ρ e ρ' n
+  | part {ρ ρ' : Env} {e p n : Expr} : Part ρ e p → Runs ρ p ρ' n → Runs ρ e ρ' n
   | exists_ {ρ ρ' : Env} {v : String} {a : Id} {b n : Expr} {xs : List Val} {x : Val} :
       ρ.list a = some xs → x ∈ xs → Runs (ρ.bind v x) b ρ' n → Runs ρ (.Exists v a b) ρ' n
   | forAll {ρ ρ' : Env} {v : String} {a : Id} {b n : Expr} {xs : List Val} {x : Val} :
@@ -218,7 +227,7 @@ inductive Runs : Env → Expr → Env → Expr → Prop
       eval (ρ.bind v y) u = some (.bool false) →
       Runs (ρ.bind v y) st ρ' n → Runs ρ (.Repeat v s st u k) ρ' n
 
-/-! ## Every calculation that runs is checked -/
+/-! ## What runs is where the gate looks -/
 
 theorem name_unknown {B : Bounds} {ρ : Env} (hB : Fits B ρ) (v : String) (x : Val) :
     Fits (B.name v) (ρ.bind v x) :=
@@ -356,7 +365,7 @@ theorem roundBounds_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} 
         rw [hh]; exact enter_sound hB hin
 
 /-- The arithmetic of a part is arithmetic of the whole. -/
-theorem arith_part {e p : Expr} (h : Part e p) : ∀ n ∈ arithTerms p, n ∈ arithTerms e := by
+theorem arith_part {ρ : Env} {e p : Expr} (h : Part ρ e p) : ∀ n ∈ arithTerms p, n ∈ arithTerms e := by
   intro n hn
   have args : ∀ {a : Expr} {l : ExprList}, Arg a l → n ∈ arithTerms a → n ∈ arithArgs l := by
     intro a l ha hm
@@ -368,7 +377,7 @@ theorem arith_part {e p : Expr} (h : Part e p) : ∀ n ∈ arithTerms p, n ∈ a
   | others ha => simp only [arithTerms, List.mem_append]; exact .inr (args ha hn)
   | _ => simp only [arithTerms, List.mem_append]; simp only [hn, or_true, true_or]
 
-theorem bodies_part {B : Bounds} {e p : Expr} (h : Part e p) :
+theorem bodies_part {ρ : Env} {B : Bounds} {e p : Expr} (h : Part ρ e p) :
     ∀ q ∈ bodies B p, q ∈ bodies B e := by
   intro q hq
   have args : ∀ {a : Expr} {l : ExprList}, Arg a l → q ∈ bodies B a → q ∈ bodiesOfArgs B l := by
@@ -390,69 +399,76 @@ theorem arith_self {n : Expr} (h : isArithNode n = true) : n ∈ arithTerms n :=
     simp [arithTerms]
   | _ => simp [isArithNode] at h
 
-/-- **Every calculation that runs is one the gate checks**: one of the
-expression itself, in its own state, or one of its `bodies`, with bounds
-that hold in the state it runs in. -/
-theorem runs_covered {ρ ρ' : Env} {e n : Expr} (h : Runs ρ e ρ' n) (hn : isArithNode n = true) :
-    ∀ B, Fits B ρ → (ρ' = ρ ∧ n ∈ arithTerms e)
-      ∨ ∃ p ∈ bodies B e, Fits p.1 ρ' ∧ n ∈ arithTerms p.2 := by
+/-- Every calculation evaluated in the state of the expression is among its
+own. -/
+theorem arith_here {ρ : Env} {e n : Expr} (h : Here ρ e n) (hn : isArithNode n = true) :
+    n ∈ arithTerms e := by
+  induction h with
+  | self => exact arith_self hn
+  | part hp _ ih => exact arith_part hp _ (ih hn)
+
+/-- **What runs is where the gate looks**: in the expression itself, in its
+own state, or in one of its `bodies`, with bounds that hold in the state it
+runs in. -/
+theorem runs_covered {ρ ρ' : Env} {e n : Expr} (h : Runs ρ e ρ' n) :
+    ∀ B, Fits B ρ → (ρ' = ρ ∧ Here ρ e n) ∨ ∃ p ∈ bodies B e, Fits p.1 ρ' ∧ Here ρ' p.2 n := by
   -- What a body runs is of the body or of its own bodies.
   have within : ∀ {ρ₁ : Env} {b : Expr} {B' : Bounds}, Fits B' ρ₁ →
-      ((ρ' = ρ₁ ∧ n ∈ arithTerms b) ∨ ∃ p ∈ bodies B' b, Fits p.1 ρ' ∧ n ∈ arithTerms p.2) →
-      ∃ p ∈ (B', b) :: bodies B' b, Fits p.1 ρ' ∧ n ∈ arithTerms p.2 := by
+      ((ρ' = ρ₁ ∧ Here ρ₁ b n) ∨ ∃ p ∈ bodies B' b, Fits p.1 ρ' ∧ Here ρ' p.2 n) →
+      ∃ p ∈ (B', b) :: bodies B' b, Fits p.1 ρ' ∧ Here ρ' p.2 n := by
     rintro ρ₁ b B' hf (⟨rfl, hm⟩ | ⟨p, hp, hf', hm⟩)
     · exact ⟨_, List.mem_cons_self .., hf, hm⟩
     · exact ⟨p, List.mem_cons_of_mem _ hp, hf', hm⟩
   induction h with
-  | self => intro B _; exact .inl ⟨rfl, arith_self hn⟩
+  | self => intro B _; exact .inl ⟨rfl, .self⟩
   | part hp _ ih =>
     intro B hB
-    rcases ih hn within B hB with ⟨rfl, hm⟩ | ⟨q, hq, hf, hm⟩
-    · exact .inl ⟨rfl, arith_part hp _ hm⟩
+    rcases ih within B hB with ⟨rfl, hm⟩ | ⟨q, hq, hf, hm⟩
+    · exact .inl ⟨rfl, .part hp hm⟩
     · exact .inr ⟨q, bodies_part hp q hq, hf, hm⟩
   | exists_ hl hx _ ih | forAll hl hx _ ih | accumulate hl hx _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (elemOf_sound hB hl hx)
     exact .inr ⟨q, by simpa only [bodies] using hq, h⟩
   | consecutive hl hx hy _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (elemOf_sound (elemOf_sound hB hl hx) (by exact hl) hy)
     exact .inr ⟨q, by simpa only [bodies] using hq, h⟩
   | filter hl hx _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (elemOf_sound hB hl hx)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inl hq, h⟩
   | same hl hx hy _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (elemOf_sound (elemOf_sound hB hl hx) (by exact hl) hy)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inr hq, h⟩
   | word _ ih | element _ ih | object _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (name_unknown hB _ _)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inr hq, h⟩
   | linkedEach _ ih | linkedSum _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (name_unknown hB _ _)
     exact .inr ⟨q, by simpa only [bodies] using hq, h⟩
   | character _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go (spell_fits hB _ _ _ _)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inr hq, h⟩
   | until_ hs hj hy _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go ((roundBounds_sound hB hs hj hy).1)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inl (.inr hq), h⟩
   | step hs hj hy hu _ ih =>
     intro B hB
-    have go := fun {B'} hf => within hf (ih hn within B' hf)
+    have go := fun {B'} hf => within hf (ih within B' hf)
     obtain ⟨q, hq, h⟩ := go ((roundBounds_sound hB hs hj hy).2 hu)
     exact .inr ⟨q, by simp only [bodies, List.mem_append]; exact .inr hq, h⟩
 

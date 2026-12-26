@@ -77,19 +77,10 @@ def types (m : Model) : List Diagnostic :=
         "compute it from attributes, values and earlier derived values of the class")
 
 /-- Every `{"DerivedRef": {"derived": ID}}` replaced by its value. -/
-partial def replace (vals : List (String × Json)) : Json → Json
-  | .obj kvs =>
-    let direct : Option Json := match kvs.toList with
-      | [("DerivedRef", .obj inner)] =>
-        match inner.toList with
-        | [("derived", .str id)] => (vals.find? (·.1 == id)).map (·.2)
-        | _ => none
-      | _ => none
-    match direct with
-    | some v => v
-    | none => .obj (kvs.map fun (k, v) => (k, replace vals v))
-  | .arr items => .arr (items.map (replace vals))
-  | j => j
+def replace (vals : List (String × Json)) (j : Json) : Json :=
+  j.substitute fun
+    | .obj #[("DerivedRef", .obj #[("derived", .str id)])] => vals.lookup id
+    | _ => none
 
 /-- The model's JSON with every use of a derived value expanded: each value
 expanded by the ones before it, then the whole model. Assumes `order` holds. -/

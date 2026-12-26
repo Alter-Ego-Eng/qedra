@@ -45,14 +45,21 @@ def DatumList.ofList : List Datum → DatumList
 
 def DatumList.ofArray (xs : Array Datum) : DatumList := DatumList.ofList xs.toList
 
-partial def Datum.toJsonImpl : Datum → Json
+mutual
+def Datum.toJsonImpl : Datum → Json
   | .IntDatum value => .obj #[("IntDatum", .obj #[("value", toJson value)])]
   | .DecimalDatum value => .obj #[("DecimalDatum", .obj #[("value", toJson value)])]
   | .TextDatum value => .obj #[("TextDatum", .obj #[("value", toJson value)])]
   | .BoolDatum value => .obj #[("BoolDatum", .obj #[("value", toJson value)])]
   | .LiteralDatum literal => .obj #[("LiteralDatum", .obj #[("literal", toJson literal)])]
   | .ObjectDatum «instance» => .obj #[("ObjectDatum", .obj #[("instance", toJson «instance»)])]
-  | .ListDatum items => .obj #[("ListDatum", .obj #[("items", (fun xs => Json.ofArray Datum.toJsonImpl (DatumList.toArray xs)) items)])]
+  | .ListDatum items => .obj #[("ListDatum", .obj #[("items", .arr (DatumList.toJsonItems items).toArray)])]
+termination_by structural x => x
+def DatumList.toJsonItems : DatumList → List Json
+  | .nil => []
+  | .cons h t => Datum.toJsonImpl h :: DatumList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Datum := ⟨Datum.toJsonImpl⟩
 

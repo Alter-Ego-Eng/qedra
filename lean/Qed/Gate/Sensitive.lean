@@ -25,16 +25,13 @@ def markOk (a : Attribute) : Bool :=
     | t => a.sensitivity != some .Secret
       || (t == textT && a.multiplicity.upper == some 1 && a.initial.isNone && !a.creator)
 
-/-- How often a value names an element, besides the `id` that declares it
-and the requirements it satisfies, which say why it exists. -/
-partial def names (id : String) : QedJson.Json → Nat
-  | .str s => if s == id then 1 else 0
-  | .arr items => items.foldl (fun n x => n + names id x) 0
-  | .obj kvs => kvs.foldl
-      (fun n (k, v) => if k == "id" || k == "satisfiedBy" then n else n + names id v) 0
-  | _ => 0
+/-- The keys whose values name an element without reading it: the `id` that
+declares it, and the requirements it satisfies, which say why it exists. -/
+def declares (k : String) : Bool := k == "id" || k == "satisfiedBy"
 
-def unread (m : Model) (a : Attribute) : Bool := names a.id (QedJson.toJson m) == 0
+/-- Whether the model names the attribute besides where it is declared. -/
+def unread (m : Model) (a : Attribute) : Bool :=
+  decide (a.id ∉ (QedJson.toJson m).texts declares)
 
 /-- The marked parameters, each with its element. -/
 def params (m : Model) : List (Id × Parameter) :=
@@ -65,7 +62,7 @@ def tasks (m : Model) : List Task :=
 
 def Good (m : Model) : Task → Prop
   | .mark a => markOk a = true
-  | .secret a => unread m a = true
+  | .secret a => ¬ QedJson.Json.Says declares a.id (QedJson.toJson m)
   | .param _ p => paramOk p = true
 
 def Spec (m : Model) : Prop := ∀ t ∈ tasks m, Good m t
@@ -100,9 +97,10 @@ theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good
     unfold taskCheck at h
     exact require_sound h
   | secret a =>
-    show unread m a = true
+    show ¬ QedJson.Json.Says declares a.id (QedJson.toJson m)
     unfold taskCheck at h
-    exact require_sound h
+    have h := require_sound h
+    exact fun hs => of_decide_eq_true h (QedJson.Json.says_texts hs)
   | param e p =>
     show paramOk p = true
     unfold taskCheck at h

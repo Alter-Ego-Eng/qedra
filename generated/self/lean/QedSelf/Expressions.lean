@@ -546,7 +546,8 @@ def ExprList.ofList : List Expr → ExprList
 
 def ExprList.ofArray (xs : Array Expr) : ExprList := ExprList.ofList xs.toList
 
-partial def Expr.toJsonImpl : Expr → Json
+mutual
+def Expr.toJsonImpl : Expr → Json
   | .BoolLit value => .obj #[("BoolLit", .obj #[("value", toJson value)])]
   | .IntLit value => .obj #[("IntLit", .obj #[("value", toJson value)])]
   | .DecimalLit value => .obj #[("DecimalLit", .obj #[("value", toJson value)])]
@@ -572,7 +573,7 @@ partial def Expr.toJsonImpl : Expr → Json
   | .Reachable value origin edges source target => .obj #[("Reachable", .obj #[("value", Expr.toJsonImpl value), ("origin", Expr.toJsonImpl origin), ("edges", toJson edges), ("source", toJson source), ("target", toJson target)])]
   | .TextTest text shape => .obj #[("TextTest", .obj #[("text", Expr.toJsonImpl text), ("shape", toJson shape)])]
   | .Distinct var other list filter same => .obj #[("Distinct", .obj #[("var", toJson var), ("other", toJson other), ("list", toJson list), ("filter", Expr.toJsonImpl filter), ("same", Expr.toJsonImpl same)])]
-  | .Invoke operation args => .obj #[("Invoke", .obj #[("operation", toJson operation), ("args", (fun xs => Json.ofArray Expr.toJsonImpl (ExprList.toArray xs)) args)])]
+  | .Invoke operation args => .obj #[("Invoke", .obj #[("operation", toJson operation), ("args", .arr (ExprList.toJsonItems args).toArray)])]
   | .Repeat var start step stop rounds => .obj #[("Repeat", .obj #[("var", toJson var), ("start", Expr.toJsonImpl start), ("step", Expr.toJsonImpl step), ("stop", Expr.toJsonImpl stop), ("rounds", toJson rounds)])]
   | .Accumulate var list value => .obj #[("Accumulate", .obj #[("var", toJson var), ("list", toJson list), ("value", Expr.toJsonImpl value)])]
   | .Parts all var object body => .obj #[("Parts", .obj #[("all", toJson all), ("var", toJson var), ("object", Expr.toJsonImpl object), ("body", Expr.toJsonImpl body)])]
@@ -593,8 +594,14 @@ partial def Expr.toJsonImpl : Expr → Json
   | .EachWord all var text body => .obj #[("EachWord", .obj #[("all", toJson all), ("var", toJson var), ("text", Expr.toJsonImpl text), ("body", Expr.toJsonImpl body)])]
   | .OneOf value object parts => .obj #[("OneOf", .obj #[("value", Expr.toJsonImpl value), ("object", Expr.toJsonImpl object), ("parts", (Json.ofArray toJson) parts)])]
   | .Formula body => .obj #[("Formula", .obj #[("body", Expr.toJsonImpl body)])]
-  | .Apply function argument others => .obj #[("Apply", .obj #[("function", toJson function), ("argument", Expr.toJsonImpl argument), ("others", (fun xs => Json.ofArray Expr.toJsonImpl (ExprList.toArray xs)) others)])]
+  | .Apply function argument others => .obj #[("Apply", .obj #[("function", toJson function), ("argument", Expr.toJsonImpl argument), ("others", .arr (ExprList.toJsonItems others).toArray)])]
   | .KindTest value kind => .obj #[("KindTest", .obj #[("value", Expr.toJsonImpl value), ("kind", toJson kind)])]
+termination_by structural x => x
+def ExprList.toJsonItems : ExprList → List Json
+  | .nil => []
+  | .cons h t => Expr.toJsonImpl h :: ExprList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Expr := ⟨Expr.toJsonImpl⟩
 

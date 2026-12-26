@@ -88,12 +88,20 @@ impl Meta<'_> {
     }
 
     /// Canonical JSON of a tagged union, externally tagged: `"Tag"` for a
-    /// variant without fields, else `{"Tag": {fields}}`. Partial, as a
-    /// variant may contain the union itself.
+    /// variant without fields, else `{"Tag": {fields}}`. Writing is total,
+    /// by the structure of the value (a list of the union's own values
+    /// beside it), so that the gate can reason about what it writes; only a
+    /// union nested in another type (`nested`) writes with a `partial`
+    /// function. Reading is partial: it follows the text.
     pub(crate) fn lean_variant_codec(&self, c: &Class) -> String {
         let n = &c.name;
         let listed = self.listed(c);
-        let mut s = format!("\npartial def {n}.toJsonImpl : {n} → Json\n");
+        let nested = self.nested().contains(n.as_str());
+        let mut s = match (nested, listed) {
+            (true, _) => format!("\npartial def {n}.toJsonImpl : {n} → Json\n"),
+            (false, true) => format!("\nmutual\ndef {n}.toJsonImpl : {n} → Json\n"),
+            (false, false) => format!("\ndef {n}.toJsonImpl : {n} → Json\n"),
+        };
         for (name, _, fields) in self.members(c) {
             let binders: String = fields
                 .iter()
@@ -106,7 +114,11 @@ impl Meta<'_> {
                     .iter()
                     .map(|a| {
                         let f = if listed && is_self_list(a, n) {
-                            format!("(fun xs => Json.ofArray {n}.toJsonImpl ({n}List.toArray xs))")
+                            return format!(
+                                "(\"{}\", .arr ({n}List.toJsonItems {}).toArray)",
+                                a.name,
+                                lean_ident(&a.name)
+                            );
                         } else {
                             lean_enc(a, Some(n))
                         };
@@ -120,6 +132,13 @@ impl Meta<'_> {
                     enc.join(", ")
                 ));
             }
+        }
+        if listed {
+            s.push_str(&format!(
+                "termination_by structural x => x\ndef {n}List.toJsonItems : {n}List → List Json\n  \
+                 | .nil => []\n  | .cons h t => {n}.toJsonImpl h :: {n}List.toJsonItems t\n\
+                 termination_by structural x => x\nend\n"
+            ));
         }
         s.push_str(&format!("\ninstance : ToJson {n} := ⟨{n}.toJsonImpl⟩\n"));
         s.push_str(&format!(

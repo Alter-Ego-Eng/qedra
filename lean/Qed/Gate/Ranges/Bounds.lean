@@ -232,7 +232,7 @@ theorem sumVals_bounds {lo hi : Int} : ∀ (xs : List Val) (s : Int), sumVals xs
       generalize (xs.length : Int) * lo = a at *
       generalize (xs.length : Int) * hi = b at *
       omega
-    | dec _ | bool _ | text _ | enum _ | obj _ => simp [sumVals] at h
+    | dec _ | bool _ | text _ | enum _ | obj _ | time _ => simp [sumVals] at h
 
 theorem extFrom_bounds {lo hi : Int} (largest : Bool) : ∀ (xs : List Val) (m s : Int),
     extFrom largest m xs = some s → lo ≤ m ∧ m ≤ hi →
@@ -251,7 +251,7 @@ theorem extFrom_bounds {lo hi : Int} (largest : Bool) : ∀ (xs : List Val) (m s
       have hv := hr v (List.mem_cons_self ..)
       refine ih _ s h ?_ fun w hw => hr w (List.mem_cons_of_mem _ hw)
       cases largest <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> omega
-    | dec _ | bool _ | text _ | enum _ | obj _ => simp [extFrom] at h
+    | dec _ | bool _ | text _ | enum _ | obj _ | time _ => simp [extFrom] at h
 
 /-- The largest (smallest) of integers between `lo` and `hi`, or `k`, lies
 between the smaller and the larger of `lo` and `k`, `hi` and `k`. -/
@@ -308,7 +308,7 @@ theorem sumVals_ints : ∀ (xs : List Val) (s : Int), sumVals xs = some s → �
     | head => exact ⟨v, rfl⟩
     | tail _ hx => exact sumVals_ints xs t ht x hx
   | .dec _ :: _, _, h, _, _ | .bool _ :: _, _, h, _, _ | .text _ :: _, _, h, _, _
-  | .enum _ :: _, _, h, _, _ | .obj _ :: _, _, h, _, _ => by simp [sumVals] at h
+  | .enum _ :: _, _, h, _, _ | .obj _ :: _, _, h, _, _ | .time _ :: _, _, h, _, _ => by simp [sumVals] at h
 
 /-- The sum of a list whose length lies in `c` and whose elements lie in `e`. -/
 theorem sum_sound {c e : Iv} {xs : List Val} {s : Int} (hs : sumVals xs = some s)

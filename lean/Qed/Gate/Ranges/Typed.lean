@@ -17,13 +17,13 @@ namespace Qed.Ranges
 open Qed Qed.IR Qed.Expressions
 
 /-- The value has the type; `isA o c`: the object `o` is of class `c`. A
-decimal may be a whole number; times have no values here. -/
+decimal may be a whole number. -/
 def Val.ofType (isA : Nat → Id → Prop) (w : Val) : TypeRef → Prop
   | .PrimTypeRef .Int => ∃ v, w = .int v
   | .PrimTypeRef .Decimal => ∃ q, w.num = some q
   | .PrimTypeRef .Bool => ∃ b, w = .bool b
   | .PrimTypeRef .String | .PrimTypeRef .Id => ∃ s, w = .text s
-  | .PrimTypeRef .Moment | .PrimTypeRef .Date => False
+  | .PrimTypeRef .Moment | .PrimTypeRef .Date => ∃ t, w = .time t
   | .EnumTypeRef _ => ∃ l, w = .enum l
   | .ClassTypeRef c => ∃ o, w = .obj o ∧ isA o c
 
@@ -146,8 +146,12 @@ theorem valOp_typed {op : BinaryOp} {a b t : TypeRef} (hr : BinRule op a b t) {x
       obtain ⟨q, hq⟩ := ofType_num hb hy
       obtain ⟨_, _, r, _, _, hr, _⟩ := valOp_arith (by simp) h
       exact ⟨r, hr⟩
-  | Div | Pow => cases x <;> cases y <;> simp [valOp, intOp, decOp, boolOp, otherOp] at h
-  | Earlier | Later => cases x <;> cases y <;> simp [valOp, intOp, decOp, boolOp, otherOp] at h
+  | Div | Pow => cases x <;> cases y <;> simp [valOp, intOp, decOp, boolOp, otherOp, timeOp] at h
+  | Earlier | Later =>
+    obtain ⟨_, _, rfl⟩ := hr
+    cases x <;> cases y <;>
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, reduceCtorEq] at h <;>
+      exact ⟨_, h.symm⟩
   | And | Or =>
     obtain ⟨rfl, rfl, rfl⟩ := hr
     obtain ⟨u, rfl⟩ := hx
@@ -157,12 +161,12 @@ theorem valOp_typed {op : BinaryOp} {a b t : TypeRef} (hr : BinRule op a b t) {x
   | Lt | Le | Gt | Ge =>
     obtain ⟨_, _, rfl⟩ := hr
     cases x <;> cases y <;>
-      simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, reduceCtorEq] at h <;>
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, reduceCtorEq] at h <;>
       exact ⟨_, h.symm⟩
   | Eq | Ne =>
     obtain ⟨_, rfl⟩ := hr
     cases x <;> cases y <;>
-      simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, reduceCtorEq] at h <;>
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, reduceCtorEq] at h <;>
       exact ⟨_, h.symm⟩
 
 /-- A value computed in rounds from a whole number is a whole number. -/
@@ -282,7 +286,11 @@ theorem typed_sound {Γ : Ctx} {e : Expr} {t : TypeRef} (h : HasType Γ e t) :
       next => cases hw
     next => cases hw
   | linkedCount _ _ => intro ρ _ w hw; simp only [eval, Option.some.injEq] at hw; exact ⟨_, hw.symm⟩
-  | linkedEach _ _ _ _ => intro ρ _ w hw; simp only [eval, Option.some.injEq] at hw; exact ⟨_, hw.symm⟩
+  | linkedEach _ _ _ _ =>
+    intro ρ _ w hw
+    simp only [eval, Option.map_eq_some_iff] at hw
+    obtain ⟨_, _, rfl⟩ := hw
+    exact ⟨_, rfl⟩
   | linkedSum _ _ _ ht _ =>
     intro ρ _ w hw
     simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hw
@@ -367,8 +375,8 @@ theorem typed_sound {Γ : Ctx} {e : Expr} {t : TypeRef} (h : HasType Γ e t) :
     intro ρ _ w hw; simp [eval] at hw
   | exists_ _ _ _ | forAll _ _ _ =>
     intro ρ _ w hw
-    simp only [eval, Option.map_eq_some_iff] at hw
-    obtain ⟨_, _, rfl⟩ := hw
+    simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hw
+    obtain ⟨_, _, _, _, rfl⟩ := hw
     exact ⟨_, rfl⟩
   | choice _ _ _ _ iha ihb =>
     intro ρ hT w hw

@@ -636,7 +636,7 @@ theorem sameOk_sound {op : BinaryOp} {a : Option Val} {b : Bool}
   obtain ⟨x, y, hx, hy, hv⟩ := binop_strict h1.1 h1.2 h
   rw [hx] at hy; cases hy
   rcases hop with (rfl | rfl) | rfl <;> cases x <;>
-    simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+    simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
       reduceCtorEq, Int.le_refl, ge_iff_le, Rat.le_refl, decide_true] at hv <;> exact hv.symm
 
 /-! ## The prover -/
@@ -703,7 +703,7 @@ theorem proves_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr
       · cases ihl false hp.1 hx
       · cases h'
       · cases x <;> cases y <;>
-          simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+          simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
             reduceCtorEq] at hv
         rw [← hv, ihl _ hp.1 hx, ihr _ hp.2 hy]; rfl
     | Or =>
@@ -713,7 +713,7 @@ theorem proves_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr
       · cases h'
       · simpa using hw
       · cases x <;> cases y <;>
-          simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+          simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
             reduceCtorEq] at hv
         rcases hp with hp | hp
         · rw [← hv, ihl _ hp hx]; rfl

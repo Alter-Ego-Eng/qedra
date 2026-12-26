@@ -120,7 +120,7 @@ theorem negOp_sound {op n : BinaryOp} (hn : negOp op = some n) {a b : Option Val
   cases x <;> cases y <;> try (simp [valOp] at hv; done)
   all_goals
     cases op <;> cases hn <;>
-      simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
         reduceCtorEq, decide_eq_false_iff_not, decide_eq_true_eq, Int.not_lt, Int.not_le,
         Rat.not_lt, Rat.not_le, Decidable.not_not, ne_eq, ge_iff_le, gt_iff_lt] at hv ⊢ <;>
       first | assumption | cases hv

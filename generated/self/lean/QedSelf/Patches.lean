@@ -36,7 +36,7 @@ inductive Operation where
   | Move (names : Array String) (destination : String) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Operation.toJsonImpl : Operation → Json
+def Operation.toJsonImpl : Operation → Json
   | .Addition declarations => .obj #[("Addition", .obj #[("declarations", (Json.ofArray toJson) declarations)])]
   | .Replacement declarations => .obj #[("Replacement", .obj #[("declarations", (Json.ofArray toJson) declarations)])]
   | .Change declarations => .obj #[("Change", .obj #[("declarations", (Json.ofArray toJson) declarations)])]

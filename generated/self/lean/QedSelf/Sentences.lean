@@ -379,7 +379,7 @@ inductive Effect where
   | UpdateEffect (clear : Bool) (value : Option Expr) (list : String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Effect.toJsonImpl : Effect → Json
+def Effect.toJsonImpl : Effect → Json
   | .SetEffect target value => .obj #[("SetEffect", .obj #[("target", toJson target), ("value", toJson value)])]
   | .CallEffect target operation args refuse => .obj #[("CallEffect", .obj #[("target", toJson target), ("operation", toJson operation), ("args", (Json.ofArray toJson) args), ("refuse", toJson refuse)])]
   | .UpdateEffect clear value list => .obj #[("UpdateEffect", .obj #[("clear", toJson clear), ("value", (Json.ofOption toJson) value), ("list", toJson list)])]
@@ -514,8 +514,15 @@ def PatternPhraseList.ofList : List PatternPhrase → PatternPhraseList
 
 def PatternPhraseList.ofArray (xs : Array PatternPhrase) : PatternPhraseList := PatternPhraseList.ofList xs.toList
 
-partial def PatternPhrase.toJsonImpl : PatternPhrase → Json
-  | .PatternWords article optional any several minimum maximum exactly text kinds others plural parts choices => .obj #[("PatternWords", .obj #[("article", (Json.ofOption toJson) article), ("optional", toJson optional), ("any", toJson any), ("several", toJson several), ("minimum", (Json.ofOption toJson) minimum), ("maximum", (Json.ofOption toJson) maximum), ("exactly", (Json.ofOption toJson) exactly), ("text", (Json.ofOption toJson) text), ("kinds", (Json.ofArray toJson) kinds), ("others", (Json.ofOption toJson) others), ("plural", toJson plural), ("parts", (fun xs => Json.ofArray PatternPhrase.toJsonImpl (PatternPhraseList.toArray xs)) parts), ("choices", (fun xs => Json.ofArray PatternPhrase.toJsonImpl (PatternPhraseList.toArray xs)) choices)])]
+mutual
+def PatternPhrase.toJsonImpl : PatternPhrase → Json
+  | .PatternWords article optional any several minimum maximum exactly text kinds others plural parts choices => .obj #[("PatternWords", .obj #[("article", (Json.ofOption toJson) article), ("optional", toJson optional), ("any", toJson any), ("several", toJson several), ("minimum", (Json.ofOption toJson) minimum), ("maximum", (Json.ofOption toJson) maximum), ("exactly", (Json.ofOption toJson) exactly), ("text", (Json.ofOption toJson) text), ("kinds", (Json.ofArray toJson) kinds), ("others", (Json.ofOption toJson) others), ("plural", toJson plural), ("parts", .arr (PatternPhraseList.toJsonItems parts).toArray), ("choices", .arr (PatternPhraseList.toJsonItems choices).toArray)])]
+termination_by structural x => x
+def PatternPhraseList.toJsonItems : PatternPhraseList → List Json
+  | .nil => []
+  | .cons h t => PatternPhrase.toJsonImpl h :: PatternPhraseList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson PatternPhrase := ⟨PatternPhrase.toJsonImpl⟩
 
@@ -617,7 +624,7 @@ inductive Block where
   | TextMaximum (length : Int)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Block.toJsonImpl : Block → Json
+def Block.toJsonImpl : Block → Json
   | .Enumeration article name values listed description => .obj #[("Enumeration", .obj #[("article", toJson article), ("name", toJson name), ("values", (Json.ofArray toJson) values), ("listed", toJson listed), ("description", (Json.ofOption toJson) description)])]
   | .CodeDeclaration operation article code place description => .obj #[("CodeDeclaration", .obj #[("operation", toJson operation), ("article", (Json.ofOption toJson) article), ("code", toJson code), ("place", toJson place), ("description", (Json.ofOption toJson) description)])]
   | .ClassDeclaration article name otherNames general abstract attributes description owners => .obj #[("ClassDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("otherNames", (Json.ofArray toJson) otherNames), ("general", (Json.ofOption toJson) general), ("abstract", toJson abstract), ("attributes", (Json.ofArray toJson) attributes), ("description", (Json.ofOption toJson) description), ("owners", (Json.ofArray toJson) owners)])]
