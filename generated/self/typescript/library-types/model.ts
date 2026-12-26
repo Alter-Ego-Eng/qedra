@@ -16,7 +16,9 @@
  */
 
 import {
+  type Branded,
   type Maker,
+  type Named,
   type OneOf,
   atLeast,
   atMost,
@@ -26,11 +28,21 @@ import {
   integer,
   limited,
   list,
+  named,
   optional,
   record,
   text,
   truth,
 } from "./values.ts";
+
+/**
+ * Facts a program knows, as JSON: a list of objects, each with its `class`, its
+ * `name`, by which the results and the other objects call it, and its `values`,
+ * by the name of each attribute or end. See the guide for the values.
+ */
+export type Facts = Branded<string, "Facts">;
+
+export const Facts: Named<Facts, string> = named("Facts", text);
 
 /** What a result says of a model. */
 export type Verdict = OneOf<typeof Verdict>;
@@ -100,6 +112,62 @@ export const FailureKind = choice("FailureKind", {
   Fault: "Fault",
 });
 
+/** What a rule or a preference gives on an object. */
+export type Outcome = OneOf<typeof Outcome>;
+
+export const Outcome = choice("Outcome", {
+  /** Whatever the unknown values are. */
+  Holds: "Holds",
+  /** Whatever the unknown values are. */
+  Fails: "Fails",
+  /** It depends on a value that is not known, or cannot be computed. */
+  Undecided: "Undecided",
+  /** A preference that does not apply to the object. */
+  NotApplicable: "NotApplicable",
+});
+
+/** What a comparison asks of the value measured. */
+export type Relation = OneOf<typeof Relation>;
+
+export const Relation = choice("Relation", {
+  /** To be its bound. */
+  Equal: "Equal",
+  /** Not to be its bound. */
+  Different: "Different",
+  /** To be below its bound; a time, before it. */
+  Less: "Less",
+  /** To be its bound or below; a time, not after it. */
+  AtMost: "AtMost",
+  /** To be above its bound; a time, after it. */
+  More: "More",
+  /** To be its bound or above; a time, not before it. */
+  AtLeast: "AtLeast",
+});
+
+/** Why something is not decided. */
+export type Cause = OneOf<typeof Cause>;
+
+export const Cause = choice("Cause", {
+  /** A value the facts say is unknown, with their reason. */
+  Unknown: "Unknown",
+  /** A value or a link the facts do not speak of. */
+  NotGiven: "NotGiven",
+  /** A value given that does not fit the model: a misfit says why. */
+  Unfit: "Unfit",
+  /** The rule takes more steps than the settings allow. */
+  TooMuchWork: "TooMuchWork",
+  /**
+   * What the rule computes has no exact value: a division by zero, a root, a
+   * number beyond 128 bits.
+   */
+  NoValue: "NoValue",
+  /**
+   * The rule calls an operation the model does not define, or takes parameters,
+   * which facts do not give.
+   */
+  NotDefined: "NotDefined",
+});
+
 /** Why a call gave no result. */
 export interface Failure {
   readonly kind: FailureKind;
@@ -128,11 +196,22 @@ export interface Settings {
   readonly totalBytes: number;
   /** How many operators and parentheses one sentence may hold. */
   readonly nesting: number;
+  /**
+   * The most steps one rule may take on one object; beyond, it is undecided. A
+   * step reads one value or one part of a rule.
+   */
+  readonly steps: number;
 }
 
 export const Settings: Maker<
   Settings,
-  "gate" | "gateless" | "milliseconds" | "textBytes" | "totalBytes" | "nesting"
+  | "gate"
+  | "gateless"
+  | "milliseconds"
+  | "textBytes"
+  | "totalBytes"
+  | "nesting"
+  | "steps"
 > = record("Settings", () => ({
   gate: optional(text),
   gateless: initially(truth, false),
@@ -146,6 +225,7 @@ export const Settings: Maker<
     33554432,
   ),
   nesting: initially(limited(integer, atLeast(1), atMost(1000)), 300),
+  steps: initially(limited(integer, atLeast(1), atMost(1000000000)), 1000000),
 }));
 
 /** A place in a text. */
@@ -423,3 +503,177 @@ export const Generated: Maker<Generated, "gate" | "problems" | "files"> =
     problems: list(Problem),
     files: list(TextFile),
   }));
+
+/** A fact that does not fit the model. The value is read as unknown. */
+export interface Misfit {
+  readonly object: string;
+  /** The attribute or the end, as the model names it. */
+  readonly feature: string | null;
+  /** The rule of the diagnostics catalogue it breaks (`I.Range`). */
+  readonly rule: string;
+  readonly message: string;
+}
+
+export const Misfit: Maker<Misfit, "feature"> = record("Misfit", () => ({
+  object: text,
+  feature: optional(text),
+  rule: text,
+  message: text,
+}));
+
+/**
+ * One way out of a choice: a rule that asks for one of several things, as `or`
+ * does, is met by any one of them. To put a rule right, take one way of each
+ * choice and put right every finding of that way.
+ */
+export interface Way {
+  /** Which choice of the rule, from 1. */
+  readonly choice: bigint;
+  /** Which way out of it, from 1. */
+  readonly way: bigint;
+}
+
+export const Way: Maker<Way> = record("Way", () => ({
+  choice: bigInteger,
+  way: bigInteger,
+}));
+
+/** What failed: a comparison, or a condition that compares nothing. */
+export interface Finding {
+  /** In the words of the model (`the tread is at least 28`). */
+  readonly condition: string;
+  /**
+   * What it was read on within lists, outermost first: an object by its name, a
+   * value by its place (`2`).
+   */
+  readonly path: readonly string[];
+  /** The object whose attribute is measured. */
+  readonly object: string | null;
+  /**
+   * The attribute measured, by its identifier (`Step.tread`), when the value is
+   * one attribute's.
+   */
+  readonly feature: string | null;
+  /**
+   * The value, as the model writes values; none for no value, and for one that
+   * is not shown.
+   */
+  readonly measured: string | null;
+  /** What was asked of it; none for a condition that compares nothing. */
+  readonly relation: Relation | null;
+  readonly bound: string | null;
+  /** Of the value and its bound (`centimetres`). */
+  readonly unit: string | null;
+  /** How far the value is from its bound, for numbers. */
+  readonly difference: string | null;
+  /**
+   * The choices it is part of, outermost first; none for a comparison that has
+   * to hold whatever else does.
+   */
+  readonly ways: readonly Way[];
+  /** Whether the values are personal data or secrets, and not shown. */
+  readonly hidden: boolean;
+}
+
+export const Finding: Maker<
+  Finding,
+  | "path"
+  | "object"
+  | "feature"
+  | "measured"
+  | "relation"
+  | "bound"
+  | "unit"
+  | "difference"
+  | "ways"
+> = record("Finding", () => ({
+  condition: text,
+  path: list(text),
+  object: optional(text),
+  feature: optional(text),
+  measured: optional(text),
+  relation: optional(Relation),
+  bound: optional(text),
+  unit: optional(text),
+  difference: optional(text),
+  ways: list(Way),
+  hidden: truth,
+}));
+
+/** What an undecided result depends on. */
+export interface Reason {
+  readonly cause: Cause;
+  readonly object: string | null;
+  /** The attribute or the end, as the model names it. */
+  readonly feature: string | null;
+  readonly text: string;
+}
+
+export const Reason: Maker<Reason, "object" | "feature"> = record(
+  "Reason",
+  () => ({
+    cause: Cause,
+    object: optional(text),
+    feature: optional(text),
+    text: text,
+  }),
+);
+
+/** A rule or a preference on an object. */
+export interface Judgement {
+  readonly object: string;
+  readonly className: string;
+  /** The identifier of the rule or the preference (`Step.deepEnough`). */
+  readonly element: string;
+  /** As the model writes it (`deep enough`). */
+  readonly name: string;
+  /** A preference's; none for a rule. */
+  readonly weight: bigint | null;
+  readonly outcome: Outcome;
+  /** What failed, when it fails. */
+  readonly findings: readonly Finding[];
+  /** What it depends on, when it is undecided. */
+  readonly reasons: readonly Reason[];
+}
+
+export const Judgement: Maker<Judgement, "weight" | "findings" | "reasons"> =
+  record("Judgement", () => ({
+    object: text,
+    className: text,
+    element: text,
+    name: text,
+    weight: optional(bigInteger),
+    outcome: Outcome,
+    findings: list(Finding),
+    reasons: list(Reason),
+  }));
+
+/**
+ * What facts give on the rules of a model. A model that fails is not evaluated:
+ * its problems say why.
+ */
+export interface Evaluated {
+  /** Of the model, not of the facts. */
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  /** Of the model. */
+  readonly problems: readonly Problem[];
+  readonly misfits: readonly Misfit[];
+  /** By object, in the order of the facts, then in the order of the model. */
+  readonly judgements: readonly Judgement[];
+  /** The result as `qed evaluate --format json` prints it. */
+  readonly json: string;
+}
+
+export const Evaluated: Maker<
+  Evaluated,
+  "gate" | "problems" | "misfits" | "judgements"
+> = record("Evaluated", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  misfits: list(Misfit),
+  judgements: list(Judgement),
+  json: text,
+}));

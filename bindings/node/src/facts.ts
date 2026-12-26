@@ -42,7 +42,9 @@ export type Facts = readonly Fact[];
 
 /** The facts as the library reads them. Personal data is in them. */
 export function facts(given: Facts): string {
-  if (!Array.isArray(given)) throw new MisuseError("facts are a list of objects");
+  if (!Array.isArray(given)) {
+    throw new MisuseError("facts are a list of objects");
+  }
   return written(given);
 }
 
