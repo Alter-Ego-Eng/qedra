@@ -622,7 +622,7 @@ Found 10 of 26.
 
 # model/self/architecture.tuml
 ? Which Part is such that the making is equal to Port?
-Found 5 of 46.
+Found 5 of 48.
 - LoweringOracle.
   line 144:
   > - making: Port
@@ -640,10 +640,10 @@ Found 5 of 46.
   > - making: Port
 
 ? How many Part are there such that the making is equal to Handwritten?
-Found 28 of 46.
+Found 30 of 48.
 
 ? Which Part breaks a rule?
-Found 0 of 46.
+Found 0 of 48.
 
 # model/self/machines.tuml
 ? Which rules read the source of a Transition?
