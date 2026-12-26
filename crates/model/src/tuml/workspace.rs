@@ -21,52 +21,68 @@ pub fn declared_name(text: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
-/// The models of a directory: each name with the first file (in sorted
-/// order) that declares it, and the names declared by two files, with the
-/// error to give when a model uses one of them.
+/// The models of a directory, or of a set of named texts: each name with the
+/// first file (in sorted order) that declares it, and the names declared by
+/// two files, with the error to give when a model uses one of them.
+#[derive(Debug, Clone, Default)]
 pub struct Directory {
     pub models: BTreeMap<String, PathBuf>,
     pub ambiguous: BTreeMap<String, String>,
+    /// The text of each model, by its name.
+    texts: BTreeMap<String, String>,
+}
+
+impl Directory {
+    /// The models of these texts, each with the file it stands for; no file
+    /// is read. A text that declares no model is passed over.
+    pub fn of_texts(texts: impl IntoIterator<Item = (PathBuf, String)>) -> Directory {
+        let mut texts: Vec<(PathBuf, String)> = texts.into_iter().collect();
+        texts.sort();
+        let mut out = Directory::default();
+        for (p, text) in texts {
+            let Some(name) = declared_name(&text) else {
+                continue;
+            };
+            if let Some(other) = out.models.get(&name) {
+                let why = format!(
+                    "{} and {} both declare the model {name}",
+                    other.display(),
+                    p.display()
+                );
+                out.ambiguous.insert(name, why);
+            } else {
+                out.models.insert(name.clone(), p);
+                out.texts.insert(name, text);
+            }
+        }
+        out
+    }
+
+    /// The text of the model of that name.
+    pub fn text(&self, name: &str) -> Option<&str> {
+        self.texts.get(name).map(String::as_str)
+    }
+
+    /// Parse one of these models, with those it uses in scope.
+    pub fn parse(&self, name: &str) -> Result<Model, String> {
+        let (Some(file), Some(text)) = (self.models.get(name), self.text(name)) else {
+            return Err(format!("no model {name}"));
+        };
+        parse_among(self, file, text)
+    }
 }
 
 /// The models of a directory, by name.
 pub fn models_in(dir: &Path) -> Directory {
-    let mut out: BTreeMap<String, PathBuf> = BTreeMap::new();
-    let mut twice: BTreeMap<String, String> = BTreeMap::new();
     let Ok(entries) = std::fs::read_dir(dir) else {
-        return Directory {
-            models: out,
-            ambiguous: twice,
-        };
+        return Directory::default();
     };
-    let mut paths: Vec<PathBuf> = entries
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "tuml"))
-        .collect();
-    paths.sort();
-    for p in paths {
-        let Ok(text) = std::fs::read_to_string(&p) else {
-            continue;
-        };
-        if let Some(name) = declared_name(&text) {
-            if let Some(other) = out.get(&name) {
-                twice.insert(
-                    name.clone(),
-                    format!(
-                        "{} and {} both declare the model {name}",
-                        other.display(),
-                        p.display()
-                    ),
-                );
-            } else {
-                out.insert(name, p);
-            }
-        }
-    }
-    Directory {
-        models: out,
-        ambiguous: twice,
-    }
+    Directory::of_texts(
+        entries
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "tuml"))
+            .filter_map(|p| std::fs::read_to_string(&p).ok().map(|t| (p, t))),
+    )
 }
 
 /// The models a model file uses, directly or through others, in the order
@@ -95,8 +111,15 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let directory = models_in(dir);
-    let known = directory.models;
+    used_models_among(&models_in(dir), text)
+}
+
+/// The models a model uses, read from `text`, among those of `directory`.
+pub fn used_models_among(directory: &Directory, text: String) -> Result<Vec<Model>, String> {
+    if uses_of(&text).is_empty() {
+        return Ok(Vec::new());
+    }
+    let known = &directory.models;
     let me = declared_name(&text).unwrap_or_default();
     // The models reachable from this one, with their texts and uses.
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
@@ -113,11 +136,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
                 return Err(why.clone());
             }
             if !texts.contains_key(u) {
-                let f = &known[u];
-                texts.insert(
-                    u.clone(),
-                    std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?,
-                );
+                texts.insert(u.clone(), directory.texts[u].clone());
                 todo.push(u.clone());
             }
         }
@@ -131,7 +150,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
         if group.len() == 1 && !edges[&group[0]].contains(&group[0]) {
             let n = &group[0];
             if *n != me {
-                let m = super::parse_with(&texts[n], &outside).map_err(|e| at(&known, n, e))?;
+                let m = super::parse_with(&texts[n], &outside).map_err(|e| at(known, n, e))?;
                 done.insert(n.clone(), m);
                 order.push(n.clone());
             }
@@ -140,10 +159,10 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
         let docs: BTreeMap<&String, super::syntax::Document> = group
             .iter()
             .map(|n| {
-                let tokens = super::lexer::tokenize(&texts[n]).map_err(|e| at(&known, n, e))?;
+                let tokens = super::lexer::tokenize(&texts[n]).map_err(|e| at(known, n, e))?;
                 Ok((
                     n,
-                    super::syntax::parse(&tokens).map_err(|e| at(&known, n, e))?,
+                    super::syntax::parse(&tokens).map_err(|e| at(known, n, e))?,
                 ))
             })
             .collect::<Result<_, String>>()?;
@@ -162,7 +181,7 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
                         .filter_map(|o| others.get(o).cloned()),
                 );
                 let m = super::resolve::resolve_all_with(&doc, &used)
-                    .map_err(|mut e| at(&known, n, e.remove(0)))?;
+                    .map_err(|mut e| at(known, n, e.remove(0)))?;
                 out.insert(n.clone(), m);
             }
             Ok(out)
@@ -319,10 +338,21 @@ pub fn uses_of(text: &str) -> Vec<String> {
 
 /// Parse a model file with the models it uses in scope.
 pub fn parse_file(file: &Path) -> Result<Model, String> {
-    let used = used_models(file)?;
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let model = super::parse_with(&text, &used).map_err(|e| format!("{}: {e}", file.display()))?;
-    forward_declarations_hold(&model, &used).map_err(|e| format!("{}: {e}", file.display()))?;
+    let used = used_models_of(file, text.clone())?;
+    parse_used(file, &text, &used)
+}
+
+/// Parse the model in `text`, called `file` in errors, with the models of
+/// `directory` it uses in scope.
+pub fn parse_among(directory: &Directory, file: &Path, text: &str) -> Result<Model, String> {
+    let used = used_models_among(directory, text.to_string())?;
+    parse_used(file, text, &used)
+}
+
+fn parse_used(file: &Path, text: &str, used: &[Model]) -> Result<Model, String> {
+    let model = super::parse_with(text, used).map_err(|e| format!("{}: {e}", file.display()))?;
+    forward_declarations_hold(&model, used).map_err(|e| format!("{}: {e}", file.display()))?;
     Ok(model)
 }
 
