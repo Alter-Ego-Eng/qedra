@@ -95,6 +95,54 @@ fn failures(m: &Model) -> BTreeSet<(String, String)> {
             }
         }
     }
+    // Every other name that reaches generated code.
+    if !m.the_name_of_a_model_is_an_identifier() {
+        fail("S.Identifier", &m.name);
+    }
+    let mut params: Vec<(&str, &tuml::ir::Parameter)> = Vec::new();
+    for c in &m.classes {
+        for d in &c.derived {
+            if !d.the_name_of_a_derived_value_is_an_identifier() {
+                fail("S.Identifier", &d.id);
+            }
+        }
+        for i in &c.invariants {
+            params.extend(i.params.iter().map(|p| (i.id.as_str(), p)));
+        }
+        for t in c.statemachine.iter().flat_map(|sm| &sm.transitions) {
+            if !t.event.the_name_of_an_event_is_an_identifier() {
+                fail("S.Identifier", &t.id);
+            }
+            params.extend(t.event.params.iter().map(|p| (t.id.as_str(), p)));
+        }
+    }
+    for o in &m.operations {
+        if !o.the_name_of_an_operation_is_an_identifier() {
+            fail("S.Identifier", &o.id);
+        }
+        params.extend(o.params.iter().chain([&o.result]).map(|p| (o.id.as_str(), p)));
+    }
+    for q in &m.queries {
+        if !q.the_name_of_a_query_is_an_identifier() {
+            fail("S.Identifier", &q.id);
+        }
+        params.extend(q.params.iter().map(|p| (q.id.as_str(), p)));
+    }
+    for (element, p) in params {
+        if !p.the_name_of_a_parameter_is_an_identifier() {
+            fail("S.Identifier", element);
+        }
+    }
+    for a in &m.actors {
+        if !a.the_name_of_an_actor_is_an_identifier() {
+            fail("S.Identifier", &a.id);
+        }
+    }
+    for i in &m.instances {
+        if !i.the_name_of_an_instance_is_an_identifier() {
+            fail("S.Identifier", &i.name);
+        }
+    }
     for a in &m.associations {
         if !a.the_name_of_an_association_is_an_identifier() {
             fail("S.Identifier", &a.id);
@@ -189,6 +237,31 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
     // Every rule is seen failing on some fixture, not only holding.
     assert_eq!(failing, covered, "rules never seen failing");
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// `E.AssignTarget` is also of attributes the class does not have, so the
+/// generated rule "an attribute is set once" is compared by itself.
+#[test]
+fn a_transition_that_sets_an_attribute_twice_is_refused() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../model/fixtures/gate");
+    let covered = BTreeSet::from(["E.AssignTarget".to_string()]);
+    let mut seen = 0;
+    for name in ["broken-updates", "broken-shop"] {
+        let text = std::fs::read_to_string(root.join(format!("{name}.ir.json"))).unwrap();
+        let m: Model = serde_json::from_str(&text).unwrap();
+        let gate = reported(&root.join(format!("{name}.expected.json")), &covered);
+        for t in m
+            .classes
+            .iter()
+            .filter_map(|c| c.statemachine.as_ref())
+            .flat_map(|sm| &sm.transitions)
+            .filter(|t| !t.an_attribute_is_set_once())
+        {
+            assert!(gate.iter().any(|(_, e)| *e == t.id), "{name}: {}", t.id);
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 2);
 }
 
 #[test]
