@@ -184,15 +184,29 @@ pub mod rust;
 #[path = "../../../generated/self/rust/systemverilog.rs"]
 pub mod systemverilog;
 
+/// qed as a library (step 60), generated from `model/self/library.tuml`:
+/// the results of its operations, their problems and failures. The trait of
+/// the operations is `qed_core::Operations`.
+#[path = "../../../generated/self/rust/library.rs"]
+pub mod library;
+
+/// The interface of a library, independent of the language that offers it,
+/// generated from `model/self/interface.tuml`: what the grammars of the
+/// bindings print.
+#[path = "../../../generated/self/rust/interface.rs"]
+pub mod interface;
+
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].
 #[path = "../../../generated/self/rust/diagnostics.rs"]
 pub mod diagnostics;
 
 pub mod canonical;
+pub mod clock;
 pub mod decimals;
 pub mod derived;
 pub mod duplicates;
+pub mod expansion;
 pub mod expr;
 pub mod formulas;
 pub mod grammar;

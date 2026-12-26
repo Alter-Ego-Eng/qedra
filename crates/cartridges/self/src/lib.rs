@@ -76,6 +76,10 @@ impl Cartridge for SelfCartridge {
                 parser::patches(input.model)?,
             )?;
         }
+        // The interface of qed as a library, and its bindings (step 60).
+        if input.model.name == "Library" {
+            library::emit(input.model, out)?;
+        }
         // The transformation language's printing grammar, compiled.
         if input.model.name == "Transformation" {
             out.emit(
@@ -780,6 +784,7 @@ impl Meta<'_> {
 
 mod lean_rules;
 mod lean_types;
+mod library;
 mod machines;
 mod ops;
 pub mod parser;
