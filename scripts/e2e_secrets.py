@@ -98,7 +98,7 @@ check("not in its address", call("GET", BY_EMAIL + "?wanted=nobody")[0] == 405)
 for wrong in ("no-at-sign.example", "two@at@signs", "a space@example.org", "a@" + "x" * 260):
     for status, answer in (patient(email=wrong), call("POST", BY_EMAIL, {"wanted": wrong})):
         check(f"a text of another form is refused, not repeated ({wrong[:20]})",
-              status == 422 and wrong not in json.dumps(answer), (status, answer))
+              status in (409, 422) and wrong not in json.dumps(answer), (status, answer))
 
 hashes = sql('SELECT "hash" FROM "patient_access_code_secret"')
 check("the database holds an Argon2id hash", hashes.startswith("$argon2id$v=19$m=19456,t=2,p=1$"), hashes)

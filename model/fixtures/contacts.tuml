@@ -3,6 +3,8 @@ Model Contacts, version 1.
 > attributes, on the parameters of an event and of queries, and with what a
 > value says for itself.
 
+A text has at most 300 characters unless it says otherwise.
+
 A TaxCode, also called FiscalCode, is text of exactly 16 characters written as 16 uppercase letters or digits, personal data.
 > The code the tax office knows a person by.
 
@@ -16,6 +18,7 @@ A Contact has:
   - tax code: optional tax code
   - site: optional web address
   - country: country code
+  - employer: text
   - notes: long text
 
 State machine Life for a Contact:

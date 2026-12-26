@@ -46,9 +46,9 @@ fn r_head(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
 }
 
 fn r_block(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    if r.is("A") {
+    if r.begins(parsed::TEXT_MAXIMUM) {
         r.kind(p, "TextMaximum");
-        r_text_maximum(r, p)?;
+        r.parsed(parsed::TEXT_MAXIMUM, p, "")?;
     } else if r.begins(parsed::CODE_DECLARATION) {
         r.kind(p, "CodeDeclaration");
         r.parsed(parsed::CODE_DECLARATION, p, "")?;
@@ -97,22 +97,6 @@ fn r_block(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
         r.kind(p, "PreferenceDeclaration");
         r.parsed(parsed::PREFERENCE_DECLARATION, p, "")?;
     }
-    Ok(())
-}
-
-fn r_text_maximum(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("A")?;
-    r.keyword("text")?;
-    r.keyword("has")?;
-    r.keyword("at")?;
-    r.keyword("most")?;
-    r.word(class::NATURAL, p, "length")?;
-    r.keyword("characters")?;
-    r.keyword("unless")?;
-    r.keyword("it")?;
-    r.keyword("says")?;
-    r.keyword("otherwise")?;
-    r.symbol(Tok::Period)?;
     Ok(())
 }
 

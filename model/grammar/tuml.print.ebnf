@@ -34,7 +34,7 @@
    own parser: the declarations, types, values and conditions the next
    two words do not decide. *)
 
-? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values, actor_declaration, right_declaration ?
+? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values, actor_declaration, right_declaration, text_maximum ?
 ? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 
 document returns Document =

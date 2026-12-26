@@ -48,7 +48,7 @@ pub fn functions(model: &Model) -> String {
             None => format!("/// The text format `{}` of the model.", f.kind.name),
         };
         s.push_str(&format!(
-            "\n{doc}\nfn {}(text: &str) -> bool {{\n    {}\n    static FORMAT: std::sync::LazyLock<regex::Regex> =\n        std::sync::LazyLock::new(|| regex::Regex::new(PATTERN).expect(\"a format of the model\"));\n    FORMAT.is_match(text)\n}}\n",
+            "\n{doc}\nfn {}(text: &str) -> bool {{\n    {}\n    // A pattern that is none would refuse every text, never let one pass.\n    static FORMAT: std::sync::LazyLock<Option<regex::Regex>> =\n        std::sync::LazyLock::new(|| regex::Regex::new(PATTERN).ok());\n    FORMAT.as_ref().is_some_and(|format| format.is_match(text))\n}}\n",
             checker(&f.kind.id),
             pattern_const(&rust::string(&pattern::anchored(f.pattern))),
         ));

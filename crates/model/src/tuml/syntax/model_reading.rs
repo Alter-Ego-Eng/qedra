@@ -96,6 +96,7 @@ pub(crate) mod parsed {
     pub const SLOT_VALUES: usize = 15;
     pub const ACTOR_DECLARATION: usize = 16;
     pub const RIGHT_DECLARATION: usize = 17;
+    pub const TEXT_MAXIMUM: usize = 18;
 }
 
 /// The rules [`parsed`] numbers, in order: what the self cartridge checks
@@ -119,6 +120,7 @@ pub const PARSED: &[&str] = &[
     "slot_values",
     "actor_declaration",
     "right_declaration",
+    "text_maximum",
 ];
 
 /// A word or a class of words of a phrase that ends a name.
@@ -274,6 +276,7 @@ fn declaration(rule: usize) -> &'static str {
         parsed::REQUIREMENT_DECLARATION => "RequirementDeclaration",
         parsed::ACTOR_DECLARATION => "ActorDeclaration",
         parsed::RIGHT_DECLARATION => "RightDeclaration",
+        parsed::TEXT_MAXIMUM => "TextMaximum",
         _ => "PreferenceDeclaration",
     }
 }
@@ -366,6 +369,20 @@ impl<'t> Reader<'t> {
         }
     }
 
+    /// `A TaxCode, also called FiscalCode or TaxNumber, is text …`: a class
+    /// begins alike, and the words after the other names decide.
+    fn text_after_other_names(&self) -> bool {
+        let word = |k: usize, w: &str| matches!(self.p.peek_at(k), Tok::Word(x) if x == w);
+        if *self.p.peek_at(2) != Tok::Comma || !word(3, "also") || !word(4, "called") {
+            return false;
+        }
+        let mut k = 6;
+        while word(k, "or") {
+            k += 2;
+        }
+        *self.p.peek_at(k) == Tok::Comma && word(k + 1, "is") && word(k + 2, "text")
+    }
+
     /// Whether the next words begin what the rule `rule`, left to the
     /// model's parser, reads: the words its declaration starts with, as
     /// that parser tells them.
@@ -395,7 +412,10 @@ impl<'t> Reader<'t> {
                 k > 1 && p.is_word_at(k, "is")
             }
             parsed::ENUMERATION => article() && upper_is("one"),
-            parsed::FORMAT_DECLARATION => article() && upper_is("text"),
+            parsed::FORMAT_DECLARATION => {
+                article() && (upper_is("text") || self.text_after_other_names())
+            }
+            parsed::TEXT_MAXIMUM => p.is_word("A") && p.is_word_at(1, "text"),
             parsed::STATE_MACHINE_DECLARATION => p.is_word("State"),
             parsed::ASSOCIATION_DECLARATION => p.is_word("Association"),
             parsed::QUERY_DECLARATION => p.is_word("Query"),
@@ -542,6 +562,7 @@ impl<'t> Reader<'t> {
             parsed::REQUIREMENT_DECLARATION => Value::Decl(Box::new(p.requirement()?)),
             parsed::ACTOR_DECLARATION => Value::Decl(Box::new(p.actor()?)),
             parsed::RIGHT_DECLARATION => Value::Decl(Box::new(p.right()?)),
+            parsed::TEXT_MAXIMUM => Value::Decl(Box::new(p.text_maximum()?)),
             // The last choice of a declaration: none of the others began,
             // so the model's parser says what may begin one.
             parsed::PREFERENCE_DECLARATION => Value::Decl(Box::new(p.declaration_in(true)?)),

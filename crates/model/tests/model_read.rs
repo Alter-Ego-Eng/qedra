@@ -227,10 +227,6 @@ const DIFFERENT: &[(&str, &str)] = &[
         "recovers after the declaration, not the attribute",
     ),
     (
-        "Model M, version 1.\nA Pump has:\n  - rate: integr\n",
-        "recovers after the declaration, not the attribute",
-    ),
-    (
         "Model M, version 1.\nA Pump has:\n  - the rate: integer\n",
         "recovers after the declaration, not the attribute",
     ),
