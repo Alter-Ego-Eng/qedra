@@ -155,13 +155,15 @@ pub fn apply(
     if !out.found.no_error() {
         return Ok(out);
     }
-    let text = tuml::splice_with(&model_text, Some(&patch_text), &model, &used)
-        .map_err(|e| Error::Fault(e.to_string()))?;
+    // A sentence may nest deeper than the printer writes: as for `fmt`, a
+    // problem of the text.
+    let text =
+        tuml::splice_with(&model_text, Some(&patch_text), &model, &used).map_err(Error::unread)?;
     if options.review {
         let before = tuml::parse_with(&model_text, &used)
             .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
         let page = qed_review::with_rewordings(
-            &qed_review::review(&before, &model).map_err(|e| Error::Fault(e.to_string()))?,
+            &qed_review::review(&before, &model).map_err(Error::unread)?,
             &tuml::reworded_with(&model_text, &text, &used),
         );
         out.page = Some(format!("{page}\n"));
