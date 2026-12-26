@@ -462,7 +462,7 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   in the semantics (so theorems about them were true of nothing), and the
   procedure gate and the kind tests compared expressions by an equality
   opaque to proofs. The new theorems, and the back-to-back proofs of the
-  evaluators, found eleven faults, six of them wrong models accepted
+  evaluators, found thirteen faults, seven of them wrong models accepted
   (`changes/unreleased/fixed/2026-12-26-gate-*.md`). Now: 149 rules, each
   with its theorem and its proof status in the catalogue (21 exact, 91
   sound, 1 without false alarms, 30 by definition, 6 true findings),
