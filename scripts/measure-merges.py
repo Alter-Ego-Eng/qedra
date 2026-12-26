@@ -151,7 +151,11 @@ def main():
     for name, error in failed[:20]:
         print(f"failed: {name}: {error}")
     if out := option("--out"):
-        text = json.dumps({"summary": table, "kinds": kinds, "cases": cases}, indent=1, sort_keys=True)
+        # Those that merge are only counted.
+        asked = [c for c in cases if c["qed"] != "merged"]
+        lines = ",\n".join("  " + json.dumps(c, sort_keys=True) for c in asked)
+        head = json.dumps({"summary": table, "kinds": kinds}, indent=1, sort_keys=True)
+        text = f'{head[:-2]},\n "asked": [\n{lines}\n ]\n}}'
         pathlib.Path(out).write_text(text + "\n")
 
 

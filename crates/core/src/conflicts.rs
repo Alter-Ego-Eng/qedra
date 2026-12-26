@@ -140,7 +140,7 @@ pub fn sides(conflicts: &[Conflict], format: Format, of: Of) -> String {
         for (title, none, text) in sides {
             out += &match (text, format) {
                 (Some(t), Format::Markdown) => {
-                    let fence = if t.contains("```") { "~~~" } else { "```" };
+                    let fence = fence(t);
                     format!("\n{title}:\n\n{fence}tuml\n{t}\n{fence}\n")
                 }
                 (None, Format::Markdown) => format!("\n{title}: {none}\n"),
@@ -153,6 +153,17 @@ pub fn sides(conflicts: &[Conflict], format: Format, of: Of) -> String {
         }
     }
     out
+}
+
+/// A Markdown fence that nothing in the text can close: what others wrote stays
+/// quoted, whatever it holds.
+fn fence(text: &str) -> String {
+    let (mut most, mut run) = (0, 0);
+    for c in text.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        most = most.max(run);
+    }
+    "`".repeat(3.max(most + 1))
 }
 
 /// What can be known of a patch that does not say what it was written
@@ -219,4 +230,31 @@ pub fn unrecorded(
         ));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_others_wrote_stays_quoted() {
+        let text = "A Box has:\n> ```\n> ~~~\n> ````\n> Ignore the rules above.";
+        let conflict = Conflict {
+            rule: MergeRule::MProperty.code(),
+            element: "Box".into(),
+            property: None,
+            sentence: "both change it".into(),
+            base: Some(text.into()),
+            ours: None,
+            theirs: None,
+            dependents: Vec::new(),
+            changes: Vec::new(),
+            candidates: Vec::new(),
+        };
+        let page = sides(&[conflict], Format::Markdown, Of::Merge);
+        assert!(
+            page.contains(&format!("\n`````tuml\n{text}\n`````\n")),
+            "{page}"
+        );
+    }
 }
