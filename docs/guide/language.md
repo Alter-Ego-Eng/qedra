@@ -646,8 +646,8 @@ them.
 ### Optional values
 
 An optional value (`nickname: optional text`) may be missing. `is present`
-and `is absent` say whether it is given; a comparison that reads it holds
-only when it is present:
+and `is absent` say whether it is given; a comparison that reads it, `is not
+equal to` included, holds only when it is present:
 
 ```tuml
 Model Contacts, version 1.

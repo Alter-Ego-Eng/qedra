@@ -1,0 +1,20 @@
+Model AbsentValues, version 1.
+> A comparison that reads a value that is absent does not hold: the rules say when it may be absent.
+
+A Colour is one of: Red, Blue.
+
+A Lid has:
+  - colour: optional Colour
+  - size: optional integer from 0 to 9
+
+Rule "not red" for a Lid:
+  the colour is absent or the colour is not equal to Red.
+
+Rule "not large" for a Lid:
+  not (the size is at least 5).
+
+The Lid Plain has:
+  - size: 3
+
+The Lid Bare has:
+  - colour: Blue

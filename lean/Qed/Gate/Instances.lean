@@ -172,7 +172,8 @@ abbrev Env := List (String × Val)
 
 def lookup (env : Env) (v : String) : Option Val := (env.find? (·.1 == v)).map (·.2)
 
-def op2 : BinaryOp → Val → Val → Option Val
+/-- Two values, neither absent, or a truth of any two. -/
+def present2 : BinaryOp → Val → Val → Option Val
   | .Add, .int a, .int b => some (.int (a + b))
   | .Sub, .int a, .int b => some (.int (a - b))
   | .Mul, .int a, .int b => some (.int (a * b))
@@ -195,6 +196,18 @@ def op2 : BinaryOp → Val → Val → Option Val
       | .Ge => some (.bool (y.le x))
       | _ => none
     | _, _ => none
+
+def compares : BinaryOp → Bool
+  | .Eq | .Ne | .Lt | .Le | .Gt | .Ge | .Earlier | .Later => true
+  | _ => false
+
+/-- An operation on two values. A comparison holds only of values that are
+there: with one that is absent it does not hold, `is not equal to` included,
+as in the generated services and qed's own rules (docs/guide/language.md,
+"Optional values"). -/
+def op2 (op : BinaryOp) (a b : Val) : Option Val :=
+  if compares op && (a == .absent || b == .absent) then some (.bool false)
+  else present2 op a b
 
 /-- The sum of numbers, 0 of none. -/
 def total (vs : List Val) : Option Val :=

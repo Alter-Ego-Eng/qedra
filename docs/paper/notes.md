@@ -1608,4 +1608,6 @@ reserved words was older than the language model's).
   follow the services refused a model of qed itself, whose rule relies on the
   other reading. Neither proofs nor back-to-back tests had seen it: each side was
   compared with a reference of its own. A third implementation, compared with
-  both the documentation and the gate, did.
+  both the documentation and the gate, did. Decided the same
+  day for the documented meaning, which qed's generated rules follow too: the gate
+  was the only one that did not.

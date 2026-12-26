@@ -300,11 +300,11 @@ instance : FromJson Tool where
 
 /-! ## Rules -/
 
-/-- Rule "a choice lists its words": the kind is not equal to Choice or the number of the choices is greater than 0.
+/-- Rule "a choice lists its words": the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
 
   A flag whose value is a choice lists the words it may be. -/
 def Flag.aChoiceListsItsWords (x : Flag) : Prop :=
-  ((Option.any (fun v => decide (v ≠ ValueKind.Choice)) x.kind = true) ∨ ((x.choices.size : Int) > (0 : Int)))
+  (((x.kind.isNone = true) ∨ (Option.any (fun v => decide (v ≠ ValueKind.Choice)) x.kind = true)) ∨ ((x.choices.size : Int) > (0 : Int)))
 
 instance (x : Flag) : Decidable (Flag.aChoiceListsItsWords x) := by
   unfold Flag.aChoiceListsItsWords; infer_instance

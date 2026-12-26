@@ -1,0 +1,16 @@
+[
+  {
+    "element": "Plain",
+    "hint": "change the values of the instance, or of the instances it is linked to, so that the rule holds",
+    "message": "Plain breaks the rule \"not large\"",
+    "rule": "I.Rule",
+    "severity": "Error"
+  },
+  {
+    "element": "Bare",
+    "hint": "change the values of the instance, or of the instances it is linked to, so that the rule holds",
+    "message": "Bare breaks the rule \"not red\"",
+    "rule": "I.Rule",
+    "severity": "Error"
+  }
+]

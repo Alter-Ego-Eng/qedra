@@ -168,11 +168,9 @@ Each unknown value is taken by itself: `the width minus the width` of an unknown
 width is not seen to be zero. A result may then be undecided although every
 value would give the same; it is never decided wrongly.
 
-An order (`is at least`, `is before`) that reads a value known to be **absent**
-does not hold. Nothing is equal only to nothing, so `is not equal to` holds of
-an absent value, as for the gate on instances. The
-[generated services](language.md#optional-values) say that it does not: write
-`the X is present and …` where it matters.
+A comparison that reads a value known to be **absent** does not hold, `is not equal
+to` included, as in the [generated services](language.md#optional-values) and for the
+gate: write `the X is absent or …` where an absent value is allowed.
 
 Arithmetic is exact, in fractions of 128 bits: nothing is rounded. A number
 that does not fit makes the rule undecided.
