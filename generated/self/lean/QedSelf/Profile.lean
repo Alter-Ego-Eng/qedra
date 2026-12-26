@@ -255,6 +255,41 @@ def Rerun.description : Rerun → _root_.String
   | .Always => ""
   | .OnCheck => ""
 
+/-- How generated types are written in JSON.
+  `Tagged` is the shape of qed's services: names in snake case, an object
+  of one of several kinds with its kind under `kind`. `Canonical` is the
+  shape of qed's own data: names as the model has them (`irVersion`), keys
+  sorted, an object of one of several kinds under the name of its kind. -/
+inductive JsonShape where
+  | Tagged
+  | Canonical
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson JsonShape where
+  toJson
+    | .Tagged => .str "Tagged"
+    | .Canonical => .str "Canonical"
+
+instance : FromJson JsonShape where
+  fromJson?
+    | .str "Tagged" => .ok .Tagged
+    | .str "Canonical" => .ok .Canonical
+    | _ => .error "expected a JsonShape"
+
+/-- Every value, in the order of the model. -/
+def JsonShape.all : _root_.List JsonShape :=
+  [.Tagged, .Canonical]
+
+/-- The value's name in the model. -/
+def JsonShape.name : JsonShape → _root_.String
+  | .Tagged => "Tagged"
+  | .Canonical => "Canonical"
+
+/-- The value's description in the model (empty if it has none). -/
+def JsonShape.description : JsonShape → _root_.String
+  | .Tagged => ""
+  | .Canonical => ""
+
 /-- Where and how the service is deployed. -/
 structure DeploymentSettings where
   target : DeploymentTarget
@@ -402,6 +437,35 @@ instance : FromJson CommandSettings where
       timeoutSeconds := (← j.getWith (Json.toOption fromJson?) "timeoutSeconds"),
       rerun := (← j.getWith fromJson? "rerun") }
 
+/-- The settings of the cartridges that write a model's types (`[types]`). -/
+structure TypeSettings where
+  /-- For a profile that generates from its own models, those whose types
+    are written, each with the models it uses; none: every model. -/
+  models : Array String
+  json : JsonShape
+  /-- Whether an object that no other holds has an identifier of its own
+    and the identifiers of the objects it is linked to, as a service
+    answers it. -/
+  identity : Bool
+  /-- Whether an object is checked against the model when it is made. -/
+  checks : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson TypeSettings where
+  toJson x := .obj #[
+    ("models", (Json.ofArray toJson) x.models),
+    ("json", toJson x.json),
+    ("identity", toJson x.identity),
+    ("checks", toJson x.checks)]
+
+instance : FromJson TypeSettings where
+  fromJson? j := do
+    return {
+      models := (← j.getWith (Json.toArray fromJson?) "models"),
+      json := (← j.getWith fromJson? "json"),
+      identity := (← j.getWith fromJson? "identity"),
+      checks := (← j.getWith fromJson? "checks") }
+
 /-- One target profile. -/
 structure Profile where
   name : String
@@ -419,6 +483,7 @@ structure Profile where
   /-- Programs outside qed that generate files from the model, named in
     `cartridges` like the cartridges built into qed (step 49). -/
   commands : Array CommandSettings
+  types : Option TypeSettings
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Profile where
@@ -432,7 +497,8 @@ instance : ToJson Profile where
     ("security", (Json.ofOption toJson) x.security),
     ("observability", (Json.ofOption toJson) x.observability),
     ("scaling", (Json.ofOption toJson) x.scaling),
-    ("commands", (Json.ofArray toJson) x.commands)]
+    ("commands", (Json.ofArray toJson) x.commands),
+    ("types", (Json.ofOption toJson) x.types)]
 
 instance : FromJson Profile where
   fromJson? j := do
@@ -446,6 +512,7 @@ instance : FromJson Profile where
       security := (← j.getWith (Json.toOption fromJson?) "security"),
       observability := (← j.getWith (Json.toOption fromJson?) "observability"),
       scaling := (← j.getWith (Json.toOption fromJson?) "scaling"),
-      commands := (← j.getWith (Json.toArray fromJson?) "commands") }
+      commands := (← j.getWith (Json.toArray fromJson?) "commands"),
+      types := (← j.getWith (Json.toOption fromJson?) "types") }
 
 end Qed.Profile

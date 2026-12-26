@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-type-settings/before.tuml",
+  "change": "A profile says how the types of a model's data are written: which models, the shape of their JSON, whether objects have an identity, whether they are checked (step 60g).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Profile, version 1.\n\nAdd:\n  A JsonShape is one of: Tagged, Canonical.\n  > How generated types are written in JSON.\n  > `Tagged` is the shape of qed's services: names in snake case, an object\n  > of one of several kinds with its kind under `kind`. `Canonical` is the\n  > shape of qed's own data: names as the model has them (`irVersion`), keys\n  > sorted, an object of one of several kinds under the name of its kind.\n\n  A TypeSettings has:\n  > The settings of the cartridges that write a model's types (`[types]`).\n    - models: list of text\n      > For a profile that generates from its own models, those whose types\n      > are written, each with the models it uses; none: every model.\n    - json: JsonShape\n    - identity: boolean\n      > Whether an object that no other holds has an identifier of its own\n      > and the identifiers of the objects it is linked to, as a service\n      > answers it.\n    - checks: boolean\n      > Whether an object is checked against the model when it is made.\n\n  A Profile has:\n    - types: optional TypeSettings\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

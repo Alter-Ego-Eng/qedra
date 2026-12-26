@@ -21,6 +21,7 @@ pub const DECLARED: &[&str] = &[
     "LogOutput",
     "Export",
     "Rerun",
+    "JsonShape",
     "Profile",
     "DeploymentSettings",
     "DatabaseSettings",
@@ -28,6 +29,7 @@ pub const DECLARED: &[&str] = &[
     "ObservabilitySettings",
     "ScalingSettings",
     "CommandSettings",
+    "TypeSettings",
 ];
 
 /// Where the service runs: Docker Compose on one host, or a Kubernetes
@@ -282,6 +284,42 @@ impl Rerun {
     }
 }
 
+/// How generated types are written in JSON.
+/// `Tagged` is the shape of qed's services: names in snake case, an object
+/// of one of several kinds with its kind under `kind`. `Canonical` is the
+/// shape of qed's own data: names as the model has them (`irVersion`), keys
+/// sorted, an object of one of several kinds under the name of its kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum JsonShape {
+    Tagged,
+    Canonical,
+}
+
+impl JsonShape {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Tagged,
+        Self::Canonical,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Tagged => "Tagged",
+            Self::Canonical => "Canonical",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Tagged => "",
+            Self::Canonical => "",
+        }
+    }
+}
+
 /// One target profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -301,6 +339,7 @@ pub struct Profile {
     /// Programs outside qed that generate files from the model, named in
     /// `cartridges` like the cartridges built into qed (step 49).
     pub commands: Vec<CommandSettings>,
+    pub types: Option<TypeSettings>,
 }
 
 /// Where and how the service is deployed.
@@ -374,4 +413,20 @@ pub struct CommandSettings {
     /// How long a run may take; none: no limit.
     pub timeout_seconds: Option<i64>,
     pub rerun: Rerun,
+}
+
+/// The settings of the cartridges that write a model's types (`[types]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TypeSettings {
+    /// For a profile that generates from its own models, those whose types
+    /// are written, each with the models it uses; none: every model.
+    pub models: Vec<String>,
+    pub json: JsonShape,
+    /// Whether an object that no other holds has an identifier of its own
+    /// and the identifiers of the objects it is linked to, as a service
+    /// answers it.
+    pub identity: bool,
+    /// Whether an object is checked against the model when it is made.
+    pub checks: bool,
 }

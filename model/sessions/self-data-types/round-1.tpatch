@@ -1,0 +1,147 @@
+Patch for DataTypes, version 1.
+> The types of a model's data: what is generated so that a type checker, and
+> a validator, know a model's values (roadmap step 60g).
+
+Use Expressions.
+
+Add:
+  A Scalar is one of:
+  > The values of a model, whatever class, enumeration or kind they are of.
+    - Truth
+    - Whole
+      > A whole number: an integer, or a measure in counts of its
+      > resolution.
+    - Fractional
+      > An exact decimal number.
+    - Text
+    - Identity
+      > The identifier of an object, a text.
+    - Moment
+    - Day
+
+  A LimitKind is one of:
+  > What a limit says of a value.
+    - AtLeast
+    - MoreThan
+    - AtMost
+    - LessThan
+    - Shortest
+      > The fewest characters of a text, or values of a list.
+    - Longest
+      > The most characters of a text, or values of a list.
+    - Written
+      > The format of a text: a regular expression that matches it whole.
+
+  A DataTypes has:
+  > The types of the data of a model, independent of the language that
+  > writes them (step 60g): what each value is, what holds of it, and which
+  > rules the generated code can evaluate itself. The transformation
+  > `model/transformations/data-types.tuml` makes them from a user's model or
+  > from one of qed's own; a second transformation writes them in a language
+  > (`model/transformations/python-types.tuml`).
+    - name: text
+    - version: integer
+    - description: optional text
+    - names: list of NamedType
+      > Types of their own for values that must not be mixed.
+    - choices: list of ChoiceType
+    - records: list of RecordType
+    - unions: list of UnionType
+    - checks: boolean
+      > Whether an object is checked when it is made.
+    - unchecked: list of UncheckedRule
+      > The rules of the model that are not checked when an object is made.
+
+  Rule "a type has one name" for a DataTypes:
+    the names of the names followed by the names of the choices followed by the names of the records followed by the names of the unions are distinct.
+  > The types of a model share one space of names.
+
+  A NamedType has:
+  > A text, a number or an identifier that is not any other: a kind of text
+  > (`EmailAddress`), a unit (`Millimetres`), the identifier of the objects
+  > of a class (`CustomerId`).
+    - name: text
+    - base: Scalar
+    - general: optional text
+      > The named type this one is a kind of (`RoundLidId` of `LidId`).
+    - description: text
+    - pattern: optional text
+      > A kind of text with a format: the regular expression its texts match
+      > whole.
+
+  A ChoiceType has:
+  > An enumeration, or the states of a state machine.
+    - name: text
+    - description: text
+    - values: list of ChoiceOption
+
+  A ChoiceOption has:
+    - name: text
+    - description: optional text
+
+  A RecordType has:
+  > A class whose objects exist: its own values and those of the classes it
+  > is a kind of, the most general first.
+    - name: text
+    - description: text
+    - general: optional text
+      > The union it is a kind of.
+    - tagged: boolean
+      > Whether its data has a field `kind` that names it.
+    - fields: list of FieldType
+    - owners: list of text
+      > The fields that name an owner, of which exactly one is given.
+    - rules: list of CheckedRule
+    - unchecked: list of UncheckedRule
+
+  Rule "a field has one name" for a RecordType:
+    no two fields have the same name.
+
+  A FieldType has:
+  > A value of a record.
+    - name: text
+      > As the model names it (`creditLimit`), or the identifier of a linked
+      > object (`customerId`).
+    - description: optional text
+    - type: ValueType
+    - many: boolean
+      > A list of such values.
+    - minimum: optional integer
+    - maximum: optional integer
+    - optional: boolean
+    - initial: optional Expr
+      > The value of a new object, a literal.
+
+  A ValueType has:
+  > What one value is: a scalar, perhaps of a named type, or an object of a
+  > record, a value of a choice, one of the kinds of a union.
+    - scalar: optional Scalar
+      > None: the named choice, record or union.
+    - named: optional text
+    - personal: boolean
+      > About a person: kept out of every log, trace and error.
+    - limits: list of Limit
+
+  A Limit has:
+    - kind: LimitKind
+    - amount: text
+      > A number as it is written, or the name of the format.
+
+  A UnionType has:
+  > An abstract class: an object is one of its kinds.
+    - name: text
+    - description: text
+    - kinds: one or more text
+      > The records of its kinds, in the order of the model.
+
+  A CheckedRule has:
+  > A rule of one object that generated code can evaluate.
+    - rule: text
+      > Its id in the model.
+    - condition: Expr
+
+  An UncheckedRule has:
+  > A rule that is not evaluated when an object is made, and why: never
+  > left for a reader to find out.
+    - rule: text
+    - reason: text

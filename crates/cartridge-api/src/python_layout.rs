@@ -142,34 +142,8 @@ pub fn text(s: &str) -> Py {
     Py::Text(s.to_string())
 }
 
-/// A Python string literal: in double quotes with JSON's escapes, which are
-/// Python's; in single ones when that escapes fewer quotes, as ruff does.
-pub fn lit(text: &str) -> String {
-    let double = serde_json::to_string(text).expect("a string is JSON");
-    if text.matches('"').count() <= text.matches('\'').count() {
-        return double;
-    }
-    // Every `\"` of the JSON is a quote of the text: the backslashes of the
-    // text are doubled, so an odd run ends in the one that escapes.
-    let mut out = String::from("'");
-    let mut chars = double[1..double.len() - 1].chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next() {
-                Some('"') => out.push('"'),
-                Some(other) => {
-                    out.push('\\');
-                    out.push(other);
-                }
-                None => unreachable!("JSON ends no string in a backslash"),
-            },
-            '\'' => out.push_str("\\'"),
-            _ => out.push(c),
-        }
-    }
-    out.push('\'');
-    out
-}
+/// A Python string literal, as `ruff format` quotes it.
+pub use qed_model::grammar::python::literal as lit;
 
 /// `[element for clause]`.
 pub fn list_for(element: Py, clause: &str) -> Py {
@@ -340,52 +314,17 @@ pub fn import_from(module: &str, names: &[String]) -> String {
     s
 }
 
-/// A docstring at `indent`, wrapped to the line width: one line when it
-/// fits, or when its text takes one line (ruff then closes it there).
-/// Paragraphs are separated by blank lines.
+/// A docstring at `indent`, wrapped to the line width
+/// ([`qed_model::grammar::python::docstring`]).
 pub fn doc(text: &str, indent: &str) -> String {
-    let text = &crate::doc::python(text);
-    let one = format!("{indent}\"\"\"{text}\"\"\"\n");
-    if one.chars().count() <= width() && !text.contains('\n') {
-        return one;
-    }
-    // Room for closing quotes: a docstring that does not fit on one line
-    // takes two at least, as ruff and black keep it.
-    let width = width() - 3 - indent.len();
-    let mut out = String::new();
-    for (n, paragraph) in text.split("\n\n").enumerate() {
-        if n > 0 {
-            out.push('\n');
-        }
-        let mut line = if n == 0 {
-            "\"\"\"".to_string()
-        } else {
-            String::new()
-        };
-        let mut empty = true;
-        for word in paragraph.split_whitespace() {
-            if !empty && line.chars().count() + 1 + word.chars().count() > width {
-                let _ = writeln!(out, "{indent}{line}");
-                line.clear();
-                empty = true;
-            }
-            if !empty || (line.ends_with('"') && word.starts_with('"')) {
-                line.push(' ');
-            }
-            line.push_str(word);
-            empty = false;
-        }
-        let _ = writeln!(out, "{indent}{line}");
-    }
-    // Text on one line: ruff closes the docstring on it, however long.
-    if out.lines().count() == 1 {
-        let line = out.trim_end_matches('\n');
-        // A last quote stands apart from the closing ones.
-        let space = if line.ends_with('"') { " " } else { "" };
-        return format!("{line}{space}\"\"\"\n");
-    }
-    let _ = writeln!(out, "{indent}\"\"\"");
-    out
+    let lines = qed_model::grammar::python::docstring(text, indent.len(), width());
+    lines
+        .lines()
+        .map(|l| match l {
+            "" => "\n".to_string(),
+            l => format!("{indent}{l}\n"),
+        })
+        .collect()
 }
 
 /// A statement: `prefix` + the expression at `indent`.

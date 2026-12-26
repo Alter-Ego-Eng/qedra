@@ -4,6 +4,9 @@ Target Python, version 1.
 > and Firestore stores the `python-mcp` and `python-firestore` cartridges
 > write, which escape these reserved words.
 > The reserved words are the keywords of Python 3.12 (`keyword.kwlist`).
+> The types of values are those the `python-types` cartridge writes: decimals
+> are exact (never a float), and times are named through `import datetime as
+> dt`, so that an attribute called `date` hides no type.
 
 Language:
   - typing is dynamic
@@ -20,6 +23,15 @@ Language:
     > `raise`, and an `assert` that fails: the event is not taken.
 
 Integers are stored as unbounded integers.
+
+Values are written:
+  - truth values: "bool"
+  - integers: "int"
+  - decimals: "Decimal"
+  - text: "str"
+  - identifiers: "str"
+  - moments: "dt.datetime"
+  - dates: "dt.date"
 
 Reserved words, written with the suffix "_":
   "False", "None", "True", "and", "as", "assert", "async", "await", "break",

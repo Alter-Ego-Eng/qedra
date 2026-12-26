@@ -17,7 +17,7 @@ lean_lib QedRules where
 /-- IR, PSM and target structures generated from model/self/*.tuml (do not edit). -/
 lean_lib QedGenerated where
   srcDir := "../generated/self/lean"
-  roots := #[`QedSelf.IR, `QedSelf.Expressions, `QedSelf.Types, `QedSelf.Machines, `QedSelf.Instances, `QedSelf.Psm, `QedSelf.Target, `QedSelf.Bounded, `QedSelf.Language, `QedSelf.Procedure, `QedSelf.Transformation, `QedSelf.Trace, `QedSelf.Binding, `QedSelf.Diagnostics, `QedSelf.Profile, `QedSelf.Naming, `QedSelf.Process, `QedSelf.Structure, `QedSelf.Alf, `QedSelf.Grammars, `QedSelf.Sql, `QedSelf.Wit, `QedSelf.C, `QedSelf.SystemVerilog, `QedSelf.Rust, `QedSelf.Sentences, `QedSelf.Patches, `QedSelf.Interpreters, `QedSelf.Commands]
+  roots := #[`QedSelf.IR, `QedSelf.Expressions, `QedSelf.Types, `QedSelf.Machines, `QedSelf.Instances, `QedSelf.Psm, `QedSelf.Target, `QedSelf.Bounded, `QedSelf.Language, `QedSelf.Procedure, `QedSelf.Transformation, `QedSelf.Trace, `QedSelf.Binding, `QedSelf.Diagnostics, `QedSelf.Profile, `QedSelf.Naming, `QedSelf.Process, `QedSelf.Structure, `QedSelf.Alf, `QedSelf.Grammars, `QedSelf.Sql, `QedSelf.Wit, `QedSelf.C, `QedSelf.SystemVerilog, `QedSelf.Rust, `QedSelf.DataTypes, `QedSelf.Python, `QedSelf.Sentences, `QedSelf.Patches, `QedSelf.Interpreters, `QedSelf.Commands]
 
 /-- Specs, checkers and soundness proofs of the verification gate. -/
 @[default_target]

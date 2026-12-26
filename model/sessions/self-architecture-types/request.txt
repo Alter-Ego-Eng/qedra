@@ -1,0 +1,1 @@
+A cartridge for the types of a model's data in Python was added (crates/cartridges/python-types, profile types): list it as a part, and as one the registry of cartridges uses.

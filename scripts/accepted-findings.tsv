@@ -8,3 +8,5 @@ checkov	CKV_DOCKER_2	container	The image has no shell or client to run a health 
 checkov	CKV_K8S_11	deploy-k8s	No CPU limit: the kernel would stall the service at the limit even on an idle machine. The CPU it needs is requested, and memory is limited.
 checkov	CKV_K8S_21	deploy-k8s	The namespace is chosen when the manifests are applied (kubectl apply -n).
 checkov	CKV_K8S_43	deploy-k8s	The digest exists only once the image is built, after the manifests are generated; the tag is the version of the model.
+ruff	S105	self/python	The name of a value of an enumeration of qed's IR (`Sensitivity.Secret`), not a password.
+bandit	B105	self/python	The name of a value of an enumeration of qed's IR (`Sensitivity.Secret`), not a password.

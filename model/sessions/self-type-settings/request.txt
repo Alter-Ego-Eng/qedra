@@ -1,0 +1,1 @@
+A profile says how the types of a model's data are written: which models, the shape of their JSON, whether objects have an identity, whether they are checked (step 60g).

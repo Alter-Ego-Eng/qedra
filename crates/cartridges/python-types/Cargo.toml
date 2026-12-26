@@ -1,0 +1,22 @@
+[package]
+name = "qedra-cartridge-python-types"
+description = "qed cartridge: the types of a model's data as a typed Python package"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_cartridge_python_types"
+
+[dependencies]
+qed-model.workspace = true
+qed-mda.workspace = true
+qed-cartridge-api.workspace = true
+qed-transform.workspace = true
+serde_json.workspace = true

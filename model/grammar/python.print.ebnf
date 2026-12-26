@@ -1,0 +1,132 @@
+(* The Python qed writes from a grammar (step 60g): the printing grammar of
+   model/self/python.tuml, a module of types. Laid out by marks as
+   `ruff format` lays it out, in lines of at most 88 columns: a statement
+   on its line when it fits, else its last brackets open a block, with
+   everything on one indented line when it fits, else one item a line.
+   PYTHON_DOC is a docstring wrapped to the line at an indentation of four
+   spaces, PYTHON_MODULE_DOC the same at the margin; neither can be closed
+   by its text. PYTHON_STRING is a text in quotes; WORD is written as it is. *)
+
+? indentation 4 ?
+? width 88 ?
+
+module returns Module =
+    documentation=PYTHON_MODULE_DOC ? newline ? ? newline ?
+    "from" "__future__" "import" "annotations" ? newline ?
+    [ ? newline ? standard+=import { standard+=import } ]
+    [ ? newline ? outside+=import { outside+=import } ]
+    [ ? newline ? inside+=import { inside+=import } ]
+    { items+=item } ;
+
+import returns Import =
+      #WholeImport "import" name=WORD [ "as" alias=WORD ] ? newline ?
+    | #NameImport "from" origin=WORD "import" imported_names ? newline ? ;
+
+imported_names returns NameImport =
+      ? fits ? ? group ? names+=WORD { ? glue ? "," names+=WORD } ? end ?
+    | "(" ? newline ? ? indent ? { names+=WORD ? glue ? "," ? newline ? } ? dedent ? ")" ;
+
+item returns Item =
+      #Definition ? newline ? definition ? newline ?
+        [ documentation=PYTHON_DOC ? newline ? ]
+    | #ClassItem ? newline ? ? newline ?
+        { "@" ? glue ? decorators+=expression ? newline ? }
+        "class" name=WORD [ ? glue ? "(" ? glue ? bases+=WORD { ? glue ? "," bases+=WORD }
+          ? glue ? ")" ]
+        ? glue ? ":" ? newline ? ? indent ? documentation=PYTHON_DOC ? newline ?
+        { body+=item } ? dedent ?
+    | #FieldItem field ? newline ? [ documentation=PYTHON_DOC ? newline ? ]
+    | #AssignmentItem target=WORD "=" value=outside ? newline ?
+        [ documentation=PYTHON_DOC ? newline ? ]
+    | #FunctionItem "def" name=WORD ? glue ? "(" ? glue ? parameters+=WORD
+        { ? glue ? "," parameters+=WORD } ? glue ? ")" "->" result=WORD ? glue ? ":"
+        ? newline ? ? indent ? { body+=item } ? dedent ?
+    | #StatementItem value=expression ? newline ?
+    | #WithItem "with" context=WORD ? glue ? ":" ? newline ? ? indent ? { body+=item } ? dedent ?
+    | #BlankLine ? newline ? ;
+
+definition returns Definition =
+      target=WORD ? glue ? ":" annotation=expression "=" value=outside
+    | target=WORD "=" value=outside ;
+
+(* A field: on its line; or, when its type fits there, its value on several
+   lines, a call by its arguments and a name in parentheses; or its type on
+   several lines. *)
+field returns FieldItem =
+      ? fits ? ? group ? name=WORD ? glue ? ":" annotation=expression [ "=" initial=expression ] ? end ?
+    | ? fits ? ? group ? name=WORD ? glue ? ":" annotation=expression "=" ? end ?
+        initial=broken_call
+    | ? fits ? ? group ? name=WORD ? glue ? ":" annotation=expression "=" "(" ? end ?
+        ? newline ? ? indent ? initial=expression ? newline ? ? dedent ? ")"
+    | name=WORD ? glue ? ":" annotation=outside [ "=" initial=expression ] ;
+
+broken_call returns Expression =
+    #Call function=WORD ? glue ? "(" ? newline ? ? indent ? call_lines ? dedent ? ")" ;
+
+(* An expression outside brackets: operators end no line there, so a chain
+   too long for its line is in parentheses. *)
+outside returns Expression =
+      ? fits ? ? group ? expression ? end ?
+    | #Chain "(" ? newline ? ? indent ? chain ? newline ? ? dedent ? ")"
+    | expression ;
+
+expression returns Expression =
+      #Name text=WORD
+    | #TextLiteral text=PYTHON_STRING
+    | #Subscript head=WORD ? glue ? "[" ? glue ? subscript_items ? glue ? "]"
+    | #Call function=WORD ? glue ? "(" ? glue ? call_arguments ? glue ? ")"
+    | #Paren "(" ? glue ? paren_inner ? glue ? ")"
+    | #Negation "not" operand=expression
+    | #Minus "-" ? glue ? operand=expression
+    | #Chain chain
+    | #Conditional conditional
+    | #Comprehension comprehension
+    | #Table "{" ? glue ? table_entries ? glue ? "}" ;
+
+subscript_items returns Subscript =
+      ? fits ? ? group ? items+=expression { ? glue ? "," items+=expression } ? end ?
+    | ? newline ? ? indent ? subscript_lines ? dedent ? ;
+
+subscript_lines returns Subscript =
+      ? fits ? ? group ? items+=expression { ? glue ? "," items+=expression } ? end ? ? newline ?
+    | items+=expression items+=END ? newline ?
+    | { items+=expression ? glue ? "," ? newline ? } ;
+
+call_arguments returns Call =
+      ? fits ? ? group ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? end ?
+    | ? newline ? ? indent ? call_lines ? dedent ? ;
+
+call_lines returns Call =
+      ? fits ? ? group ? arguments+=expression { ? glue ? "," arguments+=expression } ? end ? ? newline ?
+    | arguments+=expression arguments+=END ? newline ?
+    | { arguments+=expression ? glue ? "," ? newline ? } ;
+
+paren_inner returns Paren =
+      ? fits ? ? group ? inner=expression ? end ?
+    | ? newline ? ? indent ? inner=expression ? newline ? ? dedent ? ;
+
+chain returns Chain =
+      ? fits ? ? group ? start=expression { links+=link } ? end ?
+    | start=expression { ? newline ? links+=link } ;
+
+link returns Link = operator=operator operand=expression ;
+
+conditional returns Conditional =
+      ? fits ? ? group ? chosen=expression "if" condition=expression "else" other=expression ? end ?
+    | chosen=expression ? newline ? "if" condition=expression ? newline ? "else" other=expression ;
+
+comprehension returns Comprehension =
+      ? fits ? ? group ? element=expression "for" variable=WORD "in" source=WORD ? end ?
+    | element=expression ? newline ? "for" variable=WORD "in" source=WORD ;
+
+table_entries returns Table =
+      ? fits ? ? group ? [ entries+=entry { ? glue ? "," entries+=entry } ] ? end ?
+    | ? newline ? ? indent ? entries+=entry entries+=END ? newline ? ? dedent ?
+    | ? newline ? ? indent ? { entries+=entry ? glue ? "," ? newline ? } ? dedent ? ;
+
+entry returns TableEntry = key=PYTHON_STRING ? glue ? ":" value=PYTHON_STRING ;
+
+operator returns Operator =
+      #Or "or" | #And "and" | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<="
+    | #Greater ">" | #GreaterOrEqual ">=" | #Add "+" | #Sub "-" | #Mul "*" | #In "in"
+    | #NotIn "not in" | #Either "|" ;

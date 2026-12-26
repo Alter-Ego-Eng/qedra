@@ -1,0 +1,249 @@
+Transformation TypesOfData, version 1, from Qed and Profile to DataTypes.
+> The types of a model's data (step 60g), independent of the language that
+> writes them: the same for a user's model and for qed's own. A record for
+> each class that has objects, a union for each abstract class, a choice for
+> each enumeration and each state machine, and a named type for each kind of
+> text, unit and identifier, so that one is not given for another. Then
+> the rules: those of one object that generated code can evaluate, and why
+> the others are not.
+
+The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
+> The class and its ancestors, the most general first.
+
+The all attributes of a Class are the attrs of the chain of the class.
+
+The machines of a Class are the statemachine of the chain of the class.
+
+The objects of a Model are each class of the classes of the model such that the abstract of the class is equal to false.
+> The classes that have objects.
+
+The kinds of a Class are each kind of the objects of the model such that there is a link of the chain of the kind such that the link is equal to the class.
+> The classes an object of the class may be of.
+
+The held of a Class is whether there is an owner of the classes of the model such that there is an attribute of the attrs of the owner such that (the kind of the attribute is equal to "Value" and the type of the attribute is a ClassTypeRef and there is a link of the chain of the class such that the id of the link is equal to the target of the type of the attribute).
+> Whether objects of the class are parts of others: values, without an
+> identity of their own.
+
+The named of a Class is whether the held of the class is equal to false and the identity of the types of the profile is equal to true.
+> Whether an object of the class has an identifier.
+
+The paired of an Association is whether the number of the ends of the association is equal to 2 and (the upper of the multiplicity of the first of the ends of the association is equal to 1 or the upper of the multiplicity of the last of the ends of the association is equal to 1).
+> A binary association with an end of one: the object at the other end
+> holds the identifier, as `model/transformations/lowering.tuml` stores it.
+
+The one of an Association is (the first of the ends of the association if the upper of the multiplicity of the first of the ends of the association is equal to 1, otherwise the last of the ends of the association).
+> The end referred to; of two ends of one, the first.
+
+The many of an Association is (the last of the ends of the association if the upper of the multiplicity of the first of the ends of the association is equal to 1, otherwise the first of the ends of the association).
+> The end whose objects hold the identifier.
+
+The links of a Class are (each association of the associations of the model such that the paired of the association is equal to true and there is a link of the chain of the class such that the id of the link is equal to the participant of the many of the association if the named of the class is equal to true, otherwise nothing).
+> The associations whose other object an object of the class names.
+
+The owner key of an Association is (the name of the one of the association followed by "Id" if there is a class of the classes of the model such that ((there is a link of the chain of the class such that the id of the link is equal to the participant of the many of the association) and there is an owner of the owners of the class such that the owner is equal to the participant of the one of the association), otherwise nothing).
+> The field that names an owner of an object that belongs to one of two.
+
+The own identifiers of a Class are each attribute of the attrs of the class such that the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id" and the name of the attribute is equal to "id".
+> An attribute `id: identifier`: the object's own.
+
+The referred of a Class is whether the number of the own identifiers of the class is greater than 0 or (the named of the class is equal to true and the abstract of the class is equal to false) or (there is an attribute of the attrs of the classes of the model such that (the kind of the attribute is equal to "Ref" and the target of the type of the attribute is equal to the id of the class)) or there is an association of the links of the objects of the model such that the participant of the one of the association is equal to the id of the class.
+> Whether something holds an identifier of an object of the class.
+
+The pointed of a Class is whether there is a kind of the classes of the model such that (the referred of the kind is equal to true and there is a link of the chain of the kind such that the link is equal to the class).
+> Whether the identifiers of the class have a type of their own: those of
+> a kind of the class are identifiers of the class too.
+
+The own names of a Model are the name of the formats of the model followed by the name of the classes of the model followed by the name of the enums of the model.
+
+The id type of a Class is (the name of the class followed by "Identity" if there is a word of the own names of the model such that the word is equal to the name of the class followed by "Id", otherwise the name of the class followed by "Id").
+> The type of the identifiers of the class: `RunId`, or `RunIdentity` in a
+> model that has a `RunId` of its own.
+
+The scalar of a PrimTypeRef is ("Truth" if the prim of the prim type ref is equal to "Bool", "Whole" if the prim of the prim type ref is equal to "Int", "Fractional" if the prim of the prim type ref is equal to "Decimal", "Text" if the prim of the prim type ref is equal to "String", "Moment" if the prim of the prim type ref is equal to "Moment", "Day" if the prim of the prim type ref is equal to "Date", otherwise "Identity").
+
+The unit type of an Attribute is (the name of the unit of the attribute followed by "With" followed by the decimals of the attribute followed by "Decimals" if the attribute has a unit and the attribute has a decimals, the name of the unit of the attribute if the attribute has a unit, otherwise nothing).
+> The type of a measure: its unit, and its resolution when it has
+> decimals.
+
+The measured of a Model are each attribute of the attrs of the classes of the model such that the attribute has a unit.
+
+The units of a Model are each attribute of the measured of the model such that the first of (each other of the measured of the model such that the unit type of the other is equal to the unit type of the attribute) is equal to the attribute.
+> The first attribute of each unit.
+
+The plain identifiers of a Model are each attribute of the attrs of the classes of the model such that the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id" and the name of the attribute is not equal to "id".
+> Identifiers of any element.
+
+The state type of a Class is the name of the class followed by the name of the first of the machines of the class.
+> The type of the states of the class's machine (`OrderLifecycle`).
+
+The reads others of an Invariant is whether there is a Linked within the expr of the invariant or there is a LinkedFrom within the expr of the invariant or there is a LinkedCount within the expr of the invariant or there is a LinkedEach within the expr of the invariant or there is a LinkedSum within the expr of the invariant.
+
+The evaluable of an Invariant is whether not (the number of the params of the invariant is greater than 0 or the reads others of the invariant is equal to true or the unknown of the invariant is equal to true or the unguarded of the invariant is equal to true).
+> Whether generated code can evaluate the rule on the object alone.
+
+The unknown of an Invariant is whether (there is an AttrRef within the expr of the invariant such that the kind of the Attribute identified by the attr of the attr ref is equal to "Ref") or (there is a Binary within the expr of the invariant such that (the op of the binary is equal to "Div" or the op of the binary is equal to "Pow")) or (there is a Presence within the expr of the invariant such that not (the value of the presence is an AttrRef)) or (there is an Exists within the expr of the invariant such that the marked of the Attribute identified by the list of the exists is equal to true) or (there is a ForAll within the expr of the invariant such that the marked of the Attribute identified by the list of the for all is equal to true) or (there is a Member within the expr of the invariant such that (not (the object of the member is a ParamRef) or the lone of the Attribute identified by the attr of the member is equal to false or the marked of the Attribute identified by the attr of the member is equal to true)) or there is a Before within the expr of the invariant or there is a DerivedRef within the expr of the invariant or there is an Extreme within the expr of the invariant or there is an ElementsOf within the expr of the invariant or there is a Reachable within the expr of the invariant or there is a TextTest within the expr of the invariant or there is a Distinct within the expr of the invariant or there is an Invoke within the expr of the invariant or there is a Repeat within the expr of the invariant or there is an Accumulate within the expr of the invariant or there is a Parts within the expr of the invariant or there is a Concat within the expr of the invariant or there is a Slice within the expr of the invariant or there is a Lowercase within the expr of the invariant or there is a Spell within the expr of the invariant or there is an EndOf within the expr of the invariant or there is an AllDistinct within the expr of the invariant or there is a PowerOfTwo within the expr of the invariant or there is a Convert within the expr of the invariant or there is a Consecutive within the expr of the invariant or there is an EachWord within the expr of the invariant or there is a OneOf within the expr of the invariant or there is a Formula within the expr of the invariant or there is an Apply within the expr of the invariant or there is a KindTest within the expr of the invariant.
+> Whether the rule uses what the generated code does not evaluate yet.
+
+The marked of an Attribute is whether the attribute has a sensitivity.
+
+The lone of an Attribute is whether the lower of the multiplicity of the attribute is equal to 1 and the upper of the multiplicity of the attribute is equal to 1.
+
+The optional of an Attribute is whether the lower of the multiplicity of the attribute is equal to 0 and the upper of the multiplicity of the attribute is equal to 1.
+
+The test of an Invariant is (the lhs of the expr of the invariant if the expr of the invariant is a Binary and the lhs of the expr of the invariant is a Presence and ((the op of the expr of the invariant is equal to "Or" and the present of the lhs of the expr of the invariant is equal to false) or (the op of the expr of the invariant is equal to "And" and the present of the lhs of the expr of the invariant is equal to true)), otherwise nothing).
+> `the end is absent or …`, `the end is present and …`: what follows reads
+> a value that is there.
+
+The unguarded of an Invariant is (whether there is an AttrRef within the expr of the invariant such that (the optional of the Attribute identified by the attr of the attr ref is equal to true and the attr of the attr ref is not equal to the attr of the value of the test of the invariant) if the invariant has a test, whether there is an AttrRef within the expr of the invariant such that the optional of the Attribute identified by the attr of the attr ref is equal to true if the invariant has no test, otherwise false).
+> Whether the rule may read a value that is absent.
+
+The reason of an Invariant is ("relates the object to another" if the number of the params of the invariant is greater than 0, "reads other objects" if the reads others of the invariant is equal to true, "is not translated yet" if the unknown of the invariant is equal to true, otherwise "reads a value that may be absent").
+
+The rules of a Class are the invariants of the chain of the class.
+
+The holder of an Attribute is the first of (each holder of the classes of the model such that there is an other of the attrs of the holder such that the other is equal to the attribute).
+
+The limits of an Attribute are (a Limit with kind (("MoreThan" if the min excluded of the range of the attribute is equal to true, otherwise "AtLeast")) and amount ((the decimal of the min of the range of the attribute with decimals the decimals of the range of the attribute if the range of the attribute has a decimals, otherwise "" followed by the min of the range of the attribute)) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Below", otherwise nothing) followed by (a Limit with kind (("LessThan" if the max excluded of the range of the attribute is equal to true, otherwise "AtMost")) and amount ((the decimal of the max of the range of the attribute with decimals the decimals of the range of the attribute if the range of the attribute has a decimals, otherwise "" followed by the max of the range of the attribute)) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Above", otherwise nothing) followed by (a Limit with kind "Shortest" and amount ("" followed by the minimum length of the attribute) if the attribute has a minimum length, otherwise nothing) followed by (a Limit with kind "Longest" and amount ("" followed by the length of the attribute) if the attribute has a length, otherwise nothing) followed by (a Limit with kind "Written" and amount the name of the TextFormat identified by the format of the attribute if the attribute has a format, otherwise nothing).
+> What holds of each value, the cheapest first.
+
+Refuse a Class if the abstract of the class is equal to false and there is a kind of the classes of the model such that (the kind has a superclass and the superclass of the kind is equal to the id of the class): "a class with kinds that has objects of its own has no type yet: make it abstract (`is abstract`)".
+> A union is of its kinds alone, each a record.
+
+Refuse a Class if the abstract of the class is equal to true and the number of the kinds of the class is equal to 0: "an abstract class without kinds has no objects, so no type".
+
+Refuse an Attribute if the json of the types of the profile is equal to "Tagged" and the name of the attribute is equal to "kind" and there is a class of the classes of the model such that (the number of each kind of the chain of the class is greater than 1 and there is an other of the all attributes of the class such that the other is equal to the attribute): "an attribute named `kind` would hide the field naming the kind of the object".
+
+Refuse a RecordType if the number of the distinct name of the fields of the record type is less than the number of the fields of the record type: "two values of the class would have the same name (`id`, an identifier `…Id`, the state of its machine): rename an attribute".
+
+Refuse a DataTypes at the name of the data types if there is a word of the name of the names of the data types followed by the name of the choices of the data types followed by the name of the records of the data types followed by the name of the unions of the data types such that the number of (each other of (the name of the names of the data types followed by the name of the choices of the data types followed by the name of the records of the data types followed by the name of the unions of the data types) such that the other is equal to the word) is greater than 1: "two types would have the same name: a class, an enumeration, a kind of text, a unit, an identifier (`CustomerId`) or the states of a machine (`OrderLifecycle`): rename one".
+
+Make a DataTypes from a Model and a Profile:
+  - name: the name of the model
+  - version: the version of the model
+  - description: the description of the model
+  - names: (for each class of each class of the classes of the model such that the pointed of the class is equal to true sorted by the number of the chain of the class, a NamedType, the identifier, from the class) followed by (a NamedType, the any identifier, from each attribute of the plain identifiers of the model such that the attribute is equal to the first of the plain identifiers of the model) followed by a NamedType from each text format of the formats of the model followed by a NamedType, the unit, from each attribute of the units of the model
+  - choices: a ChoiceType from each enum of the enums of the model followed by a ChoiceType, the states, from each class of the objects of the model such that the number of the machines of the class is greater than 0
+  - records: a RecordType from each class of the objects of the model, and the profile
+  - unions: a UnionType from each class of the classes of the model such that the abstract of the class is equal to true
+  - checks: the checks of the types of the profile
+  - unchecked: for each class of the classes of the model, an UncheckedRule from each invariant of the invariants of the class such that the evaluable of the invariant is equal to false
+
+Make a NamedType, the identifier, from a Class:
+  - name: the id type of the class
+  - base: "Identity"
+  - general: (the id type of the Class identified by the superclass of the class if the class has a superclass, otherwise nothing)
+  - description: "The identifier of " followed by the article of the name of the class followed by " " followed by the name of the class followed by "."
+  - pattern: nothing
+
+Make a NamedType, the any identifier, from an Attribute:
+  - name: "Identifier"
+  - base: "Identity"
+  - general: nothing
+  - description: "The identifier of an element."
+  - pattern: nothing
+
+Make a NamedType from a TextFormat:
+  - name: the name of the text format
+  - base: "Text"
+  - general: nothing
+  - description: (the description of the text format if the text format has a description, otherwise "A kind of text.")
+  - pattern: (the text of the pattern of the text format if the text format has a pattern, otherwise nothing)
+    > The cartridge writes the pattern as one text, its regular expression.
+
+Make a NamedType, the unit, from an Attribute:
+  - name: the unit type of the attribute
+  - base: "Whole"
+  - general: nothing
+  - description: "Whole numbers of " followed by the words of the camel case of the name of the unit of the attribute followed by (", counted with " followed by the decimals of the attribute followed by " decimals: 100 is " followed by the decimal of 100 with decimals the decimals of the attribute if the attribute has a decimals, otherwise "") followed by "."
+  - pattern: nothing
+
+Make a ChoiceType from an Enum:
+  - name: the name of the enum
+  - description: (the description of the enum if the enum has a description, otherwise the name of the enum followed by ".")
+  - values: a ChoiceOption from each literal of the literals of the enum
+
+Make a ChoiceOption from an EnumLiteral:
+  - name: the name of the enum literal
+  - description: the description of the enum literal
+
+Make a ChoiceType, the states, from a Class:
+  - name: the state type of the class
+  - description: (the description of the first of the machines of the class if the first of the machines of the class has a description, otherwise "The states of the state machine " followed by the name of the first of the machines of the class followed by ".")
+  - values: a ChoiceOption from each state of the states of the first of the machines of the class
+
+Make a ChoiceOption from a State:
+  - name: the name of the state
+  - description: the description of the state
+
+Make a UnionType from a Class:
+  - name: the name of the class
+  - description: (the description of the class if the class has a description, otherwise the name of the class followed by ".")
+  - kinds: the name of the kinds of the class
+
+Make a RecordType from a Class and a Profile:
+  - name: the name of the class
+  - description: (the description of the class if the class has a description, otherwise the capital article of the name of the class followed by " " followed by the name of the class followed by ".")
+  - general: the superclass of the class
+  - tagged: whether the class has a superclass and the json of the types of the profile is equal to "Tagged"
+  - fields: (a FieldType, the identity, from the class if the named of the class is equal to true, otherwise nothing) followed by a FieldType from each attribute of the all attributes of the class, and the class, and the profile followed by a FieldType, the state, from each state machine of the machines of the class, and the class followed by a FieldType, the link, from each association of the links of the class
+  - owners: the owner key of the links of the class
+  - rules: a CheckedRule from each invariant of the rules of the class such that the evaluable of the invariant is equal to true
+  - unchecked: an UncheckedRule from each invariant of the rules of the class such that the evaluable of the invariant is equal to false
+
+Make a FieldType, the identity, from a Class:
+  - name: "id"
+  - description: nothing
+  - type: a ValueType with scalar "Identity", named the id type of the class, personal false and limits nothing
+  - many: false
+  - minimum: nothing
+  - maximum: nothing
+  - optional: false
+  - initial: nothing
+
+Make a FieldType from an Attribute and a Class and a Profile:
+  - name: (the name of the attribute followed by "Id" if the kind of the attribute is equal to "Ref" and the upper of the multiplicity of the attribute is equal to 1 and the identity of the types of the profile is equal to true, otherwise the name of the attribute)
+    > A service names a reference to one object `customer_id`.
+  - description: the description of the attribute
+  - type: a ValueType from the attribute, and the class
+  - many: whether the upper of the multiplicity of the attribute is not equal to 1
+  - minimum: (the lower of the multiplicity of the attribute if the upper of the multiplicity of the attribute is not equal to 1 and the lower of the multiplicity of the attribute is greater than 0, otherwise nothing)
+  - maximum: (the upper of the multiplicity of the attribute if the upper of the multiplicity of the attribute is not equal to 1, otherwise nothing)
+  - optional: the optional of the attribute
+  - initial: the initial of the attribute
+
+Make a FieldType, the state, from a StateMachine and a Class:
+  - name: the camel case of the name of the state machine
+  - description: "Where the object is in " followed by the name of the state machine followed by "."
+  - type: a ValueType with scalar nothing, named the state type of the class, personal false and limits nothing
+  - many: false
+  - minimum: nothing
+  - maximum: nothing
+  - optional: false
+  - initial: an EnumLit from the state machine, and the class
+
+Make an EnumLit from a StateMachine and a Class:
+  - literal: the state type of the class followed by "." followed by the name of the State identified by the initial of the state machine
+
+Make a FieldType, the link, from an Association:
+  - name: the name of the one of the association followed by "Id"
+  - description: (the description of the one of the association if the one of the association has a description, otherwise the description of the association)
+  - type: a ValueType with scalar "Identity", named the id type of the Class identified by the participant of the one of the association, personal false and limits nothing
+  - many: false
+  - minimum: nothing
+  - maximum: nothing
+  - optional: whether the lower of the multiplicity of the one of the association is equal to 0
+  - initial: nothing
+
+Make a ValueType from an Attribute and a Class:
+  - scalar: ("Identity" if the kind of the attribute is equal to "Ref", the scalar of the type of the attribute if the type of the attribute is a PrimTypeRef, otherwise nothing)
+  - named: (the id type of the Class identified by the target of the type of the attribute if the kind of the attribute is equal to "Ref", the target of the type of the attribute if not (the type of the attribute is a PrimTypeRef), the unit type of the attribute if the attribute has a unit, the name of the TextFormat identified by the kind of the named kind of the attribute if the attribute has a named kind, the name of the TextFormat identified by the format of the attribute if the attribute has a format, nothing if the prim of the type of the attribute is not equal to "Id", the id type of the holder of the attribute if the name of the attribute is equal to "id", otherwise "Identifier")
+  - personal: whether the sensitivity of the attribute is equal to "Personal"
+  - limits: the limits of the attribute
+
+Make a CheckedRule from an Invariant:
+  - rule: the id of the invariant
+  - condition: the expr of the invariant
+
+Make an UncheckedRule from an Invariant:
+  - rule: the id of the invariant
+  - reason: the reason of the invariant

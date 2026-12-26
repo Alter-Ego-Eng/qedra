@@ -124,6 +124,40 @@ pub fn system_verilog() -> &'static Model {
     &SYSTEM_VERILOG
 }
 
+static DATA_TYPES: LazyLock<Model> = LazyLock::new(|| {
+    let types = parse("types", include_str!("../../../model/self/types.tuml"), &[]);
+    let expressions = parse(
+        "expressions",
+        include_str!("../../../model/self/expressions.tuml"),
+        std::slice::from_ref(&types),
+    );
+    let packages = [expressions, types];
+    let data = parse(
+        "data-types",
+        include_str!("../../../model/self/data-types.tuml"),
+        &packages,
+    );
+    tuml::workspace::compose(&data, &packages)
+});
+
+/// The types of a model's data (`data-types.tuml`, step 60g).
+pub fn data_types() -> &'static Model {
+    &DATA_TYPES
+}
+
+static PYTHON: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "python",
+        include_str!("../../../model/self/python.tuml"),
+        &[],
+    )
+});
+
+/// The part of Python qed writes from a grammar (`python.tuml`, step 60g).
+pub fn python() -> &'static Model {
+    &PYTHON
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",

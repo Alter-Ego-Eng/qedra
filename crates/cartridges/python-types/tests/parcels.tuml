@@ -1,0 +1,89 @@
+Model Parcels, version 3.
+> What generated types must hold: kinds of an object, units, decimals,
+> times, enumerations, lists, words of Python, personal data in lists and
+> in parts, owners, and rules that are checked or are not.
+
+A Speed is one of:
+> How fast a parcel travels.
+  - Slow
+  - None
+    > No promise.
+  - Fast
+
+A TrackingCode is text of exactly 13 characters written as 2 uppercase letters then 9 digits then 2 uppercase letters.
+> The code printed on the label.
+
+A Wrapping is abstract.
+> What a parcel is packed in.
+
+A Box is a kind of Wrapping and has:
+> A box of cardboard.
+  - width: measure in millimetres from 1 to 2000
+  - depth: measure in metres with 2 decimals from 0.01 to 2, initially 0.3
+
+A Tube is a kind of Wrapping and has:
+  - diameter: measure in millimetres from 1 to 500
+
+A Label has:
+> What is printed on the outside.
+  - code: tracking code
+  - lines: list of at least 1 and at most 4 text of at most 35 characters, personal data
+
+A Depot has:
+  - name: text of at most 40 characters
+
+A Van has:
+  - plate: text of at most 10 characters
+
+A Parcel belongs to a Depot or a Van and has:
+> Something sent from one person to another, with a description long enough to be wrapped on two lines by the printer.
+  - class: Speed, initially Slow
+  - import: boolean, initially false
+  - wrapping: Wrapping
+  - label: Label
+  - sender email: optional email address
+  - price: decimal at least 0, initially 1.5
+    > In euros.
+  - discount: decimal greater than 0 and at most 1, initially 1
+  - weights: list of at most 5 integer from 1 to 30000
+  - sent: moment
+  - booked: date
+  - due: optional date
+  - returned: optional date
+  - insured: boolean, initially false
+  - value: decimal from 0 to 10000, initially 0
+  - contact: person name, initially "Reception"
+
+Rule "insured when valuable" for a Parcel:
+  the value is at most 500 or the insured is equal to true.
+
+Rule "discounted price" for a Parcel:
+  the price times the discount is at most 1000.
+
+Rule "due after booked" for a Parcel:
+  the due is absent or the due is after the booked.
+
+Rule "returned after booked" for a Parcel:
+  (the due is absent or the due is after the booked) and (the returned is absent or the returned is after the booked).
+
+Rule "nothing too heavy" for a Parcel:
+  (for each weight of the weights, the weight is less than 30000) and the sum of the weights is at most 60000.
+
+Rule "named contact" for a Parcel:
+  the length of the contact is greater than 2 and the contact is not equal to "nobody".
+
+Rule "a full depot name" for a Parcel:
+  the depot is absent or the name of the depot is not equal to "".
+
+State machine Journey for a Parcel:
+  - states: Waiting (initial), Travelling, Delivered (final)
+  - on leave, Waiting becomes Travelling
+  - on arrive, Travelling becomes Delivered
+
+Association Keeps:
+  - depot: optional Depot
+  - parcels: list of Parcel
+
+Association Carries:
+  - van: optional Van
+  - parcels: list of Parcel

@@ -1,0 +1,147 @@
+Model Python, version 1.
+> The part of Python that qed writes from a grammar (roadmap step 60g): a module
+> of types, printed by `model/grammar/python.print.ebnf`. Names are already
+> spelled for Python (`class_`, `Currency.EUR`).
+
+An Operator is one of: Or, And, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, Add, Sub, Mul, In, NotIn, Either.
+> `Either` is the `|` between two types.
+
+An Expression is abstract.
+> A value or a type: Python writes both the same way.
+
+A Name is a kind of Expression and has:
+> A name, a number or a name after others, written as it is
+> (`self.credit_limit`).
+  - text: text
+
+A TextLiteral is a kind of Expression and has:
+> A text, in quotes.
+  - text: text
+
+A Subscript is a kind of Expression and has:
+> `tuple[int, ...]`.
+  - head: text
+  - items: one or more Expression
+
+A Call is a kind of Expression and has:
+> `Decimal("0.05")`.
+  - function: text
+  - arguments: list of Expression
+
+A Paren is a kind of Expression and has:
+> `(x)`, where qed puts it.
+  - inner: Expression
+
+A Negation is a kind of Expression and has:
+> `not x`.
+  - operand: Expression
+
+A Minus is a kind of Expression and has:
+> `-x`.
+  - operand: Expression
+
+A Chain is a kind of Expression and has:
+> `a and b and c`, `a + b`: an operand, then each operator with the next
+> one. Too long for its line, it is written one operand a line.
+  - start: Expression
+  - links: one or more Expression
+    > Each a `Link`.
+
+A Link is a kind of Expression and has:
+> An operator and the operand after it, in a chain only.
+  - operator: Operator
+  - operand: Expression
+
+A Conditional is a kind of Expression and has:
+> `a if c else b`.
+  - chosen: Expression
+  - condition: Expression
+  - other: Expression
+
+A Comprehension is a kind of Expression and has:
+> `x > 0 for x in xs`, the argument of `all`, `any` or `sum`.
+  - element: Expression
+  - variable: text
+  - source: text
+
+A Table is a kind of Expression and has:
+> `{"a": "b"}`: a dictionary of texts.
+  - entries: list of TableEntry
+
+A TableEntry has:
+  - key: text
+  - value: text
+
+A Module has:
+> A file: what it says of itself, its imports, then its definitions.
+  - documentation: text
+  - standard: list of Import
+    > Of Python's own library.
+  - outside: list of Import
+    > Of packages that are installed.
+  - inside: list of Import
+    > Of the package itself.
+  - items: list of Item
+
+An Import is abstract.
+
+A WholeImport is a kind of Import and has:
+> `import datetime as dt`.
+  - name: text
+  - alias: optional text
+
+A NameImport is a kind of Import and has:
+> `from decimal import Decimal`: the names on one line when they fit, else
+> one a line.
+  - origin: text
+  - names: one or more text
+
+An Item is abstract.
+> A definition of a module, or a line of a class or a function.
+
+A Definition is a kind of Item and has:
+> `EmailAddress = NewType("EmailAddress", str)` after an empty line, then
+> what it is.
+  - target: text
+  - annotation: optional Expression
+  - value: Expression
+  - documentation: optional text
+
+A ClassItem is a kind of Item and has:
+  - decorators: list of Expression
+  - name: text
+  - bases: list of text
+  - documentation: text
+  - body: list of Item
+
+A FieldItem is a kind of Item and has:
+> `email: Personal[EmailAddress]`, then what it is.
+  - name: text
+  - annotation: Expression
+  - initial: optional Expression
+  - documentation: optional text
+
+An AssignmentItem is a kind of Item and has:
+> `EUR = "EUR"`, in a class.
+  - target: text
+  - value: Expression
+  - documentation: optional text
+
+A FunctionItem is a kind of Item and has:
+> A method: its first line, then its statements.
+  - name: text
+  - parameters: list of text
+  - result: text
+  - body: one or more Item
+
+A StatementItem is a kind of Item and has:
+> A call.
+  - value: Expression
+
+A WithItem is a kind of Item and has:
+> `with exact():` and its statements.
+  - context: text
+  - body: one or more Item
+
+A BlankLine is a kind of Item.
+> An empty line.

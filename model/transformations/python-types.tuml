@@ -1,0 +1,274 @@
+Transformation PythonTypes, version 1, from DataTypes and Qed and Target to Python.
+> The types of a model's data (`model/transformations/data-types.tuml`) as a
+> Python module (step 60g), printed by the printing grammar
+> `model/grammar/python.print.ebnf`: a frozen dataclass for each record, a
+> union for each abstract class, a class of texts for each choice, a
+> `NewType` for each named type, with what holds of a value in the words of
+> `annotated-types`. An object checks itself when it is made. Nothing is
+> decided here about the types, only how Python writes them: the target
+> model says how it spells values and which words it keeps.
+
+The hiding words of a Target are the reserved of the target followed by the texts "str", "int", "bool", "tuple" and "dt".
+> A field with one of these names would hide a type the fields after it
+> are written with: it is escaped as a reserved word is.
+
+The attribute name of a FieldType is (the snake case of the name of the field type followed by the escape suffix of the target if there is a word of the hiding words of the target such that the word is equal to the snake case of the name of the field type, otherwise the snake case of the name of the field type).
+
+The attribute name of an Attribute is (the snake case of the name of the attribute followed by the escape suffix of the target if there is a word of the hiding words of the target such that the word is equal to the snake case of the name of the attribute, otherwise the snake case of the name of the attribute).
+
+The member of a ChoiceOption is (the name of the choice option followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the name of the choice option, otherwise the name of the choice option).
+
+The spelled of a ValueType is the spelling of the first of (each written of the values of the target such that the kind of the written is equal to ("TruthValues" if the scalar of the value type is equal to "Truth", "Integers" if the scalar of the value type is equal to "Whole", "Decimals" if the scalar of the value type is equal to "Fractional", "Moments" if the scalar of the value type is equal to "Moment", "Dates" if the scalar of the value type is equal to "Day", "Identifiers" if the scalar of the value type is equal to "Identity", otherwise "Texts")).
+
+The spelled of a NamedType is the spelling of the first of (each written of the values of the target such that the kind of the written is equal to ("Integers" if the base of the named type is equal to "Whole", "Identifiers" if the base of the named type is equal to "Identity", otherwise "Texts")).
+
+The bare of a ValueType is a Name with text ((the named of the value type if the value type has a named, otherwise the spelled of the value type)).
+
+The limited of a ValueType is (a Subscript with head "Annotated" and items (the bare of the value type followed by an Expression from each limit of the limits of the value type, and the value type) if the number of the limits of the value type is greater than 0, otherwise the bare of the value type).
+
+The hidden of a ValueType is (a Subscript with head "Personal" and items the limited of the value type if the personal of the value type is equal to true, otherwise the limited of the value type).
+
+The listed of a FieldType is a Subscript with head "tuple" and items (the hidden of the type of the field type followed by a Name with text "...").
+
+The held of a FieldType is (the hidden of the type of the field type if the many of the field type is equal to false, the listed of the field type if the field type has no minimum and the field type has no maximum, otherwise a Subscript with head "Annotated" and items (the listed of the field type followed by (a Call with function "MinLen" and arguments (a Name with text ("" followed by the minimum of the field type)) if the field type has a minimum, otherwise nothing) followed by (a Call with function "MaxLen" and arguments (a Name with text ("" followed by the maximum of the field type)) if the field type has a maximum, otherwise nothing))).
+
+The annotation of a FieldType is (a Chain with start the held of the field type and links (a Link with operator "Either" and operand (a Name with text "None")) if the optional of the field type is equal to true, otherwise the held of the field type).
+
+The exact of a BoolLit is (a Name with text "True" if the value of the bool lit is equal to true, otherwise a Name with text "False").
+> A value written in the model, as Python writes it.
+
+The exact of an IntLit is a Name with text ("" followed by the value of the int lit).
+
+The exact of a DecimalLit is a Call with function "Decimal" and arguments (a TextLiteral with text the value of the decimal lit).
+
+The exact of a StringLit is a TextLiteral with text the value of the string lit.
+
+The exact of an EnumLit is a Name with text (the literal of the enum lit followed by (the escape suffix of the target if there is a choice of the choices of the data types such that there is a value of the values of the choice such that (the member of the value is not equal to the name of the value and the literal of the enum lit is equal to the name of the choice followed by "." followed by the name of the value), otherwise "")).
+
+The exact of a Unary is a Minus with operand the exact of the operand of the unary.
+
+The given of a FieldType is (a Call with function "Decimal" and arguments (a TextLiteral with text ("" followed by the value of the initial of the field type)) if the initial of the field type is an IntLit and the scalar of the type of the field type is equal to "Fractional", otherwise the exact of the initial of the field type).
+
+The typed of a FieldType is (a Call with function the named of the type of the field type and arguments the given of the field type if the type of the field type has a named and the type of the field type has a scalar, otherwise the given of the field type).
+
+The home of a FieldType is the first of (each record of the records of the data types such that there is a field of the fields of the record such that the field is equal to the field type).
+
+The shared name of a FieldType is the constant case of the name of the home of the field type followed by "_" followed by the constant case of the name of the field type followed by "_DEFAULT".
+> An initial value that is personal data is made once, beside the class: a
+> dataclass calls no function for its defaults but those that make plain
+> values.
+
+The shared of a FieldType is whether the personal of the type of the field type is equal to true and the field type has an initial.
+
+The start of a FieldType is (a Name with text the shared name of the field type if the shared of the field type is equal to true, the typed of the field type if the field type has an initial, otherwise nothing).
+
+The default of a FieldType is (the start of the field type if the field type has an initial, a Name with text "None" if the optional of the field type is equal to true, a Name with text "()" if the many of the field type is equal to true and the field type has no minimum, otherwise nothing).
+> The initial value; none for an optional value, and an empty list.
+
+The level of a Binary is (1 if the op of the binary is equal to "Or", 2 if the op of the binary is equal to "And", 4 if the op of the binary is equal to "Add" or the op of the binary is equal to "Sub", 5 if the op of the binary is equal to "Mul", otherwise 3).
+> How tightly a value holds together: a value in another is in parentheses
+> unless it holds together more.
+
+The level of a Unary is (3 if the op of the unary is equal to "Not", otherwise 8).
+
+The level of a Choice is 0.
+
+The level of a Presence is 3.
+
+The level of a Contains is 3.
+
+The level of a BoolLit is 9.
+
+The level of an IntLit is 9.
+
+The level of a DecimalLit is 9.
+
+The level of a StringLit is 9.
+
+The level of an EnumLit is 9.
+
+The level of an AttrRef is 9.
+
+The level of a ParamRef is 9.
+
+The level of a Member is 9.
+
+The level of a Count is 9.
+
+The level of a Sum is 9.
+
+The level of a Length is 9.
+
+The level of an Exists is 9.
+
+The level of a ForAll is 9.
+
+The written of a BoolLit is the exact of the bool lit.
+> A condition, or a value in one.
+
+The written of an IntLit is the exact of the int lit.
+
+The written of a DecimalLit is the exact of the decimal lit.
+
+The written of a StringLit is the exact of the string lit.
+
+The written of an EnumLit is the exact of the enum lit.
+
+The written of an AttrRef is (a Call with function ("self." followed by the attribute name of the Attribute identified by the attr of the attr ref followed by ".reveal") and arguments nothing if the Attribute identified by the attr of the attr ref has a sensitivity, otherwise a Name with text ("self." followed by the attribute name of the Attribute identified by the attr of the attr ref)).
+
+The written of a ParamRef is a Name with text ("each_" followed by the snake case of the name of the param ref).
+
+The written of a Member is a Name with text ("each_" followed by the snake case of the name of the object of the member followed by "." followed by the attribute name of the Attribute identified by the attr of the member).
+
+The written of a Count is a Call with function "len" and arguments (a Name with text ("self." followed by the attribute name of the Attribute identified by the list of the count)).
+
+The written of a Sum is a Call with function "sum" and arguments (a Name with text ("self." followed by the attribute name of the Attribute identified by the list of the sum)).
+
+The written of a Length is a Call with function "len" and arguments the written of the text of the length.
+
+The written of an Exists is a Call with function "any" and arguments (a Comprehension with element the written of the body of the exists, variable ("each_" followed by the snake case of the var of the exists) and source ("self." followed by the attribute name of the Attribute identified by the list of the exists)).
+
+The written of a ForAll is a Call with function "all" and arguments (a Comprehension with element the written of the body of the for all, variable ("each_" followed by the snake case of the var of the for all) and source ("self." followed by the attribute name of the Attribute identified by the list of the for all)).
+
+The written of a Presence is a Name with text ("self." followed by the attribute name of the Attribute identified by the attr of the value of the presence followed by (" is not None" if the present of the presence is equal to true, otherwise " is None")).
+
+The written of a Contains is a Chain with start ((a Paren with inner the written of the part of the contains if the level of the part of the contains is at most 3, otherwise the written of the part of the contains)) and links (a Link with operator "In" and operand ((a Paren with inner the written of the text of the contains if the level of the text of the contains is at most 3, otherwise the written of the text of the contains))).
+
+The written of a Choice is a Conditional with chosen ((a Paren with inner the written of the chosen of the choice if the chosen of the choice is a Choice, otherwise the written of the chosen of the choice)), condition ((a Paren with inner the written of the condition of the choice if the condition of the choice is a Choice, otherwise the written of the condition of the choice)) and other the written of the other of the choice.
+
+The denied of a Presence is a Name with text ("self." followed by the attribute name of the Attribute identified by the attr of the value of the presence followed by (" is None" if the present of the presence is equal to true, otherwise " is not None")).
+> The negation of a condition: another comparison where Python has one.
+
+The denied of a Contains is a Chain with start the start of the written of the contains and links (a Link with operator "NotIn" and operand the operand of the first of the links of the written of the contains).
+
+The denied of a Unary is the written of the operand of the unary.
+
+The denied of a Binary is (a Chain with start the grouped left of the binary and links (a Link with operator (("NotEqual" if the op of the binary is equal to "Eq", otherwise "Equal")) and operand the grouped right of the binary) if (the op of the binary is equal to "Eq" or the op of the binary is equal to "Ne") and not (the rhs of the binary is a BoolLit), otherwise a Negation with operand (a Paren with inner the written of the binary)).
+
+The denied of a Choice is a Negation with operand (a Paren with inner the written of the choice).
+
+The denied of a BoolLit is a Negation with operand the written of the bool lit.
+
+The denied of an AttrRef is a Negation with operand the written of the attr ref.
+
+The denied of a ParamRef is a Negation with operand the written of the param ref.
+
+The denied of a Member is a Negation with operand the written of the member.
+
+The denied of an Exists is a Negation with operand the written of the exists.
+
+The denied of a ForAll is a Negation with operand the written of the for all.
+
+The written of a Unary is (a Minus with operand ((a Paren with inner the written of the operand of the unary if the level of the operand of the unary is less than 9, otherwise the written of the operand of the unary)) if the op of the unary is equal to "Neg", otherwise the denied of the operand of the unary).
+
+The enclosed left of a Binary is whether the level of the lhs of the binary is at most the level of the binary or (the level of the binary is equal to 1 and the level of the lhs of the binary is equal to 2).
+> `a and b` in an `or` is in parentheses too, though Python needs none.
+
+The enclosed right of a Binary is whether the level of the rhs of the binary is at most the level of the binary or (the level of the binary is equal to 1 and the level of the rhs of the binary is equal to 2).
+
+The grouped left of a Binary is (a Paren with inner the written of the lhs of the binary if the enclosed left of the binary is equal to true, otherwise the written of the lhs of the binary).
+
+The grouped right of a Binary is (a Paren with inner the written of the rhs of the binary if the enclosed right of the binary is equal to true, otherwise the written of the rhs of the binary).
+
+The joined of a Binary is whether the lhs of the binary is a Binary and the op of the lhs of the binary is equal to the op of the binary and (the op of the binary is equal to "And" or the op of the binary is equal to "Or" or the op of the binary is equal to "Add" or the op of the binary is equal to "Mul").
+> `a and b and c`: one chain.
+
+The opening of a Binary is (the opening of the lhs of the binary if the joined of the binary is equal to true, otherwise the grouped left of the binary).
+
+The steps of a Binary are (the steps of the lhs of the binary if the joined of the binary is equal to true, otherwise nothing) followed by a Link with operator the sign of the binary and operand the grouped right of the binary.
+
+The sign of a Binary is ("Or" if the op of the binary is equal to "Or", "And" if the op of the binary is equal to "And", "Equal" if the op of the binary is equal to "Eq", "NotEqual" if the op of the binary is equal to "Ne", "Less" if the op of the binary is equal to "Lt" or the op of the binary is equal to "Earlier", "LessOrEqual" if the op of the binary is equal to "Le", "Greater" if the op of the binary is equal to "Gt" or the op of the binary is equal to "Later", "GreaterOrEqual" if the op of the binary is equal to "Ge", "Add" if the op of the binary is equal to "Add", "Sub" if the op of the binary is equal to "Sub", otherwise "Mul").
+
+The written of a Binary is (the written of the lhs of the binary if the rhs of the binary is a BoolLit and ((the op of the binary is equal to "Eq" and the value of the rhs of the binary is equal to true) or (the op of the binary is equal to "Ne" and the value of the rhs of the binary is equal to false)), the denied of the lhs of the binary if the rhs of the binary is a BoolLit and (the op of the binary is equal to "Eq" or the op of the binary is equal to "Ne"), otherwise a Chain with start the opening of the binary and links the steps of the binary).
+> A truth value compared with `true` or `false` is the condition itself, or
+> its negation.
+
+The sums of a RecordType is whether there is a ValueType within the fields of the record type such that (the scalar of the value type is equal to "Fractional" and (there is a Sum within the rules of the record type or there is a Binary within the rules of the record type such that the level of the binary is at least 4)).
+> Whether a rule computes with decimals: then in a context that rounds
+> nothing.
+
+The verdicts of a RecordType are for each checked rule of the rules of the record type, a StatementItem with value (a Call with function "check_rule" and arguments ((a TextLiteral with text the rule of the checked rule) followed by the written of the condition of the checked rule)).
+
+The checking of a RecordType is a FunctionItem with name "__post_init__", parameters "self", result "None" and body ((a StatementItem with value (a Call with function "check_values" and arguments (a Name with text "self"))) followed by (a StatementItem with value (a Call with function "check_owner" and arguments ((a Name with text "self") followed by (for each owner of the owners of the record type, a TextLiteral with text the snake case of the owner))) if the number of the owners of the record type is greater than 0, otherwise nothing) followed by (nothing if the number of the rules of the record type is equal to 0, a WithItem with context "exact()" and body the verdicts of the record type if the sums of the record type is equal to true, otherwise the verdicts of the record type)).
+
+The kept names of a DataTypes are the texts "Annotated", "Decimal", "DecodeError", "False", "Ge", "Gt", "InvalidValueError", "Le", "Literal", "Lt", "MaxLen", "MinLen", "NewType", "None", "Personal", "True", "TypeAlias" and "Written".
+> The names the module and the package use themselves.
+
+The typing names of a DataTypes are each word of the texts "Annotated", "Literal", "NewType" and "TypeAlias" such that (the word is equal to "Annotated" and (there is a Limit within the data types or the bounded of the data types is equal to true)) or (the word is equal to "Literal" and there is a record of the records of the data types such that the tagged of the record is equal to true) or (the word is equal to "NewType" and the number of the names of the data types is greater than 0) or (the word is equal to "TypeAlias" and the number of the unions of the data types is greater than 0).
+
+The bounded of a DataTypes is whether there is a FieldType within the data types such that (the field type has a minimum or the field type has a maximum).
+> Whether a list has a size.
+
+The limit names of a DataTypes are each word of the texts "Ge", "Gt", "Le", "Lt", "MaxLen" and "MinLen" such that (the word is equal to "Ge" and there is a Limit within the data types such that the kind of the limit is equal to "AtLeast") or (the word is equal to "Gt" and there is a Limit within the data types such that the kind of the limit is equal to "MoreThan") or (the word is equal to "Le" and there is a Limit within the data types such that the kind of the limit is equal to "AtMost") or (the word is equal to "Lt" and there is a Limit within the data types such that the kind of the limit is equal to "LessThan") or (the word is equal to "MaxLen" and ((there is a Limit within the data types such that the kind of the limit is equal to "Longest") or there is a FieldType within the data types such that the field type has a maximum)) or (the word is equal to "MinLen" and ((there is a Limit within the data types such that the kind of the limit is equal to "Shortest") or there is a FieldType within the data types such that the field type has a minimum)).
+
+The value names of a DataTypes are each word of the texts "CONFIG", "Personal", "Written", "check_owner", "check_rule", "check_values" and "exact" such that (the word is equal to "CONFIG" and the number of the records of the data types is greater than 0) or (the word is equal to "Personal" and there is a ValueType within the data types such that the personal of the value type is equal to true) or (the word is equal to "Written" and there is a NamedType within the data types such that the named type has a pattern) or (the word is equal to "check_owner" and the checks of the data types is equal to true and there is a record of the records of the data types such that the number of the owners of the record is greater than 0) or (the word is equal to "check_rule" and the checks of the data types is equal to true and there is a record of the records of the data types such that the number of the rules of the record is greater than 0) or (the word is equal to "check_values" and the checks of the data types is equal to true and the number of the records of the data types is greater than 0) or (the word is equal to "exact" and the checks of the data types is equal to true and there is a record of the records of the data types such that the sums of the record is equal to true).
+
+Refuse a DataTypes if there is a word of the name of the names of the data types followed by the name of the choices of the data types followed by the name of the records of the data types followed by the name of the unions of the data types such that there is a name of the kept names of the data types such that the name is equal to the word: "a class, an enumeration or a kind of text has a name that the generated Python uses (" followed by the concatenation of (for each kept of the kept names of the data types, (the kept followed by " ")) followed by "): rename it".
+
+Make a Module from a DataTypes and a Model and a Target:
+  - documentation: "The types of the model " followed by the name of the data types followed by " (version " followed by the version of the data types followed by ")." followed by a blank line followed by (the description of the data types followed by a blank line if the data types has a description, otherwise "") followed by ("An object is checked when it is made: its values, and the rules that read nothing else; `UNCHECKED_RULES` names the rules that are not." if the checks of the data types is equal to true, otherwise "No object is checked when it is made, neither its values nor a rule of the model.") followed by a blank line followed by "Generated by qed (cartridge `python-types`) from the model; do not edit."
+  - standard: (a WholeImport with name "datetime" and alias "dt" if there is a ValueType within the data types such that (the scalar of the value type is equal to "Moment" or the scalar of the value type is equal to "Day"), otherwise nothing) followed by (a WholeImport with name "enum" and alias nothing if the number of the choices of the data types is greater than 0, otherwise nothing) followed by (a NameImport with origin "dataclasses" and names "dataclass" if the number of the records of the data types is greater than 0, otherwise nothing) followed by (a NameImport with origin "decimal" and names "Decimal" if there is a DecimalLit within the data types or there is a ValueType within the data types such that the scalar of the value type is equal to "Fractional", otherwise nothing) followed by (a NameImport with origin "typing" and names the typing names of the data types if the number of the typing names of the data types is greater than 0, otherwise nothing)
+  - outside: (a NameImport with origin "annotated_types" and names the limit names of the data types if the number of the limit names of the data types is greater than 0, otherwise nothing)
+  - inside: (a NameImport with origin ".values" and names the value names of the data types if the number of the value names of the data types is greater than 0, otherwise nothing)
+  - items: (for each named type of the names of the data types, ((a Definition, the format, from the named type if the named type has a pattern, otherwise nothing) followed by a Definition from the named type)) followed by (for each record type of the records of the data types, a Definition, the default, from each field type of the fields of the record type such that the shared of the field type is equal to true) followed by a ClassItem from each choice type of the choices of the data types followed by a ClassItem from each record type of the records of the data types, and the data types followed by (for each union type of the unions of the data types, (a BlankLine from the union type followed by a Definition from the union type)) followed by (a BlankLine from the data types followed by a Definition, the unchecked, from the data types if the checks of the data types is equal to true, otherwise nothing)
+
+Make a BlankLine from a UnionType.
+
+Make a BlankLine from a DataTypes.
+
+Make a Name from a Limit and a ValueType when the kind of the limit is equal to "Written":
+  - text: the constant case of the amount of the limit followed by "_FORMAT"
+
+Make a Call from a Limit and a ValueType when the kind of the limit is not equal to "Written":
+  - function: ("Ge" if the kind of the limit is equal to "AtLeast", "Gt" if the kind of the limit is equal to "MoreThan", "Le" if the kind of the limit is equal to "AtMost", "Lt" if the kind of the limit is equal to "LessThan", "MinLen" if the kind of the limit is equal to "Shortest", otherwise "MaxLen")
+  - arguments: (a Call with function "Decimal" and arguments (a TextLiteral with text the amount of the limit) if the scalar of the value type is equal to "Fractional", otherwise a Name with text the amount of the limit)
+
+Make a Definition from a NamedType:
+  - target: the name of the named type
+  - annotation: nothing
+  - value: a Call with function "NewType" and arguments ((a TextLiteral with text the name of the named type) followed by a Name with text ((the general of the named type if the named type has a general, otherwise the spelled of the named type)))
+  - documentation: the description of the named type
+
+Make a Definition, the format, from a NamedType:
+  - target: the constant case of the name of the named type followed by "_FORMAT"
+  - annotation: nothing
+  - value: a Call with function "Written" and arguments ((a TextLiteral with text the name of the named type) followed by a TextLiteral with text the pattern of the named type)
+  - documentation: nothing
+
+Make a Definition, the default, from a FieldType:
+  - target: the shared name of the field type
+  - annotation: nothing
+  - value: a Call with function "Personal" and arguments the typed of the field type
+  - documentation: nothing
+
+Make a Definition from a UnionType:
+  - target: the name of the union type
+  - annotation: a Name with text "TypeAlias"
+  - value: (a Name with text the first of the kinds of the union type if the number of the kinds of the union type is equal to 1, otherwise a Chain with start (a Name with text the first of the kinds of the union type) and links (for each kind of the kinds of the union type such that the kind is not equal to the first of the kinds of the union type, a Link with operator "Either" and operand (a Name with text the kind)))
+  - documentation: the description of the union type
+
+Make a Definition, the unchecked, from a DataTypes:
+  - target: "UNCHECKED_RULES"
+  - annotation: a Name with text "dict[str, str]"
+  - value: a Table with entries (for each rule of the unchecked of the data types, a TableEntry with key the rule of the rule and value the reason of the rule)
+  - documentation: "The rules of the model that no object checks when it is made, and why."
+
+Make a ClassItem from a ChoiceType:
+  - decorators: nothing
+  - name: the name of the choice type
+  - bases: the texts "str" and "enum.Enum"
+  - documentation: the description of the choice type
+  - body: a BlankLine from the data types followed by (for each option of the values of the choice type, an AssignmentItem with target the member of the option, value (a TextLiteral with text the name of the option) and documentation the description of the option) followed by a BlankLine from the data types followed by an AssignmentItem with target "__str__", value (a Name with text "str.__str__") and documentation nothing
+
+Make a ClassItem from a RecordType and a DataTypes:
+  - decorators: a Call with function "dataclass" and arguments ((a Name with text "frozen=True") followed by (a Name with text "slots=True") followed by a Name with text "kw_only=True")
+  - name: the name of the record type
+  - bases: nothing
+  - documentation: the description of the record type followed by (the concatenation of (for each rule of the unchecked of the record type, (a blank line followed by "Not checked when it is made: the rule `" followed by the rule of the rule followed by "`, which " followed by the reason of the rule followed by ".")) if the checks of the data types is equal to true, otherwise "")
+  - body: a BlankLine from the data types followed by (an AssignmentItem with target "__pydantic_config__", value (a Name with text "CONFIG") and documentation nothing) followed by (an AssignmentItem with target "__kind_of__", value (a TextLiteral with text the general of the record type) and documentation nothing if the record type has a general and the tagged of the record type is equal to false, otherwise nothing) followed by a BlankLine from the data types followed by (a FieldItem with name "kind", annotation (a Subscript with head "Literal" and items (a TextLiteral with text the name of the record type)), initial (a TextLiteral with text the name of the record type) and documentation nothing if the tagged of the record type is equal to true, otherwise nothing) followed by a FieldItem from each field type of the fields of the record type followed by (a BlankLine from the data types followed by the checking of the record type if the checks of the data types is equal to true, otherwise nothing)
+
+Make a FieldItem from a FieldType:
+  - name: the attribute name of the field type
+  - annotation: the annotation of the field type
+  - initial: the default of the field type
+  - documentation: the description of the field type
