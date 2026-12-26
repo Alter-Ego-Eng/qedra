@@ -355,6 +355,23 @@ signature, an assignment, the conditions of an `if`), the grammar takes
 the first layout that fits (`? fits ?`). Expressions are still laid out by
 `cartridge-api/src/rust_layout.rs` (roadmap step 54d, slice 4).
 
+[`model/self/data-types.tuml`](../../model/self/data-types.tuml) says what
+the types of a model's data are, whatever the language: records, unions,
+choices, named types, what holds of each value, and which rules an object
+can check. The transformation
+[`data-types.tuml`](../../model/transformations/data-types.tuml) makes it
+from any model, a user's or one of qed's own, and
+[`python-types.tuml`](../../model/transformations/python-types.tuml) writes
+it in Python ([`model/self/python.tuml`](../../model/self/python.tuml),
+printed by
+[`model/grammar/python.print.ebnf`](../../model/grammar/python.print.ebnf)
+as `ruff format` lays it out). The IR's own types in Python
+(`generated/self/python/qed_types`, step 60g) are made so, from qed's
+metamodel, with the settings of `profiles/self.toml` and nothing else of
+their own: they read and write the canonical IR JSON of every model of the
+repository, byte for byte (`scripts/check-python-types.sh`). Any other
+metamodel gets its types when `[types] models` names it.
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

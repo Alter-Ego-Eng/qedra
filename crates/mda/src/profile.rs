@@ -34,6 +34,49 @@ pub struct Profile {
     /// keys, immutability, concurrency, tenancy and roles of a Firestore
     /// store. Not yet in the profile metamodel either.
     pub firestore: Option<crate::firestore::Firestore>,
+    /// The settings of the cartridges that write a model's types
+    /// (`[types]`), such as `python-types`; the defaults when absent.
+    #[serde(default)]
+    pub types: Option<Types>,
+}
+
+/// How the types of a model's data are written (`[types]`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Types {
+    /// For a profile that generates from its own models: those whose types
+    /// are written, each with the models it uses. None: every model.
+    pub models: Vec<String>,
+    /// The JSON of the objects.
+    pub json: Json,
+    /// Whether an object that no other holds has an `id`, and the ids of
+    /// the objects it is linked to, as a service answers it.
+    pub identity: bool,
+    /// Whether an object is checked against the model when it is made.
+    pub checks: bool,
+}
+
+impl Default for Types {
+    fn default() -> Self {
+        Types {
+            models: Vec::new(),
+            json: Json::Tagged,
+            identity: true,
+            checks: true,
+        }
+    }
+}
+
+/// The shape of the JSON of generated types.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Json {
+    /// As qed's services write it: names in snake case, the kind of an
+    /// object of one of several kinds under `kind`.
+    Tagged,
+    /// As qed writes its own data: names as the model has them, keys
+    /// sorted, such an object under the name of its kind.
+    Canonical,
 }
 
 /// How an MCP server serves the model's operations (`[mcp]`).
@@ -261,6 +304,15 @@ impl Profile {
                 target_cpu_percent: s.target_cpu_percent,
                 cpu_millicores: s.cpu_millicores,
                 memory_mebibytes: s.memory_mebibytes,
+            }),
+            types: self.types.as_ref().map(|t| m::TypeSettings {
+                models: t.models.clone(),
+                json: match t.json {
+                    Json::Tagged => m::JsonShape::Tagged,
+                    Json::Canonical => m::JsonShape::Canonical,
+                },
+                identity: t.identity,
+                checks: t.checks,
             }),
         }
     }

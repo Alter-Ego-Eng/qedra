@@ -107,6 +107,14 @@
       ],
       "type": "string"
     },
+    "JsonShape": {
+      "description": "How generated types are written in JSON.\n`Tagged` is the shape of qed's services: names in snake case, an object\nof one of several kinds with its kind under `kind`. `Canonical` is the\nshape of qed's own data: names as the model has them (`irVersion`), keys\nsorted, an object of one of several kinds under the name of its kind.",
+      "enum": [
+        "Tagged",
+        "Canonical"
+      ],
+      "type": "string"
+    },
     "LogOutput": {
       "description": "Where logs go: JSON lines on standard output.",
       "enum": [
@@ -234,6 +242,37 @@
         "secrets"
       ],
       "type": "object"
+    },
+    "TypeSettings": {
+      "additionalProperties": false,
+      "description": "The settings of the cartridges that write a model's types (`[types]`).",
+      "properties": {
+        "checks": {
+          "description": "Whether an object is checked against the model when it is made.",
+          "type": "boolean"
+        },
+        "identity": {
+          "description": "Whether an object that no other holds has an identifier of its own\nand the identifiers of the objects it is linked to, as a service\nanswers it.",
+          "type": "boolean"
+        },
+        "json": {
+          "$ref": "#/$defs/JsonShape"
+        },
+        "models": {
+          "description": "For a profile that generates from its own models, those whose types\nare written, each with the models it uses; none: every model.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "models",
+        "json",
+        "identity",
+        "checks"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://qed.dev/schema/profile/v1.json",
@@ -316,6 +355,16 @@
       "anyOf": [
         {
           "$ref": "#/$defs/SecuritySettings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "types": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TypeSettings"
         },
         {
           "type": "null"

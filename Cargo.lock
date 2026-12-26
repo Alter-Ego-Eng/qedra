@@ -509,6 +509,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-cartridge-python-types"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-mda",
+ "qedra-transform",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-cartridge-rust-axum"
 version = "0.1.0"
 dependencies = [
@@ -578,6 +589,7 @@ dependencies = [
  "qedra-cartridge-deploy-k8s",
  "qedra-cartridge-python-firestore",
  "qedra-cartridge-python-mcp",
+ "qedra-cartridge-python-types",
  "qedra-cartridge-rust-axum",
  "qedra-cartridge-rust-no-std",
  "qedra-cartridge-self",

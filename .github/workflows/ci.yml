@@ -86,7 +86,7 @@ jobs:
         run: |
           python3 -m pip install --quiet lark==1.2.2
           python3 scripts/check-grammar.py target/debug/qed
-      - name: qed's grammars and the printing grammars (Alf, SQL, WIT, C, SystemVerilog, Rust) pass the grammar gate (steps 54a, 54d)
+      - name: qed's grammars and the printing grammars (Alf, SQL, WIT, C, SystemVerilog, Rust, Python) pass the grammar gate (steps 54a, 54d)
         run: |
           for k in model patch target transformation model/grammar/alf.ebnf; do target/debug/qed grammar $k --check; done
           target/debug/qed grammar model/grammar/alf.print.ebnf --check --metamodel model/self/alf.tuml
@@ -95,6 +95,7 @@ jobs:
           target/debug/qed grammar model/grammar/c.print.ebnf --check --metamodel model/self/c.tuml
           target/debug/qed grammar model/grammar/system-verilog.print.ebnf --check --metamodel model/self/system-verilog.tuml
           target/debug/qed grammar model/grammar/rust.print.ebnf --check --metamodel model/self/rust.tuml
+          target/debug/qed grammar model/grammar/python.print.ebnf --check --metamodel model/self/python.tuml
       - name: Englib proves the grammars' certificates (step 54f; every rule used, and unambiguous, by LL(1) or by LR(1) for the rewritten grammars)
         env:
           # The checker of a pinned Englib release, checked against its SHA-256.
@@ -254,6 +255,8 @@ jobs:
           docker stop firestore
       - name: The MCP server of the Calculator fixture is lint-clean, typed, and refuses what its contract refuses
         run: scripts/check-mcp.sh
+      - name: The types generated in Python are lint-clean, mypy refuses each wrong use, objects refuse what the model refuses, and qed's own types keep every IR JSON byte for byte
+        run: scripts/check-python-types.sh
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools

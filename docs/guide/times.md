@@ -63,6 +63,7 @@ moment`): numbers and times each have their own comparisons. There is no arithme
 | --- | --- | --- |
 | `python-firestore` | a `datetime` in UTC (`tzinfo=timezone.utc`; any other zone is refused), stored as a Firestore timestamp | a `date`, stored as `"2026-12-24"`, so that it orders and filters as days do |
 | `python-mcp` | a pydantic `datetime` (`format: date-time` in the input schema), checked to be in UTC | a pydantic `date` (`format: date`) |
+| `python-types` | a `datetime` in UTC; any other zone is refused | a `date`; a `datetime` is refused |
 | `rust-axum` | `jiff::Timestamp` | `Date`, of the service's own `src/date.rs`: a day is read as `2026-12-24` and in no other way, so a time sent with it is refused, not dropped |
 | `sql-postgres` | `timestamptz` | `date` |
 | fixed-size targets (`c-embedded`, `verilog`, `rust-no-std`, `wasm-component`) | refused: no clock or calendar; count time in a unit (`measure in seconds`), set from an event | refused |

@@ -4,7 +4,9 @@ Asked by the maintainer on 2026-12-26: bindings for Python, TypeScript, Java and
 others, so that a program uses qed as a library and not only as a separate
 process.
 
-**Status: planned.** Nothing is built.
+**Status: in progress.** The types that tools can check are built for Python
+(60g, 2026-12-26): those of a user's model and those of qed's IR. The library and
+the bindings are planned.
 
 ## Who needs it, and for what
 
@@ -132,6 +134,42 @@ class Customer:
   them and reads each (`qed lint src/`), or a plugin of the checker later. This
   is worth its cost only if projects write models inside their programs.
 
+### What was built (2026-12-26)
+
+Levels 1 and 2 for Python, by one cartridge, `python-types`
+([guide](../guide/types.md)):
+
+- The generator is written in qed: a metamodel of the types of data, whatever the
+  language (`model/self/data-types.tuml`), and the transformation that makes them;
+  a metamodel of the Python written (`model/self/python.tuml`), its transformation
+  and its printing grammar. The Rust gives the inputs and two files that are the
+  same for every model.
+- **Level 2**: `qed gen types --model MODEL`. All that is proposed above, and each
+  unit is a type too. An object checks its values and the rules it can evaluate;
+  the others are named with the reason in the generated code (`UNCHECKED_RULES`).
+- **Level 1**: `generated/self/python/qed_types`, part of `qed gen self --check`, by
+  the settings of `profiles/self.toml` alone. `decode(Model, text)` and
+  `encode(model)` keep every IR JSON of the repository byte for byte. The types of
+  any other metamodel come by naming it in `[types] models`.
+
+Found while building it:
+
+- A type checker does **not** see personal data given to a logger or an f-string:
+  both take any object. The value is then protected by how it prints. After
+  `reveal()`, or in the text `encode` gives, nothing protects it.
+- pydantic reads the types as they are. msgspec needs a hook for personal data,
+  Hypothesis a strategy for it, and beartype does not read the bounds of
+  `annotated-types`: "read alike" above says too much.
+- An error of pydantic repeats what it was given, and a dataclass cannot turn that
+  off; `decode` never repeats a value.
+- `rust-axum` and `python-mcp` write some values differently in JSON (decimals,
+  measures with decimals, a name that is a word of Python, owners): the types follow
+  `rust-axum`. The [guide](../guide/types.md#json) has the table.
+
+Left: TypeScript (a metamodel, a transformation from `data-types.tuml` and a
+grammar), level 3, the parameters of events, queries and operations, and more of the
+rules (`is not translated yet`).
+
 ## What must hold
 
 - **The same answer.** Every binding passes one shared set of cases (the
@@ -172,8 +210,8 @@ class Customer:
 - **60e.** The C interface and Java.
 - **60f.** Command cartridges written against the library: a function in Python
   or TypeScript that takes the model and gives files (step 50).
-- **60g.** Types of a user's model (level 2), a cartridge for Python, then
-  TypeScript. It needs no binding and can come first: the values of the Python
+- **60g.** *Done for Python (2026-12-26).* Types of a user's model (level 2), a
+  cartridge for Python, then TypeScript. It needs no binding and can come first: the values of the Python
   servers and stores are its first users.
 
 Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.

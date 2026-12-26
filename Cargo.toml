@@ -18,6 +18,7 @@ members = [
     "crates/cartridges/wasm-component",
     "crates/cartridges/python-mcp",
     "crates/cartridges/python-firestore",
+    "crates/cartridges/python-types",
     "crates/review",
     "crates/bench",
     "crates/lift",
@@ -59,6 +60,7 @@ qed-cartridge-rust-no-std = { package = "qedra-cartridge-rust-no-std", path = "c
 qed-cartridge-wasm-component = { package = "qedra-cartridge-wasm-component", path = "crates/cartridges/wasm-component", version = "0.1.0" }
 qed-cartridge-python-mcp = { package = "qedra-cartridge-python-mcp", path = "crates/cartridges/python-mcp", version = "0.1.0" }
 qed-cartridge-python-firestore = { package = "qedra-cartridge-python-firestore", path = "crates/cartridges/python-firestore", version = "0.1.0" }
+qed-cartridge-python-types = { package = "qedra-cartridge-python-types", path = "crates/cartridges/python-types", version = "0.1.0" }
 qed-review = { package = "tuml-review", path = "crates/review", version = "0.1.0" }
 qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.1.0" }
 qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.1.0" }

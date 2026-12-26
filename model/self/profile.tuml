@@ -34,6 +34,13 @@ A Rerun is one of: Always, OnCheck.
 > When qed runs a command cartridge a second time to check that it gives
 > the same files: on every generation, or only with `--check`.
 
+A JsonShape is one of: Tagged, Canonical.
+> How generated types are written in JSON.
+> `Tagged` is the shape of qed's services: names in snake case, an object
+> of one of several kinds with its kind under `kind`. `Canonical` is the
+> shape of qed's own data: names as the model has them (`irVersion`), keys
+> sorted, an object of one of several kinds under the name of its kind.
+
 A Profile has:
 > One target profile.
   - name: text
@@ -51,6 +58,7 @@ A Profile has:
   - commands: list of CommandSettings
     > Programs outside qed that generate files from the model, named in
     > `cartridges` like the cartridges built into qed (step 49).
+  - types: optional TypeSettings
 
 A DeploymentSettings has:
 > Where and how the service is deployed.
@@ -106,3 +114,16 @@ A CommandSettings has:
   - timeout seconds: optional integer
     > How long a run may take; none: no limit.
   - rerun: Rerun
+
+A TypeSettings has:
+> The settings of the cartridges that write a model's types (`[types]`).
+  - models: list of text
+    > For a profile that generates from its own models, those whose types
+    > are written, each with the models it uses; none: every model.
+  - json: JsonShape
+  - identity: boolean
+    > Whether an object that no other holds has an identifier of its own
+    > and the identifiers of the objects it is linked to, as a service
+    > answers it.
+  - checks: boolean
+    > Whether an object is checked against the model when it is made.

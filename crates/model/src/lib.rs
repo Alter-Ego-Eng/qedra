@@ -184,6 +184,17 @@ pub mod rust;
 #[path = "../../../generated/self/rust/systemverilog.rs"]
 pub mod systemverilog;
 
+/// The types of a model's data, independent of the language that writes
+/// them, generated from `model/self/data-types.tuml`: what
+/// `model/transformations/data-types.tuml` makes (step 60g).
+#[path = "../../../generated/self/rust/datatypes.rs"]
+pub mod datatypes;
+/// The part of Python qed writes from a grammar (a module of types),
+/// generated from `model/self/python.tuml`: what the `python-types`
+/// cartridge prints with `model/grammar/python.print.ebnf` (step 60g).
+#[path = "../../../generated/self/rust/python.rs"]
+pub mod python;
+
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].
 #[path = "../../../generated/self/rust/diagnostics.rs"]
