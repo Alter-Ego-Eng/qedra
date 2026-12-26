@@ -60,7 +60,7 @@ Add:
       > one (`--profile P...`).
 
   Rule "a choice lists its words" for a Flag:
-    the kind is not equal to Choice or the number of the choices is greater than 0.
+    the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
   > A flag whose value is a choice lists the words it may be.
 
   Rule "only a choice lists words" for a Flag:

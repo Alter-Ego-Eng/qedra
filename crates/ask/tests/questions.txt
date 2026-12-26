@@ -620,33 +620,18 @@ Found 10 of 26.
 - line 159:
   > An Administrator may create, read, change and delete a Team.
 
-# model/self/architecture.tuml
+# model/sessions/self-architecture/result.tuml
 ? Which Part is such that the making is equal to Port?
-Found 6 of 47.
+Found 1 of 36.
 - LoweringOracle.
-  line 144:
-  > - making: Port
-- Engine.
-  line 276:
-  > - making: Port
-- Interpreter.
-  line 324:
-  > - making: Port
-- InterpreterExecution.
-  line 331:
-  > - making: Port
-- InterpreterPort.
-  line 338:
-  > - making: Port
-- Evaluator.
-  line 386:
+  line 140:
   > - making: Port
 
 ? How many Part are there such that the making is equal to Handwritten?
-Found 28 of 47.
+Found 22 of 36.
 
 ? Which Part breaks a rule?
-Found 0 of 47.
+Found 0 of 36.
 
 # model/self/machines.tuml
 ? Which rules read the source of a Transition?
