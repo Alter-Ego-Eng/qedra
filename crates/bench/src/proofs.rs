@@ -118,7 +118,10 @@ pub fn run(args: &[&str]) -> Result<()> {
                 Err(e) => failed.push(e.to_string()),
             }
             if let Some(out) = &o.out {
-                std::fs::write(out, serde_json::to_string_pretty(&results(&o, &found))? + "\n")?;
+                std::fs::write(
+                    out,
+                    serde_json::to_string_pretty(&results(&o, &found))? + "\n",
+                )?;
             }
         }
     }
@@ -358,7 +361,11 @@ fn on_c(model: &Model, name: &str, dir: &Path, o: &Options) -> Result<Vec<Found>
     let sims = Sim::classes(model)?;
     let tested: Vec<(String, c::Tests)> = sims
         .iter()
-        .map(|s| Ok((c::driver(s, name, &header)?, c::tests(s, Limits::default()))))
+        .map(|s| {
+            let mut tests = c::tests(s, Limits::default());
+            tests.cases.extend(c::rule_cases(s, Limits::default()));
+            Ok((c::driver(s, name, &header)?, tests))
+        })
         .collect::<std::result::Result<_, String>>()?;
     let failing = |id: &str| -> bool {
         tested.iter().enumerate().any(|(k, (driver, tests))| {
@@ -676,7 +683,7 @@ fn table(found: &[Value]) -> String {
     let mut out = String::new();
     for (title, key, order) in [("Kind of fault", "kind", kinds), ("Model", "model", models)] {
         out.push_str(&format!(
-            "| Target | {title} | Faults | No change | Found by the proof | Found only by the tests | Found by nobody |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |\n"
+            "| Target | {title} | Faults | No change | Found by the proof | Of these, by the tests too | Found only by the tests | Found by nobody |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n"
         ));
         for target in ["C", "SystemVerilog"] {
             for k in order.iter().map(Some).chain([None]) {
@@ -688,11 +695,13 @@ fn table(found: &[Value]) -> String {
                     continue;
                 }
                 let n = |v: &str| mine.iter().filter(|f| f["verdict"] == v).count();
+                let two = |f: &&&Value| f["verdict"] == "proof" && f["found by the tests"] == true;
                 // No tests are derived for the circuit.
                 let tests = if target == "C" {
-                    n("tests").to_string()
+                    let both = mine.iter().filter(two).count();
+                    format!("{both} | {}", n("tests"))
                 } else {
-                    "—".into()
+                    "— | —".into()
                 };
                 out.push_str(&format!(
                     "| {target} | {} | {} | {} | {} | {tests} | {} |\n",

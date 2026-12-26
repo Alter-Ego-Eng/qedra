@@ -38,7 +38,7 @@ mod execution;
 pub mod port;
 mod suite;
 
-pub use suite::{Limits, Suite, script, suite};
+pub use suite::{Limits, Suite, neighbours, script, suite};
 use suite::{combinations, line};
 
 /// A value of an attribute: a whole number, a truth value, the index of an

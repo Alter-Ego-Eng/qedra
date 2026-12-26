@@ -216,6 +216,65 @@ pub fn suite(sim: &Sim<'_>, limits: Limits) -> Suite {
     Suite { tests, fired }
 }
 
+/// Objects one value away from some the events reach, each once: a number
+/// one more or less, the other truth value, the next value of an
+/// enumeration, a list without its last value or with another last. All
+/// within the ranges, so that only a rule can tell them apart.
+pub fn neighbours(sim: &Sim<'_>, limits: Limits) -> Vec<Object> {
+    let mut reached = BTreeSet::new();
+    let (_, start) = sim.init();
+    reached.insert(start.clone());
+    'tests: for test in &suite(sim, limits).tests {
+        let mut obj = start.clone();
+        for step in test {
+            obj = sim.fire(&obj, step).1;
+            reached.insert(obj.clone());
+            if reached.len() >= 200 {
+                break 'tests;
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    for obj in &reached {
+        for (i, v) in sim.class().values.iter().enumerate() {
+            let near = |x: &Val| -> Vec<Val> {
+                match (x, &v.kind) {
+                    (Val::Int(n), k) => {
+                        let fits =
+                            |x: &i64| bounded::range(k).is_none_or(|r| r.min <= *x && *x <= r.max);
+                        let near = [n - 1, n + 1].into_iter().filter(fits);
+                        near.map(Val::Int).collect()
+                    }
+                    (Val::Bool(b), _) => vec![Val::Bool(!b)],
+                    (Val::Enum(e), Kind::EnumKind { enumeration }) => {
+                        let n = sim.enumeration(enumeration).map_or(1, |e| e.literals.len());
+                        vec![Val::Enum((e + 1) % n)]
+                    }
+                    _ => Vec::new(),
+                }
+            };
+            let others: Vec<Val> = match &obj.values[i] {
+                Val::List(items) => match items.split_last() {
+                    None => Vec::new(),
+                    Some((last, rest)) => {
+                        let with =
+                            |x: Option<Val>| Val::List(rest.iter().cloned().chain(x).collect());
+                        let near = near(last).into_iter().map(Some);
+                        near.chain([None]).map(with).collect()
+                    }
+                },
+                x => near(x),
+            };
+            for x in others {
+                let mut o = obj.clone();
+                o.values[i] = x;
+                out.insert(o);
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// The driver's line of one step: the event, named as in `names`, its
 /// arguments, then what the integrator's functions return.
 pub(crate) fn line(names: &[String], step: &Step) -> String {

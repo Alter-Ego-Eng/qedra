@@ -409,9 +409,9 @@ state machine), not only to the class:
 
 | Generated file | pump | sampler | probe |
 | --- | ---: | ---: | ---: |
-| C (`.c`) | 98% | 100% | 81% |
+| C (`.c`) | 97% | 100% | 81% |
 | no_std Rust | 87% | 55% | 50% |
-| SystemVerilog (`.sv`) | 87% | — | — |
+| SystemVerilog (`.sv`) | 91% | 86% | — |
 
 What is left in the Rust is mostly the shared list type and conversions
 (`List`, `fit`), which come from no model element. The WASM component
