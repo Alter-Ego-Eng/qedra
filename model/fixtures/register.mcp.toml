@@ -1,0 +1,9 @@
+# The profile of model/fixtures/register.tuml (scripts/check-mcp.sh).
+name = "mcp"
+cartridges = ["python-mcp"]
+
+[mcp]
+library = "register_library"
+
+[mcp.tools.join]
+effect = "writer"

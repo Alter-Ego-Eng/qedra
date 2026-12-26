@@ -18,8 +18,15 @@ export PYTHONPATH="$PWD/generated/mcp/calculator/python-mcp:$PWD/crates/cartridg
 export PYTHONDONTWRITEBYTECODE=1
 python3 crates/cartridges/python-mcp/tests/python/check_contract.py
 scripts/check-python-package.sh generated/mcp/calculator/python-mcp --ignore-missing-imports
+# Personal data (model/fixtures/register.tuml): generated aside, not committed.
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+"$qed" gen --profile-file model/fixtures/register.mcp.toml \
+  --model model/fixtures/register.tuml --out "$work/register" >/dev/null
+scripts/check-python-package.sh "$work/register/python-mcp" --ignore-missing-imports
 if ! python3 -c 'import mcp' 2>/dev/null; then
   missing "python3 has no mcp package (pip install 'mcp>=1.10,<2')"
   exit 0
 fi
 python3 crates/cartridges/python-mcp/tests/python/check_server.py
+PYTHONPATH="$work/register/python-mcp:$PYTHONPATH" \
+  python3 crates/cartridges/python-mcp/tests/python/check_register.py

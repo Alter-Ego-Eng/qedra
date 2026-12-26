@@ -199,7 +199,12 @@ fn models_body(s: &Server) -> String {
             .unwrap_or_else(|| format!("A {}.", o.class));
         out.push_str(&doc(&text, "    "));
         out.push('\n');
-        out.push_str("    model_config = ConfigDict(extra=\"forbid\")\n");
+        // An error on an object that holds personal data does not repeat it.
+        out.push_str(if o.fields.iter().any(|f| f.marked) {
+            "    model_config = ConfigDict(extra=\"forbid\", hide_input_in_errors=True)\n"
+        } else {
+            "    model_config = ConfigDict(extra=\"forbid\")\n"
+        });
         if o.tagged || !o.fields.is_empty() || !o.owners.is_empty() {
             out.push('\n');
         }

@@ -90,6 +90,23 @@ contract on both sides, because a library is not proved:
 - a result outside the contract raises `ContractBrokenError`: an error of the
   library, never passed on as a result.
 
+### Personal data
+
+A tool may take and give personal data: `Operation find member with wanted
+(email address) …`, or an object with such attributes
+([language](language.md#personal-data-and-secrets)). The SDK's own error for a
+refused argument repeats the argument, and an error is kept in the conversation
+and often in a log. So the server of a model with personal data says which
+argument is wrong and why, and never what it was: `find_member refused its
+arguments: wanted: String should match pattern …`. An object prints without its
+marked values, and the description of the argument says that it is personal
+data, so that an agent knows too.
+
+What a tool gives reaches the agent: that is what the tool is for. What the
+library writes to a log or puts in an exception is the library's, and the SDK
+writes whole messages to its log at the level `DEBUG`: leave that off where
+personal data is real. Secrets are refused.
+
 ## The profile
 
 What the model does not say comes from `profiles/mcp.toml`:
@@ -252,8 +269,6 @@ server with a subset of the tools; `server_of(set)` that of a tool set.
   unit of the same dimension yet.
 - A tool gives one value, an object of a class included, but no output
   schema of it, nor of what the wrapper returns.
-- A text has a maximum length only: no minimum length and no pattern (such
-  as an identifier of 64 hexadecimal digits).
 - Whether a result may be absent is in the profile (`optional_result`): the
   language could say it of the operation (`gives … or nothing`), which needs
   a field of the metamodel's `Operation` and the gate's reading of it.

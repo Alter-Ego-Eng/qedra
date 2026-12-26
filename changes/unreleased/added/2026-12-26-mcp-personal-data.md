@@ -1,0 +1,1 @@
+- MCP servers take personal data: an error says which argument is wrong and why, never what it was, objects print without their marked values, and descriptions say what is personal data.

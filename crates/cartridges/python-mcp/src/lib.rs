@@ -45,7 +45,7 @@ use qed_cartridge_api::python_layout as layout;
 use qed_cartridge_api::targets;
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_mda::profile::{Mcp, McpEffect};
-use qed_model::ir::{Model, Operation, Parameter, PrimType, TypeRef};
+use qed_model::ir::{Model, Operation, Parameter, PrimType, Sensitivity, TypeRef};
 
 pub struct PythonMcp;
 
@@ -62,6 +62,12 @@ impl Cartridge for PythonMcp {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["mcp"]
+    }
+    /// Errors never repeat the arguments of a call, and objects are printed
+    /// without their marked values. The server writes no log of its own; what
+    /// the library writes or raises is the library's.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;
@@ -218,6 +224,8 @@ pub(crate) struct Value {
     pub object: Option<String>,
     /// The constants of the contracts of its kinds (`SETTINGS`).
     pub parts: Vec<String>,
+    /// Personal data: no error and no printed object repeats it.
+    pub marked: bool,
 }
 
 /// A name as Python writes it: snake case, escaped if it is a reserved word
@@ -262,6 +270,14 @@ fn is_module(text: &str) -> bool {
 }
 
 impl Server {
+    /// Whether a tool takes or gives personal data, itself or in an object.
+    pub fn marked(&self) -> bool {
+        let tools = self.tools.iter();
+        let values = tools.flat_map(|t| t.params.iter().chain([&t.result]));
+        let fields = self.objects.iter().flat_map(|o| &o.fields);
+        values.chain(fields).any(|v| v.marked)
+    }
+
     fn new(model: &Model, settings: &Mcp) -> Result<Server, CartridgeError> {
         for (what, module) in std::iter::once(("library", &settings.library))
             .chain(settings.wrapper.iter().map(|w| ("wrapper", w)))
@@ -650,6 +666,7 @@ pub(crate) fn value(model: &Model, owner: &str, p: &Parameter) -> Result<Value, 
         optional: false,
         object: None,
         parts: Vec::new(),
+        marked: p.sensitivity.is_some(),
     };
     if let TypeRef::ClassTypeRef { target } = &p.r#type {
         let class = qed_cartridge_api::contained::class(model, target)
@@ -721,6 +738,9 @@ fn describe(words: &str, v: &Value, enum_text: Option<&str>) -> String {
         Kind::Moment => each.push("a moment in UTC, as 2026-12-24T09:30:00Z".into()),
         Kind::Date => each.push("a date, as 2026-12-24".into()),
         _ => {}
+    }
+    if v.marked {
+        each.push("personal data".into());
     }
     let mut body = each.join(", ");
     if let Some(c) = v.capacity {

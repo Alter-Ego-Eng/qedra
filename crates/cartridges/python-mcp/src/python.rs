@@ -589,6 +589,9 @@ pub(crate) fn annotation(v: &Value) -> Py {
         None => held,
     };
     outer.push(keyword("description", text(&v.description)));
+    if v.marked {
+        outer.push(keyword("repr", "False"));
+    }
     if let Some(u) = &v.unit {
         outer.push(keyword(
             "json_schema_extra",
@@ -688,11 +691,20 @@ pub(crate) fn server(s: &Server) -> String {
     .map(|(name, _)| (*name).to_string())
     .collect();
     out.push_str(&layout::import_from("typing", &typing));
-    out.push_str(
-        "\nfrom mcp.server.fastmcp import FastMCP\nfrom mcp.types import ToolAnnotations\n",
-    );
+    out.push_str("\nfrom mcp.server.fastmcp import FastMCP\n");
+    if s.marked() {
+        out.push_str("from mcp.server.fastmcp.exceptions import ToolError\n");
+    }
+    out.push_str("from mcp.types import ToolAnnotations\n");
+    let mut pydantic = Vec::new();
     if body.contains("Field(") {
-        out.push_str("from pydantic import Field\n");
+        pydantic.push("Field".to_string());
+    }
+    if s.marked() {
+        pydantic.push("ValidationError".into());
+    }
+    if !pydantic.is_empty() {
+        out.push_str(&layout::import_from("pydantic", &pydantic));
     }
     out.push('\n');
     // The team's modules, sorted as ruff sorts them.
@@ -803,12 +815,36 @@ fn server_body(s: &Server) -> String {
             keyword("structured_output", "False"),
         ],
     );
-    out.push_str(&ANNOTATIONS_AND_MAIN.replace(
+    let mut rest = ANNOTATIONS_AND_MAIN.replace(
         "        @ADD_TOOL@\n",
         &layout::statement("        ", "", &add),
-    ));
+    );
+    if s.marked() {
+        out.push_str(QUIET_SERVER);
+        rest = rest.replace("server = FastMCP(SERVER,", "server = _Server(SERVER,");
+    }
+    out.push_str(&rest);
     out
 }
+
+/// The server of a model with personal data: the SDK's error for a refused
+/// argument repeats the argument.
+const QUIET_SERVER: &str = r#"class _Server(FastMCP):
+    """A server whose errors never repeat the arguments of a call: some are
+    personal data, and errors are kept in logs and conversations."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
+        try:
+            return await super().call_tool(name, arguments)
+        except ToolError as e:
+            if not isinstance(e.__cause__, ValidationError):
+                raise
+            found = e.__cause__.errors(include_url=False, include_input=False)
+        problems = [f"{'.'.join(map(str, p['loc']))}: {p['msg']}" for p in found]
+        raise ToolError(f"{name} refused its arguments: {'; '.join(problems)}")
+
+
+"#;
 
 const ANNOTATIONS_AND_MAIN: &str = r#"def annotations(tool: contract.Tool) -> ToolAnnotations:
     """The MCP annotations of a tool, from its effect."""

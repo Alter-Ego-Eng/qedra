@@ -32,6 +32,12 @@ A RangeSide is one of: Below, Above.
 > The side on which a range has no bound: `at most 1` and `less than 1`
 > are unbounded below, `at least 0` and `greater than 0` above.
 
+A Sensitivity is one of: Personal, Secret.
+> How a value is protected. Personal data is about a person: it is left
+> out of logs, traces and errors. A secret is a text only its owner
+> knows: it is also never given back, and stored only as a hash that a
+> guess can be checked against.
+
 Operation numeric with t (TypeRef) gives boolean, decreasing the t:
 > Whether a type is a number, which may have a range: an integer (or a
 > measure) or a decimal (catalogue entry R.RangeType).
@@ -250,9 +256,3 @@ A NamedKind has:
   - own mark: boolean
     > Whether it is marked otherwise than the kind (`, not personal
     > data`).
-
-A Sensitivity is one of: Personal, Secret.
-> How a value is protected. Personal data is about a person: it is left
-> out of logs, traces and errors. A secret is a text only its owner
-> knows: it is also never given back, and stored only as a hash that a
-> guess can be checked against.
