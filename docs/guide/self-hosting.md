@@ -634,7 +634,10 @@ the transformation engine (`qed_transform::run_entry`). They need loops and
 recursion the action language leaves out on purpose, so they are not
 generated. Instead each is a **port** (step 18b) whose contract is a model,
 [`model/self/interpreters.tuml`](../../model/self/interpreters.tuml)
-(step 56e).
+(step 56e). So is the evaluator of [rules on facts](evaluate.md)
+(`qed_evaluate::World::judge`): a call is a `Judging`, whose rules say that a
+failure names what failed, that what is undecided says why, and that the work
+stays within its bound.
 
 A bridge of a domain model states its contract by parameters with ranges
 (`Operation median with values (list of at most 5 integer from 0 to 4095)

@@ -67,10 +67,18 @@ fn cases(group: &Value) -> Vec<Case> {
     }
     files
         .into_keys()
-        .map(|file| Case {
-            texts: all.clone(),
-            file,
-            patch: None,
+        .map(|file| {
+            let mut texts = all.clone();
+            if group["facts"].as_bool() == Some(true) {
+                // The facts of a model are beside it.
+                let beside = file.replace(".tuml", ".json");
+                texts.insert("facts.json".into(), read(&format!("{directory}/{beside}")));
+            }
+            Case {
+                texts,
+                file,
+                patch: None,
+            }
         })
         .collect()
 }
@@ -175,6 +183,12 @@ fn library(l: &Library, case: &Case, call: &Value) -> (String, BTreeMap<String, 
         }
         "apply" => l.apply(file, patch, fix).unwrap().json,
         "review" => l.review(file, patch, fix).unwrap().page.unwrap_or_default(),
+        "evaluate" => {
+            let set = |name: &str| a[name].as_bool().unwrap_or(false);
+            let facts = &case.texts["facts.json"];
+            let e = l.evaluate(file, facts, set("closed"), set("personal"));
+            e.unwrap().json
+        }
         other => panic!("{other}"),
     };
     (said, files)

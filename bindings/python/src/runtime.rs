@@ -21,6 +21,18 @@ pub fn choice<T: DeserializeOwned>(name: &str) -> Result<T, Failure> {
     })
 }
 
+/// Data of the caller's (`qedra._facts`), as JSON.
+pub struct Data(pub String);
+
+impl<'py> FromPyObject<'_, 'py> for Data {
+    type Error = PyErr;
+
+    fn extract(given: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
+        let facts = given.py().import("qedra._facts")?;
+        facts.call_method1("encode", (given,))?.extract().map(Data)
+    }
+}
+
 fn raise(py: Python<'_>, failure: &Failure) -> PyErr {
     let made = py
         .import("qedra._errors")
