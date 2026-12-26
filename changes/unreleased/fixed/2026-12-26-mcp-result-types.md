@@ -1,0 +1,1 @@
+- A Python MCP server generated without a wrapper passes `mypy --strict`: each tool returns its result with its type.

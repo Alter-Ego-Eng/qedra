@@ -54,7 +54,7 @@ mod tests {
                 format!("{boxed}\n\nOperation find with wanted (email address) gives {TEXT}.\n"),
                 "personal data",
                 Sensitivity::Personal,
-                "operation.find",
+                "find",
             ),
         ] {
             let model = qed_model::tuml::parse(&text).unwrap();

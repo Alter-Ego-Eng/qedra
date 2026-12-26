@@ -642,12 +642,12 @@ fn tool_function(s: &Server, t: &Tool) -> String {
         params.push((pair(&o.name, ty), format!(" = {}", lit(&o.default))));
     }
     // The wrapper shapes what a tool gives: its type is the team's.
-    let given = if s.wrapper.is_some() {
+    let result = if s.wrapper.is_some() {
         "Any".to_string()
     } else {
         result_type(&t.result)
     };
-    let mut out = def("", &format!("_tool_{}", t.name), &params, &given);
+    let mut out = def("", &format!("_tool_{}", t.name), &params, &result);
     let given = |names: Vec<&String>| {
         set(names
             .into_iter()
@@ -662,7 +662,14 @@ fn tool_function(s: &Server, t: &Tool) -> String {
             given(s.options.iter().map(|o| &o.name).collect()),
         ],
     );
-    out.push_str(&layout::statement("    ", "return ", &run));
+    if s.wrapper.is_some() {
+        out.push_str(&layout::statement("    ", "return ", &run));
+    } else {
+        // Its contract checked the result, whose type is then the contract's.
+        let head = format!("result: {result} = ");
+        out.push_str(&layout::statement("    ", &head, &run));
+        out.push_str("    return result\n");
+    }
     out.push_str("\n\n");
     out
 }

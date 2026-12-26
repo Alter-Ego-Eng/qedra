@@ -59,7 +59,7 @@ fn a_format_is_a_pattern_in_the_ir() {
     };
     assert_eq!(
         m.formats[0].pattern,
-        Pattern::PatternSequence {
+        Some(Pattern::PatternSequence {
             parts: vec![
                 up(CharacterKind::Uppercase),
                 Pattern::PatternText { text: "-".into() },
@@ -69,7 +69,7 @@ fn a_format_is_a_pattern_in_the_ir() {
                     maximum: Some(2),
                 },
             ]
-        }
+        })
     );
     assert_eq!(
         m.formats[0].description.as_deref(),
