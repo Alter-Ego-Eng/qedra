@@ -162,6 +162,15 @@ pub fn reader(g: &PrintingGrammar) -> Reader {
             made_of: crate::tuml::syntax::model_words::MADE_OF,
             lookahead: 5,
         },
+        "question.print" | "answer.print" => Reader {
+            module: "crate::tuml::syntax::asking",
+            classes: crate::tuml::syntax::asking::CLASSES,
+            tests: &[],
+            ahead: crate::tuml::syntax::asking::AHEAD,
+            names: &[],
+            made_of: &[],
+            lookahead: crate::tuml::syntax::asking::LOOKAHEAD,
+        },
         _ => Reader {
             module: "crate::tuml::syntax::reading",
             classes: crate::tuml::syntax::reading::CLASSES,

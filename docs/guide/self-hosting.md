@@ -842,6 +842,21 @@ hand-written reader did, which the tests keep as their oracle. After an
 error in an operation it resumes at the next line that begins with a
 word an operation begins with.
 
+Questions and answers (step 55, [Questions](questions.md)) were made this
+way from the start: a metamodel and a printing grammar each
+([`questions.tuml`](../../model/self/questions.tuml),
+[`answers.tuml`](../../model/self/answers.tuml),
+`model/grammar/question.print.ebnf`, `answer.print.ebnf`), compiled into a
+printer and a parser, with no hand-written reading of a form anywhere. The
+canonical form of a question, what an error expected, the forms offered and
+the completion come from the grammar; the reader
+(`crates/model/src/tuml/syntax/asking.rs`) only knows the words, and leaves
+a condition to the model's parser. A question about the model is a query
+over it as an instance of `qed.tuml`: a condition on its elements is
+evaluated by the gate's evaluator of instances, the model written as
+instances of its metamodel, and what names an element is found through the
+metamodel's own references, whatever class holds them.
+
 Transformations are read from their grammar too
 ([`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
 `generated/self/rust/transformation_parser.rs`): their head, derived

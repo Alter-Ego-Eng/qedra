@@ -37,3 +37,6 @@ claude = ["qed-adapters/claude"]
 [[bin]]
 name = "qed"
 path = "src/main.rs"
+
+[dev-dependencies]
+qed-ask.workspace = true

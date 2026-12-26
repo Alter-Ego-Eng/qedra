@@ -63,6 +63,7 @@ parser accepts.
 | `qed cartridges` | List registered cartridges |
 | `qed help` | Print the usage of every command |
 | `qed --version` | Print the version of qed |
+| `qed ask MODEL [QUESTION] [--format text\|json] [--limit N] [--complete]` | Answer a [question](questions.md) about a model, written in qed's controlled language (`"Which rules read the floor of a Classroom?"`), without an LLM: what was found, with the reason, quoting the model's own sentences and their lines. A question that is almost right is corrected and said again as it was read; any other is refused with what was expected and the nearest forms. `--limit` is the most findings listed (the rest are counted); `--format json` gives the [JSON contract](../reference/json-contract.md). Without a question, the forms one may have; with `--complete`, what may come after the words written |
 <!-- end qed commands -->
 
 `qed-check IR.json` is the Lean gate itself: diagnostics as JSON; exit 1 if

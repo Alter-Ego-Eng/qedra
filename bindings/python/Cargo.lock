@@ -133,6 +133,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-ask"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-sim",
+ "serde",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-cartridge-api"
 version = "0.1.0"
 dependencies = [
@@ -293,6 +304,7 @@ dependencies = [
 name = "qedra-core"
 version = "0.1.0"
 dependencies = [
+ "qedra-ask",
  "qedra-cartridge-api",
  "qedra-codegen",
  "qedra-mda",
@@ -322,6 +334,14 @@ dependencies = [
  "qedra-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "qedra-sim"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "tuml",
 ]
 
 [[package]]
