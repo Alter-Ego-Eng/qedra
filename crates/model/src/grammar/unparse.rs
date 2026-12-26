@@ -821,4 +821,23 @@ mod tests {
         assert_eq!(line("d"), "aaaaaaaa(b c) = d");
         assert_eq!(line("defghi"), "aaaaaaaa(\n  b\n  c\n) = defghi");
     }
+
+    /// A layout that ends its line is not measured with the next one: `f(a)`
+    /// stays on its line before a call too long for one.
+    #[test]
+    fn a_layout_that_ends_its_line_does_not_count_the_next() {
+        let g = crate::grammar::printing::parse_ebnf(
+            "calls",
+            "? width 12 ?
+             calls = { items+=call } ;
+             call = ? fits ? \"f(\" ? glue ? name=WORD ? glue ? \")\" ? newline ?
+                  | \"f(\" ? newline ? ? indent ? name=WORD ? newline ? ? dedent ? \")\" ? newline ? ;",
+        )
+        .unwrap();
+        let calls = serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbb" }] });
+        assert_eq!(
+            print(&g, "calls", &calls).unwrap(),
+            "f(a)\nf(\n  bbbbbbbbbbbb\n)\n"
+        );
+    }
 }
