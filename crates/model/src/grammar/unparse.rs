@@ -828,16 +828,16 @@ mod tests {
     fn a_layout_that_ends_its_line_does_not_count_the_next() {
         let g = crate::grammar::printing::parse_ebnf(
             "calls",
-            "? width 12 ?
+            "? width 20 ?
              calls = { items+=call } ;
              call = ? fits ? \"f(\" ? glue ? name=WORD ? glue ? \")\" ? newline ?
                   | \"f(\" ? newline ? ? indent ? name=WORD ? newline ? ? dedent ? \")\" ? newline ? ;",
         )
         .unwrap();
-        let calls = serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbb" }] });
+        let calls = serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbbbbbbbb" }] });
         assert_eq!(
             print(&g, "calls", &calls).unwrap(),
-            "f(a)\nf(\n  bbbbbbbbbbbb\n)\n"
+            "f(a)\nf(\n  bbbbbbbbbbbbbbbbbb\n)\n"
         );
     }
 }
