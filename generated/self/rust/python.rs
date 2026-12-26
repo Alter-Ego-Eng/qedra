@@ -196,6 +196,8 @@ pub enum Item {
         value: Expression,
         documentation: Option<String>,
     },
+    /// `class Speed(str, enum.Enum):`, after its decorators and an empty line,
+    /// with its docstring.
     ClassItem {
         decorators: Vec<Expression>,
         name: String,
@@ -224,14 +226,9 @@ pub enum Item {
         body: Vec<Item>,
     },
     /// A call.
-    StatementItem {
-        value: Expression,
-    },
+    StatementItem { value: Expression },
     /// `with exact():` and its statements.
-    WithItem {
-        context: String,
-        body: Vec<Item>,
-    },
+    WithItem { context: String, body: Vec<Item> },
     /// An empty line.
     BlankLine,
 }

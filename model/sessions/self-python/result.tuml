@@ -108,6 +108,8 @@ A Definition is a kind of Item and has:
   - documentation: optional text
 
 A ClassItem is a kind of Item and has:
+> `class Speed(str, enum.Enum):`, after its decorators and an empty line,
+> with its docstring.
   - decorators: list of Expression
   - name: text
   - bases: list of text

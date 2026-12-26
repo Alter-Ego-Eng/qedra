@@ -47,6 +47,9 @@ A Parcel belongs to a Depot or a Van and has:
   - discount: decimal greater than 0 and at most 1, initially 1
   - weights: list of at most 5 integer from 1 to 30000
   - sent: moment
+  - date: optional date
+    > A name that is also a type.
+  - str: optional text of at most 5 characters
   - booked: date
   - due: optional date
   - returned: optional date

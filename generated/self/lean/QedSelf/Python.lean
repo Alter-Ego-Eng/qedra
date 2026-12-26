@@ -232,6 +232,8 @@ inductive Item where
   /-- `EmailAddress = NewType("EmailAddress", str)` after an empty line, then
     what it is. -/
   | Definition (target : String) (annotation : Option Expression) (value : Expression) (documentation : Option String)
+  /-- `class Speed(str, enum.Enum):`, after its decorators and an empty line,
+    with its docstring. -/
   | ClassItem (decorators : Array Expression) (name : String) (bases : Array String) (documentation : String) (body : ItemList)
   /-- `email: Personal[EmailAddress]`, then what it is. -/
   | FieldItem (name : String) (annotation : Expression) (initial : Option Expression) (documentation : Option String)
