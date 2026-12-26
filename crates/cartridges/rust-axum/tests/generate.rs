@@ -607,3 +607,20 @@ fn pages_are_not_ordered_by_personal_data() {
     assert_eq!(element, "query.boxesInOrder");
     assert!(reason.contains("personal data"), "{reason}");
 }
+
+/// An event may be called as a handler every object has (`read`, `create`) or
+/// as a query's: no two functions of a module have one name.
+#[test]
+fn events_called_as_handlers_have_names_of_their_own() {
+    let out = generate("model/fixtures/handlers.tuml", "local");
+    let api = &out.files()["src/api.rs"];
+    let mut names: Vec<&str> = api
+        .lines()
+        .filter_map(|l| l.split_once("async fn ")?.1.split(['(', '<']).next())
+        .collect();
+    assert!(names.contains(&"sensor_read") && names.contains(&"sensor_on_read"));
+    let all = names.len();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), all, "{names:?}");
+}

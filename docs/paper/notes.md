@@ -1583,3 +1583,10 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, a proof that accepts wrong code. Three wrong versions of an event of
+  the pump (another value changed, the wrong state, no effect at all) keep "every goal
+  proved" under Frama-C, because the generated contracts state validity and refusal,
+  and not what success does. The existing self-test, one weakened guard, could not
+  show it. The lesson for the comparison: report with every proof the share of
+  deliberate faults it finds, by kind, beside what tests derived from the same model find.
+  Generated contracts are the easy case, since the model says the whole effect.

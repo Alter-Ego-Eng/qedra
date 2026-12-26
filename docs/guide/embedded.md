@@ -293,6 +293,12 @@ proofs are about the C itself, independently of the gate:
   cast that loses a value, no access outside an array. Every loop has an
   invariant, a frame and a variant, so it terminates.
 
+**What the proofs do not say.** The contract of an event does not state which values
+a successful event changes, nor that it leaves the others alone, unless the model
+says so with `afterwards`: C that set a wrong value within its range, or a wrong
+state, would still be proved. The tests derived from the model find such faults (`qed
+conform`), the proofs do not yet ([step 62](../roadmap/62-proofs-that-say-enough.md)).
+
 Library operations get their contract as ACSL `requires` and `ensures`, and
 WP proves their bodies meet it. An integrator's function gets `requires` and
 `assigns` only: its result is still checked at run time.

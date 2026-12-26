@@ -1,0 +1,17 @@
+Model Handlers, version 1.
+> Events called as what a service does with any object: create, read, list, update, delete, and as a query.
+
+A Sensor has:
+  - level: integer from 0 to 9, initially 0
+
+State machine Life for a Sensor:
+  - states: Off (initial), On
+  - on create, Off becomes On
+  - on read, On becomes On
+  - on list, On becomes On
+  - on update with new level (integer from 0 to 9), On becomes On, then set the level to the new level
+  - on delete, On becomes Off
+  - on query high levels, On becomes Off
+
+Query high levels:
+  each Sensor such that the level is greater than 5.
