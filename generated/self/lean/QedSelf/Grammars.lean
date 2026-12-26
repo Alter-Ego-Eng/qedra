@@ -233,6 +233,12 @@ inductive Term where
     together. It derives no text, so the grammar's checking form leaves it
     out; a grammar with no mark is laid out by the printer's default rules. -/
   | Layout (kind : LayoutKind) (width : Option Int)
+  /-- What a reader compiled from the grammar says it expected (step 56b),
+    written `? expected a class name ?`: before a part, how the part is
+    called when the next word does not begin it; as the last alternative
+    of a choice, what is said when no other alternative begins. It derives
+    no text: printers and the grammar's checking form leave it out. -/
+  | Expectation (what : String)
 /-- A list of a Term, defined with it. -/
 inductive TermList where
   | nil
@@ -263,6 +269,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Assignment «attribute» operator term => .obj #[("Assignment", .obj #[("attribute", toJson «attribute»), ("operator", toJson operator), ("term", Term.toJsonImpl term)])]
   | .Case kind => .obj #[("Case", .obj #[("kind", toJson kind)])]
   | .Layout kind width => .obj #[("Layout", .obj #[("kind", toJson kind), ("width", (Json.ofOption toJson) width)])]
+  | .Expectation what => .obj #[("Expectation", .obj #[("what", toJson what)])]
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 
@@ -279,6 +286,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Assignment" => return .Assignment (← body.getWith fromJson? "attribute") (← body.getWith fromJson? "operator") (← body.getWith Term.fromJsonImpl "term")
   | "Case" => return .Case (← body.getWith fromJson? "kind")
   | "Layout" => return .Layout (← body.getWith fromJson? "kind") (← body.getWith (Json.toOption fromJson?) "width")
+  | "Expectation" => return .Expectation (← body.getWith fromJson? "what")
   | t => throw s!"unknown Term variant {t}"
 
 instance : FromJson Term := ⟨Term.fromJsonImpl⟩

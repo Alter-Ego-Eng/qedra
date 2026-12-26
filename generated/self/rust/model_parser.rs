@@ -2,420 +2,1675 @@
 // Regenerate with `qed gen self`; CI checks that this file is a fixed point.
 //! The printing grammar `tuml.print` read in reverse (step 56b): one function
 //! per rule, deciding from the next words what the grammar wrote
-//! (`crate::grammar::reading`), each attribute's value handed to the
-//! reader (`crate::tuml::syntax::model_reading`), which makes the objects and reads
-//! the rules the grammar leaves to the model's parser.
+//! (`crate::grammar::reading`). The values read are kept in the parts of
+//! their object, which the reader (`crate::tuml::syntax::model_reading`)
+//! makes into the syntax tree; it reads the classes of words and the
+//! rules the grammar leaves to the model's parser too.
 
 use crate::tuml::Error;
 use crate::tuml::lexer::Tok;
-use crate::tuml::syntax::model_reading::{End, Object, Reader, class, parsed};
+use crate::tuml::syntax::model_reading::{End, Made, Reader, class, read};
 
 /// The phrases before which every name ends.
 const NAME_ENDS: &[&[End]] = &[&[End::Word("followed"), End::Word("by")], &[End::Word("in"), End::Class(class::TUML_UNIT)], &[End::Word("that")]];
 
-/// A Document read as the grammar writes it.
-pub(crate) fn read(r: &mut Reader) -> Result<Object, Error> {
-    let mut p = Object::new();
-    r_document(r, &mut p)?;
-    Ok(p)
+/// What is read of a part Document.
+#[derive(Default)]
+pub(crate) struct DocumentParts {
+    pub(crate) head: Option<<HeadParts as Made>::Object>,
+    pub(crate) blocks: Vec<read::Block>,
 }
 
-fn r_document(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.object("Head", p, "head", r_head)?;
+/// What is read of a part Head.
+#[derive(Default)]
+pub(crate) struct HeadParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) version: Option<read::TumlVersion>,
+    pub(crate) uses_list: Option<read::UsesList>,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part TextMaximum.
+#[derive(Default)]
+pub(crate) struct TextMaximumParts {
+    pub(crate) length: Option<read::TumlLength>,
+}
+
+/// What is read of a part CodeDeclaration.
+#[derive(Default)]
+pub(crate) struct CodeDeclarationParts {
+    pub(crate) operation: bool,
+    pub(crate) code: Option<read::TumlCodeOperation>,
+    pub(crate) place: Option<read::TumlPlace>,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part Enumeration.
+#[derive(Default)]
+pub(crate) struct EnumerationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) listed: bool,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) values: Vec<<EnumerationValueParts as Made>::Object>,
+}
+
+/// What is read of a part EnumerationValue.
+#[derive(Default)]
+pub(crate) struct EnumerationValueParts {
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) other_names: Vec<read::TumlUpper>,
+}
+
+/// What is read of a part FormatDeclaration.
+#[derive(Default)]
+pub(crate) struct FormatDeclarationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) other_names: Vec<read::TumlUpper>,
+    pub(crate) format_length: Option<read::FormatLength>,
+    pub(crate) pattern: Option<read::Pattern>,
+    pub(crate) personal: bool,
+    pub(crate) secret: bool,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part ActorDeclaration.
+#[derive(Default)]
+pub(crate) struct ActorDeclarationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) general: Option<read::TumlUpper>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) holders: Vec<<HolderLineParts as Made>::Object>,
+}
+
+/// What is read of a part HolderLine.
+#[derive(Default)]
+pub(crate) struct HolderLineParts {
+    pub(crate) everyone: bool,
+    pub(crate) attribute: Option<read::TumlNameShort>,
+    pub(crate) element: Option<read::TumlWordsShort>,
+    pub(crate) list: Option<read::TumlNameShort>,
+    pub(crate) class_name: Option<read::TumlAClass>,
+    pub(crate) condition: Option<read::Condition>,
+}
+
+/// What is read of a part RightDeclaration.
+#[derive(Default)]
+pub(crate) struct RightDeclarationParts {
+    pub(crate) actor: Option<read::TumlUpper>,
+    pub(crate) query: Option<read::TumlName>,
+    pub(crate) caller: Option<read::TumlWords>,
+    pub(crate) class_name: Option<read::TumlAClass>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) owner_end: Option<read::TumlName>,
+    pub(crate) actions: Vec<read::TumlWords>,
+}
+
+/// What is read of a part OperationDeclaration.
+#[derive(Default)]
+pub(crate) struct OperationDeclarationParts {
+    pub(crate) name: Option<read::TumlLower>,
+    pub(crate) context: Option<read::TumlUpper>,
+    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
+    pub(crate) result: Option<read::ResultType>,
+    pub(crate) refuses: bool,
+    pub(crate) measure: Option<read::TumlLower>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) cases: Vec<<CaseLineParts as Made>::Object>,
+}
+
+/// What is read of a part ParameterText.
+#[derive(Default)]
+pub(crate) struct ParameterTextParts {
+    pub(crate) name: Option<read::TumlLower>,
+    pub(crate) list_type: Option<read::ListType>,
+    pub(crate) value_type: Option<read::ValueType>,
+}
+
+/// What is read of a part CaseLine.
+#[derive(Default)]
+pub(crate) struct CaseLineParts {
+    pub(crate) result: Option<read::Value>,
+    pub(crate) kind_test: Option<read::KindTest>,
+    pub(crate) condition: Option<read::CaseCondition>,
+}
+
+/// What is read of a part ClassDeclaration.
+#[derive(Default)]
+pub(crate) struct ClassDeclarationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) other_names: Vec<read::TumlUpper>,
+    pub(crate) owners: Vec<read::TumlAClass>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) r#abstract: bool,
+    pub(crate) general: Option<read::TumlUpper>,
+    pub(crate) attributes: Vec<<AttributeLineParts as Made>::Object>,
+}
+
+/// What is read of a part AttributeLine.
+#[derive(Default)]
+pub(crate) struct AttributeLineParts {
+    pub(crate) name: Option<read::TumlLower>,
+    pub(crate) attribute_type: Option<read::AttributeType>,
+    pub(crate) initial: Option<read::Factor>,
+    pub(crate) creator: bool,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) other_names: Vec<read::TumlLower>,
+    pub(crate) personal: bool,
+    pub(crate) secret: bool,
+    pub(crate) unmarked: bool,
+}
+
+/// What is read of a part InstanceDeclaration.
+#[derive(Default)]
+pub(crate) struct InstanceDeclarationParts {
+    pub(crate) class_name: Option<read::TumlLast>,
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) slots: Vec<<SlotLineParts as Made>::Object>,
+}
+
+/// What is read of a part SlotLine.
+#[derive(Default)]
+pub(crate) struct SlotLineParts {
+    pub(crate) feature: Option<read::TumlName>,
+    pub(crate) slot_values: Option<read::SlotValues>,
+}
+
+/// What is read of a part DerivedDeclaration.
+#[derive(Default)]
+pub(crate) struct DerivedDeclarationParts {
+    pub(crate) name: Option<read::TumlShort>,
+    pub(crate) class_name: Option<read::TumlUpper>,
+    pub(crate) value: Option<read::Value>,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part RuleDeclaration.
+#[derive(Default)]
+pub(crate) struct RuleDeclarationParts {
+    pub(crate) name: Option<read::TumlQuotedWords>,
+    pub(crate) class_name: Option<read::TumlUpper>,
+    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
+    pub(crate) condition: Option<read::Condition>,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part StateMachineDeclaration.
+#[derive(Default)]
+pub(crate) struct StateMachineDeclarationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) class_name: Option<read::TumlUpper>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) listed: bool,
+    pub(crate) states: Vec<<StateLineParts as Made>::Object>,
+    pub(crate) transitions: Vec<<TransitionLineParts as Made>::Object>,
+}
+
+/// What is read of a part StateLine.
+#[derive(Default)]
+pub(crate) struct StateLineParts {
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) initial: bool,
+    pub(crate) r#final: bool,
+    pub(crate) other_names: Vec<read::TumlUpper>,
+}
+
+/// What is read of a part TransitionLine.
+#[derive(Default)]
+pub(crate) struct TransitionLineParts {
+    pub(crate) after: Option<read::TumlDuration>,
+    pub(crate) source: Option<read::TumlLast>,
+    pub(crate) target: Option<read::TumlLast>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) event: Option<read::TumlWords>,
+    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
+    pub(crate) guard: Option<read::Condition>,
+    pub(crate) effects: Vec<<EffectParts as Made>::Object>,
+    pub(crate) afterwards: Option<read::Condition>,
+}
+
+/// The kinds of Effect read.
+#[derive(Clone, Copy)]
+pub(crate) enum EffectKind {
+    CallEffect,
+    SetEffect,
+    UpdateEffect,
+}
+
+/// What is read of a part Effect.
+#[derive(Default)]
+pub(crate) struct EffectParts {
+    pub(crate) kind: Option<EffectKind>,
+    pub(crate) target: Option<read::TumlName>,
+    pub(crate) call: Option<read::Call>,
+    pub(crate) value: Option<read::SetValue>,
+    pub(crate) clear: bool,
+    pub(crate) list: Option<read::TumlName>,
+}
+
+/// What is read of a part AssociationDeclaration.
+#[derive(Default)]
+pub(crate) struct AssociationDeclarationParts {
+    pub(crate) name: Option<read::TumlUpper>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) ends: Vec<<EndLineParts as Made>::Object>,
+    pub(crate) readings: Vec<<ReadingLineParts as Made>::Object>,
+}
+
+/// What is read of a part EndLine.
+#[derive(Default)]
+pub(crate) struct EndLineParts {
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) name: Option<read::TumlLower>,
+    pub(crate) participant_type: Option<read::ParticipantType>,
+    pub(crate) other_names: Vec<read::TumlLower>,
+}
+
+/// What is read of a part ReadingLine.
+#[derive(Default)]
+pub(crate) struct ReadingLineParts {
+    pub(crate) reading_words: Option<read::ReadingWords>,
+}
+
+/// What is read of a part QueryDeclaration.
+#[derive(Default)]
+pub(crate) struct QueryDeclarationParts {
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) name: Option<read::TumlLower>,
+    pub(crate) context: Option<read::TumlUpper>,
+    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
+    pub(crate) unique: bool,
+    pub(crate) projection: Option<read::TumlNameShort>,
+    pub(crate) selects: Option<read::TumlUpper>,
+    pub(crate) follows: Option<read::TumlName>,
+    pub(crate) element: Option<read::TumlEach>,
+    pub(crate) list: Option<read::TumlName>,
+    pub(crate) joined: Option<read::TumlName>,
+    pub(crate) condition: Option<read::Condition>,
+    pub(crate) order_key: Option<read::OrderKey>,
+    pub(crate) order_end: Option<read::TumlName>,
+    pub(crate) descending: bool,
+    pub(crate) page: Option<read::TumlNumber>,
+}
+
+/// What is read of a part RequirementDeclaration.
+#[derive(Default)]
+pub(crate) struct RequirementDeclarationParts {
+    pub(crate) name: Option<read::TumlRequirementName>,
+    pub(crate) context: Option<read::TumlUpper>,
+    pub(crate) refines: Vec<read::TumlRequirementName>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) items: Vec<read::TumlTrace>,
+}
+
+/// What is read of a part PreferenceDeclaration.
+#[derive(Default)]
+pub(crate) struct PreferenceDeclarationParts {
+    pub(crate) name: Option<read::TumlQuotedWords>,
+    pub(crate) class_name: Option<read::TumlLast>,
+    pub(crate) condition: Option<read::Condition>,
+    pub(crate) weight: Option<read::TumlInteger>,
+    pub(crate) applies: Option<read::Condition>,
+    pub(crate) source: Option<read::TumlString>,
+    pub(crate) fixes: Vec<<EffectParts as Made>::Object>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) conflicts: Vec<read::TumlString>,
+}
+
+pub(crate) fn read_document(r: &mut Reader) -> Result<<DocumentParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = DocumentParts::default();
+    let p = &mut parts;
+    p.head = Some(read_head(r)?);
     while !r.at_end() {
-        r.resume(&[], "Block", p, "blocks", r_block)?;
-    }
-    Ok(())
-}
-
-fn r_head(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("Model")?;
-    r.word(class::TUML_UPPER, p, "name")?;
-    r.symbol(Tok::Comma)?;
-    r.keyword("version")?;
-    r.word(class::NATURAL, p, "version")?;
-    if r.at(Tok::Comma) {
-        r.symbol(Tok::Comma)?;
-        r.parsed(parsed::USES_LIST, p, "")?;
-    }
-    r.symbol(Tok::Period)?;
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    Ok(())
-}
-
-fn r_block(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    if r.begins(parsed::TEXT_MAXIMUM) {
-        r.kind(p, "TextMaximum");
-        r.parsed(parsed::TEXT_MAXIMUM, p, "")?;
-    } else if r.begins(parsed::CODE_DECLARATION) {
-        r.kind(p, "CodeDeclaration");
-        r.parsed(parsed::CODE_DECLARATION, p, "")?;
-    } else if r.begins(parsed::ENUMERATION) {
-        r.kind(p, "Enumeration");
-        r.parsed(parsed::ENUMERATION, p, "")?;
-    } else if r.begins(parsed::FORMAT_DECLARATION) {
-        r.kind(p, "FormatDeclaration");
-        r.parsed(parsed::FORMAT_DECLARATION, p, "")?;
-    } else if r.begins(parsed::ACTOR_DECLARATION) {
-        r.kind(p, "ActorDeclaration");
-        r.parsed(parsed::ACTOR_DECLARATION, p, "")?;
-    } else if r.begins(parsed::RIGHT_DECLARATION) {
-        r.kind(p, "RightDeclaration");
-        r.parsed(parsed::RIGHT_DECLARATION, p, "")?;
-    } else if r.is("Operation") {
-        r.kind(p, "OperationDeclaration");
-        r_operation_declaration(r, p)?;
-    } else if r.starts(class::TUML_ARTICLE) {
-        r.kind(p, "ClassDeclaration");
-        r_class_declaration(r, p)?;
-    } else if r.is("The") {
-        if r.starts_at(1, class::TUML_LOWER) {
-            r.kind(p, "DerivedDeclaration");
-            r_derived_declaration(r, p)?;
-        } else {
-            r.kind(p, "InstanceDeclaration");
-            r_instance_declaration(r, p)?;
-        }
-    } else if r.is("Rule") {
-        r.kind(p, "RuleDeclaration");
-        r_rule_declaration(r, p)?;
-    } else if r.begins(parsed::STATE_MACHINE_DECLARATION) {
-        r.kind(p, "StateMachineDeclaration");
-        r.parsed(parsed::STATE_MACHINE_DECLARATION, p, "")?;
-    } else if r.begins(parsed::ASSOCIATION_DECLARATION) {
-        r.kind(p, "AssociationDeclaration");
-        r.parsed(parsed::ASSOCIATION_DECLARATION, p, "")?;
-    } else if r.begins(parsed::QUERY_DECLARATION) {
-        r.kind(p, "QueryDeclaration");
-        r.parsed(parsed::QUERY_DECLARATION, p, "")?;
-    } else if r.begins(parsed::REQUIREMENT_DECLARATION) {
-        r.kind(p, "RequirementDeclaration");
-        r.parsed(parsed::REQUIREMENT_DECLARATION, p, "")?;
-    } else {
-        r.kind(p, "PreferenceDeclaration");
-        r.parsed(parsed::PREFERENCE_DECLARATION, p, "")?;
-    }
-    Ok(())
-}
-
-fn r_class_declaration(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.word(class::TUML_ARTICLE, p, "article")?;
-    r.word(class::TUML_UPPER, p, "name")?;
-    if r.at(Tok::Comma) {
-        r.symbol(Tok::Comma)?;
-        r.keyword("also")?;
-        r.keyword("called")?;
-        r.word(class::TUML_UPPER, p, "otherNames")?;
-        while r.is("or") {
-            r.keyword("or")?;
-            r.word(class::TUML_UPPER, p, "otherNames")?;
-        }
-        r.symbol(Tok::Comma)?;
-    }
-    if r.is("is") {
-        r_class_kind(r, p)?;
-        if r.is("and") {
-            r.keyword("and")?;
-            r.keyword("has")?;
-            r.symbol(Tok::Colon)?;
-            r_class_body(r, p)?;
-        } else if r.at(Tok::Period) {
-            r.symbol(Tok::Period)?;
-            if r.starts(class::TUML_DESCRIPTION) {
-                r.word(class::TUML_DESCRIPTION, p, "description")?;
-            }
-        } else {
-            return Err(r.expected("\"and\" or \".\""));
-        }
-    } else if r.is("belongs") {
-        r_owned(r, p)?;
-        if r.is("and") {
-            r.keyword("and")?;
-            r.keyword("has")?;
-            r.symbol(Tok::Colon)?;
-            r_class_body(r, p)?;
-        } else if r.at(Tok::Period) {
-            r.symbol(Tok::Period)?;
-            if r.starts(class::TUML_DESCRIPTION) {
-                r.word(class::TUML_DESCRIPTION, p, "description")?;
-            }
-        } else {
-            return Err(r.expected("\"and\" or \".\""));
-        }
-    } else if r.is("has") {
-        r.keyword("has")?;
-        if r.at(Tok::Colon) {
-            r.symbol(Tok::Colon)?;
-            r_class_body(r, p)?;
-        } else if r.is("no") {
-            r.keyword("no")?;
-            r.keyword("attributes")?;
-            r.symbol(Tok::Period)?;
-            if r.starts(class::TUML_DESCRIPTION) {
-                r.word(class::TUML_DESCRIPTION, p, "description")?;
-            }
-        } else {
-            return Err(r.expected("\":\" or \"no\""));
-        }
-    } else {
-        return Err(r.expected("\"has\""));
-    }
-    Ok(())
-}
-
-fn r_class_kind(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    if r.is("is") {
-        if r.is_at(1, "an") {
-            r.keyword("is")?;
-            p.flag("abstract");
-            r.keyword("an")?;
-            r.keyword("abstract")?;
-            r.keyword("kind")?;
-            r.keyword("of")?;
-            r.word(class::TUML_UPPER, p, "general")?;
-        } else if r.is_at(1, "abstract") {
-            r.keyword("is")?;
-            p.flag("abstract");
-            r.keyword("abstract")?;
-        } else if r.is_at(1, "a") {
-            r.keyword("is")?;
-            r.keyword("a")?;
-            r.keyword("kind")?;
-            r.keyword("of")?;
-            r.word(class::TUML_UPPER, p, "general")?;
-        } else {
-            return Err(r.expected("\"is an\", \"is abstract\" or \"is a\""));
-        }
-    } else {
-        return Err(r.expected("\"is\""));
-    }
-    Ok(())
-}
-
-fn r_owned(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("belongs")?;
-    r.keyword("to")?;
-    r.word(class::TUML_A_CLASS, p, "owners")?;
-    r.keyword("or")?;
-    r.word(class::TUML_A_CLASS, p, "owners")?;
-    Ok(())
-}
-
-fn r_class_body(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    r.symbol(Tok::Dash)?;
-    r.object("AttributeLine", p, "attributes", r_attribute_line)?;
-    while r.at(Tok::Dash) {
-        r.symbol(Tok::Dash)?;
-        r.object("AttributeLine", p, "attributes", r_attribute_line)?;
-    }
-    Ok(())
-}
-
-fn r_attribute_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.name(class::TUML_LOWER, NAME_ENDS, &[], p, "name")?;
-    if r.at(Tok::Comma) {
-        r.symbol(Tok::Comma)?;
-        r.keyword("also")?;
-        r.keyword("called")?;
-        r.name(class::TUML_LOWER, NAME_ENDS, &[&[End::Word("or"), End::Class(class::TUML_LOWER)]], p, "otherNames")?;
-        while r.is("or") {
-            r.keyword("or")?;
-            r.name(class::TUML_LOWER, NAME_ENDS, &[&[End::Word("or"), End::Class(class::TUML_LOWER)]], p, "otherNames")?;
+        if let Some(v) = r.resume(read_block)? {
+            p.blocks.push(v);
         }
     }
-    r.symbol(Tok::Colon)?;
-    r.parsed(parsed::ATTRIBUTE_TYPE, p, "")?;
-    if r.at(Tok::Comma) {
-        r.symbol(Tok::Comma)?;
-        if r.is("initially") || r.is("the") {
-            if r.is("initially") {
-                r.keyword("initially")?;
-                r.parsed(parsed::FACTOR, p, "initial")?;
-            } else if r.is("the") {
-                r.keyword("the")?;
-                r.keyword("caller")?;
-                r.keyword("who")?;
-                r.keyword("creates")?;
-                r.keyword("it")?;
-                p.flag("creator");
-            } else {
-                return Err(r.expected("\"initially\""));
-            }
-            if r.at(Tok::Comma) {
-                r.symbol(Tok::Comma)?;
-                if r.is("personal") {
-                    r.keyword("personal")?;
-                    r.keyword("data")?;
-                    p.flag("personal");
-                } else if r.is("secret") {
-                    r.keyword("secret")?;
-                    p.flag("secret");
-                } else if r.is("not") {
-                    r.keyword("not")?;
-                    r.keyword("personal")?;
-                    r.keyword("data")?;
-                    p.flag("unmarked");
+    parts.made(r, at)
+}
+
+pub(crate) fn read_head(r: &mut Reader) -> Result<<HeadParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = HeadParts::default();
+    let p = &mut parts;
+    r.word("Model")?;
+    p.name = Some(r.tuml_upper("a model name")?);
+    r.punct(Tok::Comma)?;
+    r.word("version")?;
+    p.version = Some(r.tuml_version()?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        p.uses_list = Some(r.uses_list()?);
+    }
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_block(r: &mut Reader) -> Result<read::Block, Error> {
+    if r.is_word("A") {
+        if r.is_word_at(1, "text") {
+            read_text_maximum(r)
+        } else if r.starts(1, class::TUML_UPPER) {
+            if r.is_word_at(2, "is") {
+                if r.is_word_at(3, "defined") {
+                    read_code_declaration(r)
+                } else if r.is_word_at(3, "one") {
+                    read_enumeration(r)
+                } else if r.is_word_at(3, "text") {
+                    read_format_declaration(r)
+                } else if r.is_word_at(3, "an") {
+                    if r.is_word_at(4, "actor") {
+                        read_actor_declaration(r)
+                    } else {
+                        read_class_declaration(r)
+                    }
                 } else {
-                    return Err(r.expected("a word"));
+                    read_class_declaration(r)
+                }
+            } else if r.at_ahead(2, &Tok::Comma) {
+                read_format_declaration_or_class_declaration(r)
+            } else if r.is_word_at(2, "may") {
+                read_right_declaration(r)
+            } else {
+                read_class_declaration(r)
+            }
+        } else if r.starts(1, class::TUML_QUOTED) {
+            read_code_declaration(r)
+        } else {
+            read_class_declaration(r)
+        }
+    } else if r.is_word("Operation") {
+        if r.starts(1, class::TUML_CODE_OPERATION) {
+            read_code_declaration(r)
+        } else {
+            read_operation_declaration(r)
+        }
+    } else if r.is_word("An") {
+        if r.starts(1, class::TUML_UPPER) {
+            if r.is_word_at(2, "is") {
+                if r.is_word_at(3, "defined") {
+                    read_code_declaration(r)
+                } else if r.is_word_at(3, "one") {
+                    read_enumeration(r)
+                } else if r.is_word_at(3, "text") {
+                    read_format_declaration(r)
+                } else if r.is_word_at(3, "an") {
+                    if r.is_word_at(4, "actor") {
+                        read_actor_declaration(r)
+                    } else {
+                        read_class_declaration(r)
+                    }
+                } else {
+                    read_class_declaration(r)
+                }
+            } else if r.at_ahead(2, &Tok::Comma) {
+                read_format_declaration_or_class_declaration(r)
+            } else if r.is_word_at(2, "may") {
+                read_right_declaration(r)
+            } else {
+                read_class_declaration(r)
+            }
+        } else if r.starts(1, class::TUML_QUOTED) {
+            read_code_declaration(r)
+        } else {
+            read_class_declaration(r)
+        }
+    } else if r.is_word("The") {
+        if r.starts(1, class::TUML_UPPER) {
+            read_instance_declaration(r)
+        } else {
+            read_derived_declaration(r)
+        }
+    } else if r.is_word("Rule") {
+        read_rule_declaration(r)
+    } else if r.is_word("State") {
+        read_state_machine_declaration(r)
+    } else if r.is_word("Association") {
+        read_association_declaration(r)
+    } else if r.is_word("Query") {
+        read_query_declaration(r)
+    } else if r.is_word("Requirement") {
+        read_requirement_declaration(r)
+    } else if r.is_word("Preference") {
+        read_preference_declaration(r)
+    } else {
+        Err(r.error_value("a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\" or \"The\")"))
+    }
+}
+
+pub(crate) fn read_text_maximum(r: &mut Reader) -> Result<<TextMaximumParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = TextMaximumParts::default();
+    let p = &mut parts;
+    r.word("A")?;
+    r.word("text")?;
+    r.word("has")?;
+    r.word("at")?;
+    r.word("most")?;
+    p.length = Some(r.tuml_length("a whole number of characters")?);
+    r.word("characters")?;
+    r.word("unless")?;
+    r.word("it")?;
+    r.word("says")?;
+    r.word("otherwise")?;
+    r.punct(Tok::Period)?;
+    parts.made(r, at)
+}
+
+pub(crate) fn read_code_declaration(r: &mut Reader) -> Result<<CodeDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = CodeDeclarationParts::default();
+    let p = &mut parts;
+    if r.is_word("Operation") {
+        r.bump();
+        p.operation = true;
+        p.code = Some(r.tuml_code_operation()?);
+        r.word("is")?;
+        r.word("defined")?;
+        r.word("in")?;
+        r.word("code")?;
+    } else if r.is_word("A") || r.is_word("An") {
+        r.tuml_article()?;
+        p.code = Some(r.tuml_code_type()?);
+        r.word("is")?;
+        r.word("defined")?;
+        r.word("in")?;
+        p.place = Some(r.tuml_place()?);
+    } else {
+        return Err(r.error_value("a word"));
+    }
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_enumeration(r: &mut Reader) -> Result<<EnumerationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EnumerationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.name = Some(r.tuml_upper("a type name")?);
+    r.word("is")?;
+    r.word("one")?;
+    r.word("of")?;
+    if r.at(&Tok::Colon) {
+        if r.at_ahead(1, &Tok::Dash) || r.starts(1, class::TUML_DESCRIPTION) {
+            r.bump();
+            p.listed = true;
+            p.description = r.description();
+            r.dash_called("\"-\" and an enumeration value on each line (a description of a one-line enumeration goes after its \".\")")?;
+            if let Some(v) = r.item(read_listed_value)? {
+                p.values.push(v);
+            }
+            while r.at(&Tok::Dash) {
+                if let Some(v) = r.item(read_listed_value)? {
+                    p.values.push(v);
                 }
             }
-        } else if r.is("personal") {
-            r.keyword("personal")?;
-            r.keyword("data")?;
-            p.flag("personal");
-        } else if r.is("secret") {
-            r.keyword("secret")?;
-            p.flag("secret");
-        } else if r.is("not") {
-            r.keyword("not")?;
-            r.keyword("personal")?;
-            r.keyword("data")?;
-            p.flag("unmarked");
         } else {
-            return Err(r.expected("a word"));
-        }
-    }
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    Ok(())
-}
-
-fn r_derived_declaration(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("The")?;
-    r.name(class::TUML_LOWER, NAME_ENDS, &[&[End::Word("of"), End::Class(class::TUML_SMALL_ARTICLE)]], p, "name")?;
-    r.keyword("of")?;
-    r.word(class::TUML_SMALL_ARTICLE, p, "article")?;
-    r.word(class::TUML_UPPER, p, "className")?;
-    r.keyword("is")?;
-    r.parsed(parsed::VALUE, p, "value")?;
-    r.symbol(Tok::Period)?;
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    Ok(())
-}
-
-fn r_rule_declaration(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("Rule")?;
-    r.word(class::TUML_QUOTED, p, "name")?;
-    r.keyword("for")?;
-    r.word(class::TUML_SMALL_ARTICLE, p, "article")?;
-    r.word(class::TUML_UPPER, p, "className")?;
-    if r.is("with") {
-        r.keyword("with")?;
-        r.object("ParameterText", p, "params", r_named_parameter)?;
-        while r.is("and") {
-            r.keyword("and")?;
-            r.object("ParameterText", p, "params", r_named_parameter)?;
-        }
-    }
-    r.symbol(Tok::Colon)?;
-    r.parsed(parsed::CONDITION, p, "condition")?;
-    r.symbol(Tok::Period)?;
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    Ok(())
-}
-
-fn r_operation_declaration(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("Operation")?;
-    r.name(class::TUML_LOWER, NAME_ENDS, &[&[End::Word("gives"), End::Any], &[End::Word("with"), End::Class(class::TUML_LOWER)], &[End::Word("for"), End::Class(class::TUML_SMALL_ARTICLE)]], p, "name")?;
-    if r.is("for") {
-        r.keyword("for")?;
-        r.word(class::TUML_SMALL_ARTICLE, p, "article")?;
-        r.word(class::TUML_UPPER, p, "context")?;
-    }
-    if r.is("with") {
-        r.keyword("with")?;
-        r.object("ParameterText", p, "params", r_named_parameter)?;
-        while r.is("and") {
-            r.keyword("and")?;
-            r.object("ParameterText", p, "params", r_named_parameter)?;
-        }
-    }
-    r.keyword("gives")?;
-    r.parsed(parsed::PARAMETER_TYPE, p, "result")?;
-    if r.is("or") {
-        r.keyword("or")?;
-        r.keyword("refuses")?;
-        p.flag("refuses");
-    }
-    if r.at(Tok::Comma) {
-        r.symbol(Tok::Comma)?;
-        r.keyword("decreasing")?;
-        r.keyword("the")?;
-        r.name(class::TUML_LOWER, NAME_ENDS, &[], p, "measure")?;
-        r_operation_body(r, p)?;
-    } else if r.at(Tok::Colon) {
-        r_operation_body(r, p)?;
-    } else if r.at(Tok::Period) {
-        r.symbol(Tok::Period)?;
-        if r.starts(class::TUML_DESCRIPTION) {
-            r.word(class::TUML_DESCRIPTION, p, "description")?;
+            r.bump();
+            p.values.push(read_value_name(r)?);
+            while r.at(&Tok::Comma) {
+                r.bump();
+                p.values.push(read_value_name(r)?);
+            }
+            r.punct(Tok::Period)?;
+            p.description = r.description();
         }
     } else {
-        return Err(r.expected("\",\" or \".\""));
+        return Err(r.error_value("\":\""));
     }
-    Ok(())
+    parts.made(r, at)
 }
 
-fn r_operation_body(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.symbol(Tok::Colon)?;
-    if r.starts(class::TUML_DESCRIPTION) {
-        r.word(class::TUML_DESCRIPTION, p, "description")?;
-    }
-    r.parsed(parsed::CASE_LINE, p, "cases")?;
-    while r.begins(parsed::CASE_LINE) {
-        r.parsed(parsed::CASE_LINE, p, "cases")?;
-    }
-    Ok(())
+pub(crate) fn read_listed_value(r: &mut Reader) -> Result<<EnumerationValueParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EnumerationValueParts::default();
+    let p = &mut parts;
+    r_value_name(r, p)?;
+    p.description = r.description();
+    parts.made(r, at)
 }
 
-fn r_named_parameter(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.name(class::TUML_LOWER, NAME_ENDS, &[], p, "name")?;
-    r.symbol(Tok::LParen)?;
-    r.parsed(parsed::PARAMETER_TYPE, p, "")?;
-    r.symbol(Tok::RParen)?;
-    Ok(())
-}
-
-fn r_instance_declaration(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.keyword("The")?;
-    r.word(class::TUML_LAST, p, "className")?;
-    r.word(class::TUML_UPPER, p, "name")?;
-    if r.is("has") {
-        r.keyword("has")?;
-        r.symbol(Tok::Colon)?;
-        if r.starts(class::TUML_DESCRIPTION) {
-            r.word(class::TUML_DESCRIPTION, p, "description")?;
+fn r_value_name(r: &mut Reader, p: &mut EnumerationValueParts) -> Result<(), Error> {
+    p.name = Some(r.tuml_upper("an enumeration value")?);
+    if r.at(&Tok::LParen) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        r_value_other_name(r, p)?;
+        while r.is_word("or") {
+            r.bump();
+            r_value_other_name(r, p)?;
         }
-        r.symbol(Tok::Dash)?;
-        r.object("SlotLine", p, "slots", r_slot_line)?;
-        while r.at(Tok::Dash) {
-            r.symbol(Tok::Dash)?;
-            r.object("SlotLine", p, "slots", r_slot_line)?;
+        r.punct(Tok::RParen)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn read_value_name(r: &mut Reader) -> Result<<EnumerationValueParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EnumerationValueParts::default();
+    r_value_name(r, &mut parts)?;
+    parts.made(r, at)
+}
+
+fn r_value_other_name(r: &mut Reader, p: &mut EnumerationValueParts) -> Result<(), Error> {
+    p.other_names.push(r.tuml_upper("another name of the value")?);
+    Ok(())
+}
+
+pub(crate) fn read_format_declaration(r: &mut Reader) -> Result<<FormatDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = FormatDeclarationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.name = Some(r.tuml_upper("a type name")?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        p.other_names.push(r.tuml_upper("another name of the class")?);
+        while r.is_word("or") {
+            r.bump();
+            p.other_names.push(r.tuml_upper("another name of the class")?);
         }
-    } else if r.at(Tok::Period) {
-        r.symbol(Tok::Period)?;
-        if r.starts(class::TUML_DESCRIPTION) {
-            r.word(class::TUML_DESCRIPTION, p, "description")?;
+        r.punct(Tok::Comma)?;
+    }
+    r.word("is")?;
+    r.word("text")?;
+    if r.begins_format_length() {
+        p.format_length = Some(r.format_length()?);
+    }
+    if r.is_word("written") {
+        r.bump();
+        r.word("as")?;
+        p.pattern = Some(r.pattern()?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        if r.is_word("personal") {
+            r.bump();
+            r.word("data")?;
+            p.personal = true;
+        } else if r.is_word("secret") {
+            r.bump();
+            p.secret = true;
+        } else {
+            return Err(r.error_value("\"personal data\" or \"secret\""));
+        }
+    }
+    r.punct_called(Tok::Period, "\"written as\", a length (\"of at most 80 characters\"), a mark (\", personal data\") or \".\"")?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_actor_declaration(r: &mut Reader) -> Result<<ActorDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ActorDeclarationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.name = Some(r.tuml_upper("an actor name")?);
+    r.word("is")?;
+    r.word("an")?;
+    r.word("actor")?;
+    if r.is_word("and") || r.left_out("and") {
+        r.word("and")?;
+        r.word("a")?;
+        r.word("kind")?;
+        r.word("of")?;
+        p.general = Some(r.tuml_upper("the actor it is a kind of")?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("held")?;
+        r.word("by")?;
+        r.punct(Tok::Colon)?;
+        p.description = r.description();
+        if let Some(v) = r.item(read_holder_line)? {
+            p.holders.push(v);
+        }
+        while r.at(&Tok::Dash) {
+            if let Some(v) = r.item(read_holder_line)? {
+                p.holders.push(v);
+            }
+        }
+    } else if r.at(&Tok::Period) {
+        r.bump();
+        p.description = r.description();
+    } else {
+        return Err(r.error_value("\", held by:\" or \".\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_holder_line(r: &mut Reader) -> Result<<HolderLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = HolderLineParts::default();
+    let p = &mut parts;
+    if r.is_word("every") {
+        r.bump();
+        r.word("caller")?;
+        p.everyone = true;
+    } else if r.is_word("the") {
+        r.bump();
+        p.attribute = Some(r.tuml_name_short("the attribute that names the caller", NAME_ENDS, &[&[End::Word("of"), End::Word("each")], &[End::Word("of"), End::Word("a")], &[End::Word("of"), End::Word("an")]])?);
+        r.word("of")?;
+        if r.is_word("each") {
+            r.bump();
+            p.element = Some(r.tuml_words_short("an element name", NAME_ENDS, &[&[End::Word("of"), End::Word("the")]])?);
+            r.word("of")?;
+            r.word("the")?;
+            p.list = Some(r.tuml_name_short("a list attribute", NAME_ENDS, &[&[End::Word("of"), End::Word("a")], &[End::Word("of"), End::Word("an")]])?);
+            r.word("of")?;
+            p.class_name = Some(r.tuml_a_class("a class name")?);
+            if r.is_word("such") {
+                r.bump();
+                r.word("that")?;
+                p.condition = Some(Reader::condition(r)?);
+            }
+        } else if r.is_word("a") || r.is_word("an") {
+            p.class_name = Some(r.tuml_a_class("a class name")?);
+        } else {
+            return Err(r.error_value("\"each\", \"a\" or \"an\""));
         }
     } else {
-        return Err(r.expected("\"has:\" or \".\""));
+        return Err(r.error_value("\"every caller\" or \"the\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_right_declaration(r: &mut Reader) -> Result<<RightDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = RightDeclarationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.actor = Some(r.tuml_upper("an actor name")?);
+    r.word("may")?;
+    if r.is_word("query") {
+        r.bump();
+        r.word("the")?;
+        p.query = Some(r.tuml_name("a query name", NAME_ENDS, &[&[End::Word("with"), End::Word("the")], &[End::Word("of"), End::Word("its")]])?);
+        if r.is_word("of") {
+            r.bump();
+            r.word("its")?;
+            r_right_owner(r, p)?;
+        }
+        if r.is_word("with") {
+            r.bump();
+            r.word("the")?;
+            r.word("caller")?;
+            r.word("as")?;
+            r.word("the")?;
+            p.caller = Some(r.tuml_words("a parameter name", NAME_ENDS, &[])?);
+        }
+    } else {
+        p.actions.push(r.tuml_words("an action (create, read, change, delete or an event)", NAME_ENDS, &[&[End::Word("and"), End::Class(class::TUML_LOWER)], &[End::Word("a"), End::Class(class::TUML_UPPER)], &[End::Word("an"), End::Class(class::TUML_UPPER)]])?);
+        if r.is_word("and") || r.at(&Tok::Comma) {
+            while r.at(&Tok::Comma) {
+                r.bump();
+                p.actions.push(r.tuml_words("an action", NAME_ENDS, &[&[End::Word("and"), End::Class(class::TUML_LOWER)]])?);
+            }
+            r.word("and")?;
+            p.actions.push(r.tuml_words("an action", NAME_ENDS, &[&[End::Word("a"), End::Class(class::TUML_UPPER)], &[End::Word("an"), End::Class(class::TUML_UPPER)]])?);
+        }
+        p.class_name = Some(r.tuml_a_class("a class name")?);
+        if r.is_word("of") {
+            r.bump();
+            r.word("its")?;
+            r_right_owner(r, p)?;
+        }
+    }
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_right_owner(r: &mut Reader, p: &mut RightDeclarationParts) -> Result<(), Error> {
+    p.owner_end = Some(r.tuml_name("an association end name", NAME_ENDS, &[])?);
+    Ok(())
+}
+
+pub(crate) fn read_operation_declaration(r: &mut Reader) -> Result<<OperationDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = OperationDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Operation")?;
+    p.name = Some(r.tuml_lower("an operation name", NAME_ENDS, &[&[End::Word("gives"), End::Any], &[End::Word("with"), End::Class(class::TUML_LOWER)], &[End::Word("for"), End::Word("a")], &[End::Word("for"), End::Word("an")]])?);
+    if r.is_word("for") || r.left_out("for") {
+        r.word_before_article("for")?;
+        r.tuml_small_article()?;
+        p.context = Some(r.tuml_upper("a class name")?);
+    }
+    if r.is_word("with") {
+        r.bump();
+        p.params.push(read_operation_parameter(r)?);
+        while r.is_word("and") {
+            r.bump();
+            p.params.push(read_operation_parameter(r)?);
+        }
+    }
+    r.word("gives")?;
+    p.result = Some(Reader::result_type(r)?);
+    if r.is_word("or") {
+        r.bump();
+        r.word("refuses")?;
+        p.refuses = true;
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("decreasing")?;
+        r.word("the")?;
+        p.measure = Some(r.tuml_lower("a parameter name", NAME_ENDS, &[])?);
+        r.punct_called(Tok::Colon, "\":\" (only an operation with a body calls itself, so only one has a measure)")?;
+        r_operation_body(r, p)?;
+    } else if r.at(&Tok::Colon) {
+        r.bump();
+        r_operation_body(r, p)?;
+    } else if r.at(&Tok::Period) {
+        r.bump();
+        p.description = r.description();
+    } else {
+        return Err(r.error_value("\":\", \",\" or \".\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_operation_parameter(r: &mut Reader) -> Result<<ParameterTextParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ParameterTextParts::default();
+    let p = &mut parts;
+    p.name = Some(r.tuml_lower("a parameter name", NAME_ENDS, &[])?);
+    r.punct(Tok::LParen)?;
+    p.list_type = Some(r.list_type()?);
+    r.punct(Tok::RParen)?;
+    parts.made(r, at)
+}
+
+fn r_operation_body(r: &mut Reader, p: &mut OperationDeclarationParts) -> Result<(), Error> {
+    p.description = r.description();
+    if let Some(v) = r.item(read_case_line)? {
+        p.cases.push(v);
+    }
+    while r.at(&Tok::Dash) {
+        if let Some(v) = r.item(read_case_line)? {
+            p.cases.push(v);
+        }
     }
     Ok(())
 }
 
-fn r_slot_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
-    r.name(class::TUML_NAME, NAME_ENDS, &[], p, "feature")?;
-    r.symbol(Tok::Colon)?;
-    r.parsed(parsed::SLOT_VALUES, p, "")?;
+pub(crate) fn read_case_line(r: &mut Reader) -> Result<<CaseLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = CaseLineParts::default();
+    let p = &mut parts;
+    if r.is_word("refuses") {
+        r.bump();
+    } else {
+        p.result = Some(Reader::value(r)?);
+    }
+    if r.is_word("if") {
+        r.bump();
+        if r.begins_kind_test() {
+            p.kind_test = Some(r.kind_test()?);
+            if r.is_word("and") {
+                r.bump();
+                p.condition = Some(Reader::case_condition(r)?);
+            }
+        } else {
+            p.condition = Some(Reader::condition(r)?);
+        }
+    } else if r.is_word("otherwise") {
+        r.bump();
+    } else {
+        return Err(r.error_value("\"if\" or \"otherwise\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_class_declaration(r: &mut Reader) -> Result<<ClassDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ClassDeclarationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.name = Some(r.tuml_upper("a type name")?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        p.other_names.push(r.tuml_upper("another name of the class")?);
+        while r.is_word("or") {
+            r.bump();
+            p.other_names.push(r.tuml_upper("another name of the class")?);
+        }
+        r.punct(Tok::Comma)?;
+    }
+    r_class_text(r, p)?;
+    parts.made(r, at)
+}
+
+fn r_class_text(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Error> {
+    if r.is_word("is") {
+        r.bump();
+        if r.is_word("an") {
+            if r.is_word_at(1, "abstract") {
+                r.bump();
+                r.bump();
+                p.r#abstract = true;
+                r.word("kind")?;
+                r.word("of")?;
+                p.general = Some(r.tuml_upper("a type name")?);
+            } else if r.is_word_at(1, "kind") {
+                r.bump();
+                r.bump();
+                r.word("of")?;
+                p.general = Some(r.tuml_upper("a type name")?);
+            } else {
+                return Err(r.error_ahead(1, "\"abstract\" or \"kind\""));
+            }
+        } else if r.is_word("abstract") {
+            r.bump();
+            p.r#abstract = true;
+        } else if r.is_word("a") {
+            if r.is_word_at(1, "kind") {
+                r.bump();
+                r.bump();
+                r.word("of")?;
+                p.general = Some(r.tuml_upper("a type name")?);
+            } else if r.is_word_at(1, "abstract") {
+                r.bump();
+                r.bump();
+                p.r#abstract = true;
+                r.word("kind")?;
+                r.word("of")?;
+                p.general = Some(r.tuml_upper("a type name")?);
+            } else {
+                return Err(r.error_ahead(1, "\"kind\" or \"abstract\""));
+            }
+        } else {
+            return Err(r.error_value("\"abstract\", \"a kind of\", \"an actor\", \"text written as\" or, with no other names, \"one of\" or \"defined in code\""));
+        }
+        r_class_rest(r, p)?;
+    } else if r.is_word("belongs") {
+        r.bump();
+        r.word("to")?;
+        p.owners.push(r.tuml_a_class("the class of an owner")?);
+        r.word("or")?;
+        p.owners.push(r.tuml_a_class("the class of the other owner")?);
+        r_class_rest(r, p)?;
+    } else if r.is_word("has") {
+        r.bump();
+        if r.at(&Tok::Colon) {
+            r.bump();
+            r_class_body(r, p)?;
+        } else if r.is_word("no") {
+            r.bump();
+            r.word("attributes")?;
+            r.punct(Tok::Period)?;
+            p.description = r.description();
+        } else {
+            return Err(r.error_value("\":\" or \"no\""));
+        }
+    } else {
+        return Err(r.error_value("\"has\", \"is a kind of\", \"is abstract\" or \"belongs to\""));
+    }
     Ok(())
 }
+
+fn r_class_rest(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Error> {
+    if r.is_word("and") {
+        r.bump();
+        r.word("has")?;
+        r.punct(Tok::Colon)?;
+        r_class_body(r, p)?;
+    } else if r.at(&Tok::Period) {
+        r.bump();
+        p.description = r.description();
+    } else {
+        return Err(r.error_value("\"and\" or \".\""));
+    }
+    Ok(())
+}
+
+fn r_class_body(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Error> {
+    p.description = r.description();
+    if let Some(v) = r.item(read_attribute_line)? {
+        p.attributes.push(v);
+    }
+    while r.at(&Tok::Dash) {
+        if let Some(v) = r.item(read_attribute_line)? {
+            p.attributes.push(v);
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn read_attribute_line(r: &mut Reader) -> Result<<AttributeLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = AttributeLineParts::default();
+    let p = &mut parts;
+    p.name = Some(r.tuml_lower("an attribute name", NAME_ENDS, &[])?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        r_attribute_other_name(r, p)?;
+        while r.is_word("or") {
+            r.bump();
+            r_attribute_other_name(r, p)?;
+        }
+    }
+    r.punct(Tok::Colon)?;
+    p.attribute_type = Some(r.attribute_type()?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        if r.is_word("initially") || r.is_word("the") {
+            if r.is_word("initially") {
+                r.bump();
+                p.initial = Some(Reader::factor(r)?);
+            } else if r.is_word("the") {
+                r.bump();
+                r.word("caller")?;
+                r.word("who")?;
+                r.word("creates")?;
+                r.word("it")?;
+                p.creator = true;
+            } else {
+                return Err(r.error_value("\"initially\""));
+            }
+            if r.at(&Tok::Comma) {
+                r.bump();
+                r_attribute_mark(r, p)?;
+            }
+        } else if r.is_word("personal") || r.is_word("secret") || r.is_word("not") {
+            r_attribute_mark(r, p)?;
+        } else {
+            return Err(r.error_value("\"initially\", \"the caller who creates it\", \"personal data\", \"secret\" or \"not personal data\""));
+        }
+    }
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_attribute_other_name(r: &mut Reader, p: &mut AttributeLineParts) -> Result<(), Error> {
+    p.other_names.push(r.tuml_lower("another name of the attribute", NAME_ENDS, &[])?);
+    Ok(())
+}
+
+fn r_attribute_mark(r: &mut Reader, p: &mut AttributeLineParts) -> Result<(), Error> {
+    if r.is_word("personal") {
+        r.bump();
+        r.word("data")?;
+        p.personal = true;
+    } else if r.is_word("secret") {
+        r.bump();
+        p.secret = true;
+    } else if r.is_word("not") {
+        r.bump();
+        r.word("personal")?;
+        r.word("data")?;
+        p.unmarked = true;
+    } else {
+        return Err(r.error_value("\"personal data\", \"secret\" or \"not personal data\""));
+    }
+    Ok(())
+}
+
+pub(crate) fn read_instance_declaration(r: &mut Reader) -> Result<<InstanceDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = InstanceDeclarationParts::default();
+    let p = &mut parts;
+    r.word("The")?;
+    p.class_name = Some(r.tuml_last("a class name")?);
+    p.name = Some(r.tuml_upper("the name of the instance")?);
+    if r.is_word("has") {
+        r.bump();
+        r.punct(Tok::Colon)?;
+        p.description = r.description();
+        if let Some(v) = r.item(read_slot_line)? {
+            p.slots.push(v);
+        }
+        while r.at(&Tok::Dash) {
+            if let Some(v) = r.item(read_slot_line)? {
+                p.slots.push(v);
+            }
+        }
+    } else if r.at(&Tok::Period) {
+        r.bump();
+        p.description = r.description();
+    } else {
+        return Err(r.error_value("\"has:\" or \".\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_slot_line(r: &mut Reader) -> Result<<SlotLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = SlotLineParts::default();
+    let p = &mut parts;
+    p.feature = Some(r.tuml_name("an attribute or the end of an association", NAME_ENDS, &[])?);
+    r.punct(Tok::Colon)?;
+    p.slot_values = Some(r.slot_values()?);
+    parts.made(r, at)
+}
+
+pub(crate) fn read_derived_declaration(r: &mut Reader) -> Result<<DerivedDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = DerivedDeclarationParts::default();
+    let p = &mut parts;
+    r.word("The")?;
+    p.name = Some(r.tuml_short("an element name", NAME_ENDS, &[&[End::Word("of"), End::Word("a")], &[End::Word("of"), End::Word("an")]])?);
+    r.word_before_article("of")?;
+    r.tuml_small_article()?;
+    p.class_name = Some(r.tuml_upper("a class name")?);
+    r.word("is")?;
+    p.value = Some(Reader::value(r)?);
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_rule_declaration(r: &mut Reader) -> Result<<RuleDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = RuleDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Rule")?;
+    p.name = Some(r.tuml_quoted_words("the rule name in quotes")?);
+    r.word_before_article("for")?;
+    r.tuml_small_article()?;
+    p.class_name = Some(r.tuml_upper("a type name")?);
+    if r.is_word("with") {
+        r.bump();
+        p.params.push(read_named_parameter(r)?);
+        while r.is_word("and") {
+            r.bump();
+            p.params.push(read_named_parameter(r)?);
+        }
+    }
+    r.punct(Tok::Colon)?;
+    p.condition = Some(Reader::condition(r)?);
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_named_parameter(r: &mut Reader) -> Result<<ParameterTextParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ParameterTextParts::default();
+    let p = &mut parts;
+    p.name = Some(r.tuml_lower("a parameter name", NAME_ENDS, &[])?);
+    r.punct(Tok::LParen)?;
+    p.value_type = Some(r.value_type()?);
+    r.punct(Tok::RParen)?;
+    parts.made(r, at)
+}
+
+pub(crate) fn read_state_machine_declaration(r: &mut Reader) -> Result<<StateMachineDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = StateMachineDeclarationParts::default();
+    let p = &mut parts;
+    r.word("State")?;
+    r.word("machine")?;
+    p.name = Some(r.tuml_upper("a state machine name")?);
+    r.word_before_article("for")?;
+    r.tuml_small_article()?;
+    p.class_name = Some(r.tuml_upper("a type name")?);
+    r.punct(Tok::Colon)?;
+    p.description = r.description();
+    if r.starts(0, class::TUML_NO_STATES) {
+        r.tuml_no_states()?;
+    } else if r.at(&Tok::Dash) {
+        if r.is_word_at(1, "states") {
+            if r.at_ahead(2, &Tok::Colon) {
+                if r.at_ahead(3, &Tok::Dash) {
+                    r.bump();
+                    p.listed = true;
+                    r.bump();
+                    r.bump();
+                    if let Some(v) = r.item(read_listed_state)? {
+                        p.states.push(v);
+                    }
+                    while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_UPPER, "a state name") {
+                        if let Some(v) = r.item(read_listed_state)? {
+                            p.states.push(v);
+                        }
+                    }
+                } else {
+                    r.bump();
+                    r.bump();
+                    r.bump();
+                    p.states.push(read_state_name(r)?);
+                    while r.at(&Tok::Comma) {
+                        r.bump();
+                        p.states.push(read_state_name(r)?);
+                    }
+                }
+            } else {
+                return Err(r.error_ahead(2, "\":\""));
+            }
+        } else {
+            return Err(r.error_ahead(1, "\"states\""));
+        }
+    } else {
+        return Err(r.error_value("\"-\" and the states"));
+    }
+    while r.at(&Tok::Dash) {
+        if let Some(v) = r.item(read_transition_line)? {
+            p.transitions.push(v);
+        }
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_listed_state(r: &mut Reader) -> Result<<StateLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = StateLineParts::default();
+    let p = &mut parts;
+    r_state_name(r, p)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_state_name(r: &mut Reader, p: &mut StateLineParts) -> Result<(), Error> {
+    p.name = Some(r.tuml_upper("a state name")?);
+    if r.at(&Tok::LParen) {
+        r.bump();
+        if r.is_word("initial") {
+            r.bump();
+            p.initial = true;
+            if r.is_word("and") {
+                r.bump();
+                r.word("final")?;
+                p.r#final = true;
+            }
+            r_state_other_names(r, p)?;
+        } else if r.is_word("final") {
+            r.bump();
+            p.r#final = true;
+            r_state_other_names(r, p)?;
+        } else if r.is_word("also") {
+            r.bump();
+            r.word("called")?;
+            r_state_other_name(r, p)?;
+            while r.is_word("or") {
+                r.bump();
+                r_state_other_name(r, p)?;
+            }
+        } else {
+            return Err(r.error_value("\"initial\", \"final\" or \"also called\""));
+        }
+        r.punct(Tok::RParen)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn read_state_name(r: &mut Reader) -> Result<<StateLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = StateLineParts::default();
+    r_state_name(r, &mut parts)?;
+    parts.made(r, at)
+}
+
+fn r_state_other_names(r: &mut Reader, p: &mut StateLineParts) -> Result<(), Error> {
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        r_state_other_name(r, p)?;
+        while r.is_word("or") {
+            r.bump();
+            r_state_other_name(r, p)?;
+        }
+    }
+    Ok(())
+}
+
+fn r_state_other_name(r: &mut Reader, p: &mut StateLineParts) -> Result<(), Error> {
+    p.other_names.push(r.tuml_upper("another name of the state")?);
+    Ok(())
+}
+
+pub(crate) fn read_transition_line(r: &mut Reader) -> Result<<TransitionLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = TransitionLineParts::default();
+    let p = &mut parts;
+    if r.is_word("after") {
+        r.bump();
+        p.after = Some(r.tuml_duration()?);
+    } else if r.is_word("on") {
+        r.bump();
+        p.event = Some(r.tuml_words("an event name", NAME_ENDS, &[&[End::Word("with"), End::Class(class::TUML_LOWER)]])?);
+        if r.is_word("with") {
+            r.bump();
+            p.params.push(read_named_parameter(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.params.push(read_named_parameter(r)?);
+            }
+        }
+    } else {
+        return Err(r.error_value("\"after\" or \"on\""));
+    }
+    r.punct(Tok::Comma)?;
+    p.source = Some(r.tuml_last("a state name")?);
+    r.word("becomes")?;
+    p.target = Some(r.tuml_last("a state name")?);
+    if r.is_word("if") {
+        r.bump();
+        p.guard = Some(Reader::condition(r)?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        if r.is_word("then") {
+            r.bump();
+            p.effects.push(read_effect(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.effects.push(read_effect(r)?);
+            }
+            if r.at(&Tok::Comma) {
+                r.bump();
+                r.word("afterwards")?;
+                p.afterwards = Some(Reader::condition(r)?);
+            }
+        } else if r.is_word("afterwards") {
+            r.bump();
+            p.afterwards = Some(Reader::condition(r)?);
+        } else {
+            return Err(r.error_value("\"then\" or \"afterwards\""));
+        }
+    }
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_effect(r: &mut Reader) -> Result<<EffectParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EffectParts::default();
+    let p = &mut parts;
+    if r.is_word("set") {
+        r.word("set")?;
+        r.word("the")?;
+        p.target = Some(r.tuml_name("an attribute name", NAME_ENDS, &[&[End::Word("to"), End::Any]])?);
+        r.word("to")?;
+        if r.begins_call() {
+            p.kind = Some(EffectKind::CallEffect);
+            p.call = Some(r.call()?);
+        } else {
+            p.kind = Some(EffectKind::SetEffect);
+            p.value = Some(Reader::set_value(r)?);
+        }
+    } else if r.is_word("clear") {
+        p.kind = Some(EffectKind::UpdateEffect);
+        r.bump();
+        p.clear = true;
+        r.word("the")?;
+        p.list = Some(r.tuml_name("a list attribute name", NAME_ENDS, &[])?);
+    } else if r.is_word("add") {
+        p.kind = Some(EffectKind::UpdateEffect);
+        r.bump();
+        p.value = Some(Reader::value(r)?);
+        r.word("to")?;
+        r.word("the")?;
+        p.list = Some(r.tuml_name("a list attribute name", NAME_ENDS, &[])?);
+    } else {
+        return Err(r.error_value("\"set\", \"add\" or \"clear\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_association_declaration(r: &mut Reader) -> Result<<AssociationDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = AssociationDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Association")?;
+    p.name = Some(r.tuml_upper("an association name")?);
+    r.punct(Tok::Colon)?;
+    p.description = r.description();
+    r.dash_called("\"-\" (an association has at least two ends)")?;
+    if let Some(v) = r.item(read_end_line)? {
+        p.ends.push(v);
+    }
+    r.dash_called("\"-\" (an association has at least two ends)")?;
+    if let Some(v) = r.item(read_end_line)? {
+        p.ends.push(v);
+    }
+    while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_LOWER, "an association end name") {
+        if let Some(v) = r.item(read_end_line)? {
+            p.ends.push(v);
+        }
+    }
+    while r.at(&Tok::Dash) {
+        if let Some(v) = r.item(read_reading_line)? {
+            p.readings.push(v);
+        }
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_end_line(r: &mut Reader) -> Result<<EndLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EndLineParts::default();
+    let p = &mut parts;
+    p.name = Some(r.tuml_lower("an association end name", NAME_ENDS, &[])?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        r_end_other_name(r, p)?;
+        while r.is_word("or") {
+            r.bump();
+            r_end_other_name(r, p)?;
+        }
+    }
+    r.punct(Tok::Colon)?;
+    p.participant_type = Some(r.participant_type()?);
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_end_other_name(r: &mut Reader, p: &mut EndLineParts) -> Result<(), Error> {
+    p.other_names.push(r.tuml_lower("another name of the end", NAME_ENDS, &[])?);
+    Ok(())
+}
+
+pub(crate) fn read_reading_line(r: &mut Reader) -> Result<<ReadingLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ReadingLineParts::default();
+    let p = &mut parts;
+    r.word_called("the", "another end, named in lowercase words, or \"the\" of a reading (\"- the house contains the spaces\"), after the ends")?;
+    p.reading_words = Some(r.reading_words()?);
+    parts.made(r, at)
+}
+
+pub(crate) fn read_query_declaration(r: &mut Reader) -> Result<<QueryDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = QueryDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Query")?;
+    p.name = Some(r.tuml_lower("a query name", NAME_ENDS, &[&[End::Word("with"), End::Class(class::TUML_LOWER)], &[End::Word("for"), End::Word("a")], &[End::Word("for"), End::Word("an")]])?);
+    if r.is_word("for") || r.left_out("for") {
+        r.word_before_article("for")?;
+        r.tuml_small_article()?;
+        p.context = Some(r.tuml_upper("a class name")?);
+    }
+    if r.is_word("with") {
+        r.bump();
+        p.params.push(read_named_parameter(r)?);
+        while r.is_word("and") {
+            r.bump();
+            p.params.push(read_named_parameter(r)?);
+        }
+    }
+    r.punct(Tok::Colon)?;
+    if r.is_word("the") {
+        r.bump();
+        if r.is_word("distinct") && r.starts(1, class::TUML_LOWER) {
+            r.bump();
+            p.unique = true;
+        }
+        p.projection = Some(r.tuml_name_short("an attribute name", NAME_ENDS, &[&[End::Word("of"), End::Word("each")]])?);
+        r.word("of")?;
+    }
+    r.word("each")?;
+    if r.starts(0, class::TUML_UPPER) {
+        p.selects = Some(r.tuml_upper("a class name")?);
+        if r.is_word("reachable") {
+            r.bump();
+            r.word("through")?;
+            r.word("the")?;
+            p.follows = Some(r.tuml_name("an association end name", NAME_ENDS, &[&[End::Word("such"), End::Word("that")], &[End::Word("with"), End::Word("its")]])?);
+        }
+    } else {
+        p.element = Some(r.tuml_each("the name of an element")?);
+        r.word("of")?;
+        r.word("the")?;
+        p.list = Some(r.tuml_name("a list attribute", NAME_ENDS, &[&[End::Word("such"), End::Word("that")], &[End::Word("with"), End::Word("its")]])?);
+    }
+    if r.is_word("with") {
+        r.bump();
+        r.word("its")?;
+        p.joined = Some(r.tuml_name("an association end name", NAME_ENDS, &[&[End::Word("such"), End::Word("that")]])?);
+    }
+    if r.is_word("such") {
+        r.bump();
+        r.word("that")?;
+        p.condition = Some(Reader::condition(r)?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        if r.is_word("ordered") {
+            r.bump();
+            r.word("by")?;
+            r.word("the")?;
+            p.order_key = Some(r.order_key()?);
+            if r.is_word("of") {
+                r.bump();
+                r.word("the")?;
+                p.order_end = Some(r.tuml_name("an association end name", NAME_ENDS, &[])?);
+            }
+            if r.at(&Tok::Comma) {
+                r.bump();
+                if r.is_word("highest") {
+                    r.bump();
+                    r.word("first")?;
+                    p.descending = true;
+                    if r.at(&Tok::Comma) {
+                        r.bump();
+                        r_query_pages(r, p)?;
+                    }
+                } else if r.is_word("in") {
+                    r_query_pages(r, p)?;
+                } else {
+                    return Err(r.error_value("\"highest first\" or \"in pages of at most\""));
+                }
+            }
+        } else if r.is_word("in") {
+            r_query_pages(r, p)?;
+        } else {
+            return Err(r.error_value("\"ordered by the\" or \"in pages of at most\""));
+        }
+    }
+    r.punct(Tok::Period)?;
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_query_pages(r: &mut Reader, p: &mut QueryDeclarationParts) -> Result<(), Error> {
+    r.word("in")?;
+    r.word("pages")?;
+    r.word("of")?;
+    r.word("at")?;
+    r.word("most")?;
+    p.page = Some(r.tuml_number("the most answers of a page (a whole number)")?);
+    Ok(())
+}
+
+pub(crate) fn read_requirement_declaration(r: &mut Reader) -> Result<<RequirementDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = RequirementDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Requirement")?;
+    p.name = Some(r.tuml_requirement_name()?);
+    if r.is_word("for") || r.left_out("for") {
+        r.word_before_article("for")?;
+        r.tuml_small_article()?;
+        p.context = Some(r.tuml_upper("a class name")?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("refining")?;
+        p.refines.push(r.tuml_requirement_name()?);
+        while r.is_word("and") {
+            r.bump();
+            p.refines.push(r.tuml_requirement_name()?);
+        }
+    }
+    if r.at(&Tok::Colon) {
+        r.bump();
+        p.description = r.description();
+        if let Some(v) = r.item(Reader::tuml_trace)? {
+            p.items.push(v);
+        }
+        while r.at(&Tok::Dash) {
+            if let Some(v) = r.item(Reader::tuml_trace)? {
+                p.items.push(v);
+            }
+        }
+    } else if r.at(&Tok::Period) {
+        r.bump();
+        p.description = r.description();
+    } else {
+        return Err(r.error_value("\":\" or \".\""));
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_preference_declaration(r: &mut Reader) -> Result<<PreferenceDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = PreferenceDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Preference")?;
+    p.name = Some(r.tuml_quoted_words("the preference name in quotes")?);
+    r.word_before_article("for")?;
+    r.tuml_small_article()?;
+    p.class_name = Some(r.tuml_last("a class name")?);
+    r.punct(Tok::Colon)?;
+    p.condition = Some(Reader::condition(r)?);
+    r.punct(Tok::Period)?;
+    if r.at(&Tok::Dash) && r.is_word_at(1, "weight") {
+        r.bump();
+        r.bump();
+        p.weight = Some(r.tuml_integer("a whole number")?);
+    }
+    if r.at(&Tok::Dash) && r.is_word_at(1, "applies") {
+        r.bump();
+        r.bump();
+        r.word("if")?;
+        p.applies = Some(Reader::condition(r)?);
+    }
+    if r.at(&Tok::Dash) && r.is_word_at(1, "conflicts") {
+        r.bump();
+        r.bump();
+        r.word("with")?;
+        p.conflicts.push(r.tuml_string("the name of a preference in quotes")?);
+        while r.at(&Tok::Comma) {
+            r.bump();
+            r_preference_conflict(r, p)?;
+        }
+        if r.is_word("and") {
+            r.bump();
+            r_preference_conflict(r, p)?;
+            while r.at(&Tok::Comma) || r.is_word("and") {
+                if r.at(&Tok::Comma) {
+                    r.bump();
+                } else if r.is_word("and") {
+                    r.bump();
+                } else {
+                    return Err(r.error_value("\",\" or \"and\""));
+                }
+                r_preference_conflict(r, p)?;
+            }
+        }
+    }
+    if r.at(&Tok::Dash) && r.is_word_at(1, "source") {
+        r.bump();
+        r.bump();
+        p.source = Some(r.tuml_string("the source in quotes")?);
+    }
+    if r.at(&Tok::Dash) {
+        r.bump();
+        r.word_called("fix", "\"weight\", \"applies\", \"conflicts\", \"source\" or \"fix\", in this order")?;
+        r.punct(Tok::Colon)?;
+        p.fixes.push(read_fix(r)?);
+        while r.is_word("and") {
+            r.bump();
+            p.fixes.push(read_fix(r)?);
+        }
+    }
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+fn r_preference_conflict(r: &mut Reader, p: &mut PreferenceDeclarationParts) -> Result<(), Error> {
+    p.conflicts.push(r.tuml_string("the name of a preference in quotes")?);
+    Ok(())
+}
+
+pub(crate) fn read_fix(r: &mut Reader) -> Result<<EffectParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = EffectParts::default();
+    let p = &mut parts;
+    p.kind = Some(EffectKind::SetEffect);
+    r.word("set")?;
+    r.word("the")?;
+    p.target = Some(r.tuml_name("an attribute name", NAME_ENDS, &[&[End::Word("to"), End::Any]])?);
+    r.word("to")?;
+    p.value = Some(Reader::value(r)?);
+    parts.made(r, at)
+}
+
+/// A format declaration or a class declaration once it is read what they begin with alike.
+fn read_format_declaration_or_class_declaration(r: &mut Reader) -> Result<<ClassDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ClassDeclarationParts::default();
+    let p = &mut parts;
+    r.tuml_article()?;
+    p.name = Some(r.tuml_upper("a type name")?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("also")?;
+        r.word("called")?;
+        p.other_names.push(r.tuml_upper("another name of the class")?);
+        while r.is_word("or") {
+            r.bump();
+            p.other_names.push(r.tuml_upper("another name of the class")?);
+        }
+        r.punct(Tok::Comma)?;
+    }
+    if r.is_word("is") {
+        if r.is_word_at(1, "text") {
+            let mut parts = FormatDeclarationParts { name: std::mem::take(&mut p.name), other_names: std::mem::take(&mut p.other_names), ..Default::default() };
+            let p = &mut parts;
+            r.word("is")?;
+            r.word("text")?;
+            if r.begins_format_length() {
+                p.format_length = Some(r.format_length()?);
+            }
+            if r.is_word("written") {
+                r.bump();
+                r.word("as")?;
+                p.pattern = Some(r.pattern()?);
+            }
+            if r.at(&Tok::Comma) {
+                r.bump();
+                if r.is_word("personal") {
+                    r.bump();
+                    r.word("data")?;
+                    p.personal = true;
+                } else if r.is_word("secret") {
+                    r.bump();
+                    p.secret = true;
+                } else {
+                    return Err(r.error_value("\"personal data\" or \"secret\""));
+                }
+            }
+            r.punct_called(Tok::Period, "\"written as\", a length (\"of at most 80 characters\"), a mark (\", personal data\") or \".\"")?;
+            p.description = r.description();
+            parts.made(r, at)
+        } else {
+            r_class_text(r, p)?;
+            parts.made(r, at)
+        }
+    } else {
+        r_class_text(r, p)?;
+        parts.made(r, at)
+    }
+}
+
+/// The words a block begins with.
+pub(crate) const BLOCK_STARTS: &[&str] = &["A", "Operation", "An", "The", "Rule", "State", "Association", "Query", "Requirement", "Preference"];

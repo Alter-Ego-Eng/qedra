@@ -333,8 +333,7 @@ Make a PreferenceDeclaration from a Preference:
   - condition: the condition of the preference
   - weight: the weight of the preference
   - applies: the applies of the preference
-  - conflicts: (the part of the conflicts of the preference before the last of the conflicts of the preference if the number of the conflicts of the preference is greater than 0, otherwise nothing)
-  - last conflict: (the last of the conflicts of the preference if the number of the conflicts of the preference is greater than 0, otherwise nothing)
+  - conflicts: the conflicts of the preference
   - source: the source of the preference
   - fixes: a SetEffect from each assignment of the fix of the preference
   - description: the description of the preference
@@ -372,8 +371,7 @@ Make a RightDeclaration from a Right:
 > Viewer may query the team projects.`
   - article: the capital article of the actor of the right
   - actor: the actor of the right
-  - actions: (the part of the actions of the right before the last of the actions of the right if the number of the actions of the right is greater than 0, otherwise nothing)
-  - last action: (the last of the actions of the right if the number of the actions of the right is greater than 0, otherwise nothing)
+  - actions: the actions of the right
   - class name: the class of the right
   - owner end: the owner end of the right
   - query: the query of the right

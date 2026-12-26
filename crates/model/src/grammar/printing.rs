@@ -80,6 +80,58 @@ fn sequence(items: Vec<Term>) -> Term {
     }
 }
 
+/// `g` as it prints: without what its compiled reader says it expected
+/// (`? expected a class name ?`), before a part or as the last choice.
+pub fn as_printed(g: &PrintingGrammar) -> std::borrow::Cow<'_, PrintingGrammar> {
+    fn has(t: &Term) -> bool {
+        matches!(t, Term::Expectation { .. }) || t.children().into_iter().any(has)
+    }
+    fn strip(t: &Term) -> Term {
+        let kept = |items: &[Term]| -> Vec<Term> {
+            items
+                .iter()
+                .filter(|t| !matches!(t, Term::Expectation { .. }))
+                .map(strip)
+                .collect()
+        };
+        match t {
+            Term::Sequence { items } => sequence(kept(items)),
+            Term::Alternatives { options } => {
+                let mut options = kept(options);
+                if options.len() == 1 {
+                    options.pop().unwrap()
+                } else {
+                    Term::Alternatives { options }
+                }
+            }
+            Term::Optional { term } => Term::Optional {
+                term: Box::new(strip(term)),
+            },
+            Term::Repetition { term } => Term::Repetition {
+                term: Box::new(strip(term)),
+            },
+            Term::Assignment {
+                attribute,
+                operator,
+                term,
+            } => Term::Assignment {
+                attribute: attribute.clone(),
+                operator: operator.clone(),
+                term: Box::new(strip(term)),
+            },
+            t => t.clone(),
+        }
+    }
+    if !g.rules.iter().any(|r| has(&r.body)) {
+        return std::borrow::Cow::Borrowed(g);
+    }
+    let mut g = g.clone();
+    for r in &mut g.rules {
+        r.body = strip(&r.body);
+    }
+    std::borrow::Cow::Owned(g)
+}
+
 /// The grammar in EBNF, one rule per line, as `qed grammar` writes it.
 pub fn to_ebnf(g: &PrintingGrammar) -> String {
     let rules: String = g
@@ -147,6 +199,7 @@ fn term_text(t: &Term, top: bool) -> String {
             format!("{attribute}{op}{}", term_text(term, false))
         }
         Term::Case { kind } => format!("#{kind}"),
+        Term::Expectation { what } => format!("? expected {what} ?"),
         Term::Layout { kind, width } => {
             let word = match kind {
                 LayoutKind::Newline => "newline",
@@ -462,6 +515,10 @@ impl Parser {
             }
             Some(Tok::Name(rule)) => Term::RuleRef { rule },
             Some(Tok::Case(kind)) => Term::Case { kind },
+            // `? expected a class name ?`: what a compiled reader says.
+            Some(Tok::Special(text)) if text.starts_with("expected ") => Term::Expectation {
+                what: text["expected ".len()..].trim().to_string(),
+            },
             Some(Tok::Special(text)) => {
                 let (word, width) = match text.split_once(' ') {
                     Some(("group", n)) => (
@@ -491,7 +548,7 @@ impl Parser {
                         "fits" => LayoutKind::Fits,
                         _ => {
                             return Err(format!(
-                                "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ?, ? flush ?, ? group ? (or ? group N ?), ? end ?, ? line ? or ? fits ?"
+                                "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ?, ? flush ?, ? group ? (or ? group N ?), ? end ?, ? line ?, ? fits ? or ? expected WHAT ?"
                             ));
                         }
                     },
@@ -600,6 +657,19 @@ mod tests {
         assert_eq!(g.indentation, Some(4));
         assert_eq!(parse_ebnf("t", &to_ebnf(&g)).unwrap(), g);
         assert!(parse_ebnf("t", "? indentation 9 ?\na = \"x\" ;").is_err());
+    }
+
+    #[test]
+    fn expectations_are_read_and_not_printed() {
+        let text = "a = \"x\" ? expected a name ? n=WORD ( \".\" | ? expected the end ? ) ;\n";
+        let g = parse_ebnf("t", text).unwrap();
+        assert_eq!(to_ebnf(&g), text);
+        assert_eq!(to_ebnf(&as_printed(&g)), "a = \"x\" n=WORD \".\" ;\n");
+        assert_eq!(
+            crate::grammar::unparse::print(&g, "a", &serde_json::json!({ "n": "y" })).unwrap(),
+            "x y.\n"
+        );
+        assert_eq!(super::super::bnf::bnf(&g).productions.len(), 1);
     }
 
     #[test]

@@ -13,6 +13,9 @@
 //!   knows as tests (`TUML_OWN_VARIABLE`): they say when to print;
 //! - a rule the grammar names `? parsed … ?` is read by the language's own
 //!   parser, as a class of words is: its body only prints;
+//! - what the grammar says a reader expects (`? expected a class name ?`)
+//!   is what an error calls the part after it or, as the last alternative
+//!   of a choice, what the choice says when no other begins;
 //! - a flag of one word (`many?="are"`) or of several (`refuses?=( "or"
 //!   "refuses" )`) is read as those words, and is true when read;
 //! - a name of several words (a class the reader reads as a name,
@@ -21,9 +24,12 @@
 //!   where the next words (two at most) begin what its rule reads after
 //!   it: its follow, which the compiled parser gives the reader;
 //! - alternatives that begin with the same terms read them once, then
-//!   are decided by the next words: at most [`LOOKAHEAD`] of them, tried in
-//!   the grammar's order. A class of words is tested at the next word, or
-//!   past it when it is one word the reader can test there (`TUML_UPPER`). When none is there, the last alternative that
+//!   are decided by the next words, tried in the grammar's order: as few
+//!   as tell them apart, at most the language's `lookahead` (two; five for
+//!   the kinds of declarations of a model, `A Viewer is an actor`). A class
+//!   of words is tested at the next word, or past it when it is one word
+//!   the reader can test there (`TUML_UPPER`), or as the words it is made
+//!   of (`A` or `An`). When none is there, the last alternative that
 //!   begins with a class of words, or that may be empty, is read (and its
 //!   class says what it expected); with none, the choice says which words
 //!   it expected;
@@ -37,7 +43,7 @@ use std::collections::BTreeMap;
 
 use crate::grammars::{AssignOperator, LayoutKind, PrintingGrammar, Term};
 
-/// The most words a choice may look ahead.
+/// The most words a choice may look ahead, for most languages.
 pub const LOOKAHEAD: usize = 2;
 
 /// The token of a punctuation mark, as the lexer names it (`":"` is
@@ -72,7 +78,20 @@ pub enum Decision {
         offset: usize,
         tests: Vec<(Vec<Atom>, Decision)>,
         default: Option<usize>,
+        /// What was expected: from the next word on, and at `offset`.
         expected: String,
+        there: String,
+    },
+    /// Read the terms these alternatives begin with once, then decide
+    /// between what is left of each: the alternatives begin alike, and no
+    /// words the reader may look at tell them apart (`A TaxCode, also
+    /// called …, is text` and `A Customer, also called …, has`).
+    Shared {
+        prefix: Vec<Term>,
+        /// The alternatives, and what is left of each.
+        rests: Vec<(usize, Vec<Term>)>,
+        /// Between the `rests`, by their places.
+        then: Box<Decision>,
     },
 }
 
@@ -93,6 +112,12 @@ pub struct Reading<'g> {
     tests: &'static [&'static str],
     /// The classes of one word, tested past the next word too.
     ahead: &'static [&'static str],
+    /// The classes of several words, which nothing is tested past.
+    names: &'static [&'static str],
+    /// The classes tested as the words they are made of.
+    made_of: Vec<(&'static str, Vec<Vec<Atom>>)>,
+    /// The most words a choice may look ahead.
+    lookahead: usize,
 }
 
 /// The parser compiled from a grammar reads with the reader of its
@@ -107,6 +132,11 @@ pub struct Reader {
     /// The classes read as names of several words, which end where the
     /// grammar says.
     pub names: &'static [&'static str],
+    /// The classes tested as the words, or other classes, they are made
+    /// of: each with its alternatives (`TUML_ARTICLE`: `"A"`, `"An"`).
+    pub made_of: &'static [(&'static str, &'static [&'static str])],
+    /// The most words a choice may look ahead.
+    pub lookahead: usize,
 }
 
 /// The reader of the language `g` reads: patches (the model language's
@@ -120,13 +150,17 @@ pub fn reader(g: &PrintingGrammar) -> Reader {
             tests: crate::tuml::transformation::reading::TESTS,
             ahead: &[],
             names: &[],
+            made_of: &[],
+            lookahead: LOOKAHEAD,
         },
         "tuml.print" => Reader {
             module: "crate::tuml::syntax::model_reading",
-            classes: crate::tuml::syntax::model_reading::CLASSES,
+            classes: crate::tuml::syntax::model_words::CLASSES,
             tests: &[],
-            ahead: crate::tuml::syntax::model_reading::AHEAD,
-            names: crate::tuml::syntax::model_reading::NAMES,
+            ahead: crate::tuml::syntax::model_words::AHEAD,
+            names: crate::tuml::syntax::model_words::NAMES,
+            made_of: crate::tuml::syntax::model_words::MADE_OF,
+            lookahead: 5,
         },
         _ => Reader {
             module: "crate::tuml::syntax::reading",
@@ -134,6 +168,8 @@ pub fn reader(g: &PrintingGrammar) -> Reader {
             tests: &[],
             ahead: &[],
             names: &[],
+            made_of: &[],
+            lookahead: LOOKAHEAD,
         },
     }
 }
@@ -148,11 +184,19 @@ pub fn items(t: &Term) -> Vec<&Term> {
 
 impl<'g> Reading<'g> {
     pub fn new(g: &'g PrintingGrammar) -> Self {
+        let reader = reader(g);
         Reading {
             rules: g.rules.iter().map(|r| (r.name.as_str(), &r.body)).collect(),
             parsed: g.parsed.iter().map(String::as_str).collect(),
-            tests: reader(g).tests,
-            ahead: reader(g).ahead,
+            tests: reader.tests,
+            ahead: reader.ahead,
+            names: reader.names,
+            made_of: reader
+                .made_of
+                .iter()
+                .map(|(c, of)| (*c, of.iter().map(|p| phrase(p)).collect()))
+                .collect(),
+            lookahead: reader.lookahead,
         }
     }
 
@@ -169,7 +213,7 @@ impl<'g> Reading<'g> {
     /// Terms that read nothing.
     fn silent(&self, t: &Term) -> bool {
         match t {
-            Term::Layout { .. } | Term::Case { .. } => true,
+            Term::Layout { .. } | Term::Case { .. } | Term::Expectation { .. } => true,
             Term::Lexeme { class } => self.is_test(class),
             Term::Assignment { term, .. } => self.silent(term),
             _ => false,
@@ -231,11 +275,19 @@ impl<'g> Reading<'g> {
         let then = |x: Vec<&'a Term>| -> Vec<&'a Term> {
             x.into_iter().chain(rest.iter().copied()).collect()
         };
-        let atom = |a: Atom| {
+        let atoms = |of: &[Atom]| {
             let mut p = prefix.clone();
-            p.push(a);
+            p.extend(of.iter().take(k - p.len()).cloned());
+            // Nothing can be tested past a part of several words.
+            if let Some(Atom::Class(c)) = p.last()
+                && self.lookahead > LOOKAHEAD
+                && (self.names.contains(&c.as_str()) || !self.ahead.contains(&c.as_str()))
+            {
+                p.resize(k, Atom::Class(BEYOND.into()));
+            }
             p
         };
+        let atom = |a: Atom| atoms(&[a]);
         match first {
             t if self.silent(t) => self.walk(rest.to_vec(), k, prefix, out, depth),
             Term::RuleRef { rule } if self.is_parsed(rule) => self.walk(
@@ -247,6 +299,13 @@ impl<'g> Reading<'g> {
             ),
             Term::Literal { text } => {
                 self.walk(rest.to_vec(), k, atom(Atom::Word(text.clone())), out, depth)
+            }
+            Term::Lexeme { class } if self.made_of.iter().any(|m| m.0 == class) => {
+                let of = self.made_of.iter().find(|m| m.0 == class).unwrap();
+                for words in &of.1 {
+                    self.walk(rest.to_vec(), k, atoms(words), out, depth)?;
+                }
+                Ok(())
             }
             Term::Lexeme { class } => self.walk(
                 rest.to_vec(),
@@ -260,7 +319,10 @@ impl<'g> Reading<'g> {
                 self.walk(then(items.iter().collect()), k, prefix, out, depth)
             }
             Term::Alternatives { options } => {
-                for o in options {
+                for o in options
+                    .iter()
+                    .filter(|o| !matches!(o, Term::Expectation { .. }))
+                {
                     self.walk(then(vec![o]), k, prefix.clone(), out, depth + 1)?;
                 }
                 Ok(())
@@ -280,7 +342,9 @@ impl<'g> Reading<'g> {
                     .ok_or_else(|| format!("no rule {rule}"))?;
                 self.walk(then(vec![*body]), k, prefix, out, depth + 1)
             }
-            Term::Layout { .. } | Term::Case { .. } => unreachable!("silent"),
+            Term::Layout { .. } | Term::Case { .. } | Term::Expectation { .. } => {
+                unreachable!("silent")
+            }
         }
     }
 
@@ -300,129 +364,231 @@ impl<'g> Reading<'g> {
 
     /// How the alternatives `options` are read.
     pub fn choice<'t>(&self, options: &'t [Term]) -> Result<Choice<'t>, String> {
+        // What the grammar says the choice expects, as its last alternative.
+        let (options, said) = match options.split_last() {
+            Some((Term::Expectation { what }, rest)) => (rest, Some(what.as_str())),
+            _ => (options, None),
+        };
         let all: Vec<Vec<&Term>> = options.iter().map(items).collect();
-        let mut n = 0;
-        while all.iter().all(|o| {
-            o.get(n)
-                .is_some_and(|t| !matches!(t, Term::Case { .. }) && *t == all[0][n])
-        }) {
-            n += 1;
-        }
+        let n = common(&all);
         let prefix = all[0][..n].to_vec();
         let rests: Vec<Vec<&Term>> = all.iter().map(|o| o[n..].to_vec()).collect();
         let mut seqs = Vec::new();
         for (i, r) in rests.iter().enumerate() {
-            seqs.push((i, self.sequences(r, LOOKAHEAD)?));
+            seqs.push((i, self.sequences(r, self.lookahead)?));
         }
-        let decision = decide(&seqs, 0, &rests, self.ahead)?;
+        let decision = self.decide(&seqs, 0, &rests, said)?;
         Ok(Choice {
             prefix,
             rests,
             decision,
         })
     }
-}
 
-/// The decision between `options` (each with the words it can begin
-/// with), from the word at `offset`.
-fn decide(
-    options: &[(usize, Vec<Vec<Atom>>)],
-    offset: usize,
-    rests: &[Vec<&Term>],
-    ahead: &[&str],
-) -> Result<Decision, String> {
-    if let [(only, _)] = options {
-        return Ok(Decision::Take(*only));
-    }
-    // Alternatives that may end here, or that begin with a class here.
-    let open: Vec<usize> = options
-        .iter()
-        .filter(|(_, s)| s.iter().any(|s| s.len() <= offset))
-        .map(|o| o.0)
-        .collect();
-    if open.len() > 1 {
-        return Err(format!(
-            "alternatives {} may all read nothing here",
-            list(&open)
-        ));
-    }
-    let default = open.first().copied().or_else(|| {
-        options
+    /// The decision between alternatives that no words tell apart: the
+    /// terms they begin with, their rules written out, are read once.
+    fn shared(&self, which: &[usize], rests: &[Vec<&Term>]) -> Result<Decision, String> {
+        // Only the compiler of the model's reader writes them.
+        if self.lookahead == LOOKAHEAD {
+            return Err(String::new());
+        }
+        let mut kinds: Vec<Vec<&Term>> = Vec::new();
+        let mut all: Vec<Vec<&Term>> = Vec::new();
+        for i in which {
+            let (case, rest): (Vec<&Term>, Vec<&Term>) = rests[*i]
+                .iter()
+                .partition(|t| matches!(t, Term::Case { .. }));
+            let alone = rest.len() == 1;
+            all.push(match rest.as_slice() {
+                [Term::RuleRef { rule }] if !self.is_parsed(rule) => self
+                    .rules
+                    .get(rule.as_str())
+                    .map(|b| items(b))
+                    .unwrap_or_default(),
+                _ => rest,
+            });
+            // The rule of a kind is the kind's: no need to choose it.
+            kinds.push(if alone { Vec::new() } else { case });
+        }
+        let n = common(&all);
+        if n == 0 {
+            return Err(String::new());
+        }
+        let left: Vec<Vec<&Term>> = kinds
             .iter()
-            .rev()
-            .find(|(_, s)| {
-                s.iter()
-                    .any(|s| matches!(s.get(offset), Some(Atom::Class(_))))
-            })
+            .zip(&all)
+            .map(|(k, o)| k.iter().chain(&o[n..]).copied().collect())
+            .collect();
+        let mut seqs = Vec::new();
+        for (i, r) in left.iter().enumerate() {
+            seqs.push((i, self.sequences(r, self.lookahead)?));
+        }
+        let then = self
+            .decide(&seqs, 0, &left, None)
+            .map_err(|e| format!(", and after what they share, {e}"))?;
+        let owned = |t: &[&Term]| t.iter().map(|t| (*t).clone()).collect::<Vec<_>>();
+        Ok(Decision::Shared {
+            prefix: owned(&all[0][..n]),
+            rests: which
+                .iter()
+                .copied()
+                .zip(left.iter().map(|r| owned(r)))
+                .collect(),
+            then: Box::new(then),
+        })
+    }
+
+    /// The decision between `options` (each with the words it can begin
+    /// with), from the word at `offset`; `said`: what the choice says it
+    /// expected.
+    fn decide(
+        &self,
+        options: &[(usize, Vec<Vec<Atom>>)],
+        offset: usize,
+        rests: &[Vec<&Term>],
+        said: Option<&str>,
+    ) -> Result<Decision, String> {
+        if let [(only, _)] = options
+            && (offset > 0 || said.is_none())
+        {
+            return Ok(Decision::Take(*only));
+        }
+        // Alternatives that may end here, or that begin with a class here.
+        let open: Vec<usize> = options
+            .iter()
+            .filter(|(_, s)| s.iter().any(|s| s.len() <= offset))
             .map(|o| o.0)
-    });
-    // Each word in the order the alternatives give it, with the
-    // alternatives it begins.
-    let mut words: Vec<(Atom, Vec<usize>)> = Vec::new();
-    for (i, seqs) in options {
-        for s in seqs {
-            let Some(a) = s.get(offset) else { continue };
-            match words.iter_mut().find(|w| w.0 == *a) {
-                Some(w) if !w.1.contains(i) => w.1.push(*i),
-                Some(_) => {}
-                None => words.push((a.clone(), vec![*i])),
+            .collect();
+        if open.len() > 1 {
+            return Err(format!(
+                "alternatives {} may all read nothing here",
+                list(&open)
+            ));
+        }
+        let default = open.first().copied().or_else(|| {
+            options
+                .iter()
+                .rev()
+                .filter(|_| offset > 0 || said.is_none())
+                .find(|(_, s)| {
+                    s.iter()
+                        .any(|s| matches!(s.get(offset), Some(Atom::Class(_))))
+                })
+                .map(|o| o.0)
+        });
+        // Each word in the order the alternatives give it, with the
+        // alternatives it begins.
+        let mut words: Vec<(Atom, Vec<usize>)> = Vec::new();
+        for (i, seqs) in options {
+            for s in seqs {
+                let Some(a) = s.get(offset) else { continue };
+                match words.iter_mut().find(|w| w.0 == *a) {
+                    Some(w) if !w.1.contains(i) => w.1.push(*i),
+                    Some(_) => {}
+                    None => words.push((a.clone(), vec![*i])),
+                }
             }
         }
-    }
-    let mut tests: Vec<(Vec<Atom>, Decision)> = Vec::new();
-    for (a, which) in words {
-        // The default's own class is not tested.
-        if matches!(a, Atom::Class(_)) && which.len() == 1 && Some(which[0]) == default {
-            continue;
-        }
-        let past = matches!(&a, Atom::Class(c) if offset > 0 && !ahead.contains(&c.as_str()));
-        if matches!(a, Atom::Class(_)) && (past || which.len() > 1) {
-            return Err(format!(
-                "alternatives {} begin with the class {a:?}, which cannot be told apart",
-                list(&which)
-            ));
-        }
-        let d = if let [one] = which.as_slice() {
-            Decision::Take(*one)
-        } else if offset + 1 < LOOKAHEAD {
-            let narrowed: Vec<(usize, Vec<Vec<Atom>>)> = options
-                .iter()
-                .filter(|(i, _)| which.contains(i))
-                .map(|(i, s)| {
-                    (
-                        *i,
-                        s.iter()
-                            .filter(|s| s.get(offset) == Some(&a))
-                            .cloned()
-                            .collect(),
+        let mut tests: Vec<(Vec<Atom>, Decision)> = Vec::new();
+        for (a, which) in words {
+            // The default's own class is not tested.
+            if matches!(a, Atom::Class(_)) && which.len() == 1 && Some(which[0]) == default {
+                continue;
+            }
+            let past =
+                matches!(&a, Atom::Class(c) if offset > 0 && !self.ahead.contains(&c.as_str()));
+            let several = matches!(&a, Atom::Class(c) if !self.ahead.contains(&c.as_str()));
+            if past || several && which.len() > 1 {
+                let d = self.shared(&which, rests).map_err(|e| {
+                    format!(
+                        "alternatives {} begin with the class {a:?}, which cannot be told apart{e}",
+                        list(&which)
                     )
-                })
-                .collect();
-            decide(&narrowed, offset + 1, rests, ahead)?
-        } else {
-            return Err(format!(
-                "alternatives {} begin with the same {LOOKAHEAD} words",
-                list(&which)
-            ));
-        };
-        // Words that lead to the same alternative are tested together.
-        match tests.last_mut() {
-            Some((atoms, last)) if *last == d && matches!(d, Decision::Take(_)) => atoms.push(a),
-            _ => tests.push((vec![a], d)),
+                })?;
+                add(&mut tests, a, d, self.lookahead);
+                continue;
+            }
+            let d = if let [one] = which.as_slice() {
+                Decision::Take(*one)
+            } else if offset + 1 < self.lookahead {
+                let narrowed: Vec<(usize, Vec<Vec<Atom>>)> = options
+                    .iter()
+                    .filter(|(i, _)| which.contains(i))
+                    .map(|(i, s)| {
+                        (
+                            *i,
+                            s.iter()
+                                .filter(|s| s.get(offset) == Some(&a))
+                                .cloned()
+                                .collect(),
+                        )
+                    })
+                    .collect();
+                // Words that all the alternatives share decide nothing.
+                match self.decide(&narrowed, offset + 1, rests, said)? {
+                    Decision::Test { mut tests, .. }
+                        if matches!(tests.as_slice(), [(_, Decision::Shared { .. })]) =>
+                    {
+                        tests.remove(0).1
+                    }
+                    d => d,
+                }
+            } else {
+                self.shared(&which, rests).map_err(|e| {
+                    format!(
+                        "alternatives {} begin with the same {} words{e}",
+                        list(&which),
+                        self.lookahead
+                    )
+                })?
+            };
+            add(&mut tests, a, d, self.lookahead);
         }
+        let shown: Vec<usize> = options.iter().map(|o| o.0).collect();
+        let there = phrases(options, offset, offset);
+        Ok(Decision::Test {
+            offset,
+            tests,
+            default,
+            expected: match said {
+                Some(what) if offset == 0 => what.to_string(),
+                _ if offset == 0 => expected(&shown, rests),
+                _ => phrases(options, 0, offset),
+            },
+            there,
+        })
     }
-    let shown: Vec<usize> = options.iter().map(|o| o.0).collect();
-    Ok(Decision::Test {
-        offset,
-        tests,
-        default,
-        expected: if offset == 0 {
-            expected(&shown, rests)
-        } else {
-            phrases(options, offset)
-        },
-    })
 }
+
+/// Adds a test: words that lead to the same decision are tested together.
+fn add(tests: &mut Vec<(Vec<Atom>, Decision)>, a: Atom, d: Decision, lookahead: usize) {
+    let same = if lookahead > LOOKAHEAD {
+        tests.iter_mut().find(|t| t.1 == d)
+    } else {
+        let take = matches!(d, Decision::Take(_));
+        tests.last_mut().filter(|t| take && t.1 == d)
+    };
+    match same {
+        Some((atoms, _)) => atoms.push(a),
+        None => tests.push((vec![a], d)),
+    }
+}
+
+/// How many terms `all` begin with alike.
+fn common(all: &[Vec<&Term>]) -> usize {
+    (0..)
+        .take_while(|&n| {
+            all.iter().all(|o| {
+                o.get(n)
+                    .is_some_and(|t| !matches!(t, Term::Case { .. }) && *t == all[0][n])
+            })
+        })
+        .count()
+}
+
+/// What stands for the words after a part of several words, which no
+/// decision can test.
+const BEYOND: &str = "BEYOND";
 
 fn list(options: &[usize]) -> String {
     options
@@ -471,11 +637,11 @@ fn expected(options: &[usize], rests: &[Vec<&Term>]) -> String {
 
 /// What a choice decided past the next word says it expected: the
 /// phrases of words its alternatives begin with (`"is an"`, `"is a"`).
-fn phrases(options: &[(usize, Vec<Vec<Atom>>)], offset: usize) -> String {
+fn phrases(options: &[(usize, Vec<Vec<Atom>>)], from: usize, offset: usize) -> String {
     let mut words: Vec<String> = Vec::new();
     for (_, seqs) in options {
         for s in seqs {
-            let phrase: Option<Vec<&str>> = s.get(..=offset).and_then(|s| {
+            let phrase: Option<Vec<&str>> = s.get(from..=offset).and_then(|s| {
                 s.iter()
                     .map(|a| match a {
                         Atom::Word(w) => Some(w.as_str()),
@@ -564,7 +730,12 @@ fn walk_check(reading: &Reading, classes: &[&str], rule: &str, t: &Term, out: &m
             if let Err(e) = reading.choice(options) {
                 out.push(format!("{rule}: {e}"));
             }
-            for o in options {
+            for (i, o) in options.iter().enumerate() {
+                if matches!(o, Term::Expectation { .. }) && i + 1 < options.len() {
+                    out.push(format!(
+                        "{rule}: what a choice expects is its last alternative"
+                    ));
+                }
                 walk_check(reading, classes, rule, o, out);
             }
         }
@@ -574,7 +745,11 @@ fn walk_check(reading: &Reading, classes: &[&str], rule: &str, t: &Term, out: &m
             }
             walk_check(reading, classes, rule, term, out);
         }
-        Term::Literal { .. } | Term::RuleRef { .. } | Term::Layout { .. } | Term::Case { .. } => {}
+        Term::Literal { .. }
+        | Term::RuleRef { .. }
+        | Term::Layout { .. }
+        | Term::Case { .. }
+        | Term::Expectation { .. } => {}
     }
 }
 
@@ -593,18 +768,18 @@ pub fn words(t: &Term) -> bool {
 /// (`"followed" "by"`, `"in" TUML_UNIT`): each a list of words and
 /// classes of words.
 pub fn name_ends(g: &PrintingGrammar) -> Vec<Vec<Atom>> {
-    g.name_ends
-        .iter()
-        .map(|e| {
-            e.split_whitespace()
-                .map(
-                    |w| match w.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
-                        Some(w) => Atom::Word(w.to_string()),
-                        None => Atom::Class(w.to_string()),
-                    },
-                )
-                .collect()
-        })
+    g.name_ends.iter().map(|e| phrase(e)).collect()
+}
+
+/// A phrase as the grammar writes it: words in quotes, and classes.
+fn phrase(text: &str) -> Vec<Atom> {
+    text.split_whitespace()
+        .map(
+            |w| match w.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
+                Some(w) => Atom::Word(w.to_string()),
+                None => Atom::Class(w.to_string()),
+            },
+        )
         .collect()
 }
 

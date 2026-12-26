@@ -244,7 +244,7 @@ fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
         Term::Sequence { items } => items.iter().any(|x| reads_object(x, reads)),
         Term::Alternatives { options } => options.iter().any(|x| reads_object(x, reads)),
         Term::Optional { term } | Term::Repetition { term } => reads_object(term, reads),
-        Term::Literal { .. } | Term::Lexeme { .. } | Term::Layout { .. } => false,
+        _ => false,
     }
 }
 
@@ -388,6 +388,7 @@ impl<'g, 's> Compiler<'g, 's> {
                     None => "None".into(),
                 }
             ),
+            Term::Expectation { .. } => "true".into(),
             Term::Lexeme { class } if class == "TUML_ONE" => match ty {
                 Ty::Int => format!("*{v} == 1"),
                 _ => "false".into(),
@@ -904,9 +905,12 @@ pub fn compile(
     module: &str,
     fragments: &[(&str, &str)],
 ) -> Result<String, CartridgeError> {
-    Compiler::new(grammar, structures)
-        .and_then(|c| c.compile(entry, source, module, fragments))
-        .map_err(|e| CartridgeError::Transformation(format!("{}: {e}", grammar.name)))
+    Compiler::new(
+        &qed_model::grammar::printing::as_printed(grammar),
+        structures,
+    )
+    .and_then(|c| c.compile(entry, source, module, fragments))
+    .map_err(|e| CartridgeError::Transformation(format!("{}: {e}", grammar.name)))
 }
 
 /// The lists a term takes items from itself (`x+=…`).

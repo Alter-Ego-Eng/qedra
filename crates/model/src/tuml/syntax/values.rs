@@ -7,7 +7,7 @@ use super::*;
 impl<'t> Parser<'t> {
     /// A value in words, or as a formula (`formulas.rs`): the word or
     /// symbol after its first factor decides.
-    pub(super) fn value(&mut self) -> Result<Expr, Error> {
+    pub(crate) fn value(&mut self) -> Result<Expr, Error> {
         if self.at_formula_start() {
             return self.formula(None);
         }
@@ -79,7 +79,7 @@ impl<'t> Parser<'t> {
     /// `VALUE in UNIT` (`the width in millimetres`): the unit is the longest
     /// run of words that names one, so the words after it stay unread.
     fn conversion(&mut self, value: Expr) -> Result<Expr, Error> {
-        self.probe(self.i, Expected::Word("in".into()));
+        self.probe(self.i, Probe::Word("in"));
         if !self.is_word("in") {
             return Ok(value);
         }
@@ -141,7 +141,7 @@ impl<'t> Parser<'t> {
         Some(UnitPhrase { words, pos })
     }
 
-    pub(super) fn factor(&mut self) -> Result<Expr, Error> {
+    pub(crate) fn factor(&mut self) -> Result<Expr, Error> {
         let pos = self.pos();
         match self.peek().clone() {
             Tok::Number(n) => {
@@ -157,7 +157,7 @@ impl<'t> Parser<'t> {
             }
             Tok::LParen => {
                 self.bump();
-                self.probe(self.i, Expected::Word("starting".into()));
+                self.probe(self.i, Probe::Word("starting"));
                 if self.is_word("the")
                     && self.is_word_at(1, "sum")
                     && matches!(self.peek_at(2), Tok::Comma)
@@ -180,7 +180,7 @@ impl<'t> Parser<'t> {
                     return Ok(e);
                 }
                 let e = self.value()?;
-                self.probe(self.i, Expected::Word("if".into()));
+                self.probe(self.i, Probe::Word("if"));
                 let e = if self.is_word("if") { self.choice(e)? } else { e };
                 self.punct(Tok::RParen)?;
                 Ok(e)
@@ -201,7 +201,7 @@ impl<'t> Parser<'t> {
                 }
                 "the" => {
                     self.bump();
-                    self.probe(self.i, Expected::Word("result".into()));
+                    self.probe(self.i, Probe::Word("result"));
                     if self.is_word("result") && self.is_word_at(1, "of") {
                         self.bump();
                         self.bump();
@@ -249,7 +249,7 @@ impl<'t> Parser<'t> {
                         "number", "sum", "largest", "smallest", "length", "first", "last",
                     ];
                     for w in AGGREGATES {
-                        self.probe(self.i, Expected::Word(w.into()));
+                        self.probe(self.i, Probe::Word(w));
                     }
                     if self.is_word_at(1, "of") && AGGREGATES.iter().any(|w| self.is_word(w)) {
                         let what = self.bump().clone();
@@ -278,7 +278,7 @@ impl<'t> Parser<'t> {
                         name.words.pop();
                         return Ok(Expr::Member(name, Box::new(self.factor()?)));
                     }
-                    self.probe(self.i, Expected::Word("before".into()));
+                    self.probe(self.i, Probe::Word("before"));
                     if self.eat_word("before") {
                         self.word("the")?;
                         self.word("event")?;
@@ -313,7 +313,7 @@ impl<'t> Parser<'t> {
             ));
         }
         self.punct(Tok::Comma)?;
-        self.probe(self.i, Expected::Word("otherwise".into()));
+        self.probe(self.i, Probe::Word("otherwise"));
         let other = if self.eat_word("otherwise") {
             self.value()?
         } else {
@@ -441,9 +441,9 @@ impl<'t> Parser<'t> {
     /// Notes the words that may start a value, for completion; returns `w`.
     pub(super) fn note_value_words<'w>(&self, w: &'w str) -> &'w str {
         for v in ["the", "its", "true", "false", "negative"] {
-            self.probe(self.i, Expected::Word(v.into()));
+            self.probe(self.i, Probe::Word(v));
         }
-        self.probe(self.i, Expected::Upper("an enumeration value".into()));
+        self.probe(self.i, Probe::Upper("an enumeration value"));
         w
     }
 }

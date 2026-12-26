@@ -26,15 +26,25 @@
    it into a parser too (generated/self/rust/model_parser.rs). Read,
    TUML_UPPER is one capitalised word (TUML_LAST too), TUML_LOWER and
    TUML_NAME a name of lowercase words, TUML_ARTICLE `A` or `An`,
-   TUML_SMALL_ARTICLE `a` or `an`, TUML_QUOTED a name in quotes; printed,
-   each is written as it is. A name ends at a word of the language,
+   TUML_SMALL_ARTICLE `a` or `an`, TUML_QUOTED a name in quotes and
+   TUML_QUOTED_WORDS one of lowercase words, TUML_SHORT a name without
+   `of` (TUML_NAME_SHORT and TUML_WORDS_SHORT too, printed as TUML_NAME
+   and TUML_WORDS), TUML_EACH the words before `of` that name the
+   element of a list, TUML_VERSION the number of a model's version,
+   TUML_LENGTH and TUML_NUMBER whole numbers, TUML_PLACE `code` or a
+   model, TUML_REQUIREMENT_NAME the name of a requirement in quotes and
+   TUML_TRACE an element that meets one, as it names it; printed, each is
+   written as it is. TUML_NO_STATES prints nothing, ever: it reads a state
+   machine of a patch that leaves its states out. `? expected a class name ?` says what an error calls
+   the part after it or, as the last alternative of a choice, what was
+   expected when no other begins. A name ends at a word of the language,
    before the phrases `? names end before ?` lists, and where the words
    after it begin what its rule reads next (`of` after the name of a
    derived value). The rules `? parsed ?` names are read by the model's
    own parser: the declarations, types, values and conditions the next
    two words do not decide. *)
 
-? parsed uses_list, code_declaration, enumeration, format_declaration, attribute_type, factor, value, condition, parameter_type, case_line, state_machine_declaration, association_declaration, query_declaration, requirement_declaration, preference_declaration, slot_values, actor_declaration, right_declaration, text_maximum ?
+? parsed uses_list, format_length, pattern, attribute_type, participant_type, factor, value, condition, value_type, list_type, result_type, kind_test, case_condition, slot_values, reading_words, set_value, call, order_key ?
 ? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 
 document returns Document =
@@ -44,7 +54,7 @@ document returns Document =
    between the models used, one `and`, before the last of them or before
    the libraries. *)
 head returns Head =
-    "Model" name=TUML_UPPER ? glue ? "," "version" version=NATURAL
+    "Model" ? expected a model name ? name=TUML_UPPER ? glue ? "," "version" version=TUML_VERSION
     [ ? glue ? "," uses_list ]
     ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
@@ -65,6 +75,7 @@ block returns Block =
   | #RightDeclaration right_declaration
   | #OperationDeclaration operation_declaration
   | #ClassDeclaration class_declaration
+  | #InstanceDeclaration instance_declaration
   | #DerivedDeclaration derived_declaration
   | #RuleDeclaration rule_declaration
   | #StateMachineDeclaration state_machine_declaration
@@ -72,28 +83,29 @@ block returns Block =
   | #QueryDeclaration query_declaration
   | #RequirementDeclaration requirement_declaration
   | #PreferenceDeclaration preference_declaration
-  | #InstanceDeclaration instance_declaration ;
+  | ? expected a declaration ("A", "An", "Rule", "Preference", "State machine", "Association", "Operation", "Query", "Requirement" or "The") ? ;
 
 (* `A text has at most 200 characters unless it says otherwise.`: the most
    characters of the texts that say nothing themselves. *)
 text_maximum returns TextMaximum =
-    "A" "text" "has" "at" "most" length=NATURAL "characters"
+    "A" "text" "has" "at" "most" ? expected a whole number of characters ? length=TUML_LENGTH "characters"
     "unless" "it" "says" "otherwise" ? glue ? "." ? newline ? ;
 
 (* `A Basket is defined in code.`, `Operation place order is defined in
    code.` *)
 code_declaration returns CodeDeclaration =
     ( operation?="Operation" code=TUML_CODE_OPERATION "is" "defined" "in" "code"
-    | article=WORD code=TUML_CODE_TYPE "is" "defined" "in" place=WORD ) ? glue ? "." ? newline ?
+    | article=TUML_ARTICLE code=TUML_CODE_TYPE "is" "defined" "in" place=TUML_PLACE ) ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `A Mode is one of: Eco, Normal.`, or one value a line when a value is
    described. *)
 enumeration returns Enumeration =
-    article=WORD name=WORD "is" "one" "of" ? glue ?
+    article=TUML_ARTICLE ? expected a type name ? name=TUML_UPPER "is" "one" "of" ? glue ?
     ( listed?=":" ? newline ?
       [ description=TUML_DESCRIPTION ? newline ? ]
-      ? indent ? { "-" values+=listed_value } ? dedent ?
+      ? indent ? ? expected "-" and an enumeration value on each line (a description of a one-line enumeration goes after its ".") ?
+      "-" values+=listed_value { "-" values+=listed_value } ? dedent ?
     | ":" values+=value_name { ? glue ? "," values+=value_name } ? glue ? "." ? newline ?
       [ description=TUML_DESCRIPTION ? newline ? ] ) ;
 
@@ -103,23 +115,30 @@ listed_value returns EnumerationValue =
 
 (* `Eco (also called Economy or Green)`. *)
 value_name returns EnumerationValue =
-    name=WORD [ "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
+    ? expected an enumeration value ? name=TUML_UPPER
+    [ "(" ? glue ? "also" "called" value_other_name { "or" value_other_name } ? glue ? ")" ] ;
+
+value_other_name returns EnumerationValue = ? expected another name of the value ? otherNames+=TUML_UPPER ;
 
 (* `A RunId is text written as an uppercase letter then "-" then 2
    digits.`: the parts of its pattern joined by `then`; `A TaxCode, also
    called FiscalCode, is text of exactly 16 characters, personal data.` *)
 format_declaration returns FormatDeclaration =
-    article=WORD name=WORD
-    [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? "," ]
-    "is" "text" [ "of" format_length "characters" ]
-    [ "written" "as" parts+=pattern_words { "then" parts+=pattern_words } ]
-    [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" ) ] ? glue ? "." ? newline ?
+    article=TUML_ARTICLE ? expected a type name ? name=TUML_UPPER
+    [ ? glue ? "," "also" "called" ? expected another name of the class ? otherNames+=TUML_UPPER
+      { "or" ? expected another name of the class ? otherNames+=TUML_UPPER } ? glue ? "," ]
+    "is" "text" [ format_length ] [ "written" "as" pattern ]
+    [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" 
+      | ? expected "personal data" or "secret" ? ) ]
+    ? expected "written as", a length ("of at most 80 characters"), a mark (", personal data") or "." ? ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
+pattern returns FormatDeclaration = parts+=pattern_words { "then" parts+=pattern_words } ;
+
 format_length returns FormatDeclaration =
-    "exactly" exactLength=NATURAL
-  | "at" "least" minimumLength=NATURAL [ "and" "at" "most" length=NATURAL ]
-  | "at" "most" length=NATURAL ;
+    "of" ( "exactly" exactLength=NATURAL
+         | "at" "least" minimumLength=NATURAL [ "and" "at" "most" length=NATURAL ]
+         | "at" "most" length=NATURAL ) "characters" ;
 
 (* A part of a format: how many times, then a text in quotes, characters
    (`a digit`, `1 to 3 letters or digits or characters of "_-."`) or a
@@ -143,26 +162,33 @@ pattern_others returns PatternWords = ( plural?="characters" | "character" ) "of
    has:`, `A Tag has no attributes.`: the attributes one a line, after the
    description. *)
 class_declaration returns ClassDeclaration =
-    article=TUML_ARTICLE name=TUML_UPPER
-    [ ? glue ? "," "also" "called" otherNames+=TUML_UPPER { "or" otherNames+=TUML_UPPER } ? glue ? "," ]
-    ( class_kind
-      ( "and" "has" ? glue ? ":" ? newline ? class_body
-      | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] )
-    | owned
-      ( "and" "has" ? glue ? ":" ? newline ? class_body
-      | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] )
-    | "has"
-      ( ? glue ? ":" ? newline ? class_body
-      | "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ) ;
+    article=TUML_ARTICLE ? expected a type name ? name=TUML_UPPER
+    [ ? glue ? "," "also" "called" ? expected another name of the class ? otherNames+=TUML_UPPER
+      { "or" ? expected another name of the class ? otherNames+=TUML_UPPER } ? glue ? "," ]
+    class_text ;
 
+class_text returns ClassDeclaration =
+    "is" class_kind class_rest
+  | "belongs" "to" ? expected the class of an owner ? owners+=TUML_A_CLASS
+    "or" ? expected the class of the other owner ? owners+=TUML_A_CLASS class_rest
+  | "has"
+    ( ? glue ? ":" ? newline ? class_body
+    | "no" "attributes" ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] )
+  | ? expected "has", "is a kind of", "is abstract" or "belongs to" ? ;
+
+(* After `is`. The last two are read, never printed: an article that does
+   not suit the word after it. *)
 class_kind returns ClassDeclaration =
-    abstract?="is" "an" "abstract" "kind" "of" general=TUML_UPPER
-  | abstract?="is" "abstract"
-  | "is" "a" "kind" "of" general=TUML_UPPER ;
+    "an" abstract?="abstract" "kind" "of" ? expected a type name ? general=TUML_UPPER
+  | abstract?="abstract"
+  | "a" "kind" "of" ? expected a type name ? general=TUML_UPPER
+  | "a" abstract?="abstract" "kind" "of" ? expected a type name ? general=TUML_UPPER
+  | "an" "kind" "of" ? expected a type name ? general=TUML_UPPER
+  | ? expected "abstract", "a kind of", "an actor", "text written as" or, with no other names, "one of" or "defined in code" ? ;
 
-(* `belongs to a Floor or a Wall`: the two owners of its objects. *)
-owned returns ClassDeclaration =
-    "belongs" "to" owners+=TUML_A_CLASS "or" owners+=TUML_A_CLASS ;
+class_rest returns ClassDeclaration =
+    "and" "has" ? glue ? ":" ? newline ? class_body
+  | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 class_body returns ClassDeclaration =
     [ description=TUML_DESCRIPTION ? newline ? ]
@@ -171,13 +197,22 @@ class_body returns ClassDeclaration =
 (* `item count, also called quantity: list of at most 4 integer from 0 to
    99`, `width: measure in metres with 2 decimals from 0.6 to 30`. *)
 attribute_line returns AttributeLine =
-    name=TUML_LOWER [ ? glue ? "," "also" "called" otherNames+=TUML_LOWER { "or" otherNames+=TUML_LOWER } ]
+    ? expected an attribute name ? name=TUML_LOWER
+    [ ? glue ? "," "also" "called" attribute_other_name { "or" attribute_other_name } ]
     ? glue ? ":" attribute_type
     [ ? glue ? "," (
         ( "initially" initial=factor | creator?=( "the" "caller" "who" "creates" "it" ) )
-        [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" ) ) ]
-      | personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" ) ) ]
+        [ ? glue ? "," attribute_mark ]
+      | attribute_mark
+      | ? expected "initially", "the caller who creates it", "personal data", "secret" or "not personal data" ? ) ]
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+attribute_other_name returns AttributeLine =
+    ? expected another name of the attribute ? otherNames+=TUML_LOWER ;
+
+attribute_mark returns AttributeLine =
+    personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" )
+  | ? expected "personal data", "secret" or "not personal data" ? ;
 
 (* The type of an attribute, also printed alone (in diagrams). *)
 attribute_type returns AttributeLine =
@@ -222,29 +257,42 @@ quantity returns Quantity =
 
 (* `Association Ownership:`, its ends one a line, then its readings. *)
 association_declaration returns AssociationDeclaration =
-    "Association" name=WORD ? glue ? ":" ? newline ?
+    "Association" ? expected an association name ? name=TUML_UPPER ? glue ? ":" ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
-    ? indent ? { "-" ends+=end_line } { "-" readings+=reading_line } ? dedent ? ;
+    ? indent ? ? expected "-" (an association has at least two ends) ? "-" ends+=end_line
+    ? expected "-" (an association has at least two ends) ? "-" ends+=end_line { "-" ends+=end_line }
+    { "-" readings+=reading_line } ? dedent ? ;
 
 end_line returns EndLine =
     end_text ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* An end without its description, also printed alone (in reviews). *)
 end_text returns EndLine =
-    name=WORD [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ]
-    ? glue ? ":" multiplicity=quantity participant=WORD ;
+    ? expected an association end name ? name=TUML_LOWER
+    [ ? glue ? "," "also" "called" end_other_name { "or" end_other_name } ]
+    ? glue ? ":" participant_type ;
+
+end_other_name returns EndLine = ? expected another name of the end ? otherNames+=TUML_LOWER ;
+
+participant_type returns EndLine = multiplicity=quantity participant=WORD ;
 
 (* `the owner holds the pets`. *)
-reading_line returns ReadingLine = "the" subject=WORD verb=WORD "the" object=WORD ? newline ? ;
+reading_line returns ReadingLine =
+    ? expected another end, named in lowercase words, or "the" of a reading ("- the house contains the spaces"), after the ends ?
+    "the" reading_words ? newline ? ;
+
+reading_words returns ReadingLine = subject=WORD verb=WORD "the" object=WORD ;
 
 (* `The excess of a Pump is the delivered minus 100.` *)
 derived_declaration returns DerivedDeclaration =
-    "The" name=TUML_LOWER "of" article=TUML_SMALL_ARTICLE className=TUML_UPPER "is" value=value ? glue ? "." ? newline ?
+    "The" ? expected an element name ? name=TUML_SHORT
+    "of" article=TUML_SMALL_ARTICLE ? expected a class name ? className=TUML_UPPER "is" value=value ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Rule "positive total" for an Order:`, its condition on the next line. *)
 rule_declaration returns RuleDeclaration =
-    "Rule" name=TUML_QUOTED "for" article=TUML_SMALL_ARTICLE className=TUML_UPPER
+    "Rule" ? expected the rule name in quotes ? name=TUML_QUOTED_WORDS
+    "for" article=TUML_SMALL_ARTICLE ? expected a type name ? className=TUML_UPPER
     [ "with" params+=named_parameter { "and" params+=named_parameter } ] ? glue ? ":" ? newline ?
     ? indent ? condition=condition ? glue ? "." ? newline ? ? dedent ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
@@ -438,32 +486,49 @@ invocation returns Expr =
 (* `Operation median with values (list of at most 8 integer) gives integer
    or refuses.`, or `:` and its cases one a line. *)
 operation_declaration returns OperationDeclaration =
-    "Operation" name=TUML_LOWER [ "for" article=TUML_SMALL_ARTICLE context=TUML_UPPER ]
-    [ "with" params+=named_parameter { "and" params+=named_parameter } ]
-    "gives" result=parameter_type [ refuses?=( "or" "refuses" ) ]
-    ( ? glue ? "," "decreasing" "the" measure=TUML_LOWER operation_body
-    | operation_body
-    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+    "Operation" ? expected an operation name ? name=TUML_LOWER
+    [ "for" article=TUML_SMALL_ARTICLE ? expected a class name ? context=TUML_UPPER ]
+    [ "with" params+=operation_parameter { "and" params+=operation_parameter } ]
+    "gives" result=result_type [ refuses?=( "or" "refuses" ) ]
+    ( ? glue ? "," "decreasing" "the" ? expected a parameter name ? measure=TUML_LOWER
+      ? expected ":" (only an operation with a body calls itself, so only one has a measure) ? ? glue ? ":" operation_body
+    | ? glue ? ":" operation_body
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | ? expected ":", "," or "." ? ) ;
 
 (* Its cases, one a line: only an operation with a body calls itself, so
    only one has a measure. *)
 operation_body returns OperationDeclaration =
-    ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-    ? indent ? cases+=case_line { cases+=case_line } ? dedent ? ;
+    ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? "-" cases+=case_line { "-" cases+=case_line } ? dedent ? ;
 
 (* `0 if the value is less than 0`, `refuses otherwise`, `1 if the e is a
    Literal and …`. *)
 case_line returns CaseLine =
-    "-" ( result=value | "refuses" )
-    ( "if" "the" measure=WORD "is" article=WORD kind=WORD [ "and" condition=case_condition ]
-    | "if" condition=condition
+    ( result=value | "refuses" )
+    ( "if" ( kind_test [ "and" condition=case_condition ] | condition=condition )
     | "otherwise" ) ? newline ? ;
+
+(* `the e is a Literal`: the kind a case tests. *)
+kind_test returns CaseLine = "the" measure=WORD "is" article=WORD kind=WORD ;
 
 (* What follows the kind of a case: an `or` in parentheses, since the kind
    test and it are read as one condition, which never mixes `and` and `or`. *)
 case_condition returns Expr = and_chain | clause | "(" ? glue ? or_chain ? glue ? ")" ;
 
-named_parameter returns ParameterText = name=TUML_LOWER "(" ? glue ? parameter_type ? glue ? ")" ;
+(* A parameter of an operation, which may be a list; one of a rule, a
+   query or an event, a single value; and what an operation gives. *)
+operation_parameter returns ParameterText =
+    ? expected a parameter name ? name=TUML_LOWER "(" ? glue ? list_type ? glue ? ")" ;
+
+named_parameter returns ParameterText =
+    ? expected a parameter name ? name=TUML_LOWER "(" ? glue ? value_type ? glue ? ")" ;
+
+list_type returns ParameterText = parameter_type ;
+
+value_type returns ParameterText = parameter_type ;
+
+result_type returns ParameterText = parameter_type ;
 
 parameter_type returns ParameterText =
     [ "list" "of"
@@ -499,12 +564,15 @@ parameter_length returns ParameterText =
 
 (* `State machine Lifecycle for an Order:`, its states, its transitions. *)
 state_machine_declaration returns StateMachineDeclaration =
-    "State" "machine" name=WORD "for" article=WORD className=WORD ? glue ? ":" ? newline ?
+    "State" "machine" ? expected a state machine name ? name=TUML_UPPER
+    "for" article=TUML_SMALL_ARTICLE ? expected a type name ? className=TUML_UPPER ? glue ? ":" ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
     ? indent ?
-    ( listed?="-" "states" ? glue ? ":" ? newline ?
-      ? indent ? { "-" states+=listed_state } ? dedent ?
-    | "-" "states" ? glue ? ":" states+=state_name { ? glue ? "," states+=state_name } ? newline ? )
+    ( TUML_NO_STATES
+    | listed?="-" "states" ? glue ? ":" ? newline ?
+      ? indent ? "-" states+=listed_state { "-" states+=listed_state } ? dedent ?
+    | "-" "states" ? glue ? ":" states+=state_name { ? glue ? "," states+=state_name } ? newline ?
+    | ? expected "-" and the states ? )
     { "-" transitions+=transition_line }
     ? dedent ? ;
 
@@ -512,16 +580,23 @@ listed_state returns StateLine =
     state_name ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 state_name returns StateLine =
-    name=WORD
-    [ "(" ? glue ? ( initial?="initial" [ final?=( "and" "final" ) ] | final?="final" )
-      [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ] ? glue ? ")"
-    | "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
+    ? expected a state name ? name=TUML_UPPER
+    [ "(" ? glue ? ( initial?="initial" [ final?=( "and" "final" ) ] state_other_names
+                   | final?="final" state_other_names
+                   | "also" "called" state_other_name { "or" state_other_name }
+                   | ? expected "initial", "final" or "also called" ? ) ? glue ? ")" ] ;
+
+state_other_names returns StateLine =
+    [ ? glue ? "," "also" "called" state_other_name { "or" state_other_name } ] ;
+
+state_other_name returns StateLine = ? expected another name of the state ? otherNames+=TUML_UPPER ;
 
 (* `on pay with amount (decimal), Placed becomes Paid if …, then …,
    afterwards …`. *)
 transition_line returns TransitionLine =
     ( "after" after=TUML_DURATION | "on" transition_event )
-    ? glue ? "," source=TUML_LAST "becomes" target=TUML_LAST transition_outcome
+    ? glue ? "," ? expected a state name ? source=TUML_LAST "becomes" ? expected a state name ? target=TUML_LAST
+    transition_outcome
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* A transition without its states, also printed alone as the label of a
@@ -530,21 +605,27 @@ transition_label returns TransitionLine =
     ( "after" after=TUML_DURATION | transition_event ) transition_outcome ;
 
 transition_event returns TransitionLine =
-    event=TUML_WORDS [ "with" params+=named_parameter { "and" params+=named_parameter } ] ;
+    ? expected an event name ? event=TUML_WORDS [ "with" params+=named_parameter { "and" params+=named_parameter } ] ;
 
 transition_outcome returns TransitionLine =
     [ "if" guard=condition ]
-    [ ? glue ? "," "then" effects+=effect { "and" effects+=effect } ]
-    [ ? glue ? "," "afterwards" afterwards=condition ] ;
+    [ ? glue ? "," ( "then" effects+=effect { "and" effects+=effect } [ ? glue ? "," "afterwards" afterwards=condition ]
+                   | "afterwards" afterwards=condition
+                   | ? expected "then" or "afterwards" ? ) ] ;
 
 (* A call as the whole value is in parentheses: without them it reads as
    the call of a bridge. *)
 effect returns Effect =
-    #SetEffect "set" "the" target=TUML_NAME "to" value=set_value
-  | #CallEffect "set" "the" target=TUML_NAME "to" "the" "result" "of" operation=TUML_WORDS
+    #CallEffect "set" "the" ? expected an attribute name ? target=TUML_NAME "to" call
+  | #SetEffect "set" "the" ? expected an attribute name ? target=TUML_NAME "to" value=set_value
+  | #UpdateEffect clear?="clear" "the" ? expected a list attribute name ? list=TUML_NAME
+  | #UpdateEffect "add" value=value "to" "the" ? expected a list attribute name ? list=TUML_NAME
+  | ? expected "set", "add" or "clear" ? ;
+
+call returns Effect =
+    #CallEffect "the" "result" "of" operation=TUML_WORDS
     [ "with" "(" ? glue ? args+=value { ? glue ? "," args+=value } ? glue ? ")" ]
-    [ refuse?=( "or" "refuse" ) ]
-  | #UpdateEffect ( clear?="clear" "the" list=TUML_NAME | "add" value=value "to" "the" list=TUML_NAME ) ;
+    [ refuse?=( "or" "refuse" ) ] ;
 
 set_value returns Expr = "(" ? glue ? invocation ? glue ? ")" | value ;
 
@@ -555,82 +636,117 @@ query_declaration returns QueryDeclaration =
 
 (* A query without its description, also printed alone (in reviews). *)
 query_text returns QueryDeclaration =
-    "Query" name=WORD [ "for" article=WORD context=WORD ]
+    "Query" ? expected a query name ? name=TUML_LOWER
+    [ "for" article=TUML_SMALL_ARTICLE ? expected a class name ? context=TUML_UPPER ]
     [ "with" params+=named_parameter { "and" params+=named_parameter } ] ? glue ? ":" ? newline ?
     ? indent ?
-    [ "the" [ unique?="distinct" ] projection=TUML_NAME "of" ]
-    ( "each" selects=WORD [ "reachable" "through" "the" follows=TUML_NAME ]
-    | "each" element=TUML_WORDS "of" "the" list=TUML_NAME )
-    [ "with" "its" joined=TUML_NAME ]
+    [ "the" [ unique?="distinct" ] ? expected an attribute name ? projection=TUML_NAME_SHORT "of" ]
+    "each"
+    ( ? expected a class name ? selects=TUML_UPPER
+      [ "reachable" "through" "the" ? expected an association end name ? follows=TUML_NAME ]
+    | ? expected the name of an element ? element=TUML_EACH "of" "the" ? expected a list attribute ? list=TUML_NAME )
+    [ "with" "its" ? expected an association end name ? joined=TUML_NAME ]
     [ "such" "that" condition=condition ]
-    [ ? glue ? "," "ordered" "by" "the" ( orderKey=TUML_NAME | orderElement=TUML_WORDS )
-      [ "of" "the" orderEnd=TUML_NAME ]
-      [ ? glue ? "," descending?=( "highest" "first" ) ] ]
-    [ ? glue ? "," "in" "pages" "of" "at" "most" page=NATURAL ]
+    [ ? glue ? ","
+      ( "ordered" "by" "the" order_key [ "of" "the" ? expected an association end name ? orderEnd=TUML_NAME ]
+        [ ? glue ? "," ( descending?=( "highest" "first" ) [ ? glue ? "," query_pages ] | query_pages
+                       | ? expected "highest first" or "in pages of at most" ? ) ]
+      | query_pages
+      | ? expected "ordered by the" or "in pages of at most" ? ) ]
     ? glue ? "." ;
+
+order_key returns QueryDeclaration = orderKey=TUML_NAME | orderElement=TUML_WORDS ;
+
+query_pages returns QueryDeclaration =
+    "in" "pages" "of" "at" "most" ? expected the most answers of a page (a whole number) ? page=TUML_NUMBER ;
 
 (* `Requirement "pay before shipping" for an Order, refining "safe
    orders":`, then the elements that meet it; `.` when none does yet. *)
 requirement_declaration returns RequirementDeclaration =
-    "Requirement" name=TUML_QUOTED [ "for" article=WORD context=WORD ]
-    [ ? glue ? "," "refining" refines+=TUML_QUOTED { "and" refines+=TUML_QUOTED } ]
+    "Requirement" name=TUML_REQUIREMENT_NAME [ "for" article=TUML_SMALL_ARTICLE ? expected a class name ? context=TUML_UPPER ]
+    [ ? glue ? "," "refining" refines+=TUML_REQUIREMENT_NAME { "and" refines+=TUML_REQUIREMENT_NAME } ]
     ( ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-      ? indent ? "-" items+=WORD ? newline ? { "-" items+=WORD ? newline ? } ? dedent ?
-    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+      ? indent ? "-" items+=TUML_TRACE ? newline ? { "-" items+=TUML_TRACE ? newline ? } ? dedent ?
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | ? expected ":" or "." ? ) ;
 
 (* `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
    held by:` and who holds it, one a line (step 36). *)
 actor_declaration returns ActorDeclaration =
-    article=WORD name=WORD "is" "an" "actor" [ "and" "a" "kind" "of" general=WORD ]
+    article=TUML_ARTICLE ? expected an actor name ? name=TUML_UPPER "is" "an" "actor"
+    [ "and" "a" "kind" "of" ? expected the actor it is a kind of ? general=TUML_UPPER ]
     ( ? glue ? "," "held" "by" ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
       ? indent ? "-" holders+=holder_line { "-" holders+=holder_line } ? dedent ?
-    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | ? expected ", held by:" or "." ? ) ;
 
 (* `every caller`, `the user of a PersonalSpace`, `the user of each member
    of the members of a Team such that the role of the member is equal to
    Editor`. *)
 holder_line returns HolderLine =
     ( everyone?=( "every" "caller" )
-    | "the" attribute=TUML_NAME "of" "each" element=TUML_WORDS "of" "the" list=TUML_NAME
-      "of" className=TUML_A_CLASS [ "such" "that" condition=condition ]
-    | "the" attribute=TUML_NAME "of" className=TUML_A_CLASS ) ? newline ? ;
+    | "the" ? expected the attribute that names the caller ? attribute=TUML_NAME_SHORT "of"
+      ( "each" ? expected an element name ? element=TUML_WORDS_SHORT "of" "the" ? expected a list attribute ? list=TUML_NAME_SHORT
+        "of" ? expected a class name ? className=TUML_A_CLASS [ "such" "that" condition=condition ]
+      | ? expected a class name ? className=TUML_A_CLASS
+      | ? expected "each", "a" or "an" ? )
+    | ? expected "every caller" or "the" ? ) ? newline ? ;
 
 (* `An Editor may create, change and delete a Project of its team.`, `A
    Viewer may query the team projects.` (step 36). *)
 right_declaration returns RightDeclaration =
-    article=WORD actor=WORD "may"
-    ( [ actions+=TUML_WORDS { ? glue ? "," actions+=TUML_WORDS } "and" ] lastAction=TUML_WORDS
-      className=TUML_A_CLASS [ "of" "its" ownerEnd=TUML_NAME ]
-    | "query" "the" query=TUML_NAME [ "of" "its" ownerEnd=TUML_NAME ]
-      [ "with" "the" "caller" "as" "the" caller=TUML_WORDS ] )
+    article=TUML_ARTICLE ? expected an actor name ? actor=TUML_UPPER "may"
+    ( "query" "the" ? expected a query name ? query=TUML_NAME [ "of" "its" right_owner ]
+      [ "with" "the" "caller" "as" "the" ? expected a parameter name ? caller=TUML_WORDS ]
+    | right_actions ? expected a class name ? className=TUML_A_CLASS [ "of" "its" right_owner ] )
     ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+right_owner returns RightDeclaration = ? expected an association end name ? ownerEnd=TUML_NAME ;
+
+(* `create`, `create, change and delete`: the last action after `and`. *)
+right_actions returns RightDeclaration =
+    ? expected an action (create, read, change, delete or an event) ? actions+=TUML_WORDS
+      { ? glue ? "," ? expected an action ? actions+=TUML_WORDS } "and" ? expected an action ? actions+=TUML_WORDS actions+=END
+  | ? expected an action (create, read, change, delete or an event) ? actions+=TUML_WORDS actions+=END ;
 
 (* `Preference "quiet nights" for a Room:`, its condition, then its items
    in their one order, and its description last. *)
 preference_declaration returns PreferenceDeclaration =
-    "Preference" name=TUML_QUOTED "for" article=WORD className=TUML_LAST ? glue ? ":" ? newline ?
+    "Preference" ? expected the preference name in quotes ? name=TUML_QUOTED_WORDS
+    "for" article=TUML_SMALL_ARTICLE ? expected a class name ? className=TUML_LAST ? glue ? ":" ? newline ?
     ? indent ? condition=condition ? glue ? "." ? newline ?
-    "-" "weight" weight=TUML_INTEGER ? newline ?
+    [ "-" "weight" ? expected a whole number ? weight=TUML_INTEGER ? newline ? ]
     [ "-" "applies" "if" applies=condition ? newline ? ]
-    [ "-" "conflicts" "with" [ conflicts+=TUML_STRING { ? glue ? "," conflicts+=TUML_STRING } "and" ]
-      lastConflict=TUML_STRING ? newline ? ]
-    "-" "source" source=TUML_STRING ? newline ?
-    [ "-" "fix" ? glue ? ":" fixes+=fix { "and" fixes+=fix } ? newline ? ]
+    [ "-" "conflicts" "with" preference_conflicts ? newline ? ]
+    [ "-" "source" ? expected the source in quotes ? source=TUML_STRING ? newline ? ]
+    [ "-" ? expected "weight", "applies", "conflicts", "source" or "fix", in this order ? "fix" ? glue ? ":" fixes+=fix { "and" fixes+=fix } ? newline ? ]
     ? dedent ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
-fix returns Effect = #SetEffect "set" "the" target=TUML_NAME "to" value=value ;
+(* As in a patch, the second repetition prints nothing and reads what
+   people also write, `"a" and "b", "c"`. *)
+preference_conflicts returns PreferenceDeclaration =
+    ? expected the name of a preference in quotes ? conflicts+=TUML_STRING { ? glue ? "," preference_conflict }
+      "and" preference_conflict { ( ? glue ? "," | "and" ) preference_conflict } conflicts+=END
+  | ? expected the name of a preference in quotes ? conflicts+=TUML_STRING { ? glue ? "," preference_conflict } conflicts+=END ;
+
+preference_conflict returns PreferenceDeclaration =
+    ? expected the name of a preference in quotes ? conflicts+=TUML_STRING ;
+
+fix returns Effect =
+    #SetEffect "set" "the" ? expected an attribute name ? target=TUML_NAME "to" value=value ;
 
 (* `The House Home has:` and its values one a line, or `The Room Den.` *)
 instance_declaration returns InstanceDeclaration =
-    "The" className=TUML_LAST name=TUML_UPPER
+    "The" ? expected a class name ? className=TUML_LAST ? expected the name of the instance ? name=TUML_UPPER
     ( "has" ? glue ? ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
       ? indent ? "-" slots+=slot_line { "-" slots+=slot_line } ? dedent ?
-    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+    | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | ? expected "has:" or "." ? ) ;
 
 (* `rooms: Galley, Den and Hall`. *)
 slot_line returns SlotLine =
-    feature=TUML_NAME ? glue ? ":" slot_values ? newline ? ;
+    ? expected an attribute or the end of an association ? feature=TUML_NAME ? glue ? ":" slot_values ? newline ? ;
 
 (* The values of a slot: one, or several separated by commas and `and`. *)
 slot_values returns SlotLine =

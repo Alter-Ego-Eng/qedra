@@ -348,8 +348,8 @@ A PreferenceDeclaration is a kind of Block and has:
   - weight: integer
   - applies: optional Expr
   - conflicts: list of text
-    > The preferences it conflicts with but the last.
-  - last conflict: optional text
+    > The preferences it conflicts with, joined by commas, the last
+    > after `and`.
   - source: text
   - fixes: list of Effect
     > `set the X to …`, joined by `and`.
@@ -456,8 +456,7 @@ A RightDeclaration is a kind of Block and has:
   - article: text
   - actor: text
   - actions: list of text
-    > The actions but the last, joined by commas, the last after `and`.
-  - last action: optional text
+    > The actions, joined by commas, the last after `and`.
   - class name: optional text
     > The class, after its article.
   - owner end: optional text

@@ -45,6 +45,7 @@ pub struct Token {
 /// The text of `value` printed by the rule `rule` of `g`: laid out by the
 /// grammar's marks when it has any (step 54d), else by [`layout`].
 pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
+    let g = &*super::printing::as_printed(g);
     let tokens = tokens(g, rule, value)?;
     Ok(if g.rules.iter().any(|r| has_marks(&r.body)) {
         marked(
@@ -65,9 +66,11 @@ fn has_marks(t: &Term) -> bool {
         Term::Optional { term } | Term::Repetition { term } | Term::Assignment { term, .. } => {
             has_marks(term)
         }
-        Term::Literal { .. } | Term::Lexeme { .. } | Term::RuleRef { .. } | Term::Case { .. } => {
-            false
-        }
+        Term::Literal { .. }
+        | Term::Lexeme { .. }
+        | Term::RuleRef { .. }
+        | Term::Case { .. }
+        | Term::Expectation { .. } => false,
     }
 }
 
@@ -86,6 +89,7 @@ fn must_fit(t: &Term) -> bool {
 
 /// The tokens of `value` printed by the rule `rule` of `g`.
 pub fn tokens(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<Vec<Token>, String> {
+    let g = &*super::printing::as_printed(g);
     let p = Printer::new(g)?;
     let body = p.rules.get(rule).ok_or(format!("no rule {rule}"))?;
     let mut out = Vec::new();
@@ -325,6 +329,7 @@ impl<'a> Printer<'a> {
                 None => false,
             },
             Term::Case { kind } => kind_of(v) == Some(kind.as_str()),
+            Term::Expectation { .. } => true,
             Term::Layout { kind, width } => {
                 out.push(Token {
                     text: String::new(),
@@ -512,7 +517,10 @@ fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
         Term::Sequence { items } => items.iter().any(|x| reads_object(x, reads)),
         Term::Alternatives { options } => options.iter().any(|x| reads_object(x, reads)),
         Term::Optional { term } | Term::Repetition { term } => reads_object(term, reads),
-        Term::Literal { .. } | Term::Lexeme { .. } | Term::Layout { .. } => false,
+        Term::Literal { .. }
+        | Term::Lexeme { .. }
+        | Term::Layout { .. }
+        | Term::Expectation { .. } => false,
     }
 }
 
@@ -574,8 +582,10 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // variable after its article, a value of an enumeration, an
         // integer, a whole number not below zero, a decimal, a text in
         // quotes, a name in quotes.
-        "TUML_NAME" => crate::tuml::names::words(crate::tuml::names::last_segment(&text)),
-        "TUML_WORDS" => crate::tuml::names::words(&text),
+        "TUML_NAME" | "TUML_NAME_SHORT" => {
+            crate::tuml::names::words(crate::tuml::names::last_segment(&text))
+        }
+        "TUML_WORDS" | "TUML_WORDS_SHORT" | "TUML_EACH" => crate::tuml::names::words(&text),
         "TUML_A_WORDS" => {
             let w = crate::tuml::names::words(&text);
             format!("{} {w}", crate::naming::article(&w, false))
@@ -584,6 +594,8 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // Words of transformations (step 56a): a class after its article
         // (`an Order`), and a text, or a new line or a blank line in
         // words.
+        // What only a reader reads.
+        "TUML_NO_STATES" => return None,
         "TUML_FALSE" if text != "false" => return None,
         "TUML_A_CLASS" => format!("{} {text}", crate::naming::article(&text, false)),
         "TUML_TEXT" if text == "\n" => "a new line".to_string(),
@@ -599,7 +611,7 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         "TUML_UNSIGNED" if text.starts_with('-') => return None,
         "TUML_UNSIGNED" => text,
         "TUML_STRING" => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")),
-        "TUML_QUOTED" => format!("\"{text}\""),
+        "TUML_QUOTED" | "TUML_QUOTED_WORDS" | "TUML_REQUIREMENT_NAME" => format!("\"{text}\""),
         // A formula's words (step 57): a negative number after its sign
         // (`−3`), an integer exponent in superscript (`²`, `⁻¹`).
         "TUML_MINUS" => format!("−{}", text.strip_prefix('-')?),

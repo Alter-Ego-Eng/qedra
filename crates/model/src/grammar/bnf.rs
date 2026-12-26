@@ -14,6 +14,7 @@ use crate::grammars::{BnfGrammar, PrintingGrammar, Production, RuleUse, Term};
 
 /// A grammar in its printing form, in plain BNF: the start is the same.
 pub fn bnf(g: &PrintingGrammar) -> BnfGrammar {
+    let g = &*super::printing::as_printed(g);
     let mut out = Desugar::default();
     for rule in &g.rules {
         let alternatives = out.alternatives(&rule.name, &rule.body);
@@ -150,7 +151,7 @@ impl Desugar {
             // The mapping of a printing grammar adds no word.
             Term::Assignment { term, .. } => self.sequence(rule, term, rhs),
             // Neither the mapping nor the layout of a printing grammar adds a word.
-            Term::Case { .. } | Term::Layout { .. } => {}
+            Term::Case { .. } | Term::Layout { .. } | Term::Expectation { .. } => {}
             Term::Repetition { term } => {
                 // `h = ε | x h`: right recursion, as an LL parser reads it.
                 let h = self.helper(rule);
