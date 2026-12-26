@@ -21,6 +21,7 @@
 - [Kinds of text](guide/kinds-of-text.md)
 - [Times](guide/times.md)
 - [Preferences](guide/preferences.md)
+- [Rules on facts](guide/evaluate.md)
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)

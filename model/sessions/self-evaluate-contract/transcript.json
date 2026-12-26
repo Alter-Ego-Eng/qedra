@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-evaluate-contract/before.tuml",
+  "change": "The evaluator of rules on facts is a port: what one of its answers may be is stated as a contract.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Interpreters, version 1.\n\nAdd:\n  A Truth is one of:\n  > What a condition gives on facts that may be partly unknown.\n    - Holds\n    - Fails\n    - Undecided\n    - Inapplicable\n      > A preference that does not apply.\n\n  A Judging has:\n  > One rule or preference evaluated on one object of the facts a program\n  > gives, by the evaluator (`qed_evaluate::World::judge`). It takes a model\n  > the gate passed, the facts and the most steps it may take; it gives the\n  > answer, what failed and what is missing. It agrees with the gate's\n  > evaluator of instances (`Qed.InstanceGate.eval`) wherever that one gives\n  > a value, on every model of the repository, and with the simulator's;\n  > whatever values replace the unknown ones, what it decided stays\n  > (`crates/evaluate/tests`).\n    - rule: identifier\n    - object: text\n    - answer: Truth\n    - findings: integer\n      > How many comparisons or conditions it says failed.\n    - reasons: integer\n      > How many things it says the answer depends on.\n    - blamed: integer\n      > The reasons that name an unknown value.\n    - unknown: integer\n      > How many unknown values and links it met.\n    - steps: integer\n    - most: integer\n      > The steps it may take.\n\n  Rule \"a failure says what failed\" for a Judging:\n    the answer is not equal to Fails or the findings is at least 1.\n  > Postcondition: a program can always say what to change.\n\n  Rule \"only a failure has findings\" for a Judging:\n    the answer is equal to Fails or the findings is equal to 0.\n\n  Rule \"what is undecided says why\" for a Judging:\n    the answer is not equal to Undecided or the reasons is at least 1.\n  > Postcondition: no answer is left out in silence.\n\n  Rule \"what is decided depends on nothing unknown\" for a Judging:\n    the answer is equal to Undecided or the reasons is equal to 0.\n\n  Rule \"an unknown value is blamed only when one was met\" for a Judging:\n    the blamed is at most the unknown.\n\n  Rule \"a judging stays within its steps\" for a Judging:\n    the steps is at most the most.\n  > Bound: a rule that needs more is undecided, for that reason.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

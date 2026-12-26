@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"` or `"apply"` |
+| `command` | `"parse"`, `"check"`, `"apply"` or `"evaluate"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -69,6 +69,14 @@ same object, byte for byte, as the `json` of its results.
   (`{"title", "line", "column"}`); with `--dry-run`, `text`, the model as
   the patch would leave it, and `model`, its canonical IR (as `qed parse
   --format json` gives it).
+- `evaluate`: what [facts](../guide/evaluate.md) give on the rules.
+  `misfits`, the facts that do not fit the model, each `{"object",
+  "feature", "rule", "message"}`; `judgements`, one per object and rule or
+  preference: `{"object", "className", "element", "name", "weight",
+  "outcome", "findings", "reasons"}`, with the keys of the
+  [library's results](library.md) in camel case. `problems` and `passes`
+  are about the model: the exit status also tells of misfits and of rules
+  that fail.
 
 ## Stability
 

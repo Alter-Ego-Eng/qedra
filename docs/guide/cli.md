@@ -63,6 +63,7 @@ parser accepts.
 | `qed cartridges` | List registered cartridges |
 | `qed help` | Print the usage of every command |
 | `qed --version` | Print the version of qed |
+| `qed evaluate MODEL FACTS.json [--closed] [--personal] [--steps N] [--format text\|json]` | [Evaluate](evaluate.md) the rules and the preferences of `MODEL`, which must pass the gate, on the objects in `FACTS.json`: each holds, fails or is undecided, with what failed and by how much, or the unknown values it depends on. `--closed`: the facts hold every link there is. `--personal`: values that are personal data may be shown. `--steps`: the most steps a rule may take on an object. Exit 1 if the model or a fact is not right, or a rule fails |
 <!-- end qed commands -->
 
 `qed-check IR.json` is the Lean gate itself: diagnostics as JSON; exit 1 if

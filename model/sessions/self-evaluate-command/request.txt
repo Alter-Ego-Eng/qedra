@@ -1,0 +1,1 @@
+A command evaluates the rules of a model on facts in a JSON file, as the library does.

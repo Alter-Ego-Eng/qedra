@@ -4,6 +4,7 @@
 from collections.abc import Mapping, Sequence
 
 from qedra import library_types as results
+from qedra._facts import Data
 
 class Workspace:
     """qed on named texts held in memory: what its commands do, in their words.
@@ -25,6 +26,7 @@ class Workspace:
         text_bytes: int = 4194304,
         total_bytes: int = 33554432,
         nesting: int = 300,
+        steps: int = 1000000,
     ) -> Workspace: ...
     def parse(self, file: str) -> results.Parsed:
         """What the text of that name says, or every problem reading it."""
@@ -54,3 +56,11 @@ class Workspace:
         """The documentation page of a model, in Markdown."""
     def context(self, file: str, detail: results.Detail) -> results.Formatted:
         """The model as an LLM should read it."""
+    def evaluate(
+        self, file: str, facts: Data, closed: bool = False, personal: bool = False
+    ) -> results.Evaluated:
+        """Every rule and preference of a checked model on each object of the facts.
+        The model is read and checked once for each workspace. With `closed`, the
+        facts hold every link there is; without, a link they do not speak of is
+        unknown. With `personal`, a result may show values that are personal
+        data; a secret is never shown."""

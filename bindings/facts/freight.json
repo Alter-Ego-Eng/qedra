@@ -1,0 +1,85 @@
+[
+  {
+    "class": "Crate",
+    "name": "c1",
+    "values": {
+      "width": 80.5,
+      "height": 120,
+      "material": "Wood",
+      "label": null,
+      "parcels": [
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "strength": 60
+    }
+  },
+  {
+    "class": "Parcel",
+    "name": "p1",
+    "values": {
+      "weight": 26.5,
+      "receiver": "Ada Byron"
+    }
+  },
+  {
+    "class": "Parcel",
+    "name": "p2",
+    "values": {
+      "weight": "12.00"
+    }
+  },
+  {
+    "class": "Parcel",
+    "name": "p3",
+    "values": {
+      "weight": {
+        "unknown": "no label"
+      }
+    }
+  },
+  {
+    "class": "Crate",
+    "name": "c2",
+    "values": {
+      "width": 210,
+      "height": 90.0,
+      "material": {
+        "unknown": "not seen"
+      },
+      "parcels": {
+        "unknown": "not opened",
+        "known": [
+          "p4"
+        ]
+      },
+      "strength": 60
+    }
+  },
+  {
+    "class": "Parcel",
+    "name": "p4",
+    "values": {
+      "weight": 61.25,
+      "receiver": 7
+    }
+  },
+  {
+    "class": "Crate",
+    "values": {
+      "width": 9,
+      "height": 100.55,
+      "size": 1,
+      "material": "Glass",
+      "parcels": [
+        "p9"
+      ]
+    }
+  },
+  {
+    "class": "Barrel",
+    "name": "b",
+    "values": {}
+  }
+]

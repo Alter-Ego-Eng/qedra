@@ -8,6 +8,7 @@ members = [
     "crates/codegen",
     "crates/cartridge-api",
     "crates/adapters",
+    "crates/evaluate",
     "crates/cartridges/self",
     "crates/cartridges/sql-postgres",
     "crates/cartridges/rust-axum",
@@ -67,6 +68,7 @@ qed-review = { package = "tuml-review", path = "crates/review", version = "0.1.0
 qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.1.0" }
 qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.1.0" }
 qed-roundtrip = { package = "qedra-roundtrip", path = "crates/roundtrip", version = "0.1.0" }
+qed-evaluate = { package = "qedra-evaluate", path = "crates/evaluate", version = "0.1.0" }
 qed-sim = { package = "qedra-sim", path = "crates/sim", version = "0.1.0" }
 qed-transform = { package = "qedra-transform", path = "crates/transform", version = "0.1.0" }
 qed-ocl = { package = "tuml-ocl", path = "crates/ocl", version = "0.1.0" }

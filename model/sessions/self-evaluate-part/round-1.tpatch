@@ -1,0 +1,25 @@
+Patch for Architecture, version 1.
+
+Add:
+  The Part Evaluator has:
+  > The evaluator of rules on facts that may be partly unknown (step 60b):
+  > a port, every answer checked against its contract in debug builds and
+  > compared with the gate's evaluator of instances on every model. The
+  > interpreter of events is not used: it holds the values of fixed-size
+  > targets only, without links, texts, decimals or unknown values.
+    - path: "crates/evaluate"
+    - making: Port
+    - models: "model/self/interpreters.tuml" and "model/self/library.tuml"
+    - uses: "crates/model"
+
+Replace:
+  The Part Core has:
+  > What the commands do, as a library on texts held in memory (step 60a):
+  > reading, checking, applying patches, lowering, generating, the gate as
+  > a process, and the operations that every binding offers, under limits
+  > of time, size and depth. Its operations and results are generated from
+  > the model of the library; their work is hand-written.
+    - path: "crates/core"
+    - making: Handwritten
+    - models: "model/self/library.tuml"
+    - uses: "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"

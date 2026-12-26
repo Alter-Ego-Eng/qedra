@@ -1,0 +1,54 @@
+[
+  {
+    "class": "Reading",
+    "name": "known",
+    "values": {
+      "values": [
+        10,
+        20,
+        40
+      ],
+      "limit": 30,
+      "code": "abcd",
+      "operator": "Al"
+    }
+  },
+  {
+    "class": "Reading",
+    "name": "partly",
+    "values": {
+      "values": [
+        5,
+        {
+          "unknown": "smudged"
+        }
+      ],
+      "limit": null,
+      "code": "abc",
+      "operator": "Ada"
+    }
+  },
+  {
+    "class": "Reading",
+    "name": "open",
+    "values": {
+      "values": {
+        "unknown": "page torn",
+        "known": [
+          90,
+          95,
+          99,
+          98
+        ]
+      },
+      "limit": 95
+    }
+  },
+  {
+    "class": "Reading",
+    "name": "none",
+    "values": {
+      "values": []
+    }
+  }
+]

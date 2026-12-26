@@ -1305,3 +1305,33 @@ The Tool CompleteTool has:
   - description: "What the grammar allows at a position of a model or patch text (1-based line and column): words, symbols, and kinds of names."
   - summary: "what the grammar allows at a line and column of a model or patch"
   - parameters: CompleteText, CompleteLine, CompleteColumn and CompletePatch
+
+The Argument ArgFacts has:
+  - placeholder: "FACTS.json"
+  - kind: Path
+
+The Flag FlagClosed has:
+  - spelling: "--closed"
+
+The Flag FlagPersonal has:
+  - spelling: "--personal"
+
+The Flag FlagSteps has:
+  - spelling: "--steps"
+  - placeholder: "N"
+  - kind: Count
+  - default: "1000000"
+
+The Command Evaluate has:
+> [Evaluate](evaluate.md) the rules and the preferences of `MODEL`, which
+> must pass the gate, on the objects in `FACTS.json`: each holds, fails or
+> is undecided, with what failed and by how much, or the unknown values it
+> depends on. `--closed`: the facts hold every link there is. `--personal`:
+> values that are personal data may be shown. `--steps`: the most steps a
+> rule may take on an object. Exit 1 if the model or a fact is not right,
+> or a rule fails
+  - words: "evaluate"
+  - synopsis: "MODEL FACTS.json [--closed] [--personal] [--steps N] [--format text|json]"
+  - summary: "the rules and preferences of a checked model on the objects of a JSON file: each holds, fails (what, and by how much) or is undecided (for which unknown values)"
+  - arguments: ArgModel and ArgFacts
+  - flags: FlagClosed, FlagPersonal, FlagSteps and FlagFormatTextJson

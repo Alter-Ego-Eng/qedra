@@ -283,12 +283,22 @@ version = "0.1.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-codegen",
+ "qedra-evaluate",
  "qedra-mda",
  "qedra-transform",
  "serde",
  "serde_json",
  "tuml",
  "tuml-review",
+]
+
+[[package]]
+name = "qedra-evaluate"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tuml",
 ]
 
 [[package]]

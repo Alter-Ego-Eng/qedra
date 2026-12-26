@@ -15,12 +15,14 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "Outcome",
     "Ending",
+    "Truth",
     "Firing",
     "Argument",
     "Answer",
     "Snapshot",
     "Slot",
     "Run",
+    "Judging",
 ];
 
 /// What an event does to an object, as generated code answers it.
@@ -121,6 +123,47 @@ impl Ending {
             Self::Failure => {
                 "The transformation cannot run on these inputs: a metamodel or an\ninput missing, a name that is not in the metamodels, a value of the\nwrong shape, a derived attribute computed from itself too deep."
             }
+        }
+    }
+}
+
+/// What a condition gives on facts that may be partly unknown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Truth {
+    Holds,
+    Fails,
+    Undecided,
+    /// A preference that does not apply.
+    Inapplicable,
+}
+
+impl Truth {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 4] = [
+        Self::Holds,
+        Self::Fails,
+        Self::Undecided,
+        Self::Inapplicable,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Holds => "Holds",
+            Self::Fails => "Fails",
+            Self::Undecided => "Undecided",
+            Self::Inapplicable => "Inapplicable",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Holds => "",
+            Self::Fails => "",
+            Self::Undecided => "",
+            Self::Inapplicable => "A preference that does not apply.",
         }
     }
 }
@@ -249,6 +292,33 @@ pub struct Run {
     pub depth: i64,
 }
 
+/// One rule or preference evaluated on one object of the facts a program
+/// gives, by the evaluator (`qed_evaluate::World::judge`). It takes a model
+/// the gate passed, the facts and the most steps it may take; it gives the
+/// answer, what failed and what is missing. It agrees with the gate's
+/// evaluator of instances (`Qed.InstanceGate.eval`) wherever that one gives
+/// a value, on every model of the repository, and with the simulator's;
+/// whatever values replace the unknown ones, what it decided stays
+/// (`crates/evaluate/tests`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Judging {
+    pub rule: Id,
+    pub object: String,
+    pub answer: Truth,
+    /// How many comparisons or conditions it says failed.
+    pub findings: i64,
+    /// How many things it says the answer depends on.
+    pub reasons: i64,
+    /// The reasons that name an unknown value.
+    pub blamed: i64,
+    /// How many unknown values and links it met.
+    pub unknown: i64,
+    pub steps: i64,
+    /// The steps it may take.
+    pub most: i64,
+}
+
 #[rustfmt::skip]
 impl Firing {
     /// Rule "a firing starts in a state of its machine": there is a name of the states such that the name is equal to the state of the start.
@@ -374,5 +444,53 @@ impl Run {
     /// Rule "a run stays within its depth": the depth is at most 64.
     pub fn a_run_stays_within_its_depth(&self) -> bool {
         self.depth <= 64
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "a failure says what failed": the answer is not equal to Fails or the findings is at least 1.
+    pub fn a_failure_says_what_failed(&self) -> bool {
+        (self.answer != Truth::Fails) || (self.findings >= 1)
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "only a failure has findings": the answer is equal to Fails or the findings is equal to 0.
+    pub fn only_a_failure_has_findings(&self) -> bool {
+        (self.answer == Truth::Fails) || (self.findings == 0)
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "what is undecided says why": the answer is not equal to Undecided or the reasons is at least 1.
+    pub fn what_is_undecided_says_why(&self) -> bool {
+        (self.answer != Truth::Undecided) || (self.reasons >= 1)
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "what is decided depends on nothing unknown": the answer is equal to Undecided or the reasons is equal to 0.
+    pub fn what_is_decided_depends_on_nothing_unknown(&self) -> bool {
+        (self.answer == Truth::Undecided) || (self.reasons == 0)
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "an unknown value is blamed only when one was met": the blamed is at most the unknown.
+    pub fn an_unknown_value_is_blamed_only_when_one_was_met(&self) -> bool {
+        self.blamed <= self.unknown
+    }
+}
+
+#[rustfmt::skip]
+impl Judging {
+    /// Rule "a judging stays within its steps": the steps is at most the most.
+    pub fn a_judging_stays_within_its_steps(&self) -> bool {
+        self.steps <= self.most
     }
 }

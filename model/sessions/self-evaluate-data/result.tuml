@@ -1,0 +1,96 @@
+Model Interface, version 1.
+> The interface of a library (step 60), independent of the language that
+> offers it. The transformation `model/transformations/interface.tuml` makes
+> it from `model/self/library.tuml`; a printing grammar per language prints
+> it (`model/grammar/library.*.print.ebnf`), so a new binding needs a
+> grammar, not another description.
+
+A Base is one of:
+> The kind of value a field or a parameter holds: one of the model's
+> values, or a value of a named choice or record.
+  - TruthValue
+  - Integer
+  - TextValue
+  - Named
+  - Data
+    > A text of a kind of its own, which holds JSON: a binding takes the
+    > lists and dictionaries of its language and writes them so.
+
+A Shape is one of: Single, Optional, Many.
+> How many values there are: exactly one, at most one, or a list.
+
+An Interface has:
+> The interface of a library, independent of the language that offers it.
+> A printing grammar takes each item of a list once, so what a language
+> writes several times (a parameter in a signature, then in a call) is in
+> as many lists.
+  - model: text
+    > The model it is made from, with its version.
+  - version: integer
+  - description: optional text
+  - choices: list of Choice
+  - records: list of Record
+    > What the functions give, each after those it holds.
+  - settings: list of Setting
+    > What an object of the library is made with.
+  - signature: list of Setting
+  - given: list of Setting
+    > The settings twice more.
+  - failures: list of Value
+    > Why a call gives no result.
+  - functions: list of Function
+
+A Choice has:
+> An enumeration.
+  - name: text
+  - description: optional text
+  - values: list of Value
+
+A Value has:
+> One value of an enumeration.
+  - name: text
+  - description: optional text
+
+A Record has:
+> A class without behaviour.
+  - name: text
+  - description: optional text
+  - fields: list of Field
+
+A Field has:
+  - name: text
+    > In snake case.
+  - description: optional text
+  - base: Base
+  - named: optional text
+  - shape: Shape
+
+A Setting has:
+  - name: text
+    > In snake case.
+  - description: optional text
+  - base: Base
+  - named: optional text
+  - shape: Shape
+  - initial: optional integer
+    > An integer's value when it is left out. A truth value is then false,
+    > a list empty, and an optional value absent.
+
+A Function has:
+> An operation of the library.
+  - name: text
+    > In snake case.
+  - description: optional text
+  - parameters: list of Parameter
+  - signature: list of Parameter
+  - arguments: list of Parameter
+    > The parameters twice more.
+  - result: text
+    > The record it gives.
+
+A Parameter has:
+  - name: text
+    > In snake case.
+  - base: Base
+  - named: optional text
+  - shape: Shape

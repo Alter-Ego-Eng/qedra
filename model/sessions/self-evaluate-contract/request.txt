@@ -1,0 +1,1 @@
+The evaluator of rules on facts is a port: what one of its answers may be is stated as a contract.

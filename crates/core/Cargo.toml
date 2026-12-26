@@ -18,6 +18,7 @@ name = "qed_core"
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
 qed-codegen.workspace = true
+qed-evaluate.workspace = true
 qed-mda.workspace = true
 qed-review.workspace = true
 qed-transform.workspace = true

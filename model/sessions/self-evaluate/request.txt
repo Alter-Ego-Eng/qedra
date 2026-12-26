@@ -1,0 +1,1 @@
+The library evaluates the rules and the preferences of a checked model on facts a program supplies: each holds, fails or is undecided, with what failed and by how much, or with the unknown values it depends on.

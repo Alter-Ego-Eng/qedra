@@ -9,6 +9,7 @@ mod command;
 mod command_test;
 mod commands;
 mod conform;
+mod evaluate;
 mod impact;
 mod lift;
 mod lsp;
@@ -119,6 +120,7 @@ fn main() -> ExitCode {
             "--procedures",
             "--transformed",
         ] => view(file, target, true, true),
+        ["evaluate", model, facts, rest @ ..] => evaluate::run(model, facts, rest),
         ["context", file] => context(file, "full"),
         ["context", file, "--detail", level] => context(file, level),
         ["check", file, flags @ ..] => match parse_flags(flags) {
