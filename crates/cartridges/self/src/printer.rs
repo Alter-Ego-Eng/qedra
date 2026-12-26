@@ -670,19 +670,18 @@ impl<'g, 's> Compiler<'g, 's> {
                 return Ok(format!("({x}.as_str() == {text:?} && {k})"));
             }
             let c = this.name("c");
-            let body = this
-                .term(
-                    term,
-                    &At {
-                        ty: a.ty.clone(),
-                        kind: None,
-                        v: x.to_string(),
-                        c: c.clone(),
-                        out: at.out.clone(),
-                    },
-                )?
-                // Another object: the depth counts rules on one object alone.
-                .replace("d + 1)", "0)");
+            let body = this.term(
+                term,
+                &At {
+                    ty: a.ty.clone(),
+                    kind: None,
+                    v: x.to_string(),
+                    c: c.clone(),
+                    out: at.out.clone(),
+                },
+            )?;
+            // Another object: the depth counts rules on one object alone.
+            let body = body.replace("d + 1)", "0)");
             Ok(if body.contains(c.as_str()) {
                 let whole = this.whole(&a.ty, x, &c);
                 format!("{{ let {c} = &mut [0u16; CURSORS]; {body} && {whole} }}")
