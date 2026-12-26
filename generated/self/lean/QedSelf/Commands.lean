@@ -300,6 +300,15 @@ instance : FromJson Tool where
 
 /-! ## Rules -/
 
+/-- Rule "a choice lists its words": the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
+
+  A flag whose value is a choice lists the words it may be. -/
+def Flag.aChoiceListsItsWords (x : Flag) : Prop :=
+  (((x.kind.isNone = true) ∨ (Option.any (fun v => decide (v ≠ ValueKind.Choice)) x.kind = true)) ∨ ((x.choices.size : Int) > (0 : Int)))
+
+instance (x : Flag) : Decidable (Flag.aChoiceListsItsWords x) := by
+  unfold Flag.aChoiceListsItsWords; infer_instance
+
 /-- Rule "only a choice lists words": the number of the choices is equal to 0 or the kind is equal to Choice.
 
   Only a flag whose value is a choice lists words. -/
@@ -308,15 +317,5 @@ def Flag.onlyAChoiceListsWords (x : Flag) : Prop :=
 
 instance (x : Flag) : Decidable (Flag.onlyAChoiceListsWords x) := by
   unfold Flag.onlyAChoiceListsWords; infer_instance
-
-/-- Rule "a choice lists its words": the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
-
-  A flag whose value is a choice lists the words it may be; a flag without a
-  value has no kind. -/
-def Flag.aChoiceListsItsWords (x : Flag) : Prop :=
-  (((x.kind.isNone = true) ∨ (Option.any (fun v => decide (v ≠ ValueKind.Choice)) x.kind = true)) ∨ ((x.choices.size : Int) > (0 : Int)))
-
-instance (x : Flag) : Decidable (Flag.aChoiceListsItsWords x) := by
-  unfold Flag.aChoiceListsItsWords; infer_instance
 
 end Qed.Commands

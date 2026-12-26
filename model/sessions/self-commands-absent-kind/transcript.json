@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-absent-kind/before.tuml",
+  "change": "A flag without a value has no kind: say so in the rule on choices, since a comparison with an absent value does not hold.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nReplace:\n  Rule \"a choice lists its words\" for a Flag:\n    the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.\n  > A flag whose value is a choice lists the words it may be.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

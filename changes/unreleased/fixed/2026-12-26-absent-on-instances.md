@@ -1,1 +1,0 @@
-- A comparison that reads a value not given is false on the instances of a model too, `is not equal to` included, as in the generated code and as the guide says: `the pin is not equal to the floor` counted as true of an object without a pin. Write `the pin is absent or …`.

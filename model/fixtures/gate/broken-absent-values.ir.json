@@ -1,0 +1,191 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lid.colour",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "colour",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "EnumTypeRef": {
+              "target": "Colour"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lid.size",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "size",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Lid",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lid.colour"
+                }
+              },
+              "op": "Ne",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Red"
+                }
+              }
+            }
+          },
+          "id": "Lid.notRed",
+          "name": "notRed",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lid.size"
+                }
+              },
+              "op": "Lt",
+              "rhs": {
+                "IntLit": {
+                  "value": 5
+                }
+              }
+            }
+          },
+          "id": "Lid.notLarge",
+          "name": "notLarge",
+          "params": []
+        }
+      ],
+      "name": "Lid",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "No comparison with an absent value holds: each rule fails on the lid without the value.",
+  "enums": [
+    {
+      "description": null,
+      "id": "Colour",
+      "literals": [
+        {
+          "description": null,
+          "id": "Colour.Red",
+          "name": "Red",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Colour.Blue",
+          "name": "Blue",
+          "synonyms": []
+        }
+      ],
+      "name": "Colour"
+    }
+  ],
+  "formats": [],
+  "instances": [
+    {
+      "class": "Lid",
+      "description": null,
+      "name": "Plain",
+      "slots": [
+        {
+          "feature": "Lid.colour",
+          "value": {
+            "LiteralDatum": {
+              "literal": "Colour.Blue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "class": "Lid",
+      "description": null,
+      "name": "Bare",
+      "slots": [
+        {
+          "feature": "Lid.size",
+          "value": {
+            "IntDatum": {
+              "value": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "AbsentCompared",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

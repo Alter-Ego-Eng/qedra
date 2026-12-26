@@ -227,16 +227,16 @@ pub struct Tool {
 
 #[rustfmt::skip]
 impl Flag {
-    /// Rule "only a choice lists words": the number of the choices is equal to 0 or the kind is equal to Choice.
-    pub fn only_a_choice_lists_words(&self) -> bool {
-        ((self.choices.len() as i64) == 0) || self.kind.as_ref().is_some_and(|v| *v == ValueKind::Choice)
+    /// Rule "a choice lists its words": the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
+    pub fn a_choice_lists_its_words(&self) -> bool {
+        (self.kind.is_none() || self.kind.as_ref().is_some_and(|v| *v != ValueKind::Choice)) || ((self.choices.len() as i64) > 0)
     }
 }
 
 #[rustfmt::skip]
 impl Flag {
-    /// Rule "a choice lists its words": the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
-    pub fn a_choice_lists_its_words(&self) -> bool {
-        (self.kind.is_none() || self.kind.as_ref().is_some_and(|v| *v != ValueKind::Choice)) || ((self.choices.len() as i64) > 0)
+    /// Rule "only a choice lists words": the number of the choices is equal to 0 or the kind is equal to Choice.
+    pub fn only_a_choice_lists_words(&self) -> bool {
+        ((self.choices.len() as i64) == 0) || self.kind.as_ref().is_some_and(|v| *v == ValueKind::Choice)
     }
 }

@@ -49,13 +49,22 @@ pub(crate) fn equal(a: &Val<'_>, b: &Val<'_>) -> Truth {
     }
 }
 
-/// A comparison. An order with a value that is absent does not hold;
-/// `is not equal to` holds where `is equal to` does not, as for the gate on
-/// instances.
+/// A comparison. With a value that is absent none holds, `is not equal to`
+/// included; with one that may be absent, none is sure to.
 pub(crate) fn compare(op: &BinaryOp, a: &Val<'_>, b: &Val<'_>) -> Truth {
+    if matches!(a, Val::Absent) || matches!(b, Val::Absent) {
+        return Truth::No;
+    }
     match op {
         BinaryOp::Eq => return equal(a, b),
-        BinaryOp::Ne => return equal(a, b).not(),
+        BinaryOp::Ne => {
+            let same = equal(a, b);
+            let may = |v: &Val<'_>| matches!(v, Val::Unknown { absent: true, .. });
+            return match same.not() {
+                Truth::Yes if may(a) || may(b) => maybe(a, b),
+                truth => truth,
+            };
+        }
         _ => {}
     }
     // `a` below `b`, `a` at most `b`, and the two turned round.
@@ -66,7 +75,6 @@ pub(crate) fn compare(op: &BinaryOp, a: &Val<'_>, b: &Val<'_>) -> Truth {
         _ => (b, a, false),
     };
     match (a, b) {
-        (Val::Absent, _) | (_, Val::Absent) => Truth::No,
         (Val::Num(x, _), Val::Num(y, _)) => {
             let (yes, no) = if strict {
                 (x.hi < y.lo, x.lo >= y.hi)

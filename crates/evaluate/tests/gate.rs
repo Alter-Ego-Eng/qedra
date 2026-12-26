@@ -164,8 +164,8 @@ fn compare_all() {
     assert!(counts.holds > 4_000 && counts.fails > 2_000, "{counts:?}");
 }
 
-/// What reads a value that is absent: the same as the gate where it answers;
-/// it gives no answer for an order, which does not hold here.
+/// What reads a value that is absent: no comparison holds, `is not equal to`
+/// included, as in the generated services.
 #[test]
 fn what_is_absent_compares_the_same() {
     let Some(gate) = gate() else {
@@ -199,12 +199,12 @@ fn what_is_absent_compares_the_same() {
         &told(&gate, &model, "absent.json"),
         &mut counts,
     );
-    // On `Bare`: the three orders, the one guarded and the one negated.
-    assert_eq!((counts.here_only, counts.neither), (5, 0), "{counts:?}");
+    // The gate answers every one.
+    assert_eq!((counts.here_only, counts.neither), (0, 0), "{counts:?}");
     let held: Vec<&str> = said
         .iter()
         .filter(|j| j.object == "Bare" && j.outcome == Outcome::Holds)
         .map(|j| j.name.as_str())
         .collect();
-    assert_eq!(held, ["ne", "negated"]);
+    assert_eq!(held, ["negated"]);
 }
