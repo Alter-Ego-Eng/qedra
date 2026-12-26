@@ -175,6 +175,11 @@ gate: write `the X is absent or …` where an absent value is allowed.
 Arithmetic is exact, in fractions of 128 bits: nothing is rounded. A number
 that does not fit makes the rule undecided.
 
+In TypeScript the facts are objects of the same shape, and an unknown value is `new
+Unknown("why")`: `await workspace.evaluate("freight.tuml", [{ class: "Parcel", values: {
+weight: 12 } }])`. The objects that `qed gen types` makes do not know their class there, so
+it is always given.
+
 ## Results
 
 A `Judgement` for each rule, then each [preference](preferences.md), of each

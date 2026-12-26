@@ -373,7 +373,13 @@ as `ruff format` lays it out). The IR's own types in Python
 (`generated/self/python/qed_types`, step 60g) are made so, from qed's
 metamodel, with the settings of `profiles/self.toml` and nothing else of
 their own: they read and write the canonical IR JSON of every model of the
-repository, byte for byte (`scripts/check-python-types.sh`). Any other
+repository, byte for byte (`scripts/check-python-types.sh`). In TypeScript
+([`typescript-types.tuml`](../../model/transformations/typescript-types.tuml),
+[`model/self/typescript.tuml`](../../model/self/typescript.tuml),
+[`model/grammar/typescript.print.ebnf`](../../model/grammar/typescript.print.ebnf),
+laid out as `prettier` does) the same settings give
+`generated/self/typescript/qed-types`, held to the same bytes
+(`scripts/check-typescript-types.sh`). Any other
 metamodel gets its types when `[types] models` names it.
 
 [`model/self/tool-server.tuml`](../../model/self/tool-server.tuml) is a

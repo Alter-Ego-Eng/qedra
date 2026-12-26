@@ -59,6 +59,9 @@ A NamedType has:
 > of a class (`CustomerId`).
   - name: text
   - base: Scalar
+  - wide: boolean
+    > A whole number that may be beyond ±(2^53 - 1) in one of the values of
+    > the type.
   - general: optional text
     > The named type this one is a kind of (`RoundLidId` of `LidId`).
   - description: text
@@ -114,6 +117,10 @@ A ValueType has:
 > record, a value of a choice, one of the kinds of a union.
   - scalar: optional Scalar
     > None: the named choice, record or union.
+  - wide: boolean
+    > A whole number that may be beyond ±(2^53 - 1), which a floating point
+    > number of 64 bits no longer holds exactly: some languages have
+    > another type for it.
   - named: optional text
   - personal: boolean
     > About a person: kept out of every log, trace and error.

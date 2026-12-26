@@ -238,6 +238,11 @@ pub mod python;
 /// `model/transformations/tool-server.tuml` makes (step 56c).
 #[path = "../../../generated/self/rust/toolserver.rs"]
 pub mod toolserver;
+/// The part of TypeScript qed writes from a grammar (a module of types),
+/// generated from `model/self/typescript.tuml`: what the `typescript-types`
+/// cartridge prints with `model/grammar/typescript.print.ebnf` (step 60g).
+#[path = "../../../generated/self/rust/typescript.rs"]
+pub mod typescript;
 
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].

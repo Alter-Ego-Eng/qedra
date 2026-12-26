@@ -178,8 +178,10 @@ inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `RUST_INNER_DOC` as `//!` the same way, `PYTHON_STRING` as a Python literal,
 `PYTHON_DOC` as a docstring, `PYTHON_MODULE_DOC` as a module's, and `PYTHON_PARTS` as a long text in several
 literals, one a line, both broken by the layout where their lines are full
-(from the margin they are written at, to the grammar's `? width N ?`); any
-other class (`WORD`, `NATURAL`) writes the value as it is.
+(from the margin they are written at, to the grammar's `? width N ?`); `TYPESCRIPT_STRING`,
+`TYPESCRIPT_DOC` and `TYPESCRIPT_MEMBER_DOC` the same of TypeScript, wrapped to 80,
+`CAMEL_NAME` a name in snake case as JavaScript writes it (`checkAll`); any other
+class (`WORD`, `NATURAL`) writes the value as it is.
 
 **Reading from a printing grammar (step 56b).** The grammar that prints
 patches, `model/grammar/patch.print.ebnf`, also reads them: the self

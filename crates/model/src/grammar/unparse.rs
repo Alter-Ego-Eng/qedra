@@ -722,6 +722,14 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // Python's words (step 60g): a string literal; a docstring and a
         // long text are fitted to their lines by the layout ([`Fitted`]).
         "PYTHON_STRING" => crate::grammar::python::literal(&text),
+        // TypeScript's words (step 60g): a name of several words, given in
+        // snake case (`check_all`), as JavaScript writes it; a string literal, and documentation
+        // comments wrapped to lines of 80 columns, of a definition and of a
+        // member (after two spaces).
+        "CAMEL_NAME" => crate::grammar::typescript::camel(&text),
+        "TYPESCRIPT_STRING" => crate::grammar::typescript::literal(&text),
+        "TYPESCRIPT_DOC" => crate::grammar::typescript::doc(&text, 0),
+        "TYPESCRIPT_MEMBER_DOC" => crate::grammar::typescript::doc(&text, 2),
         // SystemVerilog comment lines, `//` alone on an empty line.
         "SV_COMMENT" | "RUST_COMMENT" => text
             .lines()
@@ -812,5 +820,25 @@ mod tests {
         };
         assert_eq!(line("d"), "aaaaaaaa(b c) = d");
         assert_eq!(line("defghi"), "aaaaaaaa(\n  b\n  c\n) = defghi");
+    }
+
+    /// A layout that ends its line is not measured with the next one: `f(a)`
+    /// stays on its line before a call too long for one.
+    #[test]
+    fn a_layout_that_ends_its_line_does_not_count_the_next() {
+        let g = crate::grammar::printing::parse_ebnf(
+            "calls",
+            "? width 20 ?
+             calls = { items+=call } ;
+             call = ? fits ? \"f(\" ? glue ? name=WORD ? glue ? \")\" ? newline ?
+                  | \"f(\" ? newline ? ? indent ? name=WORD ? newline ? ? dedent ? \")\" ? newline ? ;",
+        )
+        .unwrap();
+        let calls =
+            serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbbbbbbbb" }] });
+        assert_eq!(
+            print(&g, "calls", &calls).unwrap(),
+            "f(a)\nf(\n  bbbbbbbbbbbbbbbbbb\n)\n"
+        );
     }
 }

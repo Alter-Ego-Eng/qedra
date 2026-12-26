@@ -5,10 +5,12 @@ others, so that a program uses qed as a library and not only as a separate
 process.
 
 **Status (2026-12-26): in progress.** Done: the core library (60a), the Python
-package (60b, but for the texts as types), with `evaluate`, rules on facts, generated from a
+package (60b, but for the texts as types), with `evaluate`, rules on facts, and the
+package for Node.js (60d, but for the browser), generated from a
 model of the interface and typed by the generated types, and the types of
-the data of a user's model in Python (60g). See
-[qed as a library](../guide/library.md) and [the types](../guide/types.md).
+the data of a user's model in Python and in TypeScript (60g). See
+[qed as a library](../guide/library.md), [the types](../guide/types.md) and
+[the types in TypeScript](../guide/types-in-typescript.md).
 
 ## Who needs it, and for what
 
@@ -61,15 +63,20 @@ the fixed point of `qed gen self`:
 | `library.pyo3.print.ebnf` | the Python binding: the class, its conversions and calls |
 | `library.python.print.ebnf` | the exceptions |
 | `library.stubs.print.ebnf` | the typed stub |
+| `library.napi.print.ebnf` | the binding for Node.js: the class, its conversions and calls |
+| `library.native.print.ebnf` | what that binding offers, as TypeScript sees it |
+| `library.errors.print.ebnf` | the errors of JavaScript |
+| `library.typescript.print.ebnf` | the class a program uses |
 | `library.docs.print.ebnf` | the [reference](../reference/library.md) |
 
 The results, the problems and the IR are the types that the `python-types`
 cartridge writes from the same models (`generated/self/python/library_types` and
-`qed_types`, below).
+`qed_types`, below), and `typescript-types` for TypeScript.
 
 Another language needs its grammars, not another description. Written by hand
 stay the work itself (`crates/core`) and the runtime of each language
-(`bindings/python/src`: the interpreter's lock, exceptions, signals), both named in `model/self/architecture.tuml`. Nothing of the
+(`bindings/python/src`: the interpreter's lock, exceptions, signals;
+`bindings/node/native/src` and `bindings/node/src`: Node's threads, stopping a call), named in `model/self/architecture.tuml`. Nothing of the
 generation is Rust but the list of the files
 (`crates/cartridges/self/src/library.rs`). What a grammar cannot do is write
 one list twice (the parameters of a signature, then those of a call), so the
@@ -200,8 +207,27 @@ Found while building it:
   measures with decimals, a name that is a word of Python, owners): the types follow
   `rust-axum`. The [guide](../guide/types.md#json) has the table.
 
-Left: TypeScript (a metamodel, a transformation from `data-types.tuml` and a
-grammar), level 3, the parameters of events, queries and operations, and more of the
+**The same in TypeScript (2026-12-26)**, by the cartridge `typescript-types`
+([guide](../guide/types-in-typescript.md)): a metamodel, two transformations and a
+grammar, and nothing changed in what Python has of its own. What was found:
+
+- `data-types.tuml` lacked one thing that was not Python's: whether a whole number may be
+  beyond ±(2^53 - 1) (`wide`). A model that gives no range allows it, so the type is a
+  `bigint` there: honest, and a reason to give ranges.
+- Types are gone when a TypeScript program runs, so each has a schema beside it that the
+  compiler compares with the type. The choice between a class and an object literal went
+  to neither: an interface with a protected member no literal has, and a function that
+  makes the object. A copy with `...` that nothing checked is then an error of types.
+- An error shows no value, but a deep comparison of two personal values finds them alike,
+  and `+` or a template takes one without a word from the compiler: it shows as
+  `[personal data]`.
+- `JSON.parse` rounds large numbers and drops one of two equal keys in silence: `decode`
+  reads the text itself.
+- 93 cases of JSON, written once, hold the two languages to the same bytes and the same
+  words. Writing them found a hole in Python's reader: `1e999999999`, eleven characters,
+  was accepted for a decimal and written as a billion digits.
+
+Left: level 3, the parameters of events, queries and operations, and more of the
 rules (`is not translated yet`).
 
 ## What must hold
@@ -253,7 +279,7 @@ rules (`is not translated yet`).
   **Done (2026-12-26):** the package in `bindings/python`, generated from the
   model, with `scripts/check-python-binding.sh` and a CI job, a wheel of
   7.8 MB (20 MB installed); its results and
-  the IR (`qedra.load`) are the generated types. **Left:** `evaluate`; the
+  the IR (`qedra.load`) are the generated types. **Left:** the
   texts as types; types for the other metamodels (`qedra.data` gives them as
   parsed JSON); wheels for macOS and Windows, built from the tag;
   `diff`: what a patch or two texts change, as data, sentences and a page.
@@ -285,12 +311,21 @@ rules (`is not translated yet`).
   (`the width minus the width`); wheels and the other bindings.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
-  53).
+  53). **Done for Node (2026-12-26):** the package in `bindings/node`, generated from
+  the same model as Python's by four grammars, with `scripts/check-node-binding.sh` and
+  a CI job. *napi-rs, not WebAssembly*, for Node: a limit of time must stop a call and
+  the gate is a program that a call runs and kills; WebAssembly has neither threads of
+  that kind nor processes, so both would be written again in JavaScript, and the shared
+  cases would then test another library. It costs one build for each platform.
+  For the browser, where there is no other way, WebAssembly stays the plan: a worker that
+  is ended gives the time limit, and results say "not checked".
+  **Left:** the browser; builds for macOS, Windows and Linux with musl, from the tag; the
+  names on npm.
 - **60e.** The C interface and Java.
 - **60f.** Command cartridges written against the library: a function in Python
   or TypeScript that takes the model and gives files (step 50).
-- **60g.** *Done for Python (2026-12-26).* Types of a user's model (level 2), a
-  cartridge for Python, then TypeScript. It needs no binding and can come first: the values of the Python
+- **60g.** *Done for Python and TypeScript (2026-12-26).* Types of a user's model
+  (level 2), a cartridge for each. It needs no binding and can come first: the values of the Python
   servers and stores are its first users.
 
 Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.

@@ -3,7 +3,8 @@
 A model says what a value is: an email address, at most 254 characters, about a
 person. `qed gen types` writes that as a typed Python package, so that a type
 checker (mypy, pyright) refuses a wrong use before the program runs, and an object
-refuses a wrong value while it does.
+refuses a wrong value while it does. The same command writes them
+[in TypeScript](types-in-typescript.md); this page is about Python.
 
 ```text
 qed gen types --model model/fixtures/contacts.tuml
@@ -220,9 +221,12 @@ The generator is written in qed ([transformations](transformations.md)):
   (`model/self/python.tuml`);
 - `model/grammar/python.print.ebnf` prints them, laid out as `ruff format` does.
 
-Another language needs the second and the third, not the first. TypeScript is next.
+Another language needs the second and the third, not the first:
+[TypeScript](types-in-typescript.md#how-it-is-made) has them.
 
 `scripts/check-python-types.sh` tests the result: ruff, mypy in strict mode and bandit
 on the package as generated; a file of wrong uses in which mypy must report each one,
 and no other line; objects, logs and JSON while a program runs, with pydantic; and
-every IR JSON of the repository read and written again.
+every IR JSON of the repository read and written again; and the cases of JSON
+(`crates/cartridges/python-types/tests/cases.json`) that Python and TypeScript must read,
+write and refuse alike.

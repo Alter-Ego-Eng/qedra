@@ -1,0 +1,11 @@
+Patch for Architecture, version 1.
+
+Add:
+  The Part NodeRuntime has:
+  > The hand-written runtime of the binding for Node.js (step 60d), which
+  > the generated class calls: work on Node's pool of threads, a way to stop
+  > it, failures as values. What JavaScript has of its own is beside it, in
+  > `bindings/node/src`.
+    - path: "bindings/node/native/src"
+    - making: Handwritten
+    - models: "model/self/library.tuml"

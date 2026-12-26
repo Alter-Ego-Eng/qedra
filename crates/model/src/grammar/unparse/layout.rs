@@ -182,7 +182,8 @@ impl Layout {
             if last
                 || (!one.broken
                     && one.fits_since(from, max)
-                    && one.column() + rest(after, one.glue, tail) <= max)
+                    // What ended its line has nothing after it there.
+                    && (one.line_start || one.column() + rest(after, one.glue, tail) <= max))
             {
                 one.broken |= broken;
                 self.adopt(one, cut);

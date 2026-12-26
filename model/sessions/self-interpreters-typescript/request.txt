@@ -1,0 +1,1 @@
+Two transformations were added, typescript-types.tuml and typescript-imports.tuml: name what each is checked against in the contract of a run of the transformation engine.

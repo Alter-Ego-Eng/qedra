@@ -1,0 +1,7 @@
+# Copied or made by build.sh: the generated modules, the compiled one, the gate.
+/src/generated/
+/prebuilt/
+/dist/
+/node_modules/
+/native/target
+*.tgz

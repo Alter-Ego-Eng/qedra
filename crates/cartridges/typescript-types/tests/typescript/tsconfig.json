@@ -1,0 +1,10 @@
+{
+  "extends": "./node_modules/contacts-types/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": ".",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "qed-types/*.ts", "library-types/*.ts"]
+}

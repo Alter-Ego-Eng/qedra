@@ -39,6 +39,8 @@ T = TypeVar("T")
 Reader = Callable[[Any, str], Any]
 
 _DECIMAL = re.compile(r"-?[0-9]+(\.[0-9]+)?")
+# The most digits of a number: more are no number anybody wrote.
+_DIGITS = 4300
 _DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _MOMENT = re.compile(r"([0-9-]{10})T([0-9:]{8})(?:\.([0-9]{1,6})0*)?Z")
 
@@ -242,6 +244,25 @@ def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return found
 
 
+def _number(text: str) -> Decimal:
+    """A number with a fraction or a power of ten: a few characters would be written
+    as many digits."""
+    try:
+        value = Decimal(text)
+    except ArithmeticError:
+        value = Decimal("Infinity")
+    power = value.as_tuple().exponent
+    if isinstance(power, str) or abs(power) > _DIGITS:
+        raise DecodeError("a number has too many digits")
+    return value
+
+
+def _integer(text: str) -> int:
+    if len(text) > _DIGITS:
+        raise DecodeError("a number has too many digits")
+    return int(text)
+
+
 def _constant(_: str) -> NoReturn:
     raise DecodeError("a number is not finite")
 
@@ -250,7 +271,8 @@ def _parsed(text: str | bytes) -> Any:
     try:
         return json.loads(
             text,
-            parse_float=Decimal,
+            parse_float=_number,
+            parse_int=_integer,
             parse_constant=_constant,
             object_pairs_hook=_pairs,
         )

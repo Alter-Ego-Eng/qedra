@@ -29,7 +29,8 @@ fn a_part_the_gate_does_not_know_is_refused() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The gate, the crates and the Python package are of one version.
+/// The gate, the crates and the packages for Python and Node are of one
+/// version.
 #[test]
 fn the_gate_tells_the_version_of_qed() {
     let gate = format!("{ROOT}/lean/.lake/build/bin/qed-check");
@@ -41,8 +42,20 @@ fn the_gate_tells_the_version_of_qed() {
     let said = String::from_utf8_lossy(&out.stdout);
     let version = env!("CARGO_PKG_VERSION");
     assert_eq!(said.trim(), format!("qed-check {version}"));
-    let python = std::fs::read_to_string(format!("{ROOT}/bindings/python/Cargo.toml")).unwrap();
-    assert!(python.contains(&format!("\nversion = \"{version}\"\n")));
+    for (package, said) in [
+        ("python/Cargo.toml", format!("\nversion = \"{version}\"\n")),
+        (
+            "node/native/Cargo.toml",
+            format!("\nversion = \"{version}\"\n"),
+        ),
+        (
+            "node/package.json",
+            format!("\n  \"version\": \"{version}\",\n"),
+        ),
+    ] {
+        let text = std::fs::read_to_string(format!("{ROOT}/bindings/{package}")).unwrap();
+        assert!(text.contains(&said), "{package}");
+    }
 }
 
 /// A gate from before the check does not know the option that asks for it.
