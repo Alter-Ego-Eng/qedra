@@ -251,7 +251,8 @@ rules (`is not translated yet`).
   With `evaluate`: rules on facts supplied, three-valued.
   Levels 1 and 3 of the types come with it: the data, and the texts as types.
   **Done (2026-12-26):** the package in `bindings/python`, generated from the
-  model, with `scripts/check-python-binding.sh` and a CI job; its results and
+  model, with `scripts/check-python-binding.sh` and a CI job, a wheel of
+  7.8 MB (20 MB installed); its results and
   the IR (`qedra.load`) are the generated types. **Left:** `evaluate`; the
   texts as types; types for the other metamodels (`qedra.data` gives them as
   parsed JSON); wheels for macOS and Windows, built from the tag;
