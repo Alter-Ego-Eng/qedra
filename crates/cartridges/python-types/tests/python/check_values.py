@@ -187,7 +187,8 @@ def in_json() -> None:
     refused(lambda: c.decode(c.Contact, "{}"), "has no id")
     refused(lambda: c.decode(c.Contact, f'"{SECRET}'), "not JSON")
     refused(lambda: c.decode(c.Contact, f'{{"a": "{SECRET}", "a": 1}}'), "twice")
-    refused(lambda: c.decode(c.Contact, "[" * 100_000), "deeply")
+    # Too deep for some versions of Python; others read to its end, and find no JSON.
+    refused(lambda: c.decode(c.Contact, "[" * 100_000), "the text is ")
     refused(lambda: c.decode(c.Contact, '{"id": NaN}'), "finite")
     refused(lambda: p.decode(p.Wrapping, '{"kind": "Bag"}'), "among Box, Tube")
     data["sent"] = "2026-12-24T09:30:00.1234567Z"

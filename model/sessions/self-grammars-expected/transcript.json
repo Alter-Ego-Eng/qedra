@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-expected/before.tuml",
+  "change": "Let a printing grammar that also reads (step 56b) say what its reader expected: `? expected a class name ?` before a part names it in the error of a reader that does not find it, and as the last choice says what was expected when no other choice begins, so that a reader compiled from the grammar explains an error as well as one written by hand.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nAdd:\n  An Expectation is a kind of Term and has:\n  > What a reader compiled from the grammar says it expected (step 56b),\n  > written `? expected a class name ?`: before a part, how the part is\n  > called when the next word does not begin it; as the last alternative\n  > of a choice, what is said when no other alternative begins. It derives\n  > no text: printers and the grammar's checking form leave it out.\n    - what: text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

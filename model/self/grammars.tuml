@@ -210,3 +210,11 @@ A Layout is a kind of Term and has:
   - width: optional integer from 1 to 200
     > The width of a group (`? group 60 ?`): the most characters it may
     > take on one line, whatever room the line has left.
+
+An Expectation is a kind of Term and has:
+> What a reader compiled from the grammar says it expected (step 56b),
+> written `? expected a class name ?`: before a part, how the part is
+> called when the next word does not begin it; as the last alternative
+> of a choice, what is said when no other alternative begins. It derives
+> no text: printers and the grammar's checking form leave it out.
+  - what: text

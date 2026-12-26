@@ -1,0 +1,1 @@
+- Reading a model takes 44% fewer instructions (callgrind, qed's own models): what the parser tried at each word, for error messages and completion, is noted without making a text of it, and words of the language are told from names by their first letter and length.

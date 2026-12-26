@@ -185,7 +185,7 @@ impl<'g> Compiler<'g> {
 
     fn term(&mut self, t: &Term, class: &str, last: bool) -> Result<(), String> {
         match t {
-            Term::Layout { .. } => {}
+            Term::Layout { .. } | Term::Expectation { .. } => {}
             Term::Literal { text } => self.line(&read_word(text)),
             Term::Case { kind } => {
                 if self.class_parts(class)?.kinds.is_none() {
@@ -403,10 +403,13 @@ impl<'g> Compiler<'g> {
             tests,
             default,
             expected,
+            ..
         } = d
         else {
-            let Decision::Take(i) = d else { unreachable!() };
-            return self.items(&rests[*i], class, false);
+            return match d {
+                Decision::Take(i) => self.items(&rests[*i], class, false),
+                _ => Err("alternatives that share their first words are not read yet".into()),
+            };
         };
         for (n, (atoms, sub)) in tests.iter().enumerate() {
             let test = atoms

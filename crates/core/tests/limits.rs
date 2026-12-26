@@ -283,11 +283,15 @@ fn deep_sentences_do_not_end_the_process() {
         ),
     ];
     for (name, shape) in &shapes {
-        for n in [30, 60, 290, 50_000] {
-            let slow = matches!(n, 60 | 290);
+        for n in [30, 60, 290, 990, 50_000] {
+            let slow = matches!(n, 60 | 290 | 990);
             let text = shape(n);
-            let l = gateless(&[("m.tuml", &text)], |s| {
-                s.milliseconds = if slow { 1_000 } else { 600_000 }
+            let l = gateless(&[("m.tuml", &text), ("base.tuml", MODEL)], |s| {
+                s.milliseconds = if slow { 1_000 } else { 600_000 };
+                // The most a caller may ask for.
+                if n == 990 {
+                    s.nesting = 1_000;
+                }
             });
             let given = |what: &str, r: Result<(), Failure>| match r {
                 Err(e) if slow && e.kind == FailureKind::TimeLimit => {}
@@ -303,6 +307,12 @@ fn deep_sentences_do_not_end_the_process() {
             given("fmt", l.fmt("m.tuml", true).map(drop));
             given("ir lower", l.ir_lower("m.tuml").map(drop));
             given("render", l.render("m.tuml").map(drop));
+            // The same sentence in a patch.
+            if let Some(rule) = text.strip_prefix(MODEL) {
+                let rule = rule.trim_start().replace('\n', "\n  ");
+                let patch = format!("Patch for M, version 1.\n\nAdd:\n  {}\n", rule.trim_end());
+                given("apply", l.apply("base.tuml", &patch, true).map(drop));
+            }
         }
     }
     // What was still working at its time limit has stopped.

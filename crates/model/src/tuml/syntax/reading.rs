@@ -104,9 +104,6 @@ pub struct Reader<'t> {
     /// of them adds nothing to what was tried there, so it is not tried
     /// again.
     found: Cell<[(usize, &'static str); 2]>,
-    /// Where a test last found a declaration starting: read there, its
-    /// first word is not tried again.
-    started: Cell<usize>,
 }
 
 /// Where a value read goes: the part of an object it sets, or an item
@@ -227,8 +224,11 @@ impl<'t> Reader<'t> {
         } else {
             Vec::new()
         };
+        let mut p = Parser::new(tokens, recover);
+        // Its declarations may leave out what they do not change.
+        p.full = false;
         Reader {
-            p: Parser::new(tokens, recover),
+            p,
             text,
             texts,
             lines,
@@ -238,7 +238,6 @@ impl<'t> Reader<'t> {
             ops: Vec::new(),
             syntax: None,
             found: Cell::new([(usize::MAX, ""); 2]),
-            started: Cell::new(usize::MAX),
         }
     }
 
@@ -306,13 +305,7 @@ impl<'t> Reader<'t> {
     pub(crate) fn starts(&self, class: usize) -> bool {
         match class {
             TUML_DESCRIPTION => matches!(self.p.peek(), Tok::Description(_)),
-            TUML_DECLARATION => {
-                let yes = self.p.starts_declaration();
-                if yes {
-                    self.started.set(self.p.i);
-                }
-                yes
-            }
+            TUML_DECLARATION => self.p.starts_declaration(),
             TUML_MACHINE => self.p.is_word("state"),
             TUML_MODEL | TUML_ELEMENT | TUML_INSTANCE => {
                 matches!(self.p.peek(), Tok::Word(w) if is_upper(w))
@@ -439,11 +432,7 @@ impl<'t> Reader<'t> {
                 if parts.decls.capacity() == 0 {
                     parts.decls.reserve_exact(1);
                 }
-                parts.decls.push(if self.started.get() == p.i {
-                    p.declaration_started(false)?
-                } else {
-                    p.declaration_in(false)?
-                });
+                parts.decls.push(crate::model_parser::read_block(p)?);
             }
             TUML_MACHINE => {
                 p.word("state")?;
@@ -558,10 +547,5 @@ pub(crate) fn parse_recovering(tokens: &[Token]) -> (Option<Syntax>, Vec<Error>)
 pub(crate) fn expected_at_end(tokens: &[Token]) -> Vec<Expected> {
     let mut r = Reader::new("", tokens, false, false);
     let _ = crate::patch_parser::read(&mut r);
-    let probes = r.p.probes.into_inner();
-    if probes.0 == tokens.len() - 1 {
-        probes.1
-    } else {
-        Vec::new()
-    }
+    r.p.tried(tokens.len() - 1)
 }

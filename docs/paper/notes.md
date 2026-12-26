@@ -1558,6 +1558,20 @@ reserved words was older than the language model's).
   by one transformation and one printing grammar per file, with no Rust
   written for the generation but the list of the files; what a grammar lacks
   is writing one list twice, so the model of the interface repeats it.
+- 2026-12-26, a generated parser earns its place by its errors, not by
+  what it accepts. The parser compiled from the printing grammar read
+  every model right for a day before it could replace the hand-written
+  one: what it lacked was how to call a part, what a choice expects, where
+  to resume. All three turned out to be data of the grammar: a phrase
+  before a part, the last alternative of a choice, and the `-` that begins
+  an item. To compare errors we broke 82,000 texts in one word each and
+  asked for an order, not for equality: an error is as good when it is at
+  the same place or further (what comes before is then a prefix the
+  grammar has), names all the other names and offers all it offers. Eight
+  kinds of difference remained, each the hand-written parser's fault, and
+  the same test showed the hand-written completion offering declarations
+  in the middle of a line. Experiment idea: the same order on the errors
+  of a parser an LLM writes from the grammar.
 - 2026-12-26, what a type protects. Personal data as a type that is not a text
   was meant to make a leak into a log an error of types. It does not: loggers
   and f-strings take any object, so mypy accepts them. What it catches is every

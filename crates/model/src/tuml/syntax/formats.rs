@@ -23,7 +23,7 @@ enum Count {
 
 /// The bounds written after `of` (texts) or `list of` (lists): the fewest
 /// and the most, either of which may be absent.
-pub(super) struct Bounds {
+pub(crate) struct Bounds {
     pub least: Option<i64>,
     pub most: Option<i64>,
 }
@@ -138,66 +138,8 @@ impl<'t> Parser<'t> {
         Ok(Some(self.upper("a text format")?))
     }
 
-    /// `A text has at most 200 characters unless it says otherwise.`
-    pub(super) fn text_maximum(&mut self) -> Result<Decl, Error> {
-        let pos = self.pos();
-        for w in ["A", "text", "has", "at", "most"] {
-            self.word(w)?;
-        }
-        let at = self.pos();
-        let most = self.bound(0)?;
-        if most < 1 {
-            return Err(Error::at(at, "a text holds at least 1"));
-        }
-        for w in ["characters", "unless", "it", "says", "otherwise"] {
-            self.word(w)?;
-        }
-        self.punct(Tok::Period)?;
-        Ok(Decl::TextMaximum { most, pos })
-    }
-
-    /// `text written as PATTERN.` or `text of exactly 16 characters,
-    /// personal data.` (step 59), after `A NAME is`: at least one of a
-    /// length, a pattern and a mark.
-    pub(super) fn format_declaration(
-        &mut self,
-        name: Ident,
-        synonyms: Vec<Ident>,
-    ) -> Result<Decl, Error> {
-        self.word("text")?;
-        let length = self.text_length()?;
-        let pattern = if self.eat_word("written") {
-            self.word("as")?;
-            Some(self.pattern_sequence(false)?)
-        } else {
-            None
-        };
-        let marked = self.at_mark();
-        if !marked && pattern.is_none() && length.least.is_none() && length.most.is_none() {
-            return self.error(
-                "\"written as\", a length (\"of at most 80 characters\") or a mark (\", personal data\")",
-            );
-        }
-        let mark = if marked {
-            self.bump();
-            self.mark()?
-        } else {
-            None
-        };
-        self.punct(Tok::Period)?;
-        Ok(Decl::Format {
-            name,
-            synonyms,
-            length: length.most,
-            min_length: length.least,
-            mark,
-            pattern,
-            description: self.description(),
-        })
-    }
-
     /// Parts joined by `then`; in a group, alternatives joined by `or` too.
-    fn pattern_sequence(&mut self, group: bool) -> Result<Pattern, Error> {
+    pub(super) fn pattern_sequence(&mut self, group: bool) -> Result<Pattern, Error> {
         let first = self.pattern_part()?;
         if group && self.is_word("or") {
             let mut choices = vec![first];

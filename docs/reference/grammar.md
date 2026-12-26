@@ -219,6 +219,12 @@ means:
   name of a derived value (`The excess of a Pump`), `for` and an article
   after the name of an operation (`Operation fill for a Tank`). The
   grammar refuses a name followed by another name, which could not end;
+- `? expected a class name ?`, before a part, is what an error calls the
+  part when the next word does not begin it (`expected a class name
+  starting with a capital letter, found "pump"`). As the last alternative
+  of a choice, it is what the choice says it expected when no other
+  alternative begins (`| ? expected "has:" or "." ?`). It is never
+  printed, and the grammar's checking form leaves it out;
 - a rule named before the first rule as `? parsed term, condition ?` is
   left to the language's own parser: a reference to it reads what that
   parser reads there, as a class of words does, and its body only
@@ -228,44 +234,57 @@ means:
   tell;
 - alternatives that begin with the same terms read them once (`models+=…
   { "," models+=… }` in both alternatives of a list), then are decided by
-  the next words, at most two, tried in the grammar's order (a class of
-  one word, such as `TUML_UPPER`, is tested past the next word too). When none is
+  the next words, tried in the grammar's order: as few as tell them
+  apart, and at most two (five for models, whose kinds of declarations
+  take that many: `A Viewer is an actor`). A class of one word, such as
+  `TUML_UPPER`, is tested past the next word too. When none is
   there, the last alternative that begins with a class of words, or that
   may read nothing, is read and its class says what it expected; with
   none, the choice says which words it expected (`expected "Add:",
   "Replace:", "Change:", "Use", "Move" or "Remove"`, words glued by `?
   glue ?` written together);
+- in models, alternatives that no number of words tells apart, but whose
+  rules begin with the same terms, read those once and are decided after
+  them (`A TaxCode, also called FiscalCode, is text …`, a kind of text,
+  and `A Customer, also called Client, has: …`, a class);
 - an optional part is read, and a repetition repeated, when the next word
-  begins it; a repetition at the end of the first rule repeats until the
-  end of the text;
+  begins it, or when the next two do where what follows it may begin
+  alike (`{ "-" ends+=end_line } { "-" readings+=reading_line }`); a
+  repetition at the end of the first rule repeats until the end of the
+  text;
 - punctuation is read as a token, a word as a word;
 - an object read in the first rule (an operation) recovers after an
   error when the parser recovers: the error is kept and reading resumes
-  at the next line that begins with a word the object begins with.
+  at the next line that begins with a word the object begins with (in a
+  model, at the next word at the start of a line);
+- in models, an item of a list, a `-` and then the object or class of
+  words it adds (`"-" attributes+=attribute_line`), recovers by itself:
+  reading resumes at the next `-` at the same column, or at the next
+  declaration. A word left out before an article (`Rule "positive" a
+  Pump:`) is reported, and the rest read as if it were there.
 
 Each language has its reader: patches the model parser's
 (`tuml::syntax::reading`), transformations the transformation parser's
 (`tuml::transformation::reading`, whose classes are `WORD`, `NATURAL`,
 `TUML_WORDS`, `TUML_A_CLASS` and `TUML_DESCRIPTION`), models their own
-(`tuml::syntax::model_reading`: `TUML_UPPER` and `TUML_LAST` one
-capitalised word, `TUML_LOWER` and `TUML_NAME` a name, `TUML_ARTICLE`
-`A` or `An`, `TUML_SMALL_ARTICLE` `a` or `an`, `TUML_QUOTED`,
-`TUML_DESCRIPTION`, `NATURAL`, and `TUML_UNIT`, which only ends a name).
+(`tuml::syntax::model_reading`; its classes and how each is tested are
+the tables of `tuml::syntax::model_words`, and the grammar's first
+comment says what each reads).
 The model's printing grammar, `model/grammar/tuml.print.ebnf`, is
-compiled into `generated/self/rust/model_parser.rs`: it reads the head,
-decides each declaration, and reads classes and their attributes,
-derived values, rules, operations and instances; types, values,
-conditions, cases and the declarations two words do not decide are left
-to the model's parser (`? parsed … ?`). Its objects are made into the
-syntax tree the resolver reads. The parser of patches is the one qed
-uses (step 56b, 2026-12-25); the parsers of transformations and models
-are kept back to back with the hand-written ones.
+compiled into `generated/self/rust/model_parser.rs`: it decides and reads
+every declaration, straight into the syntax tree the resolver reads.
+Types, bounds, patterns, values and conditions, whose alternatives no few
+words tell apart, are left to the model's parser (`? parsed … ?`). The
+parsers of patches (2026-12-25) and models (2026-12-26) are the ones qed
+uses; the hand-written readings they replaced are kept in the tests only
+(`tuml::syntax::by_hand`), as their oracle. The parser of transformations
+is kept back to back with the hand-written one, which still reads them.
 
 No decision is ever undone. `qed grammar FILE --check --metamodel MODEL`
 checks a grammar that uses these classes, or leaves rules to a parser,
-for reading too: every class has a reader, two words decide every
-choice (alternatives that begin with the same two words, or with one
-class, are refused), no optional part or repetition may read nothing,
+for reading too: every class has a reader, the words it may look at
+decide every choice (alternatives that begin with the same words, or
+with one class of several words, are refused), no optional part or repetition may read nothing,
 and every rule named `? parsed ?` exists. The rules left to the parser,
 and those only they reach, are not read, so not checked.
 

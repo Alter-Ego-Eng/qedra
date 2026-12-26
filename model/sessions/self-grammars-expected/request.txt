@@ -1,0 +1,1 @@
+Let a printing grammar that also reads (step 56b) say what its reader expected: `? expected a class name ?` before a part names it in the error of a reader that does not find it, and as the last choice says what was expected when no other choice begins, so that a reader compiled from the grammar explains an error as well as one written by hand.
