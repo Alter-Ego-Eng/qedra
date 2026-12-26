@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::cut::{Cut, joined};
 use super::syntax::Op;
+use super::workspace::Directory;
 use super::{Error, lexer, syntax, workspace};
 use crate::ir::{AttrKind, CodeElement, CodeKind, Model, TypeRef};
 
@@ -92,7 +93,24 @@ pub fn file_name(model: &str) -> String {
 
 /// Apply a move to the model in `file` (whose text is `text`).
 pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
-    let used = workspace::used_models(file)?;
+    apply_among(&workspace::models_in(directory_of(file)), file, text, mv)
+}
+
+fn directory_of(file: &Path) -> &Path {
+    file.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+}
+
+/// [`apply`] with the other models given, no file read: `file` names the
+/// model of `text`, and its directory is where a new model would go.
+pub fn apply_among(
+    directory: &Directory,
+    file: &Path,
+    text: &str,
+    mv: &Move,
+) -> Result<Moved, String> {
+    let used = workspace::used_models_among(directory, text.to_string())?;
     let source = super::parse_with(text, &used).map_err(|e| format!("{}: {e}", file.display()))?;
     if mv.model != source.name {
         return Err(format!(
@@ -114,11 +132,6 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
             source.name
         ));
     }
-    let dir = file
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let directory = workspace::models_in(dir);
     if let Some(e) = directory.ambiguous.get(&mv.to) {
         return Err(e.clone());
     }
@@ -130,8 +143,7 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
                     mv.to
                 ));
             }
-            let t = workspace::parse_file(p)?;
-            (t, p.clone(), false)
+            (directory.parse(&mv.to)?, p.clone(), false)
         }
         None => (
             Model {
@@ -155,11 +167,11 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
                 actors: Vec::new(),
                 rights: Vec::new(),
             },
-            dir.join(file_name(&mv.to)),
+            directory_of(file).join(file_name(&mv.to)),
             true,
         ),
     };
-    if !created && target_file.exists() && target.uses.contains(&source.name) {
+    if !created && target.uses.contains(&source.name) {
         return Err(format!(
             "{} uses {}: moving declarations to it would make a cycle",
             target.name, source.name
@@ -261,11 +273,11 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
             .cloned(),
     );
     // Other models that say a moved class is defined in the source.
-    for (name, p) in &directory.models {
+    for name in directory.models.keys() {
         if *name == source.name || *name == target.name {
             continue;
         }
-        if let Ok(m) = workspace::parse_file(p)
+        if let Ok(m) = directory.parse(name)
             && let Some(d) = m
                 .declared
                 .iter()
@@ -309,9 +321,9 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
         }
         t + "\n"
     } else {
-        let written = std::fs::read_to_string(&target_file).map_err(|e| e.to_string())?;
-        let cut = Cut::of(&written).map_err(|e| format!("{}: {e}", target_file.display()))?;
-        let before_uses = workspace::parse_file(&target_file)?.uses;
+        let written = directory.text(&mv.to).unwrap_or_default();
+        let cut = Cut::of(written).map_err(|e| format!("{}: {e}", target_file.display()))?;
+        let before_uses = directory.parse(&mv.to)?.uses;
         let mut blocks = vec![(
             if before_uses == target.uses {
                 cut.header.clone()

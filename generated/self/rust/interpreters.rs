@@ -222,7 +222,10 @@ pub struct Slot {
 /// tests, and `data-types.tuml` and `python-types.tuml` by what the
 /// Python they give does: the canonical JSON of every model read and
 /// written byte for byte, and the wrong uses a type checker must refuse
-/// (`scripts/check-python-types.sh`).
+/// (`scripts/check-python-types.sh`). `interface.tuml` is checked by the
+/// trait it gives, which `crates/core` implements, and by the binding it
+/// gives, held to the command byte for byte
+/// (`scripts/check-python-binding.sh`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {

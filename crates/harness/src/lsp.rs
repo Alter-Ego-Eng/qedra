@@ -598,7 +598,7 @@ fn fixes(text: &str, e: &tuml::Error, model: Option<&Model>) -> Vec<Value> {
     // A refused phrase rewritten in the language, when the rewrite reads
     // (step 37c).
     if !e.pos.patch
-        && let Some(f) = tuml::fitting::rewrite(text, line, column, crate::report::lexicon())
+        && let Some(f) = tuml::fitting::rewrite(text, line, column, Some(crate::lexicon()))
     {
         out.push(json!({
             "title": format!("Rewrite as \"{}\"", f.text),

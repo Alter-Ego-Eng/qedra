@@ -16,8 +16,8 @@ use qed_model::tuml;
 use serde_json::json;
 
 use crate::Result;
-use crate::report::Format;
 use check::Context;
+use qed_core::report::Format;
 use read::File;
 
 /// The class model the lifted instances use. It moves to

@@ -418,6 +418,7 @@ dependencies = [
  "qedra-adapters",
  "qedra-cartridge-api",
  "qedra-codegen",
+ "qedra-core",
  "qedra-lift",
  "qedra-mda",
  "qedra-roundtrip",
@@ -597,6 +598,20 @@ dependencies = [
  "qedra-cartridge-verilog",
  "qedra-cartridge-wasm-component",
  "tuml",
+]
+
+[[package]]
+name = "qedra-core"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-codegen",
+ "qedra-mda",
+ "qedra-transform",
+ "serde",
+ "serde_json",
+ "tuml",
+ "tuml-review",
 ]
 
 [[package]]

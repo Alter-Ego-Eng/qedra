@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/model",
+    "crates/core",
     "crates/harness",
     "crates/mda",
     "crates/codegen",
@@ -47,6 +48,7 @@ serde_json = "1"
 schemars = "1"
 toml = "0.9"
 qed-model = { package = "tuml", path = "crates/model", version = "0.1.0" }
+qed-core = { package = "qedra-core", path = "crates/core", version = "0.1.0" }
 qed-codegen = { package = "qedra-codegen", path = "crates/codegen", version = "0.1.0" }
 qed-cartridge-api = { package = "qedra-cartridge-api", path = "crates/cartridge-api", version = "0.1.0" }
 qed-cartridge-self = { package = "qedra-cartridge-self", path = "crates/cartridges/self", version = "0.1.0" }

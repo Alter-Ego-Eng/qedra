@@ -515,6 +515,33 @@ that back a requirement name it, and a test checks that every software
 requirement of qed is cited by one and that every label cited is written
 (`crates/model/tests/self_rules.rs`).
 
+### The library and its bindings
+
+[qed as a library](library.md) is a model too,
+[`model/self/library.tuml`](../../model/self/library.tuml) (step 60, self
+session `self-interface`): operations with their parameters and results, the
+results as classes, and the settings of a workspace.
+
+```tuml
+Model Offered, version 1.
+
+A Formatted has:
+> A text made from a model's.
+  - text: optional text
+
+Operation fmt with file (text of at most 4096 characters) and canonical (boolean) gives Formatted.
+> The text in the canonical layout.
+```
+
+`model/transformations/interface.tuml` makes from it the interface as any
+language offers it (`model/self/interface.tuml`), and a printing grammar
+writes each file of `generated/self`: the trait that `crates/core`
+implements (`rust/operations.rs`), so that an operation the model names and
+the library lacks does not compile, the reference (`docs/library.md`), and
+the Python binding with its results and typed stub (`python/`). A new
+operation is added to the model, then written in `crates/core`; every binding
+has it after `qed gen self`.
+
 ### The command line and the MCP tools
 
 The commands of `qed` and the tools of its MCP server are a model of
