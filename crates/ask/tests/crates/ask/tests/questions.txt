@@ -1,0 +1,87 @@
+# model/domain/pump.tuml
+? Which transitions set the rate of a Pump?
+? Which transitions set the rate?
+? Which transitions set the alarm count of a Pump?
+? Which rules read the remaining
+? which rules read the remainig of a pump
+? Where is Occlusion used?
+? Where is the alarm of a Pump used?
+? Where is Running used?
+? Where is the event tick of a Pump used?
+? Where is the rule "never more than programmed" used?
+? What refuses the event tick of a Pump?
+? What refuses the event stop?
+? Who may start a Pump?
+? What happens when a Pump in Running with the remaining 500 and the rate 20 receives tick with the dose 5?
+? What happens when a Pump in Running with the remaining 3 receives tick with the dose 5?
+? What happens when a Pump in Running receives tick with the dose 500?
+? What happens when a Pump in Idle receives start?
+? What happens when a Pump in Running with the alarm count 9 receives occlusion?
+? What happens when a Pump in Running with the remaining 5000 and the delivered 1 receives pause?
+? What happens when a Pump in Running receives tick?
+? What happens when a Pump in Ready receives start?
+? Which Transition is such that the guard is absent?
+? How many State are there such that the final is equal to true?
+? Which StateMachine is such that the number of the states is greater than 6?
+? Is it true that every Attribute is such that the range is present or the type is an EnumTypeRef?
+? Is it true that every Transition is such that the description is present?
+? Is it true that some State is such that the final is equal to true?
+? Is it true that every State is such that no transition leaves it?
+? Which Pump breaks a rule?
+? Which Pump is such that the rate is greater than 10?
+? Which Pum is such that the rate is greater than 10?
+? Which rules read the volume of a Pump?
+? hello
+# model/fixtures/gate/quantities.tuml
+? Which classrooms break a rule?
+? Which rules read the floor of a Classroom?
+? Is it true of Studio that the floor is at least 79 square metres?
+? Is it true of Studio that the floor is at least the pupils times 1.8 square metres?
+# model/domain/home.tuml
+? Which Room is such that the area is less than 20?
+? Which Room such that the area is less than 20?
+? How many rooms are there?
+? Which Room is there?
+? Is it true that every Room is such that the area is at least 11?
+? Is it true that every Room is such that the area is at least 12?
+? Is it true that some Room is such that the use is equal to Kitchen?
+? What breaks a rule?
+? Which rules does Den break?
+? Which rules does Cellar break?
+? Where is Den used?
+? Which room has a big area?
+# model/domain/shop.tuml
+? Which rules read the credit limit of a Customer?
+? Where is the total of an Order used?
+? Where is Order used?
+? Where is Placed used?
+? Which transitions set the paid amount of an Order?
+? What refuses the event place of an Order?
+? What happens when an Order in Draft receives place?
+# model/fixtures/gate/derived-values.tuml
+? Which rules read the level?
+? Where is the room of a Tank used?
+# model/fixtures/gate/library-calls.tuml
+? Where is the operation fault margin used?
+# model/fixtures/patients.tuml
+? Where is the risk of a Patient used?
+? Which Patient is such that the access code is equal to "12345678"?
+? Which Attribute is such that the sensitivity is equal to Secret?
+# model/fixtures/workspaces.tuml
+? Who may change a Project?
+? Who may change a project?
+? Who may paint a Project?
+? Who may query the team projects?
+? What may an Editor do?
+? What may a Visitor do?
+? Where is the user of a Member used?
+? Where is Editor used?
+? Where is Editor of a TeamRole used?
+? Which Right is such that there is an action of the actions such that the action is equal to "delete"?
+# model/self/architecture.tuml
+? Which Part is such that the making is equal to Port?
+? How many Part are there such that the making is equal to Handwritten?
+? Which Part breaks a rule?
+# model/self/machines.tuml
+? Which rules read the source of a Transition?
+? Where is Transition used?

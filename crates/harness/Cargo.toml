@@ -23,6 +23,7 @@ qed-mda.workspace = true
 qed-lift.workspace = true
 qed-roundtrip.workspace = true
 qed-sim.workspace = true
+qed-ask.workspace = true
 qed-transform.workspace = true
 qed-ocl.workspace = true
 qed-translate.workspace = true

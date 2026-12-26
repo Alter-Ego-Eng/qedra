@@ -127,7 +127,7 @@ The Part Harness has:
   - path: "crates/harness"
   - making: Handwritten
   - models: "model/self/commands.tuml"
-  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
+  - uses: "crates/adapters", "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
 
 The Part Lowering has:
 > Runs the lowering to platforms written in qed.
@@ -345,3 +345,13 @@ The Part PythonTypesCartridge has:
   - making: Handwritten
   - models: "model/transformations/data-types.tuml", "model/transformations/python-types.tuml" and "model/grammar/python.print.ebnf"
   - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"
+
+The Part Ask has:
+> Questions about a model answered with its own sentences (step 55). Its
+> questions and answers, how they are read and written, come from models
+> and grammars; conditions are evaluated by the gate and events run by
+> the interpreter.
+  - path: "crates/ask"
+  - making: Handwritten
+  - models: "model/self/questions.tuml", "model/self/answers.tuml", "model/grammar/question.print.ebnf" and "model/grammar/answer.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/model" and "crates/sim"

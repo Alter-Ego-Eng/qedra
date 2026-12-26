@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 mod agents;
 mod architecture;
+mod ask;
 mod change;
 mod command;
 mod command_test;
@@ -123,6 +124,7 @@ fn main() -> ExitCode {
             "--procedures",
             "--transformed",
         ] => view(file, target, true, true),
+        ["ask", file, rest @ ..] => ask::run(file, rest),
         ["context", file] => context(file, "full"),
         ["context", file, "--detail", level] => context(file, level),
         ["check", file, flags @ ..] => match parse_flags(flags) {

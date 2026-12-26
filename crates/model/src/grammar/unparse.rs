@@ -597,6 +597,8 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // What only a reader reads.
         "TUML_NO_STATES" => return None,
         "TUML_FALSE" if text != "false" => return None,
+        // In a question (step 55), a name with a capital letter.
+        "TUML_CLASS" if !text.starts_with(|c: char| c.is_ascii_uppercase()) => return None,
         "TUML_A_CLASS" => format!("{} {text}", crate::naming::article(&text, false)),
         "TUML_TEXT" if text == "\n" => "a new line".to_string(),
         "TUML_TEXT" if text == "\n\n" => "a blank line".to_string(),

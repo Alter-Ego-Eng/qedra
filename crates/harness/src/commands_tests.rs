@@ -28,6 +28,7 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         include_str!("architecture.rs"),
         &["Architecture"],
     ),
+    ("ask.rs", include_str!("ask.rs"), &["Ask"]),
     ("agents.rs", include_str!("agents.rs"), &["AgentFiles"]),
     (
         "tokens/mod.rs",

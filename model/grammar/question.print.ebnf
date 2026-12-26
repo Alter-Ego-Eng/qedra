@@ -1,0 +1,54 @@
+(* Questions as `qed ask` reads them (step 55): the printing grammar of
+   model/self/questions.tuml. It writes a question in its canonical form,
+   and the self cartridge compiles it into a parser too
+   (generated/self/rust/question_parser.rs), as it does patch.print.ebnf.
+   A choice is decided by the next four words at most.
+
+   TUML_CLASS and TUML_INSTANCE are a name that starts with a capital
+   letter, TUML_A_CLASS the same after its article, TUML_NAME lowercase
+   words, TUML_QUOTED a text in quotes, TUML_VALUE a number, a truth value,
+   a text or a name, and TUML_CONDITION a condition of the language, read by
+   the model's own parser: each is kept as written. *)
+
+question returns Question =
+    #Breakers "Which" subject=TUML_CLASS "breaks" broken ? glue ? "?"
+  | #Selection "Which" className=TUML_CLASS "is" ( "such" "that" condition=TUML_CONDITION | "there" condition=ABSENT ) ? glue ? "?"
+  | #Counting "How" "many" className=TUML_CLASS "are" "there" [ "such" "that" condition=TUML_CONDITION ] ? glue ? "?"
+  | #Statement "Is" "it" "true" "that" quantity className=TUML_CLASS "is" "such" "that" condition=TUML_CONDITION ? glue ? "?"
+  | #StatementOf "Is" "it" "true" "of" instance=TUML_INSTANCE "that" condition=TUML_CONDITION ? glue ? "?"
+  | #Breakers "What" "breaks" subject=ABSENT broken ? glue ? "?"
+  | #RulesBroken "Which" "rules" "does" instance=TUML_INSTANCE "break" ? glue ? "?"
+  | #Readers "Which" "rules" "read" attribute ? glue ? "?"
+  | #Setters "Which" "transitions" "set" attribute ? glue ? "?"
+  | #Uses "Where" "is" element "used" ? glue ? "?"
+  | #Refusals "What" "refuses" "the" "event" name=TUML_NAME [ "of" owner=TUML_A_CLASS ] ? glue ? "?"
+  | #Permissions "Who" "may" action="query" "the" query=TUML_NAME ? glue ? "?"
+  | #Permissions "Who" "may" query=ABSENT action=TUML_NAME owner=TUML_A_CLASS ? glue ? "?"
+  | #Rights "What" "may" actor=TUML_A_CLASS "do" ? glue ? "?"
+  | #Happening "What" "happens" "when" [ subject=TUML_A_CLASS "in" ] state=TUML_INSTANCE [ "with" given ] "receives" event=TUML_NAME [ "with" arguments ] ? glue ? "?" ;
+
+quantity returns Question =
+    quantity="every" | quantity="some" ;
+
+broken returns Question =
+    "a" "rule" rule=ABSENT | "the" "rule" rule=TUML_QUOTED ;
+
+attribute returns Question =
+    "the" name=TUML_NAME [ "of" owner=TUML_A_CLASS ] ;
+
+element returns Question =
+    sort=ABSENT name=TUML_CLASS [ "of" owner=TUML_A_CLASS ]
+  | "the" ( sort="operation" name=TUML_NAME
+    | sort="query" name=TUML_NAME
+    | sort="event" name=TUML_NAME [ "of" owner=TUML_A_CLASS ]
+    | sort="rule" name=TUML_QUOTED [ "of" owner=TUML_A_CLASS ]
+    | sort=ABSENT name=TUML_NAME [ "of" owner=TUML_A_CLASS ] ) ;
+
+given returns Question =
+    values+=setting { "and" values+=setting } ;
+
+arguments returns Question =
+    arguments+=setting { "and" arguments+=setting } ;
+
+setting returns Setting =
+    "the" name=TUML_NAME value=TUML_VALUE ;

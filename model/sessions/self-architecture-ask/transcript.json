@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-ask/before.tuml",
+  "change": "Add the crate that answers questions about a model (step 55), with the grammars and metamodels it reads and writes them by; the qed command uses it.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The Part Ask has:\n  > Questions about a model answered with its own sentences (step 55). Its\n  > questions and answers, how they are read and written, come from models\n  > and grammars; conditions are evaluated by the gate and events run by\n  > the interpreter.\n    - path: \"crates/ask\"\n    - making: Handwritten\n    - models: \"model/self/questions.tuml\", \"model/self/answers.tuml\", \"model/grammar/question.print.ebnf\" and \"model/grammar/answer.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/model\" and \"crates/sim\"\n\nChange:\n  The Part Harness has:\n    - uses: \"crates/adapters\", \"crates/ask\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/lift\", \"crates/mda\", \"crates/model\", \"crates/ocl\", \"crates/review\", \"crates/roundtrip\", \"crates/sim\", \"crates/transform\" and \"crates/translate\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

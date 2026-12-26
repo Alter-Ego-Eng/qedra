@@ -1,0 +1,16 @@
+Patch for Architecture, version 1.
+
+Add:
+  The Part Ask has:
+  > Questions about a model answered with its own sentences (step 55). Its
+  > questions and answers, how they are read and written, come from models
+  > and grammars; conditions are evaluated by the gate and events run by
+  > the interpreter.
+    - path: "crates/ask"
+    - making: Handwritten
+    - models: "model/self/questions.tuml", "model/self/answers.tuml", "model/grammar/question.print.ebnf" and "model/grammar/answer.print.ebnf"
+    - uses: "crates/cartridge-api", "crates/model" and "crates/sim"
+
+Change:
+  The Part Harness has:
+    - uses: "crates/adapters", "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"

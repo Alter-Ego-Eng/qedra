@@ -998,3 +998,41 @@ pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeErro
         &[],
     )
 }
+
+/// Questions as `model/grammar/question.print.ebnf` prints them, over
+/// `model/self/questions.tuml`.
+pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(
+        "question.print",
+        include_str!("../../../../model/grammar/question.print.ebnf"),
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    compile(
+        &grammar,
+        &[structure],
+        "question",
+        "model/grammar/question.print.ebnf",
+        "questions",
+        &[],
+    )
+}
+
+/// Answers as `model/grammar/answer.print.ebnf` prints them, over
+/// `model/self/answers.tuml`.
+pub fn answers(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(
+        "answer.print",
+        include_str!("../../../../model/grammar/answer.print.ebnf"),
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    compile(
+        &grammar,
+        &[structure],
+        "answer",
+        "model/grammar/answer.print.ebnf",
+        "answers",
+        &[],
+    )
+}

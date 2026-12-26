@@ -329,7 +329,7 @@ inductive ModelRule where
   | IRule
   /-- Element: instance. A warning.
     a rule of the instance's class is one the gate cannot evaluate on
-    instances yet (decimals, values computed in rounds, operations) -/
+    instances yet (such as a value computed in rounds, or a division) -/
   | IUnevaluated
   /-- Element: rule, transition, derived value.
     values added, subtracted, compared or chosen between are of one
@@ -885,7 +885,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .IRequired => "Element: instance.\nan attribute that is neither optional, a list, nor has an initial\nvalue is written"
   | .IMultiplicity => "Element: instance.\nthe instances linked at each end of an association, written at\neither end, are as many as the end's multiplicity allows"
   | .IRule => "Element: instance.\nevery rule of the instance's class (and of its superclasses) holds\nfor the instance, with the values written and the initial ones"
-  | .IUnevaluated => "Element: instance. A warning.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (decimals, values computed in rounds, operations)"
+  | .IUnevaluated => "Element: instance. A warning.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (such as a value computed in rounds, or a division)"
   | .UMismatch => "Element: rule, transition, derived value.\nvalues added, subtracted, compared or chosen between are of one\nunit: a number written in the model takes the unit it is used with,\na product has the product of the units, and another integer or\ndecimal is a plain number"
   | .USet => "Element: transition.\na value set to an attribute is of the attribute's unit"
   | .PName => "Element: preference.\nno two preferences of a model have the same name"
