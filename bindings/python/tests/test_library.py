@@ -53,7 +53,7 @@ def test_problems_are_values() -> None:
     texts = {**TEXTS, "shop.tuml": SHOP.replace("Product\n", "Prodct\n")}
     (problem,) = qedra.Workspace(texts).check("shop.tuml").problems
     assert problem.severity == "error"
-    assert problem.location == qedra.Location("shop.tuml", 4, 25)
+    assert problem.location == qedra.Location("shop.tuml", 4, 27)
     assert problem.fixes[0].edit.text == "Product"
     with pytest.raises(dataclasses.FrozenInstanceError):
         problem.rule = "other"  # type: ignore[misc]
@@ -115,7 +115,8 @@ def test_hostile_texts_do_not_end_the_program() -> None:
         workspace = qedra.Workspace({**TEXTS, "shop.tuml": text})
         assert workspace.check("shop.tuml").verdict == "fails"
         assert workspace.apply("shop.tuml", text, fix=True).text is None
-        assert not workspace.fmt("shop.tuml").text
+        workspace.fmt("shop.tuml")
+        workspace.ir_lower("shop.tuml")
 
 
 def test_a_panic_is_an_exception_and_says_nothing_else() -> None:

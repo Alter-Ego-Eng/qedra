@@ -225,10 +225,10 @@ impl ToPython for library::Generated {
 /// The class of the exception that tells a failure.
 pub fn exception(kind: &FailureKind) -> &'static str {
     match kind {
-        FailureKind::Misuse => "misuse",
-        FailureKind::TimeLimit => "time limit",
-        FailureKind::GateFailed => "gate failed",
-        FailureKind::Fault => "fault",
+        FailureKind::Misuse => "MisuseError",
+        FailureKind::TimeLimit => "TimeLimitError",
+        FailureKind::GateFailed => "GateFailedError",
+        FailureKind::Fault => "FaultError",
     }
 }
 

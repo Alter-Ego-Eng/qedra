@@ -209,7 +209,14 @@ fn the_library_gives_what_the_command_prints() {
                 } else {
                     files.clear();
                 }
-                let given = library(&l, case, call);
+                // `qed check .` names a file with the directory it was given.
+                let plain = |said: String| match call["leading"].as_str() {
+                    Some(l) => said.replace(l, ""),
+                    None => said,
+                };
+                let said = plain(said);
+                let (text, given) = library(&l, case, call);
+                let given = (plain(text), given);
                 let printed = if call["gives"] == "files" {
                     String::new()
                 } else {

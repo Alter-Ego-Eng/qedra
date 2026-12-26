@@ -113,5 +113,10 @@ def test_the_library_gives_what_the_command_prints(
                 continue
             count += 1
             printed = command(tmp_path / str(count), given, call)
-            assert library(workspace, given, call) == printed, (given[1], call["command"])
+            made = library(workspace, given, call)
+            if "leading" in call and isinstance(printed, str) and isinstance(made, str):
+                # `qed check .` names a file with the directory it was given.
+                printed = printed.replace(call["leading"], "")
+                made = made.replace(call["leading"], "")
+            assert made == printed, (given[1], call["command"])
     assert count

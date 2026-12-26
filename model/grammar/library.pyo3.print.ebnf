@@ -59,7 +59,7 @@ made returns Record =
 field returns Field = "self." ? glue ? name=WORD ? glue ? ".to_python(to)?," ? newline ? ;
 
 failure returns Value =
-    "FailureKind::" ? glue ? name=WORD '=> "' ? glue ? words=WORD ? glue ? '",' ? newline ? ;
+    "FailureKind::" ? glue ? name=WORD '=> "' ? glue ? name=WORD ? glue ? 'Error",' ? newline ? ;
 
 default_setting returns Setting =
       name=WORD ? glue ? "=" ? glue ? base=#TruthValue "false"

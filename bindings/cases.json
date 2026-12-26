@@ -28,7 +28,7 @@
     "files": ".tuml",
     "calls": [
       {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
-      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true}
+      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true, "leading": "./"}
     ]
   },
   {
@@ -55,7 +55,7 @@
       {"operation": "parse", "arguments": {"file": "{file}"}, "command": ["parse", "{file}", "--format", "json"], "gives": "json"},
       {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
       {"operation": "fmt", "arguments": {"file": "{file}"}, "command": ["fmt", "{file}"], "gives": "text", "written": "{file}"},
-      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true}
+      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true, "leading": "./"}
     ]
   },
   {

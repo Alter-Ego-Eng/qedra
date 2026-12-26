@@ -44,7 +44,8 @@ assert (problem.location.line, problem.location.column) == (5, 5)
 `uses Catalog` finds `catalog.tuml` among the texts of the same directory, as
 files do. A result is a frozen dataclass; its `json` is what the command
 prints with `--format json`, byte for byte
-([the JSON contract](../reference/json-contract.md)).
+([the JSON contract](../reference/json-contract.md)); only `check_all` names
+the files as the workspace does, where `qed check DIR` puts `DIR/` first.
 
 A patch gives the new text; nothing is written:
 

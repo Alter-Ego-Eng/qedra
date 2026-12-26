@@ -180,7 +180,7 @@ fn a_gate_that_cannot_run_is_a_failure() {
 }
 
 /// A text of the depth it is given.
-type Shape = Box<dyn Fn(usize) -> String>;
+type Shape<'a> = Box<dyn Fn(usize) -> String + 'a>;
 
 /// Texts that recurse: as deep as people write, they give results; up to
 /// the limit, results or the end of their time (a deep value is printed
