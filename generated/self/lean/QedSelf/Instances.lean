@@ -4,7 +4,6 @@
 import QedJson
 import QedSelf.Expressions
 import QedSelf.Machines
-import QedRules
 
 namespace Qed.Instances
 
@@ -196,15 +195,5 @@ def Instance.aValueIsWrittenOnce (x : Instance) : Prop :=
 
 instance (x : Instance) : Decidable (Instance.aValueIsWrittenOnce x) := by
   unfold Instance.aValueIsWrittenOnce; infer_instance
-
-/-- Rule "the name of an instance is an identifier": the name starts with a capital letter and the name has only letters and digits.
-
-  Like `FlatAttic`: no markup or other stray character reaches generated code
-  (catalogue entry S.Identifier). -/
-def Instance.theNameOfAnInstanceIsAnIdentifier (x : Instance) : Prop :=
-  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
-
-instance (x : Instance) : Decidable (Instance.theNameOfAnInstanceIsAnIdentifier x) := by
-  unfold Instance.theNameOfAnInstanceIsAnIdentifier; infer_instance
 
 end Qed.Instances

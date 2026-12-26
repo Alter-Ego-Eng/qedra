@@ -623,9 +623,9 @@ impl Model {
 
 #[rustfmt::skip]
 impl Model {
-    /// Rule "every element has its own id": the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations followed by the ids of the operations followed by the ids of the queries followed by the ids of the derived of the classes are distinct.
+    /// Rule "every element has its own id": the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations are distinct.
     pub fn every_element_has_its_own_id(&self) -> bool {
-        crate::rule_terms::distinct(self.enums.iter().map(|y| &y.id).chain(self.enums.iter().flat_map(|y| y.literals.iter()).map(|y| &y.id)).chain(self.classes.iter().map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.attrs.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.invariants.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).flat_map(|y| y.states.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).flat_map(|y| y.transitions.iter()).map(|y| &y.id)).chain(self.associations.iter().map(|y| &y.id)).chain(self.associations.iter().flat_map(|y| y.ends.iter()).map(|y| &y.id)).chain(self.operations.iter().map(|y| &y.id)).chain(self.queries.iter().map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.derived.iter()).map(|y| &y.id)))
+        crate::rule_terms::distinct(self.enums.iter().map(|y| &y.id).chain(self.enums.iter().flat_map(|y| y.literals.iter()).map(|y| &y.id)).chain(self.classes.iter().map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.attrs.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.invariants.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).flat_map(|y| y.states.iter()).map(|y| &y.id)).chain(self.classes.iter().flat_map(|y| y.statemachine.iter()).flat_map(|y| y.transitions.iter()).map(|y| &y.id)).chain(self.associations.iter().map(|y| &y.id)).chain(self.associations.iter().flat_map(|y| y.ends.iter()).map(|y| &y.id)))
     }
 }
 
@@ -634,14 +634,6 @@ impl Model {
     /// Rule "an instance has its own name": no two instances have the same name.
     pub fn an_instance_has_its_own_name(&self) -> bool {
         crate::rule_terms::pairwise(&self.instances, |instance, other_instance| !(instance.name == other_instance.name))
-    }
-}
-
-#[rustfmt::skip]
-impl Model {
-    /// Rule "the name of a model is an identifier": the name starts with a capital letter and the name has only letters and digits.
-    pub fn the_name_of_a_model_is_an_identifier(&self) -> bool {
-        crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
     }
 }
 
@@ -706,38 +698,6 @@ impl Invariant {
     /// Rule "the name of a rule is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
     pub fn the_name_of_a_rule_is_an_identifier(&self) -> bool {
         crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
-    }
-}
-
-#[rustfmt::skip]
-impl Operation {
-    /// Rule "the name of an operation is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
-    pub fn the_name_of_an_operation_is_an_identifier(&self) -> bool {
-        crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
-    }
-}
-
-#[rustfmt::skip]
-impl Query {
-    /// Rule "the name of a query is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
-    pub fn the_name_of_a_query_is_an_identifier(&self) -> bool {
-        crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
-    }
-}
-
-#[rustfmt::skip]
-impl Derived {
-    /// Rule "the name of a derived value is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
-    pub fn the_name_of_a_derived_value_is_an_identifier(&self) -> bool {
-        crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
-    }
-}
-
-#[rustfmt::skip]
-impl Actor {
-    /// Rule "the name of an actor is an identifier": the name starts with a capital letter and the name has only letters and digits.
-    pub fn the_name_of_an_actor_is_an_identifier(&self) -> bool {
-        crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
     }
 }
 

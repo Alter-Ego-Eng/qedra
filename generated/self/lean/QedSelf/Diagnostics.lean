@@ -1639,31 +1639,37 @@ def GrammarRule.description : GrammarRule → _root_.String
   conflict, and what deserves a look though it merges. -/
 inductive MergeRule where
   /-- Element: any.
+    Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
     two changes give a property of the element (its range, its
     description, its condition) two different values; or a patch
     replaces, changes or removes an element that is no longer as its
     author had read it -/
   | MProperty
   /-- Element: any.
+    Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
     one change removes the element, and the other changes it or uses it -/
   | MRemoved
   /-- Element: any.
+    Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
     two changes give the name to two different elements -/
   | MName
-  /-- Element: class, enumeration, state machine, operation.
-    two changes put the parts of the element, whose order matters, in
-    two different orders -/
+  /-- Element: any with parts.
+    Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    two changes put the parts of the element (the values of an
+    enumeration, the attributes of a class) in two different orders -/
   | MOrder
   /-- Element: any.
+    Proof: the rule broken is a gate's, with its own; that no smaller set of changes breaks it is not proved.
     each change keeps the rules of the model alone, and both together
     break one -/
   | MTogether
   /-- Element: any; a warning.
+    Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
     one change sets or bounds what the other's change reads: the gate
     accepts both, and their authors have not seen them together -/
   | MSurprising
-  /-- Element: class, enumeration, state machine, association, actor,
-    instance; a warning.
+  /-- Element: any with parts; a warning.
+    Proof: not a gate: a check of `qed apply`, in Rust, without a proof.
     a patch that replaces an element with parts, and changes several of
     them, says what it was written against (`Written against:`):
     otherwise a change made by someone else since cannot be told from
@@ -1708,12 +1714,12 @@ def MergeRule.name : MergeRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def MergeRule.description : MergeRule → _root_.String
-  | .MProperty => "Element: any.\ntwo changes give a property of the element (its range, its\ndescription, its condition) two different values; or a patch\nreplaces, changes or removes an element that is no longer as its\nauthor had read it"
-  | .MRemoved => "Element: any.\none change removes the element, and the other changes it or uses it"
-  | .MName => "Element: any.\ntwo changes give the name to two different elements"
-  | .MOrder => "Element: class, enumeration, state machine, operation.\ntwo changes put the parts of the element, whose order matters, in\ntwo different orders"
-  | .MTogether => "Element: any.\neach change keeps the rules of the model alone, and both together\nbreak one"
-  | .MSurprising => "Element: any; a warning.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
-  | .MUnrecorded => "Element: class, enumeration, state machine, association, actor,\ninstance; a warning.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
+  | .MProperty => "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes give a property of the element (its range, its\ndescription, its condition) two different values; or a patch\nreplaces, changes or removes an element that is no longer as its\nauthor had read it"
+  | .MRemoved => "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\none change removes the element, and the other changes it or uses it"
+  | .MName => "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes give the name to two different elements"
+  | .MOrder => "Element: any with parts.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes put the parts of the element (the values of an\nenumeration, the attributes of a class) in two different orders"
+  | .MTogether => "Element: any.\nProof: the rule broken is a gate's, with its own; that no smaller set of changes breaks it is not proved.\neach change keeps the rules of the model alone, and both together\nbreak one"
+  | .MSurprising => "Element: any; a warning.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
+  | .MUnrecorded => "Element: any with parts; a warning.\nProof: not a gate: a check of `qed apply`, in Rust, without a proof.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
 
 end Qed.Diagnostics

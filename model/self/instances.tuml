@@ -27,6 +27,11 @@ Rule "a value is written once" for an Instance:
 > An attribute or an end has one value in an instance: two changes of a
 > model match the values by it.
 
+Rule "the name of an instance is an identifier" for an Instance:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `FlatAttic`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
 A Slot has:
 > The value written for one attribute, or the objects written at one far
 > end of an association, of an instance.
