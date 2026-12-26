@@ -96,6 +96,21 @@ fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String>
             let detail = args["detail"].as_str().unwrap_or("summary");
             qed(&["context", &inside(args, "model")?, "--detail", detail])
         }
+        "ask" => {
+            let model = inside(args, "model")?;
+            let question = args["question"]
+                .as_str()
+                .ok_or("the argument \"question\" is required")?;
+            if question.starts_with("--") {
+                return Err("a question starts with a word, such as Which".into());
+            }
+            let limit = args["limit"].as_u64().map(|n| n.to_string());
+            let mut a = vec!["ask", &model, question];
+            if let Some(n) = &limit {
+                a.extend(["--limit", n]);
+            }
+            qed(&a)
+        }
         "grammar" => {
             let kind = args["kind"]
                 .as_str()

@@ -76,6 +76,31 @@ impl Cartridge for SelfCartridge {
                 parser::patches(input.model)?,
             )?;
         }
+        // Questions and answers: printed and read by their grammars (step 55).
+        if input.model.name == "Questions" {
+            out.emit(
+                "rust/question_printer.rs".to_string(),
+                printer::questions(input.model)?,
+            )?;
+            out.emit(
+                "rust/question_parser.rs".to_string(),
+                parser::questions(input.model)?,
+            )?;
+        }
+        if input.model.name == "Answers" {
+            out.emit(
+                "rust/answer_printer.rs".to_string(),
+                printer::answers(input.model)?,
+            )?;
+            out.emit(
+                "rust/answer_parser.rs".to_string(),
+                parser::answers(input.model)?,
+            )?;
+        }
+        // The interface of qed as a library, and its bindings (step 60).
+        if input.model.name == "Library" {
+            library::emit(input.model, out)?;
+        }
         // The transformation language's printing grammar, compiled.
         if input.model.name == "Transformation" {
             out.emit(
@@ -780,6 +805,7 @@ impl Meta<'_> {
 
 mod lean_rules;
 mod lean_types;
+mod library;
 mod machines;
 mod ops;
 pub mod parser;

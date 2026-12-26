@@ -1,0 +1,1 @@
+Add the command ask and its MCP tool: a question about a model in controlled language, answered with the model's own sentences (step 55).

@@ -1,0 +1,1 @@
+- The gate evaluates decimals exactly on instances, and also tests of kinds, text tests and `no two … have the same …`: a rule or a preference with one is now decided (`I.Rule`) where it was a warning before (`I.Unevaluated`).

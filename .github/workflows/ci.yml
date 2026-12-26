@@ -263,6 +263,37 @@ jobs:
       - name: The pump component imports nothing, exports the generated interface, and behaves as modelled in wasmtime
         run: QED_WASM_TARGET_DIR=target/wasm scripts/check-wasm.sh
 
+  # The Python package (step 60b): the wheel with the gate inside, built with
+  # the oldest Python it serves, held to the command byte for byte.
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: python
+          workspaces: |
+            .
+            bindings/python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Lean (elan)
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json') }}
+      - name: Build the gate and the command
+        run: (cd lean && lake build qed-check) && cargo build -p qedra
+      - name: The wheel builds, gives what the command prints, survives hostile texts, and is typed and lint-clean
+        run: scripts/check-python-binding.sh
+
   docs:
     runs-on: ubuntu-latest
     steps:

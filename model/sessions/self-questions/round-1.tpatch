@@ -1,0 +1,104 @@
+Patch for Questions, version 1.
+> Questions asked of a model in qed's controlled language (step 55): the
+> forms `qed ask` reads, about the objects a model writes (`Which Classroom
+> breaks a rule?`) and about the model itself (`Which rules read the floor
+> of a Classroom?`). The printing grammar
+> `model/grammar/question.print.ebnf` writes a question in its canonical
+> form and, compiled into a parser, reads it; a condition is a condition of
+> the language, read by the model's own parser and kept as written.
+
+Add:
+  A Setting has:
+  > A value given in a question: `the dose 5`.
+    - name: text
+      > The words of the attribute or of the parameter (`new rate`).
+    - value: text
+      > As written: `5`, `true`, `Occlusion`, `"abc"`.
+
+  A Question is abstract.
+  > One question, its parts as they are written, without the articles and
+  > quotes around them.
+
+  A Selection is a kind of Question and has:
+  > `Which Room is such that the area is less than 10?`: the objects of a
+  > class that meet a condition; `Which Room is there?`: every one.
+    - class name: text
+      > A class of the model, or of qed's metamodel (`Transition`): the
+      > question is then about the model's own elements.
+    - condition: optional text
+
+  A Counting is a kind of Question and has:
+  > `How many Room are there such that the area is less than 10?`
+    - class name: text
+    - condition: optional text
+
+  A Statement is a kind of Question and has:
+  > `Is it true that every Room is such that the area is at least 10?`
+    - quantity: text
+      > `every` or `some`.
+    - class name: text
+    - condition: optional text
+
+  A StatementOf is a kind of Question and has:
+  > `Is it true of Studio that the floor is at least 72?`
+    - instance: text
+    - condition: optional text
+
+  A Breakers is a kind of Question and has:
+  > `Which Classroom breaks a rule?`, `Which Classroom breaks the rule "big
+  > enough"?`, `What breaks a rule?`
+    - subject: optional text
+      > The class; none for every object of the model.
+    - rule: optional text
+      > The rule's name; none for any rule.
+
+  A RulesBroken is a kind of Question and has:
+  > `Which rules does Studio break?`
+    - instance: text
+
+  A Readers is a kind of Question and has:
+  > `Which rules read the floor of a Classroom?`
+    - name: text
+    - owner: optional text
+
+  A Setters is a kind of Question and has:
+  > `Which transitions set the rate of a Pump?`
+    - name: text
+    - owner: optional text
+
+  A Uses is a kind of Question and has:
+  > `Where is the rate of a Pump used?`, `Where is Occlusion used?`, `Where
+  > is the event tick of a Pump used?`
+    - sort: optional text
+      > `operation`, `query`, `event` or `rule`; none for an attribute, or a
+      > name that starts with a capital letter.
+    - name: text
+    - owner: optional text
+
+  A Refusals is a kind of Question and has:
+  > `What refuses the event tick of a Pump?`
+    - name: text
+    - owner: optional text
+
+  A Permissions is a kind of Question and has:
+  > `Who may change a Project?`, `Who may query the team projects?`
+    - action: text
+      > `create`, `read`, `change`, `delete`, an event of the class, or
+      > `query`.
+    - owner: optional text
+      > The class; none for a query.
+    - query: optional text
+
+  A Rights is a kind of Question and has:
+  > `What may an Editor do?`
+    - actor: text
+
+  A Happening is a kind of Question and has:
+  > `What happens when a Pump in Running with the remaining 500 receives
+  > tick with the dose 5?`
+    - subject: optional text
+    - state: text
+    - values: list of Setting
+      > Values of attributes; those not given have their initial value.
+    - event: text
+    - arguments: list of Setting

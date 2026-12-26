@@ -22,8 +22,8 @@ use qed_model::process::{Change, Progress};
 use qed_model::tuml;
 use serde::Serialize;
 
-use crate::report::{self, Sources};
 use crate::{Rejected, Result, profile_diagnostics, run_gate};
+use qed_core::report::{self, Sources};
 
 #[derive(Default)]
 struct Options<'a> {
@@ -225,6 +225,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
                         problems: &problems,
                         model: (model_file, &model_text),
                         patch: Some((&patch_name, &patch)),
+                        lexicon: crate::lexicon(),
                     };
                     let fb = r.feedback();
                     (

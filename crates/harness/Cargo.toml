@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+qed-core.workspace = true
 qed-model.workspace = true
 qed-codegen.workspace = true
 serde_json.workspace = true
@@ -36,3 +37,6 @@ claude = ["qed-adapters/claude"]
 [[bin]]
 name = "qed"
 path = "src/main.rs"
+
+[dev-dependencies]
+qed-ask.workspace = true

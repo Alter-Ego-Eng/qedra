@@ -1,0 +1,180 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.level",
+          "initial": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 15,
+            "maxExcluded": false,
+            "min": 5,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Lamp",
+      "invariants": [],
+      "name": "Lamp",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Lamps",
+  "operations": [],
+  "preferences": [
+    {
+      "applies": null,
+      "class": "Lamp",
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Lamp.level"
+            }
+          },
+          "op": "Gt",
+          "rhs": {
+            "IntLit": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "conflicts": [],
+      "description": null,
+      "fix": [
+        {
+          "target": "Lamp.level",
+          "value": {
+            "DecimalLit": {
+              "value": "1.6"
+            }
+          }
+        }
+      ],
+      "id": "Lamp.brightLamps",
+      "name": "brightLamps",
+      "source": "Practice",
+      "weight": 1
+    },
+    {
+      "applies": null,
+      "class": "Lamp",
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Lamp.level"
+            }
+          },
+          "op": "Lt",
+          "rhs": {
+            "IntLit": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "conflicts": [],
+      "description": null,
+      "fix": [
+        {
+          "target": "Lamp.level",
+          "value": {
+            "IntLit": {
+              "value": 7
+            }
+          }
+        }
+      ],
+      "id": "Lamp.dimLamps",
+      "name": "dimLamps",
+      "source": "Practice",
+      "weight": 1
+    },
+    {
+      "applies": null,
+      "class": "Lamp",
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Lamp.level"
+            }
+          },
+          "op": "Lt",
+          "rhs": {
+            "DecimalLit": {
+              "value": "1.5"
+            }
+          }
+        }
+      },
+      "conflicts": [],
+      "description": null,
+      "fix": [
+        {
+          "target": "Lamp.level",
+          "value": {
+            "IntLit": {
+              "value": 1
+            }
+          }
+        }
+      ],
+      "id": "Lamp.plainLamps",
+      "name": "plainLamps",
+      "source": "Practice",
+      "weight": 1
+    }
+  ],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

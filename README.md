@@ -102,8 +102,9 @@ checked C and Rust in four rounds), [how qed works](docs/overview.md),
 ## The Lean gate
 
 The gate is a Lean 4 program. Each rule is a decidable checker with a
-proof that it is sound with respect to its specification: 148 theorems,
-and `sorry` fails the build. It covers structure, state machines, value
+proof that it is sound with respect to its specification: 149 rules, each
+with its theorem, which two independent checkers read again; `sorry` fails
+the build. It covers structure, state machines, value
 ranges, overflow, postconditions, contracts of calls, queries, and (on the
 platform model) security. For example, this model has five errors:
 

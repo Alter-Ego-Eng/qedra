@@ -14,6 +14,9 @@
 //! - What cannot be typed (a rule printing an object of another class, a
 //!   list printed whole) is refused with the rule and the reason.
 
+mod entries;
+pub use entries::*;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use qed_cartridge_api::CartridgeError;
@@ -670,16 +673,15 @@ impl<'g, 's> Compiler<'g, 's> {
                 return Ok(format!("({x}.as_str() == {text:?} && {k})"));
             }
             let c = this.name("c");
-            let body = this.term(
-                term,
-                &At {
-                    ty: a.ty.clone(),
-                    kind: None,
-                    v: x.to_string(),
-                    c: c.clone(),
-                    out: at.out.clone(),
-                },
-            )?;
+            let inner = At {
+                ty: a.ty.clone(),
+                kind: None,
+                v: x.to_string(),
+                c: c.clone(),
+                out: at.out.clone(),
+            };
+            // Another object: the depth counts rules on one object alone.
+            let body = this.term(term, &inner)?.replace("d + 1)", "0)");
             Ok(if body.contains(c.as_str()) {
                 let whole = this.whole(&a.ty, x, &c);
                 format!("{{ let {c} = &mut [0u16; CURSORS]; {body} && {whole} }}")
@@ -923,78 +925,4 @@ fn taken_from(t: &Term) -> Vec<String> {
         Term::Optional { term } | Term::Repetition { term } => taken_from(term),
         _ => Vec::new(),
     }
-}
-
-/// qed's own language as `model/grammar/tuml.print.ebnf` prints it, over
-/// the sentences of `model/self/sentences.tuml`.
-/// The rules printed alone, and the function each is printed by.
-const FRAGMENTS: &[(&str, &str)] = &[
-    ("condition", "condition"),
-    ("value", "value"),
-    ("attribute_type", "attribute_type"),
-    ("end_text", "end_text"),
-    ("transition_label", "transition_label"),
-    ("query_text", "query_text"),
-    ("instance_declaration", "instance"),
-    ("head", "head"),
-    ("block", "block"),
-    ("attribute_line", "attribute_line"),
-    ("state_name", "state_name"),
-    ("transition_line", "transition_line"),
-    ("slot_line", "slot_line"),
-];
-
-pub fn tuml() -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "tuml.print",
-        include_str!("../../../../model/grammar/tuml.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(qed_model::metamodels::sentences())?;
-    compile(
-        &grammar,
-        &[structure],
-        "document",
-        "model/grammar/tuml.print.ebnf",
-        "sentences",
-        FRAGMENTS,
-    )
-}
-
-/// The transformation language as `model/grammar/transformation.print.ebnf`
-/// prints it, over the IR of `model/self/transformation.tuml` itself.
-pub fn transformation(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "transformation.print",
-        include_str!("../../../../model/grammar/transformation.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &[structure],
-        "transformation",
-        "model/grammar/transformation.print.ebnf",
-        "transformation",
-        &[],
-    )
-}
-
-/// Patches as `model/grammar/patch.print.ebnf` prints them, over
-/// `model/self/patches.tuml`.
-pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "patch.print",
-        include_str!("../../../../model/grammar/patch.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &[structure],
-        "patch",
-        "model/grammar/patch.print.ebnf",
-        "patches",
-        &[],
-    )
 }

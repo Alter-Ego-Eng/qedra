@@ -23,7 +23,7 @@
   {
     "element": "Box.Life[Idle->Idle on measure]",
     "hint": "pass \"the L\" for a list attribute declared as \"list of at most N text\" that fits",
-    "message": "the titles (at most 5 values) does not fit: the parameter names of longest takes at most 5 values",
+    "message": "the titles (at most 5 values of at most 40 characters) does not fit: the parameter names of longest takes at most 5 values of at most 3 characters",
     "rule": "B.Pre",
     "severity": "Error"
   }

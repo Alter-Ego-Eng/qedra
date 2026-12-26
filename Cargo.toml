@@ -2,11 +2,13 @@
 resolver = "3"
 members = [
     "crates/model",
+    "crates/core",
     "crates/harness",
     "crates/mda",
     "crates/codegen",
     "crates/cartridge-api",
     "crates/adapters",
+    "crates/ask",
     "crates/cartridges/self",
     "crates/cartridges/sql-postgres",
     "crates/cartridges/rust-axum",
@@ -47,6 +49,7 @@ serde_json = "1"
 schemars = "1"
 toml = "0.9"
 qed-model = { package = "tuml", path = "crates/model", version = "0.1.0" }
+qed-core = { package = "qedra-core", path = "crates/core", version = "0.1.0" }
 qed-codegen = { package = "qedra-codegen", path = "crates/codegen", version = "0.1.0" }
 qed-cartridge-api = { package = "qedra-cartridge-api", path = "crates/cartridge-api", version = "0.1.0" }
 qed-cartridge-self = { package = "qedra-cartridge-self", path = "crates/cartridges/self", version = "0.1.0" }
@@ -64,6 +67,7 @@ qed-cartridge-python-types = { package = "qedra-cartridge-python-types", path = 
 qed-review = { package = "tuml-review", path = "crates/review", version = "0.1.0" }
 qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.1.0" }
 qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.1.0" }
+qed-ask = { package = "qedra-ask", path = "crates/ask", version = "0.1.0" }
 qed-roundtrip = { package = "qedra-roundtrip", path = "crates/roundtrip", version = "0.1.0" }
 qed-sim = { package = "qedra-sim", path = "crates/sim", version = "0.1.0" }
 qed-transform = { package = "qedra-transform", path = "crates/transform", version = "0.1.0" }

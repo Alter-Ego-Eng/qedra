@@ -21,6 +21,7 @@
 - [Kinds of text](guide/kinds-of-text.md)
 - [Times](guide/times.md)
 - [Preferences](guide/preferences.md)
+- [Questions](guide/questions.md)
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)
@@ -43,6 +44,7 @@
 - [Existing code](guide/existing-code.md)
 - [Translating hand-written C and Python](guide/translation.md)
 - [Command line](guide/cli.md)
+- [qed as a library](guide/library.md)
 - [Architecture](guide/architecture.md)
 - [Engineering domains and profiles](guide/domains.md)
 - [Self-hosting](guide/self-hosting.md)
@@ -55,6 +57,7 @@
 - [Diagnostics](reference/diagnostics.md)
 - [Kinds of text](reference/kinds-of-text.md)
 - [The JSON contract](reference/json-contract.md)
+- [The library](reference/library.md)
 
 # Project
 
@@ -82,6 +85,7 @@
   - [Step 58, secure generated code](roadmap/58-secure-generated-code.md)
   - [Step 59, kinds of values](roadmap/59-kinds-of-values.md)
   - [Step 60, qed as a library](roadmap/60-bindings.md)
+  - [Step 61, many people and agents at once](roadmap/61-many-contributors.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)

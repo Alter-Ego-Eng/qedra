@@ -1547,6 +1547,17 @@ reserved words was older than the language model's).
   Two concepts became one: a text format is a kind that says only its
   pattern. Experiment idea: give LLMs the same requirements with and without
   the catalogue, and count missing limits, formats and marks.
+- 2026-12-26, from a process to a library. Taking the `qed` command apart
+  into a library showed what the process had hidden: a sentence of 500
+  operators overflowed the stack, a value nested in powers was printed in
+  every way there is, and 40 derived values, each twice the one before it
+  (one kilobyte of text), asked for more memory than exists. A process that
+  dies says little; a library takes its host with it. The growth of a model
+  is now computed before it is written out, by the same walk with sizes in
+  place of values. The bindings are generated from a model of the interface
+  by one transformation and one printing grammar per file, with no Rust
+  written for the generation but the list of the files; what a grammar lacks
+  is writing one list twice, so the model of the interface repeats it.
 - 2026-12-26, a generated parser earns its place by its errors, not by
   what it accepts. The parser compiled from the printing grammar read
   every model right for a day before it could replace the hand-written
@@ -1572,3 +1583,19 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, a sound gate that said nothing. Every rule of the gate had a
+  soundness theorem and `sorry` failed the build, yet the gate accepted wrong
+  models. The theorems were true and empty: decimals had no value in the
+  semantics, so "every value is in range" held of no value; an equality derived
+  for a nested type is opaque in Lean, so a theorem that two procedures are the
+  same said only that an unknown function returned true. Neither shows in the
+  list of axioms. What found them was asking more of the same proofs: that two
+  evaluators written for two purposes agree, and that a machine which steps from
+  a valid state reaches a valid one. The second failed on an attribute set
+  twice, on a list emptied below its minimum and on a text added to a list, each
+  accepted for months and each covered by its own theorem about another
+  question. A proof status per rule, compared by a program with the theorem's
+  form, and a search for opaque functions in what a theorem concludes, now keep
+  it so; that search found a third case the day it was written. Experiment idea:
+  measure, on other verified checkers, how many theorems survive the question
+  "which definitions in the conclusion can the kernel unfold?".

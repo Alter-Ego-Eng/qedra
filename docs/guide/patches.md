@@ -40,8 +40,12 @@ accepts it, use [the change loop](change-loop.md): `qed change`.
 ## The header
 
 `Patch for Shop, version 1.` names the model and the version the patch was
-written against. qed refuses a patch for another model or another version, so a
-stale patch cannot be applied by mistake.
+written against. qed refuses a patch for another model or another version. The
+version changes only when you change it: if someone else has changed the model since
+you read it, at the same version, a `Replace:` puts back what you had read and their
+change is lost. Read the model again before you replace, look at the review, and
+prefer `Add:` (and `Change:` for instances), which keeps what it does not name. qed will find such
+patches itself ([step 61](../roadmap/61-many-contributors.md)).
 
 `>` lines right after the header describe the model itself: they set its
 description, or replace the one it has.

@@ -19,7 +19,7 @@ pub(super) fn language(args: &[&str]) -> Result<()> {
     }
     let language = qed_model::grammar::language();
     if check {
-        let diagnostics = run_checker(&["--language"], &canonical::to_string(&language)?)?;
+        let diagnostics = run_checker(Question::Language, &canonical::to_string(&language)?)?;
         return report(&diagnostics, &Sources::default(), Format::Text);
     }
     match format {
@@ -83,6 +83,7 @@ pub(super) fn rules(args: &[&str]) -> Result<()> {
                         "list": e.list, "rule": e.code, "element": e.element,
                         "severity": if e.warning { "Warning" } else { "Error" },
                         "specification": e.specification,
+                        "proof": e.proof,
                     })
                 })
                 .collect();
@@ -100,47 +101,6 @@ pub(super) fn rules(args: &[&str]) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Run the Lean target gate on a target model.
-pub(super) fn run_target_gate(target: &qed_model::target::Target) -> Result<Vec<Diagnostic>> {
-    run_checker(&["--target"], &canonical::to_string(target)?)
-}
-
-pub(super) fn run_checker(args: &[&str], json: &str) -> Result<Vec<Diagnostic>> {
-    run_checker_as(args, json)
-}
-
-/// The Lean checker's output on `json`, read as `T`.
-pub(super) fn run_checker_as<T: serde::de::DeserializeOwned>(
-    args: &[&str],
-    json: &str,
-) -> Result<T> {
-    let ir = std::env::temp_dir().join(format!("qed-check-{}.json", std::process::id()));
-    std::fs::write(&ir, json)?;
-    let gate = gate_command();
-    // `--known`: a gate that has the option refuses what it does not know of
-    // the model; an older one, which would pass over it, refuses the option.
-    let output = std::process::Command::new(&gate)
-        .arg("--known") // the gate's option (run_checker), not one of qed's
-        .args(args)
-        .arg(&ir)
-        .output();
-    let _ = std::fs::remove_file(&ir);
-    let output = output.map_err(|e| format!("cannot run the Lean gate {}: {e}", gate.display()))?;
-    if output.status.code() == Some(2) {
-        let said = String::from_utf8_lossy(&output.stderr);
-        if said.starts_with("usage:") {
-            return Err(format!(
-                "the Lean gate {} is older than this qed and would not check all of the model: build both from the same version (`cd lean && lake build`), or name the new one in QED_CHECK",
-                gate.display()
-            )
-            .into());
-        }
-        return Err(format!("the Lean gate failed: {said}").into());
-    }
-    let stdout = String::from_utf8(output.stdout)?;
-    Ok(serde_json::from_str(&stdout)?)
 }
 
 /// The bounded view of a model for a fixed-size target, as JSON: what a
@@ -166,17 +126,8 @@ pub(super) fn view(file: &str, target: &str, procedures: bool, transformed: bool
 }
 
 pub(super) fn context(file: &str, level: &str) -> Result<()> {
-    let detail = match level {
-        "structure" => tuml::Detail::Structure,
-        "summary" => tuml::Detail::Summary,
-        "full" => tuml::Detail::Full,
-        other => {
-            return Err(
-                format!("unknown detail level {other:?}: use structure, summary or full").into(),
-            );
-        }
-    };
-    print!("{}", tuml::print_with(&load_model(file)?, detail)?);
+    let detail = reading::detail(level)?;
+    print!("{}", reading::context(&Workspace::on_disk(), file, detail)?);
     Ok(())
 }
 
@@ -411,7 +362,7 @@ fn write_certificates(g: &qed_model::grammars::BnfGrammar, dir: &str) -> Result<
 /// an error unless `model/grammar/lookahead.tuml` lists it with its reason
 /// (step 54f; Englib certifies the rest).
 fn check_grammar(g: &qed_model::grammars::BnfGrammar) -> Result<()> {
-    let diagnostics = run_checker(&["--grammar"], &canonical::to_string(g)?)?;
+    let diagnostics = run_checker(Question::Grammar, &canonical::to_string(g)?)?;
     let analysis = qed_model::grammar::analyse(g);
     let rules: std::collections::BTreeSet<&str> =
         g.productions.iter().map(|p| p.lhs.as_str()).collect();

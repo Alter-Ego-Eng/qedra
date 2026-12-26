@@ -504,7 +504,7 @@ theorem other {P : Prop} [Decidable P] {r r' : ModelRule} {el msg hint : String}
   rw [← require_some h] at hr
   exact absurd (code_inj hr) hne
 
-theorem IUnevaluated_found : Finding gate IUnevaluated fun m d =>
+theorem found_IUnevaluated : Finding gate IUnevaluated fun m d =>
     ∃ i r, InstanceGate.Task.rule i r ∈ InstanceGate.tasks m ∧ d.element = i.name
       ∧ InstanceGate.asBool (InstanceGate.eval m i.name [] r.expr) = none := by
   intro m d hd hr

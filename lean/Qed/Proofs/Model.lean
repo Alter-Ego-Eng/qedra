@@ -664,6 +664,6 @@ theorem RNever : Finding Coherence.advice ModelRule.RNever fun m d =>
 theorem IUnevaluated : Finding gate ModelRule.IUnevaluated fun m d =>
     ∃ i r, InstanceGate.Task.rule i r ∈ InstanceGate.tasks m ∧ d.element = i.name
     ∧ InstanceGate.asBool (InstanceGate.eval m i.name [] r.expr) = none :=
-  IUnevaluated_found
+  found_IUnevaluated
 
 end Qed.Proofs.Model

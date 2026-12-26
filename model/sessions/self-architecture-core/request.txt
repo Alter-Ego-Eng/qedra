@@ -1,0 +1,1 @@
+The work of the commands moved into a library crate, crates/core, which the command uses, and the library got a Python binding generated from model/self/library.tuml: list the crate and the hand-written runtime of the binding as parts, and the crates the command and the self cartridge use now.

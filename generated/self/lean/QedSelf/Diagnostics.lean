@@ -17,10 +17,12 @@ abbrev Decimal := String
   errors make `Qed.Spec` fail, warnings are findings proved true. -/
 inductive ModelRule where
   /-- Element: any named element.
+    Proof: exact.
     the name is an identifier: `Order` (capital, letters and digits) or
     `itemCount` (lowercase first) -/
   | SIdentifier
   /-- Element: class, attribute, state, enumeration value or association end.
+    Proof: by definition.
     a synonym is an identifier of the element's kind (`Client`,
     `mailAddress`), names no other element of its namespace (the model's
     types and associations for a class; the attributes and derived values
@@ -29,42 +31,55 @@ inductive ModelRule where
     of the near class for an end), and is declared once -/
   | SSynonym
   /-- Element: any element.
+    Proof: exact.
     every id is used by exactly one element -/
   | SUniqueId
   /-- Element: class.
+    Proof: exact.
     `is a kind of` names a declared class -/
   | SSuperclass
   /-- Element: class.
+    Proof: exact.
     no class is a kind of itself, directly or through other classes -/
   | SInheritance
   /-- Element: attribute.
+    Proof: exact.
     the type is a primitive or a declared enumeration or class -/
   | STypeResolves
   /-- Element: attribute.
+    Proof: exact.
     `0 ≤ lower`, and `1 ≤ upper` and `lower ≤ upper` when bounded -/
   | SMultiplicity
   /-- Element: association.
+    Proof: exact.
     at least two ends -/
   | SAssociationEnds
   /-- Element: association end.
+    Proof: exact.
     refers to a declared class, valid multiplicity -/
   | SAssociationEnd
   /-- Element: state machine.
+    Proof: exact.
     the initial state is one of its states -/
   | SMInitial
   /-- Element: transition.
+    Proof: exact.
     source and target are states of the machine -/
   | SMEndpoints
   /-- Element: state.
+    Proof: exact.
     reachable from the initial state through transitions -/
   | SMReachable
   /-- Element: transition.
+    Proof: exact.
     does not leave a final state -/
   | SMFinalNoExit
   /-- Element: transition.
+    Proof: exact.
     an unguarded transition has no rival with the same source and event -/
   | SMDeterministic
   /-- Element: transition; a warning.
+    Proof: sound.
     rivals (same source and event) never both happen: some part of one
     condition compares the same calculation with numbers no value meets
     together (`is greater than 100` and `is at most 100`, `is 7` and `is
@@ -77,17 +92,20 @@ inductive ModelRule where
     opposite of a part of the other's condition -/
   | SMExclusive
   /-- Element: state; a warning.
+    Proof: true finding.
     a reachable state that is not final has a transition out; otherwise an
     object that reaches it stays there. A true finding
     (`Qed.Coherence.stuck_sound`) -/
   | SMStuck
   /-- Element: state; a warning.
+    Proof: true finding.
     in a machine with final states, some final state can be reached from
     every reachable state that has a transition out (whatever the
     conditions); otherwise an object that reaches it never ends. A true
     finding (`progress_sound`) -/
   | SMProgress
   /-- Element: transition; a warning.
+    Proof: true finding.
     its condition can hold for values within their ranges: no part of it
     compares a value with a number outside what the ranges and the rest of
     the condition allow (`the level is greater than 100` for a level from
@@ -95,10 +113,12 @@ inductive ModelRule where
     (`transitionNever_sound`) -/
   | SMNever
   /-- Element: rule; a warning.
+    Proof: true finding.
     the rule can hold for values within their ranges, as for `SM.Never`;
     otherwise no object can be valid. A true finding (`ruleNever_sound`) -/
   | RNever
   /-- Element: rule.
+    Proof: exact.
     a new object meets the rule: with its initial values, its lists empty,
     the rule is not false. A rule that reads a value without an initial
     value, a list of at least one element (`one or more`), or the objects
@@ -106,48 +126,60 @@ inductive ModelRule where
     not decided here -/
   | RInitialRule
   /-- Element: rule.
+    Proof: sound.
     the rule is a well-typed true/false condition -/
   | ERuleType
   /-- Element: transition.
+    Proof: sound.
     the `if` condition is a well-typed true/false condition -/
   | EGuardType
   /-- Element: transition.
+    Proof: sound.
     `set` targets a single-valued attribute of the class, and each
     attribute once: of two values one would be lost -/
   | EAssignTarget
   /-- Element: transition.
+    Proof: sound.
     the value's type fits the attribute (an integer fits a decimal) -/
   | EAssignType
   /-- Element: attribute, transition (parameter), query (parameter).
+    Proof: sound.
     only numbers have ranges: integers (and measures) and decimals -/
   | RRangeType
   /-- Element: attribute, transition (parameter), query (parameter).
+    Proof: sound.
     the range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is
     excluded; a decimal's range with one bound (`at least 0`) always
     holds values -/
   | RRangeEmpty
   /-- Element: attribute.
+    Proof: sound.
     the initial value is a literal of the attribute's type, on a
     single-valued attribute -/
   | RInitialType
   /-- Element: attribute.
+    Proof: sound.
     an integer or decimal initial value lies within the range -/
   | RInitialRange
   /-- Element: transition.
+    Proof: sound.
     every value set to a ranged attribute lies within its range, whenever
     the transition can happen -/
   | REffectRange
   /-- Element: rule, transition.
+    Proof: sound.
     every intermediate result of a bounded calculation fits 32-bit
     integers, wherever it is computed: inside a rounding, a power, a text
     or a condition on the elements of a list -/
   | ROverflow
   /-- Element: transition.
+    Proof: sound.
     the postcondition (`afterwards …`) is a true/false condition on the
     attributes, the event's parameters and the values before the event;
     `the X before the event` appears only there -/
   | PType
   /-- Element: transition.
+    Proof: sound.
     the postcondition holds after the transition, in every state that
     meets the ranges and the transition's condition: proved by
     `Qed.Post.sound` from linear arithmetic with cancellation, the ranges
@@ -157,222 +189,276 @@ inductive ModelRule where
     event, or the part of the condition that contradicts it -/
   | PUnproved
   /-- Element: transition.
+    Proof: sound.
     the postcondition does not read an attribute that an operation's
     result sets, a list the transition changes more than once, or a list
     through `there is` or `for each` (the number and the sum of a list
     changed once are followed) -/
   | PUnsupported
   /-- Element: rule, transition.
+    Proof: sound.
     every count (`the number of`), sum and length fits 32-bit integers -/
   | RAggregate
   /-- Element: transition.
+    Proof: sound.
     `add … to the L` never exceeds the list's maximum: the condition shows
     there is room for every value the transition adds to it -/
   | RListFull
   /-- Element: transition.
+    Proof: sound.
     `clear the L` leaves a list that always holds a value (`one or more`,
     `list of at least N and at most M`) with as many values as it always
     holds: the transition adds them after clearing it -/
   | RListEmptied
   /-- Element: transition, attribute.
+    Proof: sound.
     a text set to an attribute, or its initial text, fits the attribute's
     length -/
   | RTextLength
   /-- Element: attribute, transition.
+    Proof: sound.
     a length is stated only on a text, and is at least 1 -/
   | RLength
   /-- Element: operation.
+    Proof: sound.
     a contract is bounded: every integer parameter and the result have a
     range, every text a length, every list parameter a maximum of at least
     2; the result is one value; events take single values -/
   | BContract
   /-- Element: transition.
+    Proof: sound.
     a call names an operation, passes one value per parameter of the
     parameter's type (a list attribute for a list), and sets a
     single-valued attribute of the result's type that nothing else in the
     transition sets -/
   | BCall
   /-- Element: transition.
+    Proof: sound.
     every value passed to an operation is within its parameter's range,
     length or maximum, whenever the transition can happen -/
   | BPre
   /-- Element: transition.
+    Proof: sound.
     every result the contract allows fits the attribute it is set to -/
   | BPost
   /-- Element: transition.
+    Proof: sound.
     a call to an operation that may refuse ends with `or refuse`, and only
     such a call does -/
   | BRefusal
   /-- Element: operation.
+    Proof: sound.
     a library operation's body sees only its parameters, each a single
     value; every condition is a condition; every case gives a value of the
     result's type, or refuses only if the operation may refuse -/
   | LBody
   /-- Element: operation.
+    Proof: sound.
     the last case of a body says `otherwise`, and only the last: some case
     always decides -/
   | LCover
   /-- Element: operation.
+    Proof: sound.
     every value a case gives is within the contract's range and length,
     for all parameters within theirs, given that its condition holds and
     the conditions before it do not -/
   | LMeets
   /-- Element: operation, or the element whose value calls.
+    Proof: sound.
     a value calls an operation with a body that never refuses, with one
     value per parameter; an operation's body calls only operations
     written before it, so calls end; calls are followed in rules, guards,
     effects, calls and bodies -/
   | LCall
   /-- Element: operation, or the element whose value calls.
+    Proof: sound.
     every value passed to a called operation is within its parameter's
     range and length, in every state where the call is evaluated -/
   | LCallPre
   /-- Element: operation, or the element whose value calls.
+    Proof: sound.
     every value passed to a called operation has the type of its parameter -/
   | LCallType
   /-- Element: operation.
+    Proof: sound.
     an operation calling itself names an integer parameter with a range
     (`decreasing the n`), and every call its body makes of itself passes a
     smaller value for it, so the calls end -/
   | LMeasure
   /-- Element: query.
+    Proof: sound.
     what the query selects exists: a finder names a class; a query for a
     class names one of its lists -/
   | QSource
   /-- Element: query.
+    Proof: sound.
     the condition is a true/false condition on the selected object (a
     finder, as a rule reads it) or on the element, the parameters and the
     object's values (a query for a class) -/
   | QType
   /-- Element: query.
+    Proof: by definition.
     `the X of each C` names a single-valued attribute of C, on a finder
     only -/
   | QProjection
   /-- Element: query.
+    Proof: by definition.
     `each C reachable through the E` is a query for the class C, and E is
     an end of an association whose ends are all of class C, so every
     object reached is again a C -/
   | QThrough
   /-- Element: requirement.
+    Proof: exact.
     the name is words of letters, digits and hyphens separated by single
     spaces (`SRS-12 never overdose`), so it reaches comments and reports
     safely -/
   | RQName
   /-- Element: requirement.
+    Proof: exact.
     no two requirements share a name -/
   | RQUnique
   /-- Element: requirement.
+    Proof: exact.
     every element the requirement names exists in the model -/
   | RQElement
   /-- Element: requirement.
+    Proof: exact.
     a requirement refines only requirements written before it, so
     refinement never goes round in a circle -/
   | RQOrder
   /-- Element: requirement; a warning.
+    Proof: sound.
     some element meets the requirement, or some requirement refines it
     (`Qed.Requirements.advice_sound`). A warning, so requirements can be
     written before the model meets them -/
   | RQUnmet
   /-- Element: transition.
+    Proof: sound.
     `add` and `clear` change a list attribute of the class -/
   | EUpdateTarget
   /-- Element: transition.
+    Proof: sound.
     `add` adds a value of the list's element type; `clear` takes none -/
   | EUpdateType
   /-- Element: derived value.
+    Proof: sound.
     a derived value uses only the derived values written before it, so
     none depends on itself -/
   | EDerivedOrder
   /-- Element: derived value.
+    Proof: sound.
     the value of a derived value is well typed -/
   | EDerivedType
   /-- Element: transition.
+    Proof: sound.
     a timed transition reaches the gate lowered: qed gives its class a
     `time in state` attribute and a `time passes` event first -/
   | SMTimed
   /-- Element: rule, transition, operation.
+    Proof: sound.
     the first or last element of a list (`the first of`, `the last of`)
     is read only where a condition shows the list is not empty, such as
     `if the number of the readings is greater than 0` -/
   | RListEnd
   /-- Element: query.
+    Proof: by definition.
     `ordered by the K` names a single integer, decimal or text attribute
     of the objects a finder selects (the attribute given, with
     `distinct`), or the element of a list a query reads -/
   | QOrder
   /-- Element: instance.
+    Proof: by definition.
     no two instances of a model have the same name -/
   | IName
   /-- Element: instance.
+    Proof: by definition.
     an instance is of a class of the model that is not abstract -/
   | IClass
   /-- Element: instance.
+    Proof: by definition.
     each attribute and each end of an instance is written at most once -/
   | ISlot
   /-- Element: instance.
+    Proof: by definition.
     each value written has the type of its attribute: a number for an
     integer, a text for a text, a value of the enumeration, one value
     for a single attribute and a list for a list, an instance of the
     class at an end or a class-typed attribute -/
   | IType
   /-- Element: instance.
+    Proof: by definition.
     an integer or a decimal lies within the range of its attribute, a
     text within its length, a list within its capacity -/
   | IRange
   /-- Element: instance.
+    Proof: by definition.
     the instances an instance names exist -/
   | IObject
   /-- Element: instance.
+    Proof: by definition.
     an attribute that is neither optional, a list, nor has an initial
     value is written -/
   | IRequired
   /-- Element: instance.
+    Proof: by definition.
     the instances linked at each end of an association, written at
     either end, are as many as the end's multiplicity allows -/
   | IMultiplicity
   /-- Element: instance.
+    Proof: sound.
     every rule of the instance's class (and of its superclasses) holds
     for the instance, with the values written and the initial ones -/
   | IRule
-  /-- Element: instance. A warning.
+  /-- Element: instance; a warning.
+    Proof: true finding.
     a rule of the instance's class is one the gate cannot evaluate on
-    instances yet (decimals, values computed in rounds, operations) -/
+    instances yet (such as a value computed in rounds, or a division) -/
   | IUnevaluated
   /-- Element: rule, transition, derived value.
+    Proof: by definition.
     values added, subtracted, compared or chosen between are of one
     unit: a number written in the model takes the unit it is used with,
     a product has the product of the units, and another integer or
     decimal is a plain number -/
   | UMismatch
   /-- Element: transition.
+    Proof: by definition.
     a value set to an attribute is of the attribute's unit -/
   | USet
   /-- Element: preference.
+    Proof: by definition.
     no two preferences of a model have the same name -/
   | PName
   /-- Element: preference.
+    Proof: by definition.
     the condition of a preference, and when it applies, are true/false
     conditions on its class, of values of one unit -/
   | PCondition
   /-- Element: preference.
+    Proof: by definition.
     the weight of a preference is from 1 to 100 -/
   | PWeight
   /-- Element: preference.
+    Proof: by definition.
     a preference has a source -/
   | PSource
   /-- Element: preference.
+    Proof: by definition.
     a preference conflicts only with other preferences of the model -/
   | PConflict
   /-- Element: preference.
+    Proof: by definition.
     the fix of a preference sets single-valued attributes of its class to
     values of their type and range -/
   | PFix
   /-- Element: rule, transition, derived value.
+    Proof: by definition.
     a value converted to another unit (`the width in millimetres`) is a
     measure of the same quantity, and its factor is the whole number of
     the new unit that one of the old makes -/
   | UConvert
   /-- Element: text format.
+    Proof: by definition.
     the pattern is well formed: a text in quotes or a list of characters
     is not empty, a repetition comes at most once or more and never
     fewer times than its fewest, a group in parentheses has two parts or
@@ -380,20 +466,24 @@ inductive ModelRule where
     type of the model -/
   | SFormat
   /-- Element: attribute, operation, transition.
+    Proof: no false alarm.
     `written as` is on a text and names a format of the model, and some
     text of the format can have the text's length: the shortest text the
     pattern matches is not above the maximum length, and the longest, when
     there is one, is not below the minimum -/
   | RFormat
   /-- Element: attribute, operation, transition.
+    Proof: exact.
     a minimum length (`of at least N characters`) is on a text, at least
     1, and not above the maximum length -/
   | RTextBounds
   /-- Element: operation.
+    Proof: exact.
     the fewest values of a list parameter (`list of at least N and at
     most M`) are at least 1 and not above its maximum -/
   | RListMinimum
   /-- Element: attribute, transition (parameter), query (parameter).
+    Proof: sound.
     a range of whole numbers has whole bounds, both written and both
     included: only a decimal excludes a bound (`greater than 0 and at
     most 1`) or has one only (`at least 0`); an integer or a measure
@@ -401,6 +491,7 @@ inductive ModelRule where
     fixed-size targets need -/
   | RRangeBound
   /-- Element: attribute.
+    Proof: sound.
     an object of the class an attribute contains exactly once (`-
     settings: Settings`) can be made: the class is not abstract and each
     object it contains exactly once can be made in turn, or it is
@@ -408,11 +499,13 @@ inductive ModelRule where
     itself exactly once, directly or through others -/
   | SContainment
   /-- Element: rule, transition, operation, query.
+    Proof: sound.
     a kind test (`the elevation is a ListedElevation`) tests an object,
     for a class that is a kind of the object's class, directly or through
     others -/
   | EKindTest
   /-- Element: rule, transition, operation, query.
+    Proof: sound.
     an attribute that only a kind of the object's class has (`the heights
     of the elevation`) is read only where a kind test shows the object is
     of that kind: on the right of `and` after the test, on the right of
@@ -420,6 +513,7 @@ inductive ModelRule where
     conditional value chooses when the test holds -/
   | EKindRead
   /-- Element: class.
+    Proof: by definition.
     a class that belongs to one of its owners (`A Load belongs to a
     Floor or a Wall.`) names two distinct classes of the model, and is
     related to each by exactly one association of two ends: its end at
@@ -427,15 +521,18 @@ inductive ModelRule where
     end at the class a list (`- loads: list of Load`) -/
   | SOwners
   /-- Element: instance.
+    Proof: sound.
     an instance of a class that belongs to one of its owners is linked
     to exactly one owner, at the end of one of the associations to them -/
   | IOwner
   /-- Element: actor.
+    Proof: by definition.
     an actor's name is no class's, enumeration's or other actor's, and
     `a kind of` names an actor of the model; no actor is a kind of
     itself, directly or through other actors -/
   | SActor
   /-- Element: actor.
+    Proof: by definition.
     who holds an actor (`the user of a PersonalSpace`, `the user of
     each member of the members of a Team such that …`) is a single
     text attribute of a class of the model, or of the objects of one of
@@ -443,6 +540,7 @@ inductive ModelRule where
     actor is held once on a class -/
   | SHolder
   /-- Element: right.
+    Proof: by definition.
     a right names an actor of the model, and either actions on a
     class (`create`, `read`, `change`, `delete` or an event of its
     state machine, each once) or a query, whose `with the caller as`
@@ -456,29 +554,34 @@ inductive ModelRule where
     an actor are about the same class or query, and the same end -/
   | SRight
   /-- Element: attribute.
+    Proof: by definition.
     an attribute that holds the caller who creates the object is a
     single text, neither optional nor a list, with no initial value: the
     caller's identity is its value -/
   | SCreator
   /-- Element: attribute, operation, transition, rule or query.
+    Proof: by definition.
     `personal data` and `secret` are said of a value, not of an object it
     refers to; a secret is a single text attribute, optional or not, with
     no initial value, and not the caller who creates the object: never a
     parameter -/
   | SSensitive
   /-- Element: attribute.
+    Proof: sound.
     nothing in the model reads or sets a secret: no rule, derived value,
     condition, effect, query, actor or instance names it. It is given when
     the object is made or changed, and only a guess is ever checked
     against it -/
   | RSecret
   /-- Element: query.
+    Proof: by definition.
     a query in pages (`in pages of at most 50`) has at least one answer a
     page and an order (`ordered by the K`), since a page of answers in no
     stated order says nothing; it gives whole objects, not one attribute
     of each -/
   | QPage
   /-- Element: query.
+    Proof: by definition.
     a query that gives an object beside each answer (`each use of the
     uses with its run`) names an end of an association of the answers'
     class that holds at most one object; it gives whole objects, and is
@@ -487,6 +590,7 @@ inductive ModelRule where
     sorted -/
   | QWith
   /-- Element: attribute, operation, transition, rule or query.
+    Proof: exact.
     a value of a kind of text (`email address`) is a text whose kind the
     model declares or qed ships, with the length, the format and the mark
     of the kind wherever it does not state its own -/
@@ -821,141 +925,150 @@ def ModelRule.name : ModelRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
-  | .SIdentifier => "Element: any named element.\nthe name is an identifier: `Order` (capital, letters and digits) or\n`itemCount` (lowercase first)"
-  | .SSynonym => "Element: class, attribute, state, enumeration value or association end.\na synonym is an identifier of the element's kind (`Client`,\n`mailAddress`), names no other element of its namespace (the model's\ntypes and associations for a class; the attributes and derived values\nof its class for an attribute; the states of its machine for a state;\nthe values of its enumeration for a value; the attributes and far ends\nof the near class for an end), and is declared once"
-  | .SUniqueId => "Element: any element.\nevery id is used by exactly one element"
-  | .SSuperclass => "Element: class.\n`is a kind of` names a declared class"
-  | .SInheritance => "Element: class.\nno class is a kind of itself, directly or through other classes"
-  | .STypeResolves => "Element: attribute.\nthe type is a primitive or a declared enumeration or class"
-  | .SMultiplicity => "Element: attribute.\n`0 ≤ lower`, and `1 ≤ upper` and `lower ≤ upper` when bounded"
-  | .SAssociationEnds => "Element: association.\nat least two ends"
-  | .SAssociationEnd => "Element: association end.\nrefers to a declared class, valid multiplicity"
-  | .SMInitial => "Element: state machine.\nthe initial state is one of its states"
-  | .SMEndpoints => "Element: transition.\nsource and target are states of the machine"
-  | .SMReachable => "Element: state.\nreachable from the initial state through transitions"
-  | .SMFinalNoExit => "Element: transition.\ndoes not leave a final state"
-  | .SMDeterministic => "Element: transition.\nan unguarded transition has no rival with the same source and event"
-  | .SMExclusive => "Element: transition; a warning.\nrivals (same source and event) never both happen: some part of one\ncondition compares the same calculation with numbers no value meets\ntogether (`is greater than 100` and `is at most 100`, `is 7` and `is\nnot 7`), compares the same value with two different enumeration\nvalues, or is `there is … such that C` against `for each …, not C`. A\ntransition without a condition rivals any other. Proved sound\n(`Qed.Exclusive.advice_sound`) but outside `Qed.Spec`: conditions may\nexclude each other for reasons it does not see, so it does not refuse\nthe model. On the transition with fewer conditions; the hint adds the\nopposite of a part of the other's condition"
-  | .SMStuck => "Element: state; a warning.\na reachable state that is not final has a transition out; otherwise an\nobject that reaches it stays there. A true finding\n(`Qed.Coherence.stuck_sound`)"
-  | .SMProgress => "Element: state; a warning.\nin a machine with final states, some final state can be reached from\nevery reachable state that has a transition out (whatever the\nconditions); otherwise an object that reaches it never ends. A true\nfinding (`progress_sound`)"
-  | .SMNever => "Element: transition; a warning.\nits condition can hold for values within their ranges: no part of it\ncompares a value with a number outside what the ranges and the rest of\nthe condition allow (`the level is greater than 100` for a level from\n0 to 100), and no two parts exclude each other. A true finding\n(`transitionNever_sound`)"
-  | .RNever => "Element: rule; a warning.\nthe rule can hold for values within their ranges, as for `SM.Never`;\notherwise no object can be valid. A true finding (`ruleNever_sound`)"
-  | .RInitialRule => "Element: rule.\na new object meets the rule: with its initial values, its lists empty,\nthe rule is not false. A rule that reads a value without an initial\nvalue, a list of at least one element (`one or more`), or the objects\nat the ends of an association (linked after the object is made), is\nnot decided here"
-  | .ERuleType => "Element: rule.\nthe rule is a well-typed true/false condition"
-  | .EGuardType => "Element: transition.\nthe `if` condition is a well-typed true/false condition"
-  | .EAssignTarget => "Element: transition.\n`set` targets a single-valued attribute of the class, and each\nattribute once: of two values one would be lost"
-  | .EAssignType => "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
-  | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
-  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded; a decimal's range with one bound (`at least 0`) always\nholds values"
-  | .RInitialType => "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
-  | .RInitialRange => "Element: attribute.\nan integer or decimal initial value lies within the range"
-  | .REffectRange => "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
-  | .ROverflow => "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers, wherever it is computed: inside a rounding, a power, a text\nor a condition on the elements of a list"
-  | .PType => "Element: transition.\nthe postcondition (`afterwards …`) is a true/false condition on the\nattributes, the event's parameters and the values before the event;\n`the X before the event` appears only there"
-  | .PUnproved => "Element: transition.\nthe postcondition holds after the transition, in every state that\nmeets the ranges and the transition's condition: proved by\n`Qed.Post.sound` from linear arithmetic with cancellation, the ranges\nnarrowed by the condition, comparisons of literals and of a value with\nitself, and the condition's own parts. What it cannot prove is\nrefused. The hint is the condition the postcondition needs before the\nevent, or the part of the condition that contradicts it"
-  | .PUnsupported => "Element: transition.\nthe postcondition does not read an attribute that an operation's\nresult sets, a list the transition changes more than once, or a list\nthrough `there is` or `for each` (the number and the sum of a list\nchanged once are followed)"
-  | .RAggregate => "Element: rule, transition.\nevery count (`the number of`), sum and length fits 32-bit integers"
-  | .RListFull => "Element: transition.\n`add … to the L` never exceeds the list's maximum: the condition shows\nthere is room for every value the transition adds to it"
-  | .RListEmptied => "Element: transition.\n`clear the L` leaves a list that always holds a value (`one or more`,\n`list of at least N and at most M`) with as many values as it always\nholds: the transition adds them after clearing it"
-  | .RTextLength => "Element: transition, attribute.\na text set to an attribute, or its initial text, fits the attribute's\nlength"
-  | .RLength => "Element: attribute, transition.\na length is stated only on a text, and is at least 1"
-  | .BContract => "Element: operation.\na contract is bounded: every integer parameter and the result have a\nrange, every text a length, every list parameter a maximum of at least\n2; the result is one value; events take single values"
-  | .BCall => "Element: transition.\na call names an operation, passes one value per parameter of the\nparameter's type (a list attribute for a list), and sets a\nsingle-valued attribute of the result's type that nothing else in the\ntransition sets"
-  | .BPre => "Element: transition.\nevery value passed to an operation is within its parameter's range,\nlength or maximum, whenever the transition can happen"
-  | .BPost => "Element: transition.\nevery result the contract allows fits the attribute it is set to"
-  | .BRefusal => "Element: transition.\na call to an operation that may refuse ends with `or refuse`, and only\nsuch a call does"
-  | .LBody => "Element: operation.\na library operation's body sees only its parameters, each a single\nvalue; every condition is a condition; every case gives a value of the\nresult's type, or refuses only if the operation may refuse"
-  | .LCover => "Element: operation.\nthe last case of a body says `otherwise`, and only the last: some case\nalways decides"
-  | .LMeets => "Element: operation.\nevery value a case gives is within the contract's range and length,\nfor all parameters within theirs, given that its condition holds and\nthe conditions before it do not"
-  | .LCall => "Element: operation, or the element whose value calls.\na value calls an operation with a body that never refuses, with one\nvalue per parameter; an operation's body calls only operations\nwritten before it, so calls end; calls are followed in rules, guards,\neffects, calls and bodies"
-  | .LCallPre => "Element: operation, or the element whose value calls.\nevery value passed to a called operation is within its parameter's\nrange and length, in every state where the call is evaluated"
-  | .LCallType => "Element: operation, or the element whose value calls.\nevery value passed to a called operation has the type of its parameter"
-  | .LMeasure => "Element: operation.\nan operation calling itself names an integer parameter with a range\n(`decreasing the n`), and every call its body makes of itself passes a\nsmaller value for it, so the calls end"
-  | .QSource => "Element: query.\nwhat the query selects exists: a finder names a class; a query for a\nclass names one of its lists"
-  | .QType => "Element: query.\nthe condition is a true/false condition on the selected object (a\nfinder, as a rule reads it) or on the element, the parameters and the\nobject's values (a query for a class)"
-  | .QProjection => "Element: query.\n`the X of each C` names a single-valued attribute of C, on a finder\nonly"
-  | .QThrough => "Element: query.\n`each C reachable through the E` is a query for the class C, and E is\nan end of an association whose ends are all of class C, so every\nobject reached is again a C"
-  | .RQName => "Element: requirement.\nthe name is words of letters, digits and hyphens separated by single\nspaces (`SRS-12 never overdose`), so it reaches comments and reports\nsafely"
-  | .RQUnique => "Element: requirement.\nno two requirements share a name"
-  | .RQElement => "Element: requirement.\nevery element the requirement names exists in the model"
-  | .RQOrder => "Element: requirement.\na requirement refines only requirements written before it, so\nrefinement never goes round in a circle"
-  | .RQUnmet => "Element: requirement; a warning.\nsome element meets the requirement, or some requirement refines it\n(`Qed.Requirements.advice_sound`). A warning, so requirements can be\nwritten before the model meets them"
-  | .EUpdateTarget => "Element: transition.\n`add` and `clear` change a list attribute of the class"
-  | .EUpdateType => "Element: transition.\n`add` adds a value of the list's element type; `clear` takes none"
-  | .EDerivedOrder => "Element: derived value.\na derived value uses only the derived values written before it, so\nnone depends on itself"
-  | .EDerivedType => "Element: derived value.\nthe value of a derived value is well typed"
-  | .SMTimed => "Element: transition.\na timed transition reaches the gate lowered: qed gives its class a\n`time in state` attribute and a `time passes` event first"
-  | .RListEnd => "Element: rule, transition, operation.\nthe first or last element of a list (`the first of`, `the last of`)\nis read only where a condition shows the list is not empty, such as\n`if the number of the readings is greater than 0`"
-  | .QOrder => "Element: query.\n`ordered by the K` names a single integer, decimal or text attribute\nof the objects a finder selects (the attribute given, with\n`distinct`), or the element of a list a query reads"
-  | .IName => "Element: instance.\nno two instances of a model have the same name"
-  | .IClass => "Element: instance.\nan instance is of a class of the model that is not abstract"
-  | .ISlot => "Element: instance.\neach attribute and each end of an instance is written at most once"
-  | .IType => "Element: instance.\neach value written has the type of its attribute: a number for an\ninteger, a text for a text, a value of the enumeration, one value\nfor a single attribute and a list for a list, an instance of the\nclass at an end or a class-typed attribute"
-  | .IRange => "Element: instance.\nan integer or a decimal lies within the range of its attribute, a\ntext within its length, a list within its capacity"
-  | .IObject => "Element: instance.\nthe instances an instance names exist"
-  | .IRequired => "Element: instance.\nan attribute that is neither optional, a list, nor has an initial\nvalue is written"
-  | .IMultiplicity => "Element: instance.\nthe instances linked at each end of an association, written at\neither end, are as many as the end's multiplicity allows"
-  | .IRule => "Element: instance.\nevery rule of the instance's class (and of its superclasses) holds\nfor the instance, with the values written and the initial ones"
-  | .IUnevaluated => "Element: instance. A warning.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (decimals, values computed in rounds, operations)"
-  | .UMismatch => "Element: rule, transition, derived value.\nvalues added, subtracted, compared or chosen between are of one\nunit: a number written in the model takes the unit it is used with,\na product has the product of the units, and another integer or\ndecimal is a plain number"
-  | .USet => "Element: transition.\na value set to an attribute is of the attribute's unit"
-  | .PName => "Element: preference.\nno two preferences of a model have the same name"
-  | .PCondition => "Element: preference.\nthe condition of a preference, and when it applies, are true/false\nconditions on its class, of values of one unit"
-  | .PWeight => "Element: preference.\nthe weight of a preference is from 1 to 100"
-  | .PSource => "Element: preference.\na preference has a source"
-  | .PConflict => "Element: preference.\na preference conflicts only with other preferences of the model"
-  | .PFix => "Element: preference.\nthe fix of a preference sets single-valued attributes of its class to\nvalues of their type and range"
-  | .UConvert => "Element: rule, transition, derived value.\na value converted to another unit (`the width in millimetres`) is a\nmeasure of the same quantity, and its factor is the whole number of\nthe new unit that one of the old makes"
-  | .SFormat => "Element: text format.\nthe pattern is well formed: a text in quotes or a list of characters\nis not empty, a repetition comes at most once or more and never\nfewer times than its fewest, a group in parentheses has two parts or\nalternatives or more, and the format's name is given to no other\ntype of the model"
-  | .RFormat => "Element: attribute, operation, transition.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
-  | .RTextBounds => "Element: attribute, operation, transition.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
-  | .RListMinimum => "Element: operation.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
-  | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
-  | .SContainment => "Element: attribute.\nan object of the class an attribute contains exactly once (`-\nsettings: Settings`) can be made: the class is not abstract and each\nobject it contains exactly once can be made in turn, or it is\nabstract and one of its kinds can be made, so no class contains\nitself exactly once, directly or through others"
-  | .EKindTest => "Element: rule, transition, operation, query.\na kind test (`the elevation is a ListedElevation`) tests an object,\nfor a class that is a kind of the object's class, directly or through\nothers"
-  | .EKindRead => "Element: rule, transition, operation, query.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
-  | .SOwners => "Element: class.\na class that belongs to one of its owners (`A Load belongs to a\nFloor or a Wall.`) names two distinct classes of the model, and is\nrelated to each by exactly one association of two ends: its end at\nthe owner holds at most one object (`- floor: optional Floor`), its\nend at the class a list (`- loads: list of Load`)"
-  | .IOwner => "Element: instance.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
-  | .SActor => "Element: actor.\nan actor's name is no class's, enumeration's or other actor's, and\n`a kind of` names an actor of the model; no actor is a kind of\nitself, directly or through other actors"
-  | .SHolder => "Element: actor.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
-  | .SRight => "Element: right.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
-  | .SCreator => "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
-  | .SSensitive => "Element: attribute, operation, transition, rule or query.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text attribute, optional or not, with\nno initial value, and not the caller who creates the object: never a\nparameter"
-  | .RSecret => "Element: attribute.\nnothing in the model reads or sets a secret: no rule, derived value,\ncondition, effect, query, actor or instance names it. It is given when\nthe object is made or changed, and only a guess is ever checked\nagainst it"
-  | .QPage => "Element: query.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
-  | .QWith => "Element: query.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
-  | .RKind => "Element: attribute, operation, transition, rule or query.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
+  | .SIdentifier => "Element: any named element.\nProof: exact.\nthe name is an identifier: `Order` (capital, letters and digits) or\n`itemCount` (lowercase first)"
+  | .SSynonym => "Element: class, attribute, state, enumeration value or association end.\nProof: by definition.\na synonym is an identifier of the element's kind (`Client`,\n`mailAddress`), names no other element of its namespace (the model's\ntypes and associations for a class; the attributes and derived values\nof its class for an attribute; the states of its machine for a state;\nthe values of its enumeration for a value; the attributes and far ends\nof the near class for an end), and is declared once"
+  | .SUniqueId => "Element: any element.\nProof: exact.\nevery id is used by exactly one element"
+  | .SSuperclass => "Element: class.\nProof: exact.\n`is a kind of` names a declared class"
+  | .SInheritance => "Element: class.\nProof: exact.\nno class is a kind of itself, directly or through other classes"
+  | .STypeResolves => "Element: attribute.\nProof: exact.\nthe type is a primitive or a declared enumeration or class"
+  | .SMultiplicity => "Element: attribute.\nProof: exact.\n`0 ≤ lower`, and `1 ≤ upper` and `lower ≤ upper` when bounded"
+  | .SAssociationEnds => "Element: association.\nProof: exact.\nat least two ends"
+  | .SAssociationEnd => "Element: association end.\nProof: exact.\nrefers to a declared class, valid multiplicity"
+  | .SMInitial => "Element: state machine.\nProof: exact.\nthe initial state is one of its states"
+  | .SMEndpoints => "Element: transition.\nProof: exact.\nsource and target are states of the machine"
+  | .SMReachable => "Element: state.\nProof: exact.\nreachable from the initial state through transitions"
+  | .SMFinalNoExit => "Element: transition.\nProof: exact.\ndoes not leave a final state"
+  | .SMDeterministic => "Element: transition.\nProof: exact.\nan unguarded transition has no rival with the same source and event"
+  | .SMExclusive => "Element: transition; a warning.\nProof: sound.\nrivals (same source and event) never both happen: some part of one\ncondition compares the same calculation with numbers no value meets\ntogether (`is greater than 100` and `is at most 100`, `is 7` and `is\nnot 7`), compares the same value with two different enumeration\nvalues, or is `there is … such that C` against `for each …, not C`. A\ntransition without a condition rivals any other. Proved sound\n(`Qed.Exclusive.advice_sound`) but outside `Qed.Spec`: conditions may\nexclude each other for reasons it does not see, so it does not refuse\nthe model. On the transition with fewer conditions; the hint adds the\nopposite of a part of the other's condition"
+  | .SMStuck => "Element: state; a warning.\nProof: true finding.\na reachable state that is not final has a transition out; otherwise an\nobject that reaches it stays there. A true finding\n(`Qed.Coherence.stuck_sound`)"
+  | .SMProgress => "Element: state; a warning.\nProof: true finding.\nin a machine with final states, some final state can be reached from\nevery reachable state that has a transition out (whatever the\nconditions); otherwise an object that reaches it never ends. A true\nfinding (`progress_sound`)"
+  | .SMNever => "Element: transition; a warning.\nProof: true finding.\nits condition can hold for values within their ranges: no part of it\ncompares a value with a number outside what the ranges and the rest of\nthe condition allow (`the level is greater than 100` for a level from\n0 to 100), and no two parts exclude each other. A true finding\n(`transitionNever_sound`)"
+  | .RNever => "Element: rule; a warning.\nProof: true finding.\nthe rule can hold for values within their ranges, as for `SM.Never`;\notherwise no object can be valid. A true finding (`ruleNever_sound`)"
+  | .RInitialRule => "Element: rule.\nProof: exact.\na new object meets the rule: with its initial values, its lists empty,\nthe rule is not false. A rule that reads a value without an initial\nvalue, a list of at least one element (`one or more`), or the objects\nat the ends of an association (linked after the object is made), is\nnot decided here"
+  | .ERuleType => "Element: rule.\nProof: sound.\nthe rule is a well-typed true/false condition"
+  | .EGuardType => "Element: transition.\nProof: sound.\nthe `if` condition is a well-typed true/false condition"
+  | .EAssignTarget => "Element: transition.\nProof: sound.\n`set` targets a single-valued attribute of the class, and each\nattribute once: of two values one would be lost"
+  | .EAssignType => "Element: transition.\nProof: sound.\nthe value's type fits the attribute (an integer fits a decimal)"
+  | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nProof: sound.\nonly numbers have ranges: integers (and measures) and decimals"
+  | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nProof: sound.\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded; a decimal's range with one bound (`at least 0`) always\nholds values"
+  | .RInitialType => "Element: attribute.\nProof: sound.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
+  | .RInitialRange => "Element: attribute.\nProof: sound.\nan integer or decimal initial value lies within the range"
+  | .REffectRange => "Element: transition.\nProof: sound.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
+  | .ROverflow => "Element: rule, transition.\nProof: sound.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers, wherever it is computed: inside a rounding, a power, a text\nor a condition on the elements of a list"
+  | .PType => "Element: transition.\nProof: sound.\nthe postcondition (`afterwards …`) is a true/false condition on the\nattributes, the event's parameters and the values before the event;\n`the X before the event` appears only there"
+  | .PUnproved => "Element: transition.\nProof: sound.\nthe postcondition holds after the transition, in every state that\nmeets the ranges and the transition's condition: proved by\n`Qed.Post.sound` from linear arithmetic with cancellation, the ranges\nnarrowed by the condition, comparisons of literals and of a value with\nitself, and the condition's own parts. What it cannot prove is\nrefused. The hint is the condition the postcondition needs before the\nevent, or the part of the condition that contradicts it"
+  | .PUnsupported => "Element: transition.\nProof: sound.\nthe postcondition does not read an attribute that an operation's\nresult sets, a list the transition changes more than once, or a list\nthrough `there is` or `for each` (the number and the sum of a list\nchanged once are followed)"
+  | .RAggregate => "Element: rule, transition.\nProof: sound.\nevery count (`the number of`), sum and length fits 32-bit integers"
+  | .RListFull => "Element: transition.\nProof: sound.\n`add … to the L` never exceeds the list's maximum: the condition shows\nthere is room for every value the transition adds to it"
+  | .RListEmptied => "Element: transition.\nProof: sound.\n`clear the L` leaves a list that always holds a value (`one or more`,\n`list of at least N and at most M`) with as many values as it always\nholds: the transition adds them after clearing it"
+  | .RTextLength => "Element: transition, attribute.\nProof: sound.\na text set to an attribute, or its initial text, fits the attribute's\nlength"
+  | .RLength => "Element: attribute, transition.\nProof: sound.\na length is stated only on a text, and is at least 1"
+  | .BContract => "Element: operation.\nProof: sound.\na contract is bounded: every integer parameter and the result have a\nrange, every text a length, every list parameter a maximum of at least\n2; the result is one value; events take single values"
+  | .BCall => "Element: transition.\nProof: sound.\na call names an operation, passes one value per parameter of the\nparameter's type (a list attribute for a list), and sets a\nsingle-valued attribute of the result's type that nothing else in the\ntransition sets"
+  | .BPre => "Element: transition.\nProof: sound.\nevery value passed to an operation is within its parameter's range,\nlength or maximum, whenever the transition can happen"
+  | .BPost => "Element: transition.\nProof: sound.\nevery result the contract allows fits the attribute it is set to"
+  | .BRefusal => "Element: transition.\nProof: sound.\na call to an operation that may refuse ends with `or refuse`, and only\nsuch a call does"
+  | .LBody => "Element: operation.\nProof: sound.\na library operation's body sees only its parameters, each a single\nvalue; every condition is a condition; every case gives a value of the\nresult's type, or refuses only if the operation may refuse"
+  | .LCover => "Element: operation.\nProof: sound.\nthe last case of a body says `otherwise`, and only the last: some case\nalways decides"
+  | .LMeets => "Element: operation.\nProof: sound.\nevery value a case gives is within the contract's range and length,\nfor all parameters within theirs, given that its condition holds and\nthe conditions before it do not"
+  | .LCall => "Element: operation, or the element whose value calls.\nProof: sound.\na value calls an operation with a body that never refuses, with one\nvalue per parameter; an operation's body calls only operations\nwritten before it, so calls end; calls are followed in rules, guards,\neffects, calls and bodies"
+  | .LCallPre => "Element: operation, or the element whose value calls.\nProof: sound.\nevery value passed to a called operation is within its parameter's\nrange and length, in every state where the call is evaluated"
+  | .LCallType => "Element: operation, or the element whose value calls.\nProof: sound.\nevery value passed to a called operation has the type of its parameter"
+  | .LMeasure => "Element: operation.\nProof: sound.\nan operation calling itself names an integer parameter with a range\n(`decreasing the n`), and every call its body makes of itself passes a\nsmaller value for it, so the calls end"
+  | .QSource => "Element: query.\nProof: sound.\nwhat the query selects exists: a finder names a class; a query for a\nclass names one of its lists"
+  | .QType => "Element: query.\nProof: sound.\nthe condition is a true/false condition on the selected object (a\nfinder, as a rule reads it) or on the element, the parameters and the\nobject's values (a query for a class)"
+  | .QProjection => "Element: query.\nProof: by definition.\n`the X of each C` names a single-valued attribute of C, on a finder\nonly"
+  | .QThrough => "Element: query.\nProof: by definition.\n`each C reachable through the E` is a query for the class C, and E is\nan end of an association whose ends are all of class C, so every\nobject reached is again a C"
+  | .RQName => "Element: requirement.\nProof: exact.\nthe name is words of letters, digits and hyphens separated by single\nspaces (`SRS-12 never overdose`), so it reaches comments and reports\nsafely"
+  | .RQUnique => "Element: requirement.\nProof: exact.\nno two requirements share a name"
+  | .RQElement => "Element: requirement.\nProof: exact.\nevery element the requirement names exists in the model"
+  | .RQOrder => "Element: requirement.\nProof: exact.\na requirement refines only requirements written before it, so\nrefinement never goes round in a circle"
+  | .RQUnmet => "Element: requirement; a warning.\nProof: sound.\nsome element meets the requirement, or some requirement refines it\n(`Qed.Requirements.advice_sound`). A warning, so requirements can be\nwritten before the model meets them"
+  | .EUpdateTarget => "Element: transition.\nProof: sound.\n`add` and `clear` change a list attribute of the class"
+  | .EUpdateType => "Element: transition.\nProof: sound.\n`add` adds a value of the list's element type; `clear` takes none"
+  | .EDerivedOrder => "Element: derived value.\nProof: sound.\na derived value uses only the derived values written before it, so\nnone depends on itself"
+  | .EDerivedType => "Element: derived value.\nProof: sound.\nthe value of a derived value is well typed"
+  | .SMTimed => "Element: transition.\nProof: sound.\na timed transition reaches the gate lowered: qed gives its class a\n`time in state` attribute and a `time passes` event first"
+  | .RListEnd => "Element: rule, transition, operation.\nProof: sound.\nthe first or last element of a list (`the first of`, `the last of`)\nis read only where a condition shows the list is not empty, such as\n`if the number of the readings is greater than 0`"
+  | .QOrder => "Element: query.\nProof: by definition.\n`ordered by the K` names a single integer, decimal or text attribute\nof the objects a finder selects (the attribute given, with\n`distinct`), or the element of a list a query reads"
+  | .IName => "Element: instance.\nProof: by definition.\nno two instances of a model have the same name"
+  | .IClass => "Element: instance.\nProof: by definition.\nan instance is of a class of the model that is not abstract"
+  | .ISlot => "Element: instance.\nProof: by definition.\neach attribute and each end of an instance is written at most once"
+  | .IType => "Element: instance.\nProof: by definition.\neach value written has the type of its attribute: a number for an\ninteger, a text for a text, a value of the enumeration, one value\nfor a single attribute and a list for a list, an instance of the\nclass at an end or a class-typed attribute"
+  | .IRange => "Element: instance.\nProof: by definition.\nan integer or a decimal lies within the range of its attribute, a\ntext within its length, a list within its capacity"
+  | .IObject => "Element: instance.\nProof: by definition.\nthe instances an instance names exist"
+  | .IRequired => "Element: instance.\nProof: by definition.\nan attribute that is neither optional, a list, nor has an initial\nvalue is written"
+  | .IMultiplicity => "Element: instance.\nProof: by definition.\nthe instances linked at each end of an association, written at\neither end, are as many as the end's multiplicity allows"
+  | .IRule => "Element: instance.\nProof: sound.\nevery rule of the instance's class (and of its superclasses) holds\nfor the instance, with the values written and the initial ones"
+  | .IUnevaluated => "Element: instance; a warning.\nProof: true finding.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (such as a value computed in rounds, or a division)"
+  | .UMismatch => "Element: rule, transition, derived value.\nProof: by definition.\nvalues added, subtracted, compared or chosen between are of one\nunit: a number written in the model takes the unit it is used with,\na product has the product of the units, and another integer or\ndecimal is a plain number"
+  | .USet => "Element: transition.\nProof: by definition.\na value set to an attribute is of the attribute's unit"
+  | .PName => "Element: preference.\nProof: by definition.\nno two preferences of a model have the same name"
+  | .PCondition => "Element: preference.\nProof: by definition.\nthe condition of a preference, and when it applies, are true/false\nconditions on its class, of values of one unit"
+  | .PWeight => "Element: preference.\nProof: by definition.\nthe weight of a preference is from 1 to 100"
+  | .PSource => "Element: preference.\nProof: by definition.\na preference has a source"
+  | .PConflict => "Element: preference.\nProof: by definition.\na preference conflicts only with other preferences of the model"
+  | .PFix => "Element: preference.\nProof: by definition.\nthe fix of a preference sets single-valued attributes of its class to\nvalues of their type and range"
+  | .UConvert => "Element: rule, transition, derived value.\nProof: by definition.\na value converted to another unit (`the width in millimetres`) is a\nmeasure of the same quantity, and its factor is the whole number of\nthe new unit that one of the old makes"
+  | .SFormat => "Element: text format.\nProof: by definition.\nthe pattern is well formed: a text in quotes or a list of characters\nis not empty, a repetition comes at most once or more and never\nfewer times than its fewest, a group in parentheses has two parts or\nalternatives or more, and the format's name is given to no other\ntype of the model"
+  | .RFormat => "Element: attribute, operation, transition.\nProof: no false alarm.\n`written as` is on a text and names a format of the model, and some\ntext of the format can have the text's length: the shortest text the\npattern matches is not above the maximum length, and the longest, when\nthere is one, is not below the minimum"
+  | .RTextBounds => "Element: attribute, operation, transition.\nProof: exact.\na minimum length (`of at least N characters`) is on a text, at least\n1, and not above the maximum length"
+  | .RListMinimum => "Element: operation.\nProof: exact.\nthe fewest values of a list parameter (`list of at least N and at\nmost M`) are at least 1 and not above its maximum"
+  | .RRangeBound => "Element: attribute, transition (parameter), query (parameter).\nProof: sound.\na range of whole numbers has whole bounds, both written and both\nincluded: only a decimal excludes a bound (`greater than 0 and at\nmost 1`) or has one only (`at least 0`); an integer or a measure\ntakes the next whole number (`from 1 to 5`) and both bounds, which\nfixed-size targets need"
+  | .SContainment => "Element: attribute.\nProof: sound.\nan object of the class an attribute contains exactly once (`-\nsettings: Settings`) can be made: the class is not abstract and each\nobject it contains exactly once can be made in turn, or it is\nabstract and one of its kinds can be made, so no class contains\nitself exactly once, directly or through others"
+  | .EKindTest => "Element: rule, transition, operation, query.\nProof: sound.\na kind test (`the elevation is a ListedElevation`) tests an object,\nfor a class that is a kind of the object's class, directly or through\nothers"
+  | .EKindRead => "Element: rule, transition, operation, query.\nProof: sound.\nan attribute that only a kind of the object's class has (`the heights\nof the elevation`) is read only where a kind test shows the object is\nof that kind: on the right of `and` after the test, on the right of\n`or` after `not (the elevation is a …)`, or in the value a\nconditional value chooses when the test holds"
+  | .SOwners => "Element: class.\nProof: by definition.\na class that belongs to one of its owners (`A Load belongs to a\nFloor or a Wall.`) names two distinct classes of the model, and is\nrelated to each by exactly one association of two ends: its end at\nthe owner holds at most one object (`- floor: optional Floor`), its\nend at the class a list (`- loads: list of Load`)"
+  | .IOwner => "Element: instance.\nProof: sound.\nan instance of a class that belongs to one of its owners is linked\nto exactly one owner, at the end of one of the associations to them"
+  | .SActor => "Element: actor.\nProof: by definition.\nan actor's name is no class's, enumeration's or other actor's, and\n`a kind of` names an actor of the model; no actor is a kind of\nitself, directly or through other actors"
+  | .SHolder => "Element: actor.\nProof: by definition.\nwho holds an actor (`the user of a PersonalSpace`, `the user of\neach member of the members of a Team such that …`) is a single\ntext attribute of a class of the model, or of the objects of one of\nits lists; the condition is a boolean of the list's element; an\nactor is held once on a class"
+  | .SRight => "Element: right.\nProof: by definition.\na right names an actor of the model, and either actions on a\nclass (`create`, `read`, `change`, `delete` or an event of its\nstate machine, each once) or a query, whose `with the caller as`\nnames one of its text parameters; its actor, or an actor that is a\nkind of it, can be held where the right applies: at the end it\nnames (`of its team`: an end of an association that holds at most\none object, of the class or of a whole its objects are parts of,\ndirectly or through others), on the class's objects or on such a\nwhole, or everywhere; for a query, the class is that of an object it\nis asked about (`for a Project`, or a parameter); no two rights of\nan actor are about the same class or query, and the same end"
+  | .SCreator => "Element: attribute.\nProof: by definition.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
+  | .SSensitive => "Element: attribute, operation, transition, rule or query.\nProof: by definition.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text attribute, optional or not, with\nno initial value, and not the caller who creates the object: never a\nparameter"
+  | .RSecret => "Element: attribute.\nProof: sound.\nnothing in the model reads or sets a secret: no rule, derived value,\ncondition, effect, query, actor or instance names it. It is given when\nthe object is made or changed, and only a guess is ever checked\nagainst it"
+  | .QPage => "Element: query.\nProof: by definition.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
+  | .QWith => "Element: query.\nProof: by definition.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
+  | .RKind => "Element: attribute, operation, transition, rule or query.\nProof: exact.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/
 inductive PlatformRule where
   /-- Element: operation.
+    Proof: sound.
     every operation except the health check requires authentication -/
   | PAuth
   /-- Element: setting.
+    Proof: sound.
     a setting whose name holds `PASSWORD`, `TOKEN` or `SECRET`, or ends
     with `_URL`, has no plain value -/
   | PSecretValue
   /-- Element: setting.
+    Proof: sound.
     a secret reference names a declared secret -/
   | PSecretRef
   /-- Element: platform.
+    Proof: sound.
     a Kubernetes deployment uses TLS -/
   | PTls
   /-- Element: operation.
+    Proof: sound.
     no two operations share a method and a path -/
   | PRoute
   /-- Element: table.
+    Proof: sound.
     the table has a primary key -/
   | PPrimaryKey
   /-- Element: column.
+    Proof: sound.
     an array column (a bounded list) holds at least 2 values and is not
     part of a key; a length is on a text column and at least 1 -/
   | PColumn
   /-- Element: foreign key.
+    Proof: sound.
     it joins an existing column to an existing table -/
   | PForeignKey
   /-- Element: platform, service.
+    Proof: sound.
     `1 <= min <= max`, and the service starts within these bounds -/
   | PReplicas
   deriving Repr, BEq, DecidableEq, Inhabited
@@ -1003,66 +1116,79 @@ def PlatformRule.name : PlatformRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def PlatformRule.description : PlatformRule → _root_.String
-  | .PAuth => "Element: operation.\nevery operation except the health check requires authentication"
-  | .PSecretValue => "Element: setting.\na setting whose name holds `PASSWORD`, `TOKEN` or `SECRET`, or ends\nwith `_URL`, has no plain value"
-  | .PSecretRef => "Element: setting.\na secret reference names a declared secret"
-  | .PTls => "Element: platform.\na Kubernetes deployment uses TLS"
-  | .PRoute => "Element: operation.\nno two operations share a method and a path"
-  | .PPrimaryKey => "Element: table.\nthe table has a primary key"
-  | .PColumn => "Element: column.\nan array column (a bounded list) holds at least 2 values and is not\npart of a key; a length is on a text column and at least 1"
-  | .PForeignKey => "Element: foreign key.\nit joins an existing column to an existing table"
-  | .PReplicas => "Element: platform, service.\n`1 <= min <= max`, and the service starts within these bounds"
+  | .PAuth => "Element: operation.\nProof: sound.\nevery operation except the health check requires authentication"
+  | .PSecretValue => "Element: setting.\nProof: sound.\na setting whose name holds `PASSWORD`, `TOKEN` or `SECRET`, or ends\nwith `_URL`, has no plain value"
+  | .PSecretRef => "Element: setting.\nProof: sound.\na secret reference names a declared secret"
+  | .PTls => "Element: platform.\nProof: sound.\na Kubernetes deployment uses TLS"
+  | .PRoute => "Element: operation.\nProof: sound.\nno two operations share a method and a path"
+  | .PPrimaryKey => "Element: table.\nProof: sound.\nthe table has a primary key"
+  | .PColumn => "Element: column.\nProof: sound.\nan array column (a bounded list) holds at least 2 values and is not\npart of a key; a length is on a text column and at least 1"
+  | .PForeignKey => "Element: foreign key.\nProof: sound.\nit joins an existing column to an existing table"
+  | .PReplicas => "Element: platform, service.\nProof: sound.\n`1 <= min <= max`, and the service starts within these bounds"
 
 /-- The rules of the target gate (`lean/Qed/TargetGate.lean`), on the target
   models of `model/targets/`. -/
 inductive TargetRule where
   /-- Element: type.
+    Proof: sound.
     its stated range is exactly what its bits hold -/
   | TTypeRange
   /-- Element: target.
+    Proof: sound.
     with first-type storage, some type holds every 32-bit integer -/
   | TCovers
   /-- Element: target.
+    Proof: sound.
     only first-type storage lists types -/
   | TExact
   /-- Element: type, status, reserved word.
+    Proof: sound.
     declared once (statuses and reserved words share one namespace) -/
   | TUnique
   /-- Element: target.
+    Proof: sound.
     a non-empty escape prefix or suffix (or both); an escaped word is not
     reserved -/
   | TEscape
   /-- Element: target.
+    Proof: sound.
     with statuses, each required outcome has exactly one, the others at
     most one -/
   | TOutcomes
   /-- Element: target.
+    Proof: sound.
     a fixed-width target refuses integers without a range and ranges wider
     than 32 bits; nothing is refused twice -/
   | TRefuses
   /-- Element: target.
+    Proof: sound.
     a rewrite under `Emulated:` is stated once, and what it needs holds: a
     target that unrolls lists refuses lists without a maximum and accepts
     lists with one -/
   | TEmulation
   /-- Element: target.
+    Proof: sound.
     each fact under `Language:` states one thing (typing, absent values,
     unsigned or signed overflow, errors), and each is stated at most once -/
   | TFact
   /-- Element: target.
+    Proof: sound.
     overflow `cannot happen` exactly when integers are stored as unbounded
     integers; fixed-width targets say what happens instead -/
   | TOverflow
   /-- Element: target.
+    Proof: sound.
     an idiom under `Idioms:` is listed once, and a construct written by an
     idiom is not also rewritten: quantifiers or sums as iterators exclude
     quantifiers as loops and lists unrolled -/
   | TIdiom
   /-- Element: target type.
+    Proof: sound.
     a type's other spellings (`also written …`) name that type only: no
     name or spelling is listed twice -/
   | TSpelling
   /-- Element: target.
+    Proof: sound.
     each kind of value under `Values are written:` is spelled once; the
     spelling of a form that holds another value (optional values, lists,
     a value of its own kind) has one `{}`, the others none -/
@@ -1124,23 +1250,24 @@ def TargetRule.name : TargetRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def TargetRule.description : TargetRule → _root_.String
-  | .TTypeRange => "Element: type.\nits stated range is exactly what its bits hold"
-  | .TCovers => "Element: target.\nwith first-type storage, some type holds every 32-bit integer"
-  | .TExact => "Element: target.\nonly first-type storage lists types"
-  | .TUnique => "Element: type, status, reserved word.\ndeclared once (statuses and reserved words share one namespace)"
-  | .TEscape => "Element: target.\na non-empty escape prefix or suffix (or both); an escaped word is not\nreserved"
-  | .TOutcomes => "Element: target.\nwith statuses, each required outcome has exactly one, the others at\nmost one"
-  | .TRefuses => "Element: target.\na fixed-width target refuses integers without a range and ranges wider\nthan 32 bits; nothing is refused twice"
-  | .TEmulation => "Element: target.\na rewrite under `Emulated:` is stated once, and what it needs holds: a\ntarget that unrolls lists refuses lists without a maximum and accepts\nlists with one"
-  | .TFact => "Element: target.\neach fact under `Language:` states one thing (typing, absent values,\nunsigned or signed overflow, errors), and each is stated at most once"
-  | .TOverflow => "Element: target.\noverflow `cannot happen` exactly when integers are stored as unbounded\nintegers; fixed-width targets say what happens instead"
-  | .TIdiom => "Element: target.\nan idiom under `Idioms:` is listed once, and a construct written by an\nidiom is not also rewritten: quantifiers or sums as iterators exclude\nquantifiers as loops and lists unrolled"
-  | .TSpelling => "Element: target type.\na type's other spellings (`also written …`) name that type only: no\nname or spelling is listed twice"
-  | .TValues => "Element: target.\neach kind of value under `Values are written:` is spelled once; the\nspelling of a form that holds another value (optional values, lists,\na value of its own kind) has one `{}`, the others none"
+  | .TTypeRange => "Element: type.\nProof: sound.\nits stated range is exactly what its bits hold"
+  | .TCovers => "Element: target.\nProof: sound.\nwith first-type storage, some type holds every 32-bit integer"
+  | .TExact => "Element: target.\nProof: sound.\nonly first-type storage lists types"
+  | .TUnique => "Element: type, status, reserved word.\nProof: sound.\ndeclared once (statuses and reserved words share one namespace)"
+  | .TEscape => "Element: target.\nProof: sound.\na non-empty escape prefix or suffix (or both); an escaped word is not\nreserved"
+  | .TOutcomes => "Element: target.\nProof: sound.\nwith statuses, each required outcome has exactly one, the others at\nmost one"
+  | .TRefuses => "Element: target.\nProof: sound.\na fixed-width target refuses integers without a range and ranges wider\nthan 32 bits; nothing is refused twice"
+  | .TEmulation => "Element: target.\nProof: sound.\na rewrite under `Emulated:` is stated once, and what it needs holds: a\ntarget that unrolls lists refuses lists without a maximum and accepts\nlists with one"
+  | .TFact => "Element: target.\nProof: sound.\neach fact under `Language:` states one thing (typing, absent values,\nunsigned or signed overflow, errors), and each is stated at most once"
+  | .TOverflow => "Element: target.\nProof: sound.\noverflow `cannot happen` exactly when integers are stored as unbounded\nintegers; fixed-width targets say what happens instead"
+  | .TIdiom => "Element: target.\nProof: sound.\nan idiom under `Idioms:` is listed once, and a construct written by an\nidiom is not also rewritten: quantifiers or sums as iterators exclude\nquantifiers as loops and lists unrolled"
+  | .TSpelling => "Element: target type.\nProof: sound.\na type's other spellings (`also written …`) name that type only: no\nname or spelling is listed twice"
+  | .TValues => "Element: target.\nProof: sound.\neach kind of value under `Values are written:` is spelled once; the\nspelling of a form that holds another value (optional values, lists,\na value of its own kind) has one `{}`, the others none"
 
 /-- The rules of the bounded-view gate (`lean/Qed/ViewGate.lean`). -/
 inductive ViewRule where
   /-- Element: class, event.
+    Proof: sound.
     the view is exactly `Qed.ViewGate.viewOf` of the model: the classes in
     order, their values (kind, range, capacity), machine and events (each
     name once, in the order it first appears, with all its transitions in
@@ -1167,22 +1294,26 @@ def ViewRule.name : ViewRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def ViewRule.description : ViewRule → _root_.String
-  | .BFaithful => "Element: class, event.\nthe view is exactly `Qed.ViewGate.viewOf` of the model: the classes in\norder, their values (kind, range, capacity), machine and events (each\nname once, in the order it first appears, with all its transitions in\nthe machine's order and their shared parameters), and the operations"
+  | .BFaithful => "Element: class, event.\nProof: sound.\nthe view is exactly `Qed.ViewGate.viewOf` of the model: the classes in\norder, their values (kind, range, capacity), machine and events (each\nname once, in the order it first appears, with all its transitions in\nthe machine's order and their shared parameters), and the operations"
 
 /-- The rules of the trace gate (`lean/Qed/TraceGate.lean`), on the trace
   from generated code to the model. -/
 inductive TraceRule where
   /-- Element: trace.
+    Proof: sound.
     the trace is of this model -/
   | XModel
   /-- Element: span.
+    Proof: sound.
     the element it names is an element of the model (or the model, an
     operation, a query, a declared code element) -/
   | XElement
   /-- Element: span.
+    Proof: sound.
     it runs from its first line, at least 1, to its last -/
   | XLines
   /-- Element: span.
+    Proof: sound.
     it starts after the previous span of its file ends: each line has one
     element at most -/
   | XOrder
@@ -1216,14 +1347,15 @@ def TraceRule.name : TraceRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def TraceRule.description : TraceRule → _root_.String
-  | .XModel => "Element: trace.\nthe trace is of this model"
-  | .XElement => "Element: span.\nthe element it names is an element of the model (or the model, an\noperation, a query, a declared code element)"
-  | .XLines => "Element: span.\nit runs from its first line, at least 1, to its last"
-  | .XOrder => "Element: span.\nit starts after the previous span of its file ends: each line has one\nelement at most"
+  | .XModel => "Element: trace.\nProof: sound.\nthe trace is of this model"
+  | .XElement => "Element: span.\nProof: sound.\nthe element it names is an element of the model (or the model, an\noperation, a query, a declared code element)"
+  | .XLines => "Element: span.\nProof: sound.\nit runs from its first line, at least 1, to its last"
+  | .XOrder => "Element: span.\nProof: sound.\nit starts after the previous span of its file ends: each line has one\nelement at most"
 
 /-- The rules of the procedure gate (`lean/Qed/Procedures.lean`). -/
 inductive ProcedureRule where
   /-- Element: procedure.
+    Proof: sound.
     the procedures made from a model (before the target's rewrites) are
     exactly those `Qed.Procedures.ofView` makes from its bounded view:
     arguments, branches in order and their content, refused states,
@@ -1250,36 +1382,44 @@ def ProcedureRule.name : ProcedureRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def ProcedureRule.description : ProcedureRule → _root_.String
-  | .PRefines => "Element: procedure.\nthe procedures made from a model (before the target's rewrites) are\nexactly those `Qed.Procedures.ofView` makes from its bounded view:\narguments, branches in order and their content, refused states,\nwhether a call refuses"
+  | .PRefines => "Element: procedure.\nProof: sound.\nthe procedures made from a model (before the target's rewrites) are\nexactly those `Qed.Procedures.ofView` makes from its bounded view:\narguments, branches in order and their content, refused states,\nwhether a call refuses"
 
 /-- The rules of the language gate (`lean/Qed/LanguageGate.lean`), on the
   words of the language. -/
 inductive LanguageRule where
   /-- Element: word.
+    Proof: sound.
     listed once -/
   | LUnique
   /-- Element: word.
+    Proof: sound.
     letters and digits, starting with a letter; capitalised exactly when
     it opens a declaration or operation -/
   | LSpelling
   /-- Element: word.
+    Proof: sound.
     used in at least one kind of text (models, patches, target models),
     each listed once -/
   | LGrammars
   /-- Element: language.
+    Proof: sound.
     the type words are exactly the IR's built-in types, one each -/
   | LTypes
   /-- Element: language.
+    Proof: sound.
     the value words are exactly `true` and `false` -/
   | LValues
   /-- Element: tolerance.
+    Proof: sound.
     a tolerated phrase is listed once and differs from its canonical
     phrase -/
   | LTolerated
   /-- Element: tolerance.
+    Proof: sound.
     every word of a canonical phrase is a word of the language -/
   | LCanonical
   /-- Element: tolerance.
+    Proof: sound.
     an accepted phrase reads as a phrase of the language in one step: its
     canonical phrase is no tolerated phrase -/
   | LAccepted
@@ -1325,28 +1465,32 @@ def LanguageRule.name : LanguageRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def LanguageRule.description : LanguageRule → _root_.String
-  | .LUnique => "Element: word.\nlisted once"
-  | .LSpelling => "Element: word.\nletters and digits, starting with a letter; capitalised exactly when\nit opens a declaration or operation"
-  | .LGrammars => "Element: word.\nused in at least one kind of text (models, patches, target models),\neach listed once"
-  | .LTypes => "Element: language.\nthe type words are exactly the IR's built-in types, one each"
-  | .LValues => "Element: language.\nthe value words are exactly `true` and `false`"
-  | .LTolerated => "Element: tolerance.\na tolerated phrase is listed once and differs from its canonical\nphrase"
-  | .LCanonical => "Element: tolerance.\nevery word of a canonical phrase is a word of the language"
-  | .LAccepted => "Element: tolerance.\nan accepted phrase reads as a phrase of the language in one step: its\ncanonical phrase is no tolerated phrase"
+  | .LUnique => "Element: word.\nProof: sound.\nlisted once"
+  | .LSpelling => "Element: word.\nProof: sound.\nletters and digits, starting with a letter; capitalised exactly when\nit opens a declaration or operation"
+  | .LGrammars => "Element: word.\nProof: sound.\nused in at least one kind of text (models, patches, target models),\neach listed once"
+  | .LTypes => "Element: language.\nProof: sound.\nthe type words are exactly the IR's built-in types, one each"
+  | .LValues => "Element: language.\nProof: sound.\nthe value words are exactly `true` and `false`"
+  | .LTolerated => "Element: tolerance.\nProof: sound.\na tolerated phrase is listed once and differs from its canonical\nphrase"
+  | .LCanonical => "Element: tolerance.\nProof: sound.\nevery word of a canonical phrase is a word of the language"
+  | .LAccepted => "Element: tolerance.\nProof: sound.\nan accepted phrase reads as a phrase of the language in one step: its\ncanonical phrase is no tolerated phrase"
 
 /-- The rules of the assembly gate (`lean/Qed/AssemblyGate.lean`), on the
   models of a directory together. -/
 inductive AssemblyRule where
   /-- Element: model.
+    Proof: sound.
     no other model of the assembly has its name -/
   | AUnique
   /-- Element: model.
+    Proof: sound.
     each model it uses is another model of the assembly -/
   | AUses
   /-- Element: model.
+    Proof: sound.
     none of its libraries is a model of the assembly (write `uses X`) -/
   | ALibrary
   /-- Element: model; a warning.
+    Proof: true finding.
     the model does not depend on itself through `uses`. Reported once per
     tangle (models that all depend on each other), on its first model by
     name, with one cycle and the members. The search is not trusted: each
@@ -1383,19 +1527,21 @@ def AssemblyRule.name : AssemblyRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def AssemblyRule.description : AssemblyRule → _root_.String
-  | .AUnique => "Element: model.\nno other model of the assembly has its name"
-  | .AUses => "Element: model.\neach model it uses is another model of the assembly"
-  | .ALibrary => "Element: model.\nnone of its libraries is a model of the assembly (write `uses X`)"
-  | .ACycle => "Element: model; a warning.\nthe model does not depend on itself through `uses`. Reported once per\ntangle (models that all depend on each other), on its first model by\nname, with one cycle and the members. The search is not trusted: each\ncycle is checked edge by edge before it is reported (`advice_sound`: a\nwarning's model depends on itself)"
+  | .AUnique => "Element: model.\nProof: sound.\nno other model of the assembly has its name"
+  | .AUses => "Element: model.\nProof: sound.\neach model it uses is another model of the assembly"
+  | .ALibrary => "Element: model.\nProof: sound.\nnone of its libraries is a model of the assembly (write `uses X`)"
+  | .ACycle => "Element: model; a warning.\nProof: true finding.\nthe model does not depend on itself through `uses`. Reported once per\ntangle (models that all depend on each other), on its first model by\nname, with one cycle and the members. The search is not trusted: each\ncycle is checked edge by edge before it is reported (`advice_sound`: a\nwarning's model depends on itself)"
 
 /-- What `qed lift DIR --check` finds in a codebase
   (`crates/lift/src/check.rs`), reported as warnings. -/
 inductive CodeRule where
   /-- Element: Python module or function.
+    Proof: not a gate: a check of `qed lift`, in Rust, without a proof.
     an import of one of the codebase's own modules names nothing in it
     (not a module, class, function or value it binds, and nothing on disk) -/
   | CImport
   /-- Element: C or C++ function.
+    Proof: not a gate: a check of `qed lift`, in Rust, without a proof.
     declared in a header, defined nowhere in the C and C++ code read; the
     message says how many concepts use it -/
   | CUndefined
@@ -1423,25 +1569,30 @@ def CodeRule.name : CodeRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def CodeRule.description : CodeRule → _root_.String
-  | .CImport => "Element: Python module or function.\nan import of one of the codebase's own modules names nothing in it\n(not a module, class, function or value it binds, and nothing on disk)"
-  | .CUndefined => "Element: C or C++ function.\ndeclared in a header, defined nowhere in the C and C++ code read; the\nmessage says how many concepts use it"
+  | .CImport => "Element: Python module or function.\nProof: not a gate: a check of `qed lift`, in Rust, without a proof.\nan import of one of the codebase's own modules names nothing in it\n(not a module, class, function or value it binds, and nothing on disk)"
+  | .CUndefined => "Element: C or C++ function.\nProof: not a gate: a check of `qed lift`, in Rust, without a proof.\ndeclared in a header, defined nowhere in the C and C++ code read; the\nmessage says how many concepts use it"
 
 /-- The rules of the grammar gate (`lean/Qed/GrammarGate.lean`), on a
   grammar in plain BNF (`model/self/grammars.tuml`, step 54a). -/
 inductive GrammarRule where
   /-- Element: grammar.
+    Proof: sound.
     the start is a rule of the grammar -/
   | GStart
   /-- Element: production.
+    Proof: sound.
     each symbol it derives is a terminal or a rule of the grammar -/
   | GUndefined
   /-- Element: production.
+    Proof: sound.
     the rule it defines is not also a terminal -/
   | GTerminal
   /-- Element: grammar.
+    Proof: sound.
     its uses are exactly the rules each production names -/
   | GUses
   /-- Element: production.
+    Proof: sound.
     the rule it defines can be reached from the start -/
   | GUnreachable
   deriving Repr, BEq, DecidableEq, Inhabited
@@ -1477,10 +1628,10 @@ def GrammarRule.name : GrammarRule → _root_.String
 
 /-- The value's description in the model (empty if it has none). -/
 def GrammarRule.description : GrammarRule → _root_.String
-  | .GStart => "Element: grammar.\nthe start is a rule of the grammar"
-  | .GUndefined => "Element: production.\neach symbol it derives is a terminal or a rule of the grammar"
-  | .GTerminal => "Element: production.\nthe rule it defines is not also a terminal"
-  | .GUses => "Element: grammar.\nits uses are exactly the rules each production names"
-  | .GUnreachable => "Element: production.\nthe rule it defines can be reached from the start"
+  | .GStart => "Element: grammar.\nProof: sound.\nthe start is a rule of the grammar"
+  | .GUndefined => "Element: production.\nProof: sound.\neach symbol it derives is a terminal or a rule of the grammar"
+  | .GTerminal => "Element: production.\nProof: sound.\nthe rule it defines is not also a terminal"
+  | .GUses => "Element: grammar.\nProof: sound.\nits uses are exactly the rules each production names"
+  | .GUnreachable => "Element: production.\nProof: sound.\nthe rule it defines can be reached from the start"
 
 end Qed.Diagnostics

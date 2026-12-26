@@ -1,0 +1,1 @@
+- Each rule of the gate says how it is proved, in the catalogue, in `qed rules` and in the reference: exact, sound, by definition, or a true finding. `scripts/check-proofs.sh` compares that with the Lean theorems and has two independent checkers read every proof again.

@@ -1,0 +1,105 @@
+Model Answers, version 1.
+> Answers to questions asked of a model (step 55), as `qed ask` writes them:
+> what was found, then each finding with its reason, quoting the model's own
+> sentences with their lines. The printing grammar
+> `model/grammar/answer.print.ebnf` writes an answer and, compiled into a
+> parser, reads it back; `qed ask --format json` gives it as JSON.
+
+A Quote has:
+> Lines of a model, as they are written there.
+  - model: optional text
+    > The model they are in, when it is not the one asked: one it uses.
+  - line: integer from 1 to 10000000
+    > Where they start.
+  - text: text
+
+An Answer has:
+  - question: optional text
+    > The question in its canonical form, when it was not asked so.
+  - verdict: optional text
+    > `Yes`, `No` or `Unknown`, to a question of truth.
+  - found: optional integer
+    > How many objects or elements were found: those for which the
+    > condition holds.
+  - total: optional integer
+    > Of how many looked at; none when only the answers are counted.
+  - findings: list of Finding
+    > For a statement about every object that is not true, the objects
+    > for which it is not.
+  - left out: optional integer
+    > How many findings are not listed.
+  - unevaluated: optional integer
+    > How many objects the gate's evaluator gives no value for (decimals,
+    > operations and values computed in rounds have none there): they are
+    > neither found nor excluded.
+  - hidden: list of text
+    > The attributes read whose values are personal data or a secret: they
+    > are named, and their values never shown.
+
+A Finding is abstract.
+> One answer, with the sentences of the model that make it so.
+
+An Object is a kind of Finding and has:
+> An object of the model, with the values the condition reads.
+  - name: text
+  - quotes: list of Quote
+
+A RuleBroken is a kind of Finding and has:
+> `Studio breaks the rule "big enough".`
+  - name: text
+  - rule: text
+  - quotes: list of Quote
+
+A Sentence is a kind of Finding and has:
+> An element of the model, by its own sentence.
+  - quotes: one or more Quote
+
+An Indirect is a kind of Finding and has:
+> `through the excess.`: an element that reads what is asked through a
+> derived value or an operation.
+  - via: text
+  - quotes: list of Quote
+
+A Forbidden is a kind of Finding and has:
+> `not allowed in Idle, Paused and Done.`: the states no transition
+> leaves on the event.
+  - states: one or more text
+
+A Conditional is a kind of Finding and has:
+> `refused in Running unless a condition holds.`: every transition on the
+> event from the state has a condition.
+  - state: text
+  - quotes: list of Quote
+
+An OutOfRange is a kind of Finding and has:
+> `refused when the dose is outside its range.`
+  - parameter: text
+  - quotes: list of Quote
+
+A Permission is a kind of Finding and has:
+> `Editor.`, `Owner as a kind of Editor.`: an actor, and the actor whose
+> right it has.
+  - actor: text
+  - general: optional text
+  - quotes: list of Quote
+
+A Change is a kind of Finding and has:
+> `the remaining becomes 495.`: what an event sets.
+  - attribute: text
+  - value: text
+
+An Outcome is a kind of Finding and has:
+> `Running becomes Running.`: the transition taken.
+  - source: text
+  - target: text
+  - quotes: list of Quote
+
+A Refused is a kind of Finding and has:
+> `refused in Running.`: the event changes nothing.
+  - reason: text
+    > `not allowed`, `refused`, `out of range` or `a rule would break`.
+  - quotes: list of Quote
+
+A Silence is a kind of Finding and has:
+> `the model names no actors.`: the model does not say.
+  - missing: text

@@ -7,8 +7,9 @@
 use super::unparse::{Token, word_text};
 use crate::grammars::LayoutKind;
 
-/// How deep the rules of a compiled printer call one another: a value
-/// that no rule can print fails here rather than overflowing the stack.
+/// How deep the rules of a compiled printer call one another on one object:
+/// one that no rule can print fails here rather than overflowing the stack.
+/// Each object counts from nothing, so that a value may nest.
 pub const DEPTH: usize = 200;
 
 fn token(text: String, keyword: bool) -> Token {
@@ -23,6 +24,8 @@ fn token(text: String, keyword: bool) -> Token {
 
 /// A word or punctuation of the grammar.
 pub fn keyword(out: &mut Vec<Token>, text: &str) -> bool {
+    // An object no rule can print is tried in every way there is.
+    crate::clock::look();
     out.push(token(text.to_string(), true));
     true
 }

@@ -1,0 +1,1 @@
+- A model whose derived values and calls, written out, would take more memory than a machine has (each derived value twice the one before it) is refused with a message, instead of ending `qed` when memory ran out.

@@ -28,6 +28,7 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         include_str!("architecture.rs"),
         &["Architecture"],
     ),
+    ("ask.rs", include_str!("ask.rs"), &["Ask"]),
     ("agents.rs", include_str!("agents.rs"), &["AgentFiles"]),
     (
         "tokens/mod.rs",
@@ -242,7 +243,9 @@ fn documents_keep_their_text_around_the_tables() {
     let doc = "# T\n\n<!-- qed tools -->\nold\n<!-- end qed tools -->\n\nafter\n";
     let new = update_docs(doc).unwrap();
     assert!(new.starts_with("# T\n\n<!-- qed tools -->\n| Tool | Does |\n"));
-    assert!(new.ends_with("| `complete` | what the grammar allows at a line and column of a model or patch |\n<!-- end qed tools -->\n\nafter\n"));
+    assert!(
+        new.ends_with("in far fewer tokens than the model |\n<!-- end qed tools -->\n\nafter\n")
+    );
     assert_eq!(update_docs(&new).unwrap(), new);
 }
 
@@ -254,5 +257,24 @@ fn the_guide_and_the_instructions_are_rewritten_as_they_are() {
     ] {
         let once = update_docs(doc).unwrap();
         assert_eq!(update_docs(&once).unwrap(), once);
+    }
+}
+
+/// The operations of the library (`model/self/library.tuml`) are named as
+/// the commands or the tools they are.
+#[test]
+fn the_library_has_the_words_of_the_commands() {
+    let text = include_str!("../../../model/self/library.tuml");
+    let library = qed_model::tuml::parse(text).unwrap();
+    let words = |name: &str| qed_model::tuml::names::words(name);
+    for o in &library.operations {
+        let name = words(&o.name);
+        // `check all` is `qed check DIR`.
+        let name = name.strip_suffix(" all").unwrap_or(&name);
+        assert!(
+            commands().iter().any(|c| c.command.words == name)
+                || tools().iter().any(|t| t.name == name),
+            "{name} is neither a command nor a tool"
+        );
     }
 }

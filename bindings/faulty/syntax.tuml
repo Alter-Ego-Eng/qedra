@@ -1,0 +1,7 @@
+Model Syntax, version 1.
+
+A Box have:
+  - size: integer from 0 to 9, initially 0
+
+A Lid has
+  - round: boolean

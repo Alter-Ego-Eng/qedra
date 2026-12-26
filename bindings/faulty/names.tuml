@@ -1,0 +1,8 @@
+Model Names, version 1.
+
+A Box has:
+  - size: integer from 0 to 9, initially 0
+  - lid: Ild
+
+A Lid has:
+  - hue: colour

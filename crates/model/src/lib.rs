@@ -117,6 +117,33 @@ pub mod patch_printer;
 #[path = "../../../generated/self/rust/patch_parser.rs"]
 pub(crate) mod patch_parser;
 
+/// Questions asked of a model (step 55), generated from
+/// `model/self/questions.tuml`: the forms `qed ask` reads.
+#[path = "../../../generated/self/rust/questions.rs"]
+pub mod questions;
+/// Questions printed in their canonical form: the printing grammar
+/// `model/grammar/question.print.ebnf`, compiled by the self cartridge.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/question_printer.rs"]
+pub mod question_printer;
+/// Questions read: the same grammar compiled into a parser, its words and
+/// its conditions read by `tuml::syntax::asking`.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/question_parser.rs"]
+pub(crate) mod question_parser;
+/// Answers to questions (step 55), generated from `model/self/answers.tuml`.
+#[path = "../../../generated/self/rust/answers.rs"]
+pub mod answers;
+/// Answers printed: the printing grammar `model/grammar/answer.print.ebnf`,
+/// compiled by the self cartridge.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/answer_printer.rs"]
+pub mod answer_printer;
+/// Answers read back by the same grammar.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/answer_parser.rs"]
+pub(crate) mod answer_parser;
+
 /// Models read: the printing grammar `model/grammar/tuml.print.ebnf`
 /// compiled into a parser by the self cartridge (step 56b), the parts it
 /// leaves to the model's parser read by `tuml::syntax::model_reading`.
@@ -184,11 +211,22 @@ pub mod rust;
 #[path = "../../../generated/self/rust/systemverilog.rs"]
 pub mod systemverilog;
 
+/// qed as a library (step 60), generated from `model/self/library.tuml`:
+/// the results of its operations, their problems and failures. The trait of
+/// the operations is `qed_core::Operations`.
+#[path = "../../../generated/self/rust/library.rs"]
+pub mod library;
+
 /// The types of a model's data, independent of the language that writes
 /// them, generated from `model/self/data-types.tuml`: what
 /// `model/transformations/data-types.tuml` makes (step 60g).
 #[path = "../../../generated/self/rust/datatypes.rs"]
 pub mod datatypes;
+/// The interface of a library, independent of the language that offers it,
+/// generated from `model/self/interface.tuml`: what the grammars of the
+/// bindings print.
+#[path = "../../../generated/self/rust/interface.rs"]
+pub mod interface;
 /// The part of Python qed writes from a grammar (a module of types),
 /// generated from `model/self/python.tuml`: what the `python-types`
 /// cartridge prints with `model/grammar/python.print.ebnf` (step 60g).
@@ -201,9 +239,11 @@ pub mod python;
 pub mod diagnostics;
 
 pub mod canonical;
+pub mod clock;
 pub mod decimals;
 pub mod derived;
 pub mod duplicates;
+pub mod expansion;
 pub mod expr;
 pub mod formulas;
 pub mod grammar;

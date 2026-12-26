@@ -1,0 +1,26 @@
+[package]
+name = "qedra-core"
+description = "qed as a library: read, check, change and generate from models held in memory"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_core"
+
+[dependencies]
+qed-model.workspace = true
+qed-ask.workspace = true
+qed-cartridge-api.workspace = true
+qed-codegen.workspace = true
+qed-mda.workspace = true
+qed-review.workspace = true
+qed-transform.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,57 @@
+Patch for Commands, version 1.
+
+Add:
+  The Argument ArgQuestion has:
+    - placeholder: "QUESTION"
+    - kind: Phrase
+
+  The Flag FlagLimit has:
+    - spelling: "--limit"
+    - placeholder: "N"
+    - kind: Count
+    - default: "20"
+
+  The Flag FlagComplete has:
+    - spelling: "--complete"
+
+  The Command Ask has:
+  > Answer a [question](questions.md) about a model, written in qed's
+  > controlled language (`"Which rules read the floor of a Classroom?"`),
+  > without an LLM: what was found, with the reason, quoting the model's
+  > own sentences and their lines. A question that is almost right is
+  > corrected and said again as it was read; any other is refused with what
+  > was expected and the nearest forms. `--limit` is the most findings
+  > listed (the rest are counted); `--format json` gives the
+  > [JSON contract](../reference/json-contract.md). Without a question, the
+  > forms one may have; with `--complete`, what may come after the words
+  > written
+    - words: "ask"
+    - synopsis: "MODEL [QUESTION] [--format text|json] [--limit N] [--complete]"
+    - summary: "answer a question about a model with its own sentences; without a question: the forms one may have"
+    - arguments: ArgModel and ArgQuestion
+    - flags: FlagFormatTextJson, FlagLimit and FlagComplete
+
+  The Parameter AskModel has:
+    - name: "model"
+    - shape: JsonPath
+    - description: "the .tuml model asked"
+    - required: true
+
+  The Parameter AskQuestion has:
+    - name: "question"
+    - shape: JsonText
+    - description: "in controlled language, such as `Which rules read the rate of a Pump?`, `Where is Occlusion used?`, `What refuses the event tick of a Pump?`, `Who may change a Project?`, `Which Room is such that the area is less than 10?`; a wrong one is refused with the nearest forms"
+    - required: true
+
+  The Parameter AskLimit has:
+    - name: "limit"
+    - shape: JsonCount
+    - description: "the most findings listed (20)"
+    - minimum: 1
+
+  The Tool AskTool has:
+    - name: "ask"
+    - description: "Answer a question about a model, deterministically: which rules read an attribute, which transitions set it, where a name is used, what refuses an event, who may do what, which objects meet a condition or break a rule, what happens when an event arrives. The answer quotes the model's own sentences with their lines: read it instead of the whole model."
+    - summary: "a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model"
+    - parameters: AskModel, AskQuestion and AskLimit
+    - runs: Ask
