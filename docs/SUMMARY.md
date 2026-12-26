@@ -84,6 +84,7 @@
   - [Step 58, secure generated code](roadmap/58-secure-generated-code.md)
   - [Step 59, kinds of values](roadmap/59-kinds-of-values.md)
   - [Step 60, qed as a library](roadmap/60-bindings.md)
+  - [Step 61, many people and agents at once](roadmap/61-many-contributors.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)
