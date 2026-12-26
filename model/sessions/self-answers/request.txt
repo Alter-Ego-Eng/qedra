@@ -1,0 +1,1 @@
+Describe the answers qed ask gives (step 55): what was found, each finding with its reason and the model's sentences it rests on, so that one printing grammar writes answers and reads them back.

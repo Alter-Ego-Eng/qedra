@@ -1,0 +1,37 @@
+(* Answers as `qed ask` writes them (step 55): the printing grammar of
+   model/self/answers.tuml. Only the frame of an answer is written here;
+   what it quotes is the model's text, each line after `> `, with the line
+   it starts at. The self cartridge compiles the grammar into a parser too
+   (generated/self/rust/answer_parser.rs), so that every answer reads back. *)
+
+answer returns Answer =
+    [ "Read" "as" ? glue ? ":" ? newline ? question=TUML_DESCRIPTION ? newline ? ]
+    [ ( verdict [ ? glue ? ":" found=TUML_NUMBER "of" total=TUML_NUMBER ]
+      | "Found" found=TUML_NUMBER [ "of" total=TUML_NUMBER ] ) ? glue ? "." ? newline ? ]
+    { "-" findings+=finding }
+    [ "And" leftOut=TUML_NUMBER "more" ? glue ? "." ? newline ? ]
+    [ "Not" "evaluated" ? glue ? ":" unevaluated=TUML_NUMBER ? glue ? "." ? newline ? ]
+    [ "Values" "not" "shown" ? glue ? ":" hidden+=TUML_NAME { ? glue ? "," hidden+=TUML_NAME } ? glue ? "." ? newline ? ] ;
+
+verdict returns Answer =
+    verdict="Yes" | verdict="No" | verdict="Unknown" ;
+
+finding returns Finding =
+    #Object name=TUML_INSTANCE ? glue ? "." quotes
+  | #RuleBroken name=TUML_INSTANCE "breaks" "the" "rule" rule=TUML_STRING ? glue ? "." quotes
+  | #Indirect "through" "the" via=TUML_NAME ? glue ? "." quotes
+  | #Forbidden "not" "allowed" "in" states+=TUML_INSTANCE { ? glue ? "," states+=TUML_INSTANCE } ? glue ? "." ? newline ?
+  | #Conditional "refused" "in" state=TUML_INSTANCE "unless" "a" "condition" "holds" ? glue ? "." quotes
+  | #OutOfRange "refused" "when" "the" parameter=TUML_NAME "is" "outside" "its" "range" ? glue ? "." quotes
+  | #Permission actor=TUML_INSTANCE "may" [ ? glue ? "," "as" "a" "kind" "of" general=TUML_INSTANCE ] ? glue ? "." quotes
+  | #Change "the" attribute=TUML_NAME "becomes" value=TUML_VALUE ? glue ? "." ? newline ?
+  | #Outcome "from" source=TUML_INSTANCE "to" target=TUML_INSTANCE ? glue ? "." quotes
+  | #Refused "refused" ? glue ? ":" reason=TUML_NAME ? glue ? "." quotes
+  | #Silence "the" "model" "names" "no" missing=TUML_NAME ? glue ? "." ? newline ?
+  | #Sentence ? indent ? quotes+=quote { quotes+=quote } ? dedent ? ;
+
+quotes returns Finding =
+    ? newline ? ? indent ? { quotes+=quote } ? dedent ? ;
+
+quote returns Quote =
+    [ "in" model=TUML_INSTANCE ? glue ? "," ] "line" line=TUML_NUMBER ? glue ? ":" ? newline ? text=TUML_DESCRIPTION ? newline ? ;
