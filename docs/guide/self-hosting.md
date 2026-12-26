@@ -152,6 +152,7 @@ can say them:
 | `R.RangeBound` | operation `bounds with t (TypeRef) and r (Range)`: any range for a decimal, a whole inclusive one for an integer | `Ranges.Bounded` |
 | `R.Length` | operation `measures with t (TypeRef) and n (integer …)` | `Lists.LengthOk` |
 | `R.ListMinimum` | rule "a list parameter holds at least one value and at most its maximum" | `Formats.ListMinimumOk` |
+| `E.AssignTarget` | rule "an attribute is set once" (`the targets of the effect are distinct`), beside the hand-written check of the target | - |
 
 An operation serves where the rule speaks of a pair that is not one object
 of the metamodel (a type and a range, shared by attributes, event
