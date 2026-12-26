@@ -742,33 +742,28 @@ pub fn transformations(metamodel: &qed_model::ir::Model) -> Result<String, Cartr
 /// Questions read as `model/grammar/question.print.ebnf` writes them, into
 /// `model/self/questions.tuml`, their conditions left to the model's parser.
 pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "question.print",
-        include_str!("../../../../model/grammar/question.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &structure,
-        "model/grammar/question.print.ebnf",
-        "questions",
-    )
+    let text = include_str!("../../../../model/grammar/question.print.ebnf");
+    read_into(metamodel, "question.print", text, "questions")
 }
 
 /// Answers read back as `model/grammar/answer.print.ebnf` writes them, into
 /// `model/self/answers.tuml`.
 pub fn answers(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "answer.print",
-        include_str!("../../../../model/grammar/answer.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
+    let text = include_str!("../../../../model/grammar/answer.print.ebnf");
+    read_into(metamodel, "answer.print", text, "answers")
+}
+
+/// A parser compiled from the grammar `text` of `model/grammar/NAME.ebnf`
+/// into the metamodel `module` holds in Rust.
+fn read_into(
+    metamodel: &qed_model::ir::Model,
+    name: &str,
+    text: &str,
+    module: &str,
+) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(name, text)
+        .map_err(CartridgeError::Transformation)?;
     let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &structure,
-        "model/grammar/answer.print.ebnf",
-        "answers",
-    )
+    let source = format!("model/grammar/{name}.ebnf");
+    compile(&grammar, &structure, &source, module)
 }

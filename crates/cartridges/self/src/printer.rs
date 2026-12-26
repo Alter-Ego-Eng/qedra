@@ -980,59 +980,36 @@ pub fn transformation(metamodel: &qed_model::ir::Model) -> Result<String, Cartri
     )
 }
 
-/// Patches as `model/grammar/patch.print.ebnf` prints them, over
-/// `model/self/patches.tuml`.
+/// A printer compiled from the grammar `text` of `model/grammar/NAME.ebnf`,
+/// from its rule `entry`, over the metamodel `module` holds in Rust.
+fn over(
+    metamodel: &qed_model::ir::Model,
+    name: &str,
+    text: &str,
+    entry: &str,
+    module: &str,
+) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(name, text)
+        .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    let source = format!("model/grammar/{name}.ebnf");
+    compile(&grammar, &[structure], entry, &source, module, &[])
+}
+
+/// Patches, over `model/self/patches.tuml`.
 pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "patch.print",
-        include_str!("../../../../model/grammar/patch.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &[structure],
-        "patch",
-        "model/grammar/patch.print.ebnf",
-        "patches",
-        &[],
-    )
+    let text = include_str!("../../../../model/grammar/patch.print.ebnf");
+    over(metamodel, "patch.print", text, "patch", "patches")
 }
 
-/// Questions as `model/grammar/question.print.ebnf` prints them, over
-/// `model/self/questions.tuml`.
+/// Questions in their canonical form, over `model/self/questions.tuml`.
 pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "question.print",
-        include_str!("../../../../model/grammar/question.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &[structure],
-        "question",
-        "model/grammar/question.print.ebnf",
-        "questions",
-        &[],
-    )
+    let text = include_str!("../../../../model/grammar/question.print.ebnf");
+    over(metamodel, "question.print", text, "question", "questions")
 }
 
-/// Answers as `model/grammar/answer.print.ebnf` prints them, over
-/// `model/self/answers.tuml`.
+/// Answers, over `model/self/answers.tuml`.
 pub fn answers(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
-    let grammar = qed_model::grammar::printing::parse_ebnf(
-        "answer.print",
-        include_str!("../../../../model/grammar/answer.print.ebnf"),
-    )
-    .map_err(CartridgeError::Transformation)?;
-    let structure = qed_cartridge_api::structure::structure(metamodel)?;
-    compile(
-        &grammar,
-        &[structure],
-        "answer",
-        "model/grammar/answer.print.ebnf",
-        "answers",
-        &[],
-    )
+    let text = include_str!("../../../../model/grammar/answer.print.ebnf");
+    over(metamodel, "answer.print", text, "answer", "answers")
 }
