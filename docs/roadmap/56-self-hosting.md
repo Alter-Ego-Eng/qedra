@@ -404,8 +404,8 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   transformation reads no text letter by letter); a class that holds itself
   (following it has no end); the regular expression of a pattern;
   `pyproject.toml`.
-  Measure: the crate 1,959 to 383 hand-written lines, with 498 of
-  transformations and 217 lines of fixed Python in templates; with the
+  Measure: the crate 1,959 to 383 hand-written lines, with 495 of
+  transformations and 285 lines of fixed Python in templates; with the
   library of step 60 merged in, 32% generated or written in qed, 58%
   hand-written. Next: `python-firestore` (5,535 lines), whose values have
   the same contract (`ContractValue`) and whose files are laid out by the
