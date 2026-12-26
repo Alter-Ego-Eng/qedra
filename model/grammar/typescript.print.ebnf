@@ -1,0 +1,178 @@
+(* The TypeScript qed writes from a grammar (step 60g): the printing grammar
+   of model/self/typescript.tuml, a module of types with their schemas. Laid
+   out by marks as `prettier` lays it out, in lines of at most 80 columns: a
+   statement on its line when it fits; else a call whose last argument is a
+   function or an object opens only that one, and any other call has one
+   argument a line.
+   TYPESCRIPT_DOC is a documentation comment wrapped to the line at the
+   margin, TYPESCRIPT_MEMBER_DOC the same after two spaces; neither can be
+   closed by its text. TYPESCRIPT_STRING is a text in quotes; WORD is written
+   as it is. *)
+
+? indentation 2 ?
+? width 80 ?
+
+module returns Module =
+    documentation=TYPESCRIPT_DOC ? newline ?
+    [ ? newline ? import ? newline ? ]
+    { ? newline ? items+=item } ;
+
+import returns Module =
+      ? fits ? ? group ? "import" "{" imports+=name { ? glue ? "," imports+=name } "}"
+        "from" origin=TYPESCRIPT_STRING ? glue ? ";" ? end ?
+    | "import" "{" ? newline ? ? indent ? { imports+=name ? glue ? "," ? newline ? }
+        ? dedent ? "}" "from" origin=TYPESCRIPT_STRING ? glue ? ";" ;
+
+name returns Import = [ typed?="type" ] name=WORD ;
+
+item returns Item =
+      #TypeItem [ documentation=TYPESCRIPT_DOC ? newline ? ]
+        "export" "type" name=WORD "=" value=alias ? glue ? ";" ? newline ?
+    | #InterfaceItem [ documentation=TYPESCRIPT_DOC ? newline ? ]
+        "export" "interface" name=WORD [ "extends" general=expression ] members ? newline ?
+    | #ConstantItem [ documentation=TYPESCRIPT_DOC ? newline ? ]
+        "export" "const" constant ? glue ? ";" ? newline ? ;
+
+members returns InterfaceItem =
+      members+=END "{" ? glue ? "}"
+    | "{" ? newline ? ? indent ? { members+=member } ? dedent ? "}" ;
+
+member returns Member =
+    [ documentation=TYPESCRIPT_MEMBER_DOC ? newline ? ]
+    "readonly" name=WORD ? glue ? ":" type=alias ? glue ? ";" ? newline ? ;
+
+(* A type after `=` or `:`: on the line, else its kinds one a line. *)
+alias returns Expression =
+      ? fits ? ? group ? expression ? end ?
+    | #Chain ? newline ? ? indent ? kinds ? dedent ?
+    | expression ;
+
+kinds returns Chain = "|" start=expression { ? newline ? links+=link } ;
+
+(* A constant: on its line; or its value opened; or, when its type leaves no
+   room for that, its value on the next line, or its type opened. *)
+constant returns ConstantItem =
+      ? fits ? ? group ? declared value=expression ? end ?
+    | ? fits ? ? group ? declared ? end ? value=opening
+    | ? fits ? ? group ? declared ? end ? value=lined
+    | ? fits ? ? group ? declared ? end ? ? newline ? ? indent ? value=expression ? dedent ?
+    | name=WORD ? glue ? ":" annotation=opened "=" value=expression
+    | declared value=expression ;
+
+declared returns ConstantItem = name=WORD [ ? glue ? ":" annotation=expression ] "=" ;
+
+opening returns Expression =
+      #Call function=WORD ? glue ? "(" ? glue ? last_opened ? glue ? ")"
+    | #ObjectLiteral object ;
+
+lined returns Expression =
+    #Call function=WORD ? glue ? "(" one_a_line ")" ;
+
+(* A type whose items take a line each. *)
+opened returns Expression =
+    #Generic head=WORD ? glue ? "<" ? newline ? ? indent ? opened_items ? dedent ? ">" ;
+
+opened_items returns Generic =
+    items+=type_line { ? glue ? "," ? newline ? items+=type_line } ? newline ? ;
+
+type_line returns Expression =
+      ? fits ? ? group ? expression ? end ?
+    | #Chain kinds
+    | expression ;
+
+expression returns Expression =
+      #Name text=WORD
+    | #TextLiteral text=TYPESCRIPT_STRING
+    | #Generic head=WORD ? glue ? "<" ? glue ? items+=expression
+        { ? glue ? "," items+=expression } ? glue ? ">"
+    | #ListType "readonly" element=expression ? glue ? "[]"
+    | #Call function=WORD ? glue ? "(" ? glue ? arguments ? glue ? ")"
+    | #Paren "(" ? glue ? paren_inner ? glue ? ")"
+    | #Negation "!" ? glue ? operand=expression
+    | #Chain chain
+    | #Conditional conditional
+    | #Lambda lambda
+    | #ListLiteral "[" ? glue ? list_items ? glue ? "]"
+    | #ObjectLiteral object ;
+
+(* The arguments of a call: on its line; or, the last one a function or an
+   object, only that one opened; or one a line. *)
+arguments returns Call =
+      ? fits ? ? group ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? end ?
+    | ? fits ? last_opened
+    | one_a_line ;
+
+last_opened returns Call =
+    ? group ? { arguments+=before ? glue ? "," } ? end ? arguments+=hugged arguments+=END ;
+
+one_a_line returns Call =
+    ? newline ? ? indent ? { arguments+=expression ? glue ? "," ? newline ? } ? dedent ? ;
+
+(* What may stand before an argument that is opened. *)
+before returns Expression =
+      #Name text=WORD
+    | #TextLiteral text=TYPESCRIPT_STRING
+    | #Call ? group ? function=WORD ? glue ? "(" ? glue ?
+        [ arguments+=before { ? glue ? "," arguments+=before } ] ? glue ? ")" ? end ? ;
+
+hugged returns Expression =
+      #Lambda opened_lambda
+    | #ObjectLiteral object ;
+
+lambda returns Lambda =
+      parameters "=>" body=opened_body
+    | ? fits ? ? group ? parameters "=>" body=expression ? end ?
+    | opened_lambda ;
+
+opened_lambda returns Lambda =
+      parameters "=>" body=opened_body
+    | parameters "=>" body=opened_list
+    | parameters "=>" ? newline ? ? indent ? body=expression ? newline ? ? dedent ? ;
+
+parameters returns Lambda =
+      "(" ? glue ? parameter=WORD ? glue ? ")"
+    | "(" ? glue ? ")" ;
+
+opened_body returns Expression =
+    #ObjectLiteral "(" ? glue ? object ? glue ? ")" ;
+
+opened_list returns Expression =
+    #ListLiteral "[" ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? }
+      ? dedent ? "]" ;
+
+object returns ObjectLiteral =
+      entries+=END "{" ? glue ? "}"
+    | "{" ? newline ? ? indent ? { entries+=entry } ? dedent ? "}" ;
+
+entry returns Expression =
+    #Entry [ documentation=TYPESCRIPT_MEMBER_DOC ? newline ? ]
+    name=WORD ? glue ? ":" value=entry_value ? glue ? "," ? newline ? ;
+
+entry_value returns Expression =
+      ? fits ? ? group ? expression ? end ?
+    | #Lambda parameters "=>" ? newline ? ? indent ? body=expression ? dedent ?
+    | expression ;
+
+list_items returns ListLiteral =
+      ? fits ? ? group ? [ items+=expression { ? glue ? "," items+=expression } ] ? end ?
+    | ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? } ? dedent ? ;
+
+paren_inner returns Paren =
+      ? fits ? ? group ? inner=expression ? end ?
+    | ? newline ? ? indent ? inner=expression ? newline ? ? dedent ? ;
+
+chain returns Chain =
+      ? fits ? ? group ? start=expression { links+=link } ? end ?
+    | start=expression { links+=broken_link } ;
+
+link returns Link = operator=operator operand=expression ;
+
+broken_link returns Link = operator=operator ? newline ? operand=expression ;
+
+conditional returns Conditional =
+      ? fits ? ? group ? condition=expression "?" chosen=expression ":" other=expression ? end ?
+    | condition=expression ? newline ? ? indent ? "?" chosen=expression ? newline ?
+        ":" other=expression ? dedent ? ;
+
+operator returns Operator =
+      #Or "||" | #And "&&" | #Is "===" | #IsNot "!==" | #Either "|" ;

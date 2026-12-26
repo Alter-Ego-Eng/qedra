@@ -177,7 +177,9 @@ inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
 `RUST_INNER_DOC` as `//!` the same way, `PYTHON_STRING` as a Python literal,
 `PYTHON_DOC` and `PYTHON_MODULE_DOC` as docstrings wrapped to 88 columns, of a
-member of a class and of a module; any other class (`WORD`,
+member of a class and of a module, `TYPESCRIPT_STRING`, `TYPESCRIPT_DOC` and
+`TYPESCRIPT_MEMBER_DOC` the same of TypeScript, wrapped to 80, `CAMEL_NAME` a name
+in snake case as JavaScript writes it (`checkAll`); any other class (`WORD`,
 `NATURAL`) writes the value as it is.
 
 **Reading from a printing grammar (step 56b).** The grammar that prints

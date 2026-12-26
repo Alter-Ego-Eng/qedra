@@ -5,6 +5,7 @@
 
 pub mod bounded;
 pub mod contained;
+pub mod data_types;
 pub mod doc;
 pub mod intervals;
 pub mod pattern;

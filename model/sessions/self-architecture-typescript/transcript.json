@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-typescript/before.tuml",
+  "change": "A cartridge for the types of a model's data in TypeScript was added (crates/cartridges/typescript-types, profile types): list it as a part, and as one the registry of cartridges uses. What it shares with the cartridge for Python, the transformation data-types.tuml, is run by the cartridge API.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Codegen has:\n  > The registry of cartridges and the writer of artifacts.\n    - path: \"crates/codegen\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/c-embedded\", \"crates/cartridges/deploy-compose\", \"crates/cartridges/deploy-k8s\", \"crates/cartridges/python-firestore\", \"crates/cartridges/python-mcp\", \"crates/cartridges/python-types\", \"crates/cartridges/rust-axum\", \"crates/cartridges/rust-no-std\", \"crates/cartridges/self\", \"crates/cartridges/sql-postgres\", \"crates/cartridges/typescript-types\", \"crates/cartridges/verilog\", \"crates/cartridges/wasm-component\" and \"crates/model\"\n    - next: \"56c\"\n\n  The Part CartridgeApi has:\n  > What cartridges share: the emitter, procedures, the fixed-size view,\n  > the types of a model's data, Rust generation.\n    - path: \"crates/cartridge-api\"\n    - making: Handwritten\n    - models: \"model/transformations/procedures.tuml\" and \"model/transformations/data-types.tuml\"\n    - uses: \"crates/mda\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n\n  The Part PythonTypesCartridge has:\n  > The types of a model's data in Python, a user's model or qed's own: the\n  > inputs of the transformations, and what is the same for every model\n  > (personal data, checks, JSON).\n    - path: \"crates/cartridges/python-types\"\n    - making: Handwritten\n    - models: \"model/transformations/python-types.tuml\" and \"model/grammar/python.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/mda\", \"crates/model\" and \"crates/transform\"\n\nAdd:\n  The Part TypeScriptTypesCartridge has:\n  > The types of a model's data in TypeScript, a user's model or qed's own:\n  > the inputs of the transformations, and what is the same for every model\n  > (personal data, exact decimals, schemas, checks, JSON).\n    - path: \"crates/cartridges/typescript-types\"\n    - making: Handwritten\n    - models: \"model/transformations/typescript-types.tuml\", \"model/transformations/typescript-imports.tuml\" and \"model/grammar/typescript.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/mda\", \"crates/model\" and \"crates/transform\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

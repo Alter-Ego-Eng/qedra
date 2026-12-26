@@ -32,7 +32,13 @@ package of the statuses, enumerations, states and events
 [types of a model's data](types.md), in two steps: what they are
 ([`data-types.tuml`](../../model/transformations/data-types.tuml)), then
 how Python writes them
-([`python-types.tuml`](../../model/transformations/python-types.tuml)).
+([`python-types.tuml`](../../model/transformations/python-types.tuml)) and
+how TypeScript does
+([`typescript-types.tuml`](../../model/transformations/typescript-types.tuml)),
+where a third adds the names a module uses
+([`typescript-imports.tuml`](../../model/transformations/typescript-imports.tuml)):
+it reads the module the second made, since `there is a Call within …` looks
+through inputs only.
 
 ## A first look
 

@@ -99,6 +99,7 @@ most values.
 | `rust-axum` | checked when the request arrives (422) | a function per format, `regex::Regex` | checked with the size |
 | `python-firestore` | checked by every write (`has fewer than 3 characters`) | `re.fullmatch` by every write (`is not written as RunId`); a key's format is its pattern, in paths too | checked by every write |
 | `python-types` | `MinLen`, checked when an object is made | a type of its own (`RunId`), and `re.fullmatch` when an object is made | `MinLen` on the list |
+| `typescript-types` | `shortest`, checked when an object is made | a type of its own (`RunId`), whose function matches the whole text | `shortest` on the list |
 | `sql-postgres` | `CHECK (char_length("c") >= N)` | `CHECK ("c" ~ '^(?:…)$')` | `CHECK (cardinality("c") >= N)` |
 | fixed-size targets | refused: they store no texts | refused | refused, with the reason |
 

@@ -37,6 +37,7 @@
 - [MCP servers](guide/mcp.md)
 - [Firestore stores](guide/firestore.md)
 - [Types of a model's data](guide/types.md)
+  - [In TypeScript](guide/types-in-typescript.md)
 - [Target models](guide/targets.md)
 - [Model transformations](guide/transformations.md)
 - [qed and OCL](guide/ocl.md)

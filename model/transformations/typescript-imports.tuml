@@ -1,0 +1,15 @@
+Transformation TypeScriptImports, version 1, from TypeScript to TypeScript.
+> The names a module of types asks of `values.ts` (step 60g): those its items
+> use, no more and no fewer, since the compiler refuses both. It reads what
+> `model/transformations/typescript-types.tuml` made, and copies the rest.
+
+The offered of a Module are the texts "Branded", "CheckedObject", "Day", "Decimal", "Maker", "Moment", "Named", "OneOf", "Personal", "Schema", "atLeast", "atMost", "bigInteger", "choice", "contains", "day", "decimal", "initially", "integer", "isAtLeast", "isAtMost", "isEarlier", "isEqual", "isGreater", "isLater", "isLess", "keyed", "lengthOf", "lessThan", "limited", "list", "longest", "minus", "moment", "moreThan", "named", "optional", "personal", "plus", "present", "record", "reveal", "shortest", "sumOf", "text", "times", "truth", "union", "variant" and "written".
+> What `values.ts` exports for the module.
+
+The asked of a Module are each word of the offered of the module such that (there is a Call within the items of the module such that (the function of the call is equal to the word or the function of the call is equal to "new " followed by the word)) or (there is a Generic within the items of the module such that the head of the generic is equal to the word) or there is a Name within the items of the module such that the text of the name is equal to the word.
+
+Make a Module from a Module:
+  - documentation: the documentation of the module
+  - imports: for each word of the asked of the module, an Import with name the word and typed (whether the word is equal to "Branded" or the word is equal to "CheckedObject" or the word is equal to "Maker" or the word is equal to "Named" or the word is equal to "OneOf" or the word is equal to "Schema")
+  - origin: the origin of the module
+  - items: the items of the module

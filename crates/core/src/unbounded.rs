@@ -14,6 +14,7 @@ const TAKES: &[&str] = &[
     "python-mcp",
     "python-firestore",
     "python-types",
+    "typescript-types",
 ];
 
 pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {

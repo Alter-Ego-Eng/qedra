@@ -29,6 +29,7 @@ pub mod push;
 pub mod python;
 pub mod reading;
 pub mod recognize;
+pub mod typescript;
 pub mod unparse;
 
 mod vocabulary;

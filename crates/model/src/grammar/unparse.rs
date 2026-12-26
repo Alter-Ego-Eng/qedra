@@ -686,6 +686,14 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         "PYTHON_MODULE_DOC" => {
             crate::grammar::python::docstring(&text, 0, crate::grammar::python::WIDTH)
         }
+        // TypeScript's words (step 60g): a name of several words, given in
+        // snake case (`check_all`), as JavaScript writes it; a string literal, and documentation
+        // comments wrapped to lines of 80 columns, of a definition and of a
+        // member (after two spaces).
+        "CAMEL_NAME" => crate::grammar::typescript::camel(&text),
+        "TYPESCRIPT_STRING" => crate::grammar::typescript::literal(&text),
+        "TYPESCRIPT_DOC" => crate::grammar::typescript::doc(&text, 0),
+        "TYPESCRIPT_MEMBER_DOC" => crate::grammar::typescript::doc(&text, 2),
         // SystemVerilog comment lines, `//` alone on an empty line.
         "SV_COMMENT" | "RUST_COMMENT" => text
             .lines()

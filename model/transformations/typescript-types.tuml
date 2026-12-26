@@ -1,0 +1,283 @@
+Transformation TypeScriptTypes, version 1, from DataTypes and Qed and Profile and Target to TypeScript.
+> The types of a model's data (`model/transformations/data-types.tuml`) as a
+> TypeScript module (step 60g), printed by the printing grammar
+> `model/grammar/typescript.print.ebnf`: an interface for each record, a
+> union of them for each abstract class, a union of texts for each choice, a
+> branded type for each named type. Types are gone when a program runs, so
+> each has a value of the same name beside it, its schema, which says the
+> same to the program: what reads, checks, writes and makes its values.
+> Nothing is decided here about the types, only how TypeScript writes them.
+
+The kept names of a Target are the texts "Branded", "CheckedObject", "Day", "Decimal", "DecodeError", "InvalidValueError", "Maker", "Moment", "Named", "OneOf", "Personal" and "Schema".
+> The names the module and the package use themselves: a class with one of
+> them is escaped (`Decimal_`), and keeps its name in JSON.
+
+The type name of a NamedType is (the name of the named type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the named type, otherwise the name of the named type).
+
+The type name of a ChoiceType is (the name of the choice type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the choice type, otherwise the name of the choice type).
+
+The type name of a RecordType is (the name of the record type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the record type, otherwise the name of the record type).
+
+The type name of a UnionType is (the name of the union type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the union type, otherwise the name of the union type).
+
+The home of a FieldType is the first of (each record of the records of the data types such that there is a field of the fields of the record such that the field is equal to the field type).
+
+The holder of an Attribute is the first of (each holder of the classes of the model such that there is an other of the attrs of the holder such that the other is equal to the attribute).
+
+The variant of a Class is whether the abstract of the class is equal to true or the class has a superclass.
+> Whether its objects say in `kind` which class they are of.
+
+The property of a FieldType is (the name of the field type followed by the escape suffix of the target if (there is a word of the reserved of the target such that the word is equal to the name of the field type) or (the name of the field type is equal to "kind" and the home of the field type has a general), otherwise the name of the field type).
+> The name of a field, as the model has it: a word that every object has
+> already is escaped, and so is `kind` where it tells the kind of the object.
+
+The property of an Attribute is (the name of the attribute followed by the escape suffix of the target if (there is a word of the reserved of the target such that the word is equal to the name of the attribute) or (the name of the attribute is equal to "kind" and the variant of the holder of the attribute is equal to true), otherwise the name of the attribute).
+
+The key of a FieldType is (the name of the field type if the json of the types of the profile is equal to "Canonical", otherwise the snake case of the name of the field type).
+> Its name in JSON.
+
+The spelled of a ValueType is ("number" if the scalar of the value type is equal to "Whole" and the wide of the value type is equal to false, otherwise the spelling of the first of (each written of the values of the target such that the kind of the written is equal to ("TruthValues" if the scalar of the value type is equal to "Truth", "Integers" if the scalar of the value type is equal to "Whole", "Decimals" if the scalar of the value type is equal to "Fractional", "Moments" if the scalar of the value type is equal to "Moment", "Dates" if the scalar of the value type is equal to "Day", "Identifiers" if the scalar of the value type is equal to "Identity", otherwise "Texts"))).
+
+The spelled of a NamedType is ("number" if the base of the named type is equal to "Whole" and the wide of the named type is equal to false, otherwise the spelling of the first of (each written of the values of the target such that the kind of the written is equal to ("Integers" if the base of the named type is equal to "Whole", "Identifiers" if the base of the named type is equal to "Identity", otherwise "Texts"))).
+
+The base schema of a ValueType is ("truth" if the scalar of the value type is equal to "Truth", "integer" if the scalar of the value type is equal to "Whole" and the wide of the value type is equal to false, "bigInteger" if the scalar of the value type is equal to "Whole", "decimal" if the scalar of the value type is equal to "Fractional", "moment" if the scalar of the value type is equal to "Moment", "day" if the scalar of the value type is equal to "Day", otherwise "text").
+> The schema of a value that has no named type.
+
+The base schema of a NamedType is ("integer" if the base of the named type is equal to "Whole" and the wide of the named type is equal to false, "bigInteger" if the base of the named type is equal to "Whole", otherwise "text").
+
+The named type of a ValueType is (the named of the value type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the named of the value type, otherwise the named of the value type).
+
+The bare of a ValueType is a Name with text ((the named type of the value type if the value type has a named, otherwise the spelled of the value type)).
+
+The hidden of a ValueType is (a Generic with head "Personal" and items the bare of the value type if the personal of the value type is equal to true, otherwise the bare of the value type).
+
+The held of a FieldType is (a ListType with element the hidden of the type of the field type if the many of the field type is equal to true, otherwise the hidden of the type of the field type).
+
+The annotation of a FieldType is (a Chain with start the held of the field type and links (a Link with operator "Either" and operand (a Name with text "null")) if the optional of the field type is equal to true, otherwise the held of the field type).
+
+The checked limits of a ValueType are for each limit of each limit of the limits of the value type such that the kind of the limit is not equal to "Written" or the amount of the limit is not equal to the named of the value type, an Expression from the limit, and the value type.
+
+The schema of a ValueType is a Name with text ((the named type of the value type if the value type has a named, otherwise the base schema of the value type)).
+
+The limited of a ValueType is (a Call with function "limited" and arguments (the schema of the value type followed by the checked limits of the value type) if the number of the checked limits of the value type is greater than 0, otherwise the schema of the value type).
+
+The guarded of a ValueType is (a Call with function "personal" and arguments the limited of the value type if the personal of the value type is equal to true, otherwise the limited of the value type).
+
+The listed of a FieldType is (a Call with function "list" and arguments the guarded of the type of the field type if the many of the field type is equal to true, otherwise the guarded of the type of the field type).
+
+The sized of a FieldType is (a Call with function "limited" and arguments (the listed of the field type followed by (a Call with function "shortest" and arguments (a Name with text ("" followed by the minimum of the field type)) if the field type has a minimum, otherwise nothing) followed by (a Call with function "longest" and arguments (a Name with text ("" followed by the maximum of the field type)) if the field type has a maximum, otherwise nothing)) if the field type has a minimum or the field type has a maximum, otherwise the listed of the field type).
+
+The absent of a FieldType is (a Call with function "optional" and arguments the sized of the field type if the optional of the field type is equal to true, otherwise the sized of the field type).
+
+The started of a FieldType is (a Call with function "initially" and arguments (the absent of the field type followed by the start of the field type) if the field type has an initial, otherwise the absent of the field type).
+
+The schema of a FieldType is (a Call with function "keyed" and arguments ((a TextLiteral with text the key of the field type) followed by the started of the field type) if the key of the field type is not equal to the property of the field type, otherwise the started of the field type).
+
+The exact of a BoolLit is (a Name with text "true" if the value of the bool lit is equal to true, otherwise a Name with text "false").
+> A value written in the model, as TypeScript writes it.
+
+The exact of an IntLit is a Name with text ("" followed by the value of the int lit followed by ("n" if the value of the int lit is greater than 9007199254740991 or the value of the int lit is less than negative 9007199254740991, otherwise "")).
+
+The exact of a DecimalLit is a Call with function "new Decimal" and arguments (a TextLiteral with text the value of the decimal lit).
+
+The exact of a StringLit is a TextLiteral with text the value of the string lit.
+
+The exact of an EnumLit is a Name with text the first of (for each choice type of the choices of the data types, for each choice option of the values of the choice type such that the literal of the enum lit is equal to the name of the choice type followed by "." followed by the name of the choice option, ("" followed by the type name of the choice type followed by "." followed by the name of the choice option)).
+
+The exact of a Unary is a Name with text ("-" followed by the text of the exact of the operand of the unary).
+
+The given of a FieldType is (a Call with function "new Decimal" and arguments (a TextLiteral with text ("" followed by the value of the initial of the field type)) if the initial of the field type is an IntLit and the scalar of the type of the field type is equal to "Fractional", a Name with text ("" followed by the value of the initial of the field type followed by "n") if the initial of the field type is an IntLit and the wide of the type of the field type is equal to true, otherwise the exact of the initial of the field type).
+
+The typed of a FieldType is (a Call with function the text of the bare of the type of the field type and arguments the given of the field type if (the type of the field type has a named and the type of the field type has a scalar) or the scalar of the type of the field type is equal to "Moment" or the scalar of the type of the field type is equal to "Day", otherwise the given of the field type).
+
+The start of a FieldType is (a Call with function "new Personal" and arguments the typed of the field type if the personal of the type of the field type is equal to true, otherwise the typed of the field type).
+
+The free of a FieldType is whether the field type has an initial or the optional of the field type is equal to true or (the many of the field type is equal to true and the field type has no minimum).
+> Whether it may be left out of what an object is made from.
+
+The free names of a RecordType are (a TextLiteral with text "kind" if the record type has a general, otherwise nothing) followed by (for each field type of the fields of the record type such that the free of the field type is equal to true, a TextLiteral with text the property of the field type).
+
+The freedom of a RecordType is (the first of the free names of the record type if the number of the free names of the record type is equal to 1, otherwise a Chain with start the first of the free names of the record type and links (for each name of the free names of the record type such that the name is not equal to the first of the free names of the record type, a Link with operator "Either" and operand the name)).
+
+The level of a Binary is (1 if the op of the binary is equal to "Or", 2 if the op of the binary is equal to "And", otherwise 9).
+> How tightly a value holds together: a value in another is in parentheses
+> unless it holds together more. Comparisons and calculations are calls.
+
+The level of a Unary is 8.
+
+The level of a Choice is 0.
+
+The level of a Presence is 7.
+
+The level of an Expr is 9.
+
+The local of a ParamRef is the name of the param ref followed by "Item".
+> The value a rule goes through a list with: no word of the language, and no
+> name of the package, ends so.
+
+The quantified of an Attribute is whether (there is a ForAll within the records of the data types such that there is an AttrRef within the for all such that the attr of the attr ref is equal to the id of the attribute) or there is an Exists within the records of the data types such that there is an AttrRef within the exists such that the attr of the attr ref is equal to the id of the attribute.
+> Whether a rule reads it inside a function, where the compiler no longer
+> knows that the rule has found it to be there.
+
+The path of an Attribute is "it." followed by the property of the attribute.
+
+The guarded of an Attribute is whether the lower of the multiplicity of the attribute is equal to 0 and the upper of the multiplicity of the attribute is equal to 1 and the quantified of the attribute is equal to true.
+
+The reached of an Attribute is (a Call with function "present" and arguments (a Name with text the path of the attribute) if the guarded of the attribute is equal to true, otherwise a Name with text the path of the attribute).
+
+The written of a BoolLit is the exact of the bool lit.
+> A condition, or a value in one.
+
+The written of an IntLit is the exact of the int lit.
+
+The written of a DecimalLit is the exact of the decimal lit.
+
+The written of a StringLit is the exact of the string lit.
+
+The written of an EnumLit is the exact of the enum lit.
+
+The read of an Attribute is (the reached of the attribute if the attribute has no sensitivity, a Call with function "reveal" and arguments the reached of the attribute if the guarded of the attribute is equal to true, otherwise a Call with function (the path of the attribute followed by ".reveal") and arguments nothing).
+
+The written of an AttrRef is the read of the Attribute identified by the attr of the attr ref.
+
+The written of a ParamRef is a Name with text the local of the param ref.
+
+The written of a Member is a Name with text (the local of the object of the member followed by "." followed by the property of the Attribute identified by the attr of the member).
+
+The written of a Count is a Name with text (the path of the Attribute identified by the list of the count followed by ".length").
+
+The written of a Sum is a Call with function "sumOf" and arguments (a Name with text the path of the Attribute identified by the list of the sum).
+
+The written of a Length is a Call with function "lengthOf" and arguments the written of the text of the length.
+
+The written of an Exists is a Call with function (the path of the Attribute identified by the list of the exists followed by ".some") and arguments (a Lambda with parameter (the var of the exists followed by "Item") and body the written of the body of the exists).
+
+The written of a ForAll is a Call with function (the path of the Attribute identified by the list of the for all followed by ".every") and arguments (a Lambda with parameter (the var of the for all followed by "Item") and body the written of the body of the for all).
+
+The written of a Presence is a Chain with start (a Name with text the path of the Attribute identified by the attr of the value of the presence) and links (a Link with operator (("IsNot" if the present of the presence is equal to true, otherwise "Is")) and operand (a Name with text "null")).
+
+The written of a Contains is a Call with function "contains" and arguments (the written of the text of the contains followed by the written of the part of the contains).
+
+The written of a Choice is a Conditional with condition ((a Paren with inner the written of the condition of the choice if the condition of the choice is a Choice, otherwise the written of the condition of the choice)), chosen the written of the chosen of the choice and other the written of the other of the choice.
+
+The denied of a Presence is a Chain with start (a Name with text the path of the Attribute identified by the attr of the value of the presence) and links (a Link with operator (("Is" if the present of the presence is equal to true, otherwise "IsNot")) and operand (a Name with text "null")).
+> The negation of a condition.
+
+The denied of a Unary is the written of the operand of the unary.
+
+The denied of an Expr is a Negation with operand ((a Paren with inner the written of the expr if the level of the expr is less than 9, otherwise the written of the expr)).
+
+The written of a Unary is (a Call with function "minus" and arguments ((a Name with text "0") followed by the written of the operand of the unary) if the op of the unary is equal to "Neg", otherwise the denied of the operand of the unary).
+
+The enclosed left of a Binary is whether the level of the lhs of the binary is at most the level of the binary or (the level of the binary is equal to 1 and the level of the lhs of the binary is equal to 2).
+> `a && b` in an `||` is in parentheses too, though the language needs none.
+
+The enclosed right of a Binary is whether the level of the rhs of the binary is at most the level of the binary or (the level of the binary is equal to 1 and the level of the rhs of the binary is equal to 2).
+
+The grouped left of a Binary is (a Paren with inner the written of the lhs of the binary if the enclosed left of the binary is equal to true, otherwise the written of the lhs of the binary).
+
+The grouped right of a Binary is (a Paren with inner the written of the rhs of the binary if the enclosed right of the binary is equal to true, otherwise the written of the rhs of the binary).
+
+The joined of a Binary is whether the lhs of the binary is a Binary and the op of the lhs of the binary is equal to the op of the binary.
+> `a && b && c`: one chain.
+
+The opening of a Binary is (the opening of the lhs of the binary if the joined of the binary is equal to true, otherwise the grouped left of the binary).
+
+The steps of a Binary are (the steps of the lhs of the binary if the joined of the binary is equal to true, otherwise nothing) followed by a Link with operator the op of the binary and operand the grouped right of the binary.
+
+The function of a Binary is ("isEqual" if the op of the binary is equal to "Eq", "isLess" if the op of the binary is equal to "Lt", "isAtMost" if the op of the binary is equal to "Le", "isGreater" if the op of the binary is equal to "Gt", "isAtLeast" if the op of the binary is equal to "Ge", "isEarlier" if the op of the binary is equal to "Earlier", "isLater" if the op of the binary is equal to "Later", "plus" if the op of the binary is equal to "Add", "minus" if the op of the binary is equal to "Sub", otherwise "times").
+> What the language has would round a decimal, or refuse to compare a
+> `number` with a `bigint`.
+
+The written of a Binary is (a Chain with start the opening of the binary and links the steps of the binary if the op of the binary is equal to "And" or the op of the binary is equal to "Or", the written of the lhs of the binary if the rhs of the binary is a BoolLit and ((the op of the binary is equal to "Eq" and the value of the rhs of the binary is equal to true) or (the op of the binary is equal to "Ne" and the value of the rhs of the binary is equal to false)), the denied of the lhs of the binary if the rhs of the binary is a BoolLit and (the op of the binary is equal to "Eq" or the op of the binary is equal to "Ne"), a Negation with operand (a Call with function "isEqual" and arguments (the written of the lhs of the binary followed by the written of the rhs of the binary)) if the op of the binary is equal to "Ne", otherwise a Call with function the function of the binary and arguments (the written of the lhs of the binary followed by the written of the rhs of the binary)).
+> A truth value compared with `true` or `false` is the condition itself, or
+> its negation.
+
+The described of a RecordType is a Lambda with parameter nothing and body (an ObjectLiteral with entries (an Entry from each field type of the fields of the record type)).
+
+The owning of a RecordType is (an Entry with name "owners", value (a ListLiteral with items (for each field type of the fields of the record type such that there is an owner of the owners of the record type such that the owner is equal to the name of the field type, a TextLiteral with text the property of the field type)) and documentation nothing if the number of the owners of the record type is greater than 0, otherwise nothing).
+
+The ruling of a RecordType is (an Entry with name "rules", value (an ObjectLiteral with entries (for each checked rule of the rules of the record type, an Entry with name ("\"" followed by the rule of the checked rule followed by "\""), value (a Lambda with parameter "it" and body the written of the condition of the checked rule) and documentation nothing)) and documentation nothing if the number of the rules of the record type is greater than 0, otherwise nothing).
+
+The holding of a RecordType is (an ObjectLiteral with entries (the owning of the record type followed by the ruling of the record type) if the checks of the data types is equal to true and (the number of the owners of the record type is greater than 0 or the number of the rules of the record type is greater than 0), otherwise nothing).
+
+The kind names of a UnionType are the type name of (each record type of the records of the data types such that there is a kind of the kinds of the union type such that the kind is equal to the name of the record type).
+
+The content of a DataTypes are (for each named type of the names of the data types, (a TypeItem from the named type followed by a ConstantItem from the named type)) followed by (for each choice type of the choices of the data types, (a TypeItem from the choice type followed by a ConstantItem from the choice type)) followed by (for each record type of the records of the data types, (an InterfaceItem from the record type followed by a ConstantItem from the record type)) followed by (for each union type of the unions of the data types, (a TypeItem from the union type followed by a ConstantItem from the union type)) followed by (a ConstantItem, the unchecked, from the data types if the checks of the data types is equal to true, otherwise nothing).
+
+Make a Module from a DataTypes and a Model and a Profile and a Target:
+  - documentation: "The types of the model " followed by the name of the data types followed by " (version " followed by the version of the data types followed by ")." followed by a blank line followed by (the description of the data types followed by a blank line if the data types has a description, otherwise "") followed by ("An object is checked when it is made: its values, and the rules that read nothing else; `UNCHECKED_RULES` names the rules that are not." if the checks of the data types is equal to true, otherwise "No object is checked when it is made, neither its values nor a rule of the model.") followed by a blank line followed by "Generated by qed (cartridge `typescript-types`) from the model; do not edit."
+  - imports: nothing
+    > `model/transformations/typescript-imports.tuml` adds them, once the
+    > items are written.
+  - origin: "./values.ts"
+  - items: the content of the data types
+
+Make a Call from a Limit and a ValueType when the kind of the limit is equal to "Written":
+  - function: "written"
+  - arguments: (a TextLiteral with text the amount of the limit) followed by a TextLiteral with text the pattern of the first of (each named type of the names of the data types such that the name of the named type is equal to the amount of the limit)
+
+Make a Call from a Limit and a ValueType when the kind of the limit is not equal to "Written":
+  - function: ("atLeast" if the kind of the limit is equal to "AtLeast", "moreThan" if the kind of the limit is equal to "MoreThan", "atMost" if the kind of the limit is equal to "AtMost", "lessThan" if the kind of the limit is equal to "LessThan", "shortest" if the kind of the limit is equal to "Shortest", otherwise "longest")
+  - arguments: (a Call with function "new Decimal" and arguments (a TextLiteral with text the amount of the limit) if the scalar of the value type is equal to "Fractional", a Name with text (the amount of the limit followed by "n") if the wide of the value type is equal to true, otherwise a Name with text the amount of the limit)
+
+Make a TypeItem from a NamedType:
+  - name: the type name of the named type
+  - value: a Generic with head "Branded" and items ((a Name with text ((the general of the named type if the named type has a general, otherwise the spelled of the named type))) followed by a TextLiteral with text the name of the named type)
+  - documentation: the description of the named type
+
+Make a ConstantItem from a NamedType:
+  - name: the type name of the named type
+  - annotation: a Generic with head "Named" and items ((a Name with text the type name of the named type) followed by a Name with text the spelled of the named type)
+  - value: a Call with function "named" and arguments ((a TextLiteral with text the name of the named type) followed by (a Name with text ((the general of the named type if the named type has a general, otherwise the base schema of the named type))) followed by (a TextLiteral with text the pattern of the named type if the named type has a pattern, otherwise nothing))
+  - documentation: nothing
+
+Make a TypeItem from a ChoiceType:
+  - name: the type name of the choice type
+  - value: a Generic with head "OneOf" and items (a Name with text ("typeof " followed by the type name of the choice type))
+  - documentation: the description of the choice type
+
+Make a ConstantItem from a ChoiceType:
+  - name: the type name of the choice type
+  - annotation: nothing
+  - value: a Call with function "choice" and arguments ((a TextLiteral with text the name of the choice type) followed by an ObjectLiteral with entries (for each option of the values of the choice type, an Entry with name the name of the option, value (a TextLiteral with text the name of the option) and documentation the description of the option))
+  - documentation: nothing
+
+Make an InterfaceItem from a RecordType:
+  - name: the type name of the record type
+  - general: (a Generic with head "CheckedObject" and items (a TextLiteral with text the name of the record type) if the checks of the data types is equal to true, otherwise nothing)
+  - members: (a Member with name "kind", type (a TextLiteral with text the name of the record type) and documentation nothing if the record type has a general, otherwise nothing) followed by a Member from each field type of the fields of the record type
+  - documentation: the description of the record type followed by (the concatenation of (for each rule of the unchecked of the record type, (a blank line followed by "Not checked when it is made: the rule `" followed by the rule of the rule followed by "`, which " followed by the reason of the rule followed by ".")) if the checks of the data types is equal to true, otherwise "")
+
+Make a Member from a FieldType:
+  - name: the property of the field type
+  - type: the annotation of the field type
+  - documentation: the description of the field type
+
+Make an Entry from a FieldType:
+  - name: the property of the field type
+  - value: the schema of the field type
+  - documentation: nothing
+
+Make a ConstantItem from a RecordType:
+  - name: the type name of the record type
+  - annotation: a Generic with head "Maker" and items ((a Name with text the type name of the record type) followed by (the freedom of the record type if the number of the free names of the record type is greater than 0, otherwise nothing))
+  - value: a Call with function (("variant" if the record type has a general, otherwise "record")) and arguments ((a TextLiteral with text the name of the record type) followed by the described of the record type followed by the holding of the record type)
+  - documentation: nothing
+
+Make a TypeItem from a UnionType:
+  - name: the type name of the union type
+  - value: (a Name with text the first of the kind names of the union type if the number of the kind names of the union type is equal to 1, otherwise a Chain with start (a Name with text the first of the kind names of the union type) and links (for each kind of the kind names of the union type such that the kind is not equal to the first of the kind names of the union type, a Link with operator "Either" and operand (a Name with text the kind)))
+  - documentation: the description of the union type
+
+Make a ConstantItem from a UnionType:
+  - name: the type name of the union type
+  - annotation: a Generic with head "Schema" and items (a Name with text the type name of the union type)
+  - value: a Call with function "union" and arguments ((a TextLiteral with text the name of the union type) followed by a Lambda with parameter nothing and body (a ListLiteral with items (for each kind of the kind names of the union type, a Name with text the kind)))
+  - documentation: nothing
+
+Make a ConstantItem, the unchecked, from a DataTypes:
+  - name: "UNCHECKED_RULES"
+  - annotation: a Name with text "{ readonly [rule: string]: string }"
+  - value: an ObjectLiteral with entries (for each rule of the unchecked of the data types, an Entry with name ("\"" followed by the rule of the rule followed by "\""), value (a TextLiteral with text the reason of the rule) and documentation nothing)
+  - documentation: "The rules of the model that no object checks when it is made, and why."

@@ -5,7 +5,7 @@
 # made, and JSON in the shape of qed's services.
 # `qed gen types --model model/fixtures/contacts.tuml`; docs/guide/types.md.
 name = "types"
-cartridges = ["python-types"]
+cartridges = ["python-types", "typescript-types"]
 
 [types]
 # `tagged`: the JSON of qed's services. `canonical`: that of qed's own data.

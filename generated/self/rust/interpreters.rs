@@ -203,29 +203,31 @@ pub struct Slot {
     pub capacity: Option<i64>,
 }
 
-/// One run of a transformation written in qed by the transformation
-/// engine (`qed_transform::run_entry`). It takes the transformation, its
-/// source metamodels and one instance of each, read as canonical JSON,
-/// and the target metamodel; it gives an instance of the target, or
-/// refuses the inputs with the reasons the transformation states. It is
-/// deterministic and bounded: derived attributes are computed within one
-/// another at most 64 deep, on a thread of its own. What each
-/// transformation gives is checked against an oracle: `procedures.tuml`
-/// by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
-/// the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
-/// and `structure.tuml` by the fixed point of `qed gen self`, `tuml.tuml`
-/// by the compiled transformation and the canonical files, `sql.tuml` by
-/// the SQL printer it replaced, `c-embedded.tuml` by the C compiled and
-/// run back to back with the simulator and by the outputs of the C
-/// printer it replaced, recorded, `verilog.tuml` by the builder of the
-/// SystemVerilog package it replaces, `alf.tuml` by the Alf printing
-/// tests, and `data-types.tuml` and `python-types.tuml` by what the
-/// Python they give does: the canonical JSON of every model read and
-/// written byte for byte, and the wrong uses a type checker must refuse
-/// (`scripts/check-python-types.sh`). `interface.tuml` is checked by the
-/// trait it gives, which `crates/core` implements, and by the binding it
-/// gives, held to the command byte for byte
-/// (`scripts/check-python-binding.sh`).
+/// One run of a transformation written in qed by the transformation engine
+/// (`qed_transform::run_entry`). It takes the transformation, its source
+/// metamodels and one instance of each, read as canonical JSON, and the
+/// target metamodel; it gives an instance of the target, or refuses the
+/// inputs with the reasons the transformation states. It is deterministic
+/// and bounded: derived attributes are computed within one another at most
+/// 64 deep, on a thread of its own. What each transformation gives is
+/// checked against an oracle: `procedures.tuml` by the Lean procedure gate
+/// (`Qed.Procedures.check`, proved sound) and the Rust procedures,
+/// `lowering.tuml` by the Rust lowering, `self.tuml` and `structure.tuml`
+/// by the fixed point of `qed gen self`, `tuml.tuml` by the compiled
+/// transformation and the canonical files, `sql.tuml` by the SQL printer it
+/// replaced, `c-embedded.tuml` by the C compiled and run back to back with
+/// the simulator and by the outputs of the C printer it replaced, recorded,
+/// `verilog.tuml` by the builder of the SystemVerilog package it replaces,
+/// `alf.tuml` by the Alf printing tests, and `data-types.tuml` and
+/// `python-types.tuml` by what the Python they give does: the canonical
+/// JSON of every model read and written byte for byte, and the wrong uses a
+/// type checker must refuse (`scripts/check-python-types.sh`).
+/// `typescript-types.tuml` and `typescript-imports.tuml` are checked the
+/// same way by the TypeScript they give
+/// (`scripts/check-typescript-types.sh`), on the cases of JSON the two
+/// languages share. `interface.tuml` is checked by the trait it gives,
+/// which `crates/core` implements, and by the binding it gives, held to the
+/// command byte for byte (`scripts/check-python-binding.sh`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {
