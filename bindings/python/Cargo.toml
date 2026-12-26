@@ -1,0 +1,26 @@
+# The Python binding of qed. A workspace of its own: PyO3 needs a Python to
+# build with, which the checks of the other crates do not.
+[workspace]
+
+[package]
+name = "qedra-python"
+description = "qed as a library for Python"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.88"
+repository = "https://github.com/Alter-Ego-Eng/qedra"
+publish = false
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+qed-core = { package = "qedra-core", path = "../../crates/core" }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
