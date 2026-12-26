@@ -34,13 +34,29 @@ mod tests {
     /// generated, whatever the cartridge does with the model.
     #[test]
     fn a_marked_value_is_protected_or_refused() {
-        for (mark, sensitivity) in [
-            ("personal data", Sensitivity::Personal),
-            ("secret", Sensitivity::Secret),
+        const TEXT: &str = "text of at most 9 characters";
+        let boxed = format!("Model M, version 1.\n\nA Box has:\n  - code: {TEXT}");
+        for (text, mark, sensitivity, marked) in [
+            (
+                format!("{boxed}, personal data\n"),
+                "personal data",
+                Sensitivity::Personal,
+                "Box.code",
+            ),
+            (
+                format!("{boxed}, secret\n"),
+                "secret",
+                Sensitivity::Secret,
+                "Box.code",
+            ),
+            // A parameter, marked by its kind (step 59).
+            (
+                format!("{boxed}\n\nOperation find with wanted (email address) gives {TEXT}.\n"),
+                "personal data",
+                Sensitivity::Personal,
+                "operation.find",
+            ),
         ] {
-            let text = format!(
-                "Model M, version 1.\n\nA Box has:\n  - code: text of at most 9 characters, {mark}\n"
-            );
             let model = qed_model::tuml::parse(&text).unwrap();
             for c in registry() {
                 if c.protects().contains(&sensitivity) {
@@ -59,7 +75,7 @@ mod tests {
                 let Err(CartridgeError::Unsupported { element, reason }) = refused else {
                     panic!("{} generates a value marked {mark}", c.id());
                 };
-                assert_eq!(element, "Box.code");
+                assert_eq!(element, marked);
                 assert!(reason.contains("does not protect"), "{reason}");
                 assert!(out.files().is_empty());
             }

@@ -149,8 +149,8 @@ the main gaps:
   with an Argon2id hash and the wrong guesses, an operation of the platform
   model that checks a guess, five wrong ones before a wait
   (`scripts/e2e-secrets.sh`, twenty guesses at once included). *To do*: a limit
-  across objects and callers (58d), secrets in Firestore, and personal data in `no_std` Rust, whose
-  objects print whole. As first planned: an attribute says what it holds;
+  across objects and callers (58d), and secrets in Firestore; `no_std` Rust and
+  WebAssembly protect personal data since 2026-12-26 (`Wearer { .. }`). As first planned: an attribute says what it holds;
   the words are to be designed (for example `- email: personal text of at
   most 254 characters`, `- access code: secret text of …`), as the
   classification step 33 plans. Then, from the model alone:

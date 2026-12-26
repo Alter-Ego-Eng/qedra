@@ -28,7 +28,7 @@ use qed_cartridge_api::rust::{self, ident, pascal, snake};
 use qed_cartridge_api::targets::{self, Outcome, Status, ValueKind};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_cartridge_rust_no_std::{Core, crate_name, rust_type, state_type, storage};
-use qed_model::ir::Model;
+use qed_model::ir::{Model, Sensitivity};
 
 /// The refusals of `model/targets/wit.tuml`, in its order.
 fn refusals() -> Vec<&'static Status> {
@@ -55,6 +55,10 @@ impl Cartridge for WasmComponent {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["wasm"]
+    }
+    /// A component writes nothing: its host reads the values it asks for.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         if !input.cartridges.iter().any(|c| c == "rust-no-std") {

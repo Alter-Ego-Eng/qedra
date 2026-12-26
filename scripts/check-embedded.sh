@@ -26,7 +26,7 @@ mapfile -t strict < <(strict_lints rust-no-std)
 status=0
 for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe.tuml \
              model/fixtures/rounds.tuml model/fixtures/basket.tuml \
-             model/fixtures/pool.tuml; do
+             model/fixtures/pool.tuml model/fixtures/badge.tuml; do
   name=$(basename "$model" .tuml)
   out=$work/$name
   "$qed" gen embedded --model "$model" --out "$out" >/dev/null

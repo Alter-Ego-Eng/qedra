@@ -1,0 +1,13 @@
+Model Badge, version 1.
+> Personal data on a device (step 58c): a wearer's heart rate is stored and
+> compared, and never printed with its object.
+
+A Wearer has:
+  - heart rate: integer from 0 to 250, initially 0, personal data
+  - readings: integer from 0 to 1000, initially 0
+
+State machine Watch for a Wearer:
+  - states: Calm (initial), Alarmed
+  - on measure with rate (integer from 0 to 250, personal data), Calm becomes Calm if the rate is at most 180 and the readings is less than 1000, then set the heart rate to the rate and set the readings to the readings plus 1
+  - on measure with rate (integer from 0 to 250, personal data), Calm becomes Alarmed if the rate is greater than 180, then set the heart rate to the rate
+  - on settle, Alarmed becomes Calm

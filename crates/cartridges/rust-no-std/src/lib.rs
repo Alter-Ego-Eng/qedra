@@ -30,7 +30,7 @@ use qed_cartridge_api::procedure::{
 use qed_cartridge_api::rust::{ident, idiom, int, pascal, snake};
 use qed_cartridge_api::targets::{self, Outcome, Status, StorageType};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, doc};
-use qed_model::ir::{Expr, Model, Parameter};
+use qed_model::ir::{Expr, Model, Parameter, Sensitivity};
 use qed_model::target::{Idiom, ValueKind};
 
 mod events;
@@ -40,8 +40,8 @@ mod queries;
 mod syntax;
 
 use syntax::{
-    DERIVE, Item, Statement, assign, chain, comment, enumeration, function, line, lines,
-    method_chain, wrapped,
+    DERIVE, DERIVE_QUIET, Item, Statement, assign, chain, comment, enumeration, function, line,
+    lines, method_chain, quiet_debug, wrapped,
 };
 
 pub struct RustNoStd;
@@ -55,6 +55,11 @@ impl Cartridge for RustNoStd {
     }
     fn profiles(&self) -> &'static [&'static str] {
         &["embedded", "wasm"]
+    }
+    /// The crate writes no log or message; an object with personal data
+    /// prints as its type alone.
+    fn protects(&self) -> &'static [Sensitivity] {
+        &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let core = Core::new(input.model)?;
@@ -334,6 +339,7 @@ impl<'a> Core<'a> {
             ));
         }
         let width = fields.iter().map(|(f, _)| f.len()).max().unwrap_or(0);
+        let marked = c.values.iter().any(|v| v.attr.sensitivity.is_some());
         items.push(Item::StructItem {
             documentation: Some(format!(
                 "{}\n\nModel element `{}`. Its values change only through its events.",
@@ -343,7 +349,7 @@ impl<'a> Core<'a> {
                     .unwrap_or_else(|| format!("A {}.", c.class.name)),
                 c.class.id
             )),
-            attributes: vec![DERIVE.into()],
+            attributes: vec![if marked { DERIVE_QUIET } else { DERIVE }.into()],
             name: name.clone(),
             fields: fields
                 .into_iter()
@@ -354,6 +360,10 @@ impl<'a> Core<'a> {
                 .collect(),
         });
         items.push(Item::Blank);
+        if marked {
+            items.push(quiet_debug(&name));
+            items.push(Item::Blank);
+        }
 
         let mut members = Vec::new();
         // new

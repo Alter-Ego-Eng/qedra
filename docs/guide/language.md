@@ -1919,10 +1919,10 @@ cannot keep a mark's promise **refuses the model**, naming the attribute:
 | --- | --- | --- |
 | `rust-axum`, `sql-postgres` | protected | protected |
 | `python-firestore` | protected | refused yet |
-| `c-embedded`, `verilog` | protected (they write no log or message) | refused |
+| `c-embedded`, `verilog`, `wasm-component` | protected (they write no log or message) | refused |
+| `rust-no-std` | protected (an object prints as its type alone, `Wearer { .. }`) | refused |
 | `deploy-compose`, `deploy-k8s` | protected (they hold no value) | protected |
 | `python-mcp` | protected ([MCP servers](mcp.md#personal-data)) | refused yet |
-| `rust-no-std`, `wasm-component` | refused yet | refused yet |
 
 A [command cartridge](cli.md) of your own receives the marks in the model
 (`sensitivity`) and is not checked: it must honour them itself.

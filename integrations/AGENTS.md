@@ -55,6 +55,12 @@ deterministic generators after a Lean gate has verified the model.
 - Integer attributes have ranges (`integer from 0 to 5000, initially 0`); an
   effect that could leave its range needs a condition that keeps it inside
   (`if the remaining is greater than the amount`).
+- Give a text the kind it is, when there is one: `email address`, `person
+  name`, `phone number`, `password`, `web address`, `title`, `long text`,
+  `country code`. It brings a length, a format and the mark `personal data`; say
+  otherwise after it (`email address of at most 100 characters`). Else state
+  the most it needs (`text of at most 200 characters`), and mark what is about a
+  person (`, personal data`).
 - Describe every new element with a `>` line: people read the model.
 - When unsure what may come next, the `complete` tool lists what the grammar
   allows at a position.

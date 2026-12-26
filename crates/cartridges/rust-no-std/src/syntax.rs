@@ -6,6 +6,7 @@
 
 use std::sync::LazyLock;
 
+use qed_cartridge_api::rust;
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammars::PrintingGrammar;
 pub(super) use qed_model::rust::{Field, Item, SourceFile, Statement, Variant};
@@ -23,6 +24,31 @@ static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
 /// `#[derive(Debug, Clone, Copy, PartialEq, Eq)]`: every enumeration and
 /// structure qed writes is a plain value.
 pub(super) const DERIVE: &str = "#[derive(Debug, Clone, Copy, PartialEq, Eq)]";
+
+/// The same for an object with personal data, whose [`quiet_debug`] is
+/// written out.
+pub(super) const DERIVE_QUIET: &str = "#[derive(Clone, Copy, PartialEq, Eq)]";
+
+/// How an object with personal data prints: `Badge { .. }`, no value.
+pub(super) fn quiet_debug(name: &str) -> Item {
+    let text = rust::string(name);
+    Item::ImplBlock {
+        generics: None,
+        trait_name: Some("core::fmt::Debug".into()),
+        target: name.into(),
+        bounds: Vec::new(),
+        items: vec![function(
+            Some("It holds personal data, which is not printed.".into()),
+            &[],
+            "fn fmt",
+            vec!["&self".into(), "f: &mut core::fmt::Formatter<'_>".into()],
+            Some("core::fmt::Result".into()),
+            vec![line(format!(
+                "f.debug_struct({text}).finish_non_exhaustive()"
+            ))],
+        )],
+    }
+}
 
 /// A source file as its text.
 pub(super) fn print_file(x: &SourceFile) -> Result<String, CartridgeError> {
