@@ -458,7 +458,11 @@ dependencies = [
 name = "qedra-bench"
 version = "0.1.0"
 dependencies = [
+ "qedra-cartridge-api",
+ "qedra-cartridge-c-embedded",
+ "qedra-cartridge-verilog",
  "qedra-lift",
+ "qedra-sim",
  "serde",
  "serde_json",
  "toml",

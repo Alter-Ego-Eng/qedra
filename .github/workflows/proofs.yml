@@ -1,0 +1,53 @@
+name: proofs
+
+# How much the contracts of the generated C and SystemVerilog say (step
+# 62b, docs/benchmarks/proofs.md): every deliberate fault of the list, in
+# every model the scripts prove, given to Frama-C, to the formal check of the
+# circuit and to the tests derived from the model. A fault that changes the
+# behaviour and that nobody finds fails the run. CI tries a sample on every
+# change; this runs all of them, about an hour and a half on two runners.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs
+  cancel-in-progress: true
+
+jobs:
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["--target hardware", "--target c --model pump", "--target c --model sampler", "--target c --model probe", "--target c --model rounds", "--target c --model basket", "--target c --model pool", "--target c --model locker"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Yosys, and z3 (a pinned release)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y --no-install-recommends yosys
+          scripts/install-z3.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Make every fault, and see who finds it
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          cargo build -p qedra-bench
+          mkdir -p results
+          # shellcheck disable=SC2086
+          target/debug/qed-bench proofs $PART --out "results/$(tr -c 'a-z' '-' <<<"$PART").json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofs-${{ strategy.job-index }}
+          path: results/
+          if-no-files-found: warn

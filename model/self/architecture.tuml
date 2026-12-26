@@ -242,10 +242,11 @@ The Part Review has:
   - uses: "crates/model"
 
 The Part Bench has:
-> The benchmarks of the change loop.
+> The benchmarks of the change loop, and of what the proofs of the
+> generated code find (step 62b).
   - path: "crates/bench"
   - making: Handwritten
-  - uses: "crates/lift" and "crates/model"
+  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/verilog", "crates/lift", "crates/model" and "crates/sim"
 
 The Part Lift has:
 > Models lifted from code, and edits of generated code lifted to patches.

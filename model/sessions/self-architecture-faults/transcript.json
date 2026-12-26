@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-faults/before.tuml",
+  "change": "The benchmarks now also make deliberate faults in the generated C and SystemVerilog and ask the proofs and the derived tests to find them: they use the cartridges that write both and the interpreter that makes the faults.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Bench has:\n  > The benchmarks of the change loop, and of what the proofs of the\n  > generated code find (step 62b).\n    - path: \"crates/bench\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/c-embedded\", \"crates/cartridges/verilog\", \"crates/lift\", \"crates/model\" and \"crates/sim\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

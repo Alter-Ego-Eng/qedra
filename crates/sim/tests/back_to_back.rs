@@ -3,18 +3,22 @@
 //! the outcome, the state and every value.
 //!
 //! A mutation self-test then checks that the suite tells a wrong
-//! implementation apart: every condition comparison of the C is weakened
-//! in turn (`<` to `<=`, `>` to `>=`); most mutants must fail some test (a
-//! survivor is printed: it is equivalent on every object the tests reach).
+//! implementation apart: every condition weakened or strengthened, and every
+//! bound moved by one, of the deliberate faults (`qed_sim::faults`). Each
+//! must fail some test, or be proved to change nothing
+//! (`qed_sim::equivalence`, with z3). `qed-bench proofs` does the same for
+//! every kind of fault, and for the proofs of the C.
 //!
 //! Needs gcc; skipped without it.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-use qed_cartridge_api::{Emitter, Input};
+use qed_cartridge_api::{Emitter, Input, procedure, rewrite, targets};
 use qed_model::tuml;
 use qed_sim::c::{compile, driver, first_difference, tests};
+use qed_sim::equivalence::{Verdict, compare};
+use qed_sim::faults::{Kind, faults};
 use qed_sim::{Limits, Sim, outcome_word};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -80,33 +84,39 @@ fn check(name: &str) {
     );
 
     let mutants_dir = work(&format!("{name}-mutants"));
-    let mut killed = 0;
-    let mut survived = Vec::new();
+    let target = targets::c();
+    let original = procedure::transformed(&model, target).unwrap();
     let mut mutants = 0;
-    for (k, _) in c.match_indices(" > ").chain(c.match_indices(" < ")) {
-        let line_start = c[..k].rfind('\n').map_or(0, |i| i + 1);
-        let line = &c[line_start..c[k..].find('\n').map_or(c.len(), |i| k + i)];
-        // Conditions of the code only: not the ACSL comments, not loops, not
-        // the capacity checks, which the model's conditions make redundant.
-        if !line.contains("if (")
-            || line.contains('\\')
-            || line.contains("position")
-            || line.contains("_count < ")
-        {
+    let mut survived = Vec::new();
+    for fault in faults(&model, &original) {
+        let kinds = [
+            Kind::ConditionWeakened,
+            Kind::ConditionStrengthened,
+            Kind::BoundMoved,
+        ];
+        if !kinds.contains(&fault.kind) {
             continue;
         }
-        let op = &c[k + 1..k + 2];
-        let mutant = format!("{} {op}= {}", &c[..k], &c[k + 3..]);
+        let p = rewrite::procedures(&model, target, fault.procedures.clone()).unwrap();
+        let mutant = qed_cartridge_c_embedded::file(&model, &p, Some("source")).unwrap();
+        let mutant = qed_cartridge_c_embedded::print(&mutant).unwrap();
         mutants += 1;
         let exe = compile(&mutants_dir, &dir, name, &mutant, &drv).unwrap();
-        if first_difference(&exe, &cases).unwrap().is_some() {
-            killed += 1;
-        } else {
-            survived.push(line.trim().to_string());
+        if first_difference(&exe, &cases).unwrap().is_none() {
+            survived.push(fault);
         }
     }
-    eprintln!("{name}: {killed}/{mutants} condition mutants killed; equivalent: {survived:?}");
-    assert!(killed * 10 >= mutants * 8, "{name}: too few mutants killed");
+    eprintln!(
+        "{name}: {}/{mutants} faults of conditions and bounds found",
+        mutants - survived.len()
+    );
+    for f in survived {
+        let c = compare(&model, &original, &f.procedures).unwrap();
+        let what = format!("{name}: {}: {}: {c:?}", f.element, f.what);
+        eprintln!("not found: {what}");
+        let changes = [&c.events, &c.queries].contains(&&Verdict::Differs);
+        assert!(!changes, "a fault that changes something: {what}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&mutants_dir);
 }

@@ -148,6 +148,11 @@ jobs:
         run: |
           z3 --version
           scripts/check-formal.sh
+      - name: Deliberate faults in the generated code are found by its proofs or its tests (a sample; proofs.yml tries all)
+        run: |
+          cargo build -p qedra-bench
+          target/debug/qed-bench proofs --target hardware --sample 4 --seed "$GITHUB_RUN_NUMBER"
+          target/debug/qed-bench proofs --target c --model pump --sample 1 --seed "$GITHUB_RUN_NUMBER"
       - name: Published IR, platform and target schemas are up to date
         run: |
           target/debug/qed schema --dir docs/reference --check
