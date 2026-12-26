@@ -148,6 +148,8 @@ fn command_line() -> ExitCode {
                 review: None,
                 format,
                 profiles,
+                base: None,
+                record: false,
             }) => check(file, format, &profiles),
             _ => {
                 eprint!("{}", commands::usage());
@@ -445,6 +447,10 @@ struct Flags<'a> {
     profiles: Vec<Chosen<'a>>,
     review: Option<&'a str>,
     format: Format,
+    /// `apply --base FILE`: the model as the patch's author had read it.
+    base: Option<&'a str>,
+    /// `apply --record`: write into the patch what it was written against.
+    record: bool,
 }
 
 fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
@@ -454,6 +460,8 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
         profiles: Vec::new(),
         review: None,
         format: Format::Text,
+        base: None,
+        record: false,
     };
     let mut it = flags.iter();
     while let Some(f) = it.next() {
@@ -465,6 +473,8 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
             "--json" => out.format = Format::Json,
             "--format" => out.format = Format::parse(it.next()?)?,
             "--review" => out.review = Some(*it.next()?),
+            "--base" => out.base = Some(*it.next()?),
+            "--record" => out.record = true,
             _ => return None,
         }
     }

@@ -289,6 +289,12 @@ class Applied:
     corrections: tuple[Correction, ...] = ()
     json: str
     """The result as `qed apply --dry-run --format json` prints it."""
+    conflicts: tuple[Conflict, ...] = ()
+    """What the patch would undo of the changes made since it was written."""
+    patch: str | None = None
+    """The patch with what it was written against, for whoever applies it later; none
+    when the patch does not read.
+    """
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -330,3 +336,39 @@ class Generated:
     problems: tuple[Problem, ...] = ()
     files: tuple[TextFile, ...] = ()
     """Each under the name of its cartridge; none when there is an error."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Conflict:
+    """Two changes that one model cannot hold together, or cannot without a person's
+    eye. Nothing is chosen: the sides are given as they are.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    rule: str
+    """The kind of conflict: a rule of the list `MergeRule` of the diagnostics
+    catalogue.
+    """
+    element: str
+    """The qualified name of the element (`Order.quantity`)."""
+    property: str | None = None
+    """The property both changed (`range`); none: the element as a whole."""
+    sentence: str
+    """What happened, in a sentence."""
+    base: str | None = None
+    """The element as both had read it; none: it did not exist."""
+    ours: str | None = None
+    """As the first change leaves it; none: it removes it, or changes it only in
+    part. Of a patch, the first change is the patch's.
+    """
+    theirs: str | None = None
+    """As the other change leaves it; none: it removes it. Of a patch, the other
+    change is what the model has become since.
+    """
+    dependents: tuple[str, ...] = ()
+    """The elements that use one that is removed."""
+    changes: tuple[str, ...] = ()
+    """For a rule that both changes break together: the smallest set of changes found
+    that breaks it, each in a sentence.
+    """

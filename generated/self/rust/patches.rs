@@ -56,4 +56,11 @@ pub enum Operation {
         destination: String,
         description: Option<String>,
     },
+    /// `Written against:` and, as the author of the patch had read them, the
+    /// declarations its operations add to, replace, change or remove (step
+    /// 61a). It changes nothing: the elements it does not hold did not exist
+    /// for the author, and one that differs from the model has been changed
+    /// since. Tools write it; `Written against nothing it names.` when
+    /// the patch only names what did not exist.
+    Original { declarations: Vec<String> },
 }

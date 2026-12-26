@@ -510,7 +510,10 @@ impl Operations for Library {
     }
 
     fn apply(&self, file: &str, patch: &str, fix: bool) -> Result<Applied, Failure> {
-        let options = applying::Options { fix, review: false };
+        let options = applying::Options {
+            fix,
+            ..applying::Options::default()
+        };
         let done = self.patched(file, patch, options, |a, corrections, tools| {
             let j = judged(&a.found, tools)?;
             Ok(Applied {
@@ -524,6 +527,8 @@ impl Operations for Library {
                     None => None,
                 },
                 corrections,
+                conflicts: a.conflicts.clone(),
+                patch: a.patch.clone(),
                 json: a.render(crate::report::Format::Json, tools),
             })
         })?;
@@ -538,6 +543,8 @@ impl Operations for Library {
                     texts: Vec::new(),
                     model: None,
                     corrections: Vec::new(),
+                    conflicts: Vec::new(),
+                    patch: None,
                     json,
                 })
             }
@@ -546,7 +553,11 @@ impl Operations for Library {
     }
 
     fn review(&self, file: &str, patch: &str, fix: bool) -> Result<Reviewed, Failure> {
-        let options = applying::Options { fix, review: true };
+        let options = applying::Options {
+            fix,
+            review: true,
+            base: None,
+        };
         let done = self.patched(file, patch, options, |a, _, tools| {
             let j = judged(&a.found, tools)?;
             Ok(Reviewed {

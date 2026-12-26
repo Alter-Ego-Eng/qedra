@@ -17,7 +17,9 @@ mod other_names;
 mod preferences;
 mod roles;
 
-use kinds::{code_decl_for, kind, same_code, top_name};
+pub(super) use kinds::{belongs_to, kind, position, top_name, written_as};
+use kinds::{code_decl_for, same_code};
+pub(super) use other_names::canonical as own_names;
 
 pub fn apply(doc: Document, patch: &Patch) -> Result<Document, Error> {
     let (doc, mut errors) = apply_all(doc, patch);
@@ -135,6 +137,8 @@ pub fn apply_all(mut doc: Document, patch: &Patch) -> (Document, Vec<Error>) {
                     }
                 }
             }
+            // What the patch was written against changes nothing.
+            Op::Original(_) => {}
             Op::Move { names, .. } => note(Err(Error::at(
                 names[0].pos,
                 "a Move changes two models: give it in a patch of its own to `qed apply`",
@@ -756,16 +760,7 @@ fn remove_element(doc: &mut Document, name: &Ident) -> Result<(), Error> {
     roles::removed(doc, &name.text);
     if is_class {
         // Rules, the state machine and the queries of the class belong to it.
-        doc.decls.retain(|d| match d {
-            Decl::Rule { context, .. }
-            | Decl::StateMachine { context, .. }
-            | Decl::Derived { context, .. } => context.text != name.text,
-            Decl::Query(q) => [&q.selects, &q.context]
-                .into_iter()
-                .flatten()
-                .all(|c| c.text != name.text),
-            _ => true,
-        });
+        doc.decls.retain(|d| !belongs_to(d, &name.text));
     }
     Ok(())
 }

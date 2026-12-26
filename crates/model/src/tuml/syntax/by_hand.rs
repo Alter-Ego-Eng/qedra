@@ -75,7 +75,7 @@ impl Parser<'_> {
             let t = &self.tokens[self.i];
             if self.i > begin
                 && t.pos.column == 1
-                && matches!(&t.tok, Tok::Word(w) if ["Add", "Replace", "Change", "Use", "Move", "Remove"].contains(&w.as_str()))
+                && matches!(&t.tok, Tok::Word(w) if ["Add", "Replace", "Change", "Use", "Move", "Written", "Remove"].contains(&w.as_str()))
             {
                 break;
             }
@@ -169,9 +169,24 @@ impl Parser<'_> {
                 description,
             });
         }
+        if self.eat_word("Written") {
+            self.word("against")?;
+            if self.at(&Tok::Colon) {
+                return Ok(Op::Original(self.declarations()?));
+            }
+            if !self.is_word("nothing") {
+                return self.error("\":\" or \"nothing\"");
+            }
+            self.bump();
+            self.word("it")?;
+            self.word("names")?;
+            self.punct(Tok::Period)?;
+            return Ok(Op::Original(Vec::new()));
+        }
         if !self.eat_word("Remove") {
-            return self
-                .error("\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\"");
+            return self.error(
+                "\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\", \"Written\" or \"Remove\"",
+            );
         }
         if self.eat_word("operation") {
             let name = self.name("an operation name")?;

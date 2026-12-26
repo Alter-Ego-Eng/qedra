@@ -1472,4 +1472,86 @@ def GrammarRule.description : GrammarRule → _root_.String
   | .GUses => "Element: grammar.\nits uses are exactly the rules each production names"
   | .GUnreachable => "Element: production.\nthe rule it defines can be reached from the start"
 
+/-- What `qed apply` and `qed merge` find when several people have changed
+  one model (`crates/core/src/conflicts.rs`, step 61): the kinds of
+  conflict, and what deserves a look though it merges. -/
+inductive MergeRule where
+  /-- Element: any.
+    two changes give a property of the element (its range, its
+    description, its condition) two different values; or a patch
+    replaces, changes or removes an element that is no longer as its
+    author had read it -/
+  | MProperty
+  /-- Element: any.
+    one change removes the element, and the other changes it or uses it -/
+  | MRemoved
+  /-- Element: any.
+    two changes give the name to two different elements -/
+  | MName
+  /-- Element: class, enumeration, state machine, operation.
+    two changes put the parts of the element, whose order matters, in
+    two different orders -/
+  | MOrder
+  /-- Element: any.
+    each change keeps the rules of the model alone, and both together
+    break one -/
+  | MTogether
+  /-- Element: any; a warning.
+    one change sets or bounds what the other's change reads: the gate
+    accepts both, and their authors have not seen them together -/
+  | MSurprising
+  /-- Element: class, enumeration, state machine, association, actor,
+    instance; a warning.
+    a patch that replaces an element with parts, and changes several of
+    them, says what it was written against (`Written against:`):
+    otherwise a change made by someone else since cannot be told from
+    the patch's own, and is lost -/
+  | MUnrecorded
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson MergeRule where
+  toJson
+    | .MProperty => .str "MProperty"
+    | .MRemoved => .str "MRemoved"
+    | .MName => .str "MName"
+    | .MOrder => .str "MOrder"
+    | .MTogether => .str "MTogether"
+    | .MSurprising => .str "MSurprising"
+    | .MUnrecorded => .str "MUnrecorded"
+
+instance : FromJson MergeRule where
+  fromJson?
+    | .str "MProperty" => .ok .MProperty
+    | .str "MRemoved" => .ok .MRemoved
+    | .str "MName" => .ok .MName
+    | .str "MOrder" => .ok .MOrder
+    | .str "MTogether" => .ok .MTogether
+    | .str "MSurprising" => .ok .MSurprising
+    | .str "MUnrecorded" => .ok .MUnrecorded
+    | _ => .error "expected a MergeRule"
+
+/-- Every value, in the order of the model. -/
+def MergeRule.all : _root_.List MergeRule :=
+  [.MProperty, .MRemoved, .MName, .MOrder, .MTogether, .MSurprising, .MUnrecorded]
+
+/-- The value's name in the model. -/
+def MergeRule.name : MergeRule → _root_.String
+  | .MProperty => "MProperty"
+  | .MRemoved => "MRemoved"
+  | .MName => "MName"
+  | .MOrder => "MOrder"
+  | .MTogether => "MTogether"
+  | .MSurprising => "MSurprising"
+  | .MUnrecorded => "MUnrecorded"
+
+/-- The value's description in the model (empty if it has none). -/
+def MergeRule.description : MergeRule → _root_.String
+  | .MProperty => "Element: any.\ntwo changes give a property of the element (its range, its\ndescription, its condition) two different values; or a patch\nreplaces, changes or removes an element that is no longer as its\nauthor had read it"
+  | .MRemoved => "Element: any.\none change removes the element, and the other changes it or uses it"
+  | .MName => "Element: any.\ntwo changes give the name to two different elements"
+  | .MOrder => "Element: class, enumeration, state machine, operation.\ntwo changes put the parts of the element, whose order matters, in\ntwo different orders"
+  | .MTogether => "Element: any.\neach change keeps the rules of the model alone, and both together\nbreak one"
+  | .MSurprising => "Element: any; a warning.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
+  | .MUnrecorded => "Element: class, enumeration, state machine, association, actor,\ninstance; a warning.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
+
 end Qed.Diagnostics

@@ -149,6 +149,17 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
         star(seq(vec![alt(vec![lit(","), lit("and")]), r("UPPER")])),
         lit("."),
     ]));
+    // What the patch was written against (step 61a) is written by tools: a
+    // writer offered the names of a model is not offered it.
+    if vocabulary.is_none() {
+        operations.push(seq(vec![
+            phrase("Written against"),
+            alt(vec![
+                seq(vec![lit(":"), plus(r("patch_declaration"))]),
+                seq(vec![phrase("nothing it names"), lit(".")]),
+            ]),
+        ]));
+    }
     let mut rules = vec![
         ("operation", alt(operations)),
         (

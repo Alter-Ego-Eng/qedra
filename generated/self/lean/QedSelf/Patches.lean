@@ -34,6 +34,13 @@ inductive Operation where
   /-- `Move State and Transition to Machines.`: declarations moved to
     another model, described when it is new. -/
   | Move (names : Array String) (destination : String) (description : Option String)
+  /-- `Written against:` and, as the author of the patch had read them, the
+    declarations its operations add to, replace, change or remove (step
+    61a). It changes nothing: the elements it does not hold did not exist
+    for the author, and one that differs from the model has been changed
+    since. Tools write it; `Written against nothing it names.` when
+    the patch only names what did not exist. -/
+  | Original (declarations : Array String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Operation.toJsonImpl : Operation → Json
@@ -44,6 +51,7 @@ partial def Operation.toJsonImpl : Operation → Json
   | .RemovalOfItems target items => .obj #[("RemovalOfItems", .obj #[("target", toJson target), ("items", (Json.ofArray toJson) items)])]
   | .Use models => .obj #[("Use", .obj #[("models", (Json.ofArray toJson) models)])]
   | .Move names destination description => .obj #[("Move", .obj #[("names", (Json.ofArray toJson) names), ("destination", toJson destination), ("description", (Json.ofOption toJson) description)])]
+  | .Original declarations => .obj #[("Original", .obj #[("declarations", (Json.ofArray toJson) declarations)])]
 
 instance : ToJson Operation := ⟨Operation.toJsonImpl⟩
 
@@ -57,6 +65,7 @@ partial def Operation.fromJsonImpl (j : Json) : Except String Operation := do
   | "RemovalOfItems" => return .RemovalOfItems (← body.getWith fromJson? "target") (← body.getWith (Json.toArray fromJson?) "items")
   | "Use" => return .Use (← body.getWith (Json.toArray fromJson?) "models")
   | "Move" => return .Move (← body.getWith (Json.toArray fromJson?) "names") (← body.getWith fromJson? "destination") (← body.getWith (Json.toOption fromJson?) "description")
+  | "Original" => return .Original (← body.getWith (Json.toArray fromJson?) "declarations")
   | t => throw s!"unknown Operation variant {t}"
 
 instance : FromJson Operation := ⟨Operation.fromJsonImpl⟩

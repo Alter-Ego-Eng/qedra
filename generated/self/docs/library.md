@@ -212,6 +212,9 @@ A model as a patch would leave it. Nothing is written.
 - `model`, optional `Document`.
 - `corrections`, list of `Correction`.
 - `json`, text: The result as `qed apply --dry-run --format json` prints it.
+- `conflicts`, list of `Conflict`: What the patch would undo of the changes made since it was written.
+- `patch`, optional text: The patch with what it was written against, for whoever applies it
+  later; none when the patch does not read.
 
 ### `Reviewed`
 
@@ -239,6 +242,25 @@ The files a profile generates from a model.
 - `gate`, optional text: Which gate answered, with its version.
 - `problems`, list of `Problem`.
 - `files`, list of `TextFile`: Each under the name of its cartridge; none when there is an error.
+
+### `Conflict`
+
+Two changes that one model cannot hold together, or cannot without a
+person's eye. Nothing is chosen: the sides are given as they are.
+
+- `rule`, text: The kind of conflict: a rule of the list `MergeRule` of the
+  diagnostics catalogue.
+- `element`, text: The qualified name of the element (`Order.quantity`).
+- `property`, optional text: The property both changed (`range`); none: the element as a whole.
+- `sentence`, text: What happened, in a sentence.
+- `base`, optional text: The element as both had read it; none: it did not exist.
+- `ours`, optional text: As the first change leaves it; none: it removes it, or changes it
+  only in part. Of a patch, the first change is the patch's.
+- `theirs`, optional text: As the other change leaves it; none: it removes it. Of a patch, the
+  other change is what the model has become since.
+- `dependents`, list of text: The elements that use one that is removed.
+- `changes`, list of text: For a rule that both changes break together: the smallest set of
+  changes found that breaks it, each in a sentence.
 
 ## Values
 

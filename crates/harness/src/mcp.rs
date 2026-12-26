@@ -89,12 +89,47 @@ impl Drop for TempPatch {
     }
 }
 
-fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String> {
+/// The models as the agent has read them, by path (step 61a): what a patch
+/// it then sends was written against. It costs the agent nothing.
+#[derive(Default)]
+struct Seen(std::collections::BTreeMap<String, String>);
+
+impl Seen {
+    /// The agent reads the model now.
+    fn reads(&mut self, model: &str) {
+        match std::fs::read_to_string(model) {
+            Ok(text) => self.0.insert(model.to_string(), text),
+            Err(_) => self.0.remove(model),
+        };
+    }
+
+    /// The model as the agent had read it, as a file for `--base`.
+    fn base(&self, model: &str) -> std::io::Result<Option<TempPatch>> {
+        self.0.get(model).map(|t| TempPatch::new(t)).transpose()
+    }
+
+    /// The agent's patch is applied: what it knows of the model is what it
+    /// had read with the patch, not what others have changed meanwhile.
+    fn applies(&mut self, model: &str, patch: &str) {
+        let after = match self.0.get(model) {
+            Some(read) => crate::patching::after(model, read, patch),
+            None => return,
+        };
+        match after {
+            Some(text) => self.0.insert(model.to_string(), text),
+            None => self.0.remove(model),
+        };
+    }
+}
+
+fn call(name: &str, args: &Value, seen: &mut Seen) -> std::result::Result<(String, bool), String> {
     let flag = |k: &str| args[k].as_bool().unwrap_or(false);
     Ok(match name {
         "context" => {
             let detail = args["detail"].as_str().unwrap_or("summary");
-            qed(&["context", &inside(args, "model")?, "--detail", detail])
+            let model = inside(args, "model")?;
+            seen.reads(&model);
+            qed(&["context", &model, "--detail", detail])
         }
         "grammar" => {
             let kind = args["kind"]
@@ -151,8 +186,16 @@ fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String>
             if flag("dry_run") {
                 a.push("--dry-run");
             }
-            let (text, failed) = qed(&a);
-            (text, failed)
+            let base = seen.base(&model).map_err(|e| e.to_string())?;
+            if let Some(base) = &base {
+                a.extend(["--base", base.path()]);
+            }
+            let before = std::fs::read_to_string(&model).ok();
+            let done = qed(&a);
+            if before != std::fs::read_to_string(&model).ok() {
+                seen.applies(&model, args["patch"].as_str().unwrap_or_default());
+            }
+            done
         }
         "review" => {
             let model = inside(args, "model")?;
@@ -163,7 +206,7 @@ fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String>
             )
             .map_err(|e| e.to_string())?;
             let review = TempPatch::new("").map_err(|e| e.to_string())?;
-            let (text, failed) = qed(&[
+            let mut a = vec![
                 "apply",
                 &model,
                 patch.path(),
@@ -172,13 +215,22 @@ fn call(name: &str, args: &Value) -> std::result::Result<(String, bool), String>
                 "markdown",
                 "--review",
                 review.path(),
-            ]);
+            ];
+            let base = seen.base(&model).map_err(|e| e.to_string())?;
+            if let Some(base) = &base {
+                a.extend(["--base", base.path()]);
+            }
+            let (text, failed) = qed(&a);
             match std::fs::read_to_string(review.path()) {
                 Ok(page) if !page.is_empty() => (page, failed),
                 _ => (text, true),
             }
         }
-        "render" => qed(&["render", &inside(args, "model")?]),
+        "render" => {
+            let model = inside(args, "model")?;
+            seen.reads(&model);
+            qed(&["render", &model])
+        }
         "generate" => {
             let profile = args["profile"]
                 .as_str()
@@ -263,6 +315,7 @@ fn respond(out: &mut impl Write, id: &Value, result: Value) -> Result<()> {
 pub fn run() -> Result<()> {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
+    let mut seen = Seen::default();
     for line in stdin.lock().lines() {
         let line = line?;
         if line.trim().is_empty() {
@@ -307,7 +360,7 @@ pub fn run() -> Result<()> {
                 } else {
                     json!({})
                 };
-                let (text, is_error) = match call(name, &args) {
+                let (text, is_error) = match call(name, &args, &mut seen) {
                     Ok(r) => r,
                     Err(e) => (e, true),
                 };

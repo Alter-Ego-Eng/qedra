@@ -15,6 +15,7 @@
 
 pub mod applying;
 pub mod checking;
+pub mod conflicts;
 pub mod contract;
 pub mod found;
 pub mod gate;

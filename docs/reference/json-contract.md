@@ -67,8 +67,13 @@ same object, byte for byte, as the `json` of its results.
 - `apply`: `applied`, whether the model file was rewritten (never with
   `--dry-run`); `corrections`, what `--fix` corrected in the patch
   (`{"title", "line", "column"}`); with `--dry-run`, `text`, the model as
-  the patch would leave it, and `model`, its canonical IR (as `qed parse
-  --format json` gives it).
+  the patch would leave it, `model`, its canonical IR (as `qed parse
+  --format json` gives it), and `patch`, the patch with
+  [what it was written against](../guide/patches.md#what-a-patch-was-written-against);
+  `conflicts`, what the patch would undo of the changes made since it was
+  written, each also a problem: `{"rule", "element", "property", "sentence",
+  "base", "ours", "theirs", "dependents", "changes"}`, with `ours` the
+  patch's side and `theirs` the model's of now (`null`: not there).
 
 ## Stability
 

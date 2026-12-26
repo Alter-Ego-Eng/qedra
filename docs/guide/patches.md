@@ -41,11 +41,9 @@ accepts it, use [the change loop](change-loop.md): `qed change`.
 
 `Patch for Shop, version 1.` names the model and the version the patch was
 written against. qed refuses a patch for another model or another version. The
-version changes only when you change it: if someone else has changed the model since
-you read it, at the same version, a `Replace:` puts back what you had read and their
-change is lost. Read the model again before you replace, look at the review, and
-prefer `Add:` (and `Change:` for instances), which keeps what it does not name. qed will find such
-patches itself ([step 61](../roadmap/61-many-contributors.md)).
+version changes only when you change it, so it does not say whether someone else has
+changed the model since you read it: [the record](#what-a-patch-was-written-against)
+does.
 
 `>` lines right after the header describe the model itself: they set its
 description, or replace the one it has.
@@ -85,6 +83,7 @@ Operations run in order. Each one is one of:
 | `Remove from Courtyard:` then items | Removes values or links written for an [instance](instances.md) (`- plot area`), named without an article; each must be written. |
 | `Remove from state machine Lifecycle for an Order:` then items | Removes states (`- state Shipped`, together with its transitions) and transitions, written as in the model without condition and effects (`- on cancel, Placed becomes Cancelled`). |
 | `Move State, Transition and StateMachine to Machines.` | Moves classes (with their rules, derived values and state machines), enumerations and associations to another model of the directory, created when new (a `>` description may follow); the model then uses it. A patch of its own: see [Moving declarations](#moving-declarations). |
+| `Written against:` followed by declarations | Changes nothing: [what the patch was written against](#what-a-patch-was-written-against), written by tools. |
 | `Use House.` | Adds models of the directory to those the model uses, so that it can name their classes ([instances](instances.md) of another model). |
 
 When only transitions are added to an existing state machine, the states line
@@ -97,6 +96,48 @@ Add:
   State machine Lifecycle for an Order:
     - on reopen, Cancelled becomes Draft
 ```
+
+## What a patch was written against
+
+Ada and Ben read the same `Shop`. Ada's patch adds the value `GBP` to the currencies.
+Ben's replaces the same enumeration to describe it, with the values as he had read them.
+Applied after Ada's, it would drop `GBP`. So a patch can say what its author had
+read of the elements it names, in the words of the model:
+
+```tpatch
+Patch for Shop, version 1.
+
+Replace:
+  A Currency is one of: EUR, USD.
+  > The currencies a customer may pay in.
+
+Written against:
+  A Currency is one of: EUR, USD.
+```
+
+You never write this part, and neither does an LLM:
+
+- `qed apply MODEL PATCH --record` writes it into the patch (with `--dry-run`, the
+  model stays as it is). Do so before you send a patch to someone.
+- `qed apply MODEL PATCH --base FILE` takes the model as the author had read it, for a
+  patch that does not say.
+- `qed mcp` remembers each model as the agent read it with `context`, and `qed change`
+  the model its rounds started from.
+- The [library](library.md) gives the patch with its record as `patch` of `apply`'s
+  result.
+
+The record changes nothing in the model. An element that is not today as the record
+says, laid out differently or not, has been changed since: a conflict. The model is left as it is,
+and the report shows the element as it was read, as it is now and as the patch writes it
+(rules `M.Property`, `M.Removed` and `M.Name` of the
+[diagnostics](../reference/diagnostics.md)). An element the record does not hold did not
+exist for the author. `Add:` to an element that is still there is no conflict, since it keeps
+what is there.
+
+A patch without a record is applied as before. If it replaces an element and changes
+several of its parts, or drops one, qed cannot tell what its author meant from what
+someone else has changed since: it says what the patch does, with the warning
+`M.Unrecorded`.
 
 ## Moving declarations
 

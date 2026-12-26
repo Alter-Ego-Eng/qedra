@@ -381,6 +381,9 @@ pub enum Op {
     /// one then uses, whose classes it names (instances of another model's
     /// classes, step 38a).
     Use(Vec<Ident>),
+    /// `Written against:` and the declarations the other operations name, as
+    /// the author of the patch had read them (step 61a); it changes nothing.
+    Original(Vec<Decl>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

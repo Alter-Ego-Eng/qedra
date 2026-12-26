@@ -10,6 +10,7 @@ from .codec import DecodeError, decode, encode, from_data, to_data
 from .model import (
     Applied,
     Checked,
+    Conflict,
     Correction,
     Detail,
     Document,
@@ -36,6 +37,7 @@ from .values import InvalidValueError, Personal
 __all__ = [
     "Applied",
     "Checked",
+    "Conflict",
     "Correction",
     "DecodeError",
     "Detail",

@@ -14,6 +14,24 @@ use super::syntax::{Decl, Document};
 /// Element identifier to the position of the name that introduces it.
 pub type SourceMap = BTreeMap<String, Pos>;
 
+/// The elements one declaration declares, itself and its parts.
+pub(crate) fn of(d: &Decl) -> SourceMap {
+    let mut map = positions(&Document {
+        name: super::syntax::Ident {
+            text: String::new(),
+            pos: Pos::default(),
+        },
+        version: 1,
+        uses: Vec::new(),
+        libraries: Vec::new(),
+        description: None,
+        decls: vec![d.clone()],
+        lines: Vec::new(),
+    });
+    map.remove("");
+    map
+}
+
 pub fn positions(doc: &Document) -> SourceMap {
     let mut map = SourceMap::new();
     let mut put = |id: String, pos: Pos| {

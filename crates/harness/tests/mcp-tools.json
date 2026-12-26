@@ -79,7 +79,7 @@
     "name": "check"
   },
   {
-    "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. dry_run returns the patched model without writing it.",
+    "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. dry_run returns the patched model without writing it.",
     "inputSchema": {
       "properties": {
         "dry_run": {

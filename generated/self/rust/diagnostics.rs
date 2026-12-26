@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "AssemblyRule",
     "CodeRule",
     "GrammarRule",
+    "MergeRule",
 ];
 
 /// The rules of the model gate (`lean/Qed/Gate.lean`, `qed-check IR.json`):
@@ -1607,6 +1608,96 @@ impl GrammarRule {
             }
             Self::GUnreachable => {
                 "Element: production.\nthe rule it defines can be reached from the start"
+            }
+        }
+    }
+}
+
+/// What `qed apply` and `qed merge` find when several people have changed
+/// one model (`crates/core/src/conflicts.rs`, step 61): the kinds of
+/// conflict, and what deserves a look though it merges.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum MergeRule {
+    /// Element: any.
+    /// two changes give a property of the element (its range, its
+    /// description, its condition) two different values; or a patch
+    /// replaces, changes or removes an element that is no longer as its
+    /// author had read it
+    MProperty,
+    /// Element: any.
+    /// one change removes the element, and the other changes it or uses it
+    MRemoved,
+    /// Element: any.
+    /// two changes give the name to two different elements
+    MName,
+    /// Element: class, enumeration, state machine, operation.
+    /// two changes put the parts of the element, whose order matters, in
+    /// two different orders
+    MOrder,
+    /// Element: any.
+    /// each change keeps the rules of the model alone, and both together
+    /// break one
+    MTogether,
+    /// Element: any; a warning.
+    /// one change sets or bounds what the other's change reads: the gate
+    /// accepts both, and their authors have not seen them together
+    MSurprising,
+    /// Element: class, enumeration, state machine, association, actor,
+    /// instance; a warning.
+    /// a patch that replaces an element with parts, and changes several of
+    /// them, says what it was written against (`Written against:`):
+    /// otherwise a change made by someone else since cannot be told from
+    /// the patch's own, and is lost
+    MUnrecorded,
+}
+
+impl MergeRule {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 7] = [
+        Self::MProperty,
+        Self::MRemoved,
+        Self::MName,
+        Self::MOrder,
+        Self::MTogether,
+        Self::MSurprising,
+        Self::MUnrecorded,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::MProperty => "MProperty",
+            Self::MRemoved => "MRemoved",
+            Self::MName => "MName",
+            Self::MOrder => "MOrder",
+            Self::MTogether => "MTogether",
+            Self::MSurprising => "MSurprising",
+            Self::MUnrecorded => "MUnrecorded",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::MProperty => {
+                "Element: any.\ntwo changes give a property of the element (its range, its\ndescription, its condition) two different values; or a patch\nreplaces, changes or removes an element that is no longer as its\nauthor had read it"
+            }
+            Self::MRemoved => {
+                "Element: any.\none change removes the element, and the other changes it or uses it"
+            }
+            Self::MName => "Element: any.\ntwo changes give the name to two different elements",
+            Self::MOrder => {
+                "Element: class, enumeration, state machine, operation.\ntwo changes put the parts of the element, whose order matters, in\ntwo different orders"
+            }
+            Self::MTogether => {
+                "Element: any.\neach change keeps the rules of the model alone, and both together\nbreak one"
+            }
+            Self::MSurprising => {
+                "Element: any; a warning.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
+            }
+            Self::MUnrecorded => {
+                "Element: class, enumeration, state machine, association, actor,\ninstance; a warning.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
             }
         }
     }

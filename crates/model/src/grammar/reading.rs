@@ -841,7 +841,7 @@ mod tests {
         assert_eq!(default, None);
         assert_eq!(
             expected,
-            "\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\""
+            "\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\", \"Written\" or \"Remove\""
         );
     }
 
