@@ -613,9 +613,10 @@ The Command Gen has:
 > `generated/mcp/<model>/python-mcp/`. `firestore` writes [Python
 > Firestore repositories](firestore.md) of the model's classes, with
 > indexes and rules, to `generated/firestore/<model>/python-firestore/`.
-> A profile can also run [command cartridges](commands.md), programs
-> outside qed named under `[commands.NAME]`. `--check` fails if the
-> committed output differs
+> `types` writes the [types of the model's data in Python](types.md) to
+> `generated/types/<model>/python-types/`. A profile can also run
+> [command cartridges](commands.md), programs outside qed named under
+> `[commands.NAME]`. `--check` fails if the committed output differs
   - words: "gen"
   - synopsis: "PROFILE [--model MODEL] [--out DIR] [--check]"
   - summary: "generate artifacts for profiles/PROFILE.toml; a deployment profile lowers MODEL (gates included) into generated/PROFILE/<service>/<cartridge>/ (or DIR/<cartridge>/); --check: fail if the committed output differs"

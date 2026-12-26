@@ -59,6 +59,14 @@ The id type of a Class is (the name of the class followed by "Identity" if there
 > The type of the identifiers of the class: `RunId`, or `RunIdentity` in a
 > model that has a `RunId` of its own.
 
+The target type of an Attribute is (the id type of the Class identified by the target of the type of the attribute if there is a class of the classes of the model such that the id of the class is equal to the target of the type of the attribute, otherwise the target of the type of the attribute followed by "Id").
+> A reference may name a class of a model that uses this one (`An
+> EnumLiteral is defined in Qed.`): its identifiers have a type all the
+> same.
+
+The distant of a Model are each code element of the declared of the model such that (there is an attribute of the attrs of the classes of the model such that (the kind of the attribute is equal to "Ref" and the target of the type of the attribute is equal to the name of the code element)) and not (there is a class of the classes of the model such that the id of the class is equal to the name of the code element).
+> The classes of other models it refers to.
+
 The scalar of a PrimTypeRef is ("Truth" if the prim of the prim type ref is equal to "Bool", "Whole" if the prim of the prim type ref is equal to "Int", "Fractional" if the prim of the prim type ref is equal to "Decimal", "Text" if the prim of the prim type ref is equal to "String", "Moment" if the prim of the prim type ref is equal to "Moment", "Day" if the prim of the prim type ref is equal to "Date", otherwise "Identity").
 
 The unit type of an Attribute is (the name of the unit of the attribute followed by "With" followed by the decimals of the attribute followed by "Decimals" if the attribute has a unit and the attribute has a decimals, the name of the unit of the attribute if the attribute has a unit, otherwise nothing).
@@ -121,7 +129,7 @@ Make a DataTypes from a Model and a Profile:
   - name: the name of the model
   - version: the version of the model
   - description: the description of the model
-  - names: (for each class of each class of the classes of the model such that the pointed of the class is equal to true sorted by the number of the chain of the class, a NamedType, the identifier, from the class) followed by (a NamedType, the any identifier, from each attribute of the plain identifiers of the model such that the attribute is equal to the first of the plain identifiers of the model) followed by a NamedType from each text format of the formats of the model followed by a NamedType, the unit, from each attribute of the units of the model
+  - names: (for each class of each class of the classes of the model such that the pointed of the class is equal to true sorted by the number of the chain of the class, a NamedType, the identifier, from the class) followed by (a NamedType, the any identifier, from each attribute of the plain identifiers of the model such that the attribute is equal to the first of the plain identifiers of the model) followed by (for each word of the distinct name of the distant of the model, a NamedType with name (the word followed by "Id"), base "Identity", general nothing, description ("The identifier of " followed by the article of the word followed by " " followed by the word followed by ", which another model describes.") and pattern nothing) followed by a NamedType from each text format of the formats of the model followed by a NamedType, the unit, from each attribute of the units of the model
   - choices: a ChoiceType from each enum of the enums of the model followed by a ChoiceType, the states, from each class of the objects of the model such that the number of the machines of the class is greater than 0
   - records: a RecordType from each class of the objects of the model, and the profile
   - unions: a UnionType from each class of the classes of the model such that the abstract of the class is equal to true
@@ -236,7 +244,7 @@ Make a FieldType, the link, from an Association:
 
 Make a ValueType from an Attribute and a Class:
   - scalar: ("Identity" if the kind of the attribute is equal to "Ref", the scalar of the type of the attribute if the type of the attribute is a PrimTypeRef, otherwise nothing)
-  - named: (the id type of the Class identified by the target of the type of the attribute if the kind of the attribute is equal to "Ref", the target of the type of the attribute if not (the type of the attribute is a PrimTypeRef), the unit type of the attribute if the attribute has a unit, the name of the TextFormat identified by the kind of the named kind of the attribute if the attribute has a named kind, the name of the TextFormat identified by the format of the attribute if the attribute has a format, nothing if the prim of the type of the attribute is not equal to "Id", the id type of the holder of the attribute if the name of the attribute is equal to "id", otherwise "Identifier")
+  - named: (the target type of the attribute if the kind of the attribute is equal to "Ref", the target of the type of the attribute if not (the type of the attribute is a PrimTypeRef), the unit type of the attribute if the attribute has a unit, the name of the TextFormat identified by the kind of the named kind of the attribute if the attribute has a named kind, the name of the TextFormat identified by the format of the attribute if the attribute has a format, nothing if the prim of the type of the attribute is not equal to "Id", the id type of the holder of the attribute if the name of the attribute is equal to "id", otherwise "Identifier")
   - personal: whether the sensitivity of the attribute is equal to "Personal"
   - limits: the limits of the attribute
 

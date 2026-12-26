@@ -1,0 +1,27 @@
+Patch for Commands, version 1.
+
+Replace:
+  The Command Gen has:
+  > Run the profile's cartridges (`profiles/PROFILE.toml`). `self`
+  > regenerates qed's own types. `local` and `cloud` lower `MODEL` (both
+  > gates included) and write a [service and its deployment](services.md)
+  > to `generated/PROFILE/<service>/<cartridge>/`, or to
+  > `DIR/<cartridge>/`. `embedded` checks `MODEL` and writes [C for a
+  > microcontroller](embedded.md) to
+  > `generated/embedded/<model>/c-embedded/`; `hardware` writes
+  > [SystemVerilog](hardware.md) to `generated/hardware/<model>/verilog/`;
+  > `wasm` writes a [WebAssembly component](wasm.md) and its `no_std` core
+  > to `generated/wasm/<model>/`. `mcp` writes a [Python MCP
+  > server](mcp.md) serving the model's library operations as tools to
+  > `generated/mcp/<model>/python-mcp/`. `firestore` writes [Python
+  > Firestore repositories](firestore.md) of the model's classes, with
+  > indexes and rules, to `generated/firestore/<model>/python-firestore/`.
+  > `types` writes the [types of the model's data in Python](types.md) to
+  > `generated/types/<model>/python-types/`. A profile can also run
+  > [command cartridges](commands.md), programs outside qed named under
+  > `[commands.NAME]`. `--check` fails if the committed output differs
+    - words: "gen"
+    - synopsis: "PROFILE [--model MODEL] [--out DIR] [--check]"
+    - summary: "generate artifacts for profiles/PROFILE.toml; a deployment profile lowers MODEL (gates included) into generated/PROFILE/<service>/<cartridge>/ (or DIR/<cartridge>/); --check: fail if the committed output differs"
+    - arguments: ArgProfile
+    - flags: FlagModel, FlagOutDir and FlagCheck

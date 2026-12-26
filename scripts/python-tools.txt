@@ -4,6 +4,8 @@
 ruff==0.14.11
 mypy==1.19.1
 bandit==1.9.4
+annotated-types>=0.6,<1
+pydantic>=2,<3
 google-cloud-firestore>=2.16,<3
 mcp>=1.10,<2
 lark==1.2.2

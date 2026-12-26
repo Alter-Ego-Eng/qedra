@@ -11,6 +11,7 @@ use std::process::{Command, Stdio};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_cartridge_python_types::PythonTypes;
 use qed_mda::Profile;
+use qed_model::ir::Model;
 
 const RULES: &str = "E,F,W,I,N,UP,B,S,SIM,C4,PIE,RET,RUF";
 
@@ -108,10 +109,10 @@ fn what_it_cannot_say_is_refused() {
     assert!(empty.contains("without kinds"), "{empty}");
     let twice = refused("A Box has:\n  - id: integer from 0 to 9\n");
     assert!(twice.contains("the same name"), "{twice}");
-    let types = refused("A BoxState is one of: One, Two.\n\nA Box has:\n  - size: integer from 0 to 9, initially 0\n\nState machine State for a Box:\n  - states: Open (initial)\n  - on go, Open becomes Open\n");
+    let types = refused(
+        "A BoxState is one of: One, Two.\n\nA Box has:\n  - size: integer from 0 to 9, initially 0\n\nState machine State for a Box:\n  - states: Open (initial)\n  - on go, Open becomes Open\n",
+    );
     assert!(types.contains("two types"), "{types}");
-    let word = refused("A Personal is one of: One, Two.\n\nA Box has:\n  - size: Personal\n");
-    assert!(word.contains("rename it"), "{word}");
 }
 
 /// Closes a docstring, a comment and a string of several languages.
@@ -136,6 +137,11 @@ A RoundLid is a kind of Lid and has:
 
 A Code is text of at most 9 characters written as one or more characters of "\"'\\[]{}".
 > HOSTILE
+
+A Personal is one of: Literal, Decimal.
+
+A Decimal is a kind of Lid and has:
+  - size: Personal, initially Decimal
 
 A Box has:
 > HOSTILE
@@ -208,6 +214,9 @@ fn ruff_accepts(dir: &Path) {
         "--no-cache",
         "--output-format=concise",
         &format!("--select={RULES}"),
+        // `Secret` names a value of an enumeration (accepted-findings.tsv);
+        // a class called `Decimal` is escaped as `Decimal_`.
+        "--ignore=S105,N801",
     ];
     for args in [&layout[..], &rules[..]] {
         let Ok(r) = Command::new("ruff")
@@ -226,6 +235,58 @@ fn ruff_accepts(dir: &Path) {
             String::from_utf8_lossy(&r.stdout),
             String::from_utf8_lossy(&r.stderr)
         );
+    }
+}
+
+/// The same cartridge writes the types of any of qed's own models, by the
+/// settings of the profile `self` alone.
+#[test]
+fn every_self_model_gives_clean_types() {
+    fn read(name: &str, done: &mut Vec<(String, Model)>) -> Vec<Model> {
+        let path = root().join("model/self").join(format!("{name}.tuml"));
+        let text = std::fs::read_to_string(path).unwrap();
+        // `Model Machines, version 1, uses Expressions and Types.`
+        let header = text.lines().next().unwrap().trim_end_matches('.');
+        let uses = header.split("uses ").nth(1).unwrap_or("");
+        let uses = uses.replace(" and ", ", ");
+        let mut used: Vec<Model> = Vec::new();
+        for u in uses.split(", ").filter(|u| !u.is_empty()) {
+            let file = u.trim().to_ascii_lowercase();
+            for m in read(&file, done) {
+                if !used.iter().any(|k| k.name == m.name) {
+                    used.push(m);
+                }
+            }
+        }
+        let model = qed_model::tuml::parse_with(&text, &used).unwrap();
+        if !done.iter().any(|(n, _)| n == name) {
+            done.push((name.to_string(), model.clone()));
+        }
+        used.push(model);
+        used
+    }
+    let profile = std::fs::read_to_string(root().join("profiles/self.toml")).unwrap();
+    let profile = profile.replace("models = [\"Qed\"]", "");
+    let profile = Profile::parse(&profile).unwrap();
+    for path in &profile.models {
+        let name = Path::new(path).file_stem().unwrap().to_str().unwrap();
+        let mut used = read(name, &mut Vec::new());
+        let model = used.pop().unwrap();
+        let mut out = Emitter::default();
+        let made = PythonTypes.run(
+            &Input {
+                used: &used,
+                model: &model,
+                profile: "self",
+                platform: None,
+                cartridges: &[],
+                settings: Some(&profile),
+            },
+            &mut out,
+        );
+        made.unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(out.files().keys().all(|p| p.starts_with("python/")));
+        written(&out, name, ruff_accepts);
     }
 }
 

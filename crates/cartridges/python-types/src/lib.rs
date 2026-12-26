@@ -57,14 +57,15 @@ impl Cartridge for PythonTypes {
         let model = prepared(&whole);
         let module = made(&model, &types, input)?;
         let package = format!("{}_types", naming::snake(&model.name).trim_matches('_'));
-        // qed's own types are beside its Rust and Lean, in `generated/self`.
-        let root = match input.profile {
-            "self" => "python/",
-            _ => "",
-        };
+        // qed's own types are packages beside its Rust and Lean, in
+        // `generated/self`, for a distribution that holds several.
+        let own = input.profile == "self";
+        let root = if own { "python/" } else { "" };
         let mut emit = |path: &str, text: String| out.emit(format!("{root}{path}"), text);
-        emit("pyproject.toml", pyproject(&model, &package))?;
-        emit(".gitignore", "__pycache__/\n*.egg-info/\n".into())?;
+        if !own {
+            emit("pyproject.toml", pyproject(&model, &package))?;
+            emit(".gitignore", "__pycache__/\n*.egg-info/\n".into())?;
+        }
         emit(
             &format!("{package}/__init__.py"),
             init(&model, &module, &types),

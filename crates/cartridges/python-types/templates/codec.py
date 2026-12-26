@@ -178,7 +178,7 @@ def _choice(values: dict[str, Any]) -> Reader:
 
 def _union(kinds: tuple[Any, ...]) -> Reader:
     """An object of one of several classes, which its data names."""
-    named = {k.__name__: k for k in kinds}
+    named = {key(k.__name__): k for k in kinds}
     if not CANONICAL:
         named = {get_args(types_of(k)["kind"])[0]: k for k in kinds}
 
@@ -300,7 +300,7 @@ def to_data(value: object) -> Any:
         cls: Any = type(value)
         data = {word: to_data(getattr(value, name)) for name, word in _keys(cls)}
         if CANONICAL and hasattr(cls, "__kind_of__"):
-            return {cls.__name__: data}
+            return {key(cls.__name__): data}
         return data
     return value
 

@@ -175,7 +175,9 @@ text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
 inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
-`RUST_INNER_DOC` as `//!` the same way; any other class (`WORD`,
+`RUST_INNER_DOC` as `//!` the same way, `PYTHON_STRING` as a Python literal,
+`PYTHON_DOC` and `PYTHON_MODULE_DOC` as docstrings wrapped to 88 columns, of a
+member of a class and of a module; any other class (`WORD`,
 `NATURAL`) writes the value as it is.
 
 **Reading from a printing grammar (step 56b).** The grammar that prints

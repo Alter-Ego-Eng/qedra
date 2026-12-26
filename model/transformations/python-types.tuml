@@ -12,6 +12,18 @@ The hiding words of a Target are the reserved of the target followed by the text
 > A field with one of these names would hide a type the fields after it
 > are written with: it is escaped as a reserved word is.
 
+The kept names of a Target are the texts "Annotated", "CONFIG", "Decimal", "DecodeError", "False", "Ge", "Gt", "InvalidValueError", "Le", "Literal", "Lt", "MaxLen", "MinLen", "NewType", "None", "Personal", "True", "TypeAlias" and "Written".
+> The names the module and the package use themselves: a class with one of
+> them is escaped (`Decimal_`), and keeps its name in JSON.
+
+The type name of a NamedType is (the name of the named type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the named type, otherwise the name of the named type).
+
+The type name of a ChoiceType is (the name of the choice type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the choice type, otherwise the name of the choice type).
+
+The type name of a RecordType is (the name of the record type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the record type, otherwise the name of the record type).
+
+The type name of a UnionType is (the name of the union type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the name of the union type, otherwise the name of the union type).
+
 The attribute name of a FieldType is (the snake case of the name of the field type followed by the escape suffix of the target if there is a word of the hiding words of the target such that the word is equal to the snake case of the name of the field type, otherwise the snake case of the name of the field type).
 
 The attribute name of an Attribute is (the snake case of the name of the attribute followed by the escape suffix of the target if there is a word of the hiding words of the target such that the word is equal to the snake case of the name of the attribute, otherwise the snake case of the name of the attribute).
@@ -22,7 +34,7 @@ The spelled of a ValueType is the spelling of the first of (each written of the 
 
 The spelled of a NamedType is the spelling of the first of (each written of the values of the target such that the kind of the written is equal to ("Integers" if the base of the named type is equal to "Whole", "Identifiers" if the base of the named type is equal to "Identity", otherwise "Texts")).
 
-The bare of a ValueType is a Name with text ((the named of the value type if the value type has a named, otherwise the spelled of the value type)).
+The bare of a ValueType is a Name with text ((the spelled of the value type if the value type has no named, the named of the value type followed by the escape suffix of the target if there is a word of the kept names of the target such that the word is equal to the named of the value type, otherwise the named of the value type)).
 
 The limited of a ValueType is (a Subscript with head "Annotated" and items (the bare of the value type followed by an Expression from each limit of the limits of the value type, and the value type) if the number of the limits of the value type is greater than 0, otherwise the bare of the value type).
 
@@ -43,13 +55,13 @@ The exact of a DecimalLit is a Call with function "Decimal" and arguments (a Tex
 
 The exact of a StringLit is a TextLiteral with text the value of the string lit.
 
-The exact of an EnumLit is a Name with text (the literal of the enum lit followed by (the escape suffix of the target if there is a choice of the choices of the data types such that there is a value of the values of the choice such that (the member of the value is not equal to the name of the value and the literal of the enum lit is equal to the name of the choice followed by "." followed by the name of the value), otherwise "")).
+The exact of an EnumLit is a Name with text the first of (for each choice type of the choices of the data types, for each choice option of the values of the choice type such that the literal of the enum lit is equal to the name of the choice type followed by "." followed by the name of the choice option, ("" followed by the type name of the choice type followed by "." followed by the member of the choice option)).
 
 The exact of a Unary is a Minus with operand the exact of the operand of the unary.
 
 The given of a FieldType is (a Call with function "Decimal" and arguments (a TextLiteral with text ("" followed by the value of the initial of the field type)) if the initial of the field type is an IntLit and the scalar of the type of the field type is equal to "Fractional", otherwise the exact of the initial of the field type).
 
-The typed of a FieldType is (a Call with function the named of the type of the field type and arguments the given of the field type if the type of the field type has a named and the type of the field type has a scalar, otherwise the given of the field type).
+The typed of a FieldType is (a Call with function the text of the bare of the type of the field type and arguments the given of the field type if the type of the field type has a named and the type of the field type has a scalar, otherwise the given of the field type).
 
 The home of a FieldType is the first of (each record of the records of the data types such that there is a field of the fields of the record such that the field is equal to the field type).
 
@@ -191,9 +203,6 @@ The verdicts of a RecordType are for each checked rule of the rules of the recor
 
 The checking of a RecordType is a FunctionItem with name "__post_init__", parameters "self", result "None" and body ((a StatementItem with value (a Call with function "check_values" and arguments (a Name with text "self"))) followed by (a StatementItem with value (a Call with function "check_owner" and arguments ((a Name with text "self") followed by (for each owner of the owners of the record type, a TextLiteral with text the snake case of the owner))) if the number of the owners of the record type is greater than 0, otherwise nothing) followed by (nothing if the number of the rules of the record type is equal to 0, a WithItem with context "exact()" and body the verdicts of the record type if the sums of the record type is equal to true, otherwise the verdicts of the record type)).
 
-The kept names of a DataTypes are the texts "Annotated", "Decimal", "DecodeError", "False", "Ge", "Gt", "InvalidValueError", "Le", "Literal", "Lt", "MaxLen", "MinLen", "NewType", "None", "Personal", "True", "TypeAlias" and "Written".
-> The names the module and the package use themselves.
-
 The typing names of a DataTypes are each word of the texts "Annotated", "Literal", "NewType" and "TypeAlias" such that (the word is equal to "Annotated" and (there is a Limit within the data types or the bounded of the data types is equal to true)) or (the word is equal to "Literal" and there is a record of the records of the data types such that the tagged of the record is equal to true) or (the word is equal to "NewType" and the number of the names of the data types is greater than 0) or (the word is equal to "TypeAlias" and the number of the unions of the data types is greater than 0).
 
 The bounded of a DataTypes is whether there is a FieldType within the data types such that (the field type has a minimum or the field type has a maximum).
@@ -203,7 +212,7 @@ The limit names of a DataTypes are each word of the texts "Ge", "Gt", "Le", "Lt"
 
 The value names of a DataTypes are each word of the texts "CONFIG", "Personal", "Written", "check_owner", "check_rule", "check_values" and "exact" such that (the word is equal to "CONFIG" and the number of the records of the data types is greater than 0) or (the word is equal to "Personal" and there is a ValueType within the data types such that the personal of the value type is equal to true) or (the word is equal to "Written" and there is a NamedType within the data types such that the named type has a pattern) or (the word is equal to "check_owner" and the checks of the data types is equal to true and there is a record of the records of the data types such that the number of the owners of the record is greater than 0) or (the word is equal to "check_rule" and the checks of the data types is equal to true and there is a record of the records of the data types such that the number of the rules of the record is greater than 0) or (the word is equal to "check_values" and the checks of the data types is equal to true and the number of the records of the data types is greater than 0) or (the word is equal to "exact" and the checks of the data types is equal to true and there is a record of the records of the data types such that the sums of the record is equal to true).
 
-Refuse a DataTypes if there is a word of the name of the names of the data types followed by the name of the choices of the data types followed by the name of the records of the data types followed by the name of the unions of the data types such that there is a name of the kept names of the data types such that the name is equal to the word: "a class, an enumeration or a kind of text has a name that the generated Python uses (" followed by the concatenation of (for each kept of the kept names of the data types, (the kept followed by " ")) followed by "): rename it".
+The kind names of a UnionType are the type name of (each record type of the records of the data types such that there is a kind of the kinds of the union type such that the kind is equal to the name of the record type).
 
 Make a Module from a DataTypes and a Model and a Target:
   - documentation: "The types of the model " followed by the name of the data types followed by " (version " followed by the version of the data types followed by ")." followed by a blank line followed by (the description of the data types followed by a blank line if the data types has a description, otherwise "") followed by ("An object is checked when it is made: its values, and the rules that read nothing else; `UNCHECKED_RULES` names the rules that are not." if the checks of the data types is equal to true, otherwise "No object is checked when it is made, neither its values nor a rule of the model.") followed by a blank line followed by "Generated by qed (cartridge `python-types`) from the model; do not edit."
@@ -224,9 +233,9 @@ Make a Call from a Limit and a ValueType when the kind of the limit is not equal
   - arguments: (a Call with function "Decimal" and arguments (a TextLiteral with text the amount of the limit) if the scalar of the value type is equal to "Fractional", otherwise a Name with text the amount of the limit)
 
 Make a Definition from a NamedType:
-  - target: the name of the named type
+  - target: the type name of the named type
   - annotation: nothing
-  - value: a Call with function "NewType" and arguments ((a TextLiteral with text the name of the named type) followed by a Name with text ((the general of the named type if the named type has a general, otherwise the spelled of the named type)))
+  - value: a Call with function "NewType" and arguments ((a TextLiteral with text the type name of the named type) followed by a Name with text ((the general of the named type if the named type has a general, otherwise the spelled of the named type)))
   - documentation: the description of the named type
 
 Make a Definition, the format, from a NamedType:
@@ -242,9 +251,9 @@ Make a Definition, the default, from a FieldType:
   - documentation: nothing
 
 Make a Definition from a UnionType:
-  - target: the name of the union type
+  - target: the type name of the union type
   - annotation: a Name with text "TypeAlias"
-  - value: (a Name with text the first of the kinds of the union type if the number of the kinds of the union type is equal to 1, otherwise a Chain with start (a Name with text the first of the kinds of the union type) and links (for each kind of the kinds of the union type such that the kind is not equal to the first of the kinds of the union type, a Link with operator "Either" and operand (a Name with text the kind)))
+  - value: (a Name with text the first of the kind names of the union type if the number of the kind names of the union type is equal to 1, otherwise a Chain with start (a Name with text the first of the kind names of the union type) and links (for each kind of the kind names of the union type such that the kind is not equal to the first of the kind names of the union type, a Link with operator "Either" and operand (a Name with text the kind)))
   - documentation: the description of the union type
 
 Make a Definition, the unchecked, from a DataTypes:
@@ -255,17 +264,17 @@ Make a Definition, the unchecked, from a DataTypes:
 
 Make a ClassItem from a ChoiceType:
   - decorators: nothing
-  - name: the name of the choice type
+  - name: the type name of the choice type
   - bases: the texts "str" and "enum.Enum"
   - documentation: the description of the choice type
   - body: a BlankLine from the data types followed by (for each option of the values of the choice type, an AssignmentItem with target the member of the option, value (a TextLiteral with text the name of the option) and documentation the description of the option) followed by a BlankLine from the data types followed by an AssignmentItem with target "__str__", value (a Name with text "str.__str__") and documentation nothing
 
 Make a ClassItem from a RecordType and a DataTypes:
   - decorators: a Call with function "dataclass" and arguments ((a Name with text "frozen=True") followed by (a Name with text "slots=True") followed by a Name with text "kw_only=True")
-  - name: the name of the record type
+  - name: the type name of the record type
   - bases: nothing
   - documentation: the description of the record type followed by (the concatenation of (for each rule of the unchecked of the record type, (a blank line followed by "Not checked when it is made: the rule `" followed by the rule of the rule followed by "`, which " followed by the reason of the rule followed by ".")) if the checks of the data types is equal to true, otherwise "")
-  - body: a BlankLine from the data types followed by (an AssignmentItem with target "__pydantic_config__", value (a Name with text "CONFIG") and documentation nothing) followed by (an AssignmentItem with target "__kind_of__", value (a TextLiteral with text the general of the record type) and documentation nothing if the record type has a general and the tagged of the record type is equal to false, otherwise nothing) followed by a BlankLine from the data types followed by (a FieldItem with name "kind", annotation (a Subscript with head "Literal" and items (a TextLiteral with text the name of the record type)), initial (a TextLiteral with text the name of the record type) and documentation nothing if the tagged of the record type is equal to true, otherwise nothing) followed by a FieldItem from each field type of the fields of the record type followed by (a BlankLine from the data types followed by the checking of the record type if the checks of the data types is equal to true, otherwise nothing)
+  - body: a BlankLine from the data types followed by (an AssignmentItem with target "__pydantic_config__", value (a Name with text "CONFIG") and documentation nothing) followed by (an AssignmentItem with target "__kind_of__", value (a TextLiteral with text the general of the record type) and documentation nothing if the record type has a general and the tagged of the record type is equal to false, otherwise nothing) followed by (a BlankLine from the data types if the number of the fields of the record type is greater than 0 or the tagged of the record type is equal to true, otherwise nothing) followed by (a FieldItem with name "kind", annotation (a Subscript with head "Literal" and items (a TextLiteral with text the name of the record type)), initial (a TextLiteral with text the name of the record type) and documentation nothing if the tagged of the record type is equal to true, otherwise nothing) followed by a FieldItem from each field type of the fields of the record type followed by (a BlankLine from the data types followed by the checking of the record type if the checks of the data types is equal to true, otherwise nothing)
 
 Make a FieldItem from a FieldType:
   - name: the attribute name of the field type

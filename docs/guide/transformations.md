@@ -26,9 +26,13 @@ functions with the helper functions their loops call, the events with the
 operations they call, the queries on lists, and the functions of the
 library operations
 ([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml), the
-`c-embedded` cartridge's only way to write C); and the SystemVerilog
+`c-embedded` cartridge's only way to write C); the SystemVerilog
 package of the statuses, enumerations, states and events
-([`verilog.tuml`](../../model/transformations/verilog.tuml)).
+([`verilog.tuml`](../../model/transformations/verilog.tuml)); and the
+[types of a model's data](types.md), in two steps: what they are
+([`data-types.tuml`](../../model/transformations/data-types.tuml)), then
+how Python writes them
+([`python-types.tuml`](../../model/transformations/python-types.tuml)).
 
 ## A first look
 

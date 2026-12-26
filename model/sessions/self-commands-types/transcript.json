@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-types/before.tuml",
+  "change": "The profile types writes the types of a model's data in Python: name it among the profiles of qed gen.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nReplace:\n  The Command Gen has:\n  > Run the profile's cartridges (`profiles/PROFILE.toml`). `self`\n  > regenerates qed's own types. `local` and `cloud` lower `MODEL` (both\n  > gates included) and write a [service and its deployment](services.md)\n  > to `generated/PROFILE/<service>/<cartridge>/`, or to\n  > `DIR/<cartridge>/`. `embedded` checks `MODEL` and writes [C for a\n  > microcontroller](embedded.md) to\n  > `generated/embedded/<model>/c-embedded/`; `hardware` writes\n  > [SystemVerilog](hardware.md) to `generated/hardware/<model>/verilog/`;\n  > `wasm` writes a [WebAssembly component](wasm.md) and its `no_std` core\n  > to `generated/wasm/<model>/`. `mcp` writes a [Python MCP\n  > server](mcp.md) serving the model's library operations as tools to\n  > `generated/mcp/<model>/python-mcp/`. `firestore` writes [Python\n  > Firestore repositories](firestore.md) of the model's classes, with\n  > indexes and rules, to `generated/firestore/<model>/python-firestore/`.\n  > `types` writes the [types of the model's data in Python](types.md) to\n  > `generated/types/<model>/python-types/`. A profile can also run\n  > [command cartridges](commands.md), programs outside qed named under\n  > `[commands.NAME]`. `--check` fails if the committed output differs\n    - words: \"gen\"\n    - synopsis: \"PROFILE [--model MODEL] [--out DIR] [--check]\"\n    - summary: \"generate artifacts for profiles/PROFILE.toml; a deployment profile lowers MODEL (gates included) into generated/PROFILE/<service>/<cartridge>/ (or DIR/<cartridge>/); --check: fail if the committed output differs\"\n    - arguments: ArgProfile\n    - flags: FlagModel, FlagOutDir and FlagCheck\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

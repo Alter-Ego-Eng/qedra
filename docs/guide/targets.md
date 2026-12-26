@@ -14,7 +14,7 @@ read by the cartridges.
 | [`model/targets/systemverilog.tuml`](../../model/targets/systemverilog.tuml) | `verilog` |
 | [`model/targets/wit.tuml`](../../model/targets/wit.tuml) | `wasm-component` |
 | [`model/targets/lean.tuml`](../../model/targets/lean.tuml) | `self` (Lean structures of qed's metamodels) |
-| [`model/targets/python.tuml`](../../model/targets/python.tuml) | `python-mcp`, `python-firestore` (reserved words); read by `qed translate` on Python sources (typing, unbounded integers, idioms) |
+| [`model/targets/python.tuml`](../../model/targets/python.tuml) | `python-mcp`, `python-firestore`, `python-types` (reserved words; the types of values); read by `qed translate` on Python sources (typing, unbounded integers, idioms) |
 
 The idea comes from AndroMDA, whose cartridges kept their type mappings in
 mapping files; qed adds what AndroMDA never had: proofs that the mappings are

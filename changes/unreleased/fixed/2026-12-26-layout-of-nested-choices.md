@@ -1,0 +1,1 @@
+- Printing grammars: a layout chosen inside another (`? fits ?`) counts what follows the outer one on its line, so a line no longer passes the width.
