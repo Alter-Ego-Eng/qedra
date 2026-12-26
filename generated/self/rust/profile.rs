@@ -22,6 +22,7 @@ pub const DECLARED: &[&str] = &[
     "Export",
     "Rerun",
     "JsonShape",
+    "ToolEffect",
     "Profile",
     "DeploymentSettings",
     "DatabaseSettings",
@@ -30,6 +31,12 @@ pub const DECLARED: &[&str] = &[
     "ScalingSettings",
     "CommandSettings",
     "TypeSettings",
+    "ToolServerSettings",
+    "ToolOptionSettings",
+    "ContextSettings",
+    "ToolSetSettings",
+    "ToolSettings",
+    "ArgumentSettings",
 ];
 
 /// Where the service runs: Docker Compose on one host, or a Kubernetes
@@ -320,6 +327,45 @@ impl JsonShape {
     }
 }
 
+/// What a tool does to the world, as its annotations say.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ToolEffect {
+    /// Changes nothing.
+    ReadOnly,
+    /// Adds or changes things, never removing what it did not write.
+    Writer,
+    /// May overwrite or remove what exists.
+    Destructive,
+}
+
+impl ToolEffect {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::ReadOnly,
+        Self::Writer,
+        Self::Destructive,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::ReadOnly => "ReadOnly",
+            Self::Writer => "Writer",
+            Self::Destructive => "Destructive",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::ReadOnly => "Changes nothing.",
+            Self::Writer => "Adds or changes things, never removing what it did not write.",
+            Self::Destructive => "May overwrite or remove what exists.",
+        }
+    }
+}
+
 /// One target profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -340,6 +386,7 @@ pub struct Profile {
     /// `cartridges` like the cartridges built into qed (step 49).
     pub commands: Vec<CommandSettings>,
     pub types: Option<TypeSettings>,
+    pub tool_server: Option<ToolServerSettings>,
 }
 
 /// Where and how the service is deployed.
@@ -429,4 +476,75 @@ pub struct TypeSettings {
     pub identity: bool,
     /// Whether an object is checked against the model when it is made.
     pub checks: bool,
+}
+
+/// How an MCP server serves the model's operations (`[mcp]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolServerSettings {
+    /// The Python module that implements the operations.
+    pub library: String,
+    /// A Python module called around every tool.
+    pub wrapper: Option<String>,
+    /// The server's name, as clients see it; none: the model's name.
+    pub server: Option<String>,
+    pub options: Vec<ToolOptionSettings>,
+    pub context: Option<ContextSettings>,
+    /// The library's keyword for the context; `context` by default.
+    pub context_keyword: Option<String>,
+    pub sets: Vec<ToolSetSettings>,
+    /// The tools a gateway forwards to a worker process.
+    pub worker_tools: Vec<String>,
+    /// What the profile says of a tool, by its name.
+    pub tools: Vec<ToolSettings>,
+    /// The widest line of the generated package; 88 by default.
+    pub line_length: Option<i64>,
+}
+
+/// A parameter added to every tool, given to the wrapper only: one of a
+/// few words, with a default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolOptionSettings {
+    pub name: String,
+    pub description: String,
+    pub values: Vec<String>,
+    pub default: String,
+}
+
+/// A factory `module:function` called once per call of a tool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ContextSettings {
+    pub module: String,
+    pub function: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolSetSettings {
+    pub name: String,
+    pub tools: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolSettings {
+    pub name: String,
+    pub effect: ToolEffect,
+    /// Whether it reaches outside the server.
+    pub open_world: bool,
+    /// The library's function, when its name is not the tool's.
+    pub function: Option<String>,
+    pub arguments: Vec<ArgumentSettings>,
+    /// Whether the result may be absent.
+    pub optional_result: bool,
+}
+
+/// The library's keyword for a parameter, when it is not its name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArgumentSettings {
+    pub parameter: String,
+    pub keyword: String,
 }

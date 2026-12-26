@@ -1,0 +1,13 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part PythonMcpCartridge has:
+  > Python MCP servers: a model's library operations served as tools, with
+  > their contracts, around a wrapper the team writes. The crate gives the
+  > transformations their inputs and checks that the profile's names are
+  > Python's; what is the same for every model is in its templates.
+    - path: "crates/cartridges/python-mcp"
+    - making: Handwritten
+    - models: "model/transformations/tool-server.tuml", "model/transformations/python-mcp.tuml" and "model/grammar/python.print.ebnf"
+    - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"
+    - next: "56c"

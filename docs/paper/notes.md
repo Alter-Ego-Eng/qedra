@@ -1583,6 +1583,22 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, a sound gate that said nothing. Every rule of the gate had a
+  soundness theorem and `sorry` failed the build, yet the gate accepted wrong
+  models. The theorems were true and empty: decimals had no value in the
+  semantics, so "every value is in range" held of no value; an equality derived
+  for a nested type is opaque in Lean, so a theorem that two procedures are the
+  same said only that an unknown function returned true. Neither shows in the
+  list of axioms. What found them was asking more of the same proofs: that two
+  evaluators written for two purposes agree, and that a machine which steps from
+  a valid state reaches a valid one. The second failed on an attribute set
+  twice, on a list emptied below its minimum and on a text added to a list, each
+  accepted for months and each covered by its own theorem about another
+  question. A proof status per rule, compared by a program with the theorem's
+  form, and a search for opaque functions in what a theorem concludes, now keep
+  it so; that search found a third case the day it was written. Experiment idea:
+  measure, on other verified checkers, how many theorems survive the question
+  "which definitions in the conclusion can the kernel unfold?".
 - 2026-12-26, a proof that accepts wrong code. Three wrong versions of an event of
   the pump (another value changed, the wrong state, no effect at all) keep "every goal
   proved" under Frama-C, because the generated contracts state validity and refusal,
@@ -1590,3 +1606,13 @@ reserved words was older than the language model's).
   show it. The lesson for the comparison: report with every proof the share of
   deliberate faults it finds, by kind, beside what tests derived from the same model find.
   Generated contracts are the easy case, since the model says the whole effect.
+- 2026-12-26, one absent value, two meanings. Building an evaluator of rules on
+  facts showed that `the kind is not equal to Choice`, of an object without a
+  kind, holds for the gate (nothing is not Choice) and fails in the generated
+  services (a comparison holds only of a value that is given). Making the gate
+  follow the services refused a model of qed itself, whose rule relies on the
+  other reading. Neither proofs nor back-to-back tests had seen it: each side was
+  compared with a reference of its own. A third implementation, compared with
+  both the documentation and the gate, did. Decided the same
+  day for the documented meaning, which qed's generated rules follow too: the gate
+  was the only one that did not.

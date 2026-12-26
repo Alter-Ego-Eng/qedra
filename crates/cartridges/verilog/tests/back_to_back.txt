@@ -26,12 +26,14 @@
 459d3cd019f41c8c 72e0ff4cbfe78584 docs/guide/preferences.md
 55750d3c2d3d2d15 5eec7827d91b1bca model/sessions/self-diagnostics-decimal-ranges/before.tuml
 56976c68b02732a5 ea1168ea12a477af model/sessions/self-diagnostics-sensitivity/result.tuml
+572faa035ef795ae d188e405e8554aeb model/sessions/self-tool-server/before.tuml
 5c6872b56a4c8b44 0245e3b91d688b0e docs/guide/language.md
 65990be178a76a63 479246f904b8ade6 model/sessions/self-commands/before.tuml
 6e85bef48190e584 03789347e0ee8822 model/sessions/self-interpreters/before.tuml
 6f0d9c2ea05a9605 4e806936cca795ea model/fixtures/assembly/broken/orders.tuml
 7223b5fd953b4a8f fe41b1ffcb576d9e model/fixtures/transform/switch.tuml
 74741b0abd0d81b5 04165863db287d15 docs/tutorial/01-first-model.md
+7d73189bafb10efd 361a3061d703e206 model/sessions/self-diagnostics-proofs/result.tuml
 80eb1ee15dc04e6f e8e6eb4de5b9cd25 model/sessions/self-diagnostics-formats/before.tuml
 85acbf12ebc7dbb8 1c78e7cfe75835a6 model/sessions/self-diagnostics-query-ends/before.tuml
 9165b3516d21d812 12bc49501dfcd8e7 docs/guide/language.md
@@ -64,7 +66,7 @@ eb88cb823078a5be 515d7d024ee6c25e docs/guide/existing-code.md
 ec496f5abcaecb87 b11e452d47d949be model/sessions/self-patches/before.tuml
 ecc27db4ac388aed a378ad8e5c26f94d model/sessions/pump-patient/result.tuml
 eeb68b39aa0d654a 056d69195c4580bc model/sessions/self-questions/before.tuml
-ef56c6abdbfb54ac 3ca89c90bf1dc54f model/sessions/self-diagnostics-unevaluated/result.tuml
+ef56c6abdbfb54ac 3ca89c90bf1dc54f model/sessions/self-diagnostics-proofs/before.tuml
 f63899e838bd3437 53c6f10bded4c4c8 docs/guide/embedded.md
 f6af5737ca4d0fb2 0963268b141f54b1 docs/guide/language.md
 fac07a1a3c862f2f 670d5a7de56dff6e model/sessions/self-python/before.tuml

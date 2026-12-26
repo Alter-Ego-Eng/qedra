@@ -20,6 +20,9 @@ inductive Base where
   | Integer
   | TextValue
   | Named
+  /-- A text of a kind of its own, which holds JSON: a binding takes the
+    lists and dictionaries of its language and writes them so. -/
+  | Data
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Base where
@@ -28,6 +31,7 @@ instance : ToJson Base where
     | .Integer => .str "Integer"
     | .TextValue => .str "TextValue"
     | .Named => .str "Named"
+    | .Data => .str "Data"
 
 instance : FromJson Base where
   fromJson?
@@ -35,11 +39,12 @@ instance : FromJson Base where
     | .str "Integer" => .ok .Integer
     | .str "TextValue" => .ok .TextValue
     | .str "Named" => .ok .Named
+    | .str "Data" => .ok .Data
     | _ => .error "expected a Base"
 
 /-- Every value, in the order of the model. -/
 def Base.all : _root_.List Base :=
-  [.TruthValue, .Integer, .TextValue, .Named]
+  [.TruthValue, .Integer, .TextValue, .Named, .Data]
 
 /-- The value's name in the model. -/
 def Base.name : Base → _root_.String
@@ -47,6 +52,7 @@ def Base.name : Base → _root_.String
   | .Integer => "Integer"
   | .TextValue => "TextValue"
   | .Named => "Named"
+  | .Data => "Data"
 
 /-- The value's description in the model (empty if it has none). -/
 def Base.description : Base → _root_.String
@@ -54,6 +60,7 @@ def Base.description : Base → _root_.String
   | .Integer => ""
   | .TextValue => ""
   | .Named => ""
+  | .Data => "A text of a kind of its own, which holds JSON: a binding takes the\nlists and dictionaries of its language and writes them so."
 
 /-- How many values there are: exactly one, at most one, or a list. -/
 inductive Shape where

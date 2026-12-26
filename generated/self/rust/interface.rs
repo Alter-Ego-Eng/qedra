@@ -33,16 +33,20 @@ pub enum Base {
     Integer,
     TextValue,
     Named,
+    /// A text of a kind of its own, which holds JSON: a binding takes the
+    /// lists and dictionaries of its language and writes them so.
+    Data,
 }
 
 impl Base {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::TruthValue,
         Self::Integer,
         Self::TextValue,
         Self::Named,
+        Self::Data,
     ];
 
     /// The value's name in the model.
@@ -52,6 +56,7 @@ impl Base {
             Self::Integer => "Integer",
             Self::TextValue => "TextValue",
             Self::Named => "Named",
+            Self::Data => "Data",
         }
     }
 
@@ -62,6 +67,9 @@ impl Base {
             Self::Integer => "",
             Self::TextValue => "",
             Self::Named => "",
+            Self::Data => {
+                "A text of a kind of its own, which holds JSON: a binding takes the\nlists and dictionaries of its language and writes them so."
+            }
         }
     }
 }

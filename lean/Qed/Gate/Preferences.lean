@@ -61,7 +61,8 @@ def fixOne (Γ : Ctx) (a : Assignment) : Bool :=
   | some x, some σ =>
     x.multiplicity.upper == some 1 && decide (Assignable (readType x) σ)
     && (match x.range, a.value with
-        | some r, .IntLit n => decide (r.min ≤ n ∧ n ≤ r.max)
+        | some r, .IntLit n => r.holds (.ofInt n)
+        | some r, .DecimalLit d => (Ranges.parseDecimal d).any r.holds
         | _, _ => true)
   | _, _ => false
 

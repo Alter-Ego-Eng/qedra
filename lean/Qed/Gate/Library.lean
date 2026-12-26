@@ -132,11 +132,11 @@ def libraryParams (m : Model) : List (Operation × Parameter) :=
 
 /-! ## Specification -/
 
-/-- The integer results of a case lie in the result's range. -/
-def IntMeets (s : CaseSite) : Prop :=
+/-- The numbers a case gives lie in the result's range, whole or decimal. -/
+def RangeMeets (s : CaseSite) : Prop :=
   ∀ r, s.op.result.range = some r → ∀ e, s.case.result = some e →
     ∀ ρ, Fits (refineOpt s.bounds s.case.condition) ρ →
-      ∀ k, eval ρ e = some (.int k) → (ofRange r).has k
+      ∀ w, eval ρ e = some w → InRange s.op.result.type r w
 
 /-- The text results of a case fit the result's length. -/
 def TextMeets (s : CaseSite) : Prop :=
@@ -156,7 +156,7 @@ def Spec (m : Model) : Prop :=
       o.cases.toList.getLast?)
   ∧ (∀ o ∈ libraryOps m, ∀ c ∈ o.cases.toList.dropLast, c.condition.isSome ∨ c.kind.isSome)
   -- L.Meets: every value given is allowed by the contract.
-  ∧ (∀ s ∈ caseSites m, IntMeets s)
+  ∧ (∀ s ∈ caseSites m, RangeMeets s)
   ∧ (∀ s ∈ caseSites m, TextMeets s)
   -- L.Body: a case tests the kind of the object the operation decreases.
   ∧ (∀ s ∈ caseSites m, ∀ k, s.case.kind = some k → kindFits m s.op k = true)
@@ -223,18 +223,17 @@ def caseWhat (s : CaseSite) : String :=
   | none => s!"the \"otherwise\" case of {opWhat s.op}"
 
 /-- A case whose type is wrong is reported by L.Body only. -/
-def intMeetsOk (s : CaseSite) : Option Diagnostic :=
+def rangeMeetsOk (s : CaseSite) : Option Diagnostic :=
   if (resultTypeOk s).isSome then none else
   match s.op.result.range, s.case.result with
   | some r, some e =>
-    match bound (refineOpt s.bounds s.case.condition) e with
-    | none => some (err s.op.id ModelRule.LMeets
+    match fit (refineOpt s.bounds s.case.condition) s.op.result.type r e with
+    | .within => none
+    | .unbounded => some (err s.op.id ModelRule.LMeets
         s!"cannot show that {caseWhat s} gives a value {rangeText r}: it uses a number without a range"
         "give a range to every parameter the value uses")
-    | some i =>
-      if i.within (ofRange r) then none
-      else some (err s.op.id ModelRule.LMeets
-        s!"{caseWhat s} may give anything from {num i.lo} to {num i.hi}, but the contract promises {rangeText r}"
+    | .outside values => some (err s.op.id ModelRule.LMeets
+        s!"{caseWhat s} may give {values}, but the contract promises {rangeText r}"
         "add a case for the values outside, before it, or widen the contract's range")
   | _, _ => none
 
@@ -268,7 +267,7 @@ def check (m : Model) : List Diagnostic :=
   ++ report (caseSites m) refusalOk
   ++ report (libraryOps m) lastOk
   ++ report (libraryOps m) earlyOk
-  ++ report (caseSites m) intMeetsOk
+  ++ report (caseSites m) rangeMeetsOk
   ++ report (caseSites m) textMeetsOk
   ++ report (caseSites m) (kindOk m)
 
@@ -306,23 +305,18 @@ theorem resultTypeOk_sound {s : CaseSite} (h : resultTypeOk s = none) :
       · cases h
     · cases h
 
-theorem intMeetsOk_sound {s : CaseSite} (h : intMeetsOk s = none)
-    (ht : resultTypeOk s = none) : IntMeets s := by
-  intro r hr e he ρ hB k hk
-  unfold intMeetsOk at h
+theorem rangeMeetsOk_sound {s : CaseSite} (h : rangeMeetsOk s = none)
+    (ht : resultTypeOk s = none) : RangeMeets s := by
+  intro r hr e he ρ hB w hw
+  unfold rangeMeetsOk at h
   rw [ht] at h
   simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at h
   rw [hr, he] at h
   simp only at h
   split at h
+  next hf => exact fit_sound hB hf hw
   · cases h
-  next i hi =>
-    split at h
-    next hw =>
-      have := bound_sound hB e i k hi hk
-      unfold Iv.within at hw; unfold Iv.has at *
-      omega
-    · cases h
+  · cases h
 
 theorem textMeetsOk_sound {s : CaseSite} (h : textMeetsOk s = none) : TextMeets s := by
   intro n hn e he ρ hB t ht
@@ -372,7 +366,7 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
   · intro o ho
     have := report_sound h6 o ho
     unfold earlyOk at this; exact ite_none this
-  · intro s hs; exact intMeetsOk_sound (report_sound h7 s hs) (report_sound h3 s hs)
+  · intro s hs; exact rangeMeetsOk_sound (report_sound h7 s hs) (report_sound h3 s hs)
   · intro s hs; exact textMeetsOk_sound (report_sound h8 s hs)
   · intro s hs k hk
     have := report_sound h9 s hs
@@ -414,8 +408,8 @@ theorem body_meets {m : Model} (hs : Spec m) {o : Operation} (ho : o ∈ library
       rw [hv] at hout
       simp only [Option.map_some, Option.some.injEq] at hout
       subst hout
-      refine ⟨⟨fun rr k hrr hk => ?_, fun n t hn ht => ?_⟩, fun h => by cases h⟩
-      · exact hint rr hrr e hres ρ hf k (hk ▸ hv)
+      refine ⟨⟨fun rr hrr => ?_, fun n t hn ht => ?_⟩, fun h => by cases h⟩
+      · exact hint rr hrr e hres ρ hf v hv
       · exact htext n hn e hres ρ hf t (ht ▸ hv)
 
 end Qed.Library

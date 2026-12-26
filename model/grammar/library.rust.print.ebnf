@@ -32,6 +32,7 @@ documentation returns Function = description=RUST_DOC ;
 parameter returns Parameter =
       name=WORD ? glue ? ":" shape=#Many base=#TextValue "&[String]"
     | name=WORD ? glue ? ":" base=#TextValue "&str"
+    | name=WORD ? glue ? ":" base=#Data "&str"
     | name=WORD ? glue ? ":" base=#TruthValue "bool"
     | name=WORD ? glue ? ":" base=#Integer "i64"
     | name=WORD ? glue ? ":" base=#Named named=WORD ;

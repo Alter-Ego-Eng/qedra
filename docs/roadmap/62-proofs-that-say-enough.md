@@ -4,7 +4,7 @@ Started on 2026-12-26, after comparing qed with recent work on verified code. A 
 that answers "every goal proved" says that the code meets its contract. It says nothing
 of whether the contract asks for enough. qed must be able to answer that too.
 
-**Status: 62a done (2026-12-26); 62b next.**
+**Status: 62a, 62b and 62e done (2026-12-26); 62c, 62d and 62f planned.**
 
 ## What was found
 
@@ -34,7 +34,8 @@ Other gaps of the same kind:
 - **Each target is proved apart.** The C, the `no_std` Rust and the SystemVerilog come from
   one procedure model. Tests run them back to back; nothing proves that two of them agree.
 - **The `no_std` Rust has tests, not proofs.** The C has both.
-- **The gate's proofs are checked by the Lean that built them**, and by no other checker.
+- **The gate's proofs were checked by the Lean that built them**, and by no other checker
+  (62e, done).
 
 ## Steps
 
@@ -73,9 +74,15 @@ Other gaps of the same kind:
 - **62d. Proofs for `no_std` Rust.** Kani first (harnesses and contracts made from the
   procedure model, no change to the code), Verus or Creusot if Kani's bounds are in the way.
   Integers, lists and states only, as for C.
-- **62e. A second checker for the gate's proofs.** Lean's own replay (`leanchecker`) in CI,
-  then an independent one (`nanoda_lib`, which reads an export of the proofs) if it reads
-  the Lean version in use. It strengthens the one part of qed that everything else trusts.
+- **62e. A second checker for the gate's proofs.** **Done (2026-12-26):**
+  `scripts/check-proofs.sh`, run by `scripts/check-gate.sh` and so by CI. The theorem of
+  every rule and those about the gate as a whole are exported with all they rest on (95 MB
+  for the nine main ones), then replayed from nothing by Lean's kernel (`leanchecker
+  --from-export`) and by nanoda. The exporter and both checkers come with the Lean 4.36.0
+  toolchain (`leanexport`, `nanoda_bin`), so nothing is downloaded. nanoda reads our proofs;
+  the whole script takes about 50 s of CPU. Both refuse a false theorem put into a compiled
+  file without a check. Not used: `leanchecker` on several compiled modules at once, which
+  ends in a segmentation fault here.
 - **62f. Outside judges.** The generated C with its contracts run through other verifiers of
   SV-COMP; counterexamples written in its witness format, so that other tools replay them; C
   with published ACSL contracts as a test of `qed translate` and of what 62a writes.

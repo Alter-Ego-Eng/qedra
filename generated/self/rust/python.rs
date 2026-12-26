@@ -15,10 +15,12 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "Operator",
     "Expression",
-    "TableEntry",
     "Module",
     "Import",
     "Item",
+    "Package",
+    "PackageFile",
+    "FunctionParameter",
 ];
 
 /// `Either` is the `|` between two types.
@@ -149,26 +151,38 @@ pub enum Expression {
         variable: String,
         source: String,
     },
-    /// `{"a": "b"}`: a dictionary of texts.
-    Table { entries: Vec<TableEntry> },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct TableEntry {
-    pub key: String,
-    pub value: String,
+    /// `{"a": "b"}`: a dictionary whose keys are texts.
+    Table { entries: Vec<Expression> },
+    /// `"a": b`, in a table only.
+    Entry { key: String, value: Box<Expression> },
+    /// `name=value`, an argument.
+    Keyword {
+        name: String,
+        value: Box<Expression>,
+    },
+    /// A text, in quotes: split at its spaces, in parentheses, when it is too
+    /// long for its line.
+    Prose { text: String },
+    /// `("a", "b")`, `("a",)`: too long for its line, one item a line.
+    TupleDisplay { items: Vec<Expression> },
+    /// `["a", "b"]`: too long for its line, one item a line.
+    ListDisplay { items: Vec<Expression> },
 }
 
 /// A file: what it says of itself, its imports, then its definitions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Module {
-    pub documentation: String,
+    pub documentation: Option<String>,
+    /// Whether its annotations are not evaluated (`from __future__ import
+    /// annotations`).
+    pub future: bool,
     /// Of Python's own library.
     pub standard: Vec<Import>,
     /// Of packages that are installed.
     pub outside: Vec<Import>,
+    /// Of the modules of the team that uses the package.
+    pub team: Vec<Import>,
     /// Of the package itself.
     pub inside: Vec<Import>,
     pub items: Vec<Item>,
@@ -212,25 +226,61 @@ pub enum Item {
         initial: Option<Expression>,
         documentation: Option<String>,
     },
-    /// `EUR = "EUR"`, in a class.
+    /// `EUR = "EUR"`, in a class; `ROUTES: dict[str, str] = {}`.
     AssignmentItem {
         target: String,
+        annotation: Option<String>,
         value: Expression,
         documentation: Option<String>,
     },
-    /// A method: its first line, then its statements.
+    /// A function or a method: its decorators, its first line, what it says of
+    /// itself, then its statements.
     FunctionItem {
+        decorators: Vec<Expression>,
         name: String,
-        parameters: Vec<String>,
+        parameters: Vec<FunctionParameter>,
         result: String,
+        documentation: Option<String>,
         body: Vec<Item>,
     },
-    /// A call.
-    StatementItem { value: Expression },
-    /// `with exact():` and its statements.
-    WithItem { context: String, body: Vec<Item> },
+    /// A call; `return` or `raise` and a value.
+    StatementItem {
+        keyword: Option<String>,
+        value: Expression,
+    },
     /// An empty line.
     BlankLine,
+    /// `with exact():`, `for x in xs:` or `if x:` and its statements.
+    BlockItem { head: String, body: Vec<Item> },
+    /// A line that is the same for every model.
+    LineItem { text: String },
+    /// Lines that are the same for every model, kept in a file of the
+    /// cartridge.
+    FixedPart { name: String, text: String },
+}
+
+/// The modules of a package that a transformation makes together.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Package {
+    pub files: Vec<PackageFile>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageFile {
+    /// From the package's root (`calculator_mcp/server.py`).
+    pub path: String,
+    pub content: Module,
+}
+
+/// `self`, `width: int`, `detail: str = "brief"`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FunctionParameter {
+    pub name: String,
+    pub annotation: Option<Expression>,
+    pub initial: Option<Expression>,
 }
 
 impl Expression {
@@ -247,6 +297,11 @@ impl Expression {
             Expression::Link { operand, .. } => vec![&**operand],
             Expression::Conditional { chosen, condition, other, .. } => vec![&**chosen, &**condition, &**other],
             Expression::Comprehension { element, .. } => vec![&**element],
+            Expression::Table { entries, .. } => entries.iter().collect(),
+            Expression::Entry { value, .. } => vec![&**value],
+            Expression::Keyword { value, .. } => vec![&**value],
+            Expression::TupleDisplay { items, .. } => items.iter().collect(),
+            Expression::ListDisplay { items, .. } => items.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -264,6 +319,11 @@ impl Expression {
             Expression::Link { operand, .. } => vec![&mut **operand],
             Expression::Conditional { chosen, condition, other, .. } => vec![&mut **chosen, &mut **condition, &mut **other],
             Expression::Comprehension { element, .. } => vec![&mut **element],
+            Expression::Table { entries, .. } => entries.iter_mut().collect(),
+            Expression::Entry { value, .. } => vec![&mut **value],
+            Expression::Keyword { value, .. } => vec![&mut **value],
+            Expression::TupleDisplay { items, .. } => items.iter_mut().collect(),
+            Expression::ListDisplay { items, .. } => items.iter_mut().collect(),
             _ => Vec::new(),
         }
     }
@@ -276,7 +336,7 @@ impl Item {
         match self {
             Item::ClassItem { body, .. } => body.iter().collect(),
             Item::FunctionItem { body, .. } => body.iter().collect(),
-            Item::WithItem { body, .. } => body.iter().collect(),
+            Item::BlockItem { body, .. } => body.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -287,7 +347,7 @@ impl Item {
         match self {
             Item::ClassItem { body, .. } => body.iter_mut().collect(),
             Item::FunctionItem { body, .. } => body.iter_mut().collect(),
-            Item::WithItem { body, .. } => body.iter_mut().collect(),
+            Item::BlockItem { body, .. } => body.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

@@ -308,6 +308,16 @@ def State.theNameOfAStateIsAnIdentifier (x : State) : Prop :=
 instance (x : State) : Decidable (State.theNameOfAStateIsAnIdentifier x) := by
   unfold State.theNameOfAStateIsAnIdentifier; infer_instance
 
+/-- Rule "an attribute is set once": the targets of the effect are distinct.
+
+  No two effects of a transition set the same attribute: one of them would
+  be lost (catalogue entry E.AssignTarget). -/
+def Transition.anAttributeIsSetOnce (x : Transition) : Prop :=
+  ((x.effect.toList.map fun y => y.target)).Nodup
+
+instance (x : Transition) : Decidable (Transition.anAttributeIsSetOnce x) := by
+  unfold Transition.anAttributeIsSetOnce; infer_instance
+
 /-- Rule "the name of an event is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
 
   Like `itemCount`: no markup or other stray character reaches generated code

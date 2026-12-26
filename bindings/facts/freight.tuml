@@ -1,0 +1,37 @@
+Model Freight, version 1.
+
+A Material is one of: Wood, Steel, Cardboard.
+
+A Crate has:
+> A crate that goes through the door of a warehouse.
+  - width: measure in centimetres with 1 decimals from 10 to 300
+  - height: measure in centimetres with 1 decimals from 10 to 300
+  - material: Material
+  - strength: measure in kilograms with 2 decimals from 1 to 500
+    > The most its floor carries.
+  - label: optional text of at most 40 characters
+
+Rule "fits the door" for a Crate:
+  (the width is at most 78 and the height is at most 200) or (the height is at most 78 and the width is at most 200).
+> Upright, or lying on its side.
+
+Rule "not too heavy" for a Crate:
+  (the sum, for each parcel of the parcels, of the weight of the parcel) is at most the strength.
+
+Rule "a light parcel each" for a Crate:
+  for each parcel of the parcels, the weight of the parcel is at most 25.
+
+A Parcel has:
+> What a crate holds.
+  - weight: measure in kilograms with 2 decimals from 0.01 to 80
+  - receiver: person name
+
+Association Packs:
+  - crate: Crate
+  - parcels: list of Parcel
+
+Preference "easy to recycle" for a Crate:
+  the material is not equal to Steel.
+  - weight 2
+  - applies if the width is at most 100
+  - source "The carrier's guide"

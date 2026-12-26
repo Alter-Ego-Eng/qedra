@@ -1,0 +1,27 @@
+[package]
+name = "qedra-evaluate"
+description = "The rules of a checked model evaluated on facts that may be partly unknown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_evaluate"
+
+[dependencies]
+qed-model.workspace = true
+serde.workspace = true
+# `raw_value`: a number of the facts is read as it is written, never through
+# a floating-point number.
+serde_json = { workspace = true, features = ["raw_value"] }
+
+[dev-dependencies]
+# Path only: cargo leaves these out of the published crate.
+qed-sim = { package = "qedra-sim", path = "../sim" }
+qed-cartridge-api = { package = "qedra-cartridge-api", path = "../cartridge-api" }

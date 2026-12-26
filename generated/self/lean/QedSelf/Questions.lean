@@ -67,7 +67,7 @@ inductive Question where
   | Happening (subject : Option String) (state : String) (values : Array Setting) (event : String) (arguments : Array Setting)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Question.toJsonImpl : Question → Json
+def Question.toJsonImpl : Question → Json
   | .Selection className condition => .obj #[("Selection", .obj #[("className", toJson className), ("condition", (Json.ofOption toJson) condition)])]
   | .Counting className condition => .obj #[("Counting", .obj #[("className", toJson className), ("condition", (Json.ofOption toJson) condition)])]
   | .Statement quantity className condition => .obj #[("Statement", .obj #[("quantity", toJson quantity), ("className", toJson className), ("condition", (Json.ofOption toJson) condition)])]

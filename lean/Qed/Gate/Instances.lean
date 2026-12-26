@@ -18,11 +18,12 @@ classes and associations (catalogue entries I.*).
   `eval` with the values written and the initial ones; a rule `eval` cannot
   evaluate is a warning (I.Unevaluated), never a pass.
 
-The meaning of a rule on instances is `eval`: two-valued, with links read
-from both ends. It evaluates the expressions of rules over values, lists
-and the ends of associations, decimals exactly (never rounded); formulas
-that divide, values computed in rounds, calls of operations and a few others
-have no value here yet.
+The meaning of a rule on instances is `eval`: a truth value or none, with
+links read from both ends. It never disagrees with the meaning rules have on
+the states of a class (`Qed.Agreement`). It evaluates the expressions of
+rules over values, lists and the ends of associations, decimals exactly
+(never rounded); formulas that divide, values computed in rounds, calls of
+operations and a few others have no value here yet.
 -/
 import Qed.Report
 import Qed.Model
@@ -30,7 +31,7 @@ import Qed.Gate.Ranges.Eval
 
 namespace Qed.InstanceGate
 open Qed Qed.IR Qed.Expressions
-open Qed.Instances (Datum Instance Slot)
+open Qed.Instances (Datum DatumList Instance Slot)
 open Qed.Diagnostics (ModelRule)
 
 /-! ## Values -/
@@ -64,15 +65,20 @@ def number : Val → Option Ranges.Dec
   | .dec d => some d
   | _ => none
 
+mutual
 /-- A value written; a decimal exactly. -/
-partial def ofDatum : Datum → Option Val
+def ofDatum : Datum → Option Val
   | .IntDatum n => some (.int n)
   | .DecimalDatum v => (Ranges.parseDecimal v).map num
   | .TextDatum s => some (.text s)
   | .BoolDatum b => some (.bool b)
   | .LiteralDatum l => some (.lit l)
   | .ObjectDatum o => some (.obj o)
-  | .ListDatum items => (items.toArray.toList.mapM ofDatum).map .list
+  | .ListDatum items => (ofData items).map .list
+def ofData : DatumList → Option (List Val)
+  | .nil => some []
+  | .cons h t => (ofDatum h).bind fun x => (ofData t).map (x :: ·)
+end
 
 /-! ## The model's classes, as instances read them -/
 
@@ -112,11 +118,16 @@ def endsOf (m : Model) (id : Id) : List (AssociationEnd × AssociationEnd) :=
 
 def instanceOf (m : Model) (n : String) : Option Instance := m.instances.find? (·.name == n)
 
+mutual
 /-- The objects a datum names. -/
-partial def objects : Datum → List String
+def objects : Datum → List String
   | .ObjectDatum o => [o]
-  | .ListDatum items => items.toArray.toList.flatMap objects
-  | _ => []
+  | .ListDatum items => objectsOf items
+  | .IntDatum _ | .DecimalDatum _ | .TextDatum _ | .BoolDatum _ | .LiteralDatum _ => []
+def objectsOf : DatumList → List String
+  | .nil => []
+  | .cons h t => objects h ++ objectsOf t
+end
 
 /-- The other end of an association end. -/
 def opposite (m : Model) (e : Id) : Option AssociationEnd :=
@@ -124,13 +135,14 @@ def opposite (m : Model) (e : Id) : Option AssociationEnd :=
     | [e0, e1] => if e0.id == e then some e1 else if e1.id == e then some e0 else none
     | _ => none
 
-/-- The objects linked to `n` at the far end `e`, written at either end, in
-the order written, each once. -/
+/-- The objects linked to the instance `n` at the far end `e`, written at
+either end, in the order written, each once. -/
 def linked (m : Model) (n : String) (e : Id) : List String :=
-  let own := match instanceOf m n with
-    | some i => (i.slots.toList.filter fun (s : Slot) => s.feature == e).flatMap
-        fun (s : Slot) => objects s.value
-    | none => []
+  match instanceOf m n with
+  | none => []
+  | some i =>
+  let own := (i.slots.toList.filter fun (s : Slot) => s.feature == e).flatMap
+    fun (s : Slot) => objects s.value
   let back := match opposite m e with
     | some o => (m.instances.toList.filter fun (j : Instance) =>
         j.slots.toList.any fun (s : Slot) => s.feature == o.id && (objects s.value).contains n).map
@@ -158,37 +170,50 @@ def attrValue (m : Model) (n : String) (a : Id) : Option Val :=
         | some _ => none
         | none => if attr.multiplicity.upper == some 1 then some .absent else some (.list [])
 
-/-- The end `e` of `n` as a value: the object or nothing for an end of at most
-one, the list of objects otherwise. -/
+/-- The end `e` of `n` as a value, for an end of at most one object: the
+object, or nothing. An end that holds a list is read by quantifiers. -/
 def endValue (m : Model) (n : String) (e : Id) : Option Val :=
   let os := linked m n e
   match m.associations.toList.findSome? (fun a => a.ends.toList.find? (·.id == e)) with
   | some end_ => if end_.multiplicity.upper == some 1 then
       some (match os with | [] => .absent | o :: _ => .obj o)
-    else some (.list (os.map .obj))
+    else none
   | none => none
 
 abbrev Env := List (String × Val)
 
 def lookup (env : Env) (v : String) : Option Val := (env.find? (·.1 == v)).map (·.2)
 
-def op2 : BinaryOp → Val → Val → Option Val
+/-- An operator on two values that are given. -/
+def present2 : BinaryOp → Val → Val → Option Val
   | .Add, .int a, .int b => some (.int (a + b))
   | .Sub, .int a, .int b => some (.int (a - b))
   | .Mul, .int a, .int b => some (.int (a * b))
-  | .Eq, a, b => some (.bool (a == b))
-  | .Ne, a, b => some (.bool (a != b))
+  | .Eq, .int a, .int b => some (.bool (decide (a = b)))
+  | .Eq, .bool a, .bool b => some (.bool (decide (a = b)))
+  | .Eq, .lit a, .lit b => some (.bool (decide (a = b)))
+  | .Eq, .text a, .text b => some (.bool (decide (a = b)))
+  | .Ne, .int a, .int b => some (.bool (decide (a ≠ b)))
+  | .Ne, .bool a, .bool b => some (.bool (decide (a ≠ b)))
+  | .Ne, .lit a, .lit b => some (.bool (decide (a ≠ b)))
+  | .Ne, .text a, .text b => some (.bool (decide (a ≠ b)))
+  -- Objects by their names.
+  | .Eq, .obj a, .obj b => some (.bool (decide (a = b)))
+  | .Ne, .obj a, .obj b => some (.bool (decide (a ≠ b)))
   | .Lt, .int a, .int b => some (.bool (decide (a < b)))
   | .Le, .int a, .int b => some (.bool (decide (a ≤ b)))
   | .Gt, .int a, .int b => some (.bool (decide (a > b)))
   | .Ge, .int a, .int b => some (.bool (decide (a ≥ b)))
   | .And, .bool a, .bool b => some (.bool (a && b))
   | .Or, .bool a, .bool b => some (.bool (a || b))
+  -- Numbers when one is a decimal: compared as fractions are, never rounded.
   | op, a, b => match number a, number b with
     | some x, some y => match op with
       | .Add => some (num (x.add y))
       | .Sub => some (num (x.add y.neg))
       | .Mul => some (num (x.mul y))
+      | .Eq => some (.bool (x.le y && y.le x))
+      | .Ne => some (.bool !(x.le y && y.le x))
       | .Lt => some (.bool (x.lt y))
       | .Le => some (.bool (x.le y))
       | .Gt => some (.bool (y.lt x))
@@ -196,9 +221,37 @@ def op2 : BinaryOp → Val → Val → Option Val
       | _ => none
     | _, _ => none
 
+/-- Whether an operator compares its two sides. -/
+def compares : BinaryOp → Bool
+  | .Eq | .Ne | .Lt | .Le | .Gt | .Ge | .Earlier | .Later => true
+  | .Add | .Sub | .Mul | .Div | .Pow | .And | .Or => false
+
+/-- An operator on two values. A comparison that reads a value not given is
+false, `is not equal to` included, as in generated code
+(`docs/guide/language.md`, optional values). -/
+def op2 (op : BinaryOp) (a b : Val) : Option Val :=
+  match a, b with
+  | .absent, _ | _, .absent => if compares op then some (.bool false) else none
+  | a, b => present2 op a b
+
+/-- A comparison with a value not given holds of nothing. -/
+theorem op2_absent {op : BinaryOp} (h : compares op = true) (v : Val) :
+    op2 op .absent v = some (.bool false) ∧ op2 op v .absent = some (.bool false) := by
+  constructor <;> cases v <;> simp [op2, h]
+
 /-- The sum of numbers, 0 of none. -/
 def total (vs : List Val) : Option Val :=
   vs.foldlM (init := .int 0) fun a b => op2 .Add a b
+
+/-- A binary operator: `and` and `or` read their right side only when the
+left does not decide, as generated code does. -/
+def bin (op : BinaryOp) (a b : Option Val) : Option Val :=
+  match op, a with
+  | .And, some (.bool false) => some (.bool false)
+  | .Or, some (.bool true) => some (.bool true)
+  | _, _ => match a, b with
+    | some x, some y => op2 op x y
+    | _, _ => none
 
 def ints : List Val → Option (List Int) :=
   List.mapM fun v => match v with | .int n => some n | _ => none
@@ -211,10 +264,10 @@ def asBool : Option Val → Option Bool
   | some (.bool b) => some b
   | _ => none
 
-/-- Whether `p` holds for every element (`all`) or some element, the body
-evaluated with the element bound to `v`; none when one has no value. -/
-def quantify {α} (all : Bool) (xs : List α) (body : α → Option Bool) : Option Bool :=
-  (xs.mapM body).map fun bs => if all then bs.all id else bs.any id
+/-- Whether the condition holds for every element (`all`) or some element,
+evaluated with the element bound to `v`. -/
+def quantify {α : Type} (all : Bool) (xs : List α) (body : α → Option Bool) : Option Bool :=
+  if all then seqAll body xs else seqAny body xs
 
 /-- Each element with each of those after it. -/
 def pairs {α} : List α → List (α × α)
@@ -222,92 +275,95 @@ def pairs {α} : List α → List (α × α)
   | x :: rest => rest.map (x, ·) ++ pairs rest
 
 /-- The value of an expression for the instance `self`. -/
-partial def eval (m : Model) (self : String) (env : Env) : Expr → Option Val
-  | .BoolLit b => some (.bool b)
-  | .IntLit n => some (.int n)
-  | .StringLit s => some (.text s)
-  | .DecimalLit d => (Ranges.parseDecimal d).map num
-  | .EnumLit l => some (.lit l)
-  | .AttrRef a => attrValue m self a
-  | .ParamRef p => lookup env p
-  | .Member o a => match eval m self env o with
+def eval (m : Model) (self : String) : Env → Expr → Option Val
+  | _, .BoolLit b => some (.bool b)
+  | _, .IntLit n => some (.int n)
+  | _, .StringLit s => some (.text s)
+  | _, .DecimalLit d => (Ranges.parseDecimal d).map num
+  | _, .EnumLit l => some (.lit l)
+  | _, .AttrRef a => attrValue m self a
+  | env, .ParamRef p => lookup env p
+  | env, .Member o a => match eval m self env o with
     | some (.obj n) => attrValue m n a
     | some .absent => some .absent
     | _ => none
-  | .Unary .Not x => match eval m self env x with
+  | env, .Unary .Not x => match eval m self env x with
     | some (.bool b) => some (.bool !b)
     | _ => none
-  | .Unary .Neg x => match eval m self env x with
+  | env, .Unary .Neg x => match eval m self env x with
     | some (.int n) => some (.int (-n))
     | some (.dec d) => some (.dec d.neg)
     | _ => none
-  | .Binary op l r => match eval m self env l, eval m self env r with
-    | some a, some b => op2 op a b
-    | _, _ => none
-  | .Count l => (asList (attrValue m self l)).map fun xs => .int xs.length
-  | .Sum l => (asList (attrValue m self l)).bind total
-  | .Extreme l w k => ((asList (attrValue m self l)).bind ints).map fun ns =>
+  | env, .Binary op l r => bin op (eval m self env l) (eval m self env r)
+  | _, .Count l => (asList (attrValue m self l)).map fun xs => .int xs.length
+  | _, .Sum l => (asList (attrValue m self l)).bind total
+  | _, .Extreme l w k => ((asList (attrValue m self l)).bind ints).map fun ns =>
     match ns with
     | [] => .int k
     | n :: rest => .int (rest.foldl (if w == .Largest then max else min) n)
-  | .EndOf l w => (asList (attrValue m self l)).bind fun xs =>
+  | _, .EndOf l w => (asList (attrValue m self l)).bind fun xs =>
     if w == .Last then xs.getLast? else xs.head?
-  | .Length t => match eval m self env t with
+  | env, .Length t => match eval m self env t with
     | some (.text s) => some (.int s.length)
     | _ => none
-  | .Convert e _ f => match eval m self env e with
+  | env, .Convert e _ f => match eval m self env e with
     | some (.int n) => some (.int (n * f))
     | _ => none
-  | .Contains t p => match eval m self env t, eval m self env p with
-    | some (.text s), some (.text q) => some (.bool ((s.splitOn q).length > 1))
+  | env, .Contains t p => match eval m self env t, eval m self env p with
+    | some (.text s), some (.text q) => some (.bool (QedRules.contains s q))
     | _, _ => none
-  | .Concat a b => match eval m self env a, eval m self env b with
+  | env, .Concat a b => match eval m self env a, eval m self env b with
     | some (.text s), some (.text t) => some (.text (s ++ t))
     | _, _ => none
-  | .Lowercase t => match eval m self env t with
-    | some (.text s) => some (.text (s.map Char.toLower))
+  | env, .Lowercase t => match eval m self env t with
+    | some (.text s) => some (.text (QedRules.lowercase s))
     | _ => none
-  | .Choice c a b => match eval m self env c with
+  | env, .Choice c a b => match eval m self env c with
     | some (.bool true) => eval m self env a
     | some (.bool false) => eval m self env b
     | _ => none
-  | .Presence v p => match eval m self env v with
+  | env, .Presence v p => match eval m self env v with
     | some .absent => some (.bool !p)
+    | some (.list _) => none
     | some _ => some (.bool p)
     | none => none
-  | .Exists v l b => (asList (attrValue m self l)).bind fun xs =>
+  | env, .Exists v l b => (asList (attrValue m self l)).bind fun xs =>
     (quantify false xs fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
-  | .ForAll v l b => (asList (attrValue m self l)).bind fun xs =>
+  | env, .ForAll v l b => (asList (attrValue m self l)).bind fun xs =>
     (quantify true xs fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
-  | .Accumulate v l x => (asList (attrValue m self l)).bind fun xs =>
+  | env, .Accumulate v l x => (asList (attrValue m self l)).bind fun xs =>
     (xs.mapM fun e => eval m self ((v, e) :: env) x).bind total
-  | .ElementsOf all v o l b => match eval m self env o with
+  | env, .ElementsOf all v o l b => match eval m self env o with
     | some (.obj n) => (asList (attrValue m n l)).bind fun xs =>
       (quantify all xs fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
     | _ => none
-  | .Linked e => endValue m self e
-  | .LinkedFrom o e => match eval m self env o with
+  | _, .Linked e => endValue m self e
+  | env, .LinkedFrom o e => match eval m self env o with
     | some (.obj n) => endValue m n e
     | some .absent => some .absent
     | _ => none
-  | .LinkedCount e => some (.int (linked m self e).length)
-  | .LinkedEach all v e b =>
+  | _, .LinkedCount e => some (.int (linked m self e).length)
+  | env, .LinkedEach all v e b =>
     (quantify all ((linked m self e).map .obj) fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
-  | .LinkedSum v e x =>
+  | env, .LinkedSum v e x =>
     (((linked m self e).map Val.obj).mapM fun o => eval m self ((v, o) :: env) x).bind total
-  | .KindTest v k => match eval m self env v with
+  | env, .KindTest v k => match eval m self env v with
     | some (.obj n) => some (.bool ((instanceOf m n).any fun i => conforms m i.«class» k))
     | some .absent => some (.bool false)
     | _ => none
-  | .TextTest t sh => match eval m self env t with
+  | env, .TextTest t sh => match eval m self env t with
     | some (.text s) => some (.bool (Ranges.textShape sh s))
     | _ => none
-  | .Distinct v w l f s => (asList (attrValue m self l)).bind fun xs =>
+  | env, .Distinct v w l f s => (asList (attrValue m self l)).bind fun xs =>
     -- Those that meet the filter, then each with those after it.
     ((xs.mapM fun x => (asBool (eval m self ((v, x) :: env) f)).map (x, ·)).bind fun ys =>
       quantify true (pairs ((ys.filter (·.2)).map (·.1))) fun (x, y) =>
         (asBool (eval m self ((w, y) :: (v, x) :: env) s)).map (!·)).map .bool
-  | _ => none
+  | _, .Before _ | _, .DerivedRef _ | _, .Reachable _ _ _ _ _ | _, .Invoke _ _
+  | _, .Repeat _ _ _ _ _ | _, .Parts _ _ _ _ | _, .Slice _ _ _ | _, .Spell _ _ _ _
+  | _, .AllDistinct _ | _, .PowerOfTwo _ | _, .Consecutive _ _ _ _ | _, .EachWord _ _ _ _
+  | _, .OneOf _ _ _ | _, .Formula _ | _, .Apply _ _ _ => none
+termination_by structural _ e => e
 
 /-! ## Obligations -/
 
@@ -435,12 +491,14 @@ def Good (m : Model) : Task → Prop
   | .slot i s => slotProblem m i s = none
   | .required i a => requiredOk i a = true
   | .ends i far _ => endsOk m i far = true
-  | .rule i r => eval m i.name [] r.expr = some (.bool true)
+  -- It holds, or it has no truth value yet: I.Unevaluated then says so.
+  | .rule i r => eval m i.name [] r.expr ≠ some (.bool false)
 
 /-! ## Specification and checks -/
 
-/-- Every obligation of every instance holds: in particular every rule of
-its class evaluates to true for it. -/
+/-- Every obligation of every instance holds: in particular no rule of its
+class evaluates to false for it, and every one that `eval` can evaluate, to
+true (`evaluated`). -/
 def Spec (m : Model) : Prop := ∀ t ∈ tasks m, Good m t
 
 def taskCheck (m : Model) : Task → Option Diagnostic
@@ -508,21 +566,47 @@ theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good
     unfold taskCheck at h
     exact require_sound h
   | rule i r =>
-    show eval m i.name [] r.expr = some (.bool true)
-    cases hp : eval m i.name [] r.expr with
-    | none => simp [taskCheck, hp] at h
-    | some v =>
-      cases v with
-      | bool b => cases b with
-        | true => rfl
-        | false => simp [taskCheck, hp] at h
-      | int _ => simp [taskCheck, hp] at h
-      | dec _ => simp [taskCheck, hp] at h
-      | text _ => simp [taskCheck, hp] at h
-      | lit _ => simp [taskCheck, hp] at h
-      | obj _ => simp [taskCheck, hp] at h
-      | list _ => simp [taskCheck, hp] at h
-      | absent => simp [taskCheck, hp] at h
+    show eval m i.name [] r.expr ≠ some (.bool false)
+    intro hp
+    simp [taskCheck, hp] at h
+
+/-- An error is reported of an obligation only when it fails; a warning says
+that a rule has no truth value yet. -/
+theorem taskCheck_warns (m : Model) (t : Task) {d : Diagnostic} (h : taskCheck m t = some d)
+    (hd : d.severity ≠ .Error) : Good m t := by
+  have no : ∀ {P : Prop} [Decidable P] {e : Diagnostic}, e.severity = .Error → require P e = some d →
+      False := by
+    intro P _ e he hr
+    unfold require at hr
+    split at hr
+    · cases hr
+    · cases hr; exact hd he
+  cases t with
+  | name i | cls i | slots i | required i a | ends i far near =>
+    unfold taskCheck at h
+    exact (no rfl h).elim
+  | slot i s =>
+    simp only [taskCheck] at h
+    split at h
+    next => cases h
+    next => simp only [Option.some.injEq] at h; subst h; exact absurd rfl hd
+  | rule i r =>
+    show eval m i.name [] r.expr ≠ some (.bool false)
+    intro hp
+    simp only [taskCheck, hp, Option.some.injEq] at h
+    subst h; exact hd rfl
+
+/-- When nothing is reported, not even a warning, every rule of every
+instance evaluates to true. -/
+theorem evaluated (m : Model) (h : check m = []) :
+    ∀ i r, Task.rule i r ∈ tasks m → eval m i.name [] r.expr = some (.bool true) := by
+  intro i r ht
+  have h := report_sound h _ ht
+  simp only [taskCheck] at h
+  split at h
+  next hp => exact hp
+  next => cases h
+  next => cases h
 
 theorem sound (m : Model) (h : check m = []) : Spec m :=
   fun t ht => taskCheck_sound m t (report_sound h t ht)

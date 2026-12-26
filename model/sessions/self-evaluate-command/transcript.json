@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-evaluate-command/before.tuml",
+  "change": "A command evaluates the rules of a model on facts in a JSON file, as the library does.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Argument ArgFacts has:\n    - placeholder: \"FACTS.json\"\n    - kind: Path\n\n  The Flag FlagClosed has:\n    - spelling: \"--closed\"\n\n  The Flag FlagPersonal has:\n    - spelling: \"--personal\"\n\n  The Flag FlagSteps has:\n    - spelling: \"--steps\"\n    - placeholder: \"N\"\n    - kind: Count\n    - default: \"1000000\"\n\n  The Command Evaluate has:\n  > [Evaluate](evaluate.md) the rules and the preferences of `MODEL`, which\n  > must pass the gate, on the objects in `FACTS.json`: each holds, fails or\n  > is undecided, with what failed and by how much, or the unknown values it\n  > depends on. `--closed`: the facts hold every link there is. `--personal`:\n  > values that are personal data may be shown. `--steps`: the most steps a\n  > rule may take on an object. Exit 1 if the model or a fact is not right,\n  > or a rule fails\n    - words: \"evaluate\"\n    - synopsis: \"MODEL FACTS.json [--closed] [--personal] [--steps N] [--format text|json]\"\n    - summary: \"the rules and preferences of a checked model on the objects of a JSON file: each holds, fails (what, and by how much) or is undecided (for which unknown values)\"\n    - arguments: ArgModel and ArgFacts\n    - flags: FlagClosed, FlagPersonal, FlagSteps and FlagFormatTextJson\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

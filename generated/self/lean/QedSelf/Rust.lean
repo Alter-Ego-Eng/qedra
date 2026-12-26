@@ -96,16 +96,23 @@ def StatementList.ofList : List Statement → StatementList
 
 def StatementList.ofArray (xs : Array Statement) : StatementList := StatementList.ofList xs.toList
 
-partial def Statement.toJsonImpl : Statement → Json
+mutual
+def Statement.toJsonImpl : Statement → Json
   | .Line text => .obj #[("Line", .obj #[("text", toJson text)])]
   | .Comment text => .obj #[("Comment", .obj #[("text", toJson text)])]
   | .Assignment target operator value => .obj #[("Assignment", .obj #[("target", toJson target), ("operator", toJson operator), ("value", toJson value)])]
   | .Wrapped opening value closing => .obj #[("Wrapped", .obj #[("opening", toJson opening), ("value", toJson value), ("closing", toJson closing)])]
-  | .IfStatement conditions body alternatives => .obj #[("IfStatement", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body), ("alternatives", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) alternatives)])]
-  | .ElseIf conditions body => .obj #[("ElseIf", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
-  | .Else body => .obj #[("Else", .obj #[("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .IfStatement conditions body alternatives => .obj #[("IfStatement", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", .arr (StatementList.toJsonItems body).toArray), ("alternatives", .arr (StatementList.toJsonItems alternatives).toArray)])]
+  | .ElseIf conditions body => .obj #[("ElseIf", .obj #[("conditions", (Json.ofArray toJson) conditions), ("body", .arr (StatementList.toJsonItems body).toArray)])]
+  | .Else body => .obj #[("Else", .obj #[("body", .arr (StatementList.toJsonItems body).toArray)])]
   | .Chain opening root links closing => .obj #[("Chain", .obj #[("opening", (Json.ofOption toJson) opening), ("root", toJson root), ("links", (Json.ofArray toJson) links), ("closing", (Json.ofOption toJson) closing)])]
-  | .Loop head body => .obj #[("Loop", .obj #[("head", toJson head), ("body", (fun xs => Json.ofArray Statement.toJsonImpl (StatementList.toArray xs)) body)])]
+  | .Loop head body => .obj #[("Loop", .obj #[("head", toJson head), ("body", .arr (StatementList.toJsonItems body).toArray)])]
+termination_by structural x => x
+def StatementList.toJsonItems : StatementList → List Json
+  | .nil => []
+  | .cons h t => Statement.toJsonImpl h :: StatementList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -170,15 +177,22 @@ def ItemList.ofList : List Item → ItemList
 
 def ItemList.ofArray (xs : Array Item) : ItemList := ItemList.ofList xs.toList
 
-partial def Item.toJsonImpl : Item → Json
+mutual
+def Item.toJsonImpl : Item → Json
   | .Blank => .str "Blank"
   | .EnumItem documentation attributes name variants => .obj #[("EnumItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("variants", (Json.ofArray toJson) variants)])]
   | .StructItem documentation attributes name fields => .obj #[("StructItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("name", toJson name), ("fields", (Json.ofArray toJson) fields)])]
-  | .ImplBlock generics traitName target bounds items => .obj #[("ImplBlock", .obj #[("generics", (Json.ofOption toJson) generics), ("traitName", (Json.ofOption toJson) traitName), ("target", toJson target), ("bounds", (Json.ofArray toJson) bounds), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
+  | .ImplBlock generics traitName target bounds items => .obj #[("ImplBlock", .obj #[("generics", (Json.ofOption toJson) generics), ("traitName", (Json.ofOption toJson) traitName), ("target", toJson target), ("bounds", (Json.ofArray toJson) bounds), ("items", .arr (ItemList.toJsonItems items).toArray)])]
   | .Function documentation attributes head parameters result body => .obj #[("Function", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result), ("body", (Json.ofArray toJson) body)])]
   | .Verbatim text => .obj #[("Verbatim", .obj #[("text", toJson text)])]
-  | .Trait documentation name items => .obj #[("Trait", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("items", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) items)])]
+  | .Trait documentation name items => .obj #[("Trait", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("items", .arr (ItemList.toJsonItems items).toArray)])]
   | .FunctionDeclaration documentation head parameters result => .obj #[("FunctionDeclaration", .obj #[("documentation", (Json.ofOption toJson) documentation), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result)])]
+termination_by structural x => x
+def ItemList.toJsonItems : ItemList → List Json
+  | .nil => []
+  | .cons h t => Item.toJsonImpl h :: ItemList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Item := ⟨Item.toJsonImpl⟩
 

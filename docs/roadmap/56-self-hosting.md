@@ -349,10 +349,29 @@ Parsers, interpreters and the Lean kernel need more than that. So:
     oracle of patches, now counted with the tests as this one's is
     (`by_hand`).
 
+  **Fourth part done (2026-12-26): the compiled transformation reader
+  adopted.** `tuml::transformation::parse` is
+  `generated/self/rust/transformation_parser.rs`; values and conditions stay
+  with the transformation parser (`? parsed term, condition, primary ?`), as
+  those of models do.
+  - *Errors* are the grammar's (`? expected … ?`), the parts of a
+    transformation come in any order as before (a repetition of a choice,
+    printed in the canonical order), and reading resumes after an error at the
+    next item of a mapping or the next part, new for transformations: `qed
+    check`, `parse` and `fmt` report every error.
+  - *Oracle.* The hand-written reading (200 lines) is in
+    `transformation/by_hand`, for the tests: the same on every
+    transformation of the repository; on 104,068 of their parts broken in
+    one word, no error worse by the rule of models (the same place and all
+    that is named, or further), 744 messages that say more.
+  - *Cost.* Reading the 28 transformations of the repository ten times
+    (callgrind, release, less finding the files): 1,472.1M instructions
+    compiled, 1,472.7M by hand, 2,274.6M for the reader qed used before: the
+    parser both share no longer copies each word it looks at.
+
   Open for 56b: types and bounds, whose errors explain more than a
-  grammar says; values and conditions, which no few words decide; the
-  transformation reader (its messages with `? expected ?`, recovery);
-  name resolution as a transformation.
+  grammar says; values and conditions, which no few words decide; name
+  resolution as a transformation.
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did
@@ -370,6 +389,28 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   cartridge 3,193 to 284 lines, `model/transformations` 3,007 to 3,090;
   27% to 28% generated or written in qed, 3% ports, 8% trusted, 61%
   hand-written.
+  **Python, first cartridge (2026-12-26):** `python-mcp` is two
+  transformations and the printing grammar of Python that `python-types`
+  brought. `tool-server.tuml` makes a `ToolServer`
+  (`model/self/tool-server.tuml`: tools, the contracts of their values, the
+  objects they hold), whatever its language, with its refusals;
+  `python-mcp.tuml` makes the modules of the package from it. The Python
+  metamodel grew functions with typed parameters, blocks, tuples, lists and
+  long texts, all laid out by the grammar at the profile's width. The
+  transformation language grew three phrases only (`the single line of`,
+  `the sentence case of`, `the phrase of`). Back to back with the printer
+  they replaced, then retired it for a record of what it wrote. Left in the
+  crate, and why: whether a name of the profile is a Python name (a
+  transformation reads no text letter by letter); a class that holds itself
+  (following it has no end); the regular expression of a pattern;
+  `pyproject.toml`.
+  Measure: the crate 1,959 to 383 hand-written lines, with 495 of
+  transformations and 285 lines of fixed Python in templates; with the
+  library of step 60 merged in, 32% generated or written in qed, 58%
+  hand-written. Next: `python-firestore` (5,535 lines), whose values have
+  the same contract (`ContractValue`) and whose files are laid out by the
+  same grammar; its `model.py` first. Its queries and rights hold fixed
+  Python among what the model decides, which needs `FixedPart`s as here.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and
@@ -455,6 +496,33 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   or more": the model language counts the lists of the object itself, not
   of a part of a parameter (`the number of the parts of the p`). That
   count comes first.
+  **What the gate proves (2026-12-26).** An audit of every rule the Lean
+  gates report. Before: 148 rules, one theorem per family; no theorem named
+  a rule, none covered a model accepted with warnings or the checks made
+  before calls are expanded, and several said nothing: decimals had no value
+  in the semantics (so theorems about them were true of nothing), and the
+  procedure gate and the kind tests compared expressions by an equality
+  opaque to proofs. The new theorems, and the back-to-back proofs of the
+  evaluators, found thirteen faults, seven of them wrong models accepted
+  (`changes/unreleased/fixed/2026-12-26-gate-*.md`). Now: 149 rules, each
+  with its theorem and its proof status in the catalogue (21 exact, 91
+  sound, 1 without false alarms, 30 by definition, 6 true findings),
+  compared with the Lean environment by `scripts/check-proofs.sh`; one
+  theorem for a whole run (`Qed.Proofs.run_sound`); the meanings of
+  expressions on ranges, on objects and on instances proved to agree
+  (`Qed.Agreement`); every step of an accepted model's machines keeps the
+  ranges, the lengths and the rules (`Qed.Safety`). Two rules more are
+  generated from the metamodel (an attribute is set once, names everywhere).
+  The proofs are read again by `leanchecker` and by nanoda, a checker in
+  Rust; both come with the Lean 4.36.0 toolchain (`leanexport`,
+  `nanoda_bin`), read our proofs, and cost under a minute together.
+  Left: the 30 rules proved by definition (instances, units, queries,
+  owners, actors, synonyms, preferences, marks) want a statement written
+  apart from the check; overflow is not checked in postconditions and in
+  queries; that `L.CallType` looks at every call is tested, not proved;
+  the JSON reader and printer are outside the theorems, as `partial`
+  functions; walks over expressions (`readsLinks`, `refs`, `callsIn`) are
+  written by hand, exhaustively, where the metamodel could generate them.
 - **56g. The bootstrap in CI.** A job that builds stage N with the pinned
   stage N-1 and checks:
   - `qed gen self` and every self transformation reproduce `generated/`

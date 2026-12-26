@@ -3,244 +3,11 @@ The interval of each expression from declared ranges (`bound`), narrowed by
 what a true or false condition establishes (`refine`, `refineFalse`), with
 their soundness proofs.
 -/
-import Qed.Gate.Ranges.Lengths
+import Qed.Gate.Ranges.Narrow
 
 namespace Qed.Ranges
 open Qed.Diagnostics (ModelRule)
 open Qed Qed.IR Qed.Expressions
-
-
-/-- Narrow an interval by `v op k` (the variable on the left). -/
-def narrow (op : BinaryOp) (k : Int) (i : Iv) : Iv :=
-  match op with
-  | .Lt => ⟨i.lo, min i.hi (k - 1)⟩
-  | .Le => ⟨i.lo, min i.hi k⟩
-  | .Gt => ⟨max i.lo (k + 1), i.hi⟩
-  | .Ge => ⟨max i.lo k, i.hi⟩
-  | .Eq => ⟨max i.lo k, min i.hi k⟩
-  -- Different from an end of the interval: that end is left out (`the n is
-  -- equal to 0` false, for an n from 0 to 100, leaves 1 to 100).
-  | .Ne => if i.lo = k then ⟨k + 1, i.hi⟩ else if i.hi = k then ⟨i.lo, k - 1⟩ else i
-  | _ => i
-
-/-- `k op v` is `v (flip op) k`. -/
-def flip : BinaryOp → BinaryOp
-  | .Lt => .Gt
-  | .Le => .Ge
-  | .Gt => .Lt
-  | .Ge => .Le
-  | op => op
-
-def Comparison (op : BinaryOp) : Prop := op = .Lt ∨ op = .Le ∨ op = .Gt ∨ op = .Ge ∨ op = .Eq
-
-instance (op : BinaryOp) : Decidable (Comparison op) := by unfold Comparison; infer_instance
-
-theorem narrow_sound {op : BinaryOp} {x k : Int} {i : Iv} (hi : i.has x)
-    (h : intOp op x k = some (.bool true)) : (narrow op k i).has x := by
-  unfold Iv.has at *
-  cases op <;> simp [intOp, narrow] at h ⊢ <;> (try split) <;> (try split) <;> simp_all <;> omega
-
-theorem flip_sound {op : BinaryOp} {x k : Int} (h : intOp op k x = some (.bool true)) :
-    intOp (flip op) x k = some (.bool true) := by
-  cases op <;> simp [intOp, flip] at h ⊢ <;> omega
-
-def setAttr (B : Bounds) (a : Id) (f : Iv → Iv) : Bounds :=
-  { B with attr := fun x => if x = a then (B.attr a).map f else B.attr x }
-
-def setParam (B : Bounds) (p : String) (f : Iv → Iv) : Bounds :=
-  { B with param := fun x => if x = p then (B.param p).map f else B.param x }
-
-def setCount (B : Bounds) (a : Id) (f : Iv → Iv) : Bounds :=
-  { B with count := fun x => if x = a then (B.count a).map f else B.count x }
-
-theorem setAttr_sound {B : Bounds} {ρ : Env} {a : Id} {f : Iv → Iv} (hB : Fits B ρ)
-    (hf : ∀ i v, ρ.attr a = some (.int v) → i.has v → (f i).has v) : Fits (setAttr B a f) ρ := by
-  refine ⟨?_, hB.param, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
-  intro x i v hx hv
-  simp only [setAttr] at hx
-  split at hx
-  next he =>
-    subst he
-    simp only [Option.map_eq_some_iff] at hx
-    obtain ⟨j, hj, rfl⟩ := hx
-    exact hf j v hv (hB.attr x j v hj hv)
-  next => exact hB.attr x i v hx hv
-
-theorem setParam_sound {B : Bounds} {ρ : Env} {p : String} {f : Iv → Iv} (hB : Fits B ρ)
-    (hf : ∀ i v, ρ.param p = some (.int v) → i.has v → (f i).has v) :
-    Fits (setParam B p f) ρ := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
-  intro x i v hx hv
-  simp only [setParam] at hx
-  split at hx
-  next he =>
-    subst he
-    simp only [Option.map_eq_some_iff] at hx
-    obtain ⟨j, hj, rfl⟩ := hx
-    exact hf j v hv (hB.param x j v hj hv)
-  next => exact hB.param x i v hx hv
-
-theorem setCount_sound {B : Bounds} {ρ : Env} {a : Id} {f : Iv → Iv} (hB : Fits B ρ)
-    (hf : ∀ i xs, ρ.list a = some xs → i.has xs.length → (f i).has xs.length) :
-    Fits (setCount B a f) ρ := by
-  refine ⟨hB.attr, hB.param, ?_, hB.elem, hB.len, hB.plen, hB.exprs, hB.result, hB.member, hB.memberLen⟩
-  intro x i xs hx hxs
-  simp only [setCount] at hx
-  split at hx
-  next he =>
-    subst he
-    simp only [Option.map_eq_some_iff] at hx
-    obtain ⟨j, hj, rfl⟩ := hx
-    exact hf j xs hxs (hB.count x j xs hj hxs)
-  next => exact hB.count x i xs hx hxs
-
-/-- `v op k` is false exactly when `v (negOp op) k` is true. -/
-def negOp : BinaryOp → Option BinaryOp
-  | .Lt => some .Ge
-  | .Le => some .Gt
-  | .Gt => some .Le
-  | .Ge => some .Lt
-  | .Eq => some .Ne
-  | .Ne => some .Eq
-  | _ => none
-
-theorem negOp_sound {op n : BinaryOp} (hn : negOp op = some n) {a b : Option Val}
-    (h : binop op a b = some (.bool false)) : binop n a b = some (.bool true) := by
-  match a, b with
-  | some (.int x), some (.int y) =>
-    cases op <;> cases hn <;> simp only [binop, intOp, Option.some.injEq, Val.bool.injEq,
-      decide_eq_false_iff_not, decide_eq_true_eq] at h ⊢ <;> omega
-  | some (.bool x), some (.bool y) => cases op <;> cases hn <;> simp_all [binop, boolOp]
-  | some (.text x), some (.text y) => cases op <;> cases hn <;> simp_all [binop, otherOp]
-  | some (.enum x), some (.enum y) => cases op <;> cases hn <;> simp_all [binop, otherOp]
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
-
-theorem binop_or_false {a b : Option Val} (h : binop .Or a b = some (.bool false)) :
-    a = some (.bool false) ∧ b = some (.bool false) := by
-  match a, b with
-  | some (.bool x), some (.bool y) =>
-    cases x <;> cases y <;> simp [binop, boolOp] at h ⊢
-  | some (.int x), some (.int y) => simp [binop, intOp] at h
-  | some (.text x), some (.text y) => simp [binop, otherOp] at h
-  | some (.enum x), some (.enum y) => simp [binop, otherOp] at h
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
-
-/-- One comparison of a variable or a count with a number: what a
-conditional value's condition establishes for its branches (the facts
-about whole calculations, which need `bound`, are left out). -/
-def simpleFact (B : Bounds) (op : BinaryOp) : Expr → Expr → Bounds
-  | .AttrRef a, .IntLit k => setAttr B a (narrow op k)
-  | .ParamRef p, .IntLit k => setParam B p (narrow op k)
-  | .IntLit k, .AttrRef a => setAttr B a (narrow (flip op) k)
-  | .IntLit k, .ParamRef p => setParam B p (narrow (flip op) k)
-  | .Count a, .IntLit k => setCount B a (narrow op k)
-  | .IntLit k, .Count a => setCount B a (narrow (flip op) k)
-  | _, _ => B
-
-theorem simpleFact_sound {B : Bounds} {ρ : Env} {op : BinaryOp} {l r : Expr} (hB : Fits B ρ)
-    (h : binop op (eval ρ l) (eval ρ r) = some (.bool true)) : Fits (simpleFact B op l r) ρ := by
-  unfold simpleFact
-  split
-  next a k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
-    exact setAttr_sound hB fun i v hv hi => by
-      simp only [eval] at hx; rw [hx] at hv; cases hv; exact narrow_sound hi ht
-  next p k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
-    exact setParam_sound hB fun i v hv hi => by
-      simp only [eval] at hx; rw [hx] at hv; cases hv; exact narrow_sound hi ht
-  next k a =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
-    exact setAttr_sound hB fun i v hv hi => by
-      simp only [eval] at hy; rw [hy] at hv; cases hv; exact narrow_sound hi (flip_sound ht)
-  next k p =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
-    exact setParam_sound hB fun i v hv hi => by
-      simp only [eval] at hy; rw [hy] at hv; cases hv; exact narrow_sound hi (flip_sound ht)
-  next a k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
-    exact setCount_sound hB fun i xs hxs hi => by
-      simp only [eval, hxs, Option.map_some, Option.some.injEq, Val.int.injEq] at hx
-      subst hx; exact narrow_sound hi ht
-  next k a =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
-    exact setCount_sound hB fun i xs hxs hi => by
-      simp only [eval, hxs, Option.map_some, Option.some.injEq, Val.int.injEq] at hy
-      subst hy; exact narrow_sound hi (flip_sound ht)
-  next => exact hB
-
-/-- What a true condition establishes, through `and`, with `simpleFact`. -/
-def assume (B : Bounds) : Expr → Bounds
-  | .Binary .And l r => assume (assume B l) r
-  | .Binary op l r => if Comparison op then simpleFact B op l r else B
-  | _ => B
-
-/-- What a false condition establishes, through `or`, with `simpleFact`. -/
-def assumeNot (B : Bounds) : Expr → Bounds
-  | .Binary .Or l r => assumeNot (assumeNot B l) r
-  | .Binary op l r =>
-    match negOp op with
-    | some n => simpleFact B n l r
-    | none => B
-  | _ => B
-
-theorem assume_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
-    eval ρ g = some (.bool true) → Fits (assume B g) ρ := by
-  intro g
-  induction g using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
-  | nil => trivial
-  | cons _ _ _ _ => trivial
-  | Binary op l r ihl ihr =>
-    intro B hB hg
-    cases op with
-    | And =>
-      simp only [eval] at hg
-      obtain ⟨hl, hr⟩ := binop_and hg
-      exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
-      simp only [assume]
-      split
-      · exact simpleFact_sound hB hg
-      · exact hB
-  | _ => intro B hB _; simp only [assume]; exact hB
-
-theorem assumeNot_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
-    eval ρ g = some (.bool false) → Fits (assumeNot B g) ρ := by
-  intro g
-  induction g using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
-  | nil => trivial
-  | cons _ _ _ _ => trivial
-  | Binary op l r ihl ihr =>
-    intro B hB hg
-    cases op with
-    | Or =>
-      simp only [eval] at hg
-      obtain ⟨hl, hr⟩ := binop_or_false hg
-      exact ihr _ (ihl B hB hl) hr
-    | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Div | Pow | Earlier | Later =>
-      simp only [assumeNot]
-      split
-      next n hn =>
-        simp only [eval] at hg
-        exact simpleFact_sound hB (negOp_sound hn hg)
-      next => exact hB
-  | _ => intro B hB _; simp only [assumeNot]; exact hB
 
 /-- The smallest interval holding both. -/
 def hullIv (i j : Iv) : Iv := ⟨min i.lo j.lo, max i.hi j.hi⟩
@@ -258,28 +25,13 @@ def known (B : Bounds) (e : Expr) (base : Option Iv) : Option Iv :=
 
 /-! ## Values computed in rounds -/
 
-/-- The bounds within a round: the variable in `S`. Facts about whole
-expressions are dropped, since they may read the variable, and so is a
-text length its name had. -/
-def Bounds.enter (B : Bounds) (v : String) (S : Iv) : Bounds :=
-  { B with param := fun p => if p = v then some S else B.param p,
-           plen := fun p => if p = v then none else B.plen p,
-           exprs := [] }
+/-- The bounds within a round: the variable in `S`. -/
+def Bounds.enter (B : Bounds) (v : String) (S : Iv) : Bounds := B.name v (i := some S)
 
-theorem enter_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {S : Iv} {x : Val}
-    (hx : ∀ w, x = .int w → S.has w) : Fits (B.enter v S) (ρ.bind v x) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
-  · intro p i w hp hw
-    simp only [Bounds.enter, Env.bind] at hp hw
-    split at hp
-    next h => cases hp; simp [h] at hw; exact hx w (by simp_all)
-    next hne => simp [hne] at hw; exact hB.param p i w hp hw
-  · intro p i s hp hs
-    simp only [Bounds.enter, Env.bind] at hp hs
-    split at hp
-    next => cases hp
-    next hne => simp [hne] at hs; exact hB.plen p i s hp hs
-  · intro e i w he; simp [Bounds.enter] at he
+theorem enter_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {S : Iv} {a : Int}
+    (hx : S.has a) : Fits (B.enter v S) (ρ.bind v (.int a)) :=
+  name_fits hB (fun j h => by cases h; exact ⟨a, rfl, hx⟩) (fun _ _ h => by cases h)
+    (fun _ h => by cases h)
 
 /-- The interval of the variable in bounds, `S` when they have none. -/
 def varIv (B : Bounds) (v : String) (S : Iv) : Iv := (B.param v).getD S
@@ -289,7 +41,7 @@ theorem varIv_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {S : I
   unfold varIv
   cases h : B.param v with
   | none => exact hS
-  | some i => exact hB.param v i w h hρ
+  | some i => obtain ⟨u, hu, hi⟩ := hB.param v i _ h hρ; cases hu; exact hi
 
 /-- The interval of a value computed in at most `k` more rounds from `S`:
 round by round, the values the stop condition keeps (`T`), and the steps of
@@ -307,116 +59,102 @@ def roundsBound (B : Bounds) (v : String) (step : Bounds → Option Iv) (stop : 
       let after := (step (assumeNot B' stop)).bind (roundsBound B v step stop k)
       if T.hi < T.lo then after else after.map (hullIv T)
 
+theorem isIn_hull {w : Val} {i j : Iv} (h : w.isIn i ∨ w.isIn j) : w.isIn (hullIv i j) := by
+  rcases h with ⟨v, rfl, h⟩ | ⟨v, rfl, h⟩ <;>
+    exact ⟨v, rfl, by unfold hullIv Iv.has at *; simp only at *; omega⟩
+
 theorem roundsBound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String}
     {step : Bounds → Option Iv} {st u : Expr}
-    (hstep : ∀ (B' : Bounds) (ρ' : Env) (i : Iv) (w : Int), Fits B' ρ' → step B' = some i →
-      eval ρ' st = some (.int w) → i.has w) :
-    ∀ (k : Nat) (S R : Iv) (x : Val) (w : Int), (∀ a, x = .int a → S.has a) →
-      roundsBound B v step u k S = some R → rounds (roundStep ρ v st u) k x = some (.int w) →
-      R.has w := by
+    (hstep : ∀ (B' : Bounds) (ρ' : Env) (i : Iv) (w : Val), Fits B' ρ' → step B' = some i →
+      eval ρ' st = some w → w.isIn i) :
+    ∀ (k : Nat) (S R : Iv) (a : Int) (w : Val), S.has a →
+      roundsBound B v step u k S = some R →
+      rounds (roundStep ρ v st u) k (.int a) = some w → w.isIn R := by
   intro k
   induction k with
   | zero =>
-    intro S R x w hx hR hr
+    intro S R a w ha hR hr
     simp only [roundsBound, Option.some.injEq] at hR
     simp only [rounds, Option.some.injEq] at hr
-    subst hR; exact hx w hr
+    subst hR; subst hr; exact ⟨a, rfl, ha⟩
   | succ k ih =>
-    intro S R x w hx hR hr
+    intro S R a w ha hR hr
     simp only [rounds] at hr
-    cases x with
-    | int a =>
-      have ha := hx a rfl
-      have hB' := enter_sound (v := v) hB hx
-      have hρ : (ρ.bind v (.int a)).param v = some (.int a) := by simp [Env.bind]
-      simp only [roundsBound] at hR
-      cases hu : eval (ρ.bind v (.int a)) u with
-      | none => simp [roundStep, hu] at hr
-      | some b =>
+    have hB' := enter_sound (v := v) hB ha
+    have hρ : (ρ.bind v (.int a)).param v = some (.int a) := by simp [Env.bind]
+    simp only [roundsBound] at hR
+    cases hu : eval (ρ.bind v (.int a)) u with
+    | none => simp [roundStep, hu] at hr
+    | some b =>
+      cases b with
+      | bool b =>
         cases b with
-        | bool b =>
-          cases b with
-          | true =>
-            have hfix : roundStep ρ v st u (.int a) = some (.int a) := by simp [roundStep, hu]
-            simp only [hfix, Option.bind_some, rounds_fix hfix k, Option.some.injEq,
-              Val.int.injEq] at hr
-            subst hr
-            have hT := varIv_sound (assume_sound u _ hB' hu) hρ ha
+        | true =>
+          have hfix : roundStep ρ v st u (.int a) = some (.int a) := by simp [roundStep, hu]
+          simp only [hfix, Option.bind_some, rounds_fix hfix k, Option.some.injEq] at hr
+          subst hr
+          have hT := varIv_sound (assume_sound u _ hB' hu) hρ ha
+          split at hR
+          next => cases hR; exact ⟨a, rfl, hT⟩
+          next =>
             split at hR
-            next => cases hR; exact hT
+            next h => unfold Iv.has at hT; omega
             next =>
-              split at hR
-              next h => unfold Iv.has at hT; omega
-              next =>
-                simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hR
-                obtain ⟨R', _, rfl⟩ := hR
-                unfold hullIv Iv.has at *; simp only at *; omega
-          | false =>
-            have hF := varIv_sound (assumeNot_sound u _ hB' hu) hρ ha
-            have hst : roundStep ρ v st u (.int a) = eval (ρ.bind v (.int a)) st := by
-              simp [roundStep, hu]
-            rw [hst] at hr
+              simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hR
+              obtain ⟨R', _, rfl⟩ := hR
+              exact isIn_hull (.inl ⟨a, rfl, hT⟩)
+        | false =>
+          have hF := varIv_sound (assumeNot_sound u _ hB' hu) hρ ha
+          have hst : roundStep ρ v st u (.int a) = eval (ρ.bind v (.int a)) st := by
+            simp [roundStep, hu]
+          rw [hst] at hr
+          split at hR
+          next h => unfold Iv.has at hF; omega
+          next =>
+            simp only [Option.bind_eq_some_iff] at hr
+            obtain ⟨x', hx', hr⟩ := hr
+            have hnext := fun S' hS' => hstep _ _ S' x' (assumeNot_sound u _ hB' hu) hS' hx'
             split at hR
-            next h => unfold Iv.has at hF; omega
             next =>
-              simp only [Option.bind_eq_some_iff] at hr
-              obtain ⟨x', hx', hr⟩ := hr
-              have hx'S : ∀ (S' : Iv), step (assumeNot (B.enter v S) u) = some S' →
-                  ∀ b, x' = .int b → S'.has b := by
-                intro S' hS' b hb
-                subst hb
-                exact hstep _ _ S' b (assumeNot_sound u _ hB' hu) hS' hx'
-              split at hR
-              next =>
-                simp only [Option.bind_eq_some_iff] at hR
-                obtain ⟨S', hS', hR⟩ := hR
-                exact ih S' R x' w (hx'S S' hS') hR hr
-              next =>
-                simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hR
-                obtain ⟨R', ⟨S', hS', hR'⟩, rfl⟩ := hR
-                have := ih S' R' x' w (hx'S S' hS') hR' hr
-                unfold hullIv Iv.has at *; simp only at *; omega
-        | _ => simp [roundStep, hu] at hr
-    | _ => simp [roundStep] at hr
+              simp only [Option.bind_eq_some_iff] at hR
+              obtain ⟨S', hS', hR⟩ := hR
+              obtain ⟨b, rfl, hb⟩ := hnext S' hS'
+              exact ih S' R b w hb hR hr
+            next =>
+              simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hR
+              obtain ⟨R', ⟨S', hS', hR'⟩, rfl⟩ := hR
+              obtain ⟨b, rfl, hb⟩ := hnext S' hS'
+              exact isIn_hull (.inr (ih S' R' b w hb hR' hr))
+      | _ => simp [roundStep, hu] at hr
 
-/-- The bounds of the value of each element of a list in a sum: the
-element named like a parameter, within the range of the list's elements. -/
+/-- The bounds of the condition or value read for each element of a list:
+the element named like a parameter, within the range of the list's elements. -/
 def Bounds.elemOf (B : Bounds) (v : String) (a : Id) : Bounds :=
-  { B with param := fun p => if p = v then B.elem a else B.param p,
-           plen := fun p => if p = v then none else B.plen p,
-           exprs := [] }
+  B.name v (i := B.elem a) (d := B.delem a)
 
 theorem elemOf_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {a : Id}
     {xs : List Val} {x : Val} (hxs : ρ.list a = some xs) (hx : x ∈ xs) :
-    Fits (B.elemOf v a) (ρ.bind v x) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
-  · intro p i w hp hw
-    simp only [Bounds.elemOf, Env.bind] at hp hw
-    split at hp
-    next h =>
-      simp [h] at hw
-      subst hw
-      exact hB.elem a i xs hp hxs w hx
-    next hne => simp [hne] at hw; exact hB.param p i w hp hw
-  · intro p i s hp hs
-    simp only [Bounds.elemOf, Env.bind] at hp hs
-    split at hp
-    next => cases hp
-    next hne => simp [hne] at hs; exact hB.plen p i s hp hs
-  · intro e i w he; simp [Bounds.elemOf] at he
+    Fits (B.elemOf v a) (ρ.bind v x) :=
+  name_fits hB (fun j h => hB.elem a j xs h hxs x hx) (fun _ _ h => by cases h)
+    (fun j h => hB.delem a j xs h hxs x hx)
 
 /-- The powers of two of an interval of exponents: a negative exponent has
-no power, so `2 ^ lo.toNat` is a lower bound whatever `lo` is. -/
-def powIv (i : Iv) : Iv := ⟨2 ^ i.lo.toNat, 2 ^ i.hi.toNat⟩
+no power, so `2 ^ lo.toNat` is a lower bound whatever `lo` is. None for an
+exponent above 64: the power is out of reach (`Ranges.fitsInt32` refuses it
+by its exponent), and would be long to write. -/
+def powIv (i : Iv) : Option Iv :=
+  if i.lo ≤ 64 ∧ i.hi ≤ 64 then some ⟨2 ^ i.lo.toNat, 2 ^ i.hi.toNat⟩ else none
 
 theorem two_pow_mono {a b : Nat} (h : a ≤ b) : (2 : Int) ^ a ≤ 2 ^ b := by
   have := Nat.pow_le_pow_right (by decide : 0 < 2) h
   exact_mod_cast this
 
-theorem powIv_sound {i : Iv} {n : Int} (hi : i.has n) (h0 : 0 ≤ n) :
-    (powIv i).has (2 ^ n.toNat) := by
-  unfold powIv Iv.has at *
-  exact ⟨two_pow_mono (by omega), two_pow_mono (by omega)⟩
+theorem powIv_sound {i j : Iv} {n : Int} (hj : powIv i = some j) (hi : i.has n) (h0 : 0 ≤ n) :
+    j.has (2 ^ n.toNat) := by
+  unfold powIv at hj
+  split at hj
+  next => simp only [Option.some.injEq] at hj; subst hj; unfold Iv.has at *; exact ⟨two_pow_mono (by omega), two_pow_mono (by omega)⟩
+  next => cases hj
 
 /-- The interval of `x` divided by `k`, rounded down. -/
 def divIv (k : Int) (i : Iv) : Iv := ⟨i.lo / k, i.hi / k⟩
@@ -452,7 +190,7 @@ def bound (B : Bounds) : Expr → Option Iv
   | .Extreme a _ k => (B.elem a).map (hullIv · ⟨k, k⟩)
   | .EndOf a _ => B.elem a
   | .Length e => lengthBound B e
-  | .PowerOfTwo e => (bound B e).map powIv
+  | .PowerOfTwo e => (bound B e).bind powIv
   | .Convert e _ f => (bound B e).map (mulIv · ⟨f, f⟩)
   | .Choice c a b => lift2 hullIv (bound (assume B c) a) (bound (assumeNot B c) b)
   | .Invoke o _ => B.result o
@@ -494,7 +232,7 @@ theorem sumVals_bounds {lo hi : Int} : ∀ (xs : List Val) (s : Int), sumVals xs
       generalize (xs.length : Int) * lo = a at *
       generalize (xs.length : Int) * hi = b at *
       omega
-    | bool _ | text _ | enum _ | obj _ => simp [sumVals] at h
+    | dec _ | bool _ | text _ | enum _ | obj _ | time _ => simp [sumVals] at h
 
 theorem extFrom_bounds {lo hi : Int} (largest : Bool) : ∀ (xs : List Val) (m s : Int),
     extFrom largest m xs = some s → lo ≤ m ∧ m ≤ hi →
@@ -513,7 +251,7 @@ theorem extFrom_bounds {lo hi : Int} (largest : Bool) : ∀ (xs : List Val) (m s
       have hv := hr v (List.mem_cons_self ..)
       refine ih _ s h ?_ fun w hw => hr w (List.mem_cons_of_mem _ hw)
       cases largest <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> omega
-    | bool _ | text _ | enum _ | obj _ => simp [extFrom] at h
+    | dec _ | bool _ | text _ | enum _ | obj _ | time _ => simp [extFrom] at h
 
 /-- The largest (smallest) of integers between `lo` and `hi`, or `k`, lies
 between the smaller and the larger of `lo` and `k`, `hi` and `k`. -/
@@ -529,36 +267,72 @@ theorem extremeVals_bounds {lo hi : Int} (largest : Bool) (k : Int) (xs : List V
     have hv := hr v (List.mem_cons_self ..)
     have := extFrom_bounds largest xs v s h hv fun w hw => hr w (List.mem_cons_of_mem _ hw)
     omega
-  | .bool _ :: _, h | .text _ :: _, h | .enum _ :: _, h => simp [extremeVals] at h
+  | .dec _ :: _, h | .bool _ :: _, h | .text _ :: _, h | .enum _ :: _, h => simp [extremeVals] at h
 
 theorem known_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {e : Expr} {base : Option Iv}
-    {i : Iv} {v : Int} (he : eval ρ e = some (.int v)) (hbase : ∀ j, base = some j → j.has v)
-    (h : known B e base = some i) : i.has v := by
+    {i : Iv} {w : Val} (he : eval ρ e = some w) (hbase : ∀ j, base = some j → w.isIn j)
+    (h : known B e base = some i) : w.isIn i := by
   unfold known at h
   split at h
   next p hp =>
     have hmem := List.mem_of_find?_eq_some hp
     have heq : p.1 = e := by simpa using List.find?_some hp
-    have hpv : p.2.has v := hB.exprs p.1 p.2 v hmem (heq ▸ he)
+    have hpv : w.isIn p.2 := hB.exprs p.1 p.2 w hmem (heq ▸ he)
     cases base with
     | none => simp only [Option.some.injEq] at h; subst h; exact hpv
     | some b =>
       simp only [Option.some.injEq] at h; subst h
-      have := hbase b rfl
-      unfold meet Iv.has at *; simp only at *; omega
+      obtain ⟨v, rfl, h1⟩ := hpv
+      obtain ⟨u, hu, h2⟩ := hbase b rfl
+      cases hu
+      exact ⟨v, rfl, by unfold meet Iv.has at *; simp only at *; omega⟩
   next => exact hbase i h
 
+/-- An arithmetic operator on two bounded values: whole numbers, so its
+value is their sum, difference or product. -/
+theorem arith_ints {op : BinaryOp} (h1 : op ≠ .And) (h2 : op ≠ .Or) {a b : Option Val} {w : Val}
+    {i j : Iv} (h : binop op a b = some w) (ha : ∀ x, a = some x → x.isIn i)
+    (hb : ∀ y, b = some y → y.isIn j) :
+    ∃ x y, i.has x ∧ j.has y ∧ intOp op x y = some w := by
+  obtain ⟨x, y, rfl, rfl, hxy⟩ := binop_strict h1 h2 h
+  obtain ⟨u, rfl, hu⟩ := ha x rfl
+  obtain ⟨v, rfl, hv⟩ := hb y rfl
+  exact ⟨u, v, hu, hv, hxy⟩
+
+theorem sumVals_ints : ∀ (xs : List Val) (s : Int), sumVals xs = some s → ∀ x ∈ xs, ∃ v, x = .int v
+  | [], _, _, _, hx => by cases hx
+  | .int v :: xs, s, h, x, hx => by
+    simp only [sumVals, Option.map_eq_some_iff] at h
+    obtain ⟨t, ht, _⟩ := h
+    cases hx with
+    | head => exact ⟨v, rfl⟩
+    | tail _ hx => exact sumVals_ints xs t ht x hx
+  | .dec _ :: _, _, h, _, _ | .bool _ :: _, _, h, _, _ | .text _ :: _, _, h, _, _
+  | .enum _ :: _, _, h, _, _ | .obj _ :: _, _, h, _, _ | .time _ :: _, _, h, _, _ => by simp [sumVals] at h
+
+/-- The sum of a list whose length lies in `c` and whose elements lie in `e`. -/
+theorem sum_sound {c e : Iv} {xs : List Val} {s : Int} (hs : sumVals xs = some s)
+    (hn : c.has xs.length) (hel : ∀ x ∈ xs, x.isIn e) : (sumIv c e).has s := by
+  have hb := sumVals_bounds xs s hs fun v hv => by
+    obtain ⟨u, hu, h⟩ := hel _ hv; cases hu; exact h
+  have hlo := mulIv_sound (j := ⟨e.lo, e.lo⟩) (y := e.lo) hn ⟨Int.le_refl _, Int.le_refl _⟩
+  have hhi := mulIv_sound (j := ⟨e.hi, e.hi⟩) (y := e.hi) hn ⟨Int.le_refl _, Int.le_refl _⟩
+  unfold sumIv Iv.has at *
+  simp only at *
+  omega
+
+/-- Every value of an expression with an interval is a whole number in it. -/
 theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
-    ∀ (e : Expr) (i : Iv) (v : Int), bound B e = some i → eval ρ e = some (.int v) → i.has v := by
+    ∀ (e : Expr) (i : Iv) (w : Val), bound B e = some i → eval ρ e = some w → w.isIn i := by
   intro e
   induction e using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) generalizing B ρ with
   | nil => trivial
   | cons _ _ _ _ => trivial
   -- Formulas are expanded before the gate (`qed_model::formulas`): what
   -- is left has no interval.
-  | Formula _ _ => intro i v hb _; simp [bound] at hb
+  | Formula _ _ => intro i w hb _; simp [bound] at hb
   | Apply f x o ih _ =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     cases hx : bound B x with
     | none => simp [hx] at hb
@@ -578,9 +352,11 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
             split at he
             next => omega
             next =>
-              simp only [Option.some.injEq, Val.int.injEq] at he; subst he
+              simp only [Option.some.injEq] at he; subst he
               rw [fdiv_pos hk]
-              exact divIv_sound hk (ih hB j a hx ha)
+              obtain ⟨u, hu, h⟩ := ih hB j _ hx ha
+              cases hu
+              exact ⟨_, rfl, divIv_sound hk h⟩
           next => cases he
         next => cases hb
       next k =>
@@ -595,116 +371,79 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
             split at he
             next => omega
             next =>
-              simp only [Option.some.injEq, Val.int.injEq] at he; subst he
+              simp only [Option.some.injEq] at he; subst he
               rw [fdiv_pos hk]
-              have h := ih hB j a hx ha
+              obtain ⟨u, hu, h⟩ := ih hB j _ hx ha
+              cases hu
               have hn : (negIv j).has (-a) := by unfold negIv Iv.has at *; simp only; omega
               have hd := divIv_sound hk hn
-              unfold negIv divIv Iv.has at *; simp only at *; omega
+              exact ⟨_, rfl, by unfold negIv divIv Iv.has at *; simp only at *; omega⟩
           next => cases he
         next => cases hb
       next => cases hb
   | IntLit k =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound, Option.some.injEq] at hb
-    simp only [eval, Option.some.injEq, Val.int.injEq] at he
+    simp only [eval, Option.some.injEq] at he
     subst hb; subst he
-    exact ⟨Int.le_refl _, Int.le_refl _⟩
-  | AttrRef a => intro i v hb he; exact hB.attr a i v hb he
-  | DerivedRef _ => intro i v hb he; simp [eval] at he
-  | Invoke o args _ => intro i v hb he; exact hB.result o args i v hb he
+    exact ⟨k, rfl, Int.le_refl _, Int.le_refl _⟩
+  | AttrRef a => intro i w hb he; exact hB.attr a i w hb he
+  | DerivedRef _ => intro i w hb he; simp [eval] at he
+  | Invoke o args _ => intro i w hb he; exact hB.result o args i w hb he
   | Accumulate x a b ih =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     obtain ⟨c, e, hc, he', rfl⟩ := lift2_some hb
     simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
-    obtain ⟨xs, hxs, ys, hys, w, hw, hv⟩ := he
-    have hwv : w = v := by injection hv
-    rw [hwv] at hw
-    have hn := hB.count a c xs hc hxs
-    have hlen := evalEach_length xs ys hys
-    have hel : ∀ u, Val.int u ∈ ys → e.lo ≤ u ∧ u ≤ e.hi := by
-      intro u hu
-      obtain ⟨x', hx', hy⟩ := evalEach_mem xs ys hys _ hu
-      exact ih (elemOf_sound hB hxs hx') e u he' hy
-    have hs := sumVals_bounds ys v hw hel
-    rw [hlen] at hs
-    have hlo := mulIv_sound (j := ⟨e.lo, e.lo⟩) (y := e.lo) hn ⟨Int.le_refl _, Int.le_refl _⟩
-    have hhi := mulIv_sound (j := ⟨e.hi, e.hi⟩) (y := e.hi) hn ⟨Int.le_refl _, Int.le_refl _⟩
-    unfold sumIv Iv.has at *
-    simp only at *
-    omega
+    obtain ⟨xs, hxs, ys, hys, s, hs, rfl⟩ := he
+    refine ⟨s, rfl, sum_sound hs ?_ ?_⟩
+    · rw [evalEach_length xs ys hys]; exact hB.count a c xs hc hxs
+    · intro y hy
+      obtain ⟨x', hx', hy'⟩ := evalEach_mem xs ys hys y hy
+      exact ih (elemOf_sound hB hxs hx') e y he' hy'
   | Repeat x s st u n ihs ihst _ =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound, Option.bind_eq_some_iff] at hb
     obtain ⟨S, hS, hR⟩ := hb
     rw [eval_repeat] at he
     simp only [Option.bind_eq_some_iff] at he
     obtain ⟨x0, hx0, he⟩ := he
-    exact roundsBound_sound hB (fun B' ρ' i w hB' h1 h2 => ihst hB' i w h1 h2) n.toNat S i x0 v
-      (fun a ha => by subst ha; exact ihs hB S a hS hx0) hR he
+    obtain ⟨a, rfl, ha⟩ := ihs hB S x0 hS hx0
+    exact roundsBound_sound hB (fun B' ρ' i w hB' h1 h2 => ihst hB' i w h1 h2) n.toNat S i a w
+      ha hR he
   | Member x a _ =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     refine known_sound hB he (fun j hj => ?_) hb
     simp only [eval] at he
     split at he
-    next o _ => exact hB.member o a j v hj he
+    next o _ => exact hB.member o a j w hj he
     next => simp at he
-  | Linked _ => intro i v hb he; simp [bound] at hb
-  | LinkedFrom _ _ _ => intro i v hb he; simp [bound] at hb
-  | LinkedCount _ => intro i v hb he; simp [bound] at hb
-  | LinkedEach _ _ _ _ _ => intro i v hb he; simp [bound] at hb
-  | LinkedSum _ _ _ _ => intro i v hb he; simp [bound] at hb
-  | Presence x _ _ => intro i v hb he; simp [bound] at hb
-  | ElementsOf _ _ _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | Parts _ _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | Reachable _ _ _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | Distinct _ _ _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | AllDistinct _ => intro i v hb he; simp [eval] at he
-  | Consecutive _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | EachWord _ _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | OneOf _ _ _ _ _ => intro i v hb he; simp [eval] at he
-  | KindTest _ _ _ => intro i v hb he; simp [eval] at he
-  | TextTest t sh _ =>
-    intro i v hb he
-    simp only [eval] at he
-    split at he <;> simp at he
-  | ParamRef p => intro i v hb he; exact hB.param p i v hb he
+  | ParamRef p => intro i w hb he; exact hB.param p i w hb he
   | Count a =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     simp only [eval, Option.map_eq_some_iff] at he
-    obtain ⟨xs, hxs, hv⟩ := he
-    cases hv
-    exact hB.count a i xs hb hxs
+    obtain ⟨xs, hxs, rfl⟩ := he
+    exact ⟨_, rfl, hB.count a i xs hb hxs⟩
   | Sum a =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     obtain ⟨c, e, hc, he', rfl⟩ := lift2_some hb
     simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
-    obtain ⟨xs, hxs, w, hw, hv⟩ := he
-    have hwv : w = v := by injection hv
-    rw [hwv] at hw
-    have hn := hB.count a c xs hc hxs
-    have hs := sumVals_bounds xs v hw (hB.elem a e xs he' hxs)
-    have hlo := mulIv_sound (j := ⟨e.lo, e.lo⟩) (y := e.lo) hn ⟨Int.le_refl _, Int.le_refl _⟩
-    have hhi := mulIv_sound (j := ⟨e.hi, e.hi⟩) (y := e.hi) hn ⟨Int.le_refl _, Int.le_refl _⟩
-    unfold sumIv Iv.has at *
-    simp only at *
-    omega
-  | Extreme a w k =>
-    intro i v hb he
+    obtain ⟨xs, hxs, s, hs, rfl⟩ := he
+    exact ⟨s, rfl, sum_sound hs (hB.count a c xs hc hxs) (hB.elem a e xs he' hxs)⟩
+  | Extreme a x k =>
+    intro i w hb he
     simp only [bound, Option.map_eq_some_iff] at hb
     obtain ⟨e, he', rfl⟩ := hb
     simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
-    obtain ⟨xs, hxs, s, hs, hv⟩ := he
-    have hsv : s = v := by injection hv
-    rw [hsv] at hs
-    have := extremeVals_bounds _ k xs v hs (hB.elem a e xs he' hxs)
-    unfold hullIv Iv.has; simp only; omega
-  | EndOf a w =>
-    intro i v hb he
+    obtain ⟨xs, hxs, s, hs, rfl⟩ := he
+    have := extremeVals_bounds _ k xs s hs fun v hv => by
+      obtain ⟨u, hu, h⟩ := hB.elem a e xs he' hxs _ hv; cases hu; exact h
+    exact ⟨s, rfl, by unfold hullIv Iv.has; simp only; omega⟩
+  | EndOf a x =>
+    intro i w hb he
     simp only [bound] at hb
     simp only [eval, Option.bind_eq_some_iff] at he
     obtain ⟨xs, hxs, hv⟩ := he
@@ -713,103 +452,304 @@ theorem bound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
     · exact List.mem_of_mem_head? hv
     · exact List.mem_of_getLast? hv
   | Length e _ =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     simp only [eval] at he
     split at he
     next s hs =>
-      simp only [Option.some.injEq, Val.int.injEq] at he
+      simp only [Option.some.injEq] at he
       subst he
-      exact lengthBound_sound hB hb hs
+      exact ⟨_, rfl, lengthBound_sound hB hb hs⟩
     next => cases he
-  | Contains _ _ _ _ | Exists _ _ _ _ | ForAll _ _ _ _ =>
-    intro i v hb _; simp [bound] at hb
-  | Concat _ _ _ _ | Slice _ _ _ _ _ _ | Lowercase _ _ | Spell _ _ _ _ _ _ =>
-    intro i v hb _; simp [bound] at hb
   | Choice c a b _ iha ihb =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound] at hb
     obtain ⟨x, y, hx, hy, rfl⟩ := lift2_some hb
     simp only [eval] at he
     split at he
-    next hc =>
-      have := iha (assume_sound c B hB hc) x v hx he
-      unfold hullIv Iv.has at *; simp only at *; omega
-    next hc =>
-      have := ihb (assumeNot_sound c B hB hc) y v hy he
-      unfold hullIv Iv.has at *; simp only at *; omega
+    next hc => exact isIn_hull (.inl (iha (assume_sound c B hB hc) x w hx he))
+    next hc => exact isIn_hull (.inr (ihb (assumeNot_sound c B hB hc) y w hy he))
     next => cases he
-  | BoolLit _ | DecimalLit _ | StringLit _ | EnumLit _ | Before _ =>
-    intro i v hb _; simp [bound] at hb
   | PowerOfTwo e ih =>
-    intro i v hb he
-    simp only [bound, Option.map_eq_some_iff] at hb
-    obtain ⟨j, hj, rfl⟩ := hb
+    intro i w hb he
+    simp only [bound, Option.bind_eq_some_iff] at hb
+    obtain ⟨j, hj, hp⟩ := hb
     simp only [eval] at he
     split at he
     next n hn =>
       split at he
       next h0 =>
-        simp only [Option.some.injEq, Val.int.injEq] at he
+        simp only [Option.some.injEq] at he
         subst he
-        exact powIv_sound (ih hB j n hj hn) h0
+        obtain ⟨u, hu, h⟩ := ih hB j _ hj hn
+        cases hu
+        exact ⟨_, rfl, powIv_sound hp h h0⟩
       next => cases he
     next => cases he
   | Convert e u f ih =>
-    intro i v hb he
+    intro i w hb he
     simp only [bound, Option.map_eq_some_iff] at hb
     obtain ⟨j, hj, rfl⟩ := hb
     simp only [eval] at he
     split at he
     next n hn =>
-      simp only [Option.some.injEq, Val.int.injEq] at he
+      simp only [Option.some.injEq] at he
       subst he
-      exact mulIv_sound (ih hB j n hj hn) (by unfold Iv.has; simp)
+      obtain ⟨u, hu, h⟩ := ih hB j _ hj hn
+      cases hu
+      exact ⟨_, rfl, mulIv_sound h (by unfold Iv.has; simp)⟩
     next => cases he
   | Unary op e ih =>
-    intro i v hb he
+    intro i w hb he
     cases op with
     | Not => simp [bound] at hb
     | Neg =>
       simp only [bound, Option.map_eq_some_iff] at hb
       obtain ⟨j, hj, rfl⟩ := hb
       simp only [eval] at he
-      split at he
-      next w hw =>
-        simp only [Option.some.injEq, Val.int.injEq] at he
+      cases hx : eval ρ e with
+      | none => simp [hx] at he
+      | some x =>
+        obtain ⟨v, rfl, h⟩ := ih hB j x hj hx
+        simp only [hx, Option.some.injEq] at he
         subst he
-        have := ih hB j w hj hw
-        unfold negIv Iv.has at *; simp only at *
-        omega
-      next => cases he
+        exact ⟨_, rfl, by unfold negIv Iv.has at *; simp only at *; omega⟩
   | Binary op l r ihl ihr =>
-    intro i v hb he
+    intro i w hb he
     have he0 := he
     simp only [eval] at he
-    obtain ⟨x, y, hx, hy, hop⟩ := binop_int he
     cases op with
     | Add =>
       simp only [bound] at hb
       refine known_sound hB he0 (fun j hj => ?_) hb
       obtain ⟨a, b, ha, hb', rfl⟩ := lift2_some hj
-      simp only [intOp, Option.some.injEq, Val.int.injEq] at hop
-      have := ihl hB a x ha hx; have := ihr hB b y hb' hy
-      subst hop; unfold addIv Iv.has at *; simp only at *; omega
+      obtain ⟨x, y, hx, hy, h⟩ := arith_ints (by decide) (by decide) he
+        (fun x hx => ihl hB a x ha hx) (fun y hy => ihr hB b y hb' hy)
+      simp only [intOp, Option.some.injEq] at h
+      exact ⟨_, h.symm, by unfold addIv Iv.has at *; simp only at *; omega⟩
     | Sub =>
       simp only [bound] at hb
       refine known_sound hB he0 (fun j hj => ?_) hb
       obtain ⟨a, b, ha, hb', rfl⟩ := lift2_some hj
-      simp only [intOp, Option.some.injEq, Val.int.injEq] at hop
-      have := ihl hB a x ha hx; have := ihr hB b y hb' hy
-      subst hop; unfold subIv Iv.has at *; simp only at *; omega
+      obtain ⟨x, y, hx, hy, h⟩ := arith_ints (by decide) (by decide) he
+        (fun x hx => ihl hB a x ha hx) (fun y hy => ihr hB b y hb' hy)
+      simp only [intOp, Option.some.injEq] at h
+      exact ⟨_, h.symm, by unfold subIv Iv.has at *; simp only at *; omega⟩
     | Mul =>
       simp only [bound] at hb
       refine known_sound hB he0 (fun j hj => ?_) hb
       obtain ⟨a, b, ha, hb', rfl⟩ := lift2_some hj
-      simp only [intOp, Option.some.injEq, Val.int.injEq] at hop
-      subst hop
-      exact mulIv_sound (ihl hB a x ha hx) (ihr hB b y hb' hy)
+      obtain ⟨x, y, hx, hy, h⟩ := arith_ints (by decide) (by decide) he
+        (fun x hx => ihl hB a x ha hx) (fun y hy => ihr hB b y hb' hy)
+      simp only [intOp, Option.some.injEq] at h
+      exact ⟨_, h.symm, mulIv_sound hx hy⟩
     | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later => simp [bound] at hb
+  | _ => intros; rename_i hb _; simp [bound] at hb
+
+/-! ## Decimals -/
+
+/-- The interval of whole numbers, as an interval of decimals. -/
+def DIv.ofIv (i : Iv) : DIv := ⟨⟨some (.ofInt i.lo), false⟩, ⟨some (.ofInt i.hi), false⟩⟩
+
+theorem isWithin_ofIv {w : Val} {i : Iv} (h : w.isIn i) : w.isWithin (DIv.ofIv i) := by
+  obtain ⟨v, rfl, h⟩ := h
+  refine ⟨v, rfl, ⟨?_, fun h => by cases h⟩, ⟨?_, fun h => by cases h⟩⟩
+  · rw [val_ofInt]; exact Rat.intCast_le_intCast.mpr h.1
+  · rw [val_ofInt]; exact Rat.intCast_le_intCast.mpr h.2
+
+/-- The values a number may take, whole or decimal: from the numbers
+written, the ranges of the decimals it reads, sums, differences, products
+and choices (step 49b), written as a formula or not; a whole number has the
+interval `bound` gives. Its ends are exact; a product keeps its ends in, so
+the interval is never narrower than the values. Conditions that compare an
+attribute or a parameter with a number narrow it. -/
+def decBound (B : Bounds) : Expr → Option DIv
+  | .DecimalLit s => (parseDecimal s).map .point
+  | .AttrRef a => (B.dattr a).or ((B.attr a).map .ofIv)
+  | .ParamRef p => (B.dparam p).or ((B.param p).map .ofIv)
+  | .EndOf a _ => (B.delem a).or ((B.elem a).map .ofIv)
+  | .Invoke o _ => (B.dresult o).or ((B.result o).map .ofIv)
+  | .Unary .Neg e => (decBound B e).map DIv.neg
+  | .Binary .Add l r => do let i ← decBound B l; let j ← decBound B r; pure (i.add j)
+  | .Binary .Sub l r => do let i ← decBound B l; let j ← decBound B r; pure (i.add j.neg)
+  | .Binary .Mul l r => do let i ← decBound B l; let j ← decBound B r; pure (i.mul j)
+  | .Choice _ a b => do let i ← decBound B a; let j ← decBound B b; pure (i.hull j)
+  | .Formula e => decBound B e
+  | e => (bound B e).map .ofIv
+
+/-- A name bounded among the decimals, or among the whole numbers. -/
+theorem or_sound {w : Val} {d : Option DIv} {n : Option Iv} {i : DIv}
+    (h : d.or (n.map .ofIv) = some i) (hd : ∀ j, d = some j → w.isWithin j)
+    (hn : ∀ j, n = some j → w.isIn j) : w.isWithin i := by
+  cases d with
+  | some j => simp only [Option.some_or, Option.some.injEq] at h; subst h; exact hd j rfl
+  | none =>
+    simp only [Option.none_or, Option.map_eq_some_iff] at h
+    obtain ⟨j, hj, rfl⟩ := h
+    exact isWithin_ofIv (hn j hj)
+
+/-- Every value of an expression with an interval of decimals is a number
+in it. -/
+theorem decBound_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
+    ∀ (e : Expr) (i : DIv) (w : Val), decBound B e = some i → eval ρ e = some w → w.isWithin i := by
+  intro e
+  induction e using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
+  | nil => trivial
+  | cons _ _ _ _ => trivial
+  | DecimalLit s =>
+    intro i w hb he
+    simp only [decBound, Option.map_eq_some_iff] at hb
+    obtain ⟨d, hd, rfl⟩ := hb
+    simp only [eval, hd, Option.map_some, Option.some.injEq] at he
+    subst he
+    exact ⟨_, rfl, point_sound d⟩
+  | AttrRef a =>
+    intro i w hb he
+    exact or_sound hb (fun j h => hB.dattr a j w h he) (fun j h => hB.attr a j w h he)
+  | ParamRef p =>
+    intro i w hb he
+    exact or_sound hb (fun j h => hB.dparam p j w h he) (fun j h => hB.param p j w h he)
+  | Invoke o args _ =>
+    intro i w hb he
+    exact or_sound hb (fun j h => hB.dresult o args j w h he) (fun j h => hB.result o args j w h he)
+  | EndOf a x =>
+    intro i w hb he
+    simp only [eval, Option.bind_eq_some_iff] at he
+    obtain ⟨xs, hxs, hv⟩ := he
+    have hm : w ∈ xs := by
+      split at hv
+      · exact List.mem_of_mem_head? hv
+      · exact List.mem_of_getLast? hv
+    exact or_sound hb (fun j h => hB.delem a j xs h hxs w hm) (fun j h => hB.elem a j xs h hxs w hm)
+  | Unary op e ih =>
+    intro i w hb he
+    cases op with
+    | Not => simp [decBound, bound] at hb
+    | Neg =>
+      simp only [decBound, Option.map_eq_some_iff] at hb
+      obtain ⟨j, hj, rfl⟩ := hb
+      simp only [eval] at he
+      cases hx : eval ρ e with
+      | none => simp [hx] at he
+      | some x =>
+        obtain ⟨q, hq, h⟩ := ih j x hj hx
+        rw [hx] at he
+        cases x <;> simp only [Val.num, Option.some.injEq, reduceCtorEq] at hq he <;> subst hq <;>
+          subst he
+        · exact ⟨_, rfl, by rw [Rat.intCast_neg]; exact neg_sound h⟩
+        · exact ⟨_, rfl, neg_sound h⟩
+  | Binary op l r ihl ihr =>
+    intro i w hb he
+    cases op with
+    | Add =>
+      simp only [decBound, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at hb
+      obtain ⟨a, ha, b, hb, rfl⟩ := hb
+      obtain ⟨x, y, hx, hy, h⟩ := binop_strict (by decide) (by decide) he
+      obtain ⟨p, q, r, hp, hq, hr, rfl⟩ := valOp_arith (.inl rfl) h
+      obtain ⟨p', hp', h1⟩ := ihl a x ha hx
+      obtain ⟨q', hq', h2⟩ := ihr b y hb hy
+      rw [hp] at hp'; rw [hq] at hq'; cases hp'; cases hq'
+      exact ⟨_, hr, add_sound h1 h2⟩
+    | Sub =>
+      simp only [decBound, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at hb
+      obtain ⟨a, ha, b, hb, rfl⟩ := hb
+      obtain ⟨x, y, hx, hy, h⟩ := binop_strict (by decide) (by decide) he
+      obtain ⟨p, q, r, hp, hq, hr, rfl⟩ := valOp_arith (.inr (.inl rfl)) h
+      obtain ⟨p', hp', h1⟩ := ihl a x ha hx
+      obtain ⟨q', hq', h2⟩ := ihr b y hb hy
+      rw [hp] at hp'; rw [hq] at hq'; cases hp'; cases hq'
+      refine ⟨_, hr, ?_⟩
+      simp only [arithOf, Rat.sub_eq_add_neg]
+      exact add_sound h1 (neg_sound h2)
+    | Mul =>
+      simp only [decBound, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at hb
+      obtain ⟨a, ha, b, hb, rfl⟩ := hb
+      obtain ⟨x, y, hx, hy, h⟩ := binop_strict (by decide) (by decide) he
+      obtain ⟨p, q, r, hp, hq, hr, rfl⟩ := valOp_arith (.inr (.inr rfl)) h
+      obtain ⟨p', hp', h1⟩ := ihl a x ha hx
+      obtain ⟨q', hq', h2⟩ := ihr b y hb hy
+      rw [hp] at hp'; rw [hq] at hq'; cases hp'; cases hq'
+      exact ⟨_, hr, mul_sound h1 h2⟩
+    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later =>
+      simp [decBound, bound] at hb
+  | Choice c a b _ iha ihb =>
+    intro i w hb he
+    simp only [decBound, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at hb
+    obtain ⟨x, hx, y, hy, rfl⟩ := hb
+    simp only [eval] at he
+    split at he
+    next => obtain ⟨q, hq, h⟩ := iha x w hx he; exact ⟨q, hq, hull_sound (.inl h)⟩
+    next => obtain ⟨q, hq, h⟩ := ihb y w hy he; exact ⟨q, hq, hull_sound (.inr h)⟩
+    next => cases he
+  | Formula e ih => intro i w hb he; exact ih i w hb he
+  | _ =>
+    intros; rename_i i w hb he
+    simp only [decBound, Option.map_eq_some_iff] at hb
+    obtain ⟨j, hj, rfl⟩ := hb
+    exact isWithin_ofIv (bound_sound hB _ j w hj he)
+
+/-! ## A value within a range -/
+
+/-- The value is a number of the type, within the range: a whole number for
+an integer, a whole or decimal number for a decimal. -/
+def InRange (t : TypeRef) (r : Range) (w : Val) : Prop :=
+  if t = decT then w.isWithin (.ofRange r) else w.isIn (ofRange r)
+
+/-- What the bounds say of a value set where a range is: that it is within
+it, that they do not bound it, or what it may be instead, in words. -/
+inductive Fit where
+  | within
+  | unbounded
+  | outside (values : String)
+
+/-- A number as the model writes it: `negative 40`. -/
+def num (v : Int) : String := if v < 0 then s!"negative {-v}" else toString v
+
+/-- Whether a value of type `t` stays within the range. -/
+def fit (B : Bounds) (t : TypeRef) (r : Range) (e : Expr) : Fit :=
+  if t = decT then
+    match decBound B e with
+    | none => .unbounded
+    | some i => if i.within r then .within else .outside i.text
+  else
+    match bound B e with
+    | none => .unbounded
+    | some i => if i.within (ofRange r) then .within
+      else .outside s!"anything from {num i.lo} to {num i.hi}"
+
+theorem isIn_within {w : Val} {i j : Iv} (h : w.isIn i) (hw : i.within j) : w.isIn j := by
+  obtain ⟨v, rfl, h⟩ := h
+  exact ⟨v, rfl, by unfold Iv.within at hw; unfold Iv.has at *; omega⟩
+
+/-- A value shown within a range is a number of the range, in every state
+that fits the bounds. -/
+theorem fit_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {t : TypeRef} {r : Range} {e : Expr}
+    (h : fit B t r e = .within) {w : Val} (he : eval ρ e = some w) : InRange t r w := by
+  unfold fit at h
+  unfold InRange
+  split at h
+  next ht =>
+    simp only [ht, ↓reduceIte]
+    split at h
+    · cases h
+    next i hi =>
+      split at h
+      next hw =>
+        obtain ⟨q, hq, hin⟩ := decBound_sound hB e i w hi he
+        exact ⟨q, hq, within_sound hin hw⟩
+      · cases h
+  next ht =>
+    simp only [ht, ↓reduceIte]
+    split at h
+    · cases h
+    next i hi =>
+      split at h
+      next hw => exact isIn_within (bound_sound hB e i w hi he) hw
+      · cases h
 
 /-- Record that `e` lies in `f` of its current interval. -/
 def addFact (B : Bounds) (e : Expr) (f : Iv → Iv) : Bounds :=
@@ -839,7 +779,7 @@ def fact (B : Bounds) (op : BinaryOp) : Expr → Expr → Bounds
 an attribute or parameter with a number, through `and`. -/
 def refine (B : Bounds) : Expr → Bounds
   | .Binary .And l r => refine (refine B l) r
-  | .Binary op l r => if Comparison op then fact B op l r else B
+  | .Binary op l r => if Comparison op then fact (decFact B op l r) op l r else B
   | _ => B
 
 theorem addFact_sound {B : Bounds} {ρ : Env} {e : Expr} {f : Iv → Iv} (hB : Fits B ρ)
@@ -847,12 +787,14 @@ theorem addFact_sound {B : Bounds} {ρ : Env} {e : Expr} {f : Iv → Iv} (hB : F
   unfold addFact
   split
   next i hi =>
-    refine ⟨hB.attr, hB.param, hB.count, hB.elem, hB.len, hB.plen, ?_, hB.result, hB.member, hB.memberLen⟩
-    intro e' j v hm hv
-    simp only [List.mem_cons, Prod.mk.injEq] at hm
-    rcases hm with ⟨rfl, rfl⟩ | hm
-    · exact hf i v (bound_sound hB e' i v hi hv) hv
-    · exact hB.exprs _ _ _ hm hv
+    exact { hB with
+      exprs := by
+        intro e' j w hm hw
+        simp only [List.mem_cons, Prod.mk.injEq] at hm
+        rcases hm with ⟨rfl, rfl⟩ | hm
+        · obtain ⟨v, rfl, h⟩ := bound_sound hB e' i w hi hw
+          exact ⟨v, rfl, hf i v h hw⟩
+        · exact hB.exprs _ _ _ hm hw }
   next => exact hB
 
 theorem fact_sound {B : Bounds} {ρ : Env} {op : BinaryOp} {l r : Expr} (hB : Fits B ρ)
@@ -860,42 +802,32 @@ theorem fact_sound {B : Bounds} {ρ : Env} {op : BinaryOp} {l r : Expr} (hB : Fi
   unfold fact
   split
   next a k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
     exact setAttr_sound hB fun i v hv hi => by
-      simp only [eval] at hx; rw [hx] at hv; cases hv; exact narrow_sound hi ht
+      simp only [eval] at h; rw [hv, binop_ints] at h; exact narrow_sound hi h
   next p k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
     exact setParam_sound hB fun i v hv hi => by
-      simp only [eval] at hx; rw [hx] at hv; cases hv; exact narrow_sound hi ht
+      simp only [eval] at h; rw [hv, binop_ints] at h; exact narrow_sound hi h
   next k a =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
     exact setAttr_sound hB fun i v hv hi => by
-      simp only [eval] at hy; rw [hy] at hv; cases hv; exact narrow_sound hi (flip_sound ht)
+      simp only [eval] at h; rw [hv, binop_ints] at h; exact narrow_sound hi (flip_sound h)
   next k p =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
     exact setParam_sound hB fun i v hv hi => by
-      simp only [eval] at hy; rw [hy] at hv; cases hv; exact narrow_sound hi (flip_sound ht)
+      simp only [eval] at h; rw [hv, binop_ints] at h; exact narrow_sound hi (flip_sound h)
   next a k =>
-    obtain ⟨x, hx, ht⟩ := binop_intR (k := k) h
     exact setCount_sound hB fun i xs hxs hi => by
-      simp only [eval, hxs, Option.map_some, Option.some.injEq, Val.int.injEq] at hx
-      subst hx; exact narrow_sound hi ht
+      simp only [eval, hxs, Option.map_some, binop_ints] at h; exact narrow_sound hi h
   next k a =>
-    obtain ⟨y, hy, ht⟩ := binop_intL (k := k) h
     exact setCount_sound hB fun i xs hxs hi => by
-      simp only [eval, hxs, Option.map_some, Option.some.injEq, Val.int.injEq] at hy
-      subst hy; exact narrow_sound hi (flip_sound ht)
+      simp only [eval, hxs, Option.map_some, binop_ints] at h; exact narrow_sound hi (flip_sound h)
   next =>
-    obtain ⟨x, hx, ht⟩ := binop_intR h
     split
     · exact addFact_sound hB fun i v hi hv => by
-        rw [hx] at hv; cases hv; exact narrow_sound hi ht
+        rw [hv] at h; exact narrow_sound hi ((binop_ints _ _ _).symm.trans h)
     · exact hB
   next =>
-    obtain ⟨y, hy, ht⟩ := binop_intL h
     split
     · exact addFact_sound hB fun i v hi hv => by
-        rw [hy] at hv; cases hv; exact narrow_sound hi (flip_sound ht)
+        rw [hv] at h; exact narrow_sound hi (flip_sound ((binop_ints _ _ _).symm.trans h))
     · exact hB
   next => exact hB
 
@@ -915,8 +847,8 @@ theorem refine_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ →
     | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       simp only [refine]
       split
-      · exact fact_sound hB hg
-      · exact hB
+      next hc => exact fact_sound (decFact_sound (comparison_isCmp hc) hB hg) hg
+      next => exact hB
   | _ => intro B hB _; simp only [refine]; exact hB
 
 /-! ## What a false condition establishes -/
@@ -927,7 +859,7 @@ def refineFalse (B : Bounds) : Expr → Bounds
   | .Binary .Or l r => refineFalse (refineFalse B l) r
   | .Binary op l r =>
     match negOp op with
-    | some n => fact B n l r
+    | some n => fact (decFact B n l r) n l r
     | none => B
   | _ => B
 
@@ -949,7 +881,7 @@ theorem refineFalse_sound {ρ : Env} : ∀ (g : Expr) (B : Bounds), Fits B ρ �
       split
       next n hn =>
         simp only [eval] at hg
-        exact fact_sound hB (negOp_sound hn hg)
+        exact fact_sound (decFact_sound (negOp_isCmp hn) hB (negOp_sound hn hg)) (negOp_sound hn hg)
       next => exact hB
   | _ => intro B hB _; simp only [refineFalse]; exact hB
 

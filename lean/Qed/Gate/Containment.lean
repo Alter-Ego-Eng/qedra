@@ -60,8 +60,21 @@ def canMake (m : Model) : List Id := makeable m (m.classes.size + 1)
 
 /-! ## Specification -/
 
+/-- An object of the class can be made: a class of another model is made
+there; a class that is not abstract can when each object it contains exactly
+once can; an abstract one when one of its kinds can. The construction is
+finite, so no class contains itself. -/
+inductive Makeable (m : Model) : Id → Prop
+  | elsewhere {t : Id} : t ∉ classIds m → Makeable m t
+  | class_ {c : Class} : c ∈ m.classes.toList → c.abstract = false →
+      (∀ a ∈ inheritedAttrs m m.classes.size c, ∀ t, containedOnce a = some t → Makeable m t) →
+      Makeable m c.id
+  | kind {c k : Class} : c ∈ m.classes.toList → k ∈ m.classes.toList → k.superclass = some c.id →
+      Makeable m k.id → Makeable m c.id
+
+/-- Each object an attribute contains exactly once can be made. -/
 def Spec (m : Model) : Prop :=
-  ∀ a ∈ allAttrs m, ∀ t, containedOnce a = some t → made m (canMake m) t = true
+  ∀ a ∈ allAttrs m, ∀ t, containedOnce a = some t → Makeable m t
 
 /-! ## Checks -/
 
@@ -79,14 +92,42 @@ def check (m : Model) : List Diagnostic :=
 
 /-! ## Soundness -/
 
+theorem made_makeable {m : Model} {s : List Id} (hs : ∀ t ∈ s, Makeable m t) {t : Id}
+    (h : made m s t = true) : Makeable m t := by
+  unfold made at h
+  simp only [Bool.or_eq_true, List.contains_iff_mem, Bool.not_eq_true'] at h
+  rcases h with h | h
+  · exact hs t h
+  · refine .elsewhere fun hc => ?_
+    rw [List.contains_iff_mem.mpr hc] at h; cases h
+
+/-- What the rounds find can be made. -/
+theorem makeable_sound (m : Model) : ∀ (n : Nat), ∀ t ∈ makeable m n, Makeable m t
+  | 0, t, h => by simp [makeable] at h
+  | n + 1, t, h => by
+    simp only [makeable, List.mem_filterMap] at h
+    obtain ⟨c, hc, h⟩ := h
+    simp only [Option.ite_none_right_eq_some, Option.some.injEq] at h
+    obtain ⟨hok, rfl⟩ := h
+    split at hok
+    next ha =>
+      obtain ⟨k, hk, hks⟩ := List.any_eq_true.mp hok
+      simp only [Bool.and_eq_true, beq_iff_eq, List.contains_iff_mem] at hks
+      exact .kind hc hk hks.1 (makeable_sound m n _ hks.2)
+    next ha =>
+      refine .class_ hc (by simpa using ha) fun a ha t ht => ?_
+      have := List.all_eq_true.mp hok a ha
+      rw [ht] at this
+      exact made_makeable (makeable_sound m n) this
+
 theorem attrOk_sound {m : Model} {a : Attribute} (h : attrOk m a = none) :
-    ∀ t, containedOnce a = some t → made m (canMake m) t = true := by
+    ∀ t, containedOnce a = some t → Makeable m t := by
   intro t ht
   unfold attrOk at h
   rw [ht] at h
   simp only at h
   split at h
-  next hm => exact hm
+  next hm => exact made_makeable (makeable_sound m _) hm
   next => cases h
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by

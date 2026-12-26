@@ -1,0 +1,152 @@
+Patch for Library, version 1.
+
+Add:
+  A Facts is text of at most 67108864 characters.
+  > Facts a program knows, as JSON: a list of objects, each with its `class`,
+  > its `name`, by which the results and the other objects call it, and its
+  > `values`, by the name of each attribute or end. See the guide for the
+  > values.
+
+  An Outcome is one of:
+  > What a rule or a preference gives on an object.
+    - Holds
+      > Whatever the unknown values are.
+    - Fails
+      > Whatever the unknown values are.
+    - Undecided
+      > It depends on a value that is not known, or cannot be computed.
+    - NotApplicable
+      > A preference that does not apply to the object.
+
+  A Relation is one of:
+  > What a comparison asks of the value measured.
+    - Equal
+      > To be its bound.
+    - Different
+      > Not to be its bound.
+    - Less
+      > To be below its bound; a time, before it.
+    - AtMost
+      > To be its bound or below; a time, not after it.
+    - More
+      > To be above its bound; a time, after it.
+    - AtLeast
+      > To be its bound or above; a time, not before it.
+
+  A Cause is one of:
+  > Why something is not decided.
+    - Unknown
+      > A value the facts say is unknown, with their reason.
+    - NotGiven
+      > A value or a link the facts do not speak of.
+    - Unfit
+      > A value given that does not fit the model: a misfit says why.
+    - TooMuchWork
+      > The rule takes more steps than the settings allow.
+    - NoValue
+      > What the rule computes has no exact value: a division by zero, a
+      > root, a number beyond 128 bits.
+    - NotDefined
+      > The rule calls an operation the model does not define, or takes
+      > parameters, which facts do not give.
+
+  Operation evaluate with file (text of at most 4096 characters) and facts (facts) and closed (boolean) and personal (boolean) gives Evaluated.
+  > Every rule and preference of a checked model on each object of the facts.
+  > The model is read and checked once for each workspace. With `closed`, the
+  > facts hold every link there is; without, a link they do not speak of is
+  > unknown. With `personal`, a result may show values that are personal
+  > data; a secret is never shown.
+
+  A Settings has:
+    - steps: integer from 1 to 1000000000, initially 1000000
+      > The most steps one rule may take on one object; beyond, it is
+      > undecided. A step reads one value or one part of a rule.
+
+  A Misfit has:
+  > A fact that does not fit the model. The value is read as unknown.
+    - object: text
+    - feature: optional text
+      > The attribute or the end, as the model names it.
+    - rule: text
+      > The rule of the diagnostics catalogue it breaks (`I.Range`).
+    - message: text
+
+  A Way has:
+  > One way out of a choice: a rule that asks for one of several things, as
+  > `or` does, is met by any one of them. To put a rule right, take one way of
+  > each choice and put right every finding of that way.
+    - choice: integer
+      > Which choice of the rule, from 1.
+    - way: integer
+      > Which way out of it, from 1.
+
+  A Finding has:
+  > What failed: a comparison, or a condition that compares nothing.
+    - condition: text
+      > In the words of the model (`the tread is at least 28`).
+    - path: list of text
+      > What it was read on within lists, outermost first: an object by its
+      > name, a value by its place (`2`).
+    - object: optional text
+      > The object whose attribute is measured.
+    - feature: optional text
+      > The attribute measured, by its identifier (`Step.tread`), when the
+      > value is one attribute's.
+    - measured: optional text
+      > The value, as the model writes values; none for no value, and for one
+      > that is not shown.
+    - relation: optional Relation
+      > What was asked of it; none for a condition that compares nothing.
+    - bound: optional text
+    - unit: optional text
+      > Of the value and its bound (`centimetres`).
+    - difference: optional text
+      > How far the value is from its bound, for numbers.
+    - ways: list of Way
+      > The choices it is part of, outermost first; none for a comparison that
+      > has to hold whatever else does.
+    - hidden: boolean
+      > Whether the values are personal data or secrets, and not shown.
+
+  A Reason has:
+  > What an undecided result depends on.
+    - cause: Cause
+    - object: optional text
+    - feature: optional text
+      > The attribute or the end, as the model names it.
+    - text: text
+
+  A Judgement has:
+  > A rule or a preference on an object.
+    - object: text
+    - class name: text
+    - element: text
+      > The identifier of the rule or the preference (`Step.deepEnough`).
+    - name: text
+      > As the model writes it (`deep enough`).
+    - weight: optional integer
+      > A preference's; none for a rule.
+    - outcome: Outcome
+    - findings: list of Finding
+      > What failed, when it fails.
+    - reasons: list of Reason
+      > What it depends on, when it is undecided.
+
+  An Evaluated has:
+  > What facts give on the rules of a model. A model that fails is not
+  > evaluated: its problems say why.
+    - verdict: Verdict
+      > Of the model, not of the facts.
+    - gate: optional text
+      > Which gate answered, with its version.
+    - problems: list of Problem
+      > Of the model.
+    - misfits: list of Misfit
+    - judgements: list of Judgement
+      > By object, in the order of the facts, then in the order of the model.
+    - json: text
+      > The result as `qed evaluate --format json` prints it.
+
+  Rule "facts are evaluated on a model that passed a gate" for an Evaluated:
+    the verdict is not equal to Passes or the gate is present.
+  > A model never passes without a gate that says so.

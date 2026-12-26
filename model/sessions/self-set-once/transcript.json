@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-set-once/before.tuml",
+  "change": "A transition sets each attribute at most once. Two effects on one attribute have no meaning of their own: generated code keeps the last, and the gate proved postconditions with the first.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Machines, version 1.\n\nAdd:\n  Rule \"an attribute is set once\" for a Transition:\n    the targets of the effect are distinct.\n  > No two effects of a transition set the same attribute: one of them would\n  > be lost (catalogue entry E.AssignTarget).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

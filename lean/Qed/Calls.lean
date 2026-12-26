@@ -37,18 +37,18 @@ open Qed.Diagnostics (ModelRule)
 
 /-! ## Calls as written: found in the JSON of the model -/
 
-/-- Every call in a JSON tree: the operation and the number of arguments. -/
-partial def found : Json → List (String × Nat)
-  | .obj kvs =>
-    let here := match kvs.toList with
-      | [("Invoke", .obj inner)] =>
-        match inner.toList.lookup "operation", inner.toList.lookup "args" with
-        | some (.str o), some (.arr xs) => [(o, xs.size)]
-        | _, _ => []
-      | _ => []
-    here ++ kvs.toList.flatMap fun (_, v) => found v
-  | .arr items => items.toList.flatMap found
+/-- The call at a node of a JSON tree: the operation and the number of
+arguments. -/
+def callAt : Json → List (String × Nat)
+  | .obj #[("Invoke", .obj inner)] =>
+    match inner.toList.lookup "operation", inner.toList.lookup "args" with
+    | some (.str o), some (.arr xs) => [(o, xs.size)]
+    | _, _ => []
   | _ => []
+
+/-- Every call in a JSON tree (`QedJson.Json.mem_walk`: exactly the calls at
+its nodes). -/
+def found (j : Json) : List (String × Nat) := j.walk callAt
 
 /-- An operation that can be called in a value: a body, never refusing. -/
 def callable (o : Operation) : Bool := !o.cases.isEmpty && !o.refuses
@@ -88,6 +88,43 @@ def shape (m : Model) : List Diagnostic :=
   ++ m.classes.toList.flatMap (fun c => (found (toJson c)).filterMap (callOk c.id (some c.id) ops))
   ++ m.queries.toList.flatMap (fun q => (found (toJson q)).filterMap (callOk q.id q.context ops))
 
+/-- What `callOk` requires: an operation written before, called where its
+objects are, with a body that never refuses, and one value per parameter. -/
+def CallOk (cls : Option Id) (before : List Operation) (c : String × Nat) : Prop :=
+  ∃ o ∈ before, o.id = c.1 ∧ (o.context.isSome → o.context = cls) ∧ callable o = true
+    ∧ o.params.size = c.2
+
+theorem callOk_sound {el : Id} {cls : Option Id} {before : List Operation} {c : String × Nat}
+    (h : callOk el cls before c = none) : CallOk cls before c := by
+  unfold callOk at h
+  split at h
+  next => cases h
+  next o ho =>
+    split at h
+    next => cases h
+    next h1 =>
+      split at h
+      next => cases h
+      next h2 =>
+        split at h
+        next => cases h
+        next h3 =>
+          refine ⟨o, List.mem_of_find?_eq_some ho, by simpa using List.find?_some ho, ?_,
+            by simpa using h2, by simpa using h3⟩
+          intro hs
+          simpa [hs] using h1
+
+/-- `L.Call`: every call of a class or a query is of a callable operation. -/
+theorem shape_sound {m : Model} (h : shape m = []) :
+    (∀ c ∈ m.classes.toList, ∀ k ∈ found (toJson c), CallOk (some c.id) m.operations.toList k)
+    ∧ ∀ q ∈ m.queries.toList, ∀ k ∈ found (toJson q), CallOk q.context m.operations.toList k := by
+  unfold shape at h
+  simp only at h
+  have hq := append_eq_nil_right h
+  have hc := append_eq_nil_right (append_eq_nil_left h)
+  exact ⟨fun c hm k hk => callOk_sound (List.filterMap_eq_nil_iff.mp (List.flatMap_eq_nil_iff.mp hc c hm) k hk),
+    fun q hm k hk => callOk_sound (List.filterMap_eq_nil_iff.mp (List.flatMap_eq_nil_iff.mp hq q hm) k hk)⟩
+
 /-! ## Calls with the bounds of the states they are evaluated in -/
 
 /-- A call in a value, with the bounds of every state it is evaluated in. -/
@@ -99,35 +136,85 @@ structure CallSite where
 
 mutual
 /-- The calls in an expression: a chosen value sees its condition hold, the
-other value sees it fail. Quantifier bodies are sites of their own
+other value sees it fail; the right side of `and` sees the left hold, that of
+`or` sees it fail. Quantifier bodies are sites of their own
 (`Ranges.bodies`), with their element's bounds: not entered here. -/
 def callsIn (el : Id) (B : Bounds) : Expr → List CallSite
   | .Invoke o args => ⟨el, B, o, (ExprList.toArray args).toList⟩ :: callsInList el B args
   | .Choice c a b => callsIn el B c ++ callsIn el (refine B c) a ++ callsIn el (refineFalse B c) b
-  | .Unary _ x => callsIn el B x
-  | .Binary _ l r => callsIn el B l ++ callsIn el B r
-  | .Length t => callsIn el B t
-  | .Convert t _ _ => callsIn el B t
-  | .Contains t p => callsIn el B t ++ callsIn el B p
-  | .Member o _ => callsIn el B o
-  | .Presence v _ => callsIn el B v
-  | .TextTest t _ => callsIn el B t
-  | .Reachable v o _ _ _ => callsIn el B v ++ callsIn el B o
-  -- Texts made from texts (step 35e); the value made for each character is
-  -- a site of its own (`Ranges.bodies`).
-  | .Concat a b => callsIn el B a ++ callsIn el B b
+  | .Binary .And l r => callsIn el B l ++ callsIn el (refine B l) r
+  | .Binary .Or l r => callsIn el B l ++ callsIn el (refineFalse B l) r
+  | .Binary _ l r | .Contains l r | .Concat l r | .Reachable l r _ _ _ | .OneOf l r _ =>
+    callsIn el B l ++ callsIn el B r
   | .Slice t s e => callsIn el B t ++ callsIn el B s ++ callsIn el B e
-  | .Lowercase t => callsIn el B t
-  | .Spell _ _ t _ => callsIn el B t
-  -- The words of a text: the condition on each word is a site of its own
-  -- (`Ranges.bodies`), as the value made for each character is.
-  | .EachWord _ _ t _ => callsIn el B t
-  | .OneOf v o _ => callsIn el B v ++ callsIn el B o
-  | _ => []
+  | .Unary _ e | .Length e | .Convert e _ _ | .PowerOfTwo e | .Member e _ | .Presence e _
+  | .TextTest e _ | .KindTest e _ | .LinkedFrom e _ | .Lowercase e | .Formula e
+  | .Repeat _ e _ _ _ | .Spell _ _ e _ | .EachWord _ _ e _ | .ElementsOf _ _ e _ _
+  | .Parts _ _ e _ => callsIn el B e
+  | .Apply _ x others => callsIn el B x ++ callsInList el B others
+  | .BoolLit _ | .IntLit _ | .DecimalLit _ | .StringLit _ | .EnumLit _ | .AttrRef _
+  | .ParamRef _ | .Before _ | .DerivedRef _ | .Extreme _ _ _ | .EndOf _ _ | .AllDistinct _
+  | .Count _ | .Sum _ | .Linked _ | .LinkedCount _ | .Exists _ _ _ | .ForAll _ _ _
+  | .Accumulate _ _ _ | .Consecutive _ _ _ _ | .Distinct _ _ _ _ _ | .LinkedEach _ _ _ _
+  | .LinkedSum _ _ _ => []
 def callsInList (el : Id) (B : Bounds) : ExprList → List CallSite
   | .nil => []
   | .cons h t => callsIn el B h ++ callsInList el B t
 end
+
+/-- **Every call that is evaluated is followed**, with bounds that hold in
+the state it is evaluated in. -/
+theorem calls_here {ρ : Env} {e : Expr} {o : Id} {args : ExprList} (el : Id)
+    (h : Here ρ e (.Invoke o args)) :
+    ∀ B, Fits B ρ → ∃ c ∈ callsIn el B e, c.op = o ∧ c.args = (ExprList.toArray args).toList
+      ∧ Fits c.bounds ρ := by
+  generalize hn : Expr.Invoke o args = n at h
+  induction h with
+  | self =>
+    intro B hB
+    subst hn
+    exact ⟨_, List.mem_cons_self .., rfl, rfl, hB⟩
+  | @part e p n hp _ ih =>
+    intro B hB
+    have args : ∀ {a : Expr} {l : ExprList} {c : CallSite}, Arg a l → c ∈ callsIn el B a →
+        c ∈ callsInList el B l := by
+      intro a l c ha hm
+      induction ha with
+      | head => simp only [callsInList, List.mem_append]; exact .inl hm
+      | tail _ ih => simp only [callsInList, List.mem_append]; exact .inr ih
+    cases hp with
+    | argument ha =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      exact ⟨c, List.mem_cons_of_mem _ (args ha hc), h⟩
+    | others ha =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inr (args ha hc), h⟩
+    | chosen ht =>
+      obtain ⟨c, hc, h⟩ := ih hn _ (refine_sound _ B hB ht)
+      exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inl (.inr hc), h⟩
+    | other ht =>
+      obtain ⟨c, hc, h⟩ := ih hn _ (refineFalse_sound _ B hB ht)
+      exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inr hc, h⟩
+    | @left op l r =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      refine ⟨c, ?_, h⟩
+      cases op <;> simp only [callsIn, List.mem_append] <;> exact .inl hc
+    | @right op l r h1 h2 =>
+      cases op with
+      | And =>
+        obtain ⟨c, hc, h⟩ := ih hn _ (refine_sound _ B hB (h1 rfl))
+        exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inr hc, h⟩
+      | Or =>
+        obtain ⟨c, hc, h⟩ := ih hn _ (refineFalse_sound _ B hB (h2 rfl))
+        exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inr hc, h⟩
+      | _ =>
+        obtain ⟨c, hc, h⟩ := ih hn B hB
+        exact ⟨c, by simp only [callsIn, List.mem_append]; exact .inr hc, h⟩
+    | _ =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      refine ⟨c, ?_, h⟩
+      simp only [callsIn, List.mem_append]
+      simp only [hc, or_true, true_or]
 
 def callSites (m : Model) : List CallSite :=
   (sites m).flatMap fun s => callsIn s.element (refineOpt s.bounds s.guard) s.expr
@@ -154,14 +241,13 @@ def rangeOk (a : CallSite × Parameter × Expr) : Option Diagnostic :=
   match a.2.1.range with
   | none => none
   | some r =>
-    match bound a.1.bounds a.2.2 with
-    | none => some (err a.1.element ModelRule.LCallPre
+    match fit a.1.bounds a.2.1.type r a.2.2 with
+    | .within => none
+    | .unbounded => some (err a.1.element ModelRule.LCallPre
         s!"cannot show that {argWhat a} is within the parameter's range ({rangeText r})"
         "pass a value whose integers all have ranges; a call is not yet an argument")
-    | some i =>
-      if i.within (ofRange r) then none
-      else some (err a.1.element ModelRule.LCallPre
-        s!"{argWhat a} may be anything from {num i.lo} to {num i.hi}, outside the parameter's range ({rangeText r})"
+    | .outside values => some (err a.1.element ModelRule.LCallPre
+        s!"{argWhat a} may be {values}, outside the parameter's range ({rangeText r})"
         "choose the call only when the value fits, (… if the … is at most …, otherwise …), or narrow a range")
 
 def lengthOk (a : CallSite × Parameter × Expr) : Option Diagnostic :=
@@ -184,29 +270,32 @@ def pre (m : Model) : List Diagnostic :=
 
 /-! ## Specification and soundness of `L.CallPre` -/
 
+/-- A value passed for a parameter is within its range and its length. -/
+def Passes (p : Parameter) (w : Val) : Prop :=
+  (∀ r, p.range = some r → InRange p.type r w)
+  ∧ (∀ n s, p.length = some n → w = .text s → (s.length : Int) ≤ n)
+
+/-- Whenever a rule, a condition, an effect, a call or a body evaluates a
+call, wherever in it, every value it passes is within its parameter's range
+and length. -/
 def Spec (m : Model) : Prop :=
-  ∀ a ∈ argSites m,
-    (∀ r, a.2.1.range = some r → ∀ ρ, Fits a.1.bounds ρ →
-      ∀ k, eval ρ a.2.2 = some (.int k) → (ofRange r).has k)
-    ∧ (∀ n, a.2.1.length = some n → ∀ ρ, Fits a.1.bounds ρ →
-      ∀ s, eval ρ a.2.2 = some (.text s) → (s.length : Int) ≤ n)
+  ∀ s ∈ baseSites m, ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
+    ∀ ρ' o args, Runs ρ s.expr ρ' (.Invoke o args) →
+    ∀ op, m.operations.toList.find? (·.id == o) = some op →
+    ∀ x ∈ op.params.toList.zip (ExprList.toArray args).toList,
+    ∀ w, eval ρ' x.2 = some w → Passes x.1 w
 
 theorem rangeOk_sound {a : CallSite × Parameter × Expr} (h : rangeOk a = none) :
     ∀ r, a.2.1.range = some r → ∀ ρ, Fits a.1.bounds ρ →
-      ∀ k, eval ρ a.2.2 = some (.int k) → (ofRange r).has k := by
-  intro r hr ρ hB k hk
+      ∀ w, eval ρ a.2.2 = some w → InRange a.2.1.type r w := by
+  intro r hr ρ hB w hw
   unfold rangeOk at h
   rw [hr] at h
   simp only at h
   split at h
+  next hf => exact fit_sound hB hf hw
   · cases h
-  next i hi =>
-    split at h
-    next hw =>
-      have := bound_sound hB a.2.2 i k hi hk
-      unfold Iv.within at hw; unfold Iv.has at *
-      omega
-    · cases h
+  · cases h
 
 theorem lengthOk_sound {a : CallSite × Parameter × Expr} (h : lengthOk a = none) :
     ∀ n, a.2.1.length = some n → ∀ ρ, Fits a.1.bounds ρ →
@@ -229,8 +318,16 @@ theorem pre_sound (m : Model) (h : pre m = []) : Spec m := by
   unfold pre at h
   have hr := report_sound (append_eq_nil_left h)
   have hl := report_sound (append_eq_nil_right h)
-  intro a ha
-  exact ⟨rangeOk_sound (hr a ha), lengthOk_sound (hl a ha)⟩
+  intro s hs ρ hB hg ρ' o args hrun op hop x hx w hw
+  obtain ⟨s', hs', hf, hm⟩ := site_of_run hs hB hg hrun
+  obtain ⟨c, hc, ho, ha, hfc⟩ := calls_here s'.element hm _ hf
+  have hsite : (c, x.1, x.2) ∈ argSites m := by
+    refine List.mem_flatMap.mpr ⟨c, List.mem_flatMap.mpr ⟨s', hs', hc⟩, ?_⟩
+    rw [ho, hop]
+    simp only [ha]
+    exact List.mem_map.mpr ⟨x, hx, rfl⟩
+  exact ⟨fun r hr' => rangeOk_sound (hr _ hsite) r hr' ρ' hfc w hw,
+    fun n t hn ht => lengthOk_sound (hl _ hsite) n hn ρ' hfc t (ht ▸ hw)⟩
 
 /-! ## Types of arguments (`L.CallType`) -/
 
@@ -245,7 +342,8 @@ def typedCalls (Γ : Ctx) : Expr → List (Ctx × Id × List Expr)
   | .Convert x _ _ => typedCalls Γ x
   | .Member x _ => typedCalls Γ x
   | .Presence x _ => typedCalls Γ x
-  | .TextTest x _ => typedCalls Γ x
+  | .TextTest x _ | .KindTest x _ | .PowerOfTwo x | .LinkedFrom x _ | .Formula x => typedCalls Γ x
+  | .Apply _ x others => typedCalls Γ x ++ typedCallsList Γ others
   | .Binary _ l r => typedCalls Γ l ++ typedCalls Γ r
   | .Contains l r => typedCalls Γ l ++ typedCalls Γ r
   | .Reachable l r _ _ _ => typedCalls Γ l ++ typedCalls Γ r
@@ -350,6 +448,24 @@ def typeOk (m : Model) (s : Id × Ctx × Id × List Expr) : List Diagnostic :=
 /-- `L.CallType`. -/
 def types (m : Model) : List Diagnostic := (typedSites m).flatMap (typeOk m)
 
+/-- Every value passed to a called operation has the type of its parameter. -/
+theorem types_sound {m : Model} (h : types m = []) :
+    ∀ s ∈ typedSites m, ∀ o, m.operations.toList.find? (·.id == s.2.2.1) = some o →
+      ∀ x ∈ o.params.toList.zip s.2.2.2, ∃ σ, HasType s.2.1 x.2 σ ∧ Assignable x.1.type σ := by
+  intro s hs o ho x hx
+  have h1 := List.flatMap_eq_nil_iff.mp h s hs
+  unfold typeOk at h1
+  rw [ho] at h1
+  have h2 := List.filterMap_eq_nil_iff.mp h1 x hx
+  obtain ⟨p, a⟩ := x
+  simp only at h2
+  split at h2
+  next => cases h2
+  next σ hσ =>
+    split at h2
+    next hA => exact ⟨σ, infer_sound _ _ _ hσ, hA⟩
+    next => cases h2
+
 /-! ## Termination (`L.Measure`) -/
 
 /-- Whether a type is an object's (step 35e): the measure of an operation
@@ -372,25 +488,31 @@ def measureOk (o : Operation) : Option Diagnostic :=
       "name an integer parameter with a range (\"integer from 0 to 100\"), or an object whose parts it calls itself on, so the calls end")
   | _, _ => none
 
+mutual
 /-- The names of the parts of the object `n` in a body: the elements of
 `the parts of the n` (`there is a part of the parts of the e such that …`). -/
-partial def partVars (n : String) : Json → List String
-  | .obj kvs =>
-    let here := match kvs.toList with
-      | [("Parts", .obj inner)] =>
-        match inner.toList.lookup "object", inner.toList.lookup "var" with
-        | some (.obj o), some (.str v) =>
-          match o.toList with
-          | [("ParamRef", .obj p)] =>
-            match p.toList.lookup "name" with
-            | some (.str q) => if q == n then [v] else []
-            | _ => []
-          | _ => []
-        | _, _ => []
-      | _ => []
-    here ++ kvs.toList.flatMap fun (_, v) => partVars n v
-  | .arr items => items.toList.flatMap (partVars n)
-  | _ => []
+def partVars (n : String) : Expr → List String
+  | .Parts _ v o b =>
+    (match o with
+      | .ParamRef p => if p == n then [v] else []
+      | _ => []) ++ partVars n o ++ partVars n b
+  | .BoolLit _ | .IntLit _ | .DecimalLit _ | .StringLit _ | .EnumLit _ | .AttrRef _
+  | .ParamRef _ | .Before _ | .DerivedRef _ | .Extreme _ _ _ | .EndOf _ _ | .AllDistinct _
+  | .Count _ | .Sum _ | .Linked _ | .LinkedCount _ => []
+  | .Unary _ e | .Length e | .Convert e _ _ | .PowerOfTwo e | .Member e _ | .Presence e _
+  | .TextTest e _ | .KindTest e _ | .Lowercase e | .Formula e | .Exists _ _ e | .ForAll _ _ e
+  | .Accumulate _ _ e | .Consecutive _ _ _ e | .LinkedFrom e _ | .LinkedEach _ _ _ e
+  | .LinkedSum _ _ e => partVars n e
+  | .Binary _ l r | .Contains l r | .Concat l r | .Reachable l r _ _ _ | .OneOf l r _
+  | .ElementsOf _ _ l _ r | .EachWord _ _ l r | .Spell _ _ l r
+  | .Distinct _ _ _ l r => partVars n l ++ partVars n r
+  | .Choice c a b | .Slice c a b | .Repeat _ c a b _ => partVars n c ++ partVars n a ++ partVars n b
+  | .Invoke _ args => partVarsOfArgs n args
+  | .Apply _ x others => partVars n x ++ partVarsOfArgs n others
+def partVarsOfArgs (n : String) : ExprList → List String
+  | .nil => []
+  | .cons h t => partVars n h ++ partVarsOfArgs n t
+end
 
 /-- Whether a value is a part of the object `n`: one of its attributes
 (`the lhs of the e`), or an element of its parts. Elements of other lists
@@ -412,7 +534,8 @@ def selfCalls (m : Model) : List (CallSite × Parameter × Expr) :=
 /-- The parts of the object `n` named in the body of the operation `op`. -/
 def opParts (m : Model) (op : Id) (n : String) : List String :=
   match m.operations.toList.find? (·.id == op) with
-  | some o => partVars n (toJson o.cases)
+  | some o => o.cases.toList.flatMap fun c =>
+      (c.condition.toList ++ c.result.toList).flatMap (partVars n)
   | none => []
 
 def decreaseOk (m : Model) (a : CallSite × Parameter × Expr) : Option Diagnostic :=
@@ -442,7 +565,9 @@ theorem measure_sound (m : Model) (h : report (selfCalls m) (decreaseOk m) = [])
   simp only [Bool.false_eq_true, ↓reduceIte] at hd
   split at hd
   next hok =>
-    have := Post.cmpOk_sound hB hok hx hy (b := decide (x < y)) (by simp [intOp])
+    have := Post.cmpOk_sound hB hok (x := x) (y := y) (by simp only [Post.numOf, hx]; rfl)
+      (by simp only [Post.numOf, hy]; rfl) (b := decide (x < y))
+      (by simp only [decOp, Rat.intCast_lt_intCast])
     exact of_decide_eq_true this
   next => cases hd
 
@@ -476,37 +601,22 @@ def body (o : Operation) : Option Expr :=
 
 /-- `{"ParamRef": {"name": P}}` replaced by the argument of P. A body sees
 only its parameters (`L.Body`), so no other name can be caught. -/
-partial def substitute (args : List (String × Json)) : Json → Json
-  | .obj kvs =>
-    let direct : Option Json := match kvs.toList with
-      | [("ParamRef", .obj inner)] =>
-        match inner.toList with
-        | [("name", .str p)] => args.lookup p
-        | _ => none
-      | _ => none
-    match direct with
-    | some v => v
-    | none => .obj (kvs.map fun (k, v) => (k, substitute args v))
-  | .arr items => .arr (items.map (substitute args))
-  | j => j
+def substitute (args : List (String × Json)) (j : Json) : Json :=
+  j.substitute fun
+    | .obj #[("ParamRef", .obj #[("name", .str p)])] => args.lookup p
+    | _ => none
 
 /-- Every call replaced by the operation's body (arguments expanded first). -/
-partial def replace (bodies : List (String × List String × Json)) : Json → Json
-  | .obj kvs =>
-    let kvs := kvs.map fun (k, v) => (k, replace bodies v)
-    let entries : List (String × Json) := kvs.toList
-    let direct : Option Json := match entries with
-      | [("Invoke", .obj inner)] =>
+def replace (bodies : List (String × List String × Json)) (j : Json) : Json :=
+  j.rewrite fun kvs =>
+    let direct : Option Json := match kvs with
+      | #[("Invoke", .obj inner)] =>
         match inner.toList.lookup "operation", inner.toList.lookup "args" with
         | some (.str o), some (.arr xs) =>
           (bodies.find? (·.1 == o)).map fun (_, ps, b) => substitute (ps.zip xs.toList) b
         | _, _ => none
       | _ => none
-    match direct with
-    | some v => v
-    | none => .obj kvs
-  | .arr items => .arr (items.map (replace bodies))
-  | j => j
+    direct.getD (.obj kvs)
 
 /-- The model's JSON with every call expanded: each body expanded by the
 operations before it, then the whole model. Assumes `shape` holds. -/

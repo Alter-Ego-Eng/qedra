@@ -37,7 +37,7 @@ inductive Kind where
   | EnumKind (enumeration : Id)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Kind.toJsonImpl : Kind → Json
+def Kind.toJsonImpl : Kind → Json
   | .IntKind range => .obj #[("IntKind", .obj #[("range", toJson range)])]
   | .BoolKind => .str "BoolKind"
   | .EnumKind enumeration => .obj #[("EnumKind", .obj #[("enumeration", toJson enumeration)])]

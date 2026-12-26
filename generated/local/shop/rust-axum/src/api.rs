@@ -54,10 +54,10 @@ pub fn router(app: App) -> Router {
         .route("/api/orders", post(order_create))
         .route("/api/orders/{id}", get(order_read))
         .route("/api/orders/{id}", patch(order_update))
-        .route("/api/orders/{id}/place", post(order_place))
-        .route("/api/orders/{id}/pay", post(order_pay))
-        .route("/api/orders/{id}/deliver", post(order_deliver))
-        .route("/api/orders/{id}/cancel", post(order_cancel))
+        .route("/api/orders/{id}/place", post(order_on_place))
+        .route("/api/orders/{id}/pay", post(order_on_pay))
+        .route("/api/orders/{id}/deliver", post(order_on_deliver))
+        .route("/api/orders/{id}/cancel", post(order_on_cancel))
         .route(
             "/api/orders/queries/large-orders",
             get(order_query_large_orders),
@@ -238,7 +238,7 @@ async fn order_update(
 
 /// `POST /api/orders/{id}/place`: operation `order.event.place`.
 #[tracing::instrument(name = "POST /api/orders/{id}/place", skip_all)]
-async fn order_place(
+async fn order_on_place(
     State(app): State<App>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Order>, ApiError> {
@@ -263,7 +263,7 @@ async fn order_place(
 
 /// `POST /api/orders/{id}/pay`: operation `order.event.pay`.
 #[tracing::instrument(name = "POST /api/orders/{id}/pay", skip_all)]
-async fn order_pay(
+async fn order_on_pay(
     State(app): State<App>,
     Path(id): Path<Uuid>,
     Json(params): Json<OrderPay>,
@@ -289,7 +289,7 @@ async fn order_pay(
 
 /// `POST /api/orders/{id}/deliver`: operation `order.event.deliver`.
 #[tracing::instrument(name = "POST /api/orders/{id}/deliver", skip_all)]
-async fn order_deliver(
+async fn order_on_deliver(
     State(app): State<App>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Order>, ApiError> {
@@ -314,7 +314,7 @@ async fn order_deliver(
 
 /// `POST /api/orders/{id}/cancel`: operation `order.event.cancel`.
 #[tracing::instrument(name = "POST /api/orders/{id}/cancel", skip_all)]
-async fn order_cancel(
+async fn order_on_cancel(
     State(app): State<App>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Order>, ApiError> {

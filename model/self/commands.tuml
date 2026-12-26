@@ -59,7 +59,7 @@ A Flag has:
     > one (`--profile P...`).
 
 Rule "a choice lists its words" for a Flag:
-  the kind is not equal to Choice or the number of the choices is greater than 0.
+  the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
 > A flag whose value is a choice lists the words it may be.
 
 Rule "only a choice lists words" for a Flag:
@@ -1360,3 +1360,33 @@ The Tool AskTool has:
   - summary: "a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model"
   - parameters: AskModel, AskQuestion and AskLimit
   - runs: Ask
+
+The Argument ArgFacts has:
+  - placeholder: "FACTS.json"
+  - kind: Path
+
+The Flag FlagClosed has:
+  - spelling: "--closed"
+
+The Flag FlagPersonal has:
+  - spelling: "--personal"
+
+The Flag FlagSteps has:
+  - spelling: "--steps"
+  - placeholder: "N"
+  - kind: Count
+  - default: "1000000"
+
+The Command Evaluate has:
+> [Evaluate](evaluate.md) the rules and the preferences of `MODEL`, which
+> must pass the gate, on the objects in `FACTS.json`: each holds, fails or
+> is undecided, with what failed and by how much, or the unknown values it
+> depends on. `--closed`: the facts hold every link there is. `--personal`:
+> values that are personal data may be shown. `--steps`: the most steps a
+> rule may take on an object. Exit 1 if the model or a fact is not right,
+> or a rule fails
+  - words: "evaluate"
+  - synopsis: "MODEL FACTS.json [--closed] [--personal] [--steps N] [--format text|json]"
+  - summary: "the rules and preferences of a checked model on the objects of a JSON file: each holds, fails (what, and by how much) or is undecided (for which unknown values)"
+  - arguments: ArgModel and ArgFacts
+  - flags: FlagClosed, FlagPersonal, FlagSteps and FlagFormatTextJson

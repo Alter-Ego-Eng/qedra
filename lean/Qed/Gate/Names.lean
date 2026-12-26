@@ -1,7 +1,9 @@
 /-
 Name rules: every name in the IR has the shape of an identifier, so no markup
 or other stray character can reach generated code (table names, types,
-functions). The `.tuml` lexer already guarantees this; the rule also covers IR
+functions): the model, its enumerations and their values, classes,
+attributes, rules, machines, states, events, associations, ends, derived
+values, operations, queries, actors, instances and every parameter. The `.tuml` lexer already guarantees this; the rule also covers IR
 written by other tools.
 
 - S.Synonym (step 37a): another name of a class (`A Customer, also called
@@ -36,6 +38,9 @@ def ValidName (n : Named) : Prop := n.ok = true
 
 instance (n : Named) : Decidable (ValidName n) := by unfold ValidName; infer_instance
 
+def param (element : Id) (p : Parameter) : Named :=
+  ⟨element, p.name, false, decide (Parameter.theNameOfAParameterIsAnIdentifier p)⟩
+
 def named (m : Model) : List Named :=
   m.enums.toList.flatMap (fun e =>
     ⟨e.id, e.name, true, decide (Enum.theNameOfAnEnumerationIsAnIdentifier e)⟩
@@ -59,6 +64,21 @@ def named (m : Model) : List Named :=
     ⟨a.id, a.name, true, decide (Association.theNameOfAnAssociationIsAnIdentifier a)⟩
     :: a.ends.toList.map fun e =>
       ⟨e.id, e.name, false, decide (AssociationEnd.theNameOfAnAssociationEndIsAnIdentifier e)⟩)
+  ++ [⟨m.name, m.name, true, decide (Model.theNameOfAModelIsAnIdentifier m)⟩]
+  ++ m.classes.toList.flatMap (fun c =>
+    c.derived.toList.map (fun d =>
+      ⟨d.id, d.name, false, decide (Derived.theNameOfADerivedValueIsAnIdentifier d)⟩)
+    ++ c.invariants.toList.flatMap (fun i => i.params.toList.map (param i.id)))
+  ++ m.operations.toList.flatMap (fun o =>
+    ⟨o.id, o.name, false, decide (Operation.theNameOfAnOperationIsAnIdentifier o)⟩
+    :: (o.params.toList ++ [o.result]).map (param o.id))
+  ++ m.queries.toList.flatMap (fun q =>
+    ⟨q.id, q.name, false, decide (Query.theNameOfAQueryIsAnIdentifier q)⟩
+    :: q.params.toList.map (param q.id))
+  ++ m.actors.toList.map (fun a =>
+    ⟨a.id, a.name, true, decide (Actor.theNameOfAnActorIsAnIdentifier a)⟩)
+  ++ m.instances.toList.map (fun i =>
+    ⟨i.name, i.name, true, decide (i.theNameOfAnInstanceIsAnIdentifier)⟩)
 
 def NamesValid (m : Model) : Prop := ∀ n ∈ named m, ValidName n
 

@@ -6,13 +6,16 @@ conditions exclude each other when one conjunct of each compares the same
 calculation with numbers that no value satisfies together (`the remaining is
 greater than 100` and `the remaining is at most 100`), or compares the same
 value with two different enumeration values. `exclusive_sound` proves that
-such conditions are never both true.
+such conditions are never both true. A number between two whole numbers is no
+whole number: `is greater than 0` and `is less than 1` exclude each other for
+an integer, by its type (`typed_sound`), not for a decimal.
 
 What this pass cannot show is not refused: conditions may still exclude each
 other for reasons it does not see. It is a warning (`SM.Exclusive`), outside
 `Qed.Spec`, and `advice_sound` states what an empty list of warnings means.
 -/
 import Qed.Gate.Ranges
+import Qed.Gate.Ranges.Typed
 
 namespace Qed.Exclusive
 open Qed.Diagnostics (ModelRule)
@@ -51,27 +54,46 @@ def cmp : Expr → Option (Expr × BinaryOp × Int)
   | .Binary op (.IntLit k) e => if Comparison op ∨ op = .Ne then some (e, flip op, k) else none
   | _ => none
 
+/-- A comparison that holds compares a number. -/
 theorem cmp_sound {ρ : Env} {c e : Expr} {op : BinaryOp} {k : Int}
     (h : cmp c = some (e, op, k)) (hc : eval ρ c = some (.bool true)) :
-    ∃ x, eval ρ e = some (.int x) ∧ intOp op x k = some (.bool true) := by
+    ∃ w p, eval ρ e = some w ∧ w.num = some p ∧ decOp op p k = some (.bool true) := by
+  have isC : ∀ {o : BinaryOp}, (Comparison o ∨ o = .Ne) → isCmp o = true ∧ o ≠ .And ∧ o ≠ .Or := by
+    rintro o ((rfl | rfl | rfl | rfl | rfl) | rfl) <;> exact ⟨rfl, by decide, by decide⟩
   unfold cmp at h
   split at h
   next op' e' k' =>
     split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    next ho =>
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl, rfl⟩ := h
+      obtain ⟨h0, h1, h2⟩ := isC ho
       simp only [eval] at hc
-      exact binop_intR hc
+      obtain ⟨x, y, hx, hy, hv⟩ := binop_strict h1 h2 hc
+      cases hy
+      obtain ⟨p, hp⟩ := valOp_num_r (y := .int k') rfl hv
+      exact ⟨x, p, hx, hp, (valOp_num h0 hp rfl).symm.trans hv⟩
     · cases h
   next op' k' e' _ =>
     split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    next ho =>
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl, rfl⟩ := h
+      obtain ⟨h0, h1, h2⟩ := isC ho
       simp only [eval] at hc
-      obtain ⟨y, hy, ht⟩ := binop_intL hc
-      exact ⟨y, hy, flip_sound ht⟩
+      obtain ⟨x, y, hx, hy, hv⟩ := binop_strict h1 h2 hc
+      cases hx
+      obtain ⟨p, hp⟩ := valOp_num_l (x := .int k') rfl hv
+      exact ⟨y, p, hy, hp, decOp_flip ((valOp_num h0 rfl hp).symm.trans hv)⟩
     · cases h
   next => cases h
+
+/-- On a whole number, a comparison with a whole number is one of integers. -/
+theorem decOp_int {op : BinaryOp} {x k : Int} (h : decOp op x k = some (.bool true)) :
+    intOp op x k = some (.bool true) := by
+  cases op <;> simp only [decOp, intOp, Option.some.injEq, Val.bool.injEq, reduceCtorEq,
+    decide_eq_true_eq, Rat.intCast_lt_intCast, Rat.intCast_le_intCast, Rat.intCast_inj, ne_eq] at h ⊢ <;>
+    exact h
 
 /-- The least value a comparison allows, if it has one. -/
 def lower (op : BinaryOp) (k : Int) : Option Int :=
@@ -97,8 +119,8 @@ theorem upper_sound {op : BinaryOp} {x k u : Int} (h : intOp op x k = some (.boo
     (hu : upper op k = some u) : x ≤ u := by
   cases op <;> simp [intOp, upper] at h hu <;> omega
 
-/-- No number satisfies both comparisons. -/
-def apart (o1 : BinaryOp) (k1 : Int) (o2 : BinaryOp) (k2 : Int) : Bool :=
+/-- No whole number satisfies both comparisons. -/
+def apartWhole (o1 : BinaryOp) (k1 : Int) (o2 : BinaryOp) (k2 : Int) : Bool :=
   (match lower o1 k1, upper o2 k2 with
     | some l, some u => decide (u < l)
     | _, _ => false)
@@ -107,9 +129,9 @@ def apart (o1 : BinaryOp) (k1 : Int) (o2 : BinaryOp) (k2 : Int) : Bool :=
     | _, _ => false)
   || decide (k1 = k2 ∧ ((o1 = .Eq ∧ o2 = .Ne) ∨ (o1 = .Ne ∧ o2 = .Eq)))
 
-theorem apart_sound {o1 o2 : BinaryOp} {k1 k2 x : Int} (h : apart o1 k1 o2 k2 = true)
+theorem apartWhole_sound {o1 o2 : BinaryOp} {k1 k2 x : Int} (h : apartWhole o1 k1 o2 k2 = true)
     (h1 : intOp o1 x k1 = some (.bool true)) (h2 : intOp o2 x k2 = some (.bool true)) : False := by
-  unfold apart at h
+  unfold apartWhole at h
   simp only [Bool.or_eq_true] at h
   rcases h with (h | h) | h
   · split at h
@@ -126,6 +148,39 @@ theorem apart_sound {o1 o2 : BinaryOp} {k1 k2 x : Int} (h : apart o1 k1 o2 k2 = 
     obtain ⟨rfl, (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)⟩ := h <;>
       simp [intOp] at h1 h2 <;> omega
 
+/-- `x o1 k1` and `x o2 k2` with `x` above the first number and below the
+second, which is not above it. -/
+def crossed (o1 : BinaryOp) (k1 : Int) (o2 : BinaryOp) (k2 : Int) : Bool :=
+  match o1, o2 with
+  | .Gt, .Lt | .Gt, .Le | .Gt, .Eq | .Ge, .Lt | .Eq, .Lt => decide (k2 ≤ k1)
+  | .Ge, .Le | .Ge, .Eq | .Eq, .Le | .Eq, .Eq => decide (k2 < k1)
+  | _, _ => false
+
+/-- No number, whole or decimal, satisfies both comparisons. -/
+def apart (o1 : BinaryOp) (k1 : Int) (o2 : BinaryOp) (k2 : Int) : Bool :=
+  crossed o1 k1 o2 k2 || crossed o2 k2 o1 k1
+  || decide (k1 = k2 ∧ ((o1 = .Eq ∧ o2 = .Ne) ∨ (o1 = .Ne ∧ o2 = .Eq)))
+
+theorem crossed_sound {o1 o2 : BinaryOp} {k1 k2 : Int} {x : Rat} (h : crossed o1 k1 o2 k2 = true)
+    (h1 : decOp o1 x k1 = some (.bool true)) (h2 : decOp o2 x k2 = some (.bool true)) : False := by
+  unfold crossed at h
+  split at h <;>
+    simp only [decOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq, Bool.false_eq_true] at h h1 h2
+  all_goals
+    first
+      | (have := Rat.intCast_le_intCast.mpr h; grind)
+      | (have := Rat.intCast_lt_intCast.mpr h; grind)
+
+theorem apart_sound {o1 o2 : BinaryOp} {k1 k2 : Int} {x : Rat} (h : apart o1 k1 o2 k2 = true)
+    (h1 : decOp o1 x k1 = some (.bool true)) (h2 : decOp o2 x k2 = some (.bool true)) : False := by
+  unfold apart at h
+  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h with (h | h) | ⟨rfl, (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)⟩
+  · exact crossed_sound h h1 h2
+  · exact crossed_sound h h2 h1
+  · simp only [decOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq] at h1 h2; exact h2 h1
+  · simp only [decOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq] at h1 h2; exact h1 h2
+
 /-! ## Comparisons with an enumeration value -/
 
 /-- `the X is V` for an enumeration value V. -/
@@ -136,19 +191,17 @@ def enumEq : Expr → Option (Expr × Id)
 
 theorem enum_eq_true {a : Option Val} {l : Id}
     (h : binop .Eq a (some (.enum l)) = some (.bool true)) : a = some (.enum l) := by
-  match a with
-  | some (.enum y) =>
-    simp only [binop, otherOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq] at h
-    rw [h]
-  | none | some (.int _) | some (.bool _) | some (.text _) => simp [binop] at h
+  obtain ⟨x, y, rfl, hy, hv⟩ := binop_strict (by decide) (by decide) h
+  cases hy
+  cases x <;> simp [valOp, otherOp] at hv
+  rw [hv]
 
 theorem enum_eq_true' {b : Option Val} {l : Id}
     (h : binop .Eq (some (.enum l)) b = some (.bool true)) : b = some (.enum l) := by
-  match b with
-  | some (.enum y) =>
-    simp only [binop, otherOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq] at h
-    rw [h]
-  | none | some (.int _) | some (.bool _) | some (.text _) => simp [binop] at h
+  obtain ⟨x, y, hx, rfl, hv⟩ := binop_strict (by decide) (by decide) h
+  cases hx
+  cases y <;> simp [valOp, otherOp] at hv
+  rw [hv]
 
 theorem enumEq_sound {ρ : Env} {c e : Expr} {l : Id} (h : enumEq c = some (e, l))
     (hc : eval ρ c = some (.bool true)) : eval ρ e = some (.enum l) := by
@@ -170,22 +223,17 @@ theorem enumEq_sound {ρ : Env} {c e : Expr} {l : Id} (h : enumEq c = some (e, l
 
 theorem opposite_false {op n : BinaryOp} (hn : negOp op = some n) {a b : Option Val}
     (h1 : binop op a b = some (.bool true)) (h2 : binop n a b = some (.bool true)) : False := by
-  match a, b with
-  | some (.int x), some (.int y) =>
-    cases op <;> cases hn <;> simp only [binop, intOp, Option.some.injEq, Val.bool.injEq,
-      decide_eq_true_eq] at h1 h2 <;> omega
-  | some (.bool x), some (.bool y) => cases op <;> cases hn <;> simp_all [binop, boolOp]
-  | some (.text x), some (.text y) => cases op <;> cases hn <;> simp_all [binop, otherOp]
-  | some (.enum x), some (.enum y) => cases op <;> cases hn <;> simp_all [binop, otherOp]
-  | none, _ => simp [binop] at h1
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h1
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h1
+  have ho : op ≠ .And ∧ op ≠ .Or := by cases op <;> cases hn <;> exact ⟨by decide, by decide⟩
+  have hm : n ≠ .And ∧ n ≠ .Or := by cases op <;> cases hn <;> exact ⟨by decide, by decide⟩
+  obtain ⟨x, y, rfl, rfl, v1⟩ := binop_strict ho.1 ho.2 h1
+  rw [binop_vals hm.1 hm.2] at h2
+  clear h1
+  cases x <;> cases y <;> try (simp [valOp] at v1; done)
+  all_goals
+    cases op <;> cases hn <;>
+      simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, Val.bool.injEq,
+        reduceCtorEq, decide_eq_true_eq, ne_eq] at v1 h2 <;>
+      first | contradiction | omega | grind
 
 /-- `there is an X of the L such that C` and `for each X of the L, not C`
 (C a comparison, written with the opposite operator). -/
@@ -202,14 +250,12 @@ theorem some_all_false {ρ : Env} {v : String} {a : Id} {op n : BinaryOp} {l r :
     (hn : negOp op = some n)
     (h1 : eval ρ (.Exists v a (.Binary op l r)) = some (.bool true))
     (h2 : eval ρ (.ForAll v a (.Binary n l r)) = some (.bool true)) : False := by
-  simp only [eval, Option.map_eq_some_iff, Val.bool.injEq] at h1 h2
-  obtain ⟨xs, hxs, hany⟩ := h1
-  obtain ⟨ys, hys, hall⟩ := h2
+  simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff, Val.bool.injEq] at h1 h2
+  obtain ⟨xs, hxs, _, hany, rfl⟩ := h1
+  obtain ⟨ys, hys, _, hall, rfl⟩ := h2
   rw [hxs] at hys; cases hys
-  simp only [List.any_eq_true, beq_iff_eq] at hany
-  simp only [List.all_eq_true, beq_iff_eq] at hall
-  obtain ⟨x, hx, hb⟩ := hany
-  exact opposite_false hn hb (hall x hx)
+  obtain ⟨x, hx, hb⟩ := seqAny_true hany
+  exact opposite_false hn (asBool_some hb) (asBool_some (seqAll_true hall x hx))
 
 theorem quantApart_sound {ρ : Env} {c1 c2 : Expr} (h : quantApart c1 c2 = true)
     (h1 : eval ρ c1 = some (.bool true)) (h2 : eval ρ c2 = some (.bool true)) : False := by
@@ -227,30 +273,53 @@ theorem quantApart_sound {ρ : Env} {c1 c2 : Expr} (h : quantApart c1 c2 = true)
 
 /-! ## Conditions -/
 
+/-- What is known of the expressions a predicate holds of: their values are
+whole numbers. -/
+def Whole (ρ : Env) (whole : Expr → Bool) : Prop :=
+  ∀ e w, whole e = true → eval ρ e = some w → ∃ v, w = .int v
+
+/-- The expressions of type integer. -/
+def ofInt (Γ : Qed.Expressions.Ctx) (e : Expr) : Bool :=
+  decide (Qed.Expressions.infer Γ e = some Qed.Expressions.intT)
+
+/-- An expression of type integer has whole values, in a state whose values
+have their types. -/
+theorem ofInt_whole {isA : Nat → Id → Prop} {Γ : Qed.Expressions.Ctx} {ρ : Env}
+    (hT : Typed isA Γ ρ) : Whole ρ (ofInt Γ) := by
+  intro e w h hw
+  exact typed_sound (Qed.Expressions.infer_sound Γ e _ (by simpa [ofInt] using h)) hT hw
+
 /-- Two parts of conditions that are never both true. -/
-def atomsApart (c1 c2 : Expr) : Bool :=
+def atomsApart (whole : Expr → Bool) (c1 c2 : Expr) : Bool :=
   (match cmp c1, cmp c2 with
-    | some (e1, o1, k1), some (e2, o2, k2) => decide (e1 = e2) && apart o1 k1 o2 k2
+    | some (e1, o1, k1), some (e2, o2, k2) =>
+      decide (e1 = e2) && (apart o1 k1 o2 k2 || (apartWhole o1 k1 o2 k2 && whole e1))
     | _, _ => false)
   || (match enumEq c1, enumEq c2 with
     | some (e1, l1), some (e2, l2) => decide (e1 = e2) && decide (l1 ≠ l2)
     | _, _ => false)
   || quantApart c1 c2
 
-theorem atomsApart_sound {ρ : Env} {c1 c2 : Expr} (h : atomsApart c1 c2 = true)
+theorem atomsApart_sound {ρ : Env} {whole : Expr → Bool} (hI : Whole ρ whole) {c1 c2 : Expr}
+    (h : atomsApart whole c1 c2 = true)
     (h1 : eval ρ c1 = some (.bool true)) (h2 : eval ρ c2 = some (.bool true)) : False := by
   unfold atomsApart at h
   simp only [Bool.or_eq_true] at h
   rcases h with (h | h) | h
   · split at h
     next e1 o1 k1 e2 o2 k2 hc1 hc2 =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true] at h
       obtain ⟨he, ha⟩ := h
       subst he
-      obtain ⟨x, hx, ht1⟩ := cmp_sound hc1 h1
-      obtain ⟨y, hy, ht2⟩ := cmp_sound hc2 h2
+      obtain ⟨x, p, hx, hp, ht1⟩ := cmp_sound hc1 h1
+      obtain ⟨y, q, hy, hq, ht2⟩ := cmp_sound hc2 h2
       rw [hx] at hy; cases hy
-      exact apart_sound ha ht1 ht2
+      rw [hp] at hq; cases hq
+      rcases ha with ha | ⟨ha, hw⟩
+      · exact apart_sound ha ht1 ht2
+      · obtain ⟨v, rfl⟩ := hI _ _ hw hx
+        cases hp
+        exact apartWhole_sound ha (decOp_int ht1) (decOp_int ht2)
     next => cases h
   · split at h
     next e1 l1 e2 l2 hc1 hc2 =>
@@ -308,7 +377,7 @@ theorem conjuncts_all_true {ρ : Env} : ∀ (g : Expr),
     | And =>
       have hl := ihl fun c hc => h c (by simp only [conjuncts, List.mem_append]; exact .inl hc)
       have hr := ihr fun c hc => h c (by simp only [conjuncts, List.mem_append]; exact .inr hc)
-      simp only [eval, hl, hr, binop, boolOp, Bool.and_self]
+      simp only [eval, hl, hr, binop, valOp, boolOp, Bool.and_self]
     | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Or | Div | Pow | Earlier | Later =>
       exact h _ (by simp only [conjuncts, List.mem_singleton])
   | _ => intro h; exact h _ (by simp only [conjuncts, List.mem_singleton])
@@ -348,18 +417,19 @@ theorem negApart_sound {ρ : Env} {g1 g2 : Expr} (h : negApart g1 g2 = true)
   next => cases hn
 
 /-- Some part of each condition excludes the other. -/
-def exclusive (g1 g2 : Expr) : Bool :=
-  ((conjuncts g1).any fun c1 => (conjuncts g2).any fun c2 => atomsApart c1 c2)
+def exclusive (whole : Expr → Bool) (g1 g2 : Expr) : Bool :=
+  ((conjuncts g1).any fun c1 => (conjuncts g2).any fun c2 => atomsApart whole c1 c2)
   || negApart g1 g2 || negApart g2 g1
 
-theorem exclusive_sound {ρ : Env} {g1 g2 : Expr} (h : exclusive g1 g2 = true)
+theorem exclusive_sound {ρ : Env} {whole : Expr → Bool} (hI : Whole ρ whole) {g1 g2 : Expr}
+    (h : exclusive whole g1 g2 = true)
     (h1 : eval ρ g1 = some (.bool true)) (h2 : eval ρ g2 = some (.bool true)) : False := by
   unfold exclusive at h
   simp only [Bool.or_eq_true] at h
   rcases h with (h | h) | h
   · simp only [List.any_eq_true] at h
     obtain ⟨c1, hc1, c2, hc2, ha⟩ := h
-    exact atomsApart_sound ha (conjuncts_true g1 h1 c1 hc1) (conjuncts_true g2 h2 c2 hc2)
+    exact atomsApart_sound hI ha (conjuncts_true g1 h1 c1 hc1) (conjuncts_true g2 h2 c2 hc2)
   · exact negApart_sound h h1 h2
   · exact negApart_sound h h2 h1
 
@@ -370,20 +440,23 @@ def Holds (ρ : Env) : Option Expr → Prop
   | none => True
   | some g => eval ρ g = some (.bool true)
 
-/-- Their conditions are never both true: no state lets both happen. -/
-def Exclusive (t u : Transition) : Prop :=
-  ∀ ρ, ¬ (Holds ρ t.guard ∧ Holds ρ u.guard)
+/-- Their conditions are never both true: no state of the class, whose
+values have their types, lets both happen. -/
+def Exclusive (Γ : Qed.Expressions.Ctx) (t u : Transition) : Prop :=
+  ∀ isA ρ, Typed isA Γ ρ → ¬ (Holds ρ t.guard ∧ Holds ρ u.guard)
 
-/-- Every ordered pair of transitions of a machine. -/
-def pairs (m : Model) : List (Transition × Transition) :=
-  (machines m).flatMap fun sm =>
-    sm.transitions.toList.flatMap fun t => sm.transitions.toList.map fun u => (t, u)
+/-- Every ordered pair of transitions of a machine, with its class. -/
+def pairs (m : Model) : List (Class × Transition × Transition) :=
+  m.classes.toList.flatMap fun c =>
+    match c.statemachine with
+    | some sm => sm.transitions.toList.flatMap fun t => sm.transitions.toList.map fun u => (c, t, u)
+    | none => []
 
 /-- Rivals: the same source and event, each pair once. -/
-def Rivals (p : Transition × Transition) : Prop :=
-  p.1.id < p.2.id ∧ p.1.source = p.2.source ∧ p.1.event.name = p.2.event.name
+def Rivals (t u : Transition) : Prop :=
+  t.id < u.id ∧ t.source = u.source ∧ t.event.name = u.event.name
 
-instance (p : Transition × Transition) : Decidable (Rivals p) := by
+instance (t u : Transition) : Decidable (Rivals t u) := by
   unfold Rivals; infer_instance
 
 /-- How many parts a condition has (none: zero). -/
@@ -399,23 +472,28 @@ def warning (t u : Transition) : Diagnostic :=
     message := s!"{sentence w} and {sentence other} may both be able to happen: no part of one condition is shown to exclude a part of the other",
     hint := some "add to one condition the opposite of a part of the other (\"the remaining is greater than 100\" against \"the remaining is at most 100\"), or compare the same value with two different values of an enumeration" }
 
-def adviceFor (p : Transition × Transition) : Option Diagnostic :=
-  if Rivals p then
-    match p.1.guard, p.2.guard with
-    | some g1, some g2 => if exclusive g1 g2 then none else some (warning p.1 p.2)
+def adviceFor (m : Model) (p : Class × Transition × Transition) : Option Diagnostic :=
+  let t := p.2.1
+  let u := p.2.2
+  if Rivals t u then
+    match t.guard, u.guard with
+    | some g1, some g2 =>
+      if exclusive (ofInt (Qed.Expressions.transitionCtx m (p.1, t))) g1 g2 then none
+      else some (warning t u)
     -- Both without a condition: `SM.Deterministic` refuses them.
     | none, none => none
     -- One without a condition happens whenever the other can.
-    | _, _ => some (warning p.1 p.2)
+    | _, _ => some (warning t u)
   else none
 
 /-- Warnings for guarded rivals whose conditions are not shown to exclude
 each other. -/
-def advice (m : Model) : List Diagnostic := report (pairs m) adviceFor
+def advice (m : Model) : List Diagnostic := report (pairs m) (adviceFor m)
 
 theorem advice_sound (m : Model) (h : advice m = []) :
-    ∀ p ∈ pairs m, Rivals p → (p.1.guard.isSome ∨ p.2.guard.isSome) → Exclusive p.1 p.2 := by
-  intro p hp hr hs ρ ⟨e1, e2⟩
+    ∀ p ∈ pairs m, Rivals p.2.1 p.2.2 → (p.2.1.guard.isSome ∨ p.2.2.guard.isSome) →
+      Exclusive (Qed.Expressions.transitionCtx m (p.1, p.2.1)) p.2.1 p.2.2 := by
+  intro p hp hr hs isA ρ hT ⟨e1, e2⟩
   have hn := report_sound h p hp
   unfold adviceFor at hn
   simp only [hr, ite_true] at hn
@@ -424,7 +502,7 @@ theorem advice_sound (m : Model) (h : advice m = []) :
     split at hn
     next hx =>
       simp only [Holds, h1, h2] at e1 e2
-      exact exclusive_sound hx e1 e2
+      exact exclusive_sound (ofInt_whole hT) hx e1 e2
     next => cases hn
   next h1 h2 =>
     -- Neither has a condition: `SM.Deterministic` refuses that pair.

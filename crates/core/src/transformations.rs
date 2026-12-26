@@ -27,7 +27,7 @@ fn metamodel(ws: &Workspace, near: &str, name: &str) -> Result<Model> {
 /// The transformation in `text`, called `file`, and its metamodels: sources,
 /// then target.
 pub fn load(ws: &Workspace, file: &str, text: &str) -> Result<(Transformation, Vec<Model>, Model)> {
-    let t = tuml::transformation::parse(text).map_err(|e| Error::unread_at(file, &e))?;
+    let t = tuml::transformation::parse_all(text).map_err(|e| Error::unread_all(file, &e))?;
     let sources = t
         .sources
         .iter()

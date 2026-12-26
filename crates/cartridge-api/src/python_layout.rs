@@ -241,18 +241,9 @@ pub fn lines(e: &Py, indent: &str, prefix: &str, suffix: &str) -> String {
 /// each ending with the space it was split at.
 fn split(s: &str, indent: &str, prefix: &str, suffix: &str) -> String {
     let inner = format!("{indent}    ");
-    let mut parts = vec![String::new()];
-    for word in s.split_inclusive(' ') {
-        let last = parts.last_mut().expect("a part");
-        if last.is_empty() || fits(&format!("{inner}{}", lit(&format!("{last}{word}")))) {
-            last.push_str(word);
-        } else {
-            parts.push(word.to_string());
-        }
-    }
     let mut out = format!("{indent}{prefix}(\n");
-    for part in parts {
-        let _ = writeln!(out, "{inner}{}", lit(&part));
+    for part in qed_model::grammar::python::literals(s, inner.len(), width()).lines() {
+        let _ = writeln!(out, "{inner}{part}");
     }
     let _ = writeln!(out, "{indent}){suffix}");
     out

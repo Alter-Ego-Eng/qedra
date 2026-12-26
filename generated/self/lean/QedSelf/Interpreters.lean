@@ -109,6 +109,48 @@ def Ending.description : Ending → _root_.String
   | .Refusal => "The inputs are refused by the transformation's refusals, each with\nits reason."
   | .Failure => "The transformation cannot run on these inputs: a metamodel or an\ninput missing, a name that is not in the metamodels, a value of the\nwrong shape, a derived attribute computed from itself too deep."
 
+/-- What a condition gives on facts that may be partly unknown. -/
+inductive Truth where
+  | Holds
+  | Fails
+  | Undecided
+  /-- A preference that does not apply. -/
+  | Inapplicable
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Truth where
+  toJson
+    | .Holds => .str "Holds"
+    | .Fails => .str "Fails"
+    | .Undecided => .str "Undecided"
+    | .Inapplicable => .str "Inapplicable"
+
+instance : FromJson Truth where
+  fromJson?
+    | .str "Holds" => .ok .Holds
+    | .str "Fails" => .ok .Fails
+    | .str "Undecided" => .ok .Undecided
+    | .str "Inapplicable" => .ok .Inapplicable
+    | _ => .error "expected a Truth"
+
+/-- Every value, in the order of the model. -/
+def Truth.all : _root_.List Truth :=
+  [.Holds, .Fails, .Undecided, .Inapplicable]
+
+/-- The value's name in the model. -/
+def Truth.name : Truth → _root_.String
+  | .Holds => "Holds"
+  | .Fails => "Fails"
+  | .Undecided => "Undecided"
+  | .Inapplicable => "Inapplicable"
+
+/-- The value's description in the model (empty if it has none). -/
+def Truth.description : Truth → _root_.String
+  | .Holds => ""
+  | .Fails => ""
+  | .Undecided => ""
+  | .Inapplicable => "A preference that does not apply."
+
 /-- An argument of the event, with the range the port checks: its
   parameter's for the simulator, its argument's in the procedure for the
   procedure interpreter, which must follow the procedure it is given. -/
@@ -282,7 +324,10 @@ instance : FromJson Firing where
   (`scripts/check-python-types.sh`). `interface.tuml` is checked by the
   trait it gives, which `crates/core` implements, and by the binding it
   gives, held to the command byte for byte
-  (`scripts/check-python-binding.sh`). -/
+  (`scripts/check-python-binding.sh`). `tool-server.tuml` and
+  `python-mcp.tuml` are checked by the outputs of the Python printer they
+  replaced, recorded, and by the server they give, run
+  (`scripts/check-mcp.sh`). -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/
@@ -330,6 +375,56 @@ instance : FromJson Run where
       refusals := (← j.getWith (Json.toArray fromJson?) "refusals"),
       ending := (← j.getWith fromJson? "ending"),
       depth := (← j.getWith fromJson? "depth") }
+
+/-- One rule or preference evaluated on one object of the facts a program
+  gives, by the evaluator (`qed_evaluate::World::judge`). It takes a model
+  the gate passed, the facts and the most steps it may take; it gives the
+  answer, what failed and what is missing. It agrees with the gate's
+  evaluator of instances (`Qed.InstanceGate.eval`) wherever that one gives
+  a value, on every model of the repository, and with the simulator's;
+  whatever values replace the unknown ones, what it decided stays
+  (`crates/evaluate/tests`). -/
+structure Judging where
+  rule : Id
+  object : String
+  answer : Truth
+  /-- How many comparisons or conditions it says failed. -/
+  findings : Int
+  /-- How many things it says the answer depends on. -/
+  reasons : Int
+  /-- The reasons that name an unknown value. -/
+  blamed : Int
+  /-- How many unknown values and links it met. -/
+  unknown : Int
+  steps : Int
+  /-- The steps it may take. -/
+  most : Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Judging where
+  toJson x := .obj #[
+    ("rule", toJson x.rule),
+    ("object", toJson x.object),
+    ("answer", toJson x.answer),
+    ("findings", toJson x.findings),
+    ("reasons", toJson x.reasons),
+    ("blamed", toJson x.blamed),
+    ("unknown", toJson x.unknown),
+    ("steps", toJson x.steps),
+    ("most", toJson x.most)]
+
+instance : FromJson Judging where
+  fromJson? j := do
+    return {
+      rule := (← j.getWith fromJson? "rule"),
+      object := (← j.getWith fromJson? "object"),
+      answer := (← j.getWith fromJson? "answer"),
+      findings := (← j.getWith fromJson? "findings"),
+      reasons := (← j.getWith fromJson? "reasons"),
+      blamed := (← j.getWith fromJson? "blamed"),
+      unknown := (← j.getWith fromJson? "unknown"),
+      steps := (← j.getWith fromJson? "steps"),
+      most := (← j.getWith fromJson? "most") }
 
 /-! ## Rules -/
 
@@ -476,5 +571,53 @@ def Run.aRunStaysWithinItsDepth (x : Run) : Prop :=
 
 instance (x : Run) : Decidable (Run.aRunStaysWithinItsDepth x) := by
   unfold Run.aRunStaysWithinItsDepth; infer_instance
+
+/-- Rule "a failure says what failed": the answer is not equal to Fails or the findings is at least 1.
+
+  Postcondition: a program can always say what to change. -/
+def Judging.aFailureSaysWhatFailed (x : Judging) : Prop :=
+  ((x.answer ≠ Truth.Fails) ∨ (x.findings ≥ (1 : Int)))
+
+instance (x : Judging) : Decidable (Judging.aFailureSaysWhatFailed x) := by
+  unfold Judging.aFailureSaysWhatFailed; infer_instance
+
+/-- Rule "only a failure has findings": the answer is equal to Fails or the findings is equal to 0. -/
+def Judging.onlyAFailureHasFindings (x : Judging) : Prop :=
+  ((x.answer = Truth.Fails) ∨ (x.findings = (0 : Int)))
+
+instance (x : Judging) : Decidable (Judging.onlyAFailureHasFindings x) := by
+  unfold Judging.onlyAFailureHasFindings; infer_instance
+
+/-- Rule "what is undecided says why": the answer is not equal to Undecided or the reasons is at least 1.
+
+  Postcondition: no answer is left out in silence. -/
+def Judging.whatIsUndecidedSaysWhy (x : Judging) : Prop :=
+  ((x.answer ≠ Truth.Undecided) ∨ (x.reasons ≥ (1 : Int)))
+
+instance (x : Judging) : Decidable (Judging.whatIsUndecidedSaysWhy x) := by
+  unfold Judging.whatIsUndecidedSaysWhy; infer_instance
+
+/-- Rule "what is decided depends on nothing unknown": the answer is equal to Undecided or the reasons is equal to 0. -/
+def Judging.whatIsDecidedDependsOnNothingUnknown (x : Judging) : Prop :=
+  ((x.answer = Truth.Undecided) ∨ (x.reasons = (0 : Int)))
+
+instance (x : Judging) : Decidable (Judging.whatIsDecidedDependsOnNothingUnknown x) := by
+  unfold Judging.whatIsDecidedDependsOnNothingUnknown; infer_instance
+
+/-- Rule "an unknown value is blamed only when one was met": the blamed is at most the unknown. -/
+def Judging.anUnknownValueIsBlamedOnlyWhenOneWasMet (x : Judging) : Prop :=
+  (x.blamed ≤ x.unknown)
+
+instance (x : Judging) : Decidable (Judging.anUnknownValueIsBlamedOnlyWhenOneWasMet x) := by
+  unfold Judging.anUnknownValueIsBlamedOnlyWhenOneWasMet; infer_instance
+
+/-- Rule "a judging stays within its steps": the steps is at most the most.
+
+  Bound: a rule that needs more is undecided, for that reason. -/
+def Judging.aJudgingStaysWithinItsSteps (x : Judging) : Prop :=
+  (x.steps ≤ x.most)
+
+instance (x : Judging) : Decidable (Judging.aJudgingStaysWithinItsSteps x) := by
+  unfold Judging.aJudgingStaysWithinItsSteps; infer_instance
 
 end Qed.Interpreters

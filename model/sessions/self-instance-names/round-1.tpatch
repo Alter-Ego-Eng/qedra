@@ -1,0 +1,7 @@
+Patch for Instances, version 1.
+
+Add:
+  Rule "the name of an instance is an identifier" for an Instance:
+    the name starts with a capital letter and the name has only letters and digits.
+  > Like `FlatAttic`: no markup or other stray character reaches generated code
+  > (catalogue entry S.Identifier).

@@ -44,7 +44,7 @@ inductive Check where
   | ArrayRangeCheck (column : String) (minimum : Option String) (maximum : Option String) (minimumExcluded : Bool) (maximumExcluded : Bool)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Check.toJsonImpl : Check → Json
+def Check.toJsonImpl : Check → Json
   | .CardinalityCheck column limit => .obj #[("CardinalityCheck", .obj #[("column", toJson column), ("limit", toJson limit)])]
   | .ValuesCheck column values => .obj #[("ValuesCheck", .obj #[("column", toJson column), ("values", (Json.ofArray toJson) values)])]
   | .ArrayValuesCheck column values => .obj #[("ArrayValuesCheck", .obj #[("column", toJson column), ("values", (Json.ofArray toJson) values)])]

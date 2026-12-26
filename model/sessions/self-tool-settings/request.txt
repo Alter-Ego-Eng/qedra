@@ -1,0 +1,1 @@
+A profile says how a server of tools serves a model's operations (the section [mcp]), so that a transformation reads it (step 56c).

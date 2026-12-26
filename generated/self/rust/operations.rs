@@ -33,6 +33,18 @@ pub trait Operations {
     fn render(&self, file: &str) -> Result<Formatted, Failure>;
     /// The model as an LLM should read it.
     fn context(&self, file: &str, detail: Detail) -> Result<Formatted, Failure>;
+    /// Every rule and preference of a checked model on each object of the facts.
+    /// The model is read and checked once for each workspace. With `closed`, the
+    /// facts hold every link there is; without, a link they do not speak of is
+    /// unknown. With `personal`, a result may show values that are personal
+    /// data; a secret is never shown.
+    fn evaluate(
+        &self,
+        file: &str,
+        facts: &str,
+        closed: bool,
+        personal: bool,
+    ) -> Result<Evaluated, Failure>;
 }
 
 /// The settings when none is given.
@@ -44,5 +56,6 @@ pub fn settings() -> Settings {
         text_bytes: 4194304,
         total_bytes: 33554432,
         nesting: 300,
+        steps: 1000000,
     }
 }

@@ -1,0 +1,21 @@
+Model Readings, version 1.
+
+A Reading has:
+  - values: list of at most 5 integer from 0 to 100
+  - limit: optional integer from 0 to 100
+  - code: text of at most 8 characters
+  - operator: text of at most 30 characters, personal data
+
+The mean of a Reading is the sum of the values / the number of the values.
+
+Rule "low on average" for a Reading:
+  the number of the values is equal to 0 or the mean is at most 20.
+
+Rule "smallest above ten" for a Reading:
+  the smallest of the values is at least 10.
+
+Rule "within the limit" for a Reading:
+  for each value of the values, the limit is absent or the value is at most the limit.
+
+Rule "signed" for a Reading:
+  the length of the operator is at least 3 and the length of the code is at least 4.

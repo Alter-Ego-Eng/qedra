@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The Lean gates: proofs use no `sorry`, valid models pass, broken fixtures
+# The Lean gates: every rule has the proof the catalogue claims
+# (`check-proofs.sh`), valid models pass, broken fixtures
 # (domain, platform and target) produce exactly the diagnostics recorded next
 # to them, every target model passes the target gate,
 # every domain model lowers to a platform model that passes the platform gate,
@@ -12,9 +13,7 @@ qed=target/debug/qed
 gate=lean/.lake/build/bin/qed-check
 status=0
 
-axioms=$(cd lean && lake env lean ../scripts/gate-axioms.lean)
-echo "$axioms"
-if grep -q sorryAx <<<"$axioms"; then echo "FAIL: the gate theorem depends on sorry"; status=1; fi
+scripts/check-proofs.sh || { echo "FAIL: the proofs of the Lean gate"; status=1; }
 
 for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/gate/*.tuml; do
   if QED_CHECK=$gate "$qed" check "$f" >/dev/null; then echo "pass: $f"

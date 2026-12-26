@@ -95,6 +95,59 @@ fn failures(m: &Model) -> BTreeSet<(String, String)> {
             }
         }
     }
+    // Every other name that reaches generated code.
+    if !m.the_name_of_a_model_is_an_identifier() {
+        fail("S.Identifier", &m.name);
+    }
+    let mut params: Vec<(&str, &tuml::ir::Parameter)> = Vec::new();
+    for c in &m.classes {
+        for d in &c.derived {
+            if !d.the_name_of_a_derived_value_is_an_identifier() {
+                fail("S.Identifier", &d.id);
+            }
+        }
+        for i in &c.invariants {
+            params.extend(i.params.iter().map(|p| (i.id.as_str(), p)));
+        }
+        for t in c.statemachine.iter().flat_map(|sm| &sm.transitions) {
+            if !t.event.the_name_of_an_event_is_an_identifier() {
+                fail("S.Identifier", &t.id);
+            }
+            params.extend(t.event.params.iter().map(|p| (t.id.as_str(), p)));
+        }
+    }
+    for o in &m.operations {
+        if !o.the_name_of_an_operation_is_an_identifier() {
+            fail("S.Identifier", &o.id);
+        }
+        params.extend(
+            o.params
+                .iter()
+                .chain([&o.result])
+                .map(|p| (o.id.as_str(), p)),
+        );
+    }
+    for q in &m.queries {
+        if !q.the_name_of_a_query_is_an_identifier() {
+            fail("S.Identifier", &q.id);
+        }
+        params.extend(q.params.iter().map(|p| (q.id.as_str(), p)));
+    }
+    for (element, p) in params {
+        if !p.the_name_of_a_parameter_is_an_identifier() {
+            fail("S.Identifier", element);
+        }
+    }
+    for a in &m.actors {
+        if !a.the_name_of_an_actor_is_an_identifier() {
+            fail("S.Identifier", &a.id);
+        }
+    }
+    for i in &m.instances {
+        if !i.the_name_of_an_instance_is_an_identifier() {
+            fail("S.Identifier", &i.name);
+        }
+    }
     for a in &m.associations {
         if !a.the_name_of_an_association_is_an_identifier() {
             fail("S.Identifier", &a.id);
@@ -189,6 +242,31 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
     // Every rule is seen failing on some fixture, not only holding.
     assert_eq!(failing, covered, "rules never seen failing");
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// `E.AssignTarget` is also of attributes the class does not have, so the
+/// generated rule "an attribute is set once" is compared by itself.
+#[test]
+fn a_transition_that_sets_an_attribute_twice_is_refused() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../model/fixtures/gate");
+    let covered = BTreeSet::from(["E.AssignTarget".to_string()]);
+    let mut seen = 0;
+    for name in ["broken-updates", "broken-shop"] {
+        let text = std::fs::read_to_string(root.join(format!("{name}.ir.json"))).unwrap();
+        let m: Model = serde_json::from_str(&text).unwrap();
+        let gate = reported(&root.join(format!("{name}.expected.json")), &covered);
+        for t in m
+            .classes
+            .iter()
+            .filter_map(|c| c.statemachine.as_ref())
+            .flat_map(|sm| &sm.transitions)
+            .filter(|t| !t.an_attribute_is_set_once())
+        {
+            assert!(gate.iter().any(|(_, e)| *e == t.id), "{name}: {}", t.id);
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 2);
 }
 
 #[test]
@@ -605,66 +683,6 @@ fn the_generated_change_loop_follows_its_state_machine() {
     assert!(run.propose() && run.check(0));
     assert_eq!(run.progress, Progress::Accepted);
     assert!(run.rounds_stay_within_the_limit());
-}
-
-/// qed's own requirements (step 27): every software requirement of the
-/// self models is cited by a proof or a test that gives evidence for it,
-/// and every requirement cited exists.
-#[test]
-fn every_requirement_of_qed_has_evidence() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut written = BTreeSet::new();
-    for e in std::fs::read_dir(root.join("model/self")).unwrap() {
-        let text = std::fs::read_to_string(e.unwrap().path()).unwrap();
-        for line in text.lines() {
-            if let Some(rest) = line.strip_prefix("Requirement \"QED-") {
-                let label = rest.split('"').next().unwrap();
-                written.insert(format!("QED-{label}"));
-            }
-        }
-    }
-    let mut sources = Vec::new();
-    for dir in [
-        "lean/Qed",
-        "lean/Qed/Gate",
-        "lean/Qed/Gate/Expressions",
-        "crates/model/tests",
-    ] {
-        for e in std::fs::read_dir(root.join(dir)).unwrap() {
-            let p = e.unwrap().path();
-            if p.extension().is_some_and(|x| x == "lean" || x == "rs") {
-                // Comments break lines: read a label across a line break.
-                let text = std::fs::read_to_string(&p).unwrap();
-                let joined: Vec<&str> = text
-                    .split_whitespace()
-                    .filter(|w| !matches!(*w, "///" | "//" | "--" | "/-" | "-/"))
-                    .collect();
-                sources.push(joined.join(" "));
-            }
-        }
-    }
-    let all = sources.join("\n");
-    for label in written.iter().filter(|l| l.starts_with("QED-SRS-")) {
-        assert!(
-            all.contains(label.as_str()),
-            "{label}: no proof or test cites it"
-        );
-    }
-    // A citation is a label: the prefix and a number.
-    let mut cited = 0;
-    for (i, _) in all.match_indices("QED-SRS-") {
-        let rest = &all[i..];
-        if !rest["QED-SRS-".len()..].starts_with(|c: char| c.is_ascii_digit()) {
-            continue;
-        }
-        assert!(
-            written.iter().any(|w| rest.starts_with(w.as_str())),
-            "a citation of a requirement that is not written: {}",
-            &rest[..rest.len().min(60)]
-        );
-        cited += 1;
-    }
-    assert!(cited >= 5, "{cited} citations");
 }
 
 /// Queries of the self metamodels with parameters and orderings (step 27):

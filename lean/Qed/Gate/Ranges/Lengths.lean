@@ -33,21 +33,75 @@ structure Bounds where
   member : Id → Option Iv := fun _ => none
   /-- The length of each text attribute of other objects, likewise. -/
   memberLen : Id → Option Iv := fun _ => none
+  /-- The values each decimal attribute, parameter, element of a list and
+  result of an operation may take. A decimal is never among the intervals of
+  whole numbers above: `from 0.5 to 1.5` holds more than 1. -/
+  dattr : Id → Option DIv := fun _ => none
+  dparam : String → Option DIv := fun _ => none
+  delem : Id → Option DIv := fun _ => none
+  dresult : Id → Option DIv := fun _ => none
 
-/-- A state respects the bounds: every bounded integer lies in its interval,
-every bounded list and text has a size within its interval, and the integer
-elements of a list lie in their interval. -/
+/-- The value is a whole number in the interval. -/
+def Val.isIn (w : Val) (i : Iv) : Prop := ∃ v, w = .int v ∧ i.has v
+
+/-- The value is a number, whole or decimal, in the interval of decimals. -/
+def Val.isWithin (w : Val) (i : DIv) : Prop := ∃ q, w.num = some q ∧ i.has q
+
+/-- A state respects the bounds: every value with a bound is a number within
+it (a whole number for an interval of whole numbers, a number for an interval
+of decimals), every bounded list and text has a size within its interval,
+and the elements of a bounded list are numbers within theirs. -/
 structure Fits (B : Bounds) (ρ : Env) : Prop where
-  attr : ∀ a i v, B.attr a = some i → ρ.attr a = some (.int v) → i.has v
-  param : ∀ p i v, B.param p = some i → ρ.param p = some (.int v) → i.has v
+  attr : ∀ a i w, B.attr a = some i → ρ.attr a = some w → w.isIn i
+  param : ∀ p i w, B.param p = some i → ρ.param p = some w → w.isIn i
   count : ∀ a i xs, B.count a = some i → ρ.list a = some xs → i.has xs.length
-  elem : ∀ a i xs, B.elem a = some i → ρ.list a = some xs → ∀ v, .int v ∈ xs → i.has v
+  elem : ∀ a i xs, B.elem a = some i → ρ.list a = some xs → ∀ w ∈ xs, w.isIn i
   len : ∀ a i s, B.len a = some i → ρ.attr a = some (.text s) → i.has s.length
   plen : ∀ p i s, B.plen p = some i → ρ.param p = some (.text s) → i.has s.length
-  exprs : ∀ e i v, (e, i) ∈ B.exprs → eval ρ e = some (.int v) → i.has v
-  result : ∀ o args i v, B.result o = some i → ρ.call o args = some (.int v) → i.has v
-  member : ∀ o a i v, B.member a = some i → ρ.objAttr o a = some (.int v) → i.has v
+  exprs : ∀ e i w, (e, i) ∈ B.exprs → eval ρ e = some w → w.isIn i
+  result : ∀ o args i w, B.result o = some i → ρ.call o args = some w → w.isIn i
+  member : ∀ o a i w, B.member a = some i → ρ.objAttr o a = some w → w.isIn i
   memberLen : ∀ o a i s, B.memberLen a = some i → ρ.objAttr o a = some (.text s) → i.has s.length
+  dattr : ∀ a i w, B.dattr a = some i → ρ.attr a = some w → w.isWithin i
+  dparam : ∀ p i w, B.dparam p = some i → ρ.param p = some w → w.isWithin i
+  delem : ∀ a i xs, B.delem a = some i → ρ.list a = some xs → ∀ w ∈ xs, w.isWithin i
+  dresult : ∀ o args i w, B.dresult o = some i → ρ.call o args = some w → w.isWithin i
+
+/-- The bounds with a new name `v`, of these bounds, hiding any parameter
+named so. What a condition established of whole expressions is dropped: it
+may read the name for something else. -/
+def Bounds.name (B : Bounds) (v : String) (i : Option Iv := none) (l : Option Iv := none)
+    (d : Option DIv := none) : Bounds :=
+  { B with param := fun p => if p = v then i else B.param p,
+           plen := fun p => if p = v then l else B.plen p,
+           dparam := fun p => if p = v then d else B.dparam p,
+           exprs := [] }
+
+/-- A value bound to a new name fits the bounds given for the name. -/
+theorem name_fits {B : Bounds} {ρ : Env} (hB : Fits B ρ) {v : String} {x : Val}
+    {i l : Option Iv} {d : Option DIv} (hi : ∀ j, i = some j → x.isIn j)
+    (hl : ∀ j s, l = some j → x = .text s → j.has s.length)
+    (hd : ∀ j, d = some j → x.isWithin j) : Fits (B.name v i l d) (ρ.bind v x) :=
+  { hB with
+    param := by
+      intro p j w hp hw
+      simp only [Bounds.name, Env.bind] at hp hw
+      by_cases h : p = v
+      · simp only [h, ↓reduceIte, Option.some.injEq] at hp hw; subst hw; exact hi j hp
+      · simp only [h, ↓reduceIte] at hp hw; exact hB.param p j w hp hw
+    plen := by
+      intro p j s hp hs
+      simp only [Bounds.name, Env.bind] at hp hs
+      by_cases h : p = v
+      · simp only [h, ↓reduceIte, Option.some.injEq] at hp hs; exact hl j s hp hs
+      · simp only [h, ↓reduceIte] at hp hs; exact hB.plen p j s hp hs
+    dparam := by
+      intro p j w hp hw
+      simp only [Bounds.name, Env.bind] at hp hw
+      by_cases h : p = v
+      · simp only [h, ↓reduceIte, Option.some.injEq] at hp hw; subst hw; exact hd j hp
+      · simp only [h, ↓reduceIte] at hp hw; exact hB.dparam p j w hp hw
+    exprs := by intro e j w he; simp [Bounds.name] at he }
 
 def lift2 (f : Iv → Iv → Iv) : Option Iv → Option Iv → Option Iv
   | some i, some j => some (f i j)
@@ -65,9 +119,7 @@ def sumIv (c e : Iv) : Iv := ⟨(mulIv c ⟨e.lo, e.lo⟩).lo, (mulIv c ⟨e.hi,
 /-- The bounds the value made for each character sees (step 35e): the
 character, a text of one character, and its position, unbounded. -/
 def Bounds.spell (B : Bounds) (v i : String) : Bounds :=
-  { B with param := fun p => if p = i ∨ p = v then none else B.param p,
-           plen := fun p => if p = i then none else if p = v then some ⟨1, 1⟩ else B.plen p,
-           exprs := [] }
+  (B.name v (l := some ⟨1, 1⟩)).name i
 
 /-- The length of a text made character by character: at most the number of
 characters times the longest text made for one. -/
@@ -90,32 +142,11 @@ def lengthBound (B : Bounds) : Expr → Option Iv
 
 theorem spell_fits {B : Bounds} {ρ : Env} (hB : Fits B ρ) (v i : String) (c : Char) (k : Int) :
     Fits (B.spell v i) ((ρ.bind v (.text (String.singleton c))).bind i (.int k)) := by
-  refine ⟨hB.attr, ?_, hB.count, hB.elem, hB.len, ?_, ?_, hB.result, hB.member, hB.memberLen⟩
-  · intro p j w hp hw
-    simp only [Bounds.spell, Env.bind] at hp hw
-    split at hp
-    next => cases hp
-    next hne =>
-      have h1 : p ≠ i := fun h => hne (Or.inl h)
-      have h2 : p ≠ v := fun h => hne (Or.inr h)
-      simp [h1, h2] at hw
-      exact hB.param p j w hp hw
-  · intro p j x hp hx
-    simp only [Bounds.spell, Env.bind] at hp hx
-    split at hp
-    next => cases hp
-    next h1 =>
-      split at hp
-      next h2 =>
-        cases hp
-        subst h2
-        simp [h1] at hx
-        subst hx
-        simp [Iv.has]
-      next h2 =>
-        simp [h1, h2] at hx
-        exact hB.plen p j x hp hx
-  · intro e j w he; simp [Bounds.spell] at he
+  refine name_fits (name_fits hB (fun _ h => by cases h) ?_ (fun _ h => by cases h))
+    (fun _ h => by cases h) (fun _ _ h => by cases h) (fun _ h => by cases h)
+  intro j s hj hs
+  cases hj; cases hs
+  simp [Iv.has]
 
 theorem asText_some {o : Option Val} {x : String} (h : asText o = some x) : o = some (.text x) := by
   unfold asText at h

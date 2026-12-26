@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-tool-settings/before.tuml",
+  "change": "A profile says how a server of tools serves a model's operations (the section [mcp]), so that a transformation reads it (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Profile, version 1.\n\nAdd:\n  A ToolEffect is one of:\n  > What a tool does to the world, as its annotations say.\n    - ReadOnly\n      > Changes nothing.\n    - Writer\n      > Adds or changes things, never removing what it did not write.\n    - Destructive\n      > May overwrite or remove what exists.\n\n  A ToolServerSettings has:\n  > How an MCP server serves the model's operations (`[mcp]`).\n    - library: text\n      > The Python module that implements the operations.\n    - wrapper: optional text\n      > A Python module called around every tool.\n    - server: optional text\n      > The server's name, as clients see it; none: the model's name.\n    - options: list of ToolOptionSettings\n    - context: optional ContextSettings\n    - context keyword: optional text\n      > The library's keyword for the context; `context` by default.\n    - sets: list of ToolSetSettings\n    - worker tools: list of text\n      > The tools a gateway forwards to a worker process.\n    - tools: list of ToolSettings\n      > What the profile says of a tool, by its name.\n    - line length: optional integer\n      > The widest line of the generated package; 88 by default.\n\n  A ToolOptionSettings has:\n  > A parameter added to every tool, given to the wrapper only: one of a\n  > few words, with a default.\n    - name: text\n    - description: text\n    - values: list of text\n    - default: text\n\n  A ContextSettings has:\n  > A factory `module:function` called once per call of a tool.\n    - module: text\n    - function: text\n\n  A ToolSetSettings has:\n    - name: text\n    - tools: list of text\n\n  A ToolSettings has:\n    - name: text\n    - effect: ToolEffect\n    - open world: boolean\n      > Whether it reaches outside the server.\n    - function: optional text\n      > The library's function, when its name is not the tool's.\n    - arguments: list of ArgumentSettings\n    - optional result: boolean\n      > Whether the result may be absent.\n\n  An ArgumentSettings has:\n  > The library's keyword for a parameter, when it is not its name.\n    - parameter: text\n    - keyword: text\n\n  A Profile has:\n    - tool server: optional ToolServerSettings\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -58,6 +58,26 @@ pub fn first_line(text: &str) -> &str {
     text.lines().next().unwrap_or_default().trim_end()
 }
 
+/// A text on one line: its line breaks and runs of spaces one space each.
+pub fn single_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `start infusion` to `Start infusion`: the first letter capital.
+pub fn sentence_case(text: &str) -> String {
+    let mut c = text.chars();
+    c.next()
+        .map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}
+
+/// `How a label rounds.` to `how a label rounds`: a sentence as a part of
+/// another, its first letter in lowercase and without its last period.
+pub fn phrase(text: &str) -> String {
+    let mut c = text.trim_end_matches('.').chars();
+    c.next()
+        .map_or(String::new(), |f| f.to_lowercase().chain(c).collect())
+}
+
 /// "a" or "an", decided from spelling only (deterministic): "an" before a vowel,
 /// except before a "you" or "w" sound spelled U+consonant+vowel (Unary, Unit,
 /// User), "Eu" (Euro) or "One"; from the first letter, past any symbol

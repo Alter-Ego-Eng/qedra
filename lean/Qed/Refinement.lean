@@ -52,7 +52,14 @@ abbrev Env := List (String × Val)
 
 def lookup (env : Env) (n : String) : Option Val := (env.find? (·.1 == n)).map (·.2)
 
-def isTrue (v : Option Val) : Bool := v == some (.bool true)
+def isTrue : Option Val → Bool
+  | some (.bool true) => true
+  | _ => false
+
+/-- The truth value a value gives, if it gives one. -/
+def asBool : Option Val → Option Bool
+  | some (.bool b) => some b
+  | _ => none
 
 /-- The operators, shared by both semantics. -/
 def op1 : Operator → Val → Option Val
@@ -64,8 +71,14 @@ def op2 : Operator → Val → Val → Option Val
   | .Add, .int a, .int b => some (.int (a + b))
   | .Sub, .int a, .int b => some (.int (a - b))
   | .Mul, .int a, .int b => some (.int (a * b))
-  | .Eq, a, b => some (.bool (a == b))
-  | .Ne, a, b => some (.bool (a != b))
+  | .Eq, .int a, .int b => some (.bool (decide (a = b)))
+  | .Eq, .bool a, .bool b => some (.bool (decide (a = b)))
+  | .Eq, .lit a, .lit b => some (.bool (decide (a = b)))
+  | .Eq, .text a, .text b => some (.bool (decide (a = b)))
+  | .Ne, .int a, .int b => some (.bool (decide (a ≠ b)))
+  | .Ne, .bool a, .bool b => some (.bool (decide (a ≠ b)))
+  | .Ne, .lit a, .lit b => some (.bool (decide (a ≠ b)))
+  | .Ne, .text a, .text b => some (.bool (decide (a ≠ b)))
   | .Lt, .int a, .int b => some (.bool (decide (a < b)))
   | .Le, .int a, .int b => some (.bool (decide (a ≤ b)))
   | .Gt, .int a, .int b => some (.bool (decide (a > b)))
@@ -95,10 +108,11 @@ def sumOf (vs : List (Option Val)) : Option Val :=
 else becomes `step`, for at most so many rounds. -/
 def rounds (stop : Val → Option Val) (step : Val → Option Val) : Nat → Val → Option Val
   | 0, x => some x
-  | n + 1, x => match stop x with
-    | some (.bool true) => some x
-    | some (.bool false) => (step x).bind (rounds stop step n)
+  | n + 1, .int x => match stop (.int x) with
+    | some (.bool true) => some (.int x)
+    | some (.bool false) => (step (.int x)).bind (rounds stop step n)
     | _ => none
+  | _ + 1, _ => none
 
 def count : Option Val → Option Val
   | some (.list xs) => some (.int xs.length)
@@ -135,7 +149,7 @@ def choose : Option Val → Option Val → Option Val → Option Val
   | _, _, _ => none
 
 def contains : Option Val → Option Val → Option Val
-  | some (.text s), some (.text p) => some (.bool ((s.splitOn p).length > 1))
+  | some (.text s), some (.text p) => some (.bool (QedRules.contains s p))
   | _, _ => none
 
 /-! ## The model's expressions and the procedures' values -/
@@ -159,7 +173,7 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
     rounds (fun y => evalE now before ((v, y) :: env) u)
       (fun y => evalE now before ((v, y) :: env) st) n.toNat x
   | .Accumulate v l b => match now.get l with
-    | some (.list xs) => sumOf (xs.attach.map fun x => evalE now before ((v, x.1) :: env) b)
+    | some (.list xs) => sumOf (xs.map fun x => evalE now before ((v, x) :: env) b)
     | _ => none
   -- Never reached either: fixed-size objects hold no other objects.
   | .Member _ a => lookup env a
@@ -202,10 +216,10 @@ def evalE (now : Obj) (before : Option Obj) (env : Env) : Expr → Option Val
     | none => none
   | .Contains t p => contains (evalE now before env t) (evalE now before env p)
   | .Exists v l b => match now.get l with
-    | some (.list xs) => some (.bool (xs.attach.any fun x => isTrue (evalE now before ((v, x.1) :: env) b)))
+    | some (.list xs) => (seqAny (fun x => asBool (evalE now before ((v, x) :: env) b)) xs).map .bool
     | _ => none
   | .ForAll v l b => match now.get l with
-    | some (.list xs) => some (.bool (xs.attach.all fun x => isTrue (evalE now before ((v, x.1) :: env) b)))
+    | some (.list xs) => (seqAll (fun x => asBool (evalE now before ((v, x) :: env) b)) xs).map .bool
     | _ => none
   | .Before a => before.bind (·.get a)
   | .Choice c a b =>
@@ -228,7 +242,7 @@ def evalV (now : Obj) (before : Option Obj) (env : Env) : Value → Option Val
     rounds (fun y => evalV now before ((v, y) :: env) u)
       (fun y => evalV now before ((v, y) :: env) st) n.toNat x
   | .Accumulate v l b _ _ => match now.get l with
-    | some (.list xs) => sumOf (xs.attach.map fun x => evalV now before ((v, x.1) :: env) b)
+    | some (.list xs) => sumOf (xs.map fun x => evalV now before ((v, x) :: env) b)
     | _ => none
   | .Unary op x => (evalV now before env x).bind (op1 op)
   | .Binary op l r => bin op (evalV now before env l) (evalV now before env r)
@@ -239,10 +253,10 @@ def evalV (now : Obj) (before : Option Obj) (env : Env) : Value → Option Val
   | .Length t => length (evalV now before env t)
   | .Contains t p => contains (evalV now before env t) (evalV now before env p)
   | .Exists v l b => match now.get l with
-    | some (.list xs) => some (.bool (xs.attach.any fun x => isTrue (evalV now before ((v, x.1) :: env) b)))
+    | some (.list xs) => (seqAny (fun x => asBool (evalV now before ((v, x) :: env) b)) xs).map .bool
     | _ => none
   | .ForAll v l b => match now.get l with
-    | some (.list xs) => some (.bool (xs.attach.all fun x => isTrue (evalV now before ((v, x.1) :: env) b)))
+    | some (.list xs) => (seqAll (fun x => asBool (evalV now before ((v, x) :: env) b)) xs).map .bool
     | _ => none
   | .Earlier a => before.bind (·.get a)
   | .Choice c a b =>
@@ -289,20 +303,23 @@ structure World where
 
 def set (o : Obj) (a : Id) (v : Val) : Obj := { o with get := fun x => if x == a then some v else o.get x }
 
-/-- New values, each computed on the object before the event. -/
+/-- New values, each computed on the object before the event, in the order
+written: the last one written to an attribute stays (the gate accepts one per
+attribute, `E.AssignTarget`). -/
 def applyWrites (o : Obj) : List (Id × Option Val) → Option Obj
   | [] => some o
-  | (a, some v) :: rest => (applyWrites o rest).map fun n => set n a v
+  | (a, some v) :: rest => applyWrites (set o a v) rest
   | (_, none) :: _ => none
 
-/-- List changes: a value added at the end when there is room, or the list
-emptied. -/
-def applyUpdates (w : World) (before : Obj) (o : Obj) : List (Id × Option (Option Val)) → Option Obj
+/-- List changes, in the order written: a value added at the end when there
+is room, or the list emptied. -/
+def applyUpdates (w : World) (o : Obj) : List (Id × Option (Option Val)) → Option Obj
   | [] => some o
-  | (l, none) :: rest => (applyUpdates w before o rest).map fun n => set n l (.list [])
-  | (l, some (some v)) :: rest => (applyUpdates w before o rest).bind fun n =>
-      match n.get l with
-      | some (.list xs) => if w.room l before then some (set n l (.list (xs ++ [v]))) else none
+  | (l, none) :: rest => applyUpdates w (set o l (.list [])) rest
+  | (l, some (some v)) :: rest =>
+      match o.get l with
+      | some (.list xs) =>
+        if w.room l o then applyUpdates w (set o l (.list (xs ++ [v]))) rest else none
       | _ => none
   | (_, some none) :: _ => none
 
@@ -327,7 +344,7 @@ def take (w : World) (o : Obj) (target : Id) (writes : List (Id × Option Val))
     (post : Obj → Bool) : Outcome × Obj :=
   match applyWrites o writes with
   | none => (.ruleBroken, o)
-  | some n => match applyUpdates w o n updates with
+  | some n => match applyUpdates w n updates with
     | none => (.ruleBroken, o)
     | some n => match applyCalls w n calls with
       | (some r, _) => (r, o)

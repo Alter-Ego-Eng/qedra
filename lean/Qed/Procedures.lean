@@ -15,6 +15,7 @@ The procedures compared are those before the target's rewrites (step 21d):
 rewrites are validated by `qed-sim`, back to back with the model.
 -/
 import QedSelf.Procedure
+import Qed.Procedures.Same
 import QedSelf.Bounded
 import Qed.Report
 import Qed.Model
@@ -209,7 +210,7 @@ def ofView (v : Qed.Bounded.View) (m : Model) : Procedures where
 /-! ## The gate -/
 
 def Spec (v : Qed.Bounded.View) (m : Model) (p : Procedures) : Prop :=
-  (p == ofView v m) = true
+  p = ofView v m
 
 /-- The first difference between a procedure and the one the model gives. -/
 def differs (got want : Procedure) : Option (String × String) :=
@@ -293,14 +294,14 @@ def differences (v : Qed.Bounded.View) (p want : Procedures) : List Diagnostic :
       "the transformation from the bounded view to procedures disagrees with the model")
 
 def check (v : Qed.Bounded.View) (m : Model) (p : Procedures) : List Diagnostic :=
-  if p == ofView v m then [] else orWhole v.model (differences v p (ofView v m))
+  if sameProcedures p (ofView v m) then [] else orWhole v.model (differences v p (ofView v m))
 
 theorem sound (v : Qed.Bounded.View) (m : Model) (p : Procedures) (h : check v m p = []) :
     Spec v m p := by
   unfold check at h
   unfold Spec
-  by_cases he : (p == ofView v m) = true
-  · exact he
+  by_cases he : sameProcedures p (ofView v m) = true
+  · exact sameProcedures_eq _ _ he
   · simp only [he, Bool.false_eq_true, ↓reduceIte] at h
     exact absurd h (orWhole_ne_nil _ _)
 

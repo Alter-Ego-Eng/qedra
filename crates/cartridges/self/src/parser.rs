@@ -55,6 +55,9 @@ struct Compiler<'g> {
     /// Whether the rule being compiled is the first one, whose objects
     /// read recover after an error.
     entry: bool,
+    /// The rules whose objects the repetition being compiled of the first
+    /// rule reads: after an error in one, reading resumes at any of them.
+    turns: Vec<String>,
     /// The rules that read an object of their own, with the class read.
     objects: BTreeMap<String, String>,
 }
@@ -139,6 +142,7 @@ impl<'g> Compiler<'g> {
             out: String::new(),
             depth: 0,
             entry: false,
+            turns: Vec::new(),
             objects: BTreeMap::new(),
         })
     }
@@ -179,9 +183,72 @@ impl<'g> Compiler<'g> {
             .iter()
             .rposition(|t| !matches!(t, Term::Layout { .. }))
             .unwrap_or(0);
-        for (i, t) in items.iter().enumerate() {
-            self.term(t, class, last && i == end)?;
+        // What the next part is called in an error.
+        let mut called: Option<&str> = None;
+        let mut i = 0;
+        while let Some(t) = items.get(i) {
+            i += 1;
+            match t {
+                Term::Layout { .. } => continue,
+                Term::Expectation { what } => {
+                    called = Some(what);
+                    continue;
+                }
+                Term::Literal { text } => {
+                    if text == "-"
+                        && let Some(Term::Assignment {
+                            attribute,
+                            operator: AssignOperator::AddItem,
+                            term,
+                        }) = items.get(i)
+                        && let Term::RuleRef { rule } = &**term
+                        && !self.reading.is_parsed(rule)
+                    {
+                        i += 1;
+                        self.item_read(attribute, rule, called.take(), class)?;
+                        continue;
+                    }
+                    self.line(&match (symbol(text), called.take()) {
+                        (_, None) => read_word(text),
+                        (Some(t), Some(what)) => {
+                            format!("r.symbol_called(Tok::{t}, {what:?})?;")
+                        }
+                        (None, Some(what)) => format!("r.keyword_called({text:?}, {what:?})?;"),
+                    });
+                    continue;
+                }
+                _ => {}
+            }
+            if let Some(what) = called {
+                return Err(format!("{what:?} calls a part that is not a word"));
+            }
+            self.term(t, class, last && i > end)?;
         }
+        Ok(())
+    }
+
+    /// Code that reads an item of a list (`"-" items+=item`), which
+    /// recovers after an error at the next one.
+    fn item_read(
+        &mut self,
+        attribute: &str,
+        rule: &str,
+        called: Option<&str>,
+        class: &str,
+    ) -> Result<(), String> {
+        let part = self.part(class, attribute)?;
+        let of = self.class_of(rule)?.to_string();
+        if of != part.ty {
+            return Err(format!(
+                "{attribute} holds a {}, {rule} reads a {of}",
+                part.ty
+            ));
+        }
+        if let Some(what) = called {
+            self.line(&format!("r.dash_called({what:?})?;"));
+        }
+        self.line(&format!("r.item(read_{rule}, &mut p.{})?;", part.rust));
+        self.objects.insert(rule.to_string(), of);
         Ok(())
     }
 
@@ -222,7 +289,13 @@ impl<'g> Compiler<'g> {
                 };
                 self.line(&format!("while {test} {{"));
                 self.depth += 1;
+                if self.entry {
+                    let mut rules = Vec::new();
+                    refs(term, &mut rules);
+                    self.turns = rules.into_iter().map(String::from).collect();
+                }
                 self.items(&items(term), class, false)?;
+                self.turns.clear();
                 self.depth -= 1;
                 self.line("}");
             }
@@ -300,7 +373,8 @@ impl<'g> Compiler<'g> {
     fn object_read(&mut self, rule: &str, class: &str, set: &str) -> Result<(), String> {
         self.objects.insert(rule.to_string(), class.to_string());
         let read = if self.entry {
-            format!("r.resume({}, read_{rule})?", starts_name(rule))
+            let starts = starts_name(if self.turns.len() > 1 { "part" } else { rule });
+            format!("r.resume({starts}, read_{rule})?")
         } else {
             format!("read_{rule}(r)?")
         };
@@ -330,52 +404,80 @@ impl<'g> Compiler<'g> {
             self.line("}");
         }
         let entry_body = self.rules.get(entry).map(|r| r.0);
-        let mut used = Vec::new();
-        if let Some(body) = entry_body {
-            refs(body, &mut used);
-        }
-        for rule in used.iter().filter(|r| objects.contains_key(**r)) {
-            let words: Vec<String> = self
-                .reading
-                .starts(&Term::RuleRef {
-                    rule: rule.to_string(),
-                })?
-                .into_iter()
-                .filter_map(|a| match a {
-                    Atom::Word(w) => Some(format!("{w:?}")),
-                    Atom::Class(_) => None,
-                })
-                .collect();
-            self.line("");
-            self.line(&format!(
-                "/// The words {} begins with: where reading resumes after an error.",
-                if rule.starts_with(['a', 'e', 'i', 'o', 'u']) {
-                    format!("an {rule}")
-                } else {
-                    format!("a {rule}")
-                }
-            ));
-            let one = format!(
-                "const {}: &[&str] = &[{}];",
-                starts_name(rule),
-                words.join(", ")
-            );
-            if one.len() <= WIDTH {
-                self.line(&one);
+        // The rules read alone, and those a repetition chooses between.
+        let mut alone = Vec::new();
+        let mut parts = Vec::new();
+        for t in entry_body.map(items).unwrap_or_default() {
+            let mut used = Vec::new();
+            refs(t, &mut used);
+            used.retain(|r| objects.contains_key(*r));
+            if matches!(t, Term::Repetition { .. }) && used.len() > 1 {
+                parts = used;
             } else {
-                self.line(&format!("const {}: &[&str] = &[", starts_name(rule)));
-                self.depth += 1;
-                for w in &words {
-                    self.line(&format!("{w},"));
-                }
-                self.depth -= 1;
-                self.line("];");
+                used.retain(|r| !alone.contains(r));
+                alone.extend(used);
             }
+        }
+        for rule in &alone {
+            let words = self.first_words(&[rule])?;
+            let of = if rule.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                format!("an {rule}")
+            } else {
+                format!("a {rule}")
+            };
+            self.starts(rule, &of, &words);
+        }
+        if !parts.is_empty() {
+            let words = self.first_words(&parts)?;
+            self.starts("part", &format!("a part ({})", parts.join(", ")), &words);
         }
         Ok(())
     }
 
-    /// The test that the next words begin one of `atoms`.
+    /// The words the objects of `rules` begin with.
+    fn first_words(&self, rules: &[&str]) -> Result<Vec<String>, String> {
+        let mut words = Vec::new();
+        for rule in rules {
+            let starts = self.reading.starts(&Term::RuleRef {
+                rule: rule.to_string(),
+            })?;
+            words.extend(starts.into_iter().filter_map(|a| match a {
+                Atom::Word(w) => Some(format!("{w:?}")),
+                Atom::Class(_) => None,
+            }));
+        }
+        Ok(words)
+    }
+
+    /// The constant of the words `of`, objects of the rule `name`, begin
+    /// with.
+    fn starts(&mut self, name: &str, of: &str, words: &[String]) {
+        // The items of a list resume at the next item, not by their words.
+        if !self.out.contains(&starts_name(name)) {
+            return;
+        }
+        self.line("");
+        self.line(&format!(
+            "/// The words {of} begins with: where reading resumes after an error."
+        ));
+        let one = format!(
+            "const {}: &[&str] = &[{}];",
+            starts_name(name),
+            words.join(", ")
+        );
+        if one.len() <= WIDTH {
+            self.line(&one);
+        } else {
+            self.line(&format!("const {}: &[&str] = &[", starts_name(name)));
+            self.depth += 1;
+            for w in words {
+                self.line(&format!("{w},"));
+            }
+            self.depth -= 1;
+            self.line("];");
+        }
+    }
+
     /// The test that the next words begin one of `atoms`.
     fn tests(&self, atoms: &[Atom]) -> Result<String, String> {
         atoms
@@ -456,6 +558,18 @@ impl<'g> Compiler<'g> {
             // where the words stop fitting.
             None if *offset > 0 && reader(self.g).lookahead > LOOKAHEAD => {
                 self.line(&format!("return Err(r.expected_at({offset}, {there:?}));"));
+            }
+            None if self.turns.len() > 1 => {
+                let starts = starts_name("part");
+                let one = format!("r.unexpected({expected:?}, {starts})?;");
+                if 4 * self.depth + one.len() <= WIDTH && expected.len() < 30 {
+                    self.line(&one);
+                } else {
+                    self.line("r.unexpected(");
+                    self.line(&format!("    {expected:?},"));
+                    self.line(&format!("    {starts},"));
+                    self.line(")?;");
+                }
             }
             None => {
                 let call = format!("return Err(r.expected({expected:?}));");

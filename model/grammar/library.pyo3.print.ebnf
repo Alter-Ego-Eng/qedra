@@ -77,9 +77,11 @@ parameter returns Parameter =
     | name=WORD ? glue ? ":" base=#TextValue "String,"
     | name=WORD ? glue ? ":" base=#TruthValue "bool,"
     | name=WORD ? glue ? ":" base=#Integer "i64,"
+    | name=WORD ? glue ? ":" base=#Data "runtime::Data,"
     | name=WORD ? glue ? ":" base=#Named "String," ;
 
 argument returns Parameter =
       "&" ? glue ? base=#TextValue name=WORD
+    | "&" ? glue ? base=#Data name=WORD ? glue ? ".0"
     | "runtime::choice(&" ? glue ? base=#Named name=WORD ? glue ? ")?"
     | name=WORD ;

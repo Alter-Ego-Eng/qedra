@@ -1,0 +1,1 @@
+A transition sets each attribute at most once. Two effects on one attribute have no meaning of their own: generated code keeps the last, and the gate proved postconditions with the first.

@@ -83,6 +83,7 @@ pub(super) fn rules(args: &[&str]) -> Result<()> {
                         "list": e.list, "rule": e.code, "element": e.element,
                         "severity": if e.warning { "Warning" } else { "Error" },
                         "specification": e.specification,
+                        "proof": e.proof,
                     })
                 })
                 .collect();

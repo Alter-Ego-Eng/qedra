@@ -4,8 +4,11 @@ qed writes its own model transformations in qed. A transformation says how
 instances of a **target metamodel** are made from instances of **source
 metamodels**. It is written in the same controlled natural language as
 models: a deterministic parser reads it, and an interpreter written in Rust
-(`qed-transform`) runs it. The parser is hand-written and never backtracks,
-and `qed fmt` prints the one canonical form.
+(`qed-transform`) runs it. One grammar,
+[`transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
+prints the one canonical form (`qed fmt`) and reads transformations: the
+parser is compiled from it ([self-hosting](self-hosting.md)), but for values
+and conditions, and never backtracks.
 
 The first transformation written this way is the one every fixed-size
 cartridge relies on: what each event of a state machine does, and each
@@ -32,7 +35,11 @@ package of the statuses, enumerations, states and events
 [types of a model's data](types.md), in two steps: what they are
 ([`data-types.tuml`](../../model/transformations/data-types.tuml)), then
 how Python writes them
-([`python-types.tuml`](../../model/transformations/python-types.tuml)).
+([`python-types.tuml`](../../model/transformations/python-types.tuml)); and
+the [MCP server](mcp.md) of a library, in two steps too: what it serves
+([`tool-server.tuml`](../../model/transformations/tool-server.tuml)), then
+the package in Python
+([`python-mcp.tuml`](../../model/transformations/python-mcp.tuml)).
 
 ## A first look
 
@@ -103,6 +110,7 @@ Make a Branch from a Transition:
 | `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...`, `the constant case of ...`, `the words of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress`; `itemCount` in constant case is `ITEM_COUNT`, as C names enumeration values; the words of `startInfusion` are `start infusion`, as models write it ([lowering](lowering.md)) |
 | `the article of the name of the class`, `the capital article of ...` | `a` or `an` before a name, as qed's language writes it: `an` before `Order`, `a` before `User`, `Euro` or `One`; from the first letter, past any symbol before it. The capital article is `A` or `An` |
 | `the first line of the description of the value` | a text up to its first line break, without the spaces at its end, for a note that has one line. An attribute a transformation adds cannot be named like this or another phrase read before `of` (`words`, `plural`, `number`, ...): it could never be read, and is refused |
+| `the single line of the description of the class`, `the sentence case of ...`, `the phrase of ...` | the prose of a description inside another text: the whole of it on one line; with its first letter capital, as a title (`start infusion` is `Start infusion`); as a part of another sentence, its first letter in lowercase and without its last period (`How a label rounds.` is `how a label rounds`) |
 | `the decimal of the min of the range with decimals 2` | a count of `10^-decimals` written as a decimal number, as models write a measure with decimals: `60` with 2 decimals is `0.6`, `3000` is `30`, `-5` is `-0.05`; nothing when the count is nothing. `with` ends a name, so a name before it needs no parentheses; `by` is part of a name when `of` follows it (`the satisfied by of the requirement`) |
 | `("large" if the size of the kind is greater than 10, otherwise "small")` | the value of the first case whose condition holds, otherwise the last; as in models |
 | `(a Secret, the url, from the settings followed by ...)` | a value in parentheses, where a single value is read |
@@ -338,6 +346,15 @@ make several outputs from the same inputs, sharing its derived attributes:
 [`c-embedded.tuml`](../../model/transformations/c-embedded.tuml) makes the
 C header from its first mapping and the source from `Make a File, the
 source, from …` (`--entry source`).
+
+An error in a transformation does not hide the others: `qed check` reads
+on at the next item of a mapping, or at the next derived attribute, refusal
+or mapping, and reports every error, one a line, with its place:
+
+```text
+qed: shapes.tuml: line 3, column 18: expected "is" or "are", found 1
+shapes.tuml: line 6, column 16: expected ":", found "the"
+```
 
 ## How a transformation is trusted
 

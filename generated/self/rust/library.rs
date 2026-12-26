@@ -18,6 +18,9 @@ pub const DECLARED: &[&str] = &[
     "Detail",
     "Metamodel",
     "FailureKind",
+    "Outcome",
+    "Relation",
+    "Cause",
     "Failure",
     "Settings",
     "Location",
@@ -35,6 +38,12 @@ pub const DECLARED: &[&str] = &[
     "Reviewed",
     "Lowered",
     "Generated",
+    "Misfit",
+    "Way",
+    "Finding",
+    "Reason",
+    "Judgement",
+    "Evaluated",
 ];
 
 /// What a result says of a model.
@@ -241,6 +250,164 @@ impl FailureKind {
     }
 }
 
+/// What a rule or a preference gives on an object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Outcome {
+    /// Whatever the unknown values are.
+    Holds,
+    /// Whatever the unknown values are.
+    Fails,
+    /// It depends on a value that is not known, or cannot be computed.
+    Undecided,
+    /// A preference that does not apply to the object.
+    NotApplicable,
+}
+
+impl Outcome {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 4] = [
+        Self::Holds,
+        Self::Fails,
+        Self::Undecided,
+        Self::NotApplicable,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Holds => "Holds",
+            Self::Fails => "Fails",
+            Self::Undecided => "Undecided",
+            Self::NotApplicable => "NotApplicable",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Holds => "Whatever the unknown values are.",
+            Self::Fails => "Whatever the unknown values are.",
+            Self::Undecided => "It depends on a value that is not known, or cannot be computed.",
+            Self::NotApplicable => "A preference that does not apply to the object.",
+        }
+    }
+}
+
+/// What a comparison asks of the value measured.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Relation {
+    /// To be its bound.
+    Equal,
+    /// Not to be its bound.
+    Different,
+    /// To be below its bound; a time, before it.
+    Less,
+    /// To be its bound or below; a time, not after it.
+    AtMost,
+    /// To be above its bound; a time, after it.
+    More,
+    /// To be its bound or above; a time, not before it.
+    AtLeast,
+}
+
+impl Relation {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 6] = [
+        Self::Equal,
+        Self::Different,
+        Self::Less,
+        Self::AtMost,
+        Self::More,
+        Self::AtLeast,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Equal => "Equal",
+            Self::Different => "Different",
+            Self::Less => "Less",
+            Self::AtMost => "AtMost",
+            Self::More => "More",
+            Self::AtLeast => "AtLeast",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Equal => "To be its bound.",
+            Self::Different => "Not to be its bound.",
+            Self::Less => "To be below its bound; a time, before it.",
+            Self::AtMost => "To be its bound or below; a time, not after it.",
+            Self::More => "To be above its bound; a time, after it.",
+            Self::AtLeast => "To be its bound or above; a time, not before it.",
+        }
+    }
+}
+
+/// Why something is not decided.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Cause {
+    /// A value the facts say is unknown, with their reason.
+    Unknown,
+    /// A value or a link the facts do not speak of.
+    NotGiven,
+    /// A value given that does not fit the model: a misfit says why.
+    Unfit,
+    /// The rule takes more steps than the settings allow.
+    TooMuchWork,
+    /// What the rule computes has no exact value: a division by zero, a
+    /// root, a number beyond 128 bits.
+    NoValue,
+    /// The rule calls an operation the model does not define, or takes
+    /// parameters, which facts do not give.
+    NotDefined,
+}
+
+impl Cause {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 6] = [
+        Self::Unknown,
+        Self::NotGiven,
+        Self::Unfit,
+        Self::TooMuchWork,
+        Self::NoValue,
+        Self::NotDefined,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Unknown => "Unknown",
+            Self::NotGiven => "NotGiven",
+            Self::Unfit => "Unfit",
+            Self::TooMuchWork => "TooMuchWork",
+            Self::NoValue => "NoValue",
+            Self::NotDefined => "NotDefined",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Unknown => "A value the facts say is unknown, with their reason.",
+            Self::NotGiven => "A value or a link the facts do not speak of.",
+            Self::Unfit => "A value given that does not fit the model: a misfit says why.",
+            Self::TooMuchWork => "The rule takes more steps than the settings allow.",
+            Self::NoValue => {
+                "What the rule computes has no exact value: a division by zero, a\nroot, a number beyond 128 bits."
+            }
+            Self::NotDefined => {
+                "The rule calls an operation the model does not define, or takes\nparameters, which facts do not give."
+            }
+        }
+    }
+}
+
 /// Why a call gave no result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -266,6 +433,9 @@ pub struct Settings {
     pub total_bytes: i64,
     /// How many operators and parentheses one sentence may hold.
     pub nesting: i64,
+    /// The most steps one rule may take on one object; beyond, it is
+    /// undecided. A step reads one value or one part of a rule.
+    pub steps: i64,
 }
 
 /// A place in a text.
@@ -442,6 +612,109 @@ pub struct Generated {
     pub files: Vec<TextFile>,
 }
 
+/// A fact that does not fit the model. The value is read as unknown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Misfit {
+    pub object: String,
+    /// The attribute or the end, as the model names it.
+    pub feature: Option<String>,
+    /// The rule of the diagnostics catalogue it breaks (`I.Range`).
+    pub rule: String,
+    pub message: String,
+}
+
+/// One way out of a choice: a rule that asks for one of several things, as
+/// `or` does, is met by any one of them. To put a rule right, take one way of
+/// each choice and put right every finding of that way.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Way {
+    /// Which choice of the rule, from 1.
+    pub choice: i64,
+    /// Which way out of it, from 1.
+    pub way: i64,
+}
+
+/// What failed: a comparison, or a condition that compares nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Finding {
+    /// In the words of the model (`the tread is at least 28`).
+    pub condition: String,
+    /// What it was read on within lists, outermost first: an object by its
+    /// name, a value by its place (`2`).
+    pub path: Vec<String>,
+    /// The object whose attribute is measured.
+    pub object: Option<String>,
+    /// The attribute measured, by its identifier (`Step.tread`), when the
+    /// value is one attribute's.
+    pub feature: Option<String>,
+    /// The value, as the model writes values; none for no value, and for one
+    /// that is not shown.
+    pub measured: Option<String>,
+    /// What was asked of it; none for a condition that compares nothing.
+    pub relation: Option<Relation>,
+    pub bound: Option<String>,
+    /// Of the value and its bound (`centimetres`).
+    pub unit: Option<String>,
+    /// How far the value is from its bound, for numbers.
+    pub difference: Option<String>,
+    /// The choices it is part of, outermost first; none for a comparison that
+    /// has to hold whatever else does.
+    pub ways: Vec<Way>,
+    /// Whether the values are personal data or secrets, and not shown.
+    pub hidden: bool,
+}
+
+/// What an undecided result depends on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Reason {
+    pub cause: Cause,
+    pub object: Option<String>,
+    /// The attribute or the end, as the model names it.
+    pub feature: Option<String>,
+    pub text: String,
+}
+
+/// A rule or a preference on an object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Judgement {
+    pub object: String,
+    pub class_name: String,
+    /// The identifier of the rule or the preference (`Step.deepEnough`).
+    pub element: String,
+    /// As the model writes it (`deep enough`).
+    pub name: String,
+    /// A preference's; none for a rule.
+    pub weight: Option<i64>,
+    pub outcome: Outcome,
+    /// What failed, when it fails.
+    pub findings: Vec<Finding>,
+    /// What it depends on, when it is undecided.
+    pub reasons: Vec<Reason>,
+}
+
+/// What facts give on the rules of a model. A model that fails is not
+/// evaluated: its problems say why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Evaluated {
+    /// Of the model, not of the facts.
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    /// Of the model.
+    pub problems: Vec<Problem>,
+    pub misfits: Vec<Misfit>,
+    /// By object, in the order of the facts, then in the order of the model.
+    pub judgements: Vec<Judgement>,
+    /// The result as `qed evaluate --format json` prints it.
+    pub json: String,
+}
+
 #[rustfmt::skip]
 impl Checked {
     /// Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -454,6 +727,14 @@ impl Checked {
 impl Applied {
     /// Rule "an applied patch passed a gate": the verdict is not equal to Passes or the gate is present.
     pub fn an_applied_patch_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Evaluated {
+    /// Rule "facts are evaluated on a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn facts_are_evaluated_on_a_model_that_passed_a_gate(&self) -> bool {
         (self.verdict != Verdict::Passes) || self.gate.is_some()
     }
 }

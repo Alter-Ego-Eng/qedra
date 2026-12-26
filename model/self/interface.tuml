@@ -5,9 +5,16 @@ Model Interface, version 1.
 > it (`model/grammar/library.*.print.ebnf`), so a new binding needs a
 > grammar, not another description.
 
-A Base is one of: TruthValue, Integer, TextValue, Named.
+A Base is one of:
 > The kind of value a field or a parameter holds: one of the model's
 > values, or a value of a named choice or record.
+  - TruthValue
+  - Integer
+  - TextValue
+  - Named
+  - Data
+    > A text of a kind of its own, which holds JSON: a binding takes the
+    > lists and dictionaries of its language and writes them so.
 
 A Shape is one of: Single, Optional, Many.
 > How many values there are: exactly one, at most one, or a list.

@@ -64,6 +64,7 @@ parser accepts.
 | `qed help` | Print the usage of every command |
 | `qed --version` | Print the version of qed |
 | `qed ask MODEL [QUESTION] [--format text\|json] [--limit N] [--complete]` | Answer a [question](questions.md) about a model, written in qed's controlled language (`"Which rules read the floor of a Classroom?"`), without an LLM: what was found, with the reason, quoting the model's own sentences and their lines. A question that is almost right is corrected and said again as it was read; any other is refused with what was expected and the nearest forms. `--limit` is the most findings listed (the rest are counted); `--format json` gives the [JSON contract](../reference/json-contract.md). Without a question, the forms one may have; with `--complete`, what may come after the words written |
+| `qed evaluate MODEL FACTS.json [--closed] [--personal] [--steps N] [--format text\|json]` | [Evaluate](evaluate.md) the rules and the preferences of `MODEL`, which must pass the gate, on the objects in `FACTS.json`: each holds, fails or is undecided, with what failed and by how much, or the unknown values it depends on. `--closed`: the facts hold every link there is. `--personal`: values that are personal data may be shown. `--steps`: the most steps a rule may take on an object. Exit 1 if the model or a fact is not right, or a rule fails |
 <!-- end qed commands -->
 
 `qed-check IR.json` is the Lean gate itself: diagnostics as JSON; exit 1 if
