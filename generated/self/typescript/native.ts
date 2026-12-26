@@ -23,5 +23,16 @@ export interface NativeWorkspace {
   lower(stop: Stop, file: string, profile: string): Promise<Answer>;
   generate(stop: Stop, file: string, profile: string): Promise<Answer>;
   render(stop: Stop, file: string): Promise<Answer>;
-  context(stop: Stop, file: string, detail: string): Promise<Answer>;
+  context(
+    stop: Stop,
+    file: string,
+    detail: string,
+  ): Promise<Answer>;
+  evaluate(
+    stop: Stop,
+    file: string,
+    facts: string,
+    closed: boolean,
+    personal: boolean,
+  ): Promise<Answer>;
 }

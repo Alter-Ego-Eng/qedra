@@ -174,4 +174,23 @@ impl Workspace {
             library.context(&file, runtime::choice(&detail)?)
         })
     }
+
+    /// Every rule and preference of a checked model on each object of the facts.
+    /// The model is read and checked once for each workspace. With `closed`, the
+    /// facts hold every link there is; without, a link they do not speak of is
+    /// unknown. With `personal`, a result may show values that are personal
+    /// data; a secret is never shown.
+    #[napi_derive::napi]
+    pub fn evaluate(
+        &self,
+        stop: &Stop,
+        file: String,
+        facts: String,
+        closed: bool,
+        personal: bool,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.evaluate(&file, &facts, closed, personal)
+        })
+    }
 }

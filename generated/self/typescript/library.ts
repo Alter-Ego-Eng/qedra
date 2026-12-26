@@ -158,4 +158,23 @@ export class Workspace {
       this.#native.context(stop, file, detail),
     );
   }
+
+  /**
+   * Every rule and preference of a checked model on each object of the facts.
+   * The model is read and checked once for each workspace. With `closed`, the
+   * facts hold every link there is; without, a link they do not speak of is
+   * unknown. With `personal`, a result may show values that are personal data;
+   * a secret is never shown.
+   */
+  evaluate(
+    file: string,
+    facts: runtime.Facts,
+    closed: boolean = false,
+    personal: boolean = false,
+    options: runtime.Options = {},
+  ): Promise<results.Evaluated> {
+    return runtime.call(results.Evaluated, options, (stop) =>
+      this.#native.evaluate(stop, file, runtime.facts(facts), closed, personal),
+    );
+  }
 }
