@@ -404,10 +404,20 @@ impl Made for EffectParts {
     }
 }
 
+/// The names of an association's ends are read through one another: when
+/// one was not read, no name of the association is known, and the error
+/// that skipped it is the cause of any that does not resolve.
 impl Made for AssociationDeclarationParts {
     type Object = Decl;
     #[inline]
-    fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
+    fn made(self, r: &mut Reader, at: Pos) -> Result<Decl, Error> {
+        let to = match r.peek() {
+            Tok::Eof => u32::MAX,
+            _ => r.pos().line,
+        };
+        for e in r.errors.iter_mut().rev().take_while(|e| e.pos > at) {
+            e.more.get_or_insert_default().skipped = Some((at.line, to));
+        }
         Ok(Decl::Association {
             name: self.name.expect(READ),
             ends: self.ends,

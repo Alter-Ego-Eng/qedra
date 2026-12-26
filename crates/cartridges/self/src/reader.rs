@@ -820,6 +820,8 @@ impl<'g> Compiler<'g> {
              //! rules the grammar leaves to the model's parser too.\n\n",
             self.g.name
         );
+        self.line("#![allow(clippy::enum_variant_names, clippy::if_same_then_else)]");
+        self.line("");
         self.line("use crate::tuml::Error;");
         self.line("use crate::tuml::lexer::Tok;");
         self.line(&format!(

@@ -107,14 +107,15 @@ struct Reading {
     recovered: (Option<Document>, Vec<Error>),
 }
 
+type Reader = fn(&[Token]) -> Result<Document, Error>;
+type Recovering = fn(&[Token]) -> (Option<Document>, Vec<Error>);
+
 fn both(text: &str) -> Option<(Reading, Reading)> {
     let tokens = lexer::tokenize(text).ok()?;
-    let read =
-        |strict: fn(&[Token]) -> Result<Document, Error>,
-         recovering: fn(&[Token]) -> (Option<Document>, Vec<Error>)| Reading {
-            strict: strict(&tokens),
-            recovered: recovering(&tokens),
-        };
+    let read = |strict: Reader, recovering: Recovering| Reading {
+        strict: strict(&tokens),
+        recovered: recovering(&tokens),
+    };
     Some((
         read(parse_model, parse_model_recovering),
         read(model_reading::parse, model_reading::parse_recovering),
@@ -449,7 +450,7 @@ fn broken_models_are_refused_as_well() {
                 2 => broken(&format!("{w} {w}")),
                 3 => broken("foo"),
                 4 => broken("Foo"),
-                _ => broken(&words[(n * 7 + 3) % words.len()].1),
+                _ => broken(words[(n * 7 + 3) % words.len()].1),
             };
             tried += 1;
             if let Some(why) = worse(&t) {
@@ -519,6 +520,7 @@ const OFFERED_COMPILED: &[(&str, &str)] = &[
     ("for", "an operation or a query may be `for` a class"),
     ("-", "after an error in an item, the next one"),
     (".", "`A RunId is text`, before what it must say"),
+    ("a state name", "after states one a line, another"),
 ];
 
 /// At every other word of the corpus, the compiled parser offers for
@@ -531,6 +533,7 @@ fn the_same_words_are_offered() {
         of.iter().any(|(w, _)| match e {
             Expected::Word(x) => x == w,
             Expected::Symbol(x) => x == w,
+            Expected::Upper(x) => x == w,
             _ => false,
         })
     };
@@ -544,22 +547,25 @@ fn the_same_words_are_offered() {
             };
             tried += 1;
             let mut hand = expected_at_end_by_hand(&tokens);
-            // The hand-written parser looks past a `-` or a comma, then ends
-            // the declaration before it: a new one cannot begin there.
+            let mut compiled = model_reading::expected_at_end(&tokens);
+            // The hand-written parser looks past a `-`, a comma or a
+            // parenthesis, then ends the declaration before it: a new one
+            // cannot begin there.
             if matches!(
                 tokens.iter().rev().nth(1),
                 Some(Token {
-                    tok: Tok::Dash | Tok::Comma,
+                    tok: Tok::Dash | Tok::Comma | Tok::LParen,
                     ..
                 })
             ) {
-                hand.retain(|e| {
-                    *e != Expected::End
-                        && !matches!(e, Expected::Word(w)
-                            if crate::model_parser::BLOCK_STARTS.contains(&w.as_str()))
-                });
+                for offered in [&mut hand, &mut compiled] {
+                    offered.retain(|e| {
+                        *e != Expected::End
+                            && !matches!(e, Expected::Word(w)
+                                if crate::model_parser::BLOCK_STARTS.contains(&w.as_str()))
+                    });
+                }
             }
-            let compiled = model_reading::expected_at_end(&tokens);
             let only = |a: &[Expected], b: &[Expected], of: &[(&str, &str)]| -> Vec<Expected> {
                 a.iter()
                     .filter(|e| !b.contains(e) && !known(e, of))

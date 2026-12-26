@@ -332,7 +332,9 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   - *Cost.* Objects are read into typed parts and made into the syntax
     tree. What the parser tried at a word is noted without making a text
     of it, which both readers paid for. Reading the 30 self models ten
-    times (callgrind, release, less finding the files): COST
+    times (callgrind, release, less finding the files): 545.3M
+    instructions compiled, 545.5M for the hand-written reader with the
+    same notes, 978.6M for the one qed used before.
   - *Oracle.* The hand-written reading (1,490 lines) is in
     `syntax/by_hand`, for the tests: the same syntax and IR on every
     model of the repository, sessions and documentation; on 82,030
@@ -441,7 +443,12 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   models 13,869 to 13,901; the parts are unchanged. Open: unit rules
   (`U.*`, unit inference through expressions), `R.TextBounds` (a text
   site, which the metamodel has no class for) and the decimal interval of
-  effects (no decimals in the model language's operations yet).
+  effects (no decimals in the model language's operations yet). Looked
+  at on 2026-12-26: whether a pattern is well formed (`S.Format`) would be
+  an operation of `types.tuml` that walks the pattern, but for "two parts
+  or more": the model language counts the lists of the object itself, not
+  of a part of a parameter (`the number of the parts of the p`). That
+  count comes first.
 - **56g. The bootstrap in CI.** A job that builds stage N with the pinned
   stage N-1 and checks:
   - `qed gen self` and every self transformation reproduce `generated/`

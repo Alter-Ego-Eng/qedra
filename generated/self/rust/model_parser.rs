@@ -7,6 +7,8 @@
 //! makes into the syntax tree; it reads the classes of words and the
 //! rules the grammar leaves to the model's parser too.
 
+#![allow(clippy::enum_variant_names, clippy::if_same_then_else)]
+
 use crate::tuml::Error;
 use crate::tuml::lexer::Tok;
 use crate::tuml::syntax::model_reading::{End, Made, Reader, class, read};

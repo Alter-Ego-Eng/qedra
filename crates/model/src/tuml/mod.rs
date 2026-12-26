@@ -281,7 +281,7 @@ fn with_names(
         errors.extend(names.into_iter().filter(|n| {
             n.unknown
                 .as_deref()
-                .is_some_and(|u| !skipped.iter().any(|s| has_word(s, u)))
+                .is_some_and(|u| !skipped.iter().any(|s| has_word(s, u) || misspelt(s, u)))
         }));
     }
     errors.sort_by_key(|e| e.pos);
@@ -299,6 +299,20 @@ fn span(text: &str, line: u32) -> String {
         .find(|&i| starts(lines[i]))
         .unwrap_or(lines.len());
     lines.get(from..to).unwrap_or(&[]).join("\n")
+}
+
+/// Whether `text`, skipped for an error, declares `word` with the wrong
+/// first letter (`- eco`, `- Rate: integer`): what the error is about.
+fn misspelt(text: &str, word: &str) -> bool {
+    let Some(first) = word.chars().next().filter(char::is_ascii) else {
+        return false;
+    };
+    let other = if first.is_ascii_uppercase() {
+        first.to_ascii_lowercase()
+    } else {
+        first.to_ascii_uppercase()
+    };
+    other != first && has_word(text, &format!("{other}{}", &word[1..]))
 }
 
 /// `word` (one or more words) occurs in `text` on word boundaries.

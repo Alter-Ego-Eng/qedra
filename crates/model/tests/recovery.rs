@@ -56,6 +56,21 @@ fn an_error_names_every_choice() {
     );
 }
 
+/// What an error keeps from being read is its consequence, not told again:
+/// the other end of an association, a value or an attribute misspelt.
+#[test]
+fn what_an_error_hides_is_not_told() {
+    let text = "Model M, version 1.\n\
+        A Room has:\n  - Area: integer from 0 to 9\n\
+        Rule \"big\" for a Room:\n  the area is at least 1.\n\
+        A Door has no attributes.\n\
+        Association Leads:\n  - towards: Room\n  - doors: list of oDor\n\
+        Rule \"closed\" for a Door:\n  the towards is present.\n";
+    let all = tuml::tuml::parse_all(text).unwrap_err();
+    let lines: Vec<u32> = all.iter().map(|e| e.pos.line).collect();
+    assert_eq!(lines, [3, 9], "{all:#?}");
+}
+
 /// The declarations of a patch are read by the same grammar, but for the
 /// states of a state machine, which a patch may leave out.
 #[test]
