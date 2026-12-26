@@ -103,7 +103,7 @@ fn table(c: &ClassView<'_>) -> String {
         &format!(" -> Result<page::Page<{name}>, ApiError>"),
     ));
     s.push_str(&format!(
-        "    let rows = match after {{\n        Some(after) => db.query({up}_LIST_AFTER, &[&after]).await?,\n        None => db.query({up}_LIST, &[]).await?,\n    }};\n    let items = rows.iter().map({var}_from).collect::<Result<_, _>>()?;\n    Ok(page::Page::of(items, |item: &{name}| item.id))\n}}\n"
+        "    let rows = match after {{\n        Some(after) => db.query({up}_LIST_AFTER, &[&after]).await?,\n        None => db.query({up}_LIST, &[]).await?,\n    }};\n    let items = rows.iter().map({var}_from).collect::<Result<_, _>>()?;\n    Ok(page::Page::of(items, page::MOST, |item: &{name}| item.id))\n}}\n"
     ));
 
     s.push_str(&format!(
@@ -325,7 +325,7 @@ pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
     names.extend(json.iter().cloned());
     for c in &view.classes {
         for q in crate::query::of(view, c) {
-            if q.selects.is_some() && !q.params.is_empty() {
+            if q.selects.is_some() && crate::query::asked(q) {
                 names.push(crate::query::params_name(c, q));
             }
         }

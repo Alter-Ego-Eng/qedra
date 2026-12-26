@@ -558,3 +558,52 @@ fn lists_are_given_a_page_at_a_time() {
     }
     assert!(out.files()["src/page.rs"].contains("const MOST: usize = 100;"));
 }
+
+/// A query in pages goes on from the value and the id its last object had
+/// (`scripts/e2e_secrets.py` reads the pages from a database).
+#[test]
+fn a_query_in_pages_goes_on_from_where_one_ended() {
+    let out = generate("model/fixtures/patients.tuml", "local");
+    let store = &out.files()["src/store.rs"];
+    assert!(
+        store.contains(
+            "AND (\"visits\" < $2 OR (\"visits\" = $2 AND \"id\" > $3)) ORDER BY \"visits\" DESC, \"id\" LIMIT 4"
+        ),
+        "{store}"
+    );
+    // A text is compared by its bytes, in the order as in the place.
+    let contacts = generate("model/fixtures/contacts.tuml", "local");
+    let store = &contacts.files()["src/store.rs"];
+    assert!(
+        store.contains("WHERE (\"country\" COLLATE \"C\" > $1 OR"),
+        "{store}"
+    );
+    // Without one, the service has no place to read.
+    let shop = generate("model/domain/shop.tuml", "local");
+    assert!(!shop.files()["src/page.rs"].contains("Place"));
+}
+
+/// The place of a page is in an address: it never holds personal data.
+#[test]
+fn pages_are_not_ordered_by_personal_data() {
+    let text = "Model M, version 1.\n\nA Box has:\n  - email: email address\n\nQuery boxes in order:\n  each Box, ordered by the email, in pages of at most 5.\n";
+    let model = qed_model::tuml::parse(text).unwrap();
+    let toml = std::fs::read_to_string(format!("{ROOT}/profiles/local.toml")).unwrap();
+    let platform = qed_mda::lower(&model, &qed_mda::Profile::parse(&toml).unwrap()).unwrap();
+    let refused = RustAxum.generate(
+        &Input {
+            used: &[],
+            model: &model,
+            profile: "local",
+            platform: Some(&platform),
+            cartridges: &["rust-axum".to_string()],
+            settings: None,
+        },
+        &mut Emitter::default(),
+    );
+    let Err(qed_cartridge_api::CartridgeError::Unsupported { element, reason }) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(element, "query.boxesInOrder");
+    assert!(reason.contains("personal data"), "{reason}");
+}

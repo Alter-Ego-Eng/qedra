@@ -145,9 +145,16 @@ What one request may take of a service (`src/limits.rs`):
   waiting for a lock included, so none goes on for a request that is gone.
 
 They do not limit how many requests a caller sends, nor the time a client takes
-to send its headers: the proxy or the ingress in front of the service does. A
-query of the model still gives every answer: `in pages of at most …` is refused
-for services yet.
+to send its headers: the proxy or the ingress in front of the service does.
+
+A query that says `in pages of at most 50` gives `{"items": […], "next": "…"}`,
+and goes on with `after`, the `next` of the page before: `GET
+/api/patients/queries/frequent-patients?least=1&after=…` (in the body, when the
+query is asked with personal data). The place holds what the last object is
+ordered by and its id, so objects equal in order are neither skipped nor
+repeated, and a page goes on even when that object is gone. Pages are ordered by
+a value every object has, and not by personal data, which the place would hold.
+Other queries give every answer.
 
 ## Personal data
 

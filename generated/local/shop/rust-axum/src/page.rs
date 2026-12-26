@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 /// The most objects of one answer. The statements of `src/store.rs` ask for
 /// one more, which says whether there is a next page.
-const MOST: usize = 100;
+pub const MOST: usize = 100;
 
 /// Where to go on (`?after=…`): the `next` of the page before.
 #[derive(Deserialize)]
@@ -17,18 +17,19 @@ pub struct After {
     pub after: Option<Uuid>,
 }
 
-/// Objects by id, and where the next page starts; `null` on the last.
+/// Objects in order, and where the next page starts; `null` on the last.
 #[derive(Serialize)]
-pub struct Page<T> {
+pub struct Page<T, P = Uuid> {
     pub items: Vec<T>,
-    pub next: Option<Uuid>,
+    pub next: Option<P>,
 }
 
-impl<T> Page<T> {
-    pub fn of(mut items: Vec<T>, id: impl Fn(&T) -> Uuid) -> Page<T> {
-        let more = items.len() > MOST;
-        items.truncate(MOST);
-        let next = if more { items.last().map(id) } else { None };
+impl<T, P> Page<T, P> {
+    /// The first `most` of `items`: one more says that others follow.
+    pub fn of(mut items: Vec<T>, most: usize, place: impl Fn(&T) -> P) -> Page<T, P> {
+        let more = items.len() > most;
+        items.truncate(most);
+        let next = if more { items.last().map(place) } else { None };
         Page { items, next }
     }
 }

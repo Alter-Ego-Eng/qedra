@@ -318,7 +318,7 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
         || view.classes.iter().any(|c| {
             crate::query::of(view, c)
                 .iter()
-                .any(|q| !q.params.is_empty() && !crate::query::in_body(q))
+                .any(|q| crate::query::asked(q) && !crate::query::in_body(q))
         })
     {
         extract.insert(extract.len() - 1, "Query");
@@ -364,7 +364,7 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
             }
         }
         for q in crate::query::of(view, c) {
-            if !q.params.is_empty() {
+            if crate::query::asked(q) {
                 names.push(crate::query::params_name(c, q));
             }
             // An enumeration a query answers with.

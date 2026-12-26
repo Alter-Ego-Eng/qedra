@@ -87,7 +87,7 @@ pub async fn customer_list(
         None => db.query(CUSTOMER_LIST, &[]).await?,
     };
     let items = rows.iter().map(customer_from).collect::<Result<_, _>>()?;
-    Ok(page::Page::of(items, |item: &Customer| item.id))
+    Ok(page::Page::of(items, page::MOST, |item: &Customer| item.id))
 }
 
 /// One Customer; `lock` holds it until the transaction ends.
@@ -175,7 +175,7 @@ pub async fn order_list(
         None => db.query(ORDER_LIST, &[]).await?,
     };
     let items = rows.iter().map(order_from).collect::<Result<_, _>>()?;
-    Ok(page::Page::of(items, |item: &Order| item.id))
+    Ok(page::Page::of(items, page::MOST, |item: &Order| item.id))
 }
 
 /// One Order; `lock` holds it until the transaction ends.

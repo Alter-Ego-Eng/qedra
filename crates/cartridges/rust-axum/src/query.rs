@@ -12,7 +12,9 @@ use qed_cartridge_api::{CartridgeError, doc};
 use qed_cartridge_sql_postgres::{SqlScope, quote};
 use qed_model::ir::{Parameter, Query};
 
-use crate::domain::{ClassScope, ClassView, View, outside, prim_type, range_message, unsupported};
+use crate::domain::{
+    ClassScope, ClassView, Field, View, outside, prim_type, range_message, unsupported,
+};
 use crate::layout::{self, CALL, WIDTH};
 
 /// The queries a class answers: those that select it or read one of its
@@ -41,6 +43,58 @@ pub fn function(c: &ClassView<'_>, q: &Query) -> String {
 /// `large_orders`: the method of a query of a list.
 fn method(q: &Query) -> String {
     rust::ident(&rust::snake(&q.name))
+}
+
+/// Whether a request says something to the query: its parameters, or where
+/// the page before ended.
+pub fn asked(q: &Query) -> bool {
+    !q.params.is_empty() || q.page.is_some()
+}
+
+/// The value a query in pages is ordered by (Q.Page: it has one): the field,
+/// whose value and type the place of a page holds.
+fn page_key<'v>(c: &'v ClassView<'_>, q: &Query) -> Result<&'v Field<'v>, CartridgeError> {
+    if q.list.is_some() {
+        return Err(unsupported(
+            &q.id,
+            "the elements of a list of an object are given at once: write the query without `in pages of …`",
+        ));
+    }
+    if let Some(p) = q.params.iter().find(|p| p.name == "after") {
+        return Err(unsupported(
+            &q.id,
+            format!(
+                "a query in pages says where to go on with `after`: give the parameter {} another name",
+                p.name
+            ),
+        ));
+    }
+    let key = q.ordering.as_ref().and_then(|o| o.key.as_deref());
+    let f = c
+        .fields
+        .iter()
+        .find(|f| f.attr.is_some_and(|a| Some(a.id.as_str()) == key))
+        .ok_or_else(|| unsupported(&q.id, "what it is ordered by is not stored"))?;
+    let a = f.attr.expect("found by its attribute");
+    if f.column.nullable {
+        return Err(unsupported(
+            &q.id,
+            format!(
+                "pages ordered by the {}, which may be absent: order them by a value every object has",
+                a.name
+            ),
+        ));
+    }
+    if a.sensitivity.is_some() {
+        return Err(unsupported(
+            &q.id,
+            format!(
+                "the place of a page holds what the query is ordered by, and the {} is personal data: order it by another value",
+                a.name
+            ),
+        ));
+    }
+    Ok(f)
 }
 
 /// Whether a query's parameters are in the body of its request, not in its
@@ -111,7 +165,7 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
     let mut s = String::new();
     let mut methods = String::new();
     for q in of(view, c) {
-        if !q.params.is_empty() {
+        if asked(q) {
             s.push_str(&format!(
                 "\n/// The parameters of the query `{}`.\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct {} {{\n",
                 crate::domain::tuml_words(&q.name),
@@ -120,6 +174,12 @@ pub fn model_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
             for p in &q.params {
                 let ty = param_type(view, q, p)?;
                 s.push_str(&format!("    pub {}: {ty},\n", param_ident(p)));
+            }
+            if q.page.is_some() {
+                let ty = &page_key(c, q)?.ty;
+                s.push_str(&format!(
+                    "    /// The `next` of the page before.\n    #[serde(default)]\n    pub after: Option<crate::page::Place<{ty}>>,\n"
+                ));
             }
             s.push_str("}\n");
         }
@@ -552,9 +612,33 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                 format!("({w})")
             });
         }
+        let page = match q.page {
+            None => None,
+            Some(most) => Some((most, page_key(c, q)?)),
+        };
+        // From the place where a page ended: what is after it in the order.
+        let after = page.map(|(_, f)| {
+            let o = q.ordering.as_ref().expect("a page has an order");
+            let key = format!("{}{}", quote(&f.column.name), collation(f));
+            let (n, than) = (
+                offset + q.params.len(),
+                if o.descending { "<" } else { ">" },
+            );
+            let place = format!(
+                "({key} {than} ${} OR ({key} = ${} AND \"id\" > ${}))",
+                n + 1,
+                n + 1,
+                n + 2
+            );
+            match wheres.as_slice() {
+                [] => format!("{sql} WHERE {place}"),
+                all => format!("{sql} WHERE ({}) AND {place}", all.join(" AND ")),
+            }
+        });
         if !wheres.is_empty() {
             sql.push_str(&format!(" WHERE {}", wheres.join(" AND ")));
         }
+        let start = sql.len();
         // A finder answers in a fixed order: by id, or by the value when
         // each value is given once; `ordered by the KEY` (step 27) first by
         // the key, texts by their bytes as on every target, then by id.
@@ -566,13 +650,7 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                     .iter()
                     .find(|f| f.attr.is_some_and(|a| a.id == key))
                     .ok_or_else(|| unsupported(&q.id, format!("{key} is not stored")))?;
-                let text = f.attr.is_some_and(|a| {
-                    a.r#type
-                        == qed_model::ir::TypeRef::PrimTypeRef {
-                            prim: qed_model::ir::PrimType::String,
-                        }
-                });
-                let collate = if text { " COLLATE \"C\"" } else { "" };
+                let collate = collation(f);
                 let dir = if o.descending { " DESC" } else { "" };
                 if distinct {
                     // `SELECT DISTINCT` orders only by what it selects.
@@ -596,7 +674,19 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
         let name = function(c, q);
         let konst = name.to_ascii_uppercase();
         s.push('\n');
+        if let Some((most, _)) = page {
+            // One more than a page: whether another follows.
+            sql.push_str(&format!(" LIMIT {}", most + 1));
+        }
         s.push_str(&layout::const_str(&konst, &rust::raw(&sql)));
+        if let Some(after) = after {
+            s.push('\n');
+            let after = format!("{after}{}", &sql[start..]);
+            s.push_str(&layout::const_str(
+                &format!("{konst}_AFTER"),
+                &rust::raw(&after),
+            ));
+        }
         let item = item_type(view, c, q)?;
         let mut text = q
             .description
@@ -609,14 +699,14 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
         if q.follows.is_some() {
             params.push("id: Uuid".to_string());
         }
-        if !q.params.is_empty() {
+        if asked(q) {
             params.push(format!("params: &{}", params_name(c, q)));
         }
         s.push_str(&layout::signature(
             0,
             &format!("pub async fn {name}"),
             &params,
-            &format!(" -> Result<{list}, ApiError>", list = rust::list_of(&item)),
+            &format!(" -> Result<{}, ApiError>", answer(c, q, &item)?),
         ));
         let mut args: Vec<String> = Vec::new();
         if q.follows.is_some() {
@@ -627,6 +717,10 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
                 .iter()
                 .map(|p| format!("&params.{}", param_ident(p))),
         );
+        if let Some((most, f)) = page {
+            s.push_str(&page_body(c, f, most, &konst, &args));
+            continue;
+        }
         let args = layout::list(0, "&[", &args, "]", layout::ARRAY);
         let call = format!("    let rows = db.query({konst}, {args}).await?;");
         // rustfmt keeps a chain on one line up to 60 characters.
@@ -657,6 +751,58 @@ pub fn store_part(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Cartridg
         }
     }
     Ok(s)
+}
+
+/// Texts are compared by their bytes, as on every target.
+fn collation(f: &Field<'_>) -> &'static str {
+    let text = f.attr.is_some_and(|a| {
+        a.r#type
+            == qed_model::ir::TypeRef::PrimTypeRef {
+                prim: qed_model::ir::PrimType::String,
+            }
+    });
+    if text { " COLLATE \"C\"" } else { "" }
+}
+
+/// What a query gives: its answers, or a page of them.
+fn answer(c: &ClassView<'_>, q: &Query, item: &str) -> Result<String, CartridgeError> {
+    Ok(match q.page {
+        None => rust::list_of(item),
+        Some(_) => format!("page::Page<{item}, page::Place<{}>>", page_key(c, q)?.ty),
+    })
+}
+
+/// The body of the store function of a query in pages: from the start, or
+/// from where a page ended.
+fn page_body(
+    c: &ClassView<'_>,
+    key: &Field<'_>,
+    most: i64,
+    konst: &str,
+    args: &[String],
+) -> String {
+    let asked = if args.is_empty() {
+        "    let mut asked: page::Asked = Vec::new();".to_string()
+    } else {
+        let open = "let mut asked: page::Asked = vec![";
+        format!("    {}", layout::list(4, open, args, "];", layout::ARRAY))
+    };
+    // As rustfmt lays an `if` out, by its width.
+    let choice = format!("if params.after.is_some() {{ {konst}_AFTER }} else {{ {konst} }}");
+    let choice = if choice.len() <= 50 {
+        choice
+    } else {
+        format!(
+            "if params.after.is_some() {{\n        {konst}_AFTER\n    }} else {{\n        {konst}\n    }}"
+        )
+    };
+    let clone = if key.ty == "String" { ".clone()" } else { "" };
+    format!(
+        "{asked}\n    if let Some(place) = &params.after {{\n        asked.push(&place.key);\n        asked.push(&place.id);\n    }}\n    let sql = {choice};\n    let rows = db.query(sql, &asked).await?;\n    let items = rows.iter().map({var}_from).collect::<Result<_, _>>()?;\n    let place = |item: &{name}| page::Place::of(item.{ident}{clone}, item.id);\n    Ok(page::Page::of(items, {most}, place))\n}}\n",
+        var = c.var,
+        name = c.name,
+        ident = key.ident,
+    )
 }
 
 /// The objects a query reaches by following an association end again and
@@ -724,7 +870,7 @@ pub fn handler(
     if q.list.is_some() || q.follows.is_some() {
         params.push(path);
     }
-    if !q.params.is_empty() {
+    if asked(q) {
         // As the platform model says: in the body when one is about a person.
         let from = if in_body(q) { "Json" } else { "Query" };
         params.push(format!("{from}(params): {from}<{}>", params_name(c, q)));
@@ -733,10 +879,7 @@ pub fn handler(
         0,
         head,
         &params,
-        &format!(
-            " -> Result<Json<{list}>, ApiError>",
-            list = rust::list_of(&item)
-        ),
+        &format!(" -> Result<Json<{}>, ApiError>", answer(c, q, &item)?),
     );
     let by_ref = if q.params.is_empty() { "" } else { "&params" };
     let links = list_links(view, c, q)?;
@@ -793,7 +936,7 @@ pub fn handler(
         if q.follows.is_some() {
             args.push("id");
         }
-        if !q.params.is_empty() {
+        if asked(q) {
             args.push("&params");
         }
         s.push_str("    let db = app.pool.get().await?;\n");

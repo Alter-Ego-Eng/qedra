@@ -195,6 +195,29 @@ check("exactly a full page is the last", len(page["items"]) == 100 and page["nex
 check("a place that is no id is refused", call("GET", "/api/patients?after=x")[0] == 400)
 check("so is a parameter it does not have", call("GET", "/api/patients?limit=9999")[0] == 400)
 
+# A query in pages, with many patients equal in order: none twice, none lost.
+sql('UPDATE "patient" SET "visits" = (\'x\' || substr("id"::text, 1, 1))::bit(4)::int % 3')
+FREQUENT = "/api/patients/queries/frequent-patients"
+in_order = sql('SELECT "id" FROM "patient" WHERE "visits" >= 1 OR "risk" = \'High\' ORDER BY "visits" DESC, "id"').split()
+found, after, sizes = [], "", set()
+while after is not None and len(found) <= len(in_order):
+    status, page = call("GET", FREQUENT + "?least=1" + (f"&after={after}" if after else ""))
+    assert status == 200, (status, page)
+    found += [p["id"] for p in page["items"]]
+    after = page["next"]
+    sizes.add(len(page["items"]))
+check("a query in pages gives every answer once, in order", len(found) > 20 and found == in_order,
+      (len(found), len(in_order)))
+check("in pages of three", max(sizes) == 3, sizes)
+status, page = call("GET", FREQUENT + "?least=1")
+# The last object of a page goes away: the next page starts where it was.
+gone = page["items"][-1]["id"]
+if gone != other:
+    sql(f"DELETE FROM \"patient\" WHERE \"id\" = '{gone}'")
+rest = call("GET", FREQUENT + f"?least=1&after={page['next']}")[1]
+check("a page goes on after an object that is gone", [p["id"] for p in rest["items"]] == in_order[3:6], rest)
+check("the place of no page is refused", call("GET", FREQUENT + "?least=1&after=x")[0] == 400)
+
 # A failure the database explains with the row.
 sql('ALTER TABLE "patient" ADD CONSTRAINT "never" CHECK ("visits" < 7)')
 status, answer = call("PATCH", f"/api/patients/{other}", {"visits": 9})

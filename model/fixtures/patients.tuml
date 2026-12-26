@@ -23,3 +23,7 @@ Query patients at risk:
 
 Query patients by email with wanted (email address):
   each Patient such that the email is equal to the wanted.
+
+Query frequent patients with least (integer from 0 to 100):
+  each Patient such that the visits is at least the least or the risk is equal to High, ordered by the visits, highest first, in pages of at most 3.
+> In pages, with many patients equal in order.

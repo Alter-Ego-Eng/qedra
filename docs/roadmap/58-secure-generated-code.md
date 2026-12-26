@@ -184,8 +184,8 @@ the main gaps:
     asked by the maintainer the same day: `{"items", "next"}`, a shape that
     breaks a client of the former array rather than show it a part unsaid. **A
     text without a maximum is a warning** where a target takes texts from
-    outside (`Gen.TextMaximum`), and qed's own models have them. *To do*:
-    queries in pages, calls per caller,
+    outside (`Gen.TextMaximum`), and qed's own models have them. **Queries in
+    pages for Rust services (2026-12-26)**. *To do*: calls per caller,
     the same for MCP servers, and limits set in the profile;
   - values reach an interpreter only through its own binding: SQL
     parameters, checked document paths, no shell, no `eval`; log fields are

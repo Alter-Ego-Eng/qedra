@@ -9,6 +9,8 @@ use std::collections::BTreeSet;
 use qed_cartridge_api::{pattern, rust};
 use qed_model::ir::{Model, Parameter};
 
+use crate::layout::WIDTH;
+
 /// The function that tells whether a text is written as the format `id`.
 pub fn checker(id: &str) -> String {
     format!("is_{}", rust::snake(id))
@@ -46,12 +48,23 @@ pub fn functions(model: &Model) -> String {
             None => format!("/// The text format `{}` of the model.", f.kind.name),
         };
         s.push_str(&format!(
-            "\n{doc}\nfn {}(text: &str) -> bool {{\n    const PATTERN: &str = {};\n    static FORMAT: std::sync::LazyLock<regex::Regex> =\n        std::sync::LazyLock::new(|| regex::Regex::new(PATTERN).expect(\"a format of the model\"));\n    FORMAT.is_match(text)\n}}\n",
+            "\n{doc}\nfn {}(text: &str) -> bool {{\n    {}\n    static FORMAT: std::sync::LazyLock<regex::Regex> =\n        std::sync::LazyLock::new(|| regex::Regex::new(PATTERN).expect(\"a format of the model\"));\n    FORMAT.is_match(text)\n}}\n",
             checker(&f.kind.id),
-            rust::string(&pattern::anchored(f.pattern)),
+            pattern_const(&rust::string(&pattern::anchored(f.pattern))),
         ));
     }
     s
+}
+
+/// The constant of a pattern, on two lines when that makes it fit.
+fn pattern_const(value: &str) -> String {
+    let one = format!("const PATTERN: &str = {value};");
+    let two = format!("const PATTERN: &str =\n        {value};");
+    if 4 + one.len() <= WIDTH || 8 + value.len() + 1 > WIDTH {
+        one
+    } else {
+        two
+    }
 }
 
 /// What a value of a text is checked for, beyond its most characters: its

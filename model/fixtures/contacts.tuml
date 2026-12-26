@@ -29,3 +29,7 @@ Query contacts by email with wanted (email address):
 
 Query contacts by country with wanted (country code):
   each Contact such that the country is equal to the wanted.
+
+Query contacts in pages:
+  each Contact, ordered by the country, in pages of at most 50.
+> Ordered by a text, and asked nothing but where to go on.

@@ -50,10 +50,6 @@ impl Cartridge for RustAxum {
             input.model,
             "ask a second query, or navigate from each answer",
         )?;
-        qed_cartridge_api::procedure::refuse_pages(
-            input.model,
-            "a service gives every answer; write the query without `in pages of …`",
-        )?;
         qed_cartridge_api::procedure::refuse_rights(
             input.model,
             "the handlers authenticate the caller but do not read their memberships (docs/research/roles.md)",
@@ -131,7 +127,15 @@ impl Cartridge for RustAxum {
         )?;
         out.emit(
             "src/page.rs",
-            format!("{header}{}", include_str!("../templates/page.rs")),
+            format!(
+                "{header}{}{}",
+                include_str!("../templates/page.rs"),
+                if input.model.queries.iter().any(|q| q.page.is_some()) {
+                    include_str!("../templates/place.rs")
+                } else {
+                    ""
+                }
+            ),
         )?;
         if let Some(secret) = &secret {
             out.emit("src/secret.rs", secret.clone())?;
