@@ -173,19 +173,24 @@ fn r_transformation(r: &mut Reader, p: &mut TransformationParts) -> Result<(), E
     if r.starts(class::TUML_DESCRIPTION) {
         r.word(class::TUML_DESCRIPTION, &mut p.description)?;
     }
-    while r.is("The") {
-        if let Some(v) = r.resume(DERIVED_STARTS, read_derived)? {
-            p.derived.push(v);
-        }
-    }
-    while r.is("Refuse") {
-        if let Some(v) = r.resume(REFUSAL_STARTS, read_refusal)? {
-            p.refusals.push(v);
-        }
-    }
     while !r.at_end() {
-        if let Some(v) = r.resume(MAPPING_STARTS, read_mapping)? {
-            p.mappings.push(v);
+        if r.is("The") {
+            if let Some(v) = r.resume(PART_STARTS, read_derived)? {
+                p.derived.push(v);
+            }
+        } else if r.is("Refuse") {
+            if let Some(v) = r.resume(PART_STARTS, read_refusal)? {
+                p.refusals.push(v);
+            }
+        } else if r.is("Make") {
+            if let Some(v) = r.resume(PART_STARTS, read_mapping)? {
+                p.mappings.push(v);
+            }
+        } else {
+            r.unexpected(
+                "\"The\", \"Refuse\", \"Make\" or the end of the text",
+                PART_STARTS,
+            )?;
         }
     }
     Ok(())
@@ -206,7 +211,7 @@ fn r_derived(r: &mut Reader, p: &mut DerivedParts) -> Result<(), Error> {
     } else if r.is("is") {
         r.keyword("is")?;
     } else {
-        return Err(r.expected("\"is\""));
+        return Err(r.expected("\"is\" or \"are\""));
     }
     r.term(&mut p.value)?;
     r.symbol(Tok::Period)?;
@@ -229,7 +234,7 @@ fn r_refusal(r: &mut Reader, p: &mut RefusalParts) -> Result<(), Error> {
     }
     r.keyword("if")?;
     r.condition(&mut p.condition)?;
-    r.symbol(Tok::Colon)?;
+    r.symbol_called(Tok::Colon, "\":\" and the reason")?;
     r.term(&mut p.message)?;
     r.symbol(Tok::Period)?;
     if r.starts(class::TUML_DESCRIPTION) {
@@ -243,9 +248,9 @@ fn r_mapping(r: &mut Reader, p: &mut MappingParts) -> Result<(), Error> {
     r.word(class::TUML_A_CLASS, &mut p.made)?;
     if r.at(Tok::Comma) {
         r.symbol(Tok::Comma)?;
-        r.keyword("the")?;
+        r.keyword_called("the", "\"the\" and the label of the mapping")?;
         r.word(class::TUML_WORDS, &mut p.label)?;
-        r.symbol(Tok::Comma)?;
+        r.symbol_called(Tok::Comma, "\",\" after the label")?;
     }
     r.keyword("from")?;
     if let Some(v) = read_source(r)? {
@@ -266,13 +271,10 @@ fn r_mapping(r: &mut Reader, p: &mut MappingParts) -> Result<(), Error> {
         if r.starts(class::TUML_DESCRIPTION) {
             r.word(class::TUML_DESCRIPTION, &mut p.description)?;
         }
-        if let Some(v) = read_item(r)? {
-            p.items.push(v);
-        }
+        r.dash_called("\"-\" and an attribute of the made class")?;
+        r.item(read_item, &mut p.items)?;
         while r.at(Tok::Dash) {
-            if let Some(v) = read_item(r)? {
-                p.items.push(v);
-            }
+            r.item(read_item, &mut p.items)?;
         }
     } else if r.at(Tok::Period) {
         r.symbol(Tok::Period)?;
@@ -280,7 +282,7 @@ fn r_mapping(r: &mut Reader, p: &mut MappingParts) -> Result<(), Error> {
             r.word(class::TUML_DESCRIPTION, &mut p.description)?;
         }
     } else {
-        return Err(r.expected("\":\" or \".\""));
+        return Err(r.expected("\":\" (or \".\" when the made class has no attributes)"));
     }
     Ok(())
 }
@@ -301,7 +303,6 @@ fn r_source(r: &mut Reader, p: &mut SourceParts) -> Result<(), Error> {
 }
 
 fn r_item(r: &mut Reader, p: &mut ItemParts) -> Result<(), Error> {
-    r.symbol(Tok::Dash)?;
     r.word(class::TUML_WORDS, &mut p.field)?;
     r.symbol(Tok::Colon)?;
     r.term(&mut p.value)?;
@@ -346,11 +347,5 @@ fn read_source(r: &mut Reader) -> Result<Option<Source>, Error> {
     r.made(q, at)
 }
 
-/// The words a derived begins with: where reading resumes after an error.
-const DERIVED_STARTS: &[&str] = &["The"];
-
-/// The words a refusal begins with: where reading resumes after an error.
-const REFUSAL_STARTS: &[&str] = &["Refuse"];
-
-/// The words a mapping begins with: where reading resumes after an error.
-const MAPPING_STARTS: &[&str] = &["Make"];
+/// The words a part (derived, refusal, mapping) begins with: where reading resumes after an error.
+const PART_STARTS: &[&str] = &["The", "Refuse", "Make"];

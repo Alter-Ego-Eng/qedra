@@ -1,0 +1,1 @@
+The part of Python that qed writes covers a package of functions too, so that a transformation makes an MCP server: functions with typed parameters, blocks, long texts split at their spaces, tuples and dictionaries, and parts that are the same for every model (step 56c).

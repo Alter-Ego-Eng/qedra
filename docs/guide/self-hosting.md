@@ -347,8 +347,8 @@ for the `verilog` cartridge. The package (the statuses, the model's
 enumerations, the states and events of each class) is made by the
 transformation
 [`model/transformations/verilog.tuml`](../../model/transformations/verilog.tuml),
-back to back with the Rust that built it, now its oracle; the modules are
-still built in Rust.
+and so is the module of each class; what the Rust that built them wrote is
+recorded for a test.
 
 [`model/self/rust.tuml`](../../model/self/rust.tuml) is the part of Rust
 qed writes for `no_std` targets (a source file, its items, and the
@@ -375,6 +375,18 @@ metamodel, with the settings of `profiles/self.toml` and nothing else of
 their own: they read and write the canonical IR JSON of every model of the
 repository, byte for byte (`scripts/check-python-types.sh`). Any other
 metamodel gets its types when `[types] models` names it.
+
+[`model/self/tool-server.tuml`](../../model/self/tool-server.tuml) is a
+server that serves the operations of a library as tools, whatever its
+language: each tool with the contract of what it takes and gives, the
+objects they hold, and what the profile binds them to. The `python-mcp`
+cartridge makes it from a model and its profile with the transformation
+[`tool-server.tuml`](../../model/transformations/tool-server.tuml), which
+says what is refused too, and writes it in Python with
+[`python-mcp.tuml`](../../model/transformations/python-mcp.tuml) and the
+printing grammar the types use. The Rust printer these replaced (step 56c)
+was compared with them, byte for byte, on more than 7,000 packages, then retired; what it wrote is recorded
+(`crates/cartridges/python-mcp/tests/back_to_back.txt`).
 
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
@@ -859,10 +871,15 @@ attributes, refusals, mappings, sources and items. Their values and
 conditions are left to the transformation parser, as the grammar says
 before its first rule (`? parsed term, condition, primary ?`): printed,
 a condition begins with a value whose end only the words after it
-tell, which no decision of two words can read. The hand-written parser
-still reads transformations: the compiled one reads every
-transformation of the repository the same, but some of its error
-messages say less, and it refuses parts out of the grammar's order.
+tell, which no decision of two words can read. Since 2026-12-26 it is the
+parser qed uses. What its errors say is in the grammar, as for models
+(below); after one, reading resumes at the next item of the mapping, or at
+the next derived attribute, refusal or mapping, so `qed check` reports
+every error of a transformation at once. The hand-written reading it
+replaced is its oracle in the tests
+(`crates/model/src/tuml/transformation/by_hand/`): the same on every
+transformation of the repository, and on each of their parts broken in one
+word (104,000 texts) no error is worse.
 
 Models are read from their printing grammar as well
 ([`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf),

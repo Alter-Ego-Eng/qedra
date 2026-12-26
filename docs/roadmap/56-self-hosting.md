@@ -349,10 +349,29 @@ Parsers, interpreters and the Lean kernel need more than that. So:
     oracle of patches, now counted with the tests as this one's is
     (`by_hand`).
 
+  **Fourth part done (2026-12-26): the compiled transformation reader
+  adopted.** `tuml::transformation::parse` is
+  `generated/self/rust/transformation_parser.rs`; values and conditions stay
+  with the transformation parser (`? parsed term, condition, primary ?`), as
+  those of models do.
+  - *Errors* are the grammar's (`? expected … ?`), the parts of a
+    transformation come in any order as before (a repetition of a choice,
+    printed in the canonical order), and reading resumes after an error at the
+    next item of a mapping or the next part, new for transformations: `qed
+    check`, `parse` and `fmt` report every error.
+  - *Oracle.* The hand-written reading (200 lines) is in
+    `transformation/by_hand`, for the tests: the same on every
+    transformation of the repository; on 104,068 of their parts broken in
+    one word, no error worse by the rule of models (the same place and all
+    that is named, or further), 744 messages that say more.
+  - *Cost.* Reading the 28 transformations of the repository ten times
+    (callgrind, release, less finding the files): 1,472.1M instructions
+    compiled, 1,472.7M by hand, 2,274.6M for the reader qed used before: the
+    parser both share no longer copies each word it looks at.
+
   Open for 56b: types and bounds, whose errors explain more than a
-  grammar says; values and conditions, which no few words decide; the
-  transformation reader (its messages with `? expected ?`, recovery);
-  name resolution as a transformation.
+  grammar says; values and conditions, which no few words decide; name
+  resolution as a transformation.
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did
@@ -370,6 +389,28 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   cartridge 3,193 to 284 lines, `model/transformations` 3,007 to 3,090;
   27% to 28% generated or written in qed, 3% ports, 8% trusted, 61%
   hand-written.
+  **Python, first cartridge (2026-12-26):** `python-mcp` is two
+  transformations and the printing grammar of Python that `python-types`
+  brought. `tool-server.tuml` makes a `ToolServer`
+  (`model/self/tool-server.tuml`: tools, the contracts of their values, the
+  objects they hold), whatever its language, with its refusals;
+  `python-mcp.tuml` makes the modules of the package from it. The Python
+  metamodel grew functions with typed parameters, blocks, tuples, lists and
+  long texts, all laid out by the grammar at the profile's width. The
+  transformation language grew three phrases only (`the single line of`,
+  `the sentence case of`, `the phrase of`). Back to back with the printer
+  they replaced, then retired it for a record of what it wrote. Left in the
+  crate, and why: whether a name of the profile is a Python name (a
+  transformation reads no text letter by letter); a class that holds itself
+  (following it has no end); the regular expression of a pattern;
+  `pyproject.toml`.
+  Measure: the crate 1,959 to 383 hand-written lines, with 495 of
+  transformations and 285 lines of fixed Python in templates; with the
+  library of step 60 merged in, 32% generated or written in qed, 58%
+  hand-written. Next: `python-firestore` (5,535 lines), whose values have
+  the same contract (`ContractValue`) and whose files are laid out by the
+  same grammar; its `model.py` first. Its queries and rights hold fixed
+  Python among what the model decides, which needs `FixedPart`s as here.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

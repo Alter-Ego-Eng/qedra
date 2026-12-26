@@ -227,11 +227,17 @@ pub mod datatypes;
 /// bindings print.
 #[path = "../../../generated/self/rust/interface.rs"]
 pub mod interface;
-/// The part of Python qed writes from a grammar (a module of types),
-/// generated from `model/self/python.tuml`: what the `python-types`
-/// cartridge prints with `model/grammar/python.print.ebnf` (step 60g).
+/// The part of Python qed writes from a grammar (the modules of a
+/// package), generated from `model/self/python.tuml`: what the
+/// `python-types` and `python-mcp` cartridges print with
+/// `model/grammar/python.print.ebnf` (steps 60g, 56c).
 #[path = "../../../generated/self/rust/python.rs"]
 pub mod python;
+/// A server that serves the operations of a library as tools, whatever its
+/// language, generated from `model/self/tool-server.tuml`: what
+/// `model/transformations/tool-server.tuml` makes (step 56c).
+#[path = "../../../generated/self/rust/toolserver.rs"]
+pub mod toolserver;
 
 /// The catalogue of qed's rules, generated from
 /// `model/self/diagnostics.tuml`; read through [`rules`].

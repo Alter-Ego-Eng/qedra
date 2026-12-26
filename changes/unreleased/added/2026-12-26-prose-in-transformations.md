@@ -1,0 +1,1 @@
+- Transformations write prose inside other text: `the single line of ...` (line breaks and runs of spaces one space each), `the sentence case of ...` (its first letter capital) and `the phrase of ...` (a sentence as a part of another: its first letter in lowercase, without its last period).

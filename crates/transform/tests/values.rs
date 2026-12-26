@@ -718,6 +718,31 @@ fn numbers_from_one_to_another() {
     assert!(many.contains("more than 65536"), "{many}");
 }
 
+/// `the single line of`, `the sentence case of`, `the phrase of`: prose
+/// inside other text.
+#[test]
+fn prose_inside_other_text() {
+    let source =
+        tuml::parse("Model Texts, version 1.\n\nA Texts has:\n  - note: optional text\n").unwrap();
+    let target = tuml::parse(
+        "Model Notes, version 1.\n\nA Notes has:\n  - line: optional text\n  - title: optional text\n  - part: optional text\n",
+    )
+    .unwrap();
+    let text = "Transformation Lines, version 1, from Texts to Notes.\n\nMake a Notes from a Texts:\n  - line: the single line of the note of the texts\n  - title: the sentence case of the note of the texts\n  - part: \"it says \" followed by the phrase of the single line of the note of the texts\n";
+    let t = tuml::transformation::parse(text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(tuml::transformation::print(&t), text);
+    let run = |note: &str| {
+        let input = serde_json::json!({"note": note});
+        qed_transform::run(&t, &[&source], &target, &[input]).unwrap()
+    };
+    let out = run("how a label\n\n  rounds.");
+    assert_eq!(out["line"], "how a label rounds.");
+    assert_eq!(out["title"], "How a label\n\n  rounds.");
+    let out = run("How a Label rounds.");
+    assert_eq!(out["part"], "it says how a Label rounds");
+    assert_eq!(run("")["title"], "");
+}
+
 /// `the first line of`: a note of one line, whatever the description holds.
 #[test]
 fn the_first_line_of_a_text() {

@@ -1,20 +1,23 @@
-(* The Python qed writes from a grammar (step 60g): the printing grammar of
-   model/self/python.tuml, a module of types. Laid out by marks as
-   `ruff format` lays it out, in lines of at most 88 columns: a statement
-   on its line when it fits, else its last brackets open a block, with
-   everything on one indented line when it fits, else one item a line.
-   PYTHON_DOC is a docstring wrapped to the line at an indentation of four
-   spaces, PYTHON_MODULE_DOC the same at the margin; neither can be closed
-   by its text. PYTHON_STRING is a text in quotes; WORD is written as it is. *)
+(* The Python qed writes from a grammar (steps 60g and 56c): the printing
+   grammar of model/self/python.tuml, the modules of a package. Laid out by
+   marks as `ruff format` lays it out, in lines of at most 88 columns unless
+   the cartridge says otherwise: a statement on its line when it fits, else
+   its last brackets open a block, with everything on one indented line when
+   it fits, else one item a line. PYTHON_DOC is a docstring wrapped to the
+   line (as after four spaces at least), PYTHON_MODULE_DOC that of a module;
+   neither can be closed by its text. PYTHON_STRING is a text in quotes, and
+   PYTHON_PARTS one in several texts, one a line, split at its spaces; WORD
+   is written as it is. *)
 
 ? indentation 4 ?
 ? width 88 ?
 
 module returns Module =
-    documentation=PYTHON_MODULE_DOC ? newline ? ? newline ?
-    "from" "__future__" "import" "annotations" ? newline ?
+    [ documentation=PYTHON_MODULE_DOC ? newline ? ]
+    [ ? newline ? future?=( "from" "__future__" "import" "annotations" ) ? newline ? ]
     [ ? newline ? standard+=import { standard+=import } ]
     [ ? newline ? outside+=import { outside+=import } ]
+    [ ? newline ? team+=import { team+=import } ]
     [ ? newline ? inside+=import { inside+=import } ]
     { items+=item } ;
 
@@ -36,14 +39,30 @@ item returns Item =
         ? glue ? ":" ? newline ? ? indent ? documentation=PYTHON_DOC ? newline ?
         { body+=item } ? dedent ?
     | #FieldItem field ? newline ? [ documentation=PYTHON_DOC ? newline ? ]
-    | #AssignmentItem target=WORD "=" value=outside ? newline ?
+    | #AssignmentItem target=WORD [ ? glue ? ":" annotation=WORD ] "=" value=outside ? newline ?
         [ documentation=PYTHON_DOC ? newline ? ]
-    | #FunctionItem "def" name=WORD ? glue ? "(" ? glue ? parameters+=WORD
-        { ? glue ? "," parameters+=WORD } ? glue ? ")" "->" result=WORD ? glue ? ":"
-        ? newline ? ? indent ? { body+=item } ? dedent ?
-    | #StatementItem value=expression ? newline ?
-    | #WithItem "with" context=WORD ? glue ? ":" ? newline ? ? indent ? { body+=item } ? dedent ?
+    | #FunctionItem { "@" ? glue ? decorators+=expression ? newline ? }
+        "def" name=WORD ? glue ? "(" ? glue ? parameters ? glue ? ")" "->" result=WORD ? glue ? ":"
+        ? newline ? ? indent ? [ documentation=PYTHON_DOC ? newline ? ] { body+=item } ? dedent ?
+    | #StatementItem [ keyword=WORD ] value=expression ? newline ?
+    | #BlockItem head=WORD ? newline ? ? indent ? { body+=item } ? dedent ?
+    | #LineItem text=WORD ? newline ?
+    | #FixedPart text=WORD ? newline ?
     | #BlankLine ? newline ? ;
+
+(* The parameters of a function: on its line when they fit, else on one
+   line of their own, else one a line. *)
+parameters returns FunctionItem =
+      ? fits ? ? group ? [ parameters+=parameter { ? glue ? "," parameters+=parameter } ] ? end ?
+    | ? newline ? ? indent ? parameter_lines ? dedent ? ;
+
+parameter_lines returns FunctionItem =
+      ? fits ? ? group ? parameters+=parameter ? glue ? "," parameters+=parameter
+        { ? glue ? "," parameters+=parameter } ? end ? ? newline ?
+    | { parameters+=parameter ? glue ? "," ? newline ? } ;
+
+parameter returns FunctionParameter =
+    name=WORD [ ? glue ? ":" annotation=expression ] [ "=" initial=expression ] ;
 
 definition returns Definition =
       target=WORD ? glue ? ":" annotation=expression "=" value=outside
@@ -73,6 +92,10 @@ outside returns Expression =
 expression returns Expression =
       #Name text=WORD
     | #TextLiteral text=PYTHON_STRING
+    | #Prose prose
+    | #Keyword name=WORD ? glue ? "=" ? glue ? value=expression
+    | #TupleDisplay "(" ? glue ? tuple_items ? glue ? ")"
+    | #ListDisplay "[" ? glue ? list_items ? glue ? "]"
     | #Subscript head=WORD ? glue ? "[" ? glue ? subscript_items ? glue ? "]"
     | #Call function=WORD ? glue ? "(" ? glue ? call_arguments ? glue ? ")"
     | #Paren "(" ? glue ? paren_inner ? glue ? ")"
@@ -82,6 +105,23 @@ expression returns Expression =
     | #Conditional conditional
     | #Comprehension comprehension
     | #Table "{" ? glue ? table_entries ? glue ? "}" ;
+
+prose returns Prose =
+      ? fits ? ? group ? text=PYTHON_STRING ? end ?
+    | "(" ? newline ? ? indent ? text=PYTHON_PARTS ? newline ? ? dedent ? ")" ;
+
+(* A tuple of one item keeps its comma. *)
+tuple_items returns TupleDisplay =
+      ? fits ? items+=END
+    | ? fits ? ? group ? items+=expression ? glue ? "," items+=END ? end ?
+    | ? fits ? ? group ? items+=expression ? glue ? "," items+=expression
+        { ? glue ? "," items+=expression } ? end ?
+    | ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? } ? dedent ? ;
+
+list_items returns ListDisplay =
+      ? fits ? ? group ? [ items+=expression { ? glue ? "," items+=expression } ] ? end ?
+    | ? newline ? ? indent ? items+=expression items+=END ? newline ? ? dedent ?
+    | ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? } ? dedent ? ;
 
 subscript_items returns Subscript =
       ? fits ? ? group ? items+=expression { ? glue ? "," items+=expression } ? end ?
@@ -124,7 +164,7 @@ table_entries returns Table =
     | ? newline ? ? indent ? entries+=entry entries+=END ? newline ? ? dedent ?
     | ? newline ? ? indent ? { entries+=entry ? glue ? "," ? newline ? } ? dedent ? ;
 
-entry returns TableEntry = key=PYTHON_STRING ? glue ? ":" value=PYTHON_STRING ;
+entry returns Entry = key=PYTHON_STRING ? glue ? ":" value=expression ;
 
 operator returns Operator =
       #Or "or" | #And "and" | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<="

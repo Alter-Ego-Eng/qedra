@@ -152,6 +152,17 @@ pub fn find<'m>(model: &'m Model, id: &str) -> Option<Format<'m>> {
     Some(Format { kind, pattern })
 }
 
+/// The pattern of each format of `model` as one text, its regular
+/// expression: what a transformation, which cannot walk a pattern, writes.
+pub fn as_texts(model: &mut Model) {
+    for f in &mut model.formats {
+        f.pattern = f
+            .pattern
+            .as_ref()
+            .map(|p| Pattern::PatternText { text: regex(p) });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

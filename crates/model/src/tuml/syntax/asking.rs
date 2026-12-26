@@ -132,6 +132,18 @@ impl<'t> Reader<'t> {
         self.p.punct(t)
     }
 
+    /// Reads an item of a list into `to`: `-`, then what `read` reads. An
+    /// answer is read whole or not at all: an error in an item ends it.
+    pub(crate) fn item<T>(
+        &mut self,
+        read: fn(&mut Self) -> Result<Option<T>, Error>,
+        to: &mut Vec<T>,
+    ) -> Result<(), Error> {
+        self.symbol(Tok::Dash)?;
+        to.extend(read(self)?);
+        Ok(())
+    }
+
     pub(crate) fn expected(&self, what: &str) -> Error {
         self.p.error_value(what)
     }
