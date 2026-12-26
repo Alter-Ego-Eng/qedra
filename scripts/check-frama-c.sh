@@ -4,12 +4,13 @@
 #   - no run-time error: no signed overflow, no unsigned wrap, no narrowing
 #     cast that loses a value, no access outside an array, no invalid pointer
 #     (-wp-rte with the unsigned warnings on);
-#   - every function meets its contract: PREFIX_rules_hold returns true only
-#     for a valid object (and for every one when every rule is stated), every
-#     event keeps a valid object valid, leaves it unchanged when it does not
-#     succeed, and, when every rule is stated in ACSL and no integrator's
-#     function is called, never fails its own rule check: the gate's proof,
-#     done again on the C;
+#   - every function meets its contract: every event takes the transition the
+#     model says, which leaves the state and the values the model says and
+#     changes nothing else, or is refused when the model says and changes
+#     nothing; PREFIX_rules_hold returns true exactly for a valid object; a
+#     valid object stays valid; and, when every rule is plain arithmetic and
+#     no integrator's function is called, no event fails its own rule check:
+#     the gate's proof, done again on the C;
 #   - every loop terminates.
 # Then a self-test: a weakened guard must make the proof fail, so the proof
 # cannot pass vacuously.
@@ -19,34 +20,53 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 qed=${QED:-target/debug/qed}
 image=${QED_FRAMA_C_IMAGE:-framac/frama-c:33.0}
-timeout=${QED_WP_TIMEOUT:-30}
+timeout=${QED_WP_TIMEOUT:-20}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 chmod 777 "$work"
 
-# wp DIR FILE: prove one C file; print the summary; fail unless every goal is proved.
-wp() {
-  local dir=$1 file=$2 out
-  local args=(-wp -wp-rte -warn-unsigned-downcast -warn-unsigned-overflow
-              -wp-prover alt-ergo -wp-timeout "$timeout" -wp-par "$(nproc)"
-              -wp-cache none -cpp-extra-args="-I$dir" "$dir/$file")
+# prove ARGS...: Frama-C's WP with what every run has in common.
+prove() {
+  local args=(-wp -wp-prover alt-ergo -wp-timeout "$timeout" -wp-par "$(nproc)"
+              -wp-cache none "$@")
   if command -v frama-c >/dev/null; then
-    out=$(cd "$work" && frama-c "${args[@]}" 2>&1)
+    (cd "$work" && frama-c "${args[@]}" 2>&1)
   else
-    out=$(docker run --rm -v "$work:/w" -w /w "$image" \
-          sh -c 'why3 config detect >/dev/null 2>&1; frama-c "$@"' frama-c "${args[@]}" 2>&1)
+    docker run --rm -v "$work:/w" -w /w "$image" \
+      sh -c 'why3 config detect >/dev/null 2>&1; frama-c "$@"' frama-c "${args[@]}" 2>&1
   fi
-  local summary
-  summary=$(grep -E 'Proved goals:' <<<"$out" || true)
-  grep -E '\[wp\] \[(Timeout|Unknown|Failed)\]|User Error|error' <<<"$out" || true
-  echo "$summary"
-  [[ $summary =~ Proved\ goals:\ +([0-9]+)\ /\ ([0-9]+) ]] && [[ ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]]
+}
+
+# wp DIR FILE: prove one C file; print the summary; fail unless every goal is
+# proved:
+#   - the loop invariants, in a run of their own: the goals for run-time
+#     errors would add what they know to each, and slow it down;
+#   - everything else, run-time errors included; then what that left, with the
+#     copy an event works on (`next`, a local whose address only the rule
+#     check is given) taken as a plain variable (-wp-unalias-vars): a sum
+#     over a list is then read before and after the copy from the same memory.
+wp() {
+  local dir=$1 file=$2 loops rest
+  loops=$(prove -wp-prop=@invariant -cpp-extra-args="-I$dir" "$dir/$file" || true)
+  rest=$(prove -wp-prop=-@invariant -wp-rte -warn-unsigned-downcast -warn-unsigned-overflow \
+           -cpp-extra-args="-I$dir" "$dir/$file" -then -wp -wp-unalias-vars next || true)
+  grep -E 'User Error|error' <<<"$loops$rest" || true
+  # The goals of the two, and what the last run of each left: `Proved goals:
+  # 416 / 419`, then `3 / 3` for those three. A prover that failed to run is
+  # an error, not a goal left.
+  { sed 's/^/loops /' <<<"$loops"; sed 's/^/rest /' <<<"$rest"; } |
+    sed -nE 's/^([a-z]+) .*Proved goals: +([0-9]+) \/ ([0-9]+).*/\1 \2 \3/p' |
+    awk '!($1 in all) { all[$1] = $3 } { left[$1] = $3 - $2 }
+         END { if (!("rest" in all)) { print "no goal was tried"; exit 1 }
+               total = all["loops"] + all["rest"]; open = left["loops"] + left["rest"]
+               printf "Proved goals: %d / %d\n", total - open, total; exit open > 0 }' ||
+    { grep -E '\[wp\] \[(Timeout|Unknown|Failure|Failed)\]' <<<"$loops$rest" | tail -20; return 1; }
 }
 
 status=0
 for model in model/domain/pump.tuml model/domain/sampler.tuml model/domain/probe.tuml \
              model/fixtures/rounds.tuml model/fixtures/basket.tuml \
-             model/fixtures/pool.tuml; do
+             model/fixtures/pool.tuml model/fixtures/locker.tuml; do
   name=$(basename "$model" .tuml)
   "$qed" gen embedded --model "$model" --out "$work/$name" >/dev/null
   if wp "$name/c-embedded" "$name.c"; then

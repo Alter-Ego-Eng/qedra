@@ -33,6 +33,13 @@ module pump (
 `ifdef FORMAL
     // The transition taken in this cycle (0: none), for the covers.
     logic [3:0] f_transition;
+    // What the event gives each register, before a broken rule takes it back.
+    logic [10:0] f_next_rate;
+    logic [12:0] f_next_remaining;
+    logic [12:0] f_next_delivered;
+    pump_pkg::alarm_t f_next_alarm;
+    logic [3:0] f_next_alarm_count;
+    pump_pkg::pump_therapy_t f_next_therapy;
 `endif
 
     always_comb begin
@@ -300,6 +307,14 @@ module pump (
         rules_ok = rules_ok && ($signed(32'(alarm_count_d)) <= 32'sd9);
         // Pump.neverMoreThanProgrammed: rule "never more than programmed"
         rules_ok = rules_ok && (($signed(32'(delivered_d)) + $signed(32'(remaining_d))) <= 32'sd5000);
+`ifdef FORMAL
+        f_next_rate = rate_d;
+        f_next_remaining = remaining_d;
+        f_next_delivered = delivered_d;
+        f_next_alarm = alarm_d;
+        f_next_alarm_count = alarm_count_d;
+        f_next_therapy = therapy_d;
+`endif
         if (accepted && !rules_ok) begin
             rate_d = rate;
             remaining_d = remaining;
@@ -364,6 +379,251 @@ module pump (
             cover (f_transition == 4'd12); // Pump.Therapy[Alarmed->Paused on acknowledge]
             cover (f_transition == 4'd13); // Pump.Therapy[Paused->Idle on stop]
             cover (f_transition == 4'd14); // Pump.Therapy[Done->Idle on finish]
+        end
+    end
+    // What each event does: the transition that applies and what it leaves in
+    // every register, and when the event is refused, changing nothing.
+    always_comb begin
+        if (!rst) begin
+            if (ev == pump_pkg::PUMP_EV_PROGRAM) begin
+                if ((program_new_rate < 32'sd1) || (program_new_rate > 32'sd1200) || (program_volume < 32'sd1) || (program_volume > 32'sd5000)) begin
+                    assert (status_d == pump_pkg::PUMP_OUT_OF_RANGE); // an argument is out of range
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                // Pump.Therapy[Idle->Programmed on program]
+                if (!((program_new_rate < 32'sd1) || (program_new_rate > 32'sd1200) || (program_volume < 32'sd1) || (program_volume > 32'sd5000)) && (therapy == pump_pkg::PUMP_THERAPY_IDLE)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_PROGRAMMED); // the state after
+                    assert ($signed(32'(f_next_rate)) == (program_new_rate)); // what rate becomes
+                    assert ($signed(32'(f_next_remaining)) == (program_volume)); // what remaining becomes
+                    assert ($signed(32'(f_next_delivered)) == (32'sd0)); // what delivered becomes
+                    assert ($signed(32'(f_next_alarm_count)) == (32'sd0)); // what alarm_count becomes
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                end
+                if (!((program_new_rate < 32'sd1) || (program_new_rate > 32'sd1200) || (program_volume < 32'sd1) || (program_volume > 32'sd5000)) && !(therapy == pump_pkg::PUMP_THERAPY_IDLE)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_START) begin
+                // Pump.Therapy[Programmed->Running on start]
+                if ((therapy == pump_pkg::PUMP_THERAPY_PROGRAMMED)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_RUNNING); // the state after
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_PROGRAMMED)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_TICK) begin
+                if ((tick_dose < 32'sd1) || (tick_dose > 32'sd100)) begin
+                    assert (status_d == pump_pkg::PUMP_OUT_OF_RANGE); // an argument is out of range
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                // Pump.Therapy[Running->Running on tick]
+                if (!((tick_dose < 32'sd1) || (tick_dose > 32'sd100)) && (therapy == pump_pkg::PUMP_THERAPY_RUNNING) && (($signed(32'(remaining)) > 32'sd100) && ($signed(32'(delivered)) <= 32'sd4900))) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_RUNNING); // the state after
+                    assert ($signed(32'(f_next_remaining)) == ($signed(32'(remaining)) - tick_dose)); // what remaining becomes
+                    assert ($signed(32'(f_next_delivered)) == ($signed(32'(delivered)) + tick_dose)); // what delivered becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                // Pump.Therapy[Running->Done on tick]
+                if (!((tick_dose < 32'sd1) || (tick_dose > 32'sd100)) && (therapy == pump_pkg::PUMP_THERAPY_RUNNING) && (($signed(32'(remaining)) <= 32'sd100) && ($signed(32'(delivered)) <= 32'sd4900)) && !(($signed(32'(remaining)) > 32'sd100) && ($signed(32'(delivered)) <= 32'sd4900))) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_DONE); // the state after
+                    assert ($signed(32'(f_next_delivered)) == ($signed(32'(delivered)) + $signed(32'(remaining)))); // what delivered becomes
+                    assert ($signed(32'(f_next_remaining)) == (32'sd0)); // what remaining becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!((tick_dose < 32'sd1) || (tick_dose > 32'sd100)) && (therapy == pump_pkg::PUMP_THERAPY_RUNNING) && !(($signed(32'(remaining)) > 32'sd100) && ($signed(32'(delivered)) <= 32'sd4900)) && !(($signed(32'(remaining)) <= 32'sd100) && ($signed(32'(delivered)) <= 32'sd4900))) begin
+                    assert (status_d == pump_pkg::PUMP_REFUSED); // no condition holds
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                if (!((tick_dose < 32'sd1) || (tick_dose > 32'sd100)) && !(therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_ADJUST) begin
+                if ((adjust_new_rate < 32'sd1) || (adjust_new_rate > 32'sd1200)) begin
+                    assert (status_d == pump_pkg::PUMP_OUT_OF_RANGE); // an argument is out of range
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                // Pump.Therapy[Running->Running on adjust]
+                if (!((adjust_new_rate < 32'sd1) || (adjust_new_rate > 32'sd1200)) && (therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_RUNNING); // the state after
+                    assert ($signed(32'(f_next_rate)) == (adjust_new_rate)); // what rate becomes
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!((adjust_new_rate < 32'sd1) || (adjust_new_rate > 32'sd1200)) && !(therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_PAUSE) begin
+                // Pump.Therapy[Running->Paused on pause]
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_PAUSED); // the state after
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_RESUME) begin
+                // Pump.Therapy[Paused->Running on resume]
+                if ((therapy == pump_pkg::PUMP_THERAPY_PAUSED)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_RUNNING); // the state after
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_PAUSED)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_OCCLUSION) begin
+                // Pump.Therapy[Running->Alarmed on occlusion]
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && ($signed(32'(alarm_count)) < 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_ALARMED); // the state after
+                    assert (f_next_alarm == (pump_pkg::ALARM_OCCLUSION)); // what alarm becomes
+                    assert ($signed(32'(f_next_alarm_count)) == ($signed(32'(alarm_count)) + 32'sd1)); // what alarm_count becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                end
+                // Pump.Therapy[Running->OutOfService on occlusion]
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && ($signed(32'(alarm_count)) >= 32'sd9) && !($signed(32'(alarm_count)) < 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_OUT_OF_SERVICE); // the state after
+                    assert (f_next_alarm == (pump_pkg::ALARM_OCCLUSION)); // what alarm becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && !($signed(32'(alarm_count)) < 32'sd9) && !($signed(32'(alarm_count)) >= 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_REFUSED); // no condition holds
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_AIR_DETECTED) begin
+                // Pump.Therapy[Running->Alarmed on airDetected]
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && ($signed(32'(alarm_count)) < 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_ALARMED); // the state after
+                    assert (f_next_alarm == (pump_pkg::ALARM_AIR_IN_LINE)); // what alarm becomes
+                    assert ($signed(32'(f_next_alarm_count)) == ($signed(32'(alarm_count)) + 32'sd1)); // what alarm_count becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                end
+                // Pump.Therapy[Running->OutOfService on airDetected]
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && ($signed(32'(alarm_count)) >= 32'sd9) && !($signed(32'(alarm_count)) < 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_OUT_OF_SERVICE); // the state after
+                    assert (f_next_alarm == (pump_pkg::ALARM_AIR_IN_LINE)); // what alarm becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if ((therapy == pump_pkg::PUMP_THERAPY_RUNNING) && !($signed(32'(alarm_count)) < 32'sd9) && !($signed(32'(alarm_count)) >= 32'sd9)) begin
+                    assert (status_d == pump_pkg::PUMP_REFUSED); // no condition holds
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_RUNNING)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_ACKNOWLEDGE) begin
+                // Pump.Therapy[Alarmed->Paused on acknowledge]
+                if ((therapy == pump_pkg::PUMP_THERAPY_ALARMED)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_PAUSED); // the state after
+                    assert (f_next_alarm == (pump_pkg::ALARM_NONE)); // what alarm becomes
+                    assert (f_next_rate == rate); // rate is unchanged
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_ALARMED)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_STOP) begin
+                // Pump.Therapy[Paused->Idle on stop]
+                if ((therapy == pump_pkg::PUMP_THERAPY_PAUSED)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_IDLE); // the state after
+                    assert ($signed(32'(f_next_rate)) == (32'sd0)); // what rate becomes
+                    assert ($signed(32'(f_next_remaining)) == (32'sd0)); // what remaining becomes
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_PAUSED)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_FINISH) begin
+                // Pump.Therapy[Done->Idle on finish]
+                if ((therapy == pump_pkg::PUMP_THERAPY_DONE)) begin
+                    assert (status_d == pump_pkg::PUMP_OK); // the event succeeds
+                    assert (f_next_therapy == pump_pkg::PUMP_THERAPY_IDLE); // the state after
+                    assert ($signed(32'(f_next_rate)) == (32'sd0)); // what rate becomes
+                    assert (f_next_remaining == remaining); // remaining is unchanged
+                    assert (f_next_delivered == delivered); // delivered is unchanged
+                    assert (f_next_alarm == alarm); // alarm is unchanged
+                    assert (f_next_alarm_count == alarm_count); // alarm_count is unchanged
+                end
+                if (!(therapy == pump_pkg::PUMP_THERAPY_DONE)) begin
+                    assert (status_d == pump_pkg::PUMP_NOT_ALLOWED); // not allowed in this state
+                    assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+                end
+            end
+            if (ev == pump_pkg::PUMP_EV_NONE) begin
+                assert ((rate_d == rate) && (remaining_d == remaining) && (delivered_d == delivered) && (alarm_d == alarm) && (alarm_count_d == alarm_count) && (therapy_d == therapy)); // nothing changes
+            end
+            assert (rate_d == (rules_ok ? f_next_rate : rate)); // rate is kept only if the rules hold
+            assert (remaining_d == (rules_ok ? f_next_remaining : remaining)); // remaining is kept only if the rules hold
+            assert (delivered_d == (rules_ok ? f_next_delivered : delivered)); // delivered is kept only if the rules hold
+            assert (alarm_d == (rules_ok ? f_next_alarm : alarm)); // alarm is kept only if the rules hold
+            assert (alarm_count_d == (rules_ok ? f_next_alarm_count : alarm_count)); // alarm_count is kept only if the rules hold
+            assert (therapy_d == (rules_ok ? f_next_therapy : therapy)); // therapy is kept only if the rules hold
         end
     end
     // Postconditions of transitions, on the values they leave.

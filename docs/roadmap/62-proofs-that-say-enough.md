@@ -4,7 +4,7 @@ Started on 2026-12-26, after comparing qed with recent work on verified code. A 
 that answers "every goal proved" says that the code meets its contract. It says nothing
 of whether the contract asks for enough. qed must be able to answer that too.
 
-**Status: planned.**
+**Status: 62a done (2026-12-26); 62b next.**
 
 ## What was found
 
@@ -43,6 +43,21 @@ Other gaps of the same kind:
   what, and each attribute that is not set equal to what it was. All of it is in the
   procedure model already. The same for the SystemVerilog assertions and, where they have
   contracts, the other targets. The three faults above must then fail their proof.
+  **Done, 2026-12-26.** The transformation
+  [`c-embedded.tuml`](../../model/transformations/c-embedded.tuml) makes the contracts
+  from the procedures: for every event, whatever the object and the arguments, the
+  answer; for the transition taken, its state, each value, each list's count and added
+  values, and `*self == {\old(*self) \with …}` for all the rest. Sums, quantifiers and
+  library operations have logic functions of the same name as their C function (metamodel
+  session `self-c-logic`), so a value is written the same in the code and in a contract,
+  and `rules_hold` is stated exactly even for rules on lists. What stays out is named in a
+  comment before the function: what integrators' functions give, and values computed in
+  rounds. A query's contract still says only how many values it writes, at most.
+  **The SystemVerilog had the same hole, but for casts:** its assertions were ranges,
+  rules, encodings, casts and the `afterwards`; the three faults passed them. It now
+  asserts what the C's contracts say
+  ([`verilog.tuml`](../../model/transformations/verilog.tuml), session
+  `self-sv-conjunction`), queries included.
 - **62b. Faults made on purpose, all of them.** A generator of faults over the procedure
   model, before printing, so that one list serves every target: a condition weakened,
   negated or dropped; an effect dropped, added, or with another value; a wrong next state; a

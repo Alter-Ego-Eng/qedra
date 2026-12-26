@@ -258,3 +258,38 @@ A Continuation is a kind of Expression and has:
 > step further in: a long conjunction, as a contract states every value
 > an event leaves unchanged.
   - terms: one or more Expression
+
+A LogicDefinition is a kind of TopLevel and has:
+> An ACSL definition of its own, `/*@ predicate … = …; */` or
+> `/*@ logic integer … = …; */`: what a function of the C computes, as
+> contracts read it. It may have the function's name: ACSL and C keep
+> theirs apart.
+  - result: optional text
+    > The type of what it gives (`integer`); none for a predicate.
+  - name: text
+  - parameters: list of text
+  - body: Expression
+
+An Existential is a kind of Expression and has:
+> ACSL's `\exists integer i; body`.
+  - binder: text
+  - body: Expression
+
+A Let is a kind of Expression and has:
+> ACSL's `\let reading = value; body`.
+  - name: text
+  - value: Expression
+  - body: Expression
+
+A Revision is a kind of Expression and has:
+> ACSL's `{base \with .rate = x, .alarm = y}`: a structure equal to
+> another but for some members.
+  - base: Expression
+  - changes: one or more Expression
+    > Each a Change.
+
+A Change is a kind of Expression and has:
+> `.readings[0] = x`, only in a revision: a member, or an element of
+> one, and its value.
+  - place: Expression
+  - value: Expression

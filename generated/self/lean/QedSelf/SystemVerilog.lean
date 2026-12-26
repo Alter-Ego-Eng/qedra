@@ -200,6 +200,9 @@ inductive Expression where
   | Paren (inner : Expression)
   /-- `c ? a : b`. -/
   | Conditional (condition : Expression) (chosen : Expression) (other : Expression)
+  /-- `a && b && c`: several terms that all hold, on one line, without
+    parentheses between them. -/
+  | Conjunction (terms : ExpressionList)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -227,6 +230,7 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Binary operator left right => .obj #[("Binary", .obj #[("operator", toJson operator), ("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
   | .Paren inner => .obj #[("Paren", .obj #[("inner", Expression.toJsonImpl inner)])]
   | .Conditional condition chosen other => .obj #[("Conditional", .obj #[("condition", Expression.toJsonImpl condition), ("chosen", Expression.toJsonImpl chosen), ("other", Expression.toJsonImpl other)])]
+  | .Conjunction terms => .obj #[("Conjunction", .obj #[("terms", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) terms)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -240,6 +244,7 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Binary" => return .Binary (← body.getWith fromJson? "operator") (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
   | "Paren" => return .Paren (← body.getWith Expression.fromJsonImpl "inner")
   | "Conditional" => return .Conditional (← body.getWith Expression.fromJsonImpl "condition") (← body.getWith Expression.fromJsonImpl "chosen") (← body.getWith Expression.fromJsonImpl "other")
+  | "Conjunction" => return .Conjunction (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩

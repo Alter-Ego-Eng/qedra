@@ -36,7 +36,11 @@ top_level returns TopLevel =
     | #Predicate { "/*" notes+=WORD "*/" ? newline ? }
         "/*@" "predicate" name=WORD ? glue ? "(" ? glue ? parameter=WORD ? glue ? ")" "=" ? newline ?
         ? indent ? conjuncts+=expression { ? newline ? "&&" conjuncts+=expression }
-        ? glue ? ";" "*/" ? dedent ? ? newline ? ;
+        ? glue ? ";" "*/" ? dedent ? ? newline ?
+    (* What a function computes, on a line of its own under its name. *)
+    | #LogicDefinition "/*@" ( "logic" result=WORD | "predicate" ) name=WORD ? glue ? "(" ? glue ?
+        [ parameters+=WORD { ? glue ? "," parameters+=WORD } ] ? glue ? ")" "=" ? newline ?
+        ? indent ? body=expression ? glue ? ";" "*/" ? dedent ? ? newline ? ;
 
 enum_member returns EnumMember =
     name=WORD ? glue ? "," [ "/**<" note=WORD "*/" ] ? newline ? ;
@@ -101,6 +105,10 @@ expression returns Expression =
     | #Continued left=expression ? indent ? ? newline ? "&&" right=expression ? dedent ?
     | #Joined joined
     | #Forall "\\forall" binder=WORD ? glue ? ";" body=expression
+    | #Existential "\\exists" binder=WORD ? glue ? ";" body=expression
+    | #Let "\\let" name=WORD "=" value=expression ? glue ? ";" body=expression
+    | #Revision "{" ? glue ? base=expression "\\with" changes+=expression { ? glue ? "," changes+=expression } ? glue ? "}"
+    | #Change place=expression "=" value=expression
     | #Range low=expression ".." high=expression
     | #Conjunction terms+=expression { "&&" terms+=expression }
     | #Disjunction terms+=expression { "||" terms+=expression }
