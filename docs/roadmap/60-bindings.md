@@ -4,7 +4,9 @@ Asked by the maintainer on 2026-12-26: bindings for Python, TypeScript, Java and
 others, so that a program uses qed as a library and not only as a separate
 process.
 
-**Status: planned.** Nothing is built.
+**Status (2026-12-26): 60a done; 60b done but for `evaluate`, the texts as
+types and the join with the generated types of the IR.** See
+[the guide](../guide/library.md).
 
 ## Who needs it, and for what
 
@@ -38,6 +40,35 @@ process.
   it to another language would lose what makes it worth asking.
 - One JSON contract (`qed.v1`), the IR's JSON Schema, and metamodels from which
   types can be generated.
+
+## The principle: bindings are generated
+
+Asked by the maintainer on 2026-12-26: no glue is written by hand for each
+language. The interface of the library is a model of qed,
+[`model/self/library.tuml`](../../model/self/library.tuml): its operations with
+their parameters and results, the results and problems, the settings, the
+ways a call fails, each described once.
+[`model/transformations/interface.tuml`](../../model/transformations/interface.tuml)
+makes from it the interface as any language offers it
+(`model/self/interface.tuml`), and one printing grammar prints each file, all in
+the fixed point of `qed gen self`:
+
+| Grammar | Prints |
+| --- | --- |
+| `library.rust.print.ebnf` | the trait `qed_core` implements: a missing or different operation does not compile |
+| `library.pyo3.print.ebnf` | the Python binding: the class, its conversions and calls |
+| `library.python.print.ebnf` | the results and the exceptions |
+| `library.stubs.print.ebnf` | the typed stub |
+| `library.docs.print.ebnf` | the [reference](../reference/library.md) |
+
+Another language needs its grammars, not another description. Written by hand
+stay the work itself (`crates/core`) and the runtime of each language
+(`bindings/python/src`: objects, the interpreter's lock, exceptions,
+signals), both named in `model/self/architecture.tuml`. Nothing of the
+generation is Rust but the list of the files
+(`crates/cartridges/self/src/library.rs`). What a grammar cannot do is write
+one list twice (the parameters of a signature, then those of a call), so the
+interface holds such lists as often as they are written.
 
 ## The proposal: one core, thin bindings, generated types
 
@@ -162,10 +193,28 @@ class Customer:
 
 - **60a.** `qedra-core`: the commands' work as a library, the binary on top;
   texts in memory, time limits; a release build without debug information.
+  **Done (2026-12-26):** `crates/core`, of which the `qed` command is a client
+  for `parse`, `fmt`, `check`, `apply`, `ir lower`, `lower`, `gen`, `render`
+  and `context`; `change`, `lsp` and `lift` use its functions. Compared with
+  the binary of the commit before on 2988 calls (every model, gate fixture and
+  session of the repository), standard output, error, status and files are
+  the same but where the contract was broken (a transformation checked with
+  `--format json` gave a sentence). `bindings/cases.json` holds the cases on
+  which the library is compared with the command, for every binding.
+  Limits on size, nesting and growth, since a stack that overflows or a
+  memory that runs out cannot be caught; what the time limit stops is in the
+  guide. Left in the binary: `diff`, `fix`, `change`, `trace`, `lift`,
+  `conform`, `translate`, `grammar` and `view`.
 - **60b.** Python first, which both projects use: wheels with generated types,
   against the shared cases; the gate as the process it is, inside the wheel.
   With `evaluate`: rules on facts supplied, three-valued.
   Levels 1 and 3 of the types come with it: the data, and the texts as types.
+  **Done (2026-12-26):** the package in `bindings/python`, generated from the
+  model, with `scripts/check-python-binding.sh` and a CI job. **Left:**
+  `evaluate`; the IR as typed classes instead of JSON (the place is
+  `qedra._documents.load`), and the results from the same generator; the
+  texts as types; wheels for macOS and Windows, built from the tag;
+  `diff`-like review of two texts.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
   53).

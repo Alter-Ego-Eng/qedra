@@ -1,0 +1,1 @@
+- A Python package `qedra` (step 60b, not published yet), in `bindings/python`: `qedra.Workspace` on named texts, results as frozen dataclasses, typed, one wheel for Python 3.10 and later with the Lean gate inside. `bindings/cases.json` holds the cases on which every binding gives what the command prints, byte for byte.
