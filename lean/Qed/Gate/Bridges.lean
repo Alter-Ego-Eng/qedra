@@ -348,6 +348,11 @@ def argLengthOk (a : ArgSite) : Option Diagnostic :=
   | none, some n => argLengthCheck a n
   | _, _ => none
 
+/-- The length of each value of a list, in a message. -/
+def characters : Option Int → String
+  | some n => s!" of at most {num n} characters"
+  | none => ""
+
 def argListOk (a : ArgSite) : Option Diagnostic :=
   match a.param.capacity with
   | none => none
@@ -355,13 +360,13 @@ def argListOk (a : ArgSite) : Option Diagnostic :=
     if ListArgOk a.site.ctx a.param c a.arg then none
     else
       let want := s!"the parameter {words a.param.name} of {words a.site.op.name} takes at most {num c} values{match a.param.range with
-        | some r => s!" {rangeText r}" | none => ""}"
+        | some r => s!" {rangeText r}" | none => ""}{characters a.param.length}"
       let msg := match a.arg with
         | .AttrRef x =>
           match a.site.ctx.listAttr x with
           | some l => s!"the {words (lastSegment x)} (at most {match maxOf l with
               | some n => num n | none => "any number of"} values{match l.range with
-              | some r => s!" {rangeText r}" | none => ""}) does not fit: {want}"
+              | some r => s!" {rangeText r}" | none => ""}{characters l.length}) does not fit: {want}"
           | none => s!"the {words (lastSegment x)} is not a list attribute: {want}"
         | _ => s!"{argWhat a} is not a list attribute: {want}"
       some (err a.site.trans.id ModelRule.BPre msg

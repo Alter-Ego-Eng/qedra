@@ -418,12 +418,14 @@ def Good (m : Model) : Task → Prop
   | .slot i s => slotProblem m i s = none
   | .required i a => requiredOk i a = true
   | .ends i far _ => endsOk m i far = true
-  | .rule i r => eval m i.name [] r.expr = some (.bool true)
+  -- It holds, or it has no truth value yet: I.Unevaluated then says so.
+  | .rule i r => eval m i.name [] r.expr ≠ some (.bool false)
 
 /-! ## Specification and checks -/
 
-/-- Every obligation of every instance holds: in particular every rule of
-its class evaluates to true for it. -/
+/-- Every obligation of every instance holds: in particular no rule of its
+class evaluates to false for it, and every one that `eval` can evaluate, to
+true (`evaluated`). -/
 def Spec (m : Model) : Prop := ∀ t ∈ tasks m, Good m t
 
 def taskCheck (m : Model) : Task → Option Diagnostic
@@ -491,20 +493,47 @@ theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good
     unfold taskCheck at h
     exact require_sound h
   | rule i r =>
-    show eval m i.name [] r.expr = some (.bool true)
-    cases hp : eval m i.name [] r.expr with
-    | none => simp [taskCheck, hp] at h
-    | some v =>
-      cases v with
-      | bool b => cases b with
-        | true => rfl
-        | false => simp [taskCheck, hp] at h
-      | int _ => simp [taskCheck, hp] at h
-      | text _ => simp [taskCheck, hp] at h
-      | lit _ => simp [taskCheck, hp] at h
-      | obj _ => simp [taskCheck, hp] at h
-      | list _ => simp [taskCheck, hp] at h
-      | absent => simp [taskCheck, hp] at h
+    show eval m i.name [] r.expr ≠ some (.bool false)
+    intro hp
+    simp [taskCheck, hp] at h
+
+/-- An error is reported of an obligation only when it fails; a warning says
+that a rule has no truth value yet. -/
+theorem taskCheck_warns (m : Model) (t : Task) {d : Diagnostic} (h : taskCheck m t = some d)
+    (hd : d.severity ≠ .Error) : Good m t := by
+  have no : ∀ {P : Prop} [Decidable P] {e : Diagnostic}, e.severity = .Error → require P e = some d →
+      False := by
+    intro P _ e he hr
+    unfold require at hr
+    split at hr
+    · cases hr
+    · cases hr; exact hd he
+  cases t with
+  | name i | cls i | slots i | required i a | ends i far near =>
+    unfold taskCheck at h
+    exact (no rfl h).elim
+  | slot i s =>
+    simp only [taskCheck] at h
+    split at h
+    next => cases h
+    next => simp only [Option.some.injEq] at h; subst h; exact absurd rfl hd
+  | rule i r =>
+    show eval m i.name [] r.expr ≠ some (.bool false)
+    intro hp
+    simp only [taskCheck, hp, Option.some.injEq] at h
+    subst h; exact hd rfl
+
+/-- When nothing is reported, not even a warning, every rule of every
+instance evaluates to true. -/
+theorem evaluated (m : Model) (h : check m = []) :
+    ∀ i r, Task.rule i r ∈ tasks m → eval m i.name [] r.expr = some (.bool true) := by
+  intro i r ht
+  have h := report_sound h _ ht
+  simp only [taskCheck] at h
+  split at h
+  next hp => exact hp
+  next => cases h
+  next => cases h
 
 theorem sound (m : Model) (h : check m = []) : Spec m :=
   fun t ht => taskCheck_sound m t (report_sound h t ht)

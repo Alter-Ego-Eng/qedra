@@ -260,34 +260,18 @@ def run (args : List String) : IO UInt32 := do
       IO.eprintln s!"qed-check: cannot decode IR from {path}: {err}"
       return 2
     | .ok raw =>
-      -- Derived values: checked for order, then expanded where used, so
-      -- every rule below reads them through their uses.
-      let order := Qed.Derived.order raw ++ Qed.Derived.untimed raw
-      if !order.isEmpty then return (← emit order)
-      let expanded := Json.parse (← IO.FS.readFile path) |>.map (Qed.Derived.expand raw)
-      let called ← match expanded.bind fromJson? with
-        | .ok m => pure m
-        | .error err =>
-          IO.eprintln s!"qed-check: cannot expand the derived values of {path}: {err}"
+      -- `Qed.Run.run_sound`: no error means the model has every property the
+      -- rules state; each warning is a true finding (`Qed.Proofs`).
+      match Json.parse (← IO.FS.readFile path) with
+      | .error err =>
+        IO.eprintln s!"qed-check: cannot read {path}: {err}"
+        return 2
+      | .ok json =>
+        match Qed.Run.run raw json with
+        | .failed why =>
+          IO.eprintln s!"qed-check: {path}: {why}"
           return 2
-      -- Calls of library operations in values: checked for order (`L.Call`),
-      -- their arguments proved within the parameters (`L.CallPre`,
-      -- `Qed.Calls.pre_sound`), then expanded like derived values.
-      let shape := Qed.Calls.shape called ++ Qed.Calls.followed called
-      if !shape.isEmpty then return (← emit shape)
-      let pre := Qed.Calls.types called ++ Qed.Calls.measures called ++ Qed.Calls.pre called
-      let model ← match fromJson? (Qed.Calls.expand called (toJson called)) with
-        | .ok m => pure m
-        | .error err =>
-          IO.eprintln s!"qed-check: cannot expand the calls of {path}: {err}"
-          return 2
-      -- `Qed.gate_sound`: no error means the model meets `Qed.Spec`;
-      -- `Qed.Exclusive.advice_sound`: no warning means rival transitions
-      -- never both can happen. `Qed.Coherence`: each of its warnings is a
-      -- true finding (`ruleNever_sound`, `transitionNever_sound`,
-      -- `stuck_sound`, `progress_sound`).
-      emit (pre ++ Qed.gate model ++ Qed.Derived.types model ++ Qed.Exclusive.advice model ++ Qed.Coherence.advice model
-        ++ Qed.Requirements.advice model)
+        | .reported ds => emit ds
   | _ =>
     IO.eprintln usage
     return 2

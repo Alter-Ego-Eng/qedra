@@ -88,6 +88,43 @@ def shape (m : Model) : List Diagnostic :=
   ++ m.classes.toList.flatMap (fun c => (found (toJson c)).filterMap (callOk c.id (some c.id) ops))
   ++ m.queries.toList.flatMap (fun q => (found (toJson q)).filterMap (callOk q.id q.context ops))
 
+/-- What `callOk` requires: an operation written before, called where its
+objects are, with a body that never refuses, and one value per parameter. -/
+def CallOk (cls : Option Id) (before : List Operation) (c : String × Nat) : Prop :=
+  ∃ o ∈ before, o.id = c.1 ∧ (o.context.isSome → o.context = cls) ∧ callable o = true
+    ∧ o.params.size = c.2
+
+theorem callOk_sound {el : Id} {cls : Option Id} {before : List Operation} {c : String × Nat}
+    (h : callOk el cls before c = none) : CallOk cls before c := by
+  unfold callOk at h
+  split at h
+  next => cases h
+  next o ho =>
+    split at h
+    next => cases h
+    next h1 =>
+      split at h
+      next => cases h
+      next h2 =>
+        split at h
+        next => cases h
+        next h3 =>
+          refine ⟨o, List.mem_of_find?_eq_some ho, by simpa using List.find?_some ho, ?_,
+            by simpa using h2, by simpa using h3⟩
+          intro hs
+          simpa [hs] using h1
+
+/-- `L.Call`: every call of a class or a query is of a callable operation. -/
+theorem shape_sound {m : Model} (h : shape m = []) :
+    (∀ c ∈ m.classes.toList, ∀ k ∈ found (toJson c), CallOk (some c.id) m.operations.toList k)
+    ∧ ∀ q ∈ m.queries.toList, ∀ k ∈ found (toJson q), CallOk q.context m.operations.toList k := by
+  unfold shape at h
+  simp only at h
+  have hq := append_eq_nil_right h
+  have hc := append_eq_nil_right (append_eq_nil_left h)
+  exact ⟨fun c hm k hk => callOk_sound (List.filterMap_eq_nil_iff.mp (List.flatMap_eq_nil_iff.mp hc c hm) k hk),
+    fun q hm k hk => callOk_sound (List.filterMap_eq_nil_iff.mp (List.flatMap_eq_nil_iff.mp hq q hm) k hk)⟩
+
 /-! ## Calls with the bounds of the states they are evaluated in -/
 
 /-- A call in a value, with the bounds of every state it is evaluated in. -/
@@ -305,7 +342,8 @@ def typedCalls (Γ : Ctx) : Expr → List (Ctx × Id × List Expr)
   | .Convert x _ _ => typedCalls Γ x
   | .Member x _ => typedCalls Γ x
   | .Presence x _ => typedCalls Γ x
-  | .TextTest x _ => typedCalls Γ x
+  | .TextTest x _ | .KindTest x _ | .PowerOfTwo x | .LinkedFrom x _ | .Formula x => typedCalls Γ x
+  | .Apply _ x others => typedCalls Γ x ++ typedCallsList Γ others
   | .Binary _ l r => typedCalls Γ l ++ typedCalls Γ r
   | .Contains l r => typedCalls Γ l ++ typedCalls Γ r
   | .Reachable l r _ _ _ => typedCalls Γ l ++ typedCalls Γ r
@@ -409,6 +447,24 @@ def typeOk (m : Model) (s : Id × Ctx × Id × List Expr) : List Diagnostic :=
 
 /-- `L.CallType`. -/
 def types (m : Model) : List Diagnostic := (typedSites m).flatMap (typeOk m)
+
+/-- Every value passed to a called operation has the type of its parameter. -/
+theorem types_sound {m : Model} (h : types m = []) :
+    ∀ s ∈ typedSites m, ∀ o, m.operations.toList.find? (·.id == s.2.2.1) = some o →
+      ∀ x ∈ o.params.toList.zip s.2.2.2, ∃ σ, HasType s.2.1 x.2 σ ∧ Assignable x.1.type σ := by
+  intro s hs o ho x hx
+  have h1 := List.flatMap_eq_nil_iff.mp h s hs
+  unfold typeOk at h1
+  rw [ho] at h1
+  have h2 := List.filterMap_eq_nil_iff.mp h1 x hx
+  obtain ⟨p, a⟩ := x
+  simp only at h2
+  split at h2
+  next => cases h2
+  next σ hσ =>
+    split at h2
+    next hA => exact ⟨σ, infer_sound _ _ _ hσ, hA⟩
+    next => cases h2
 
 /-! ## Termination (`L.Measure`) -/
 
