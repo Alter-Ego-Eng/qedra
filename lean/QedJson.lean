@@ -36,6 +36,138 @@ def variant (j : Json) : Except String (String × Json) :=
   | .obj #[(t, body)] => .ok (t, body)
   | _ => .error "expected a variant: a string or an object with one key"
 
+/-! Walks of a JSON tree. They are total: the gate reasons about what they
+find (`mem_walk`), which it could not of a `partial` function. -/
+
+theorem value_lt {kvs : Array (String × Json)} {p : String × Json} (h : p ∈ kvs) :
+    sizeOf p.2 < sizeOf (Json.obj kvs) := by
+  have h1 := Array.sizeOf_lt_of_mem h
+  have h2 : sizeOf p.2 < sizeOf p := by cases p; simp; omega
+  simp only [Json.obj.sizeOf_spec]; omega
+
+theorem item_lt {a : Array Json} {j : Json} (h : j ∈ a) : sizeOf j < sizeOf (Json.arr a) := by
+  have := Array.sizeOf_lt_of_mem h
+  simp only [Json.arr.sizeOf_spec]; omega
+
+/-- What `f` finds at a node and at every node below it, from the top, in
+order. -/
+def walk {α : Type} (f : Json → List α) (j : Json) : List α :=
+  f j ++ match j with
+    | .obj kvs => kvs.toList.attach.flatMap fun p => walk f p.1.2
+    | .arr a => a.toList.attach.flatMap fun p => walk f p.1
+    | _ => []
+termination_by j
+decreasing_by
+  · exact value_lt (Array.mem_toList_iff.mp p.2)
+  · exact item_lt (Array.mem_toList_iff.mp p.2)
+
+/-- `n` is `j`, or a value or an item somewhere in it. -/
+inductive Within : Json → Json → Prop
+  | self {j : Json} : Within j j
+  | value {n : Json} {kvs : Array (String × Json)} {p : String × Json} :
+      p ∈ kvs → Within n p.2 → Within n (.obj kvs)
+  | item {n j : Json} {a : Array Json} : j ∈ a → Within n j → Within n (.arr a)
+
+theorem walk_within {α : Type} {f : Json → List α} {x : α} :
+    ∀ (j : Json), x ∈ walk f j → ∃ n, Within n j ∧ x ∈ f n
+  | .obj kvs, h => by
+    unfold walk at h
+    rcases List.mem_append.mp h with h | h
+    · exact ⟨_, .self, h⟩
+    · obtain ⟨⟨p, hp⟩, _, h⟩ := List.mem_flatMap.mp h
+      have hp := Array.mem_toList_iff.mp hp
+      obtain ⟨n, hn, hx⟩ := walk_within p.2 h
+      exact ⟨n, .value hp hn, hx⟩
+  | .arr a, h => by
+    unfold walk at h
+    rcases List.mem_append.mp h with h | h
+    · exact ⟨_, .self, h⟩
+    · obtain ⟨⟨p, hp⟩, _, h⟩ := List.mem_flatMap.mp h
+      have hp := Array.mem_toList_iff.mp hp
+      obtain ⟨n, hn, hx⟩ := walk_within p h
+      exact ⟨n, .item hp hn, hx⟩
+  | .null, h | .bool _, h | .num _, h | .str _, h => by
+    unfold walk at h
+    exact ⟨_, .self, by simpa using h⟩
+termination_by j => j
+decreasing_by
+  · exact value_lt hp
+  · exact item_lt hp
+
+/-- A walk finds exactly what is found at some node of the tree. -/
+theorem mem_walk {α : Type} {f : Json → List α} {x : α} {j : Json} :
+    x ∈ walk f j ↔ ∃ n, Within n j ∧ x ∈ f n := by
+  refine ⟨walk_within j, ?_⟩
+  rintro ⟨n, hn, hx⟩
+  induction hn with
+  | self => unfold walk; exact List.mem_append_left _ hx
+  | value hp _ ih =>
+    unfold walk
+    exact List.mem_append_right _
+      (List.mem_flatMap.mpr ⟨⟨_, Array.mem_toList_iff.mpr hp⟩, List.mem_attach .., ih⟩)
+  | item hp _ ih =>
+    unfold walk
+    exact List.mem_append_right _
+      (List.mem_flatMap.mpr ⟨⟨_, Array.mem_toList_iff.mpr hp⟩, List.mem_attach .., ih⟩)
+
+/-- The texts of a tree, but for the values of the keys `skip` leaves out. -/
+def texts (skip : String → Bool) (j : Json) : List String :=
+  match j with
+  | .str s => [s]
+  | .obj kvs => kvs.toList.attach.flatMap fun p => if skip p.1.1 then [] else texts skip p.1.2
+  | .arr a => a.toList.attach.flatMap fun p => texts skip p.1
+  | _ => []
+termination_by j
+decreasing_by
+  · exact value_lt (Array.mem_toList_iff.mp p.2)
+  · exact item_lt (Array.mem_toList_iff.mp p.2)
+
+/-- The text `s` stands somewhere in the tree, not under a key `skip` leaves
+out. -/
+inductive Says (skip : String → Bool) (s : String) : Json → Prop
+  | str : Says skip s (.str s)
+  | value {kvs : Array (String × Json)} {p : String × Json} :
+      p ∈ kvs → skip p.1 = false → Says skip s p.2 → Says skip s (.obj kvs)
+  | item {j : Json} {a : Array Json} : j ∈ a → Says skip s j → Says skip s (.arr a)
+
+theorem says_texts {skip : String → Bool} {s : String} {j : Json} (h : Says skip s j) :
+    s ∈ j.texts skip := by
+  induction h with
+  | str => unfold texts; exact List.mem_singleton_self _
+  | value hp hs _ ih =>
+    unfold texts
+    refine List.mem_flatMap.mpr ⟨⟨_, Array.mem_toList_iff.mpr hp⟩, List.mem_attach .., ?_⟩
+    simp only [hs, Bool.false_eq_true, ↓reduceIte]; exact ih
+  | item hp _ ih =>
+    unfold texts
+    exact List.mem_flatMap.mpr ⟨⟨_, Array.mem_toList_iff.mpr hp⟩, List.mem_attach .., ih⟩
+
+/-- The tree with each node `f` replaces put in its place, from the top; what
+is put is not walked again. -/
+def substitute (f : Json → Option Json) (j : Json) : Json :=
+  match f j with
+  | some r => r
+  | none => match j with
+    | .obj kvs => .obj (kvs.attach.map fun p => (p.1.1, substitute f p.1.2))
+    | .arr a => .arr (a.attach.map fun p => substitute f p.1)
+    | j => j
+termination_by j
+decreasing_by
+  · exact value_lt p.2
+  · exact item_lt p.2
+
+/-- The tree with `f` applied to each object, from the bottom: to an object
+whose values are rewritten already. -/
+def rewrite (f : Array (String × Json) → Json) (j : Json) : Json :=
+  match j with
+  | .obj kvs => f (kvs.attach.map fun p => (p.1.1, rewrite f p.1.2))
+  | .arr a => .arr (a.attach.map fun p => rewrite f p.1)
+  | j => j
+termination_by j
+decreasing_by
+  · exact value_lt p.2
+  · exact item_lt p.2
+
 private def hex (n : Nat) : Char :=
   if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
 

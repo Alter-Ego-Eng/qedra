@@ -1,0 +1,623 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Line.price",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "price",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 90000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Line.quantity",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "quantity",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 90000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Line",
+      "invariants": [],
+      "name": "Line",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Order.lines",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 10
+          },
+          "name": "lines",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Line"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Order",
+      "invariants": [],
+      "name": "Order",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.width",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "width",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 90000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.depth",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "depth",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 90000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.volume",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "volume",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 2147483647,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.exponent",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "exponent",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 40,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.label",
+          "initial": {
+            "StringLit": {
+              "value": ""
+            }
+          },
+          "kind": "Value",
+          "length": 40,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "label",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.order",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "order",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Order"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Box",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "PowerOfTwo": {
+                  "exponent": {
+                    "AttrRef": {
+                      "attr": "Box.exponent"
+                    }
+                  }
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "IntLit": {
+                  "value": 0
+                }
+              }
+            }
+          },
+          "id": "Box.power",
+          "name": "power",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "PowerOfTwo": {
+                  "exponent": {
+                    "AttrRef": {
+                      "attr": "Box.width"
+                    }
+                  }
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "IntLit": {
+                  "value": 0
+                }
+              }
+            }
+          },
+          "id": "Box.farPower",
+          "name": "farPower",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Contains": {
+                  "part": {
+                    "StringLit": {
+                      "value": "x"
+                    }
+                  },
+                  "text": {
+                    "Slice": {
+                      "end": {
+                        "Binary": {
+                          "lhs": {
+                            "AttrRef": {
+                              "attr": "Box.width"
+                            }
+                          },
+                          "op": "Mul",
+                          "rhs": {
+                            "AttrRef": {
+                              "attr": "Box.depth"
+                            }
+                          }
+                        }
+                      },
+                      "start": {
+                        "IntLit": {
+                          "value": 1
+                        }
+                      },
+                      "text": {
+                        "AttrRef": {
+                          "attr": "Box.label"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Box.width"
+                    }
+                  },
+                  "op": "Ge",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Box.cut",
+          "name": "cut",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Presence": {
+                  "present": false,
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Box.order"
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "ElementsOf": {
+                  "all": true,
+                  "body": {
+                    "Binary": {
+                      "lhs": {
+                        "Binary": {
+                          "lhs": {
+                            "Member": {
+                              "attr": "Line.price",
+                              "object": {
+                                "ParamRef": {
+                                  "name": "line"
+                                }
+                              }
+                            }
+                          },
+                          "op": "Mul",
+                          "rhs": {
+                            "Member": {
+                              "attr": "Line.quantity",
+                              "object": {
+                                "ParamRef": {
+                                  "name": "line"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "op": "Ge",
+                      "rhs": {
+                        "IntLit": {
+                          "value": 0
+                        }
+                      }
+                    }
+                  },
+                  "list": "Order.lines",
+                  "object": {
+                    "AttrRef": {
+                      "attr": "Box.order"
+                    }
+                  },
+                  "var": "line"
+                }
+              }
+            }
+          },
+          "id": "Box.elements",
+          "name": "elements",
+          "params": []
+        }
+      ],
+      "name": "Box",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Box.Life",
+        "initial": "Box.Life.Idle",
+        "name": "Life",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Box.Life.Idle",
+            "name": "Idle",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [
+              {
+                "target": "Box.volume",
+                "value": {
+                  "Apply": {
+                    "argument": {
+                      "Binary": {
+                        "lhs": {
+                          "AttrRef": {
+                            "attr": "Box.width"
+                          }
+                        },
+                        "op": "Mul",
+                        "rhs": {
+                          "AttrRef": {
+                            "attr": "Box.depth"
+                          }
+                        }
+                      }
+                    },
+                    "function": "Floor",
+                    "others": [
+                      {
+                        "IntLit": {
+                          "value": 4
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "scale",
+              "params": []
+            },
+            "guard": null,
+            "id": "Box.Life[Idle->Idle on scale]",
+            "source": "Box.Life.Idle",
+            "target": "Box.Life.Idle",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Calculations inside a rounding, a power, a text and a condition on the\nelements of another object: each may leave 32-bit integers.",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Inner",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

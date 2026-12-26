@@ -53,8 +53,12 @@ theorem sound (m : Model) (h : check m = []) : Spec m := ...
 A diagnostic names the element by its qualified identifier, a stable rule
 identifier and a fix. qed maps it to the line of the model or of the
 patch. A rule silent while another is the root cause (here, a missing
-initial state) keeps reports short. `sorry` fails the build, so a rule
-cannot be added without its proof. Warnings (`SM.Stuck`, `SM.Never`) are
+initial state) keeps reports short. The rule is a value of the catalogue
+(`model/self/diagnostics.tuml`, changed by a patch), whose description says
+how it is proved (`Proof: sound.`); a theorem of the rule's name in
+`lean/Qed/Proofs/` states it. `scripts/check-proofs.sh` fails when the
+theorem is missing, says less than the catalogue claims, or uses `sorry`,
+so a rule cannot be added without its proof. Warnings (`SM.Stuck`, `SM.Never`) are
 sound findings kept outside the specification, so that they never refuse a
 correct model the analysis cannot decide. Add the rule to the table in
 [Diagnostics](../reference/diagnostics.md) and a golden case under

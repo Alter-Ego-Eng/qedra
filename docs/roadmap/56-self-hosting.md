@@ -496,6 +496,33 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   or more": the model language counts the lists of the object itself, not
   of a part of a parameter (`the number of the parts of the p`). That
   count comes first.
+  **What the gate proves (2026-12-26).** An audit of every rule the Lean
+  gates report. Before: 148 rules, one theorem per family; no theorem named
+  a rule, none covered a model accepted with warnings or the checks made
+  before calls are expanded, and several said nothing: decimals had no value
+  in the semantics (so theorems about them were true of nothing), and the
+  procedure gate and the kind tests compared expressions by an equality
+  opaque to proofs. The new theorems, and the back-to-back proofs of the
+  evaluators, found thirteen faults, seven of them wrong models accepted
+  (`changes/unreleased/fixed/2026-12-26-gate-*.md`). Now: 149 rules, each
+  with its theorem and its proof status in the catalogue (21 exact, 91
+  sound, 1 without false alarms, 30 by definition, 6 true findings),
+  compared with the Lean environment by `scripts/check-proofs.sh`; one
+  theorem for a whole run (`Qed.Proofs.run_sound`); the meanings of
+  expressions on ranges, on objects and on instances proved to agree
+  (`Qed.Agreement`); every step of an accepted model's machines keeps the
+  ranges, the lengths and the rules (`Qed.Safety`). Two rules more are
+  generated from the metamodel (an attribute is set once, names everywhere).
+  The proofs are read again by `leanchecker` and by nanoda, a checker in
+  Rust; both come with the Lean 4.36.0 toolchain (`leanexport`,
+  `nanoda_bin`), read our proofs, and cost under a minute together.
+  Left: the 30 rules proved by definition (instances, units, queries,
+  owners, actors, synonyms, preferences, marks) want a statement written
+  apart from the check; overflow is not checked in postconditions and in
+  queries; that `L.CallType` looks at every call is tested, not proved;
+  the JSON reader and printer are outside the theorems, as `partial`
+  functions; walks over expressions (`readsLinks`, `refs`, `callsIn`) are
+  written by hand, exhaustively, where the metamodel could generate them.
 - **56g. The bootstrap in CI.** A job that builds stage N with the pinned
   stage N-1 and checks:
   - `qed gen self` and every self transformation reproduce `generated/`

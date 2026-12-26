@@ -1,0 +1,27 @@
+Model Balances, version 1.
+> What the gate proves of decimals: values set, added, passed and given stay
+> within their ranges, and postconditions hold by arithmetic.
+
+Operation halve with value (decimal from 0 to 100) gives decimal from 0 to 100:
+  - the value times 0.5 otherwise
+
+An Account has:
+  - balance: decimal from 0 to 100, initially 50
+  - fee: decimal from 0 to 0.5, initially 0.25
+  - fees: list of at most 5 decimal from 0 to 1
+
+Rule "never negative" for an Account:
+  the balance is at least 0.
+
+State machine Life for an Account:
+  - states: Open (initial), Low, High
+  - on settle, Open becomes Open, then set the balance to the result of halve with (the balance)
+  - on note, Open becomes Open if the number of the fees is less than 5, then add the fee to the fees
+  - on drop, Open becomes Open, then set the balance to the fee times 2, afterwards the balance is at most 1
+  - on hold, Open becomes Open, then set the fee to 0.5, afterwards the balance is equal to the balance before the event and the fee is greater than 0.25
+  - on pay, Open becomes Open if the balance is at least 10.5, then set the balance to the balance minus 10.5
+  - on top up with amount (decimal from 0 to 100), Open becomes Open if the amount is less than 50 and the balance is at most 50, then set the balance to the balance plus the amount, afterwards the balance is less than 100
+  - on sort, Open becomes Low if the balance is less than 1
+  - on sort, Open becomes High if the balance is at least 1
+  - on back, Low becomes Open
+  - on back, High becomes Open

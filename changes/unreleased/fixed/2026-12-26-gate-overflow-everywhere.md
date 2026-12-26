@@ -1,0 +1,1 @@
+- `R.Overflow` looks inside roundings, powers of two, texts, arguments of calls and conditions on the elements of another object's list.

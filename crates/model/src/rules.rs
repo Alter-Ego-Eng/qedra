@@ -30,12 +30,16 @@ pub struct Entry {
     pub element: String,
     /// Whether it is a warning rather than an error.
     pub warning: bool,
+    /// How the rule is proved, as the catalogue says (`exact`, `sound`, `by
+    /// definition`, `no false alarm`, `true finding`): `scripts/check-proofs.sh`
+    /// compares it with the theorems of the Lean gate.
+    pub proof: String,
     /// What it requires, on one line.
     pub specification: String,
 }
 
 /// Split a value's description: its first line is `Element: X.` (or `Element:
-/// X; a warning.`), the rest what the rule requires.
+/// X; a warning.`), then `Proof: P.`, the rest what the rule requires.
 fn entry(list: &'static str, name: &str, description: &str) -> Entry {
     let (first, rest) = description.split_once('\n').unwrap_or((description, ""));
     let element = first.trim_start_matches("Element: ").trim_end_matches('.');
@@ -43,12 +47,18 @@ fn entry(list: &'static str, name: &str, description: &str) -> Entry {
         Some(e) => (e, true),
         None => (element, false),
     };
+    let (proof, rest) = match rest.trim_start().strip_prefix("Proof: ") {
+        Some(r) => r.split_once(".\n").unwrap_or((r, "")),
+        None => ("", rest),
+    };
+    let line = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
     Entry {
         list,
         code: dotted(name),
         element: element.to_string(),
         warning,
-        specification: rest.split_whitespace().collect::<Vec<_>>().join(" "),
+        proof: line(proof),
+        specification: line(rest),
     }
 }
 
@@ -95,12 +105,13 @@ lists!(
 /// The Markdown table of one list of the catalogue, as the reference
 /// (`docs/reference/diagnostics.md`) shows it.
 pub fn markdown(list: &str) -> String {
-    let mut s = String::from("| Rule | Element | Specification |\n| --- | --- | --- |\n");
+    let mut s =
+        String::from("| Rule | Element | Specification | Proof |\n| --- | --- | --- | --- |\n");
     for e in all().into_iter().filter(|e| e.list == list) {
         let warning = if e.warning { " (warning)" } else { "" };
         s.push_str(&format!(
-            "| `{}`{warning} | {} | {} |\n",
-            e.code, e.element, e.specification
+            "| `{}`{warning} | {} | {} | {} |\n",
+            e.code, e.element, e.specification, e.proof
         ));
     }
     s
@@ -154,7 +165,12 @@ mod tests {
         assert!(all.len() > 80);
         for e in &all {
             assert!(
-                !e.element.is_empty() && !e.specification.is_empty(),
+                !e.element.is_empty() && !e.specification.is_empty() && !e.proof.is_empty(),
+                "{e:?}"
+            );
+            // The first line is read whole: no part of it is left in a field.
+            assert!(
+                !e.element.contains('.') && !e.specification.contains("Proof:"),
                 "{e:?}"
             );
         }

@@ -156,7 +156,7 @@ impl<'p> World<'p> {
                 }))
             })
         };
-        let answer = match asked.applies.map_or(Truth::Yes, &truth) {
+        let answer = match asked.applies.map_or(Truth::Yes, truth) {
             Truth::No => None,
             Truth::Yes => Some(truth(asked.condition)),
             // It may not apply: only what fails or holds either way is said,

@@ -81,7 +81,7 @@ inductive Item where
   | ResourceItem (documentation : Option String) (name : String) (functions : Array Function)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Item.toJsonImpl : Item → Json
+def Item.toJsonImpl : Item → Json
   | .EnumItem documentation name cases => .obj #[("EnumItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("cases", (Json.ofArray toJson) cases)])]
   | .ResourceItem documentation name functions => .obj #[("ResourceItem", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("functions", (Json.ofArray toJson) functions)])]
 

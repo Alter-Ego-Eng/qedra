@@ -107,6 +107,9 @@ def Spec (m : Model) : Prop :=
   ∧ (∀ q ∈ classAssignments m, ∃ τ σ,
       (transitionCtx m (q.1, q.2.1)).attrType q.2.2.target = some τ
       ∧ HasType (transitionCtx m (q.1, q.2.1)) q.2.2.value σ ∧ Assignable τ σ)
+  -- A transition sets each attribute once: generated from the rule "an
+  -- attribute is set once" of `model/self/machines.tuml`.
+  ∧ (∀ p ∈ classTransitions m, Transition.anAttributeIsSetOnce p.2)
 
 /-! ## Explanations (diagnostic text only; not part of soundness) -/
 
@@ -232,10 +235,23 @@ def assignCheck (Γ : Ctx) (owner : Id) (a : Assignment) : Option Diagnostic :=
 def assignOk (m : Model) (q : Class × Transition × Assignment) : Option Diagnostic :=
   assignCheck (transitionCtx m (q.1, q.2.1)) q.2.1.id q.2.2
 
+/-- The attributes a transition sets more than once: what the diagnostic
+names. -/
+def setTwice (t : Transition) : List Id :=
+  let ts := t.effect.toList.map (·.target)
+  (ts.filter fun a => ts.count a > 1).eraseDups
+
+def setOnce (p : Class × Transition) : Option Diagnostic :=
+  require (Transition.anAttributeIsSetOnce p.2)
+    (err p.2.id ModelRule.EAssignTarget
+      s!"{" and ".intercalate ((setTwice p.2).map fun a => "the " ++ words (lastSegment a))} is set more than once: only the last value would stay"
+      "set each attribute once in a transition")
+
 def check (m : Model) : List Diagnostic :=
   report (classInvariants m) (invariantOk m)
   ++ report (classTransitions m) (guardOk m)
   ++ report (classAssignments m) (assignOk m)
+  ++ report (classTransitions m) setOnce
 
 /-! ## Soundness -/
 
@@ -270,11 +286,14 @@ theorem assignOk_sound {m : Model} {q : Class × Transition × Assignment} (h : 
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
+  have h4 := append_eq_nil_right h
+  have h := append_eq_nil_left h
   have h3 := append_eq_nil_right h
   have h2 := append_eq_nil_right (append_eq_nil_left h)
   have h1 := append_eq_nil_left (append_eq_nil_left h)
   exact ⟨fun p hp => invariantOk_sound (report_sound h1 p hp),
     fun p hp => guardOk_sound (report_sound h2 p hp),
-    fun q hq => assignOk_sound (report_sound h3 q hq)⟩
+    fun q hq => assignOk_sound (report_sound h3 q hq),
+    fun p hp => require_sound (report_sound h4 p hp)⟩
 
 end Qed.Expressions

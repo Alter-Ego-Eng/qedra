@@ -206,6 +206,14 @@ impl State {
 }
 
 #[rustfmt::skip]
+impl Transition {
+    /// Rule "an attribute is set once": the targets of the effect are distinct.
+    pub fn an_attribute_is_set_once(&self) -> bool {
+        crate::rule_terms::distinct(self.effect.iter().map(|y| &y.target))
+    }
+}
+
+#[rustfmt::skip]
 impl Event {
     /// Rule "the name of an event is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
     pub fn the_name_of_an_event_is_an_identifier(&self) -> bool {

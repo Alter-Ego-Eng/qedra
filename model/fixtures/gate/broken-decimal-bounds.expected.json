@@ -1,0 +1,58 @@
+[
+  {
+    "element": "Dial.called",
+    "hint": "choose the call only when the value fits, (\u2026 if the \u2026 is at most \u2026, otherwise \u2026), or narrow a range",
+    "message": "the value passed to steady for value may be anything from 0.5 to 1.5, outside the parameter's range (from 1 to 1.4)",
+    "rule": "L.CallPre",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.Turning[Idle->Idle on push]",
+    "hint": "narrow the range of a value it uses, or choose another value when it would leave the range",
+    "message": "a value added to the shares may become anything from 0 to 100, outside its range (from 0 to 1)",
+    "rule": "R.EffectRange",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.Turning[Idle->Idle on widen]",
+    "hint": "widen the range or length of the narrow, or narrow the result of widen",
+    "message": "widen may give anything from 0.5 to 1.5, but the narrow holds values from 1 to 1.4",
+    "rule": "B.Post",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.Turning[Idle->Idle on scale]",
+    "hint": "add a condition such as \"if the ... is less than ...\", or narrow a range",
+    "message": "the value passed to scale for value may be anything from 0.5 to 1.5, outside the parameter's range (from 1 to 1.4)",
+    "rule": "B.Pre",
+    "severity": "Error"
+  },
+  {
+    "element": "keep",
+    "hint": "add a case for the values outside, before it, or widen the contract's range",
+    "message": "the \"otherwise\" case of keep may give anything from 0.5 to 1.5, but the contract promises from 1 to 1.4",
+    "rule": "L.Meets",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.initiallyBroken",
+    "hint": "change an initial value so that the rule holds, or change the rule",
+    "message": "a new Dial breaks the rule \"initially broken\": its initial values do not meet it",
+    "rule": "R.InitialRule",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.Turning[Right->Idle on back]",
+    "hint": "check the effects against it, or add to the condition (\"if \u2026\") what it needs; the gate proves sums and differences over the ranges",
+    "message": "the gate cannot prove the postcondition from the condition, the effects and the ranges",
+    "rule": "P.Unproved",
+    "severity": "Error"
+  },
+  {
+    "element": "Dial.Turning[Idle->Right on turn]",
+    "hint": "add to one condition the opposite of a part of the other (\"the remaining is greater than 100\" against \"the remaining is at most 100\"), or compare the same value with two different values of an enumeration",
+    "message": "\"on turn, Idle becomes Right\" and \"on turn, Idle becomes Left\" may both be able to happen: no part of one condition is shown to exclude a part of the other",
+    "rule": "SM.Exclusive",
+    "severity": "Warning"
+  }
+]

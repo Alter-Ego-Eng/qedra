@@ -1,0 +1,803 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Dial.ratio",
+          "initial": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "ratio",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 15,
+            "maxExcluded": false,
+            "min": 5,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Dial.narrow",
+          "initial": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "narrow",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 14,
+            "maxExcluded": false,
+            "min": 10,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Dial.share",
+          "initial": {
+            "DecimalLit": {
+              "value": "0.5"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "share",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 2,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Dial.shares",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 5
+          },
+          "name": "shares",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 1,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Dial",
+      "invariants": [
+        {
+          "description": "Holds of every ratio: not a rule that can never hold.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Dial.ratio"
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "IntLit": {
+                  "value": 0
+                }
+              }
+            }
+          },
+          "id": "Dial.positive",
+          "name": "positive",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Dial.share"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 1
+                }
+              }
+            }
+          },
+          "id": "Dial.initiallyBroken",
+          "name": "initiallyBroken",
+          "params": []
+        },
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Invoke": {
+                  "args": [
+                    {
+                      "AttrRef": {
+                        "attr": "Dial.ratio"
+                      }
+                    }
+                  ],
+                  "operation": "steady"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 1
+                }
+              }
+            }
+          },
+          "id": "Dial.called",
+          "name": "called",
+          "params": []
+        }
+      ],
+      "name": "Dial",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Dial.Turning",
+        "initial": "Dial.Turning.Idle",
+        "name": "Turning",
+        "states": [
+          {
+            "description": null,
+            "final": false,
+            "id": "Dial.Turning.Idle",
+            "name": "Idle",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "final": false,
+            "id": "Dial.Turning.Left",
+            "name": "Left",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "final": false,
+            "id": "Dial.Turning.Right",
+            "name": "Right",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [
+              {
+                "args": [
+                  {
+                    "AttrRef": {
+                      "attr": "Dial.ratio"
+                    }
+                  }
+                ],
+                "operation": "scale",
+                "refuse": false,
+                "target": "Dial.narrow"
+              }
+            ],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "scale",
+              "params": []
+            },
+            "guard": null,
+            "id": "Dial.Turning[Idle->Idle on scale]",
+            "source": "Dial.Turning.Idle",
+            "target": "Dial.Turning.Idle",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [
+              {
+                "args": [
+                  {
+                    "AttrRef": {
+                      "attr": "Dial.ratio"
+                    }
+                  }
+                ],
+                "operation": "widen",
+                "refuse": false,
+                "target": "Dial.narrow"
+              }
+            ],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "widen",
+              "params": []
+            },
+            "guard": null,
+            "id": "Dial.Turning[Idle->Idle on widen]",
+            "source": "Dial.Turning.Idle",
+            "target": "Dial.Turning.Idle",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "push",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "part",
+                  "namedKind": null,
+                  "range": {
+                    "decimals": null,
+                    "max": 100,
+                    "maxExcluded": false,
+                    "min": 0,
+                    "minExcluded": false,
+                    "unbounded": null
+                  },
+                  "sensitivity": null,
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Decimal"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Count": {
+                    "list": "Dial.shares"
+                  }
+                },
+                "op": "Lt",
+                "rhs": {
+                  "IntLit": {
+                    "value": 5
+                  }
+                }
+              }
+            },
+            "id": "Dial.Turning[Idle->Idle on push]",
+            "source": "Dial.Turning.Idle",
+            "target": "Dial.Turning.Idle",
+            "updates": [
+              {
+                "op": "Append",
+                "target": "Dial.shares",
+                "value": {
+                  "ParamRef": {
+                    "name": "part"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "turn",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Dial.share"
+                  }
+                },
+                "op": "Gt",
+                "rhs": {
+                  "IntLit": {
+                    "value": 0
+                  }
+                }
+              }
+            },
+            "id": "Dial.Turning[Idle->Left on turn]",
+            "source": "Dial.Turning.Idle",
+            "target": "Dial.Turning.Left",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "turn",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Dial.share"
+                  }
+                },
+                "op": "Lt",
+                "rhs": {
+                  "IntLit": {
+                    "value": 1
+                  }
+                }
+              }
+            },
+            "id": "Dial.Turning[Idle->Right on turn]",
+            "source": "Dial.Turning.Idle",
+            "target": "Dial.Turning.Right",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "back",
+              "params": []
+            },
+            "guard": null,
+            "id": "Dial.Turning[Left->Idle on back]",
+            "source": "Dial.Turning.Left",
+            "target": "Dial.Turning.Idle",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Dial.share"
+                  }
+                },
+                "op": "Ge",
+                "rhs": {
+                  "IntLit": {
+                    "value": 1
+                  }
+                }
+              }
+            },
+            "calls": [],
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "back",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Dial.share"
+                  }
+                },
+                "op": "Gt",
+                "rhs": {
+                  "IntLit": {
+                    "value": 0
+                  }
+                }
+              }
+            },
+            "id": "Dial.Turning[Right->Idle on back]",
+            "source": "Dial.Turning.Right",
+            "target": "Dial.Turning.Idle",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Values between two whole numbers: none of these is within the bounds of\nwhole numbers a decimal's range holds.",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Fractions",
+  "operations": [
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "scale",
+      "measure": null,
+      "name": "scale",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "value",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 14,
+            "maxExcluded": false,
+            "min": 10,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": 1,
+          "max": 14,
+          "maxExcluded": false,
+          "min": 10,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Decimal"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "widen",
+      "measure": null,
+      "name": "widen",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "value",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 15,
+            "maxExcluded": false,
+            "min": 5,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": 1,
+          "max": 15,
+          "maxExcluded": false,
+          "min": 5,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Decimal"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [
+        {
+          "condition": null,
+          "kind": null,
+          "result": {
+            "ParamRef": {
+              "name": "value"
+            }
+          }
+        }
+      ],
+      "context": null,
+      "description": null,
+      "id": "keep",
+      "measure": null,
+      "name": "keep",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "value",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 15,
+            "maxExcluded": false,
+            "min": 5,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": 1,
+          "max": 14,
+          "maxExcluded": false,
+          "min": 10,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Decimal"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [
+        {
+          "condition": null,
+          "kind": null,
+          "result": {
+            "ParamRef": {
+              "name": "value"
+            }
+          }
+        }
+      ],
+      "context": null,
+      "description": null,
+      "id": "steady",
+      "measure": null,
+      "name": "steady",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "value",
+          "namedKind": null,
+          "range": {
+            "decimals": 1,
+            "max": 14,
+            "maxExcluded": false,
+            "min": 10,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Decimal"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": 1,
+          "max": 14,
+          "maxExcluded": false,
+          "min": 10,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Decimal"
+          }
+        },
+        "unit": null
+      }
+    }
+  ],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

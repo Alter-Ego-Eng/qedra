@@ -26,6 +26,7 @@ for s in model/sessions/*/; do
     while read -r p; do profiles="$profiles --profile $p"; done <"$s/profiles"
   fi
   cp "$model" "$work/before.tuml"
+  rm -f "$work/transcript.json"
   set +e
   # shellcheck disable=SC2086
   "$qed" change "$model" --request-file "$s/request.txt" --patches $patches \

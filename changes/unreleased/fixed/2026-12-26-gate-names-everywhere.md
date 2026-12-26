@@ -1,0 +1,1 @@
+- `S.Identifier` checks the names of models, operations, queries, derived values, actors, instances and every parameter, and `S.UniqueId` the ids of operations, queries and derived values: the gate, asked directly, accepted a name such as `width; int x`.

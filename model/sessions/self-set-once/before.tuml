@@ -1,0 +1,136 @@
+Model Machines, version 1, uses Expressions and Types.
+> The state machines of classes: states, transitions, their events and effects.
+
+An Attribute is defined in Qed.
+
+An Operation is defined in Qed.
+
+A ListOp is one of: Append, Clear.
+
+A StateMachine has:
+> The behaviour of a class: states and the events that move between them.
+  - id: identifier
+  - name: text
+  - initial: reference to State
+    > The state a new object starts in.
+  - states: one or more State
+  - transitions: list of Transition
+  - description: optional text
+
+Rule "transition ends are states" for a StateMachine:
+  for each transition of the transitions, (there is a state of the states such that the id of the state is equal to the source of the transition) and (there is a state of the states such that the id of the state is equal to the target of the transition).
+> A transition leaves a state of the machine and enters one (catalogue entry
+> SM.Endpoints).
+
+Rule "no exit from a final state" for a StateMachine:
+  for each transition of the transitions, for each state of the states, the id of the state is not equal to the source of the transition or the final of the state is equal to false.
+> Nothing leaves a final state (catalogue entry SM.FinalNoExit).
+
+Rule "the initial state is a state" for a StateMachine:
+  there is a state of the states such that the id of the state is equal to the initial.
+> The state a new object starts in is one of the machine's (catalogue entry
+> SM.Initial).
+
+Rule "every state is reachable" for a StateMachine:
+  for each state of the states, the id of the state is reachable from the initial through the transitions from the source to the target.
+> Some sequence of transitions leads from the initial state to each state
+> (catalogue entry SM.Reachable).
+
+Rule "the name of a state machine is an identifier" for a StateMachine:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+Rule "transitions are deterministic" for a StateMachine:
+  no two transitions such that the guard of the transition is absent have the same source and the same name of the event.
+> Two transitions from one state on one event without a condition would
+> leave the next state to chance.
+
+A State has:
+  - id: identifier
+  - name: text
+  - final: boolean
+  - description: optional text
+  - synonyms: list of text
+    > Other names the state is also called (`Running (also called
+    > Active)`), read as the state wherever its name is (catalogue entry
+    > S.Synonym).
+
+Rule "the name of a state is an identifier" for a State:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+A Transition has:
+> A change of state on an event, optionally guarded, with effects.
+  - id: identifier
+  - source: reference to State
+  - target: reference to State
+  - event: Event
+  - guard: optional Expr
+    > A boolean condition; the transition happens only when it holds.
+  - effect: list of Assignment
+  - description: optional text
+  - updates: list of ListUpdate
+    > Changes of list attributes (`add the amount to the doses`, `clear
+    > the doses`); like assignments, they read the values from before the
+    > event.
+  - calls: list of Call
+    > Attributes set to the result of an operation (`set the level to the
+    > result of parse level with (the code) or refuse`); like assignments,
+    > the arguments read the values from before the event.
+  - afterwards: optional Expr
+    > A postcondition (`afterwards the delivered is at most 5000`): a
+    > boolean condition on the values after the event, which may read the
+    > values from before it (`the delivered before the event`). The gate
+    > proves it from the condition and the effects.
+  - after: optional integer
+    > A timed transition (`after 30 seconds, Alarmed becomes Idle`): the
+    > milliseconds spent in the source state before it happens; its event
+    > is `time passes`. qed lowers it before the gate and the generators
+    > read the model: a `time in state` attribute and a `time passes with
+    > elapsed` event.
+
+An Event has:
+  - name: text
+  - params: list of Parameter
+
+Rule "the name of an event is an identifier" for an Event:
+  the name starts with a lowercase letter and the name has only letters and digits.
+> Like `itemCount`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An Assignment has:
+  - target: reference to Attribute
+  - value: Expr
+
+A ListUpdate has:
+  - target: reference to Attribute
+  - op: ListOp
+  - value: optional Expr
+    > The element added, for `Append`.
+
+A Call has:
+  - target: reference to Attribute
+  - operation: reference to Operation
+  - args: list of Expr
+  - refuse: boolean
+    > The call says `or refuse`: if the operation refuses, so does the
+    > event.
+
+Requirement "QED-SYS-3 sound state machines".
+> The state machines qed generates behave as written: they start in one
+> of their states, reach every state, never leave a final one, and never
+> leave the next state to chance (system requirement of qed itself,
+> step 27).
+
+Requirement "QED-SRS-5 states and transitions" for a StateMachine, refining "QED-SYS-3 sound state machines":
+> The initial state and the ends of every transition are states of the
+> machine, each state is reached from the initial one, nothing leaves a
+> final state, and two transitions without a condition never share a
+> state and an event.
+  - Rule "the initial state is a state"
+  - Rule "transition ends are states"
+  - Rule "every state is reachable"
+  - Rule "no exit from a final state"
+  - Rule "transitions are deterministic"

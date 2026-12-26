@@ -12,9 +12,11 @@ the bounds of the state show the list is not empty.
   as generated code evaluates them. Quantifier bodies are sites of their own
   (`Ranges.bodies`).
 
-Every end written in the model must be one the gate follows: as many places
-as `EndOf` nodes in the model's JSON, or the gate says where it does not
-follow them (in a postcondition, a query, a call's argument).
+`sound` proves it of the ends that are evaluated, wherever in a rule, a
+condition, an effect, a call or a body (`Ranges.Runs`). Every end written in
+the model must be one the gate follows: as many places as `EndOf` nodes in
+the model's JSON, or the gate says where it does not follow them (in a
+postcondition, a query).
 -/
 import QedJson
 import Qed.Report
@@ -27,48 +29,101 @@ open Qed.Diagnostics (ModelRule)
 
 /-! ## Where the ends of lists are read -/
 
+mutual
 /-- The ends of lists in an expression, each with the bounds of the state it
-is read in. -/
+is read in. Quantifier bodies are sites of their own. -/
 def ends (B : Bounds) : Expr → List (Bounds × Id)
   | .EndOf a _ => [(B, a)]
   | .Choice c a b => ends B c ++ ends (refine B c) a ++ ends (refineFalse B c) b
   | .Binary .And l r => ends B l ++ ends (refine B l) r
   | .Binary .Or l r => ends B l ++ ends (refineFalse B l) r
-  | .Binary _ l r => ends B l ++ ends B r
-  | .Unary _ x => ends B x
-  | .Length t => ends B t
-  | .Convert t _ _ => ends B t
-  | .Contains t p => ends B t ++ ends B p
-  | .Member o _ => ends B o
-  | .Presence v _ => ends B v
-  | .TextTest t _ => ends B t
-  | .Concat a b => ends B a ++ ends B b
+  | .Binary _ l r | .Contains l r | .Concat l r | .Reachable l r _ _ _ | .OneOf l r _ =>
+    ends B l ++ ends B r
   | .Slice t s e => ends B t ++ ends B s ++ ends B e
-  | .Lowercase t => ends B t
-  | .Spell _ _ t _ => ends B t
-  | .EachWord _ _ t _ => ends B t
-  | .OneOf v o _ => ends B v ++ ends B o
-  | .Repeat _ s _ _ _ => ends B s
-  | _ => []
+  | .Unary _ e | .Length e | .Convert e _ _ | .PowerOfTwo e | .Member e _ | .Presence e _
+  | .TextTest e _ | .KindTest e _ | .LinkedFrom e _ | .Lowercase e | .Formula e
+  | .Repeat _ e _ _ _ | .Spell _ _ e _ | .EachWord _ _ e _ | .ElementsOf _ _ e _ _
+  | .Parts _ _ e _ => ends B e
+  | .Invoke _ args => endsOfArgs B args
+  | .Apply _ x others => ends B x ++ endsOfArgs B others
+  | .BoolLit _ | .IntLit _ | .DecimalLit _ | .StringLit _ | .EnumLit _ | .AttrRef _
+  | .ParamRef _ | .Before _ | .DerivedRef _ | .Extreme _ _ _ | .AllDistinct _
+  | .Count _ | .Sum _ | .Linked _ | .LinkedCount _ | .Exists _ _ _ | .ForAll _ _ _
+  | .Accumulate _ _ _ | .Consecutive _ _ _ _ | .Distinct _ _ _ _ _ | .LinkedEach _ _ _ _
+  | .LinkedSum _ _ _ => []
+def endsOfArgs (B : Bounds) : ExprList → List (Bounds × Id)
+  | .nil => []
+  | .cons h t => ends B h ++ endsOfArgs B t
+end
+
+/-- Every end that is read is followed, with bounds that hold where it is. -/
+theorem ends_here {ρ : Env} {e : Expr} {a : Id} {w : ListEnd} (h : Here ρ e (.EndOf a w)) :
+    ∀ B, Fits B ρ → ∃ q ∈ ends B e, q.2 = a ∧ Fits q.1 ρ := by
+  generalize hn : Expr.EndOf a w = n at h
+  induction h with
+  | self => intro B hB; subst hn; exact ⟨_, List.mem_singleton_self _, rfl, hB⟩
+  | @part e p n hp _ ih =>
+    intro B hB
+    have args : ∀ {x : Expr} {l : ExprList} {c : Bounds × Id}, Arg x l → c ∈ ends B x →
+        c ∈ endsOfArgs B l := by
+      intro x l c ha hm
+      induction ha with
+      | head => simp only [endsOfArgs, List.mem_append]; exact .inl hm
+      | tail _ ih => simp only [endsOfArgs, List.mem_append]; exact .inr ih
+    cases hp with
+    | argument ha =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      exact ⟨c, by simp only [ends]; exact args ha hc, h⟩
+    | others ha =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      exact ⟨c, by simp only [ends, List.mem_append]; exact .inr (args ha hc), h⟩
+    | chosen ht =>
+      obtain ⟨c, hc, h⟩ := ih hn _ (refine_sound _ B hB ht)
+      exact ⟨c, by simp only [ends, List.mem_append]; exact .inl (.inr hc), h⟩
+    | other ht =>
+      obtain ⟨c, hc, h⟩ := ih hn _ (refineFalse_sound _ B hB ht)
+      exact ⟨c, by simp only [ends, List.mem_append]; exact .inr hc, h⟩
+    | @left op l r =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      refine ⟨c, ?_, h⟩
+      cases op <;> simp only [ends, List.mem_append] <;> exact .inl hc
+    | @right op l r h1 h2 =>
+      cases op with
+      | And =>
+        obtain ⟨c, hc, h⟩ := ih hn _ (refine_sound _ B hB (h1 rfl))
+        exact ⟨c, by simp only [ends, List.mem_append]; exact .inr hc, h⟩
+      | Or =>
+        obtain ⟨c, hc, h⟩ := ih hn _ (refineFalse_sound _ B hB (h2 rfl))
+        exact ⟨c, by simp only [ends, List.mem_append]; exact .inr hc, h⟩
+      | _ =>
+        obtain ⟨c, hc, h⟩ := ih hn B hB
+        exact ⟨c, by simp only [ends, List.mem_append]; exact .inr hc, h⟩
+    | _ =>
+      obtain ⟨c, hc, h⟩ := ih hn B hB
+      refine ⟨c, ?_, h⟩
+      simp only [ends, List.mem_append]
+      simp only [hc, or_true, true_or]
 
 /-- Every end read in the model, with its element and its bounds. -/
 def places (m : Model) : List (Id × Bounds × Id) :=
   (sites m).flatMap fun s =>
     (ends (refineOpt s.bounds s.guard) s.expr).map fun p => (s.element, p.1, p.2)
 
+/-- An end of a list at a node of a JSON tree. -/
+def endAt : Json → List _root_.Unit
+  | .obj #[("EndOf", _)] => [()]
+  | _ => []
+
 /-- The ends of lists as written: `EndOf` nodes in a JSON tree. -/
-partial def written : Json → Nat
-  | .obj kvs =>
-    (match kvs.toList with
-      | [("EndOf", _)] => 1
-      | _ => 0) + (kvs.toList.map fun (_, v) => written v).sum
-  | .arr items => (items.toList.map written).sum
-  | _ => 0
+def written (j : Json) : Nat := (j.walk endAt).length
 
 /-! ## Specification -/
 
+/-- Whenever a rule, a condition, an effect, a call or a body reads the first
+or the last element of a list, wherever in it, the list is not empty. -/
 def Spec (m : Model) : Prop :=
-  ∀ p ∈ places m, ∀ ρ, Fits p.2.1 ρ → ∀ xs, ρ.list p.2.2 = some xs → xs ≠ []
+  ∀ s ∈ baseSites m, ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
+    ∀ ρ' a w, Runs ρ s.expr ρ' (.EndOf a w) → ∀ xs, ρ'.list a = some xs → xs ≠ []
 
 /-! ## Checks -/
 
@@ -87,7 +142,7 @@ def followedCheck (m : Model) : List Diagnostic :=
   if (places m).length == n then []
   else [err m.name ModelRule.RListEnd
     s!"{n - (places m).length} first or last element(s) of lists are where the gate does not follow them yet"
-    "read the first or last element of a list in rules, guards, effects and bodies; not in postconditions, queries or the arguments of calls"]
+    "read the first or last element of a list in rules, guards, effects and bodies; not in postconditions or queries"]
 
 def check (m : Model) : List Diagnostic :=
   report (places m) endOk ++ followedCheck m
@@ -110,7 +165,11 @@ theorem endOk_sound {p : Id × Bounds × Id} (h : endOk p = none) :
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
-  intro p hp
-  exact endOk_sound (report_sound (append_eq_nil_left h) p hp)
+  intro s hs ρ hB hg ρ' a w hrun xs hxs
+  obtain ⟨s', hs', hf, hm⟩ := site_of_run hs hB hg hrun
+  obtain ⟨q, hq, ha, hfq⟩ := ends_here hm _ hf
+  have hp : (s'.element, q.1, q.2) ∈ places m :=
+    List.mem_flatMap.mpr ⟨s', hs', List.mem_map.mpr ⟨q, hq, rfl⟩⟩
+  exact endOk_sound (report_sound (append_eq_nil_left h) _ hp) ρ' hfq xs (ha ▸ hxs)
 
 end Qed.Ends

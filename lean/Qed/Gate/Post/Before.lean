@@ -169,6 +169,15 @@ theorem sumVals_append (xs : List Val) (x : Val) (s : Int) (h : sumVals (xs ++ [
       exact ⟨u + s', v, by simp [sumVals, h1], h2, by omega⟩
     | _ => simp [sumVals] at h
 
+/-- An operator gives what it gave when its sides give what they gave. -/
+theorem binop_mono {op : BinaryOp} {a b a' b' : Option Val} {w : Val}
+    (ha : ∀ x, a = some x → a' = some x) (hb : ∀ y, b = some y → b' = some y)
+    (h : binop op a b = some w) : binop op a' b' = some w := by
+  rcases binop_some h with ⟨rfl, hl, rfl⟩ | ⟨rfl, hl, rfl⟩ | ⟨x, y, hx, hy, _⟩
+  · rw [ha _ hl]; rfl
+  · rw [ha _ hl]; rfl
+  · rw [ha x hx, hb y hy, ← h, hx, hy]
+
 /-- Whatever the postcondition gives after the event, its reading before the
 event gives the same: so if the reading before is always true, so is the
 postcondition after. -/
@@ -243,7 +252,7 @@ theorem wp_sound (ρ : Env) (t : Transition) :
         simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hw
         obtain ⟨ys, ⟨xs, hxs, hys⟩, rfl⟩ := hw
         obtain ⟨x, _, rfl⟩ := hys
-        simp [eval, hxs, binop, intOp]
+        simp [eval, hxs, intOp]
       next hv =>
         cases h
         rw [hv] at hw
@@ -270,7 +279,7 @@ theorem wp_sound (ρ : Env) (t : Transition) :
         obtain ⟨ys, ⟨xs, hxs, hys⟩, s, hs, rfl⟩ := hw
         obtain ⟨x, hx, rfl⟩ := hys
         obtain ⟨s', u, h1, rfl, rfl⟩ := sumVals_append xs x s hs
-        simp [eval, hxs, h1, hx, binop, intOp]
+        simp [eval, hxs, h1, hx, intOp]
       next hv =>
         cases h
         rw [hv] at hw
@@ -313,12 +322,7 @@ theorem wp_sound (ρ : Env) (t : Transition) :
     next l' r' hl hr =>
       cases h
       simp only [eval] at hw ⊢
-      cases hx : eval (after ρ t) l with
-      | none => rw [hx] at hw; simp [binop] at hw
-      | some x =>
-        cases hy : eval (after ρ t) r with
-        | none => rw [hy] at hw; cases x <;> simp [binop] at hw
-        | some y => rw [ihl l' hl x hx, ihr r' hr y hy]; rw [hx, hy] at hw; exact hw
+      exact binop_mono (ihl l' hl) (ihr r' hr) hw
     next => cases h
   | Length e ih =>
     intro q h w hw

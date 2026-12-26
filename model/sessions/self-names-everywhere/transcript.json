@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-names-everywhere/before.tuml",
+  "change": "Check every name that reaches generated code, not only those of classes, attributes, states and associations: the names of the model itself, of operations, queries, derived values and actors are identifiers too, and operations, queries and derived values have ids of their own (S.Identifier, S.UniqueId). An IR written by another tool could put any text there.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  Rule \"the name of a model is an identifier\" for a Model:\n    the name starts with a capital letter and the name has only letters and digits.\n  > Like `Shop`: no markup or other stray character reaches generated code\n  > (catalogue entry S.Identifier).\n\n  Rule \"the name of an operation is an identifier\" for an Operation:\n    the name starts with a lowercase letter and the name has only letters and digits.\n  > Like `faultMargin`: no markup or other stray character reaches generated\n  > code (catalogue entry S.Identifier).\n\n  Rule \"the name of a query is an identifier\" for a Query:\n    the name starts with a lowercase letter and the name has only letters and digits.\n  > Like `openOrders`: no markup or other stray character reaches generated\n  > code (catalogue entry S.Identifier).\n\n  Rule \"the name of a derived value is an identifier\" for a Derived:\n    the name starts with a lowercase letter and the name has only letters and digits.\n  > Like `itemCount`: no markup or other stray character reaches generated code\n  > (catalogue entry S.Identifier).\n\n  Rule \"the name of an actor is an identifier\" for an Actor:\n    the name starts with a capital letter and the name has only letters and digits.\n  > Like `Editor`: no markup or other stray character reaches generated code\n  > (catalogue entry S.Identifier).\n\nReplace:\n  Rule \"every element has its own id\" for a Model:\n    the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations followed by the ids of the operations followed by the ids of the queries followed by the ids of the derived of the classes are distinct.\n  > Diagnostics, traces and patches name an element by its id, so no two\n  > elements of a model share one (catalogue entry S.UniqueId).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
