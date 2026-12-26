@@ -8,11 +8,17 @@ process.
 
 ## Who needs it, and for what
 
-- **ink** runs `qed` and `qed-check` and reads their [JSON
-  contract](../reference/json-contract.md) for each step of a design: a process,
-  a file and a parse of the whole model per question. It keeps the model in
-  memory, asks often (check, evaluate preferences, apply a small change) and
-  wants the answer while a person waits.
+- **ink** calls qed from Python, as a process: `fmt`, `check`, `parse` and
+  `apply --dry-run` when an agent writes or edits a design, `ir lower` when it
+  is built. Speed is not its problem (measured there on 2026-12-26: 11 to 29 ms
+  for `fmt`, `parse` and `ir lower`, 76 to 143 ms for `check`). It asks for, most
+  useful first: named texts in memory, instead of a temporary directory written
+  for each request so that `uses` resolves; problems as data, and no panic that
+  takes its server down, since the input is not trusted; the evaluation of
+  lowered rules on facts it supplies, with "unknown" where one is missing, which
+  it wrote itself; a smaller install (`qed` as it builds it is 296 MB, with
+  its debug information). It would not give up results equal to the command's
+  byte for byte, a version it can pin, and a time limit.
 - **A downstream project in Python** generates its store and servers from a
   model in its build, and reads the model in tests and tools. It wants a
   dependency that `pip` installs and pins, not a binary each machine must find.
@@ -73,8 +79,9 @@ Python, Kotlin and Swift from one description, at the price of its own runtime.
   sessions, the gate's fixtures, the generated files), byte for byte against the
   command. That test is what a binding is.
 - **No fault of qed ends the program that uses it**: a panic becomes an error at
-  the border; the size, the depth and the time of a model from outside are
-  limited. A process gives this for nothing, a library must earn it: it is the
+  the border; the size and the depth of a model from outside are limited. A call
+  takes a time limit and can be cancelled: a process can be killed, a call in a
+  library cannot, so the work itself looks at the clock. A process gives this for nothing, a library must earn it: it is the
   reason to keep the process as a choice.
 - **Threads.** Lean's runtime wants each thread registered; the library does
   this, and is tried under many threads.
@@ -85,9 +92,8 @@ Python, Kotlin and Swift from one description, at the price of its own runtime.
 
 ## To measure first
 
-- What a call costs today, by part (start, reading, gate, output), on a model of
-  ink's and on a large one: a checker that stays open may give most of the gain
-  for little work.
+- What a call costs on a large model, by part (start, reading, gate, output):
+  on ink's the whole is under 150 ms, so speed alone does not justify a binding.
 - The size of a wheel with Lean's runtime linked in: its shared library is over
   200 MB, a static link holds only what is used (`qed-check` is 9 MB).
 - Whether linking the runtime into Python, Node and Java starts and stops
@@ -96,9 +102,10 @@ Python, Kotlin and Swift from one description, at the price of its own runtime.
 ## Steps
 
 - **60a.** `qedra-core`: the commands' work as a library, the binary on top;
-  the measurements; a checker that stays open (`qed-check --serve`).
-- **60b.** Python, with generated types, against the shared cases; tried in the
-  downstream project's build.
+  texts in memory, time limits; a release build without debug information.
+- **60b.** Python first, which both projects use: wheels with generated types,
+  against the shared cases; the gate as the process it is, inside the wheel.
+  With `evaluate`: rules on facts supplied, three-valued.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
   53).
@@ -106,5 +113,4 @@ Python, Kotlin and Swift from one description, at the price of its own runtime.
 - **60f.** Command cartridges written against the library: a function in Python
   or TypeScript that takes the model and gives files (step 50).
 
-Open, to ask before 60a: which language ink calls qed from, and which calls it
-makes most; which of the packages' names to reserve.
+Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.
