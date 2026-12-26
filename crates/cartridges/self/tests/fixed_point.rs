@@ -39,10 +39,11 @@ fn generated_self_is_a_fixed_point() {
         // their printer and the transformation that makes them, compiled
         // (step 56a); with transformations and patches, their printer;
         // with the sentences, patches and transformations, their parser
-        // too (step 56b); with the library, its operations, reference and
-        // binding (step 60).
+        // too (step 56b); with the library, its operations, its reference
+        // and the files of its bindings, three for Python and four for
+        // Node (step 60).
         let expected = match model.name.as_str() {
-            "Library" => 7,
+            "Library" => 11,
             "Sentences" => 5,
             "Patches" | "Transformation" => 4,
             _ => 2,

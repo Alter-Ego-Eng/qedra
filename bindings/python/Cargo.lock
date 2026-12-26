@@ -205,7 +205,6 @@ version = "0.1.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-sql-postgres",
- "qedra-cartridge-typescript-types",
  "tuml",
 ]
 
