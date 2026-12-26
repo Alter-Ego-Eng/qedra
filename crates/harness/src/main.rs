@@ -42,7 +42,27 @@ use checking::*;
 mod tools;
 use tools::*;
 
+/// The stack of the command: more than the deepest sentence that is read
+/// takes (`tuml::NESTING`). Only what is used of it takes memory.
+const STACK: usize = 256 << 20;
+
 fn main() -> ExitCode {
+    let command = std::thread::Builder::new()
+        .name("main".into())
+        .stack_size(STACK)
+        .spawn(command_line);
+    match command.map(std::thread::JoinHandle::join) {
+        Ok(Ok(code)) => code,
+        // A panic, already told.
+        Ok(Err(_)) => ExitCode::from(101),
+        Err(e) => {
+            eprintln!("qed: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn command_line() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args.as_slice() {
@@ -330,6 +350,10 @@ fn generate(
             .join(&p.name)
             .join(&made.service),
     };
+    // A generator that refuses leaves nothing half written.
+    if let Some(e) = made.failed {
+        return Err(e.into());
+    }
     let mut stale = Vec::new();
     for (id, files) in &made.files {
         let base = match p.output {
@@ -337,9 +361,6 @@ fn generate(
             None => base.join(id),
         };
         sync_files(files, &base, check, &mut stale)?;
-    }
-    if let Some(e) = made.failed {
-        return Err(e.into());
     }
     if stale.is_empty() {
         Ok(())
