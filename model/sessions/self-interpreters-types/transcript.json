@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-interpreters-types/before.tuml",
+  "change": "Two transformations were added, data-types.tuml and python-types.tuml: name what each is checked against in the contract of a run of the transformation engine.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Interpreters, version 1.\n\nReplace:\n  A Run has:\n  > One run of a transformation written in qed by the transformation\n  > engine (`qed_transform::run_entry`). It takes the transformation, its\n  > source metamodels and one instance of each, read as canonical JSON,\n  > and the target metamodel; it gives an instance of the target, or\n  > refuses the inputs with the reasons the transformation states. It is\n  > deterministic and bounded: derived attributes are computed within one\n  > another at most 64 deep, on a thread of its own. What each\n  > transformation gives is checked against an oracle: `procedures.tuml`\n  > by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and\n  > the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`\n  > and `structure.tuml` by the fixed point of `qed gen self`, `tuml.tuml`\n  > by the compiled transformation and the canonical files, `sql.tuml` by\n  > the SQL printer it replaced, `c-embedded.tuml` by the C compiled and\n  > run back to back with the simulator and by the outputs of the C\n  > printer it replaced, recorded, `verilog.tuml` by the builder of the\n  > SystemVerilog package it replaces, `alf.tuml` by the Alf printing\n  > tests, and `data-types.tuml` and `python-types.tuml` by what the\n  > Python they give does: the canonical JSON of every model read and\n  > written byte for byte, and the wrong uses a type checker must refuse\n  > (`scripts/check-python-types.sh`).\n    - transformation: text\n    - reads: list of text\n      > The source metamodels the transformation names, in its order.\n    - given: list of text\n      > The metamodels it was given, in that order.\n    - instances: integer\n      > How many inputs it was given.\n    - target: text\n      > The metamodel it makes.\n    - classes: list of text\n      > The classes of the target metamodel.\n    - made: optional text\n      > The class of the object the entry mapping made, when it made one.\n    - refusals: list of text\n    - ending: Ending\n    - depth: integer\n      > The deepest that derived attributes were computed within one\n      > another.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
