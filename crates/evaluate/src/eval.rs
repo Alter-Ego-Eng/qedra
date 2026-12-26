@@ -10,15 +10,13 @@ use std::rc::Rc;
 
 use qed_model::clock;
 use qed_model::expr::{lowercase, slice, text_shape};
-use qed_model::ir::{
-    BinaryOp, Collected, Expr, Extremum, Function, ListEnd, Operation, Sensitivity, UnaryOp, Unit,
-};
+use qed_model::ir::{BinaryOp, Expr, Extremum, Function, Operation, Sensitivity, UnaryOp, Unit};
 
 use crate::compare::compare;
 use crate::lists::Pair;
 use crate::number::{Rat, Span};
 use crate::program::ratio;
-use crate::value::{CauseKey, List, Reason, Val, Why, bounds, is_number};
+use crate::value::{CauseKey, List, Reason, Val, Why, is_number};
 use crate::world::{World, unknown};
 
 /// The rule takes too much work: it has no value.

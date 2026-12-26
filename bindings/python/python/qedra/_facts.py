@@ -51,7 +51,9 @@ def encode(facts: Data) -> str:
 
 def _object(given: Any) -> dict[str, Any]:
     kind = type(given)
-    values = {f.name.rstrip("_"): _written(getattr(given, f.name)) for f in fields(kind)}
+    values = {
+        f.name.rstrip("_"): _written(getattr(given, f.name)) for f in fields(kind)
+    }
     made = {"class": kind.__name__, "typed": True, "values": values}
     if isinstance(values.get("id"), (str, int)):
         made["name"] = str(values["id"])

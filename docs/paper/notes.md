@@ -1583,3 +1583,11 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, one absent value, two meanings. Building an evaluator of rules on
+  facts showed that `the kind is not equal to Choice`, of an object without a
+  kind, holds for the gate (nothing is not Choice) and fails in the generated
+  services (a comparison holds only of a value that is given). Making the gate
+  follow the services refused a model of qed itself, whose rule relies on the
+  other reading. Neither proofs nor back-to-back tests had seen it: each side was
+  compared with a reference of its own. A third implementation, compared with
+  both the documentation and the gate, did.

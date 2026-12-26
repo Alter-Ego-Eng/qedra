@@ -119,9 +119,9 @@ def test_what_is_no_fact_is_an_exception() -> None:
     workspace = qedra.Workspace({"shelves.tuml": SHELF})
     for wrong in ("text", {"class": "Board"}, [object()], [{"values": {"x": 1j}}]):
         with pytest.raises(TypeError):
-            workspace.evaluate("shelves.tuml", wrong)  # type: ignore[arg-type]
+            workspace.evaluate("shelves.tuml", wrong)
     with pytest.raises(TypeError, match="time zone"):
-        workspace.evaluate("shelves.tuml", [dt.datetime(2026, 1, 1)])  # noqa: DTZ001
+        workspace.evaluate("shelves.tuml", [dt.datetime(2026, 1, 1)])
     with pytest.raises(ValueError, match="JSON"):
         workspace.evaluate("shelves.tuml", [{"values": {"span": float("nan")}}])
     with pytest.raises(qedra.MisuseError):
