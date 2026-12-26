@@ -143,9 +143,11 @@ objects.
 
 A question that is almost right is corrected and said again as it was read
 (`Read as:`): a misspelt name, a class in the plural or in small letters, an
-attribute without its class when only one has it, a word of the form left
-out, a missing question mark. When more than one reading is possible, or
-none, the question is refused with what was expected and the nearest forms:
+attribute without its class when only one has it, a joining word left out
+(`is`, `there`), a missing question mark. A correction never changes what is
+asked: `Which rules ignore the rate?` is not read as another verb. When more
+than one reading is possible, or none, the question is refused with what was
+expected and the nearest forms:
 
 ```text
 $ qed ask model/domain/home.tuml "Which room has a big area?"

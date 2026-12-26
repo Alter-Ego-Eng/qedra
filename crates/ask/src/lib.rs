@@ -61,7 +61,7 @@ pub struct Refused {
     /// The question, with the corrections made before it was refused.
     pub question: String,
     /// What is wrong, and where in the question.
-    pub error: Error,
+    pub error: Box<Error>,
     /// The nearest forms a question may have, when it has none.
     pub forms: Vec<String>,
     /// Whether the question is at fault; else the evaluation failed.
@@ -96,13 +96,13 @@ pub fn ask(
     let refuse = |question: &str, error: Error, forms: Vec<String>, fault: bool| Refused {
         question: question.to_string(),
         forms,
-        error,
+        error: Box::new(error),
         fault,
     };
     if let Err(e) = question::within_limits(&asked) {
         return Err(Refused {
             question: String::new(),
-            error: e,
+            error: Box::new(e),
             forms: Vec::new(),
             fault: true,
         });

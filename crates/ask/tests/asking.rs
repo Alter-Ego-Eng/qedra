@@ -212,8 +212,15 @@ fn hostile_questions_are_refused() {
 fn a_question_almost_right_is_said_again_as_it_was_read() {
     let s = clinic();
     for (asked, read) in [
-        ("which patients are there", Some("Which Patient is there?")),
+        ("Which patients is there", Some("Which Patient is there?")),
         ("Which Patient has a cold?", None),
+        // Another question than the nearest form asks.
+        ("Which rules hate the visits of a Patient?", None),
+        ("Which rules do not read the visits of a Patient?", None),
+        ("Which rules not read the visits of a Patient?", None),
+        ("Which rules the visits of a Patient?", None),
+        ("Which Patient does not break a rule?", None),
+        ("Who may not read a Patient?", None),
         (
             "which rules read the visit of a patient",
             Some("Which rules read the visits of a Patient?"),

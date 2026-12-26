@@ -1,8 +1,8 @@
 //! Corrections of a question that is almost right, one at a time, as those
 //! of a patch: only what is the one plausible reading. A misspelt name
 //! becomes the name of the model nearest to it, a plural the class it is
-//! of, and a word of the language that is misspelt, left out or in place of
-//! another the one that lets the question be read further.
+//! of, and a word of the language that is misspelt or left out is written.
+//! A correction never changes what is asked.
 
 use qed_model::naming::plural;
 use qed_model::tuml::fix::{self, Applicability, Fix};
@@ -86,57 +86,43 @@ fn word_at(text: &str, e: &Error) -> String {
         .collect()
 }
 
-/// A word of the language replaced, inserted or left out where the error is,
-/// when that one repair lets the question be read further than any other.
+/// Words that only join the others: a question without one of them asks the
+/// same. No other word is put in: `Which rules … the rate?` could read it or
+/// not.
+const JOINING: [&str; 12] = [
+    "is", "are", "there", "such", "that", "the", "of", "it", "true", "a", "in", "event",
+];
+
+/// A misspelt word of the language, or a joining word left out, when that
+/// one repair makes the text a question. A word in place of another, or one
+/// too many (`Which rules do not read …`), is never repaired: the answer
+/// would be to another question.
 fn repair(text: &str, e: &Error, found: &str) -> Option<(String, String)> {
-    let mut ways: Vec<Fix> = Vec::new();
-    for x in &e.expected {
-        let w = match x {
-            Expected::Word(w) => w.as_str(),
-            _ => continue,
+    let expected = || {
+        e.expected.iter().filter_map(|x| match x {
+            Expected::Word(w) if w != "?" => Some(w.as_str()),
+            _ => None,
+        })
+    };
+    // `break` for `breaks`, `which` for `Which`: the word itself.
+    let near = |w: &str| match fix::distance(found, w) {
+        0 => true,
+        1 => found.len().max(w.len()) > 3,
+        _ => false,
+    };
+    let mut spelt = expected().filter(|w| !found.is_empty() && near(w));
+    if let Some(w) = spelt.next() {
+        return match spelt.next() {
+            None => Some(apply(text, replace(e, found, w))),
+            Some(_) => None,
         };
-        if w == "?" {
-            continue;
-        }
-        if !found.is_empty() {
-            let near = fix::distance(found, w);
-            // `break` for `breaks`, `which` for `Which`: the word itself.
-            if near <= 1 && w.len() > 2 || near == 0 {
-                return Some(apply(text, replace(e, found, w)));
-            }
-            ways.push(replace(e, found, w));
-        }
-        ways.push(insert(e, w));
     }
-    if !found.is_empty() {
-        ways.push(Fix {
-            title: format!("leave out \"{found}\""),
-            len: found.chars().count() as u32 + 1,
-            ..replace(e, "", "")
-        });
-    }
-    // How far the question is read after each.
-    let mut best: Option<(u32, usize, (String, String))> = None;
-    let mut ties = 0;
-    for f in ways {
-        let (next, title) = apply(text, f);
-        let reach = match question::read(&next) {
-            Ok(_) => u32::MAX,
-            Err(x) => x.pos.column,
-        };
-        let short = next.len();
-        match &best {
-            Some((r, _, (b, _))) if reach == *r => ties += usize::from(*b != next),
-            Some((r, ..)) if reach < *r => {}
-            _ => {
-                best = Some((reach, short, (next, title)));
-                ties = 0;
-            }
-        }
-    }
-    // Only a repair that makes it a question, and is the only one.
-    match best {
-        Some((u32::MAX, _, way)) if ties == 0 => Some(way),
+    let mut ways = expected()
+        .filter(|w| JOINING.contains(w))
+        .map(|w| apply(text, insert(e, w)))
+        .filter(|(next, _)| question::read(next).is_ok());
+    match (ways.next(), ways.next()) {
+        (Some(way), None) => Some(way),
         _ => None,
     }
 }
