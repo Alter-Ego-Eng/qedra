@@ -257,3 +257,22 @@ fn the_guide_and_the_instructions_are_rewritten_as_they_are() {
         assert_eq!(update_docs(&once).unwrap(), once);
     }
 }
+
+/// The operations of the library (`model/self/library.tuml`) are named as
+/// the commands or the tools they are.
+#[test]
+fn the_library_has_the_words_of_the_commands() {
+    let text = include_str!("../../../model/self/library.tuml");
+    let library = qed_model::tuml::parse(text).unwrap();
+    let words = |name: &str| qed_model::tuml::names::words(name);
+    for o in &library.operations {
+        let name = words(&o.name);
+        // `check all` is `qed check DIR`.
+        let name = name.strip_suffix(" all").unwrap_or(&name);
+        assert!(
+            commands().iter().any(|c| c.command.words == name)
+                || tools().iter().any(|t| t.name == name),
+            "{name} is neither a command nor a tool"
+        );
+    }
+}

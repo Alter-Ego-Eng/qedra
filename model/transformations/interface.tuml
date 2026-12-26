@@ -1,0 +1,70 @@
+Transformation LibraryInterface, version 1, from Qed to Interface.
+> The interface of qed as a library (step 60), made from
+> `model/self/library.tuml` and printed for each language by a grammar
+> (`model/grammar/library.*.print.ebnf`). Names are in snake case;
+> each grammar spells the types.
+
+The base of a PrimTypeRef is ("TruthValue" if the prim of the prim type ref is equal to "Bool", "Integer" if the prim of the prim type ref is equal to "Int", otherwise "TextValue").
+
+The base of a TypeRef is "Named".
+
+The named of a PrimTypeRef is nothing.
+
+The named of a TypeRef is the target of the type ref.
+
+The shape of an Attribute is ("Many" if the multiplicity of the attribute has no upper, "Optional" if the lower of the multiplicity of the attribute is equal to 0, otherwise "Single").
+
+Make an Interface from a Model:
+  - model: the name of the model
+  - version: the version of the model
+  - description: the description of the model
+  - choices: a Choice from each enum of the enums of the model such that the name of the enum is not equal to "FailureKind"
+  - records: a Record from each class of the classes of the model such that the name of the class is not equal to "Failure" and the name of the class is not equal to "Settings"
+  - settings: a Setting from each attribute of the attrs of (each class of the classes of the model such that the name of the class is equal to "Settings")
+  - signature: a Setting from each attribute of the attrs of (each class of the classes of the model such that the name of the class is equal to "Settings")
+  - given: a Setting from each attribute of the attrs of (each class of the classes of the model such that the name of the class is equal to "Settings")
+  - failures: a Value from each enum literal of the literals of (each enum of the enums of the model such that the name of the enum is equal to "FailureKind")
+  - functions: a Function from each operation of the operations of the model
+
+Make a Choice from an Enum:
+  - name: the name of the enum
+  - description: the description of the enum
+  - values: a Value from each enum literal of the literals of the enum
+
+Make a Value from an EnumLiteral:
+  - name: the name of the enum literal
+  - description: the description of the enum literal
+
+Make a Record from a Class:
+  - name: the name of the class
+  - description: the description of the class
+  - fields: a Field from each attribute of the attrs of the class
+
+Make a Field from an Attribute:
+  - name: the snake case of the name of the attribute
+  - description: the description of the attribute
+  - base: the base of the type of the attribute
+  - named: the named of the type of the attribute
+  - shape: the shape of the attribute
+
+Make a Setting from an Attribute:
+  - name: the snake case of the name of the attribute
+  - description: the description of the attribute
+  - base: the base of the type of the attribute
+  - named: the named of the type of the attribute
+  - shape: the shape of the attribute
+  - initial: (the value of the initial of the attribute if the attribute has an initial and the base of the type of the attribute is equal to "Integer", otherwise nothing)
+
+Make a Function from an Operation:
+  - name: the snake case of the name of the operation
+  - description: the description of the operation
+  - parameters: a Parameter from each parameter of the params of the operation
+  - signature: a Parameter from each parameter of the params of the operation
+  - arguments: a Parameter from each parameter of the params of the operation
+  - result: the target of the type of the result of the operation
+
+Make a Parameter from a Parameter:
+  - name: the snake case of the name of the parameter
+  - base: the base of the type of the parameter
+  - named: the named of the type of the parameter
+  - shape: ("Many" if the parameter has a capacity, otherwise "Single")

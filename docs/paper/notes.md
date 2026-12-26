@@ -1547,6 +1547,17 @@ reserved words was older than the language model's).
   Two concepts became one: a text format is a kind that says only its
   pattern. Experiment idea: give LLMs the same requirements with and without
   the catalogue, and count missing limits, formats and marks.
+- 2026-12-26, from a process to a library. Taking the `qed` command apart
+  into a library showed what the process had hidden: a sentence of 500
+  operators overflowed the stack, a value nested in powers was printed in
+  every way there is, and 40 derived values, each twice the one before it
+  (one kilobyte of text), asked for more memory than exists. A process that
+  dies says little; a library takes its host with it. The growth of a model
+  is now computed before it is written out, by the same walk with sizes in
+  place of values. The bindings are generated from a model of the interface
+  by one transformation and one printing grammar per file, with no Rust
+  written for the generation but the list of the files; what a grammar lacks
+  is writing one list twice, so the model of the interface repeats it.
 - 2026-12-26, a generated parser earns its place by its errors, not by
   what it accepts. The parser compiled from the printing grammar read
   every model right for a day before it could replace the hand-written

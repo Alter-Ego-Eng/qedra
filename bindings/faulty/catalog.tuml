@@ -1,0 +1,5 @@
+Model Catalog, version 1.
+
+A Product has:
+  - code: text of at most 9 characters
+  - price: integer from 1 to 1000, initially 1

@@ -35,8 +35,9 @@ A Part has:
     > The step of the roadmap that changes how it is made.
 
 The Part Ir has:
-> qed's IR in Rust and Lean and its JSON Schema, generated from the
-> metamodel by the self cartridge: a fixed point (`qed gen self --check`).
+> qed's IR in Rust and Lean and its JSON Schema, and the interface of the
+> library with its Python binding, generated from the metamodels by the
+> self cartridge: a fixed point (`qed gen self --check`).
   - path: "generated/self"
   - making: Generated
   - models: "model/self"
@@ -127,7 +128,7 @@ The Part Harness has:
   - path: "crates/harness"
   - making: Handwritten
   - models: "model/self/commands.tuml"
-  - uses: "crates/adapters", "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
+  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
 
 The Part Lowering has:
 > Runs the lowering to platforms written in qed.
@@ -165,11 +166,11 @@ The Part Adapters has:
   - making: Handwritten
 
 The Part SelfCartridge has:
-> Generates qed's IR from its metamodel, and the gate's structural rules
-> from the catalogue.
+> Generates qed's IR from its metamodel, the gate's structural rules from
+> the catalogue, and the interface and bindings of the library.
   - path: "crates/cartridges/self"
   - making: Handwritten
-  - models: "model/transformations/self.tuml" and "model/transformations/structure.tuml"
+  - models: "model/transformations/interface.tuml", "model/transformations/self.tuml" and "model/transformations/structure.tuml"
   - uses: "crates/cartridge-api", "crates/model" and "crates/transform"
   - next: "56c"
 
@@ -345,6 +346,25 @@ The Part PythonTypesCartridge has:
   - making: Handwritten
   - models: "model/transformations/data-types.tuml", "model/transformations/python-types.tuml" and "model/grammar/python.print.ebnf"
   - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"
+
+The Part Core has:
+> What the commands do, as a library on texts held in memory (step 60a):
+> reading, checking, applying patches, lowering, generating, the gate as
+> a process, and the operations that every binding offers, under limits
+> of time, size and depth. Its operations and results are generated from
+> the model of the library; their work is hand-written.
+  - path: "crates/core"
+  - making: Handwritten
+  - models: "model/self/library.tuml"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+
+The Part PythonRuntime has:
+> The hand-written runtime of the Python binding (step 60b), which the
+> generated classes and functions call: Python objects from results,
+> calls without the interpreter's lock, failures as exceptions, signals.
+  - path: "bindings/python/src"
+  - making: Handwritten
+  - models: "model/self/library.tuml"
 
 The Part Ask has:
 > Questions about a model answered with its own sentences (step 55). Its

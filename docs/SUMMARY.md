@@ -44,6 +44,7 @@
 - [Existing code](guide/existing-code.md)
 - [Translating hand-written C and Python](guide/translation.md)
 - [Command line](guide/cli.md)
+- [qed as a library](guide/library.md)
 - [Architecture](guide/architecture.md)
 - [Engineering domains and profiles](guide/domains.md)
 - [Self-hosting](guide/self-hosting.md)
@@ -56,6 +57,7 @@
 - [Diagnostics](reference/diagnostics.md)
 - [Kinds of text](reference/kinds-of-text.md)
 - [The JSON contract](reference/json-contract.md)
+- [The library](reference/library.md)
 
 # Project
 

@@ -80,4 +80,5 @@ deterministic generators after a Lean gate has verified the model.
 | `lift` | lift edits of generated code back into a patch of the model, or refuse each with its model element |
 | `conform` | whether edited embedded C still behaves as the model, with the shortest test where it does not |
 | `complete` | what the grammar allows at a line and column of a model or patch |
+| `ask` | a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model |
 <!-- end qed tools -->

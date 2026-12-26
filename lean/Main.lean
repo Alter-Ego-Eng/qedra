@@ -67,6 +67,10 @@ def emit (diagnostics : List Diagnostic) : IO UInt32 := do
   IO.println (toJson diagnostics.toArray).compress
   return if diagnostics.any (·.severity == .Error) then 1 else 0
 
+/-- The version of the gate, which is qed's (`Cargo.toml`): results of the
+library say which gate answered (step 60). -/
+def version : String := "0.1.0"
+
 def usage : String :=
   "usage: qed-check IR.json | qed-check --roundtrip IR.json | qed-check --expand IR.json\n" ++
   "       qed-check --platform PSM.json | qed-check --platform-roundtrip PSM.json\n" ++
@@ -79,11 +83,15 @@ def usage : String :=
   "       qed-check --assembly MODELS.json\n" ++
   "       qed-check --evaluate IR.json\n" ++
   "       qed-check --interpret CALLS.json\n" ++
+  "       qed-check --version\n" ++
   "       qed-check --known … : as above; `qed` asks this of the gate, and a gate that\n" ++
   "       passes over parts it does not know (before 2026-12-25) refuses the option"
 
 def run (args : List String) : IO UInt32 := do
   match args with
+  | ["--version"] =>
+    IO.println s!"qed-check {version}"
+    return 0
   | ["--expand", path] =>
     -- Derived values and calls expanded, compactly; CI compares this with
     -- `qed ir expand`, so the gate proves the model the generators read.

@@ -622,28 +622,28 @@ Found 10 of 26.
 
 # model/self/architecture.tuml
 ? Which Part is such that the making is equal to Port?
-Found 5 of 44.
+Found 5 of 46.
 - LoweringOracle.
-  line 143:
+  line 144:
   > - making: Port
 - Engine.
-  line 275:
+  line 276:
   > - making: Port
 - Interpreter.
-  line 323:
+  line 324:
   > - making: Port
 - InterpreterExecution.
-  line 330:
+  line 331:
   > - making: Port
 - InterpreterPort.
-  line 337:
+  line 338:
   > - making: Port
 
 ? How many Part are there such that the making is equal to Handwritten?
-Found 26 of 44.
+Found 28 of 46.
 
 ? Which Part breaks a rule?
-Found 0 of 44.
+Found 0 of 46.
 
 # model/self/machines.tuml
 ? Which rules read the source of a Transition?

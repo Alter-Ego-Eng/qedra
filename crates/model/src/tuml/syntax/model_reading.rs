@@ -34,7 +34,7 @@ pub use super::model_words::*;
 /// What each class of words, and each rule left to the model's parser, is
 /// read as.
 pub(crate) mod read {
-    use super::super as syntax;
+    use crate::tuml::syntax;
 
     pub(crate) type TumlUpper = syntax::Ident;
     pub(crate) type TumlLast = syntax::Ident;

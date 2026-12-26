@@ -23,6 +23,8 @@ fn token(text: String, keyword: bool) -> Token {
 
 /// A word or punctuation of the grammar.
 pub fn keyword(out: &mut Vec<Token>, text: &str) -> bool {
+    // A value nested deeper than [`DEPTH`] is tried in every way there is.
+    crate::clock::look();
     out.push(token(text.to_string(), true));
     true
 }

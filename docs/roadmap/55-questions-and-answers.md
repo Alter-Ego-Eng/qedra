@@ -81,7 +81,8 @@ metres, and the rule needs at least 72.
 ## Done (2026-12-26)
 
 55a, 55b and 55c, in the crate `crates/ask` (`qed_ask::ask`, a function of
-texts and an evaluator, without files or processes), the command `qed ask`,
+texts and an evaluator, without files or processes), `qed_core::asking::ask`
+over the library's workspace, the command `qed ask`,
 the tool `ask` of `qed mcp` and the guide page [Questions](../guide/questions.md).
 
 - **Questions** are `model/self/questions.tuml` and

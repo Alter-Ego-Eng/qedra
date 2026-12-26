@@ -4,7 +4,8 @@ Programs that build on qed (such as ink, editors and coding agents) call the
 `qed` binary and read its result as JSON. `qed parse`, `qed check`,
 `qed apply` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
-passes and 1 when it does not.
+passes and 1 when it does not. The [library](../guide/library.md) gives the
+same object, byte for byte, as the `json` of its results.
 
 ```json
 {
@@ -34,6 +35,7 @@ passes and 1 when it does not.
 | `command` | `"parse"`, `"check"`, `"apply"` or `"ask"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
+| `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
 | `problems` | every problem found, as below; empty when there is none |
 
 ## Every problem

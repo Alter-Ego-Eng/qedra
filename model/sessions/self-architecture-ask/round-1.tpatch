@@ -12,5 +12,5 @@ Add:
     - uses: "crates/cartridge-api", "crates/model" and "crates/sim"
 
 Change:
-  The Part Harness has:
-    - uses: "crates/adapters", "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
+  The Part Core has:
+    - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/mda", "crates/model", "crates/review" and "crates/transform"

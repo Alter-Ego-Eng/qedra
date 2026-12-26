@@ -1,0 +1,6 @@
+# The tools that build and check the package; those shared with
+# scripts/python-tools.txt have its versions.
+maturin==1.17.1
+mypy==1.19.1
+pytest==9.2.0
+ruff==0.14.11
