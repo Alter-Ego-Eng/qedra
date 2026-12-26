@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-merge/before.tuml",
+  "change": "List the problems of several people changing one model at once: changes that cannot be held together, and changes that would be lost (step 61).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A MergeRule is one of:\n  > What `qed apply` and `qed merge` find when several people have changed\n  > one model (`crates/core/src/conflicts.rs`, step 61): the kinds of\n  > conflict, and what deserves a look though it merges.\n    - MProperty\n      > Element: any.\n      > two changes give a property of the element (its range, its\n      > description, its condition) two different values; or a patch\n      > replaces, changes or removes an element that is no longer as its\n      > author had read it\n    - MRemoved\n      > Element: any.\n      > one change removes the element, and the other changes it or uses it\n    - MName\n      > Element: any.\n      > two changes give the name to two different elements\n    - MOrder\n      > Element: class, enumeration, state machine, operation.\n      > two changes put the parts of the element, whose order matters, in\n      > two different orders\n    - MTogether\n      > Element: any.\n      > each change keeps the rules of the model alone, and both together\n      > break one\n    - MSurprising\n      > Element: any; a warning.\n      > one change sets or bounds what the other's change reads: the gate\n      > accepts both, and their authors have not seen them together\n    - MUnrecorded\n      > Element: class, enumeration, state machine, association, actor,\n      > instance; a warning.\n      > a patch that replaces an element with parts, and changes several of\n      > them, says what it was written against (`Written against:`):\n      > otherwise a change made by someone else since cannot be told from\n      > the patch's own, and is lost\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

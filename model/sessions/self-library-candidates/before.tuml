@@ -1,0 +1,315 @@
+Model Library, version 1.
+> qed on named texts held in memory: what its commands do, in their words.
+> `uses` finds the other models among the texts of the same directory. What
+> is wrong with a text is a problem of the result, never an exception.
+>
+> This model is the one description of the library (step 60): the self
+> cartridge generates from it the types of the results, the operations
+> `qed_core` implements, and every binding.
+
+A Verdict is one of:
+> What a result says of a model.
+  - Passes
+    > No error was found, and a gate answered.
+  - Fails
+    > An error was found.
+  - NotChecked
+    > No error was found, but no gate was there to look for them.
+
+A Severity is one of:
+> How grave a problem is.
+  - Error
+    > The text or the model cannot be used as it is.
+  - Warning
+    > It can, and something is worth a look.
+
+A Detail is one of:
+> How much of a model a text for an LLM holds.
+  - Structure
+    > Its declarations, without descriptions.
+  - Summary
+    > The first line of each description too.
+  - Full
+    > Everything.
+
+A Metamodel is one of:
+> The language of a document, each with a JSON Schema in the reference.
+  - Qed
+    > A model: the IR.
+  - Target
+    > The conventions of a target language.
+  - Transformation
+    > A transformation of models.
+  - Platform
+    > A platform-specific model.
+
+A FailureKind is one of:
+> Why a call gave no result. What is wrong with a text is never a failure:
+> it is a problem of the result.
+  - Misuse
+    > The caller asked for what is not there, such as a text that the
+    > workspace does not have.
+  - TimeLimit
+    > The call took longer than the workspace allows.
+  - GateFailed
+    > The gate cannot be run, or is not of this version.
+  - Fault
+    > A fault of qed.
+
+Operation parse with file (text of at most 4096 characters) gives Parsed.
+> What the text of that name says, or every problem reading it.
+
+Operation fmt with file (text of at most 4096 characters) and canonical (boolean) gives Formatted.
+> The text in the canonical layout, and with the canonical phrases when
+> asked.
+
+Operation check with file (text of at most 4096 characters) and profiles (list of at most 64 text of at most 4096 characters) gives Checked.
+> The gate on a model, with what each profile refuses: a name (`local` is
+> the text `profiles/local.toml`) or a path that ends with `.toml`.
+
+Operation check all with profiles (list of at most 64 text of at most 4096 characters) gives Checked.
+> The gate on each model of the workspace, then on all of them together,
+> as `qed check DIR`.
+
+Operation apply with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Applied.
+> The patch on a model, as `qed apply --dry-run`; with `fix`, what has one
+> plausible correction is corrected first.
+
+Operation review with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Reviewed.
+> The review page of what the patch changes.
+
+Operation ir lower with file (text of at most 4096 characters) gives Lowered.
+> The model with derived values, measures and calls written out, as the
+> gate reads it. The gate is not asked.
+
+Operation lower with file (text of at most 4096 characters) and profile (text of at most 4096 characters) gives Lowered.
+> The platform model of a profile, checked by both gates.
+
+Operation generate with file (text of at most 4096 characters) and profile (text of at most 4096 characters) gives Generated.
+> The files of a profile. A profile that names programs of its own is
+> refused: the library runs none but the gate.
+
+Operation render with file (text of at most 4096 characters) gives Formatted.
+> The documentation page of a model, in Markdown.
+
+Operation context with file (text of at most 4096 characters) and detail (Detail) gives Formatted.
+> The model as an LLM should read it.
+
+Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) gives Merged.
+> The text of that name and `theirs`, both changed from `base`, as one
+> model, as `qed merge`. The models it uses are those beside it.
+
+A Failure has:
+> Why a call gave no result.
+  - kind: FailureKind
+  - message: text
+
+A Settings has:
+> How a workspace works.
+  - gate: optional text
+    > The path of the gate, the program `qed-check`; left out, the one that
+    > came with the library.
+  - gateless: boolean, initially false
+    > Work without a gate: no result then says that a model passes.
+  - milliseconds: integer from 1 to 86400000, initially 30000
+    > The most time a call may take.
+  - text bytes: integer from 1 to 67108864, initially 4194304
+    > The size of the largest text that is read.
+  - total bytes: integer from 1 to 1073741824, initially 33554432
+    > The size of all the texts of the workspace together.
+  - nesting: integer from 1 to 1000, initially 300
+    > How many operators and parentheses one sentence may hold.
+
+A Location has:
+> A place in a text.
+  - file: text
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+
+An Edit has:
+> A change of a text: so many characters from a place, replaced.
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+  - length: integer from 0 to 4294967295
+  - text: text
+
+A Fix has:
+> A way to fix a problem.
+  - title: text
+  - automatic: boolean
+    > Whether it is the only plausible one, which `qed fix` applies.
+  - edit: Edit
+
+A Problem has:
+> What is wrong with a text or a model.
+  - rule: text
+    > The rule broken: of the diagnostics catalogue, or `Read` for a text
+    > that does not read.
+  - severity: Severity
+  - element: optional text
+    > The qualified name of the element (`Order.Lifecycle.Shipped`).
+  - message: text
+  - hint: optional text
+    > How to fix it.
+  - location: optional Location
+  - fixes: list of Fix
+
+A Document has:
+> A value in one of qed's own languages, as canonical JSON.
+  - metamodel: Metamodel
+  - json: text
+
+A TextFile has:
+> A text with its name.
+  - path: text
+  - text: text
+
+A Parsed has:
+> What a text says.
+  - reads: boolean
+    > Whether it reads; the gate is not asked.
+  - problems: list of Problem
+  - content: optional Document
+    > What it says, when it reads.
+  - json: text
+    > The result as `qed parse --format json` prints it.
+
+A Formatted has:
+> A text made from a model's, or the problems reading it.
+  - text: optional text
+  - problems: list of Problem
+
+An Evaluation has:
+> A preference on an instance.
+  - class name: text
+  - element: text
+    > The preference's id.
+  - instance: text
+  - preference: text
+  - outcome: text
+    > `holds`, `fails`, `not applicable` or `unevaluated`.
+  - weight: integer
+  - fix: optional text
+    > The patch that applies the preference's fix.
+
+A Checked has:
+> What the gate and the generators say of a model.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - evaluations: list of Evaluation
+  - json: text
+    > The result as `qed check --format json` prints it.
+
+Rule "a pass has a gate" for a Checked:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Correction has:
+> A correction made to a patch before it was applied.
+  - title: text
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+
+An Applied has:
+> A model as a patch would leave it. Nothing is written.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - text: optional text
+    > The new text of the model; none when the patch is refused.
+  - texts: list of TextFile
+    > Every text the patch changes, the model's first: a move changes two.
+  - model: optional Document
+  - corrections: list of Correction
+  - json: text
+    > The result as `qed apply --dry-run --format json` prints it.
+  - conflicts: list of Conflict
+    > What the patch would undo of the changes made since it was written.
+  - patch: optional text
+    > The patch with what it was written against, for whoever applies it
+    > later; none when the patch does not read.
+
+Rule "an applied patch passed a gate" for an Applied:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Reviewed has:
+> The review page of a change, in Markdown.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - page: optional text
+    > None when the patch is refused.
+
+A Lowered has:
+> A model as generators read it.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - content: optional Document
+
+A Generated has:
+> The files a profile generates from a model.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - files: list of TextFile
+    > Each under the name of its cartridge; none when there is an error.
+
+A Conflict has:
+> Two changes that one model cannot hold together, or cannot without a
+> person's eye. Nothing is chosen: the sides are given as they are.
+  - rule: text
+    > The kind of conflict: a rule of the list `MergeRule` of the
+    > diagnostics catalogue.
+  - element: text
+    > The qualified name of the element (`Order.quantity`).
+  - property: optional text
+    > The property both changed (`range`); none: the element as a whole.
+  - sentence: text
+    > What happened, in a sentence.
+  - base: optional text
+    > The element as both had read it; none: it did not exist.
+  - ours: optional text
+    > As the first change leaves it; none: it removes it, or changes it
+    > only in part. Of a patch, the first change is the patch's.
+  - theirs: optional text
+    > As the other change leaves it; none: it removes it. Of a patch, the
+    > other change is what the model has become since.
+  - dependents: list of text
+    > The elements that use one that is removed.
+  - changes: list of text
+    > For a rule that both changes break together: the smallest set of
+    > changes found that breaks it, each in a sentence.
+
+A Merged has:
+> Two changes of one model as one model. Nothing is written, and nothing
+> is chosen: what has two answers is a conflict.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - text: optional text
+    > The merged text, in the words of whoever wrote each part. With
+    > conflicts, both sides of each stand between the marks Git uses, which
+    > no model reads; none when a text does not read.
+  - model: optional Document
+    > None when there is a conflict or the gate refuses it.
+  - conflicts: list of Conflict
+  - surprising: list of Conflict
+    > What merges and deserves a look: one change sets or bounds what
+    > the other's reads.
+  - notes: list of text
+    > What was followed (a rename) or found alike, each in a sentence.
+  - json: text
+    > The result as `qed merge --format json` prints it.
+
+Rule "a merge that passes passed a gate" for a Merged:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.

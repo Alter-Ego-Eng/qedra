@@ -360,6 +360,11 @@ Rules:
   Diagnostics, traces and patches name an element by its id, so no two
   elements of a model share one (catalogue entry S.UniqueId).
 
+- **an instance has its own name**: no two instances have the same name.
+
+  Instances have no id: other instances and diagnostics name them, and two
+  changes of a model match them by their names.
+
 - **the name of a model is an identifier**: the name starts with a capital letter and the name has only letters and digits.
 
   Like `Shop`: no markup or other stray character reaches generated code

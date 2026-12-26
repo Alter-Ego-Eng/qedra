@@ -631,6 +631,14 @@ impl Model {
 
 #[rustfmt::skip]
 impl Model {
+    /// Rule "an instance has its own name": no two instances have the same name.
+    pub fn an_instance_has_its_own_name(&self) -> bool {
+        crate::rule_terms::pairwise(&self.instances, |instance, other_instance| !(instance.name == other_instance.name))
+    }
+}
+
+#[rustfmt::skip]
+impl Model {
     /// Rule "the name of a model is an identifier": the name starts with a capital letter and the name has only letters and digits.
     pub fn the_name_of_a_model_is_an_identifier(&self) -> bool {
         crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)

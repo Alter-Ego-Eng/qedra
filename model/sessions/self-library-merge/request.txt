@@ -1,0 +1,1 @@
+Offer the merge of two changes of one model as an operation of the library, with its result as data (step 61b).

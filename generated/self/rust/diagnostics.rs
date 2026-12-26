@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "AssemblyRule",
     "CodeRule",
     "GrammarRule",
+    "MergeRule",
 ];
 
 /// The rules of the model gate (`lean/Qed/Gate.lean`, `qed-check IR.json`):
@@ -1808,6 +1809,104 @@ impl GrammarRule {
             }
             Self::GUnreachable => {
                 "Element: production.\nProof: sound.\nthe rule it defines can be reached from the start"
+            }
+        }
+    }
+}
+
+/// What `qed apply` and `qed merge` find when several people have changed
+/// one model (`crates/core/src/conflicts.rs`, step 61): the kinds of
+/// conflict, and what deserves a look though it merges.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum MergeRule {
+    /// Element: any.
+    /// Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    /// two changes give a property of the element (its range, its
+    /// description, its condition) two different values; or a patch
+    /// replaces, changes or removes an element that is no longer as its
+    /// author had read it
+    MProperty,
+    /// Element: any.
+    /// Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    /// one change removes the element, and the other changes it or uses it
+    MRemoved,
+    /// Element: any.
+    /// Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    /// two changes give the name to two different elements
+    MName,
+    /// Element: any with parts.
+    /// Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    /// two changes put the parts of the element (the values of an
+    /// enumeration, the attributes of a class) in two different orders
+    MOrder,
+    /// Element: any.
+    /// Proof: the rule broken is a gate's, with its own; that no smaller set of changes breaks it is not proved.
+    /// each change keeps the rules of the model alone, and both together
+    /// break one
+    MTogether,
+    /// Element: any; a warning.
+    /// Proof: not a gate: a check of `qed merge`, in Rust, without a proof.
+    /// one change sets or bounds what the other's change reads: the gate
+    /// accepts both, and their authors have not seen them together
+    MSurprising,
+    /// Element: any with parts; a warning.
+    /// Proof: not a gate: a check of `qed apply`, in Rust, without a proof.
+    /// a patch that replaces an element with parts, and changes several of
+    /// them, says what it was written against (`Written against:`):
+    /// otherwise a change made by someone else since cannot be told from
+    /// the patch's own, and is lost
+    MUnrecorded,
+}
+
+impl MergeRule {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 7] = [
+        Self::MProperty,
+        Self::MRemoved,
+        Self::MName,
+        Self::MOrder,
+        Self::MTogether,
+        Self::MSurprising,
+        Self::MUnrecorded,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::MProperty => "MProperty",
+            Self::MRemoved => "MRemoved",
+            Self::MName => "MName",
+            Self::MOrder => "MOrder",
+            Self::MTogether => "MTogether",
+            Self::MSurprising => "MSurprising",
+            Self::MUnrecorded => "MUnrecorded",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::MProperty => {
+                "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes give a property of the element (its range, its\ndescription, its condition) two different values; or a patch\nreplaces, changes or removes an element that is no longer as its\nauthor had read it"
+            }
+            Self::MRemoved => {
+                "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\none change removes the element, and the other changes it or uses it"
+            }
+            Self::MName => {
+                "Element: any.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes give the name to two different elements"
+            }
+            Self::MOrder => {
+                "Element: any with parts.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\ntwo changes put the parts of the element (the values of an\nenumeration, the attributes of a class) in two different orders"
+            }
+            Self::MTogether => {
+                "Element: any.\nProof: the rule broken is a gate's, with its own; that no smaller set of changes breaks it is not proved.\neach change keeps the rules of the model alone, and both together\nbreak one"
+            }
+            Self::MSurprising => {
+                "Element: any; a warning.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
+            }
+            Self::MUnrecorded => {
+                "Element: any with parts; a warning.\nProof: not a gate: a check of `qed apply`, in Rust, without a proof.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
             }
         }
     }

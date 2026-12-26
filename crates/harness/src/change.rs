@@ -23,6 +23,7 @@ use qed_model::tuml;
 use serde::Serialize;
 
 use crate::{Rejected, Result, profile_diagnostics, run_gate};
+use qed_core::applying;
 use qed_core::report::{self, Sources};
 
 #[derive(Default)]
@@ -339,9 +340,43 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     }
     if o.dry_run {
         print!("{text}");
-    } else {
-        std::fs::write(model_file, text)?;
-        eprintln!("qed: {model_file} changed; it passes the gate");
+        return Ok(());
     }
+    // Rounds take time: someone may have changed the model meanwhile. The
+    // patch was written against the text read at the start (step 61a).
+    if std::fs::read_to_string(model_file)? != model_text {
+        return apply_since(model_file, &model_text, &patch);
+    }
+    std::fs::write(model_file, text)?;
+    eprintln!("qed: {model_file} changed; it passes the gate");
+    Ok(())
+}
+
+/// Apply an accepted patch to a model that has changed since `read`, the
+/// text it was written against: only when it undoes nothing.
+fn apply_since(model_file: &str, read: &str, patch: &str) -> Result<()> {
+    let options = applying::Options {
+        base: Some(read.to_string()),
+        ..applying::Options::default()
+    };
+    let applied = applying::apply(
+        &qed_core::Workspace::on_disk(),
+        model_file,
+        ("the accepted patch", patch),
+        options,
+        &crate::tools(),
+        &mut applying::Notes::default(),
+    )?;
+    if !applied.found.no_error() {
+        eprintln!(
+            "qed: {model_file} has changed since the first round, and the patch does not hold on it; it is unchanged"
+        );
+        print!("{}", applied.render(report::Format::Text, &crate::tools()));
+        return Err(Rejected.into());
+    }
+    std::fs::write(model_file, &applied.texts[0].1)?;
+    eprintln!(
+        "qed: {model_file} changed, with what others have changed since the first round; it passes the gate"
+    );
     Ok(())
 }

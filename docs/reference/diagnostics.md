@@ -551,6 +551,25 @@ codebase shows (`crates/lift/src/check.rs`):
 | `C.Undefined` | C or C++ function | declared in a header, defined nowhere in the C and C++ code read; the message says how many concepts use it | not a gate: a check of `qed lift`, in Rust, without a proof |
 <!-- end qed rules -->
 
+## Several people at once
+
+What `qed apply` finds when a model has changed since a patch was written
+([Patches](../guide/patches.md#what-a-patch-was-written-against)). A
+conflict changes nothing: it is reported with the element as it was
+read, as it has become and as the patch writes it.
+
+<!-- qed rules MergeRule -->
+| Rule | Element | Specification | Proof |
+| --- | --- | --- | --- |
+| `M.Property` | any | two changes give a property of the element (its range, its description, its condition) two different values; or a patch replaces, changes or removes an element that is no longer as its author had read it | not a gate: a check of `qed merge`, in Rust, without a proof |
+| `M.Removed` | any | one change removes the element, and the other changes it or uses it | not a gate: a check of `qed merge`, in Rust, without a proof |
+| `M.Name` | any | two changes give the name to two different elements | not a gate: a check of `qed merge`, in Rust, without a proof |
+| `M.Order` | any with parts | two changes put the parts of the element (the values of an enumeration, the attributes of a class) in two different orders | not a gate: a check of `qed merge`, in Rust, without a proof |
+| `M.Together` | any | each change keeps the rules of the model alone, and both together break one | the rule broken is a gate's, with its own; that no smaller set of changes breaks it is not proved |
+| `M.Surprising` (warning) | any | one change sets or bounds what the other's change reads: the gate accepts both, and their authors have not seen them together | not a gate: a check of `qed merge`, in Rust, without a proof |
+| `M.Unrecorded` (warning) | any with parts | a patch that replaces an element with parts, and changes several of them, says what it was written against (`Written against:`): otherwise a change made by someone else since cannot be told from the patch's own, and is lost | not a gate: a check of `qed apply`, in Rust, without a proof |
+<!-- end qed rules -->
+
 ## Generators in the same report
 
 `qed check MODEL --profile P` (repeatable; the MCP `check` tool's `profiles`;

@@ -1,0 +1,31 @@
+Patch for Commands, version 1.
+
+Add:
+  The Flag FlagBase has:
+    - spelling: "--base"
+    - placeholder: "FILE"
+    - kind: Path
+
+  The Flag FlagRecord has:
+    - spelling: "--record"
+
+Replace:
+  The Command Apply has:
+  > Apply a [patch](patches.md), run the gate, and rewrite the model in
+  > canonical form only if the gate passes. Every problem of the patch is
+  > reported at once. `--fix` first corrects what has one plausible
+  > correction, and says so. Problems point into the patch for the
+  > elements it wrote. `--dry-run` prints the result instead; `--review`
+  > writes the [review page](review.md) of the change; `--base FILE` is
+  > the model as the author of the patch had read it: [what others have
+  > changed since](patches.md#what-a-patch-was-written-against) is not
+  > lost; `--record` writes into the patch what it was written against
+    - words: "apply"
+    - synopsis: "MODEL.tuml PATCH.tpatch [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record]"
+    - summary: "apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against)"
+    - arguments: ArgModelFile and ArgPatchFile
+    - flags: FlagFix, FlagDryRun, FlagFormatReport, FlagJson, FlagReview, FlagBase and FlagRecord
+
+Change:
+  The Tool ApplyTool has:
+    - description: "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. dry_run returns the patched model without writing it."

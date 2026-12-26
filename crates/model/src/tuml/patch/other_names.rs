@@ -89,7 +89,7 @@ fn rename_words(name: &mut Name, map: Option<&BTreeMap<Vec<String>, Vec<String>>
 }
 
 /// The patch with the names it targets written as the elements' own.
-pub(super) fn canonical(doc: &Document, patch: &Patch) -> Patch {
+pub(crate) fn canonical(doc: &Document, patch: &Patch) -> Patch {
     let n = names(doc);
     let mut patch = patch.clone();
     let class = |id: &mut Ident| rename(id, Some(&n.classes));

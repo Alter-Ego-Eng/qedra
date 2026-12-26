@@ -31,4 +31,11 @@ export interface NativeWorkspace {
     closed: boolean,
     personal: boolean,
   ): Promise<Answer>;
+  merge(
+    stop: Stop,
+    file: string,
+    base: string,
+    theirs: string,
+    takes: readonly string[],
+  ): Promise<Answer>;
 }

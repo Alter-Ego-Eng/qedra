@@ -460,19 +460,28 @@ impl<'g> Compiler<'g> {
         self.line(&format!(
             "/// The words {of} begins with: where reading resumes after an error."
         ));
-        let one = format!(
-            "const {}: &[&str] = &[{}];",
-            starts_name(name),
-            words.join(", ")
-        );
-        if one.len() <= WIDTH {
+        let all = words.join(", ");
+        let one = format!("const {}: &[&str] = &[{all}];", starts_name(name));
+        // As rustfmt lays an array out: on a line up to 60 characters,
+        // short items packed on the lines after, long ones each on its own.
+        if all.len() <= 60 && one.len() <= WIDTH {
             self.line(&one);
         } else {
             self.line(&format!("const {}: &[&str] = &[", starts_name(name)));
             self.depth += 1;
+            let short = words.iter().all(|w| w.len() <= 10);
+            let mut packed = String::new();
             for w in words {
-                self.line(&format!("{w},"));
+                if !packed.is_empty() && (!short || packed.len() + w.len() + 6 > WIDTH) {
+                    self.line(&packed);
+                    packed.clear();
+                }
+                if !packed.is_empty() {
+                    packed.push(' ');
+                }
+                packed += &format!("{w},");
             }
+            self.line(&packed);
             self.depth -= 1;
             self.line("];");
         }

@@ -30,6 +30,8 @@ pub struct Workspace(Source);
 enum Source {
     Memory(Arc<BTreeMap<String, Arc<str>>>),
     Disk,
+    /// The disk, with another text for one name.
+    Over(String, Arc<str>),
 }
 
 /// A name without a leading `./`, which names the same text.
@@ -61,11 +63,26 @@ impl Workspace {
         Workspace(Source::Disk)
     }
 
+    /// The same texts with `text` as the one called `name`: from the disk,
+    /// the others are still read as they are asked for.
+    #[must_use]
+    pub fn with(&self, name: &str, text: &str) -> Workspace {
+        Workspace(match &self.0 {
+            Source::Memory(texts) => {
+                let mut texts = (**texts).clone();
+                texts.insert(plain(name).to_string(), text.into());
+                Source::Memory(Arc::new(texts))
+            }
+            Source::Disk => Source::Over(plain(name).to_string(), text.into()),
+            Source::Over(..) => Source::Over(plain(name).to_string(), text.into()),
+        })
+    }
+
     /// The texts held in memory, by name; none for the disk.
     pub fn texts(&self) -> impl Iterator<Item = (&str, &str)> + Clone {
         let texts = match &self.0 {
             Source::Memory(texts) => Some(texts.iter()),
-            Source::Disk => None,
+            Source::Disk | Source::Over(..) => None,
         };
         texts.into_iter().flatten().map(|(n, t)| (n.as_str(), &**t))
     }
@@ -77,7 +94,10 @@ impl Workspace {
                 .get(plain(name))
                 .map(ToString::to_string)
                 .ok_or_else(|| Error::Misuse(format!("the workspace has no text named {name}"))),
-            Source::Disk => std::fs::read_to_string(name).map_err(|e| Error::Misuse(e.to_string())),
+            Source::Over(n, t) if n == plain(name) => Ok(t.to_string()),
+            Source::Disk | Source::Over(..) => {
+                std::fs::read_to_string(name).map_err(|e| Error::Misuse(e.to_string()))
+            }
         }
     }
 
@@ -85,7 +105,8 @@ impl Workspace {
     pub(crate) fn text_if_any(&self, name: &str) -> Result<Option<String>> {
         match &self.0 {
             Source::Memory(texts) => Ok(texts.get(plain(name)).map(ToString::to_string)),
-            Source::Disk => match std::fs::read_to_string(name) {
+            Source::Over(n, t) if n == plain(name) => Ok(Some(t.to_string())),
+            Source::Disk | Source::Over(..) => match std::fs::read_to_string(name) {
                 Ok(t) => Ok(Some(t)),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
                 Err(e) => Err(Error::Misuse(e.to_string())),
@@ -96,7 +117,8 @@ impl Workspace {
     pub(crate) fn exists(&self, name: &str) -> bool {
         match &self.0 {
             Source::Memory(texts) => texts.contains_key(plain(name)),
-            Source::Disk => Path::new(name).exists(),
+            Source::Over(n, _) if n == plain(name) => true,
+            Source::Disk | Source::Over(..) => Path::new(name).exists(),
         }
     }
 
@@ -113,7 +135,7 @@ impl Workspace {
                         false => (Path::new(".").join(n), t.to_string()),
                     }),
             ),
-            Source::Disk => workspace::models_in(Path::new(match directory {
+            Source::Disk | Source::Over(..) => workspace::models_in(Path::new(match directory {
                 "" => ".",
                 d => d,
             })),
@@ -124,7 +146,7 @@ impl Workspace {
     pub(crate) fn models_beside(&self, name: &str) -> Directory {
         match &self.0 {
             Source::Memory(_) => self.models_in(directory_of(plain(name))),
-            Source::Disk => workspace::models_in(
+            Source::Disk | Source::Over(..) => workspace::models_in(
                 Path::new(name)
                     .parent()
                     .filter(|p| !p.as_os_str().is_empty())
@@ -146,10 +168,12 @@ impl Workspace {
         let misuse = |e: String| Error::Misuse(format!("{path}: {e}"));
         let text = match &self.0 {
             Source::Memory(_) => self.text(path)?,
-            Source::Disk => self.text(path).map_err(|e| misuse(e.to_string()))?,
+            Source::Disk | Source::Over(..) => {
+                self.text(path).map_err(|e| misuse(e.to_string()))?
+            }
         };
         let mut p = Profile::parse(&text).map_err(misuse)?;
-        if matches!(self.0, Source::Disk) {
+        if !matches!(self.0, Source::Memory(_)) {
             let dir = match Path::new(path).parent() {
                 Some(d) if !d.as_os_str().is_empty() => d,
                 _ => Path::new("."),

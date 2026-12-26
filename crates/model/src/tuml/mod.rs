@@ -5,15 +5,16 @@
 //! `print` = the one canonical spelling of an IR model, so that
 //! `parse(print(m)) == m` for every model `parse` can produce.
 
-mod cut;
+pub(crate) mod cut;
 pub mod fitting;
 pub mod fix;
 pub(crate) mod lexer;
 mod nesting;
 pub use nesting::{NESTING, nests_beyond};
-mod locate;
+pub(crate) mod locate;
 pub mod moving;
 pub mod names;
+pub mod original;
 mod patch;
 mod print;
 pub mod printed;
@@ -436,7 +437,7 @@ pub fn splice_with(
     };
     let (was_by, now_by) = (was.by_key(), now.by_key());
     let theirs = patch
-        .map(|p| cut::patch_decls(&patch_blocks(p)))
+        .map(|p| cut::patch_decls(&blocks_under(p, &["Add:", "Replace:"])))
         .unwrap_or_default();
     let candidate = |phrased: bool| -> String {
         let new_text = |k: &str, canonical: &str| -> String {
@@ -494,9 +495,9 @@ fn join(blocks: &[String]) -> String {
     s
 }
 
-/// The declarations written under `Add:` and `Replace:` in a patch, as they
-/// would stand in a model (two spaces of indentation less).
-fn patch_blocks(patch: &str) -> Vec<String> {
+/// The declarations written under `operations` (`Add:`, `Replace:`) in a
+/// patch, as they would stand in a model (two spaces of indentation less).
+fn blocks_under(patch: &str, operations: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
     let mut inside = false;
     let mut cur: Vec<&str> = Vec::new();
@@ -509,7 +510,7 @@ fn patch_blocks(patch: &str) -> Vec<String> {
     for line in patch.lines() {
         if !line.starts_with(' ') && !line.is_empty() {
             flush(&mut cur, &mut out);
-            inside = matches!(line.trim_end(), "Add:" | "Replace:");
+            inside = operations.contains(&line.trim_end());
         } else if line.trim().is_empty() {
             flush(&mut cur, &mut out);
         } else if inside {

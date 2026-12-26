@@ -1,0 +1,38 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A MergeRule is one of:
+  > What `qed apply` and `qed merge` find when several people have changed
+  > one model (`crates/core/src/conflicts.rs`, step 61): the kinds of
+  > conflict, and what deserves a look though it merges.
+    - MProperty
+      > Element: any.
+      > two changes give a property of the element (its range, its
+      > description, its condition) two different values; or a patch
+      > replaces, changes or removes an element that is no longer as its
+      > author had read it
+    - MRemoved
+      > Element: any.
+      > one change removes the element, and the other changes it or uses it
+    - MName
+      > Element: any.
+      > two changes give the name to two different elements
+    - MOrder
+      > Element: class, enumeration, state machine, operation.
+      > two changes put the parts of the element, whose order matters, in
+      > two different orders
+    - MTogether
+      > Element: any.
+      > each change keeps the rules of the model alone, and both together
+      > break one
+    - MSurprising
+      > Element: any; a warning.
+      > one change sets or bounds what the other's change reads: the gate
+      > accepts both, and their authors have not seen them together
+    - MUnrecorded
+      > Element: class, enumeration, state machine, association, actor,
+      > instance; a warning.
+      > a patch that replaces an element with parts, and changes several of
+      > them, says what it was written against (`Written against:`):
+      > otherwise a change made by someone else since cannot be told from
+      > the patch's own, and is lost

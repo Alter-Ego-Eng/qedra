@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-merge/before.tuml",
+  "change": "Merge two changes of one model from the command line, and let Git do so when asked (step 61b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Argument ArgMergeBase has:\n    - placeholder: \"BASE\"\n    - kind: Path\n\n  The Argument ArgMergeOurs has:\n    - placeholder: \"OURS\"\n    - kind: Path\n\n  The Argument ArgMergeTheirs has:\n    - placeholder: \"THEIRS\"\n    - kind: Path\n\n  The Flag FlagPath has:\n    - spelling: \"--path\"\n    - placeholder: \"MODEL.tuml\"\n    - kind: Path\n\n  The Flag FlagGenerated has:\n    - spelling: \"--generated\"\n\n  The Command MergeModels has:\n  > [Merge](merging.md) two changes of one model by element and property,\n  > following renames, in the words of whoever wrote each part; then run the\n  > gate. What has two answers is a conflict, told with the base and\n  > both sides, and the exit status is 1. `--path` is where the model\n  > belongs, beside the models it uses; `--out` writes the result (with\n  > marks around each conflict) instead of printing it. `--generated`: the\n  > files are generated, so ours is kept, to be\n  > [made again](merging.md#generated-files)\n    - words: \"merge\"\n    - synopsis: \"BASE OURS THEIRS [--path MODEL.tuml] [--out MODEL.tuml] [--generated] [--format text|json|markdown] [--json]\"\n    - summary: \"merge two changes of one model by element and property, and run the gate (--path: where the model belongs; --out: write the result; --generated: keep ours of a generated file, to be made again)\"\n    - arguments: ArgMergeBase, ArgMergeOurs and ArgMergeTheirs\n    - flags: FlagPath, FlagOutModel, FlagGenerated, FlagFormatReport and FlagJson\n\n  The Command SetupGit has:\n  > Let Git merge models with `qed merge`, and generated files by making\n  > them again, [in this repository](merging.md#with-git): two settings of\n  > its configuration, and lines of its `.gitattributes`. `--check` says\n  > whether it is set up, and changes nothing\n    - words: \"setup git\"\n    - synopsis: \"[--check]\"\n    - summary: \"let Git merge models with qed merge in this repository (--check: only say whether it does)\"\n    - flags: FlagCheck\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

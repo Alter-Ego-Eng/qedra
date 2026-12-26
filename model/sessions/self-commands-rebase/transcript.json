@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-rebase/before.tuml",
+  "change": "Apply several patches at once, and write a patch for the model of today (step 61c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Argument ArgPatchFiles has:\n    - placeholder: \"PATCH.tpatch...\"\n    - kind: Path\n    - repeatable: true\n\n  The Command Rebase has:\n  > Write a patch for the model as it is now: `--base` is the model it was\n  > written against, when it does not say\n  > ([Patches](patches.md#several-patches)). The author's words are kept\n  > where they still do what they did; otherwise the patch is written\n  > anew. If it cannot be, the conflicts are told and the exit status is 1\n    - words: \"rebase\"\n    - synopsis: \"MODEL.tuml PATCH.tpatch [--base FILE] [--out PATCH]\"\n    - summary: \"write a patch for the model as it is now, or say why it cannot be (--base: the model it was written against; --out: write it to a file)\"\n    - arguments: ArgModelFile and ArgPatchFile\n    - flags: FlagBase and FlagOutPatch\n\nReplace:\n  The Command Apply has:\n  > Apply a [patch](patches.md), run the gate, and rewrite the model in\n  > canonical form only if the gate passes. Every problem of the patch is\n  > reported at once. `--fix` first corrects what has one plausible\n  > correction, and says so. Problems point into the patch for the\n  > elements it wrote. `--dry-run` prints the result instead; `--review`\n  > writes the [review page](review.md) of the change; `--base FILE` is\n  > the model as the author of the patch had read it: [what others have\n  > changed since](patches.md#what-a-patch-was-written-against) is not\n  > lost; `--record` writes into the patch what it was written against.\n  > [Several patches](patches.md#several-patches) are merged: those that\n  > hold are applied, the others are told, and the exit status is then 1\n    - words: \"apply\"\n    - synopsis: \"MODEL.tuml PATCH.tpatch... [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record]\"\n    - summary: \"apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against); several patches: apply all that hold together\"\n    - arguments: ArgModelFile and ArgPatchFiles\n    - flags: FlagFix, FlagDryRun, FlagFormatReport, FlagJson, FlagReview, FlagBase and FlagRecord\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

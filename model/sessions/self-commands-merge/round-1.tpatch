@@ -1,0 +1,47 @@
+Patch for Commands, version 1.
+
+Add:
+  The Argument ArgMergeBase has:
+    - placeholder: "BASE"
+    - kind: Path
+
+  The Argument ArgMergeOurs has:
+    - placeholder: "OURS"
+    - kind: Path
+
+  The Argument ArgMergeTheirs has:
+    - placeholder: "THEIRS"
+    - kind: Path
+
+  The Flag FlagPath has:
+    - spelling: "--path"
+    - placeholder: "MODEL.tuml"
+    - kind: Path
+
+  The Flag FlagGenerated has:
+    - spelling: "--generated"
+
+  The Command MergeModels has:
+  > [Merge](merging.md) two changes of one model by element and property,
+  > following renames, in the words of whoever wrote each part; then run the
+  > gate. What has two answers is a conflict, told with the base and
+  > both sides, and the exit status is 1. `--path` is where the model
+  > belongs, beside the models it uses; `--out` writes the result (with
+  > marks around each conflict) instead of printing it. `--generated`: the
+  > files are generated, so ours is kept, to be
+  > [made again](merging.md#generated-files)
+    - words: "merge"
+    - synopsis: "BASE OURS THEIRS [--path MODEL.tuml] [--out MODEL.tuml] [--generated] [--format text|json|markdown] [--json]"
+    - summary: "merge two changes of one model by element and property, and run the gate (--path: where the model belongs; --out: write the result; --generated: keep ours of a generated file, to be made again)"
+    - arguments: ArgMergeBase, ArgMergeOurs and ArgMergeTheirs
+    - flags: FlagPath, FlagOutModel, FlagGenerated, FlagFormatReport and FlagJson
+
+  The Command SetupGit has:
+  > Let Git merge models with `qed merge`, and generated files by making
+  > them again, [in this repository](merging.md#with-git): two settings of
+  > its configuration, and lines of its `.gitattributes`. `--check` says
+  > whether it is set up, and changes nothing
+    - words: "setup git"
+    - synopsis: "[--check]"
+    - summary: "let Git merge models with qed merge in this repository (--check: only say whether it does)"
+    - flags: FlagCheck

@@ -4,7 +4,8 @@ Asked by the maintainer on 2026-12-26: qed must accept contributions from severa
 agents and people at once: merge their patches, find the conflicts, help resolve
 them, and whatever else working together needs.
 
-**Status: planned.** Nothing is built.
+**Status (2026-12-26): 61a to 61d built, 61e in part.** 61f to 61j are planned. What is
+done and left is under each step.
 
 ## What happens today
 
@@ -74,6 +75,14 @@ has: the gate, and who reads and writes each element.
   must not burden who writes by hand: tools fill it in (`qed context` gives it,
   `apply` over MCP takes it), a patch without it is accepted with a warning, and a
   project may require it.
+  *Done:* the record is in the patch, last, under `Written against:`: the declarations it
+  changes or relies on, in the words of the model. Not a hash: a hash changes with every
+  version of the IR and cannot show the base; and not beside the patch, which travels
+  alone. Tools write it (`qed apply --record`, the library's `Applied.patch`); `--base` gives
+  the model read, `qed mcp` remembers it, `qed change` keeps it. Without a record, a
+  `Replace:` that changes several parts, or drops one, gets a warning.
+  *Left:* a project that requires a record (it needs a place to say so: 61f); a
+  search of Git's history for a value a patch puts back.
 - **61b. Merge of models.** `qed merge BASE OURS THEIRS`, on the IR by element and
   property, following renames and moves (the matching of `qed diff`), keeping each
   author's wording. The conflicts are data as well as sentences (the JSON contract,
@@ -81,22 +90,38 @@ has: the gate, and who reads and writes each element.
   Git's merge driver for `.tuml` (`qed setup git`, asked for, never done unasked).
   Tested by its laws: merging with nothing changes nothing, both orders give the same
   model, merging a change with itself gives that change.
+  *Done:* `qed merge`, the library's `merge`, `qed setup git`. How each property merges is read
+  from the metamodel. The laws are tested on every model, every recorded session and generated
+  pairs of changes. *Left:* a moved attribute is not followed (if the other side changed
+  it, qed asks); profiles, target models and recorded hand edits merge by lines; a model
+  and those it uses are merged one file at a time.
 - **61c. Merge of patches.** `qed apply MODEL PATCH…` with several patches from one
   base: which are independent, which depend on another, which conflict. Independent
   ones are applied together and the gate runs once. When the whole fails, the
   smallest failing set is found by trying subsets, so one bad patch does not hold up
   the others. `qed rebase PATCH` rewrites a patch for the model of today, or says why
   it cannot.
+  *Done:* both commands. The patches that hold are applied in the order given, the others told
+  with the smallest set of patches they do not hold with. *Left:* the same over MCP and
+  in the library.
 - **61d. Resolving.** For each conflict: the base, the two sentences, the two reasons
   (`--because`, the requirements each serves), and the candidates qed can make that
   pass the gate (one, the other, both under two names, the wider range). A choice is
   itself a patch, checked and recorded, so the same conflict met again is resolved the
   same way. An agent may propose; what needs a person is said by the project (61f).
+  *Done:* each conflict lists what can be taken that passes the gate (`ours`, `theirs`, the
+  `wider` of two ranges), and `qed merge --take` takes it. *Left:* the reasons of each author and
+  the requirements an element serves beside the conflict; both under two names; a
+  decision kept as a patch, so that the same conflict is decided once.
 - **61e. Generated files.** Never merged: made again from the merged model. A merge
   driver that does so, or says it must be done, for `generated/`; an option to
   keep generated files out of the repository and build them, for projects that
   prefer it; recorded sessions that replay on the model they were recorded on, whatever
   happens to it later.
+  *Done:* the driver of `generated/` keeps ours, so that Git does not stop, and says which command
+  makes the file again. *Left:* making them again by itself; generated files kept
+  out of the repository; sessions that replay whatever happens to the packages beside
+  their model.
 - **61f. Who may change what.** Areas of a model with people or teams that answer for
   them (as CODEOWNERS, by element and not by file); changes that need a review, two, or
   a person rather than an agent (a safety rule, a right, personal data, a stored type,
@@ -141,6 +166,15 @@ rename in one is followed in the others in the same change.
 - On qed's own history: how many merges Git stops that 61b does by itself, and how many
   Git accepts that the gate refuses.
 - On made conflicts of every kind in the table: found, wrongly reported, resolved.
+  *Measured on 2026-12-26* (`scripts/measure-merges.py`,
+  `docs/benchmarks/results/merges.json`). The repository has only 2 models changed on both
+  sides of a real merge, so pairs of recorded patches of one model were also applied to the same
+  earlier text: 654 cases, a pair counting twice when it can be made on either's text. Git stops on 305 of the 656 in all, and `qed merge` does 233 of
+  these; it asks about the other 72. Those looked at are real differences, most of them made by the
+  method: a `Replace:` written later repeats an element that the other patch adds in other words. It asks about none that Git merges, and the gate refuses
+  none that Git merges. The second figure says little: 628 pairs were left out because one patch
+  does not apply to the other's text, and qed's own models hold few rules that two patches
+  could break together.
 - With agents, offline on recorded sessions: two to eight writers on one model; changes
   lost (must be zero), rounds and tokens to a merged model, against text files in Git.
 
@@ -151,14 +185,16 @@ rename in one is followed in the others in the same change.
 as projects with several writers ask for them. Anti-patches (40a) and renames as
 operations (40b) help 61b and 61c, and could come with them.
 
+## Decided
+
+- Where a patch keeps what it was written against: in the patch, last, as declarations (61a).
+- Lists whose order matters: one side's new order is kept, and parts both sides add at one
+  place go by name; two different new orders are asked about. The parameters and cases of an
+  operation, and the effects of a transition, merge whole.
+
 ## Open questions
 
-- Where a patch keeps what it was written against: in its header, readable but long, or
-  beside it.
-- Whether a list whose order matters (states, transitions with priorities, the
-  arguments of an operation) merges by position or always asks.
 - Whether the version in a model's header should go on being written by hand, or come
   from the changes since the last.
-- To read before building: three-way and operation-based merging of models, how Git's
-  drivers and queues behave on GitHub, and what tools for editing together do. Notes go
-  to `docs/research/`.
+- What was read before building is in `docs/research/merging-models.md`; Git's queues and
+  tools for editing together are still to read, for 61g and 61h.

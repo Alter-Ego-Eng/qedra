@@ -201,6 +201,27 @@ fn an_agent_session() {
             .contains("on dim, Lit becomes Lit if the level is at least 1")
     );
 
+    // Someone else changes the model after the agent has read it: the agent
+    // says nothing of what it had read, and nothing is lost (step 61a).
+    call(&mut request, "context", json!({"model": "lamp.tuml"}));
+    let theirs = std::fs::read_to_string(dir.join("lamp.tuml"))
+        .unwrap()
+        .replace("integer from 0 to 9,", "integer from 0 to 20,");
+    std::fs::write(dir.join("lamp.tuml"), &theirs).unwrap();
+    let lost = "Patch for Lamp, version 1.\n\nReplace:\n  A Lamp has:\n    - level: integer from 0 to 30, initially 0\n";
+    let args = json!({"model": "lamp.tuml", "patch": lost});
+    let (text, err) = call(&mut request, "apply", args.clone());
+    assert!(!err && text.contains("M.Property"), "{text}");
+    assert!(text.contains("from 0 to 20"), "their side is shown: {text}");
+    assert_eq!(
+        std::fs::read_to_string(dir.join("lamp.tuml")).unwrap(),
+        theirs
+    );
+    // Read again, the patch is on the model of now.
+    call(&mut request, "context", json!({"model": "lamp.tuml"}));
+    let (text, err) = call(&mut request, "apply", args);
+    assert!(!err && !text.contains("M.Property"), "{text}");
+
     let (text, err) = call(
         &mut request,
         "complete",

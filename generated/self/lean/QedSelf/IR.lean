@@ -14,7 +14,7 @@ open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
 export Qed.Types (PrimType CharacterKind RangeSide Sensitivity Multiplicity Range TypeRef Parameter Unit TextFormat Pattern NamedKind Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Transition.anAttributeIsSetOnce Event.theNameOfAnEventIsAnIdentifier)
-export Qed.Instances (Instance Slot Datum Preference Instance.theNameOfAnInstanceIsAnIdentifier)
+export Qed.Instances (Instance Slot Datum Preference Instance.aValueIsWrittenOnce Instance.theNameOfAnInstanceIsAnIdentifier)
 
 
 inductive AttrKind where
@@ -1012,6 +1012,16 @@ def Model.everyElementHasItsOwnId (x : Model) : Prop :=
 
 instance (x : Model) : Decidable (Model.everyElementHasItsOwnId x) := by
   unfold Model.everyElementHasItsOwnId; infer_instance
+
+/-- Rule "an instance has its own name": no two instances have the same name.
+
+  Instances have no id: other instances and diagnostics name them, and two
+  changes of a model match them by their names. -/
+def Model.anInstanceHasItsOwnName (x : Model) : Prop :=
+  (x.instances.toList.Pairwise (fun «instance» otherInstance => ¬ («instance».name = otherInstance.name)))
+
+instance (x : Model) : Decidable (Model.anInstanceHasItsOwnName x) := by
+  unfold Model.anInstanceHasItsOwnName; infer_instance
 
 /-- Rule "the name of a model is an identifier": the name starts with a capital letter and the name has only letters and digits.
 

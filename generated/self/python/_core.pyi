@@ -64,3 +64,10 @@ class Workspace:
         facts hold every link there is; without, a link they do not speak of is
         unknown. With `personal`, a result may show values that are personal
         data; a secret is never shown."""
+    def merge(
+        self, file: str, base: str, theirs: str, takes: Sequence[str] = ()
+    ) -> results.Merged:
+        """The text of that name and `theirs`, both changed from `base`, as one
+        model, as `qed merge`. The models it uses are those beside it. `takes`
+        decides conflicts, each by the name of its element:
+        `Order.quantity=theirs`."""

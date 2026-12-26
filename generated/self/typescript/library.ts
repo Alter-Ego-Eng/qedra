@@ -177,4 +177,21 @@ export class Workspace {
       this.#native.evaluate(stop, file, runtime.facts(facts), closed, personal),
     );
   }
+
+  /**
+   * The text of that name and `theirs`, both changed from `base`, as one model,
+   * as `qed merge`. The models it uses are those beside it. `takes` decides
+   * conflicts, each by the name of its element: `Order.quantity=theirs`.
+   */
+  merge(
+    file: string,
+    base: string,
+    theirs: string,
+    takes: readonly string[] = [],
+    options: runtime.Options = {},
+  ): Promise<results.Merged> {
+    return runtime.call(results.Merged, options, (stop) =>
+      this.#native.merge(stop, file, base, theirs, takes),
+    );
+  }
 }

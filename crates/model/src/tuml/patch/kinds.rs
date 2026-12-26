@@ -1,9 +1,10 @@
 //! The names and kinds of top-level declarations, as patches name them.
 
+use super::super::lexer::Pos;
 use super::super::syntax::{Decl, Document};
 
 /// The top-level name of a declaration, for enumerations, classes and associations.
-pub(super) fn top_name(d: &Decl) -> Option<&str> {
+pub(crate) fn top_name(d: &Decl) -> Option<&str> {
     match d {
         Decl::Enum { name, .. }
         | Decl::Class { name, .. }
@@ -14,7 +15,7 @@ pub(super) fn top_name(d: &Decl) -> Option<&str> {
     }
 }
 
-pub(super) fn kind(d: &Decl) -> &'static str {
+pub(crate) fn kind(d: &Decl) -> &'static str {
     match d {
         Decl::Enum { .. } => "an enumeration",
         Decl::TextMaximum { .. } => "the most characters of a text",
@@ -70,4 +71,57 @@ pub(super) fn code_decl_for(doc: &Document, d: &Decl) -> Option<usize> {
 
 pub(super) fn same_code(a: &Decl, b: &Decl) -> bool {
     matches!((a, b), (Decl::Code { kind: k1, name: n1, .. }, Decl::Code { kind: k2, name: n2, .. }) if k1 == k2 && n1 == n2)
+}
+
+/// The declaration of `doc` that `d` adds to, replaces or changes.
+pub(crate) fn written_as(doc: &Document, d: &Decl) -> Option<usize> {
+    let key = super::super::cut::key(d);
+    let same = |e: &Decl| match (e, d) {
+        (Decl::StateMachine { context: a, .. }, Decl::StateMachine { context: b, .. }) => {
+            a.text == b.text
+        }
+        _ => match (top_name(e), top_name(d)) {
+            (Some(a), Some(b)) => a == b,
+            _ => super::super::cut::key(e) == key,
+        },
+    };
+    doc.decls
+        .iter()
+        .position(same)
+        .or_else(|| code_decl_for(doc, d))
+}
+
+/// Whether a declaration goes with the class of that name when it is
+/// removed: its rules, its state machine, its derived values and queries.
+pub(crate) fn belongs_to(d: &Decl, class: &str) -> bool {
+    match d {
+        Decl::Rule { context, .. }
+        | Decl::StateMachine { context, .. }
+        | Decl::Derived { context, .. } => context.text == class,
+        Decl::Query(q) => [&q.selects, &q.context]
+            .into_iter()
+            .flatten()
+            .any(|c| c.text == class),
+        _ => false,
+    }
+}
+
+/// Where a declaration names what it declares.
+pub(crate) fn position(d: &Decl) -> Pos {
+    match d {
+        Decl::Enum { name, .. }
+        | Decl::Class { name, .. }
+        | Decl::Association { name, .. }
+        | Decl::Format { name, .. }
+        | Decl::StateMachine { name, .. } => name.pos,
+        Decl::Rule { name_pos, .. } => *name_pos,
+        Decl::Derived { name, .. } | Decl::Operation { name, .. } => name.pos,
+        Decl::TextMaximum { pos, .. } | Decl::Code { pos, .. } => *pos,
+        Decl::Query(q) => q.name.pos,
+        Decl::Requirement(r) => r.name_pos,
+        Decl::Instance(i) => i.name.pos,
+        Decl::Preference(p) => p.name_pos,
+        Decl::Actor(a) => a.name.pos,
+        Decl::Right(r) => r.actor.pos,
+    }
 }

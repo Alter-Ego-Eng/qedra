@@ -1,6 +1,6 @@
 //! `qed diff`, `qed apply` (moves included) and `qed fix`.
 
-use qed_core::{Workspace, applying};
+use qed_core::{Workspace, applying, several};
 
 use super::*;
 
@@ -126,6 +126,10 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
     let options = applying::Options {
         fix: flags.fix,
         review: flags.review.is_some(),
+        base: match flags.base {
+            Some(file) => Some(std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?),
+            None => None,
+        },
     };
     let mut notes = applying::Notes::default();
     let result = applying::apply(
@@ -149,7 +153,32 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
         }
     }
     let mut applied = or_refused("apply", model_file, flags.format, result)?;
+    if flags.record {
+        match &applied.patch {
+            Some(recorded) => std::fs::write(patch_file, recorded)?,
+            None => {
+                eprintln!("qed: {patch_file} does not read, or moves declarations: not recorded")
+            }
+        }
+    }
     if !applied.found.no_error() {
+        if !applied.conflicts.is_empty() {
+            eprintln!(
+                "qed: {model_file} has changed since the patch was written, where the patch changes it; it is unchanged"
+            );
+            show(&applied.found, flags.format, &applied.run).ok();
+            if flags.format != Format::Json {
+                print!(
+                    "{}",
+                    qed_core::conflicts::sides(
+                        &applied.conflicts,
+                        flags.format,
+                        qed_core::conflicts::Of::Patch
+                    )
+                );
+            }
+            return Err(Rejected.into());
+        }
         if !applied.found.unread.is_empty() {
             eprintln!("qed: the patch cannot be applied; {model_file} is unchanged");
         } else if applied.moved.is_some() {
@@ -168,8 +197,17 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
             std::fs::write(file, text)?;
         }
         applied.run.set("applied", serde_json::json!(true));
-        for key in ["text", "texts", "model"] {
+        for key in ["text", "texts", "model", "patch"] {
             applied.run.extra.remove(key);
+        }
+    }
+    // What others have changed since the patch was written is kept.
+    if let Some(notes) = applied.run.extra.get("notes") {
+        eprintln!(
+            "qed: {model_file} has changed since the patch was written: both changes are kept"
+        );
+        for n in notes.as_array().into_iter().flatten() {
+            eprintln!("qed: {}", n.as_str().unwrap_or_default());
         }
     }
     if let Some(moved) = &applied.moved {
@@ -195,12 +233,141 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
     if flags.dry_run && flags.format != Format::Json {
         print!("{}", applied.texts[0].1);
     } else if flags.format == Format::Text {
+        use qed_model::rules::MergeRule;
+        let unrecorded = MergeRule::MUnrecorded.code();
+        let surprising = MergeRule::MSurprising.code();
+        for d in &applied.found.diagnostics {
+            if d.rule == unrecorded || d.rule == surprising {
+                eprintln!("qed: warning[{}] {}: {}", d.rule, d.element, d.message);
+            }
+        }
         println!("qed: patch applied; the model passes the gate");
     }
     if flags.format != Format::Text {
         show(&applied.found, flags.format, &applied.run)?;
     }
     Ok(())
+}
+
+/// `qed apply MODEL PATCH PATCH...` (step 61c): every patch that holds with
+/// those before it; the others are told, and hold nothing up.
+pub(super) fn apply_several(model_file: &str, files: &[&str], flags: &Flags<'_>) -> Result<()> {
+    if flags.base.is_some() || !flags.profiles.is_empty() {
+        return Err("--base is of one patch: record in each what it was written against".into());
+    }
+    let mut patches = Vec::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+        patches.push(((*f).to_string(), text));
+    }
+    let ws = Workspace::on_disk();
+    let before = std::fs::read_to_string(model_file)?;
+    if flags.record {
+        for (f, text) in &mut patches {
+            *text = applying::record(&ws, model_file, &before, text)?;
+            std::fs::write(&*f, &*text)?;
+        }
+    }
+    let result = several::apply_several(&ws, model_file, &patches, flags.fix, &tools());
+    let mut done = or_refused("apply", model_file, flags.format, result)?;
+    let written = !flags.dry_run && !done.applied.is_empty() && done.found.no_error();
+    if written {
+        std::fs::write(model_file, &done.text)?;
+    } else if done.found.no_error() {
+        done.run.set("text", serde_json::json!(done.text));
+    }
+    done.run.set("applied", serde_json::json!(written));
+    if let (Some(page), Some(model)) = (flags.review, &done.model) {
+        let old = tuml::parse_with(&before, &ws.used(model_file, &before)?)?;
+        std::fs::write(page, format!("{}\n", qed_review::review(&old, model)?))?;
+    }
+    if flags.format == Format::Json {
+        print!("{}", done.found.render(Format::Json, &done.run, lexicon()));
+    } else {
+        if flags.dry_run {
+            print!("{}", done.text);
+        }
+        for i in &done.applied {
+            eprintln!("qed: {}: applied", files[*i]);
+        }
+        for h in &done.held {
+            let with: Vec<&str> = h.with.iter().map(|i| files[*i]).collect();
+            let with = match with.as_slice() {
+                [] => "on its own".to_string(),
+                all => format!("with {}", all.join(" and ")),
+            };
+            eprintln!(
+                "qed: {}: not applied; it does not hold {with}:",
+                files[h.patch]
+            );
+            let of = qed_core::conflicts::Of::Merge;
+            eprint!("{}", h.found.render(flags.format, &done.run, lexicon()));
+            eprint!(
+                "{}",
+                qed_core::conflicts::sides(&h.conflicts, flags.format, of)
+            );
+        }
+    }
+    if done.held.is_empty() && done.found.no_error() {
+        Ok(())
+    } else {
+        Err(Rejected.into())
+    }
+}
+
+/// `qed rebase MODEL PATCH [--base FILE] [--out PATCH]`: the patch written
+/// for the model of today, or why it cannot be.
+pub(super) fn rebase(model_file: &str, patch_file: &str, args: &[&str]) -> Result<()> {
+    let (mut base, mut out) = (None, None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match *a {
+            "--base" => {
+                base = Some(std::fs::read_to_string(
+                    it.next().ok_or("--base needs a file")?,
+                )?)
+            }
+            "--out" => out = Some(*it.next().ok_or("--out needs a file")?),
+            other => return Err(format!("unexpected argument {other}").into()),
+        }
+    }
+    let text = std::fs::read_to_string(patch_file)?;
+    if base.is_none() && !tuml::original::is_recorded(&text) {
+        return Err(format!(
+            "{patch_file} does not say what it was written against: give that model with --base"
+        )
+        .into());
+    }
+    let ws = Workspace::on_disk();
+    match several::rebase(&ws, model_file, (patch_file, &text), base, &tools())? {
+        Ok(done) => {
+            for n in &done.notes {
+                eprintln!("qed: {n}");
+            }
+            if !done.kept {
+                eprintln!("qed: written anew: what the patch still changes in {model_file}");
+            }
+            match out {
+                Some(f) => std::fs::write(f, done.patch)?,
+                None => print!("{}", done.patch),
+            }
+            Ok(())
+        }
+        Err(refused) => {
+            eprintln!("qed: {patch_file} does not hold on {model_file} as it is now");
+            print!("{}", refused.render(Format::Text, &tools()));
+            Err(Rejected.into())
+        }
+    }
+}
+
+/// The text a patch gives to a model as its author had read it: what they
+/// know the model to be once it is applied. `None` when it does not apply.
+pub(crate) fn after(model_file: &str, read: &str, patch: &str) -> Option<String> {
+    let (patch, _) = tuml::fix::auto_patch(read, patch);
+    let used = used_with_patch(model_file, read, &patch).ok()?;
+    let (model, _) = tuml::apply_all_with(read, &patch, &used).ok()?;
+    tuml::splice_with(read, Some(&patch), &model, &used).ok()
 }
 
 /// `qed fix MODEL [--patch PATCH] [--dry-run]`: apply the fixes that are the
