@@ -1,6 +1,6 @@
 //! The words of Python a printing grammar cannot spell from a text: a string
 //! literal and a docstring, as `ruff format` writes them. The word classes
-//! `PYTHON_STRING`, `PYTHON_DOC` and `PYTHON_MODULE_DOC` of the printing
+//! `PYTHON_STRING`, `PYTHON_DOC`, `PYTHON_MODULE_DOC` and `PYTHON_PARTS` of the printing
 //! grammars, and the Python cartridges that lay out their own text.
 
 use std::fmt::Write as _;
@@ -35,6 +35,24 @@ pub fn literal(text: &str) -> String {
     }
     out.push('\'');
     out
+}
+
+/// A text as string literals one a line, split at its spaces so that each
+/// line, after `indent` spaces that are not written, takes at most `width`
+/// columns; Python joins them. Without a line break at its end.
+pub fn literals(text: &str, indent: usize, width: usize) -> String {
+    let mut parts = vec![String::new()];
+    for word in text.split_inclusive(' ') {
+        let last = parts.last_mut().expect("a part");
+        let longer = format!("{last}{word}");
+        if last.is_empty() || indent + literal(&longer).chars().count() <= width {
+            *last = longer;
+        } else {
+            parts.push(word.to_string());
+        }
+    }
+    let lines: Vec<String> = parts.iter().map(|p| literal(p)).collect();
+    lines.join("\n")
 }
 
 /// The text of a Python docstring (`"""…"""`), which it cannot close: its

@@ -20,7 +20,7 @@ use qed_mda::profile::{Json, Types};
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammar::unparse;
 use qed_model::grammars::PrintingGrammar;
-use qed_model::ir::{Model, Pattern, Sensitivity, Unit};
+use qed_model::ir::{Model, Sensitivity, Unit};
 use qed_model::transformation::Transformation;
 use qed_model::{metamodels, naming, tuml};
 use serde_json::Value;
@@ -86,11 +86,7 @@ fn fail(e: impl std::fmt::Display) -> CartridgeError {
 /// type is (`square metres with 2 decimals` is `SquareMetres`).
 fn prepared(model: &Model) -> Model {
     let mut model = model.clone();
-    for f in &mut model.formats {
-        f.pattern = f.pattern.as_ref().map(|p| Pattern::PatternText {
-            text: pattern::regex(p),
-        });
-    }
+    pattern::as_texts(&mut model);
     let name = |unit: &mut Unit, decimals: Option<i64>| {
         let bare = match decimals {
             Some(d) => unit.name.trim_end_matches(&format!(" with {d} decimals")),

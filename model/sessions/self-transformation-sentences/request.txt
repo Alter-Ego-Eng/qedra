@@ -1,0 +1,1 @@
+A transformation may write the prose of a description inside other text: on one line, as a phrase of a larger sentence, or with its first letter capital.

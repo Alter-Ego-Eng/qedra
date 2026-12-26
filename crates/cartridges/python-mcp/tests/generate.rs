@@ -216,6 +216,8 @@ fn refusal(text: &str, settings: &str) -> String {
     ));
     match generate_with(text, Some(&p)) {
         Err(CartridgeError::Unsupported { reason, .. }) => reason,
+        // The transformation's: every one, `element: reason` a line.
+        Err(CartridgeError::Transformation(reasons)) => reasons,
         other => panic!(
             "expected a refusal, got {:?}",
             other.map(|e| e.files().len())
@@ -253,6 +255,26 @@ fn what_json_cannot_bound_is_refused() {
         generate_with(&calculator(), Some(&p)),
         Err(CartridgeError::Unsupported { .. })
     ));
+}
+
+/// Every problem of a model and its profile is reported at once, each with
+/// its element.
+#[test]
+fn every_refusal_is_reported() {
+    let r = refusal(
+        "Model M, version 1.\n\nOperation total with amount (decimal) and note (text) gives integer from 0 to 9.\n> The total.\n\nOperation count gives integer from 0 to 9.\n",
+        "worker_tools = [\"solve\"]\n",
+    );
+    let wanted = [
+        "total: the parameter `amount`: a number a tool takes or gives needs a range",
+        "total: the parameter `note`: a text a tool takes or gives needs a length",
+        "count: a tool needs a description",
+        "M: `worker_tools` names the tool `solve`, which the model does not have; tools: count, total",
+    ];
+    for w in wanted {
+        assert!(r.lines().any(|l| l.starts_with(w)), "{w}\n{r}");
+    }
+    assert_eq!(r.lines().count(), wanted.len(), "{r}");
 }
 
 #[test]

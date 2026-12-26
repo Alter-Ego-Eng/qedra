@@ -282,7 +282,10 @@ instance : FromJson Firing where
   (`scripts/check-python-types.sh`). `interface.tuml` is checked by the
   trait it gives, which `crates/core` implements, and by the binding it
   gives, held to the command byte for byte
-  (`scripts/check-python-binding.sh`). -/
+  (`scripts/check-python-binding.sh`). `tool-server.tuml` and
+  `python-mcp.tuml` are checked by the outputs of the Python printer they
+  replaced, recorded, and by the server they give, run
+  (`scripts/check-mcp.sh`). -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/

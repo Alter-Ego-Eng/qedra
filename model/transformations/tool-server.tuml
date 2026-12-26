@@ -1,0 +1,250 @@
+Transformation ToolServers, version 1, from Qed and Profile and Target to ToolServer.
+> The server of a model's library operations, as tools (step 56c), whatever
+> language it is written in: what each tool takes and gives, with its
+> contract, the objects they hold, and what the profile (`[mcp]`) binds
+> them to. Names are spelled as Python writes them, the target model saying
+> which words it keeps.
+
+The settings of a Profile is the tool server of the profile.
+
+The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
+> The class and its ancestors, the most general first.
+
+The all attributes of a Class are the attrs of the chain of the class.
+
+The kinds of a Class are each kind of the classes of the model such that the abstract of the kind is equal to false and there is a link of the chain of the kind such that the link is equal to the class.
+> The classes an object of the class may be of.
+
+The tagged of a Class is whether there is a link of the chain of the class such that the abstract of the link is equal to true.
+> Whether its objects name their kind.
+
+The contents of a Class are for each attribute of the all attributes of the class such that the kind of the attribute is equal to "Value" and the type of the attribute is a ClassTypeRef, the kinds of the Class identified by the target of the type of the attribute.
+> The classes of the objects it holds.
+
+The inside of a Class are the class followed by the distinct inside of the contents of the class.
+> The class and those its objects hold, directly or not. No class holds
+> itself, which the cartridge checks.
+
+The held of a Model are each class of the classes of the model such that there is an other of the reached of the model such that the other is equal to the class.
+> The classes whose objects the tools take or give.
+
+The reached of a Model are the distinct inside of (for each operation of the served of the model, for each value of (the params of the operation followed by the result of the operation) such that the type of the value is a ClassTypeRef, the kinds of the Class identified by the target of the type of the value).
+
+The general of a Model are each class of the classes of the model such that there is a held of the held of the model such that there is a link of the chain of the held such that the link is equal to the class.
+> Those and the classes they are kinds of.
+
+The place of a Class is the number of the part of the classes of the model before the class.
+
+The rounds of a Class are for each content of the contents of the class, (the round of the content if the place of the content is less than the place of the class, otherwise the round of the content minus negative 1).
+
+The round of a Class is (0 if the class has no rounds, otherwise the last of (each round of the rounds of the class sorted by the round)).
+> Reading the classes again and again in the model's order, the round in
+> which every class it holds is already written: a class is written after
+> those it holds.
+
+The served of a Model are each operation of the operations of the model such that the operation has no cases and the operation has no context.
+> An operation known by its contract only, implemented by a library.
+
+The public name of an Operation is (the snake case of the name of the operation followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the operation, otherwise the snake case of the name of the operation).
+
+The public name of a Parameter is (the snake case of the name of the parameter followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the parameter, otherwise the snake case of the name of the parameter).
+
+The public name of an Attribute is (the snake case of the name of the attribute followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the attribute, otherwise the snake case of the name of the attribute).
+
+The public name of an AssociationEnd is (the snake case of the name of the association end followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the association end, otherwise the snake case of the name of the association end).
+
+The bindings of an Operation are each binding of the tools of the settings of the profile such that the name of the binding is equal to the public name of the operation.
+
+The binding of an Operation is (the first of the bindings of the operation if the operation has a bindings, otherwise nothing).
+> What the profile says of the tool.
+
+The tool names of a Model are each word of the distinct public name of the served of the model sorted by the word.
+
+The known of a Model is "tools: " followed by the concatenation of (for each word of the tool names of the model, (the word if the word is equal to the first of the tool names of the model, otherwise ", " followed by the word)).
+
+The shape of a PrimTypeRef is ("Integer" if the prim of the prim type ref is equal to "Int", "Number" if the prim of the prim type ref is equal to "Decimal", "Boolean" if the prim of the prim type ref is equal to "Bool", "Text" if the prim of the prim type ref is equal to "String", "Moment" if the prim of the prim type ref is equal to "Moment", "Date" if the prim of the prim type ref is equal to "Date", otherwise "Identity").
+
+The shape of an EnumTypeRef is "Choice".
+
+The shape of a ClassTypeRef is ("Union" if the abstract of the Class identified by the target of the class type ref is equal to true, otherwise "Object").
+
+The held of a ClassTypeRef is the name of the Class identified by the target of the class type ref.
+
+The held of a TypeRef is nothing.
+
+The held kinds of a ClassTypeRef are the name of the kinds of the Class identified by the target of the class type ref.
+
+The held kinds of a TypeRef are nothing.
+
+The chosen of an EnumTypeRef are the name of the literals of the Enum identified by the target of the enum type ref.
+
+The chosen of a TypeRef are nothing.
+
+The subject of an EnumTypeRef is the single line of the description of the Enum identified by the target of the enum type ref.
+
+The subject of a ClassTypeRef is the single line of the description of the Class identified by the target of the class type ref.
+
+The subject of a TypeRef is nothing.
+
+The owner ends of a Class are for each owner of the owners of the class, the first of (for each association of the associations of the model such that the number of the ends of the association is equal to 2, each end of the ends of the association such that the participant of the end is equal to the owner and there is an other of the ends of the association such that (the participant of the other is equal to the id of the class and not (the other is equal to the end))).
+> Of a class whose objects belong to one of two (`A Load belongs to a Floor
+> or a Wall`), the ends at the owners.
+
+The listed of an Attribute is whether the upper of the multiplicity of the attribute is not equal to 1.
+
+Refuse a Model at the name of the model if the number of the served of the model is equal to 0: "the model has no operation to serve: a tool is an operation of a library (`Operation NAME with … gives ….`)".
+
+Refuse an Operation if the operation has no cases and the operation has no context and the operation has no description: "a tool needs a description: add a `>` line under the operation".
+
+Refuse a Class if the abstract of the class is equal to false and (there is a kind of the classes of the model such that (the kind has a superclass and the superclass of the kind is equal to the id of the class)) and there is an other of the general of the model such that the other is equal to the class: "a class with kinds that has objects of its own is not served yet: make it abstract (`is abstract`)".
+
+Refuse a ToolServerSettings at the name of the model if the number of the options of the tool server settings is greater than 0 and the tool server settings has no wrapper: "options are given to the wrapper: name a `wrapper` module in `[mcp]`".
+
+Refuse a ToolServerSettings at the name of the model if the tool server settings has a context keyword and the tool server settings has no context: "`context_keyword` names the library's keyword for the context: name the factory too (`context = \"module:function\"`)".
+
+Refuse a ToolOptionSettings at the name of the model if not (there is a value of the values of the tool option settings such that the value is equal to the default of the tool option settings): "the default of the option `" followed by the name of the tool option settings followed by "` is not among its values".
+
+Refuse a ToolSettings at the name of the model if not (there is a word of the tool names of the model such that the word is equal to the name of the tool settings): "the profile binds the tool `" followed by the name of the tool settings followed by "`, which the model does not have; " followed by the known of the model.
+
+Refuse a ToolSetSettings at the name of the model if the number of the tools of the tool set settings is equal to 0: "the tool set `" followed by the name of the tool set settings followed by "` has no tools".
+
+Refuse a ToolSetSettings at the name of the model if there is a tool of the tools of the tool set settings such that not (there is a word of the tool names of the model such that the word is equal to the tool): "the tool set `" followed by the name of the tool set settings followed by "` names the tool `" followed by the first of (each tool of the tools of the tool set settings such that not (there is a word of the tool names of the model such that the word is equal to the tool)) followed by "`, which the model does not have; " followed by the known of the model.
+
+Refuse a ToolSetSettings at the name of the model if the number of the distinct tools of the tool set settings is less than the number of the tools of the tool set settings: "the tool set `" followed by the name of the tool set settings followed by "` names `" followed by the first of (each tool of the tools of the tool set settings such that the number of (each other of the tools of the tool set settings such that the other is equal to the tool) is greater than 1) followed by "` twice".
+
+Refuse a ToolServerSettings at the name of the model if there is a tool of the worker tools of the tool server settings such that not (there is a word of the tool names of the model such that the word is equal to the tool): "`worker_tools` names the tool `" followed by the first of (each tool of the worker tools of the tool server settings such that not (there is a word of the tool names of the model such that the word is equal to the tool)) followed by "`, which the model does not have; " followed by the known of the model.
+
+Refuse a ToolServerSettings at the name of the model if the number of the distinct worker tools of the tool server settings is less than the number of the worker tools of the tool server settings: "`worker_tools` names `" followed by the first of (each tool of the worker tools of the tool server settings such that the number of (each other of the worker tools of the tool server settings such that the other is equal to the tool) is greater than 1) followed by "` twice".
+
+Refuse an Operation if the operation has a binding and there is an argument of the arguments of the binding of the operation such that not (there is a parameter of the params of the operation such that the public name of the parameter is equal to the parameter of the argument): "the profile renames `" followed by the parameter of the first of (each argument of the arguments of the binding of the operation such that not (there is a parameter of the params of the operation such that the public name of the parameter is equal to the parameter of the argument)) followed by "`, which is not a parameter of the tool".
+
+Refuse a ToolServer at the model of the tool server if the number of the distinct name of the tools of the tool server is less than the number of the tools of the tool server: "two operations have the same name in snake case".
+
+Refuse a Tool at the element of the tool if the tool server has a context and there is a value of the parameters of the tool such that the keyword of the value is equal to the keyword of the context of the tool server: "the parameter `" followed by the name of the first of (each value of the parameters of the tool such that the keyword of the value is equal to the keyword of the context of the tool server) followed by "` is given to the library as `" followed by the keyword of the context of the tool server followed by "`, the keyword of the context: rename one (`context_keyword`, or `arguments` of the tool)".
+
+Refuse a Tool at the element of the tool if there is a value of the parameters of the tool such that there is an option of the options of the tool server such that the name of the option is equal to the name of the value: "the parameter `" followed by the name of the first of (each value of the parameters of the tool such that there is an option of the options of the tool server such that the name of the option is equal to the name of the value) followed by "` has the name of an option of the profile".
+
+Refuse a ContractValue at the element of the contract value if (the kind of the contract value is equal to "Integer" or the kind of the contract value is equal to "Number") and the contract value has no minimum and the contract value has no maximum: the role of the contract value followed by ": a number a tool takes or gives needs a range (`from … to …`, or for a decimal `greater than … and at most …` or `at least …`)".
+
+Refuse a ContractValue at the element of the contract value if the kind of the contract value is equal to "Text" and the contract value has no length: the role of the contract value followed by ": a text a tool takes or gives needs a length".
+
+Refuse a ContractValue at the element of the contract value if the kind of the contract value is equal to "Identity": the role of the contract value followed by ": identifiers are not served by tools yet".
+
+Refuse a ContractValue at the element of the contract value if the kind of the contract value is equal to "Reference": "a reference is not served by tools: give the object, or its identifier".
+
+Refuse a ContractValue at the element of the contract value if the listed of the contract value is equal to true and the contract value has no capacity: "a list a tool takes or gives needs a maximum: write `list of at most N …`".
+
+Refuse an ObjectPart at the element of the first of (each field of the fields of the object part such that the name of the field is equal to "kind") if the tagged of the object part is equal to true and there is a field of the fields of the object part such that the name of the field is equal to "kind": "an attribute named `kind` would hide the field naming the kind of the object".
+
+Refuse an ObjectPart at the element of the object part if there is an owner of the owners of the object part such that there is a field of the fields of the object part such that the name of the field is equal to the owner: "the end `" followed by the first of (each owner of the owners of the object part such that there is a field of the fields of the object part such that the name of the field is equal to the owner) followed by "` to an owner has the name of an attribute".
+
+Make a ToolServer from a Model and a Profile and a Target:
+  - model: the name of the model
+  - version: the version of the model
+  - name: (the server of the settings of the profile if the settings of the profile has a server, otherwise the name of the model)
+  - instructions: (the single line of the description of the model if the model has a description, otherwise "")
+  - package: the snake case of the name of the model followed by "_mcp"
+  - library: the library of the settings of the profile
+  - wrapper: the wrapper of the settings of the profile
+  - context: (a ContextSource from the context of the settings of the profile, and the settings of the profile if the settings of the profile has a context, otherwise nothing)
+  - options: a ToolOption from each option of the options of the settings of the profile
+  - tools: a Tool from each operation of the served of the model
+  - sets: a ToolSet from each set of the sets of the settings of the profile
+  - parts: an ObjectPart from each class of each class of the held of the model sorted by the round of the class
+  - unions: a UnionPart from each class of the general of the model such that the abstract of the class is equal to true
+
+Make a ContextSource from a ContextSettings and a ToolServerSettings:
+  - module: the module of the context settings
+  - factory: the function of the context settings
+  - keyword: (the context keyword of the tool server settings if the tool server settings has a context keyword, otherwise "context")
+
+Make a ToolOption from a ToolOptionSettings:
+  - name: the name of the tool option settings
+  - description: the description of the tool option settings
+  - values: the values of the tool option settings
+  - default: the default of the tool option settings
+
+Make a ToolSet from a ToolSetSettings:
+  - name: the name of the tool set settings
+  - tools: the tools of the tool set settings
+
+Make a Tool from an Operation:
+  - element: the id of the operation
+  - name: the public name of the operation
+  - title: the sentence case of the words of the name of the operation
+  - operation: the name of the operation
+  - description: (the single line of the description of the operation if the operation has a description, otherwise "")
+  - function: (the function of the binding of the operation if the operation has a binding and the binding of the operation has a function, otherwise the public name of the operation)
+  - parameters: a ContractValue from each parameter of the params of the operation, and the operation
+  - result: a ContractValue from the result of the operation, and the operation
+  - refuses: the refuses of the operation
+  - effect: (the effect of the binding of the operation if the operation has a binding, otherwise "ReadOnly")
+  - open world: whether the operation has a binding and the open world of the binding of the operation is equal to true
+  - forwarded: whether there is a word of the worker tools of the settings of the profile such that the word is equal to the public name of the operation
+
+Make a ContractValue from a Parameter and an Operation:
+  - element: the id of the operation
+  - role: ("the result" if the name of the parameter is equal to "result", otherwise "the parameter `" followed by the name of the parameter followed by "`")
+  - title: the words of the name of the parameter
+  - name: the public name of the parameter
+  - keyword: (the keyword of the first of (each argument of the arguments of the binding of the operation such that the parameter of the argument is equal to the public name of the parameter) if the operation has a binding and there is an argument of the arguments of the binding of the operation such that the parameter of the argument is equal to the public name of the parameter, otherwise the public name of the parameter)
+  - kind: ("Number" if the shape of the type of the parameter is equal to "Integer" and the parameter has a decimals, otherwise the shape of the type of the parameter)
+  - unit: (the name of the unit of the parameter if the parameter has a unit, otherwise nothing)
+  - minimum: (the decimal of the min of the range of the parameter with decimals (the decimals of the range of the parameter if the range of the parameter has a decimals, the decimals of the parameter if the parameter has a decimals, otherwise 0) if the parameter has a range and the unbounded of the range of the parameter is not equal to "Below", otherwise nothing)
+  - maximum: (the decimal of the max of the range of the parameter with decimals (the decimals of the range of the parameter if the range of the parameter has a decimals, the decimals of the parameter if the parameter has a decimals, otherwise 0) if the parameter has a range and the unbounded of the range of the parameter is not equal to "Above", otherwise nothing)
+  - minimum excluded: whether the parameter has a range and the min excluded of the range of the parameter is equal to true
+  - maximum excluded: whether the parameter has a range and the max excluded of the range of the parameter is equal to true
+  - decimals: the decimals of the parameter
+  - minimum length: the minimum length of the parameter
+  - length: the length of the parameter
+  - format: (the name of the TextFormat identified by the format of the parameter if the parameter has a format, otherwise nothing)
+  - pattern: (the text of the pattern of the TextFormat identified by the format of the parameter if the parameter has a format, otherwise nothing)
+    > The cartridge writes the pattern as one text, its regular expression.
+  - listed: whether the parameter has a capacity
+  - fewest: the fewest of the parameter
+  - capacity: the capacity of the parameter
+  - choices: the chosen of the type of the parameter
+  - optional: whether the parameter is equal to the result of the operation and the operation has a binding and the optional result of the binding of the operation is equal to true
+  - holds: the held of the type of the parameter
+  - kinds: the held kinds of the type of the parameter
+  - subject: the subject of the type of the parameter
+  - marked: whether the parameter has a sensitivity
+
+Make a ContractValue from an Attribute:
+  - element: the id of the attribute
+  - role: ("the result" if the name of the attribute is equal to "result", otherwise "the parameter `" followed by the name of the attribute followed by "`")
+  - title: the words of the name of the attribute
+  - name: the public name of the attribute
+  - keyword: the public name of the attribute
+  - kind: ("Reference" if the kind of the attribute is equal to "Ref", "Number" if the shape of the type of the attribute is equal to "Integer" and the attribute has a decimals, otherwise the shape of the type of the attribute)
+  - unit: (the name of the unit of the attribute if the attribute has a unit, otherwise nothing)
+  - minimum: (the decimal of the min of the range of the attribute with decimals (the decimals of the range of the attribute if the range of the attribute has a decimals, the decimals of the attribute if the attribute has a decimals, otherwise 0) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Below", otherwise nothing)
+  - maximum: (the decimal of the max of the range of the attribute with decimals (the decimals of the range of the attribute if the range of the attribute has a decimals, the decimals of the attribute if the attribute has a decimals, otherwise 0) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Above", otherwise nothing)
+  - minimum excluded: whether the attribute has a range and the min excluded of the range of the attribute is equal to true
+  - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
+  - decimals: the decimals of the attribute
+  - minimum length: the minimum length of the attribute
+  - length: the length of the attribute
+  - format: (the name of the TextFormat identified by the format of the attribute if the attribute has a format, otherwise nothing)
+  - pattern: (the text of the pattern of the TextFormat identified by the format of the attribute if the attribute has a format, otherwise nothing)
+  - listed: the listed of the attribute
+  - fewest: (the lower of the multiplicity of the attribute if the listed of the attribute is equal to true and the lower of the multiplicity of the attribute is greater than 0, otherwise nothing)
+  - capacity: (the upper of the multiplicity of the attribute if the listed of the attribute is equal to true, otherwise nothing)
+  - choices: the chosen of the type of the attribute
+  - optional: whether the listed of the attribute is equal to false and the lower of the multiplicity of the attribute is equal to 0
+  - holds: (the held of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)
+  - kinds: (the held kinds of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)
+  - subject: (the subject of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)
+  - marked: whether the attribute has a sensitivity
+
+Make an ObjectPart from a Class:
+  - element: the id of the class
+  - name: the name of the class
+  - description: the single line of the description of the class
+  - tagged: the tagged of the class
+  - fields: a ContractValue from each attribute of the all attributes of the class
+  - owners: the public name of the owner ends of the class
+
+Make a UnionPart from a Class:
+  - name: the name of the class
+  - kinds: the name of the kinds of the class

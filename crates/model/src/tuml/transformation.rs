@@ -11,19 +11,26 @@
 //!   - guarded: whether the transition has a guard
 //! ```
 //!
-//! Like `.tuml`, the parser is hand-written, deterministic and never
-//! backtracks (one token of lookahead decides every choice), and `print`
-//! gives the one canonical form. Names are lower-case words, ended by the
-//! words of the language ([`STOP`]); class names are capitalised. The
-//! printing grammar reads too ([`reading`], step 56b).
+//! A transformation is read by the parser compiled from its printing
+//! grammar ([`reading`], step 56b), which leaves values and conditions to
+//! the parser here: hand-written, deterministic, and it never backtracks
+//! (one token of lookahead decides every choice). `print` gives the one
+//! canonical form. Names are lower-case words, ended by the words of the
+//! language ([`STOP`]); class names are capitalised.
 
 use super::Error;
 use super::lexer::{Pos, Tok, Token, tokenize};
 use super::names::{camel, words};
-use crate::transformation::{
-    Derived, Item, Mapping, Naming, Refusal, Relation, Source, Term, Transformation,
-};
+use crate::transformation::{Naming, Relation, Term, Transformation};
+
 pub mod reading;
+
+/// The hand-written reader of a transformation's head, derived attributes,
+/// refusals and mappings, which the parser compiled from the grammar
+/// replaced (step 56b): the oracle the tests read every transformation with.
+#[cfg(test)]
+mod by_hand;
+
 /// The canonical text of a transformation, as the printing grammar
 /// `model/grammar/transformation.print.ebnf` writes it (step 56a); the
 /// grammar prints every transformation the parser reads.
@@ -78,6 +85,32 @@ pub const STOP: &[&str] = &[
     "within",
 ];
 
+/// The phrases of the naming conventions, after `the`.
+const NAMINGS: &[(&[&str], Naming)] = &[
+    (&["snake", "case", "of"], Naming::SnakeCase),
+    (&["kebab", "case", "of"], Naming::KebabCase),
+    (&["plural", "of"], Naming::Plural),
+    (&["camel", "case", "of"], Naming::CamelCase),
+    (&["constant", "case", "of"], Naming::ConstantCase),
+    (&["words", "of"], Naming::Words),
+    (&["article", "of"], Naming::Article),
+    (&["capital", "article", "of"], Naming::CapitalArticle),
+    (&["first", "line", "of"], Naming::FirstLine),
+    (&["single", "line", "of"], Naming::SingleLine),
+    (&["sentence", "case", "of"], Naming::SentenceCase),
+    (&["phrase", "of"], Naming::Phrase),
+];
+
+/// Adds a word to a name in camel case.
+fn camel_word(name: &mut String, w: &str) {
+    if name.is_empty() {
+        name.push_str(w);
+    } else {
+        name.push(w.as_bytes()[0].to_ascii_uppercase() as char);
+        name.push_str(&w[1..]);
+    }
+}
+
 /// The variable an object of a class is named by: `BoundedClass` is
 /// `the bounded class` (`boundedClass`).
 pub fn variable(class: &str) -> String {
@@ -95,24 +128,34 @@ pub fn is_transformation(text: &str) -> bool {
 
 /// Parse a transformation.
 pub fn parse(text: &str) -> Result<Transformation, Error> {
-    let mut p = Parser {
-        toks: tokenize(text)?,
-        i: 0,
-    };
-    p.transformation()
+    reading::parse(&tokenize(text)?)
 }
 
-struct Parser {
-    toks: Vec<Token>,
+/// Parse a transformation, reading on after an error in a derived
+/// attribute, a refusal, a mapping or an item of one: every error, in
+/// order.
+pub fn parse_all(text: &str) -> Result<Transformation, Vec<Error>> {
+    match reading::parse_recovering(&tokenize(text).map_err(|e| vec![e])?) {
+        (Some(t), errors) if errors.is_empty() => Ok(t),
+        (_, errors) => Err(errors),
+    }
+}
+
+struct Parser<'t> {
+    toks: &'t [Token],
     i: usize,
 }
 
-impl Parser {
-    fn peek(&self) -> &Tok {
+impl<'t> Parser<'t> {
+    fn new(toks: &'t [Token]) -> Self {
+        Parser { toks, i: 0 }
+    }
+
+    fn peek(&self) -> &'t Tok {
         &self.toks[self.i].tok
     }
 
-    fn peek_at(&self, k: usize) -> &Tok {
+    fn peek_at(&self, k: usize) -> &'t Tok {
         &self.toks[(self.i + k).min(self.toks.len() - 1)].tok
     }
 
@@ -120,12 +163,10 @@ impl Parser {
         self.toks[self.i].pos
     }
 
-    fn next(&mut self) -> Tok {
-        let t = self.toks[self.i].tok.clone();
+    fn next(&mut self) {
         if self.i + 1 < self.toks.len() {
             self.i += 1;
         }
-        t
     }
 
     fn found(&self) -> String {
@@ -197,13 +238,12 @@ impl Parser {
 
     /// A capitalised name: a class or a model.
     fn upper(&mut self) -> Result<String, Error> {
-        if self.is_upper() {
-            let Tok::Word(w) = self.next() else {
-                unreachable!()
-            };
-            Ok(w)
-        } else {
-            self.fail("a capitalised name")
+        match self.peek() {
+            Tok::Word(w) if w.starts_with(|c: char| c.is_ascii_uppercase()) => {
+                self.next();
+                Ok(w.clone())
+            }
+            _ => self.fail("a capitalised name"),
         }
     }
 
@@ -247,24 +287,21 @@ impl Parser {
     /// the requirement`): after `followed by`, `identified by` and `sorted
     /// by` comes a value, which never starts with `of`.
     fn name(&mut self) -> Result<String, Error> {
-        let mut ws = Vec::new();
+        let mut name = String::new();
         loop {
-            if self.is_name_word() {
-                let Tok::Word(w) = self.next() else {
-                    unreachable!()
-                };
-                ws.push(w);
-            } else if !ws.is_empty() && self.is_word("by") && self.is_word_at(1, "of") {
-                self.next();
-                ws.push("by".to_string());
-            } else {
-                break;
+            match self.peek() {
+                Tok::Word(w) if self.is_name_word() => camel_word(&mut name, w),
+                Tok::Word(w) if !name.is_empty() && w == "by" && self.is_word_at(1, "of") => {
+                    camel_word(&mut name, w);
+                }
+                _ => break,
             }
+            self.next();
         }
-        if ws.is_empty() {
+        if name.is_empty() {
             return self.fail("a name (lower-case words)");
         }
-        Ok(camel(&ws))
+        Ok(name)
     }
 
     fn article(&mut self) -> Result<(), Error> {
@@ -277,16 +314,16 @@ impl Parser {
     }
 
     fn description(&mut self) -> Option<String> {
-        if let Tok::Description(d) = self.peek().clone() {
+        if let Tok::Description(d) = self.peek() {
             self.next();
-            Some(d)
+            Some(d.clone())
         } else {
             None
         }
     }
 
     fn number(&mut self) -> Result<i64, Error> {
-        match self.peek().clone() {
+        match self.peek() {
             Tok::Number(n) => {
                 let pos = self.pos();
                 self.next();
@@ -295,205 +332,6 @@ impl Parser {
             }
             _ => self.fail("a number"),
         }
-    }
-
-    fn transformation(&mut self) -> Result<Transformation, Error> {
-        self.word("Transformation")?;
-        let name = self.upper()?;
-        self.tok(Tok::Comma, "\",\"")?;
-        self.word("version")?;
-        let version = self.number()?;
-        self.tok(Tok::Comma, "\",\"")?;
-        self.word("from")?;
-        let mut sources = vec![self.upper()?];
-        while self.is_word("and") {
-            self.next();
-            sources.push(self.upper()?);
-        }
-        self.word("to")?;
-        let target = self.upper()?;
-        self.tok(Tok::Period, "\".\"")?;
-        let description = self.description();
-        let mut t = Transformation {
-            name,
-            version,
-            sources,
-            target,
-            description,
-            derived: Vec::new(),
-            mappings: Vec::new(),
-            refusals: Vec::new(),
-        };
-        loop {
-            if self.is_word("The") {
-                t.derived.push(self.derived()?);
-            } else if self.is_word("Refuse") {
-                t.refusals.push(self.refusal()?);
-            } else if self.is_word("Make") {
-                t.mappings.push(self.mapping()?);
-            } else if *self.peek() == Tok::Eof {
-                return Ok(t);
-            } else {
-                return self.fail("\"The\", \"Refuse\", \"Make\" or the end of the text");
-            }
-        }
-    }
-
-    /// `Refuse an Attribute [of M] [at TERM] if CONDITION: MESSAGE.`
-    fn refusal(&mut self) -> Result<Refusal, Error> {
-        self.word("Refuse")?;
-        self.article()?;
-        let class = self.upper()?;
-        let model = if self.is_word("of") {
-            self.next();
-            Some(self.upper()?)
-        } else {
-            None
-        };
-        let element = if self.is_word("at") {
-            self.next();
-            Some(self.primary()?)
-        } else {
-            None
-        };
-        self.word("if")?;
-        let condition = self.condition()?;
-        self.tok(Tok::Colon, "\":\" and the reason")?;
-        let message = self.term()?;
-        self.tok(Tok::Period, "\".\"")?;
-        let description = self.description();
-        Ok(Refusal {
-            class,
-            model,
-            element,
-            condition,
-            message,
-            description,
-        })
-    }
-
-    /// `The moves of an Event [of M] are TERM.`
-    fn derived(&mut self) -> Result<Derived, Error> {
-        self.word("The")?;
-        let name = self.name()?;
-        self.word("of")?;
-        self.article()?;
-        let class = self.upper()?;
-        // `of Procedure`: when an earlier source has a class of that name.
-        let model = if self.is_word("of") {
-            self.next();
-            Some(self.upper()?)
-        } else {
-            None
-        };
-        let many = if self.is_word("are") {
-            self.next();
-            true
-        } else {
-            self.word("is")?;
-            false
-        };
-        let value = self.term()?;
-        self.tok(Tok::Period, "\".\"")?;
-        let description = self.description();
-        Ok(Derived {
-            name,
-            class,
-            model,
-            many,
-            value,
-            description,
-        })
-    }
-
-    /// `Make a Branch from a Transition [and a ...]:` then items.
-    fn mapping(&mut self) -> Result<Mapping, Error> {
-        self.word("Make")?;
-        self.article()?;
-        let made = self.upper()?;
-        let label = self.label()?;
-        self.word("from")?;
-        let mut sources = Vec::new();
-        loop {
-            self.article()?;
-            let class = self.upper()?;
-            let model = if self.is_word("of") {
-                self.next();
-                Some(self.upper()?)
-            } else {
-                None
-            };
-            // `a Class (the owner)`: a name for the source.
-            let variable = if *self.peek() == Tok::LParen {
-                self.next();
-                self.word("the")?;
-                let name = self.name()?;
-                self.tok(Tok::RParen, "\")\"")?;
-                name
-            } else {
-                variable(&class)
-            };
-            sources.push(Source {
-                variable,
-                class,
-                model,
-            });
-            if self.is_word("and") {
-                self.next();
-            } else {
-                break;
-            }
-        }
-        // `… when the value of the int lit is less than 0`: the mapping
-        // applies only when this holds.
-        let condition = if self.is_word("when") {
-            self.next();
-            Some(self.condition()?)
-        } else {
-            None
-        };
-        // `Make a ThisExpression from an AttrRef.`: a class with no
-        // attributes is made with no items.
-        if *self.peek() == Tok::Period {
-            self.next();
-            return Ok(Mapping {
-                made,
-                label,
-                sources,
-                condition,
-                items: Vec::new(),
-                description: self.description(),
-            });
-        }
-        self.tok(
-            Tok::Colon,
-            "\":\" (or \".\" when the made class has no attributes)",
-        )?;
-        let description = self.description();
-        let mut items = Vec::new();
-        while *self.peek() == Tok::Dash {
-            self.next();
-            let field = self.name()?;
-            self.tok(Tok::Colon, "\":\"")?;
-            let value = self.term()?;
-            let description = self.description();
-            items.push(Item {
-                field,
-                value,
-                description,
-            });
-        }
-        if items.is_empty() {
-            return self.fail("\"-\" and an attribute of the made class");
-        }
-        Ok(Mapping {
-            made,
-            label,
-            sources,
-            condition,
-            items,
-            description,
-        })
     }
 
     /// `, the key,` after a made class: the label of a mapping.
@@ -588,7 +426,7 @@ impl Parser {
     }
 
     fn primary(&mut self) -> Result<Term, Error> {
-        match self.peek().clone() {
+        match self.peek() {
             Tok::LParen => {
                 self.next();
                 let first = self.term()?;
@@ -603,7 +441,7 @@ impl Parser {
             }),
             Tok::Str(s) => {
                 self.next();
-                Ok(Term::TextTerm { value: s })
+                Ok(Term::TextTerm { value: s.clone() })
             }
             Tok::Word(w) => match w.as_str() {
                 "nothing" => {
@@ -739,9 +577,9 @@ impl Parser {
                         // Each text after a comma or `and`; a comma or `and`
                         // before anything else ends the list.
                         let mut values = Vec::new();
-                        while let Tok::Str(s) = self.peek().clone() {
+                        while let Tok::Str(s) = self.peek() {
                             self.next();
-                            values.push(s);
+                            values.push(s.clone());
                             let more = (*self.peek() == Tok::Comma || self.is_word("and"))
                                 && matches!(self.peek_at(1), Tok::Str(_));
                             if !more {
@@ -756,7 +594,7 @@ impl Parser {
                         .any(|w| self.is_word(w))
                         && self.is_word_at(1, "of")
                     {
-                        let Tok::Word(of) = self.peek().clone() else {
+                        let Tok::Word(of) = self.peek() else {
                             unreachable!("a word")
                         };
                         self.words(&format!("{of} of"))?;
@@ -784,22 +622,17 @@ impl Parser {
                             decimals: Box::new(self.primary()?),
                         });
                     }
-                    for (phrase, naming) in [
-                        ("snake case of", Naming::SnakeCase),
-                        ("kebab case of", Naming::KebabCase),
-                        ("plural of", Naming::Plural),
-                        ("camel case of", Naming::CamelCase),
-                        ("constant case of", Naming::ConstantCase),
-                        ("words of", Naming::Words),
-                        ("article of", Naming::Article),
-                        ("capital article of", Naming::CapitalArticle),
-                        ("first line of", Naming::FirstLine),
-                    ] {
-                        let ws: Vec<&str> = phrase.split(' ').collect();
-                        if ws.iter().enumerate().all(|(k, w)| self.is_word_at(k, w)) {
-                            self.words(phrase)?;
+                    for (phrase, naming) in NAMINGS {
+                        if phrase
+                            .iter()
+                            .enumerate()
+                            .all(|(k, w)| self.is_word_at(k, w))
+                        {
+                            for _ in *phrase {
+                                self.next();
+                            }
                             return Ok(Term::Named {
-                                naming,
+                                naming: naming.clone(),
                                 text: Box::new(self.primary()?),
                             });
                         }

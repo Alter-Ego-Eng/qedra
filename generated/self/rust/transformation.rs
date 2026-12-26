@@ -80,7 +80,11 @@ impl Relation {
 /// of `Order` is `an` and of `User` `a`, as qed's language writes them
 /// (step 56a); the capital article is `An` and `A`. The first line of a
 /// description is what a note of one line holds: up to its first line
-/// break, without the spaces at its end.
+/// break, without the spaces at its end. The single line of a description
+/// is the whole of it on one line, its line breaks and runs of spaces one
+/// space each. `start infusion` in sentence case is `Start infusion`, as a
+/// title is written. The phrase of `How a label rounds.` is `how a label
+/// rounds`: a sentence as a part of another one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Naming {
     SnakeCase,
@@ -92,12 +96,15 @@ pub enum Naming {
     Article,
     CapitalArticle,
     FirstLine,
+    SingleLine,
+    SentenceCase,
+    Phrase,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
@@ -107,6 +114,9 @@ impl Naming {
         Self::Article,
         Self::CapitalArticle,
         Self::FirstLine,
+        Self::SingleLine,
+        Self::SentenceCase,
+        Self::Phrase,
     ];
 
     /// The value's name in the model.
@@ -121,6 +131,9 @@ impl Naming {
             Self::Article => "Article",
             Self::CapitalArticle => "CapitalArticle",
             Self::FirstLine => "FirstLine",
+            Self::SingleLine => "SingleLine",
+            Self::SentenceCase => "SentenceCase",
+            Self::Phrase => "Phrase",
         }
     }
 
@@ -136,6 +149,9 @@ impl Naming {
             Self::Article => "",
             Self::CapitalArticle => "",
             Self::FirstLine => "",
+            Self::SingleLine => "",
+            Self::SentenceCase => "",
+            Self::Phrase => "",
         }
     }
 }

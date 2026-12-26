@@ -158,6 +158,20 @@ pub fn python() -> &'static Model {
     &PYTHON
 }
 
+static TOOL_SERVER: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "tool-server",
+        include_str!("../../../model/self/tool-server.tuml"),
+        &[],
+    )
+});
+
+/// A server that serves the operations of a library as tools
+/// (`tool-server.tuml`, step 56c).
+pub fn tool_server() -> &'static Model {
+    &TOOL_SERVER
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",

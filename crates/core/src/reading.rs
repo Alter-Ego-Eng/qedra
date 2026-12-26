@@ -70,7 +70,7 @@ fn special(file: &str, text: &str) -> Result<Option<Content>> {
         return Ok(Some(Content::Target(Box::new(t))));
     }
     if tuml::transformation::is_transformation(text) {
-        let t = tuml::transformation::parse(text).map_err(|e| Error::unread_at(file, &e))?;
+        let t = tuml::transformation::parse_all(text).map_err(|e| Error::unread_all(file, &e))?;
         return Ok(Some(Content::Transformation(Box::new(t))));
     }
     Ok(None)

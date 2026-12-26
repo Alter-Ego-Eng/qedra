@@ -104,22 +104,6 @@ def Operator.description : Operator → _root_.String
   | .NotIn => ""
   | .Either => ""
 
-structure TableEntry where
-  key : String
-  value : String
-  deriving Repr, BEq, DecidableEq, Inhabited
-
-instance : ToJson TableEntry where
-  toJson x := .obj #[
-    ("key", toJson x.key),
-    ("value", toJson x.value)]
-
-instance : FromJson TableEntry where
-  fromJson? j := do
-    return {
-      key := (← j.getWith fromJson? "key"),
-      value := (← j.getWith fromJson? "value") }
-
 mutual
 /-- A value or a type: Python writes both the same way. -/
 inductive Expression where
@@ -147,8 +131,19 @@ inductive Expression where
   | Conditional (chosen : Expression) (condition : Expression) (other : Expression)
   /-- `x > 0 for x in xs`, the argument of `all`, `any` or `sum`. -/
   | Comprehension (element : Expression) («variable» : String) (source : String)
-  /-- `{"a": "b"}`: a dictionary of texts. -/
-  | Table (entries : Array TableEntry)
+  /-- `{"a": "b"}`: a dictionary whose keys are texts. -/
+  | Table (entries : ExpressionList)
+  /-- `"a": b`, in a table only. -/
+  | Entry (key : String) (value : Expression)
+  /-- `name=value`, an argument. -/
+  | Keyword (name : String) (value : Expression)
+  /-- A text, in quotes: split at its spaces, in parentheses, when it is too
+    long for its line. -/
+  | Prose (text : String)
+  /-- `("a", "b")`, `("a",)`: too long for its line, one item a line. -/
+  | TupleDisplay (items : ExpressionList)
+  /-- `["a", "b"]`: too long for its line, one item a line. -/
+  | ListDisplay (items : ExpressionList)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -180,7 +175,12 @@ partial def Expression.toJsonImpl : Expression → Json
   | .Link operator operand => .obj #[("Link", .obj #[("operator", toJson operator), ("operand", Expression.toJsonImpl operand)])]
   | .Conditional chosen condition other => .obj #[("Conditional", .obj #[("chosen", Expression.toJsonImpl chosen), ("condition", Expression.toJsonImpl condition), ("other", Expression.toJsonImpl other)])]
   | .Comprehension element «variable» source => .obj #[("Comprehension", .obj #[("element", Expression.toJsonImpl element), ("variable", toJson «variable»), ("source", toJson source)])]
-  | .Table entries => .obj #[("Table", .obj #[("entries", (Json.ofArray toJson) entries)])]
+  | .Table entries => .obj #[("Table", .obj #[("entries", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) entries)])]
+  | .Entry key value => .obj #[("Entry", .obj #[("key", toJson key), ("value", Expression.toJsonImpl value)])]
+  | .Keyword name value => .obj #[("Keyword", .obj #[("name", toJson name), ("value", Expression.toJsonImpl value)])]
+  | .Prose text => .obj #[("Prose", .obj #[("text", toJson text)])]
+  | .TupleDisplay items => .obj #[("TupleDisplay", .obj #[("items", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) items)])]
+  | .ListDisplay items => .obj #[("ListDisplay", .obj #[("items", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) items)])]
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -198,7 +198,12 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Link" => return .Link (← body.getWith fromJson? "operator") (← body.getWith Expression.fromJsonImpl "operand")
   | "Conditional" => return .Conditional (← body.getWith Expression.fromJsonImpl "chosen") (← body.getWith Expression.fromJsonImpl "condition") (← body.getWith Expression.fromJsonImpl "other")
   | "Comprehension" => return .Comprehension (← body.getWith Expression.fromJsonImpl "element") (← body.getWith fromJson? "variable") (← body.getWith fromJson? "source")
-  | "Table" => return .Table (← body.getWith (Json.toArray fromJson?) "entries")
+  | "Table" => return .Table (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "entries")
+  | "Entry" => return .Entry (← body.getWith fromJson? "key") (← body.getWith Expression.fromJsonImpl "value")
+  | "Keyword" => return .Keyword (← body.getWith fromJson? "name") (← body.getWith Expression.fromJsonImpl "value")
+  | "Prose" => return .Prose (← body.getWith fromJson? "text")
+  | "TupleDisplay" => return .TupleDisplay (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "items")
+  | "ListDisplay" => return .ListDisplay (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "items")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -226,6 +231,26 @@ partial def Import.fromJsonImpl (j : Json) : Except String Import := do
 
 instance : FromJson Import := ⟨Import.fromJsonImpl⟩
 
+/-- `self`, `width: int`, `detail: str = "brief"`. -/
+structure FunctionParameter where
+  name : String
+  annotation : Option Expression
+  initial : Option Expression
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson FunctionParameter where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("annotation", (Json.ofOption toJson) x.annotation),
+    ("initial", (Json.ofOption toJson) x.initial)]
+
+instance : FromJson FunctionParameter where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      annotation := (← j.getWith (Json.toOption fromJson?) "annotation"),
+      initial := (← j.getWith (Json.toOption fromJson?) "initial") }
+
 mutual
 /-- A definition of a module, or a line of a class or a function. -/
 inductive Item where
@@ -237,16 +262,22 @@ inductive Item where
   | ClassItem (decorators : Array Expression) (name : String) (bases : Array String) (documentation : String) (body : ItemList)
   /-- `email: Personal[EmailAddress]`, then what it is. -/
   | FieldItem (name : String) (annotation : Expression) (initial : Option Expression) (documentation : Option String)
-  /-- `EUR = "EUR"`, in a class. -/
-  | AssignmentItem (target : String) (value : Expression) (documentation : Option String)
-  /-- A method: its first line, then its statements. -/
-  | FunctionItem (name : String) (parameters : Array String) (result : String) (body : ItemList)
-  /-- A call. -/
-  | StatementItem (value : Expression)
-  /-- `with exact():` and its statements. -/
-  | WithItem (context : String) (body : ItemList)
+  /-- `EUR = "EUR"`, in a class; `ROUTES: dict[str, str] = {}`. -/
+  | AssignmentItem (target : String) (annotation : Option String) (value : Expression) (documentation : Option String)
+  /-- A function or a method: its decorators, its first line, what it says of
+    itself, then its statements. -/
+  | FunctionItem (decorators : Array Expression) (name : String) (parameters : Array FunctionParameter) (result : String) (documentation : Option String) (body : ItemList)
+  /-- A call; `return` or `raise` and a value. -/
+  | StatementItem (keyword : Option String) (value : Expression)
   /-- An empty line. -/
   | BlankLine
+  /-- `with exact():`, `for x in xs:` or `if x:` and its statements. -/
+  | BlockItem (head : String) (body : ItemList)
+  /-- A line that is the same for every model. -/
+  | LineItem (text : String)
+  /-- Lines that are the same for every model, kept in a file of the
+    cartridge. -/
+  | FixedPart (name : String) (text : String)
 /-- A list of an Item, defined with it. -/
 inductive ItemList where
   | nil
@@ -270,11 +301,13 @@ partial def Item.toJsonImpl : Item → Json
   | .Definition target annotation value documentation => .obj #[("Definition", .obj #[("target", toJson target), ("annotation", (Json.ofOption toJson) annotation), ("value", toJson value), ("documentation", (Json.ofOption toJson) documentation)])]
   | .ClassItem decorators name bases documentation body => .obj #[("ClassItem", .obj #[("decorators", (Json.ofArray toJson) decorators), ("name", toJson name), ("bases", (Json.ofArray toJson) bases), ("documentation", toJson documentation), ("body", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) body)])]
   | .FieldItem name annotation initial documentation => .obj #[("FieldItem", .obj #[("name", toJson name), ("annotation", toJson annotation), ("initial", (Json.ofOption toJson) initial), ("documentation", (Json.ofOption toJson) documentation)])]
-  | .AssignmentItem target value documentation => .obj #[("AssignmentItem", .obj #[("target", toJson target), ("value", toJson value), ("documentation", (Json.ofOption toJson) documentation)])]
-  | .FunctionItem name parameters result body => .obj #[("FunctionItem", .obj #[("name", toJson name), ("parameters", (Json.ofArray toJson) parameters), ("result", toJson result), ("body", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) body)])]
-  | .StatementItem value => .obj #[("StatementItem", .obj #[("value", toJson value)])]
-  | .WithItem context body => .obj #[("WithItem", .obj #[("context", toJson context), ("body", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) body)])]
+  | .AssignmentItem target annotation value documentation => .obj #[("AssignmentItem", .obj #[("target", toJson target), ("annotation", (Json.ofOption toJson) annotation), ("value", toJson value), ("documentation", (Json.ofOption toJson) documentation)])]
+  | .FunctionItem decorators name parameters result documentation body => .obj #[("FunctionItem", .obj #[("decorators", (Json.ofArray toJson) decorators), ("name", toJson name), ("parameters", (Json.ofArray toJson) parameters), ("result", toJson result), ("documentation", (Json.ofOption toJson) documentation), ("body", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) body)])]
+  | .StatementItem keyword value => .obj #[("StatementItem", .obj #[("keyword", (Json.ofOption toJson) keyword), ("value", toJson value)])]
   | .BlankLine => .str "BlankLine"
+  | .BlockItem head body => .obj #[("BlockItem", .obj #[("head", toJson head), ("body", (fun xs => Json.ofArray Item.toJsonImpl (ItemList.toArray xs)) body)])]
+  | .LineItem text => .obj #[("LineItem", .obj #[("text", toJson text)])]
+  | .FixedPart name text => .obj #[("FixedPart", .obj #[("name", toJson name), ("text", toJson text)])]
 
 instance : ToJson Item := ⟨Item.toJsonImpl⟩
 
@@ -284,22 +317,29 @@ partial def Item.fromJsonImpl (j : Json) : Except String Item := do
   | "Definition" => return .Definition (← body.getWith fromJson? "target") (← body.getWith (Json.toOption fromJson?) "annotation") (← body.getWith fromJson? "value") (← body.getWith (Json.toOption fromJson?) "documentation")
   | "ClassItem" => return .ClassItem (← body.getWith (Json.toArray fromJson?) "decorators") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "bases") (← body.getWith fromJson? "documentation") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
   | "FieldItem" => return .FieldItem (← body.getWith fromJson? "name") (← body.getWith fromJson? "annotation") (← body.getWith (Json.toOption fromJson?) "initial") (← body.getWith (Json.toOption fromJson?) "documentation")
-  | "AssignmentItem" => return .AssignmentItem (← body.getWith fromJson? "target") (← body.getWith fromJson? "value") (← body.getWith (Json.toOption fromJson?) "documentation")
-  | "FunctionItem" => return .FunctionItem (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith fromJson? "result") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
-  | "StatementItem" => return .StatementItem (← body.getWith fromJson? "value")
-  | "WithItem" => return .WithItem (← body.getWith fromJson? "context") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
+  | "AssignmentItem" => return .AssignmentItem (← body.getWith fromJson? "target") (← body.getWith (Json.toOption fromJson?) "annotation") (← body.getWith fromJson? "value") (← body.getWith (Json.toOption fromJson?) "documentation")
+  | "FunctionItem" => return .FunctionItem (← body.getWith (Json.toArray fromJson?) "decorators") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith fromJson? "result") (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
+  | "StatementItem" => return .StatementItem (← body.getWith (Json.toOption fromJson?) "keyword") (← body.getWith fromJson? "value")
   | "BlankLine" => return .BlankLine
+  | "BlockItem" => return .BlockItem (← body.getWith fromJson? "head") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
+  | "LineItem" => return .LineItem (← body.getWith fromJson? "text")
+  | "FixedPart" => return .FixedPart (← body.getWith fromJson? "name") (← body.getWith fromJson? "text")
   | t => throw s!"unknown Item variant {t}"
 
 instance : FromJson Item := ⟨Item.fromJsonImpl⟩
 
 /-- A file: what it says of itself, its imports, then its definitions. -/
 structure Module where
-  documentation : String
+  documentation : Option String
+  /-- Whether its annotations are not evaluated (`from __future__ import
+    annotations`). -/
+  future : Bool
   /-- Of Python's own library. -/
   standard : Array Import
   /-- Of packages that are installed. -/
   outside : Array Import
+  /-- Of the modules of the team that uses the package. -/
+  team : Array Import
   /-- Of the package itself. -/
   inside : Array Import
   items : Array Item
@@ -307,19 +347,54 @@ structure Module where
 
 instance : ToJson Module where
   toJson x := .obj #[
-    ("documentation", toJson x.documentation),
+    ("documentation", (Json.ofOption toJson) x.documentation),
+    ("future", toJson x.future),
     ("standard", (Json.ofArray toJson) x.standard),
     ("outside", (Json.ofArray toJson) x.outside),
+    ("team", (Json.ofArray toJson) x.team),
     ("inside", (Json.ofArray toJson) x.inside),
     ("items", (Json.ofArray toJson) x.items)]
 
 instance : FromJson Module where
   fromJson? j := do
     return {
-      documentation := (← j.getWith fromJson? "documentation"),
+      documentation := (← j.getWith (Json.toOption fromJson?) "documentation"),
+      future := (← j.getWith fromJson? "future"),
       standard := (← j.getWith (Json.toArray fromJson?) "standard"),
       outside := (← j.getWith (Json.toArray fromJson?) "outside"),
+      team := (← j.getWith (Json.toArray fromJson?) "team"),
       inside := (← j.getWith (Json.toArray fromJson?) "inside"),
       items := (← j.getWith (Json.toArray fromJson?) "items") }
+
+structure PackageFile where
+  /-- From the package's root (`calculator_mcp/server.py`). -/
+  path : String
+  content : Module
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson PackageFile where
+  toJson x := .obj #[
+    ("path", toJson x.path),
+    ("content", toJson x.content)]
+
+instance : FromJson PackageFile where
+  fromJson? j := do
+    return {
+      path := (← j.getWith fromJson? "path"),
+      content := (← j.getWith fromJson? "content") }
+
+/-- The modules of a package that a transformation makes together. -/
+structure Package where
+  files : Array PackageFile
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Package where
+  toJson x := .obj #[
+    ("files", (Json.ofArray toJson) x.files)]
+
+instance : FromJson Package where
+  fromJson? j := do
+    return {
+      files := (← j.getWith (Json.toArray fromJson?) "files") }
 
 end Qed.Python

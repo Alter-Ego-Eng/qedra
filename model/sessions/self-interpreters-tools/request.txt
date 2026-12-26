@@ -1,0 +1,1 @@
+The contract of the transformation engine names the oracle of the transformations that make MCP servers: what the printer they replaced wrote, recorded (step 56c).
