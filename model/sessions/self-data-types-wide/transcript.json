@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-data-types-wide/before.tuml",
+  "change": "A whole number may be larger than what some languages count with: say of each value, and of each type of numbers, whether it may be beyond what a floating point number of 64 bits holds exactly, so that TypeScript writes a bigint there and a number elsewhere (step 60g).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for DataTypes, version 1.\n\nReplace:\n  A NamedType has:\n  > A text, a number or an identifier that is not any other: a kind of text\n  > (`EmailAddress`), a unit (`Millimetres`), the identifier of the objects\n  > of a class (`CustomerId`).\n    - name: text\n    - base: Scalar\n    - wide: boolean\n      > A whole number that may be beyond ±(2^53 - 1) in one of the values of\n      > the type.\n    - general: optional text\n      > The named type this one is a kind of (`RoundLidId` of `LidId`).\n    - description: text\n    - pattern: optional text\n      > A kind of text with a format: the regular expression its texts match\n      > whole.\n\n  A ValueType has:\n  > What one value is: a scalar, perhaps of a named type, or an object of a\n  > record, a value of a choice, one of the kinds of a union.\n    - scalar: optional Scalar\n      > None: the named choice, record or union.\n    - wide: boolean\n      > A whole number that may be beyond ±(2^53 - 1), which a floating point\n      > number of 64 bits no longer holds exactly: some languages have\n      > another type for it.\n    - named: optional text\n    - personal: boolean\n      > About a person: kept out of every log, trace and error.\n    - limits: list of Limit\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

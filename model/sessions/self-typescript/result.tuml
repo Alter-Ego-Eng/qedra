@@ -1,0 +1,126 @@
+Model TypeScript, version 1.
+> The part of TypeScript that qed writes from a grammar (roadmap step 60g): a
+> module of types, each with what a program knows of it while it runs, printed
+> by `model/grammar/typescript.print.ebnf`. Names are already spelled for
+> TypeScript.
+
+An Operator is one of: Or, And, Is, IsNot, Either.
+> `Is` is `===`, `Either` the `|` between two types.
+
+A Module has:
+> A file: what it says of itself, its import, then its items.
+  - documentation: text
+  - imports: list of Import
+  - origin: text
+    > The file the names come from.
+  - items: list of Item
+
+An Expression is abstract.
+> A value or a type: TypeScript writes most of both the same way.
+
+A Name is a kind of Expression and has:
+> A name, a number or a name after others, written as it is
+> (`it.creditLimit`).
+  - text: text
+
+A TextLiteral is a kind of Expression and has:
+> A text, in quotes.
+  - text: text
+
+A Generic is a kind of Expression and has:
+> `Branded<string, "EmailAddress">`.
+  - head: text
+  - items: one or more Expression
+
+A ListType is a kind of Expression and has:
+> `readonly string[]`.
+  - element: Expression
+
+A Call is a kind of Expression and has:
+> `limited(text, longest(254))`.
+  - function: text
+  - arguments: list of Expression
+
+A Paren is a kind of Expression and has:
+> `(x)`, where qed puts it.
+  - inner: Expression
+
+A Negation is a kind of Expression and has:
+> `!x`.
+  - operand: Expression
+
+A Chain is a kind of Expression and has:
+> `a && b && c`: an operand, then each operator with the next one. Too
+> long for its line, it is written one operand a line.
+  - start: Expression
+  - links: one or more Expression
+    > Each a `Link`.
+
+A Link is a kind of Expression and has:
+> An operator and the operand after it, in a chain only.
+  - operator: Operator
+  - operand: Expression
+
+A Conditional is a kind of Expression and has:
+> `c ? a : b`.
+  - condition: Expression
+  - chosen: Expression
+  - other: Expression
+
+A Lambda is a kind of Expression and has:
+> `(it) => it.level < 9`, a function.
+  - parameter: optional text
+  - body: Expression
+
+A ListLiteral is a kind of Expression and has:
+> `[Box, Tube]`.
+  - items: list of Expression
+
+An ObjectLiteral is a kind of Expression and has:
+> `{ width: integer }`, one entry a line.
+  - entries: list of Expression
+    > Each an `Entry`.
+
+An Entry is a kind of Expression and has:
+> A name and its value, in an object only.
+  - name: text
+    > As it is written: a name that is no identifier is in quotes
+    > already.
+  - value: Expression
+  - documentation: optional text
+
+An Import has:
+> A name from another file.
+  - name: text
+  - typed: boolean
+    > Whether it is a type only, gone when the program runs.
+
+An Item is abstract.
+> A definition of a module, exported.
+
+A TypeItem is a kind of Item and has:
+> `export type Wrapping = Box | Tube;`.
+  - name: text
+  - value: Expression
+  - documentation: optional text
+
+An InterfaceItem is a kind of Item and has:
+> `export interface Box { … }`.
+  - name: text
+  - general: optional Expression
+    > What it extends.
+  - members: list of Member
+  - documentation: optional text
+
+A Member has:
+> `readonly width: Millimetres;`.
+  - name: text
+  - type: Expression
+  - documentation: optional text
+
+A ConstantItem is a kind of Item and has:
+> `export const Box: Maker<Box> = record(…);`.
+  - name: text
+  - annotation: optional Expression
+  - value: Expression
+  - documentation: optional text

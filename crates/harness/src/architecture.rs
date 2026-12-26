@@ -14,7 +14,8 @@ const MODEL: &str = "model/self/architecture.tuml";
 
 /// What is qed's own: the roots every source file of which must belong to a
 /// part. Domain models, fixtures, sessions and review pages are not qed.
-const ROOTS: [&str; 10] = [
+const ROOTS: [&str; 11] = [
+    "bindings/node/native/src",
     "bindings/python/src",
     "crates",
     "lean",

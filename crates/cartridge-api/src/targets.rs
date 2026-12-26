@@ -31,6 +31,12 @@ static LEAN: LazyLock<Target> =
     LazyLock::new(|| load("lean", include_str!("../../../model/targets/lean.tuml")));
 static PYTHON: LazyLock<Target> =
     LazyLock::new(|| load("python", include_str!("../../../model/targets/python.tuml")));
+static TYPESCRIPT: LazyLock<Target> = LazyLock::new(|| {
+    load(
+        "typescript",
+        include_str!("../../../model/targets/typescript.tuml"),
+    )
+});
 static WIT: LazyLock<Target> =
     LazyLock::new(|| load("wit", include_str!("../../../model/targets/wit.tuml")));
 
@@ -58,6 +64,12 @@ pub fn wit() -> &'static Target {
 /// reserved words the `python-mcp` cartridge escapes.
 pub fn python() -> &'static Target {
     &PYTHON
+}
+
+/// `model/targets/typescript.tuml`: the types of values the
+/// `typescript-types` cartridge writes, and the names its fields escape.
+pub fn typescript() -> &'static Target {
+    &TYPESCRIPT
 }
 
 /// `model/targets/lean.tuml`.

@@ -22,7 +22,7 @@ static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
 });
 
 /// Each file, with the name and the text of the grammar that prints it.
-const FILES: [(&str, &str, &str); 5] = [
+const FILES: [(&str, &str, &str); 9] = [
     (
         "rust/operations.rs",
         "library.rust",
@@ -42,6 +42,26 @@ const FILES: [(&str, &str, &str); 5] = [
         "python/_core.pyi",
         "library.stubs",
         include_str!("../../../../model/grammar/library.stubs.print.ebnf"),
+    ),
+    (
+        "typescript/binding.rs",
+        "library.napi",
+        include_str!("../../../../model/grammar/library.napi.print.ebnf"),
+    ),
+    (
+        "typescript/native.ts",
+        "library.native",
+        include_str!("../../../../model/grammar/library.native.print.ebnf"),
+    ),
+    (
+        "typescript/errors.ts",
+        "library.errors",
+        include_str!("../../../../model/grammar/library.errors.print.ebnf"),
+    ),
+    (
+        "typescript/library.ts",
+        "library.typescript",
+        include_str!("../../../../model/grammar/library.typescript.print.ebnf"),
     ),
     (
         "docs/library.md",

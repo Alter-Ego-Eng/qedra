@@ -1,0 +1,1 @@
+A whole number may be larger than what some languages count with: say of each value, and of each type of numbers, whether it may be beyond what a floating point number of 64 bits holds exactly, so that TypeScript writes a bigint there and a number elsewhere (step 60g).

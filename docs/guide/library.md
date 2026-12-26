@@ -2,9 +2,9 @@
 
 A program can use qed without running the `qed` command: it gives named
 texts, and gets results as values. It writes no temporary directory, and
-nothing in a text can end it. There is a Rust crate, `qedra-core`, and a
-Python package, `qedra`. Neither is published yet: build them from the
-repository.
+nothing in a text can end it. There is a Rust crate, `qedra-core`, a
+Python package, `qedra`, and a package for Node.js, `@qedra/core`. None is
+published yet: build them from the repository.
 
 The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),
@@ -89,6 +89,73 @@ files = {file.path: file.text for file in generated.files}
 assert "c-embedded/lamp.h" in files
 ```
 
+## JavaScript and TypeScript
+
+```typescript
+import { Verdict, Workspace } from "@qedra/core";
+
+const shop = new Workspace({
+  "shop.tuml": `Model Shop, version 1, uses Catalog.
+
+An Order has:
+  - product: reference to Product
+  - quantity: integer from 1 to 99, initially 0
+`,
+  "catalog.tuml": `Model Catalog, version 1.
+
+A Product has:
+  - code: text of at most 9 characters
+`,
+});
+
+const checked = await shop.check("shop.tuml");
+if (checked.verdict !== Verdict.Passes) {
+  for (const { rule, element, message, location } of checked.problems) {
+    console.log(`${location?.line}: ${element ?? ""} ${rule}: ${message}`);
+  }
+}
+```
+
+The operations are those of Python, in camel case (`checkAll`, `irLower`), and
+each gives a promise: qed works on a thread of its own, and the program goes on.
+Results are frozen objects, of the [types](types-in-typescript.md) generated from the
+same model.
+
+```typescript
+import { MisuseError, Workspace, load } from "@qedra/core";
+import type { Expr } from "@qedra/core/qed-types";
+
+const workspace = new Workspace(
+  { "box.tuml": "Model Box, version 1.\n\nA Box has:\n  - lid: boolean\n" },
+  { milliseconds: 5_000 },
+);
+
+// The IR, typed: a whole number of a model is a bigint.
+const { content } = await workspace.parse("box.tuml");
+const model = content === null ? null : load(content);
+console.log(model?.version === 1n, model?.classes[0]?.name);
+
+function operators(e: Expr): number {
+  return e.kind === "Binary" ? 1 + operators(e.lhs) + operators(e.rhs) : 0;
+}
+console.log(model?.classes[0]?.invariants.map((rule) => operators(rule.expr)));
+
+// A signal stops a call, which then fails with the signal's reason.
+const signal = AbortSignal.timeout(10_000);
+await workspace.check("box.tuml", [], { signal });
+
+try {
+  await workspace.check("lid.tuml");
+} catch (e) {
+  if (!(e instanceof MisuseError)) throw e;
+  console.log(e.message); // the workspace has no text of that name
+}
+```
+
+It needs Node.js 20.17 or later. Calls share Node's pool of threads
+(`UV_THREADPOOL_SIZE`, four by default) with its files and names of hosts: more calls
+at once than that wait for one another.
+
 ## Rust
 
 ```rust
@@ -146,10 +213,12 @@ why there is no result:
 | `GateFailedError` | `GateFailed` | the gate cannot be run, or is of another version |
 | `FaultError` | `Fault` | a fault of qed, such as a panic; the program goes on |
 
+The errors of JavaScript have Python's names.
+
 ## The gate
 
 A verdict is `Passes`, `Fails` or `NotChecked`, and `gate` says which gate
-answered. The Python package holds the gate it was built with. A Rust
+answered. The Python package and that for Node.js hold the gate they were built with. A Rust
 program finds it as the command does (`$QED_CHECK`, next to the program, on
 the `PATH`), or names it in the settings. It runs as a process, once for each
 question. With `gateless`, or where there is none, texts are still read,
@@ -184,7 +253,8 @@ be sure that nothing goes on runs the command as a process and kills it.
 
 A call runs on a thread of its own, so a workspace may be used from many
 threads at once; in Python the interpreter's lock is released meanwhile, and
-Ctrl-C stops the call. The library reads no file and runs no program but the
+Ctrl-C stops the call. JavaScript has one thread: a call given an `AbortSignal` stops
+with it. The library reads no file and runs no program but the
 gate, which it hands its question in a file of the temporary directory that
 only the user can read. A profile that names programs of its own
 (`[commands]`) is refused.
@@ -198,3 +268,12 @@ bindings/python/build.sh        # the wheel, in bindings/python/dist
 ```
 
 One wheel serves Python 3.10 and later on its platform.
+
+## Building the package for Node.js
+
+```sh
+(cd lean && lake build qed-check)
+bindings/node/build.sh          # the archive, in bindings/node
+```
+
+The archive serves one platform, that it was built on; `npm install FILE` installs it.

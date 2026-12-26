@@ -1,0 +1,37 @@
+Target TypeScript, version 1.
+> TypeScript, and the JavaScript it becomes: the types of a model's data the
+> `typescript-types` cartridge writes.
+> A name after a dot may be any word, so the language's keywords need no
+> escape: the words reserved here are those that every object of JavaScript
+> has already, and a field with one of them would hide it.
+> The types of values name those the cartridge writes itself where the
+> language has none that is exact: `Decimal` (a `number` is binary), `Moment`
+> (a `Date` stops at milliseconds) and `Day`. An integer is a `bigint`; one
+> whose range a `number` holds exactly, up to 2^53 - 1, is a `number`.
+
+Language:
+  - typing is static
+    > And gone when the program runs: what a value must be is kept beside
+    > its type.
+  - any value may be null
+    > `null` and `undefined`; with `strict`, only where a type says so.
+  - unsigned overflow cannot happen
+  - signed overflow cannot happen
+    > `bigint` has no bounds. A `number` rounds beyond 2^53 - 1: the
+    > cartridge computes with neither where a result could pass it.
+  - errors are exceptions
+
+Integers are stored as unbounded integers.
+
+Values are written:
+  - truth values: "boolean"
+  - integers: "bigint"
+  - decimals: "Decimal"
+  - text: "string"
+  - identifiers: "string"
+  - moments: "Moment"
+  - dates: "Day"
+
+Reserved words, written with the suffix "_":
+  "constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable",
+  "toJSON", "toLocaleString", "toString", "valueOf".

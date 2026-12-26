@@ -1,0 +1,1 @@
+A cartridge for the types of a model's data in TypeScript was added (crates/cartridges/typescript-types, profile types): list it as a part, and as one the registry of cartridges uses. What it shares with the cartridge for Python, the transformation data-types.tuml, is run by the cartridge API.

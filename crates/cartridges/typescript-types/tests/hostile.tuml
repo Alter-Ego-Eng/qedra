@@ -1,0 +1,55 @@
+Model Hostile, version 1.
+> Names and descriptions that would be code, or hide the package's own names, were they not written as text. */ throw new Error("PWN"); /* ${x} `y` \ // <!--
+
+A Colour is one of:
+> @ts-ignore */ throw new Error("PWN"); /*
+  - None
+    > */ throw new Error("PWN"); /* @deprecated
+  - True
+    > @internal
+
+A Personal is one of: Literal, Decimal.
+
+A Schema is abstract.
+> */ throw new Error("PWN"); /*
+
+A RoundLid is a kind of Schema and has:
+  - width: measure in millimetres from 0 to 9
+    > */ throw new Error("PWN"); /*
+
+A Decimal is a kind of Schema and has:
+  - size: Personal, initially Decimal
+
+A Code is text of at most 9 characters written as one or more characters of "\"'\\[]{}/-^".
+
+A Date has:
+> The names of what every program has.
+  - constructor: text of at most 12 characters, initially "\"\"\" \\ ${x}"
+  - size: integer from negative 5 to 9007199254740993, initially 9007199254740993
+  - value of: integer from negative 9007199254740991 to 9007199254740991, initially negative 5
+  - hues: list of at most 2 Colour
+  - class: boolean, initially true
+  - it: decimal at least negative 0.5, initially negative 0.25
+  - text: optional integer from 0 to 9
+  - list: list of at most 3 integer from 0 to 9
+  - lid: Schema
+  - code: code
+  - secret name: optional person name
+  - names: list of at most 3 person name
+
+A Class has:
+  - when: date
+  - big: measure in metres from 0 to 9007199254740993, initially 7
+  - small: measure in metres from 0 to 9, initially 7
+
+Rule "no code" for a Date:
+  the constructor is not equal to "*/ ${PWN} `" and the class is equal to true.
+
+Rule "inside a list" for a Date:
+  the text is absent or (for each integer of the list, the integer is less than the text).
+
+Rule "large numbers" for a Date:
+  the size is greater than 9007199254740992 and negative the it is greater than the it times 2 minus 1.
+
+Rule "one or another" for a Date:
+  the number of the list is equal to (2 if the class is equal to true, otherwise 1) or not (the class is equal to true and the it is at least 0.5).

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Build the package of `@qedra/core` for this platform into bindings/node: the
+# generated modules (generated/self/typescript) go into src/generated, the
+# binding and the Lean gate into prebuilt/PLATFORM, the JavaScript into dist;
+# then `npm pack` makes the archive. Needs the gate (cd lean && lake build
+# qed-check, or QED_CHECK), cargo and node with npm. Extra arguments go to
+# cargo.
+set -euo pipefail
+cd "$(dirname "$0")"
+root=../..
+gate=${QED_CHECK:-$root/lean/.lake/build/bin/qed-check}
+[ -x "$gate" ] || { echo "build.sh: no gate at $gate: build it first (cd lean && lake build qed-check)" >&2; exit 2; }
+rm -rf src/generated dist prebuilt ./*.tgz
+mkdir -p src/generated
+cp -r "$root"/generated/self/typescript/{errors.ts,library.ts,native.ts,library-types,qed-types} src/generated/
+native=prebuilt/$(node -p 'process.platform + "-" + process.arch')
+mkdir -p "$native"
+target=${CARGO_TARGET_DIR:-$PWD/native/target}
+cargo build --release --manifest-path native/Cargo.toml --target-dir "$target" "$@"
+case "$(uname -s)" in
+  Darwin) library=libqedra_node.dylib ;;
+  Linux) library=libqedra_node.so ;;
+  *) library=qedra_node.dll ;;
+esac
+cp "$target/release/$library" "$native/qedra.node"
+case "$gate" in *.exe) name=qed-check.exe ;; *) name=qed-check ;; esac
+cp "$gate" "$native/$name"
+chmod 755 "$native/$name"
+# Symbols of the gate, which only a debugger reads.
+if command -v strip >/dev/null; then strip "$native/$name"; fi
+npm ci --ignore-scripts --no-audit --no-fund --silent
+npx --no-install tsc
+npm pack --silent

@@ -172,6 +172,9 @@ pub struct DataTypes {
 pub struct NamedType {
     pub name: String,
     pub base: Scalar,
+    /// A whole number that may be beyond ±(2^53 - 1) in one of the values of
+    /// the type.
+    pub wide: bool,
     /// The named type this one is a kind of (`RoundLidId` of `LidId`).
     pub general: Option<String>,
     pub description: String,
@@ -239,6 +242,10 @@ pub struct FieldType {
 pub struct ValueType {
     /// None: the named choice, record or union.
     pub scalar: Option<Scalar>,
+    /// A whole number that may be beyond ±(2^53 - 1), which a floating point
+    /// number of 64 bits no longer holds exactly: some languages have
+    /// another type for it.
+    pub wide: bool,
     pub named: Option<String>,
     /// About a person: kept out of every log, trace and error.
     pub personal: bool,
