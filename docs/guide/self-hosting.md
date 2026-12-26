@@ -94,7 +94,7 @@ The gate's checker uses the proposition as its specification: `require`
 makes the decidable check and proves it sound, and the checker keeps the
 message and hint of its catalogue entry, which name the element and say how
 to repair it. These checks of the gates are written this way:
-`S.Identifier` (eleven rules, one per kind of named element),
+`S.Identifier` (a rule for each kind of named element),
 `SM.Initial`, `SM.Endpoints`, `SM.Reachable`, `SM.FinalNoExit`, `S.AssociationEnds`,
 `S.Multiplicity`, `S.Superclass`, `S.Inheritance`, `S.AssociationEnd`, `S.UniqueId` (rules of `qed.tuml`), and every check of the
 platform gate: `P.Auth`, `P.Tls`, `P.PrimaryKey`, `P.Replicas`, `P.Column`,
