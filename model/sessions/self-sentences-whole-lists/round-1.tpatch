@@ -1,0 +1,35 @@
+Patch for Sentences, version 1.
+
+Replace:
+  A PreferenceDeclaration is a kind of Block and has:
+  > `Preference "quiet nights" for a Room:` with its condition, weight,
+  > conditions of application, conflicts, source and fix.
+    - name: text
+    - article: text
+    - class name: text
+    - condition: Expr
+    - weight: integer
+    - applies: optional Expr
+    - conflicts: list of text
+      > The preferences it conflicts with, joined by commas, the last
+      > after `and`.
+    - source: text
+    - fixes: list of Effect
+      > `set the X to …`, joined by `and`.
+    - description: optional text
+
+  A RightDeclaration is a kind of Block and has:
+  > `An Editor may create, change and delete a Project of its team.`, or
+  > `A Viewer may query the team projects.`
+    - article: text
+    - actor: text
+    - actions: list of text
+      > The actions, joined by commas, the last after `and`.
+    - class name: optional text
+      > The class, after its article.
+    - owner end: optional text
+      > `of its team`.
+    - query: optional text
+    - caller: optional text
+      > `with the caller as the wanted`: the parameter.
+    - description: optional text

@@ -25,6 +25,7 @@ enum Tok {
 /// Ok when `text` is in the language of `g` from the rule `start`;
 /// otherwise where reading stops.
 pub fn recognize(g: &PrintingGrammar, start: &str, text: &str) -> Result<(), String> {
+    let g = &*super::printing::as_printed(g);
     let mut words = BTreeSet::new();
     for r in &g.rules {
         literals(&r.body, &mut words);
@@ -71,7 +72,11 @@ fn literals(t: &Term, out: &mut BTreeSet<String>) {
         Term::Optional { term } | Term::Repetition { term } | Term::Assignment { term, .. } => {
             literals(term, out)
         }
-        Term::Lexeme { .. } | Term::RuleRef { .. } | Term::Case { .. } | Term::Layout { .. } => {}
+        Term::Lexeme { .. }
+        | Term::RuleRef { .. }
+        | Term::Case { .. }
+        | Term::Layout { .. }
+        | Term::Expectation { .. } => {}
     }
 }
 
@@ -195,7 +200,9 @@ impl<'a> Reader<'a> {
                 let ok = matches!(self.tokens.get(at), Some((Tok::Of(c), _)) if c == class);
                 one(ok, self)
             }
-            Term::Case { .. } | Term::Layout { .. } => BTreeSet::from([at]),
+            Term::Case { .. } | Term::Layout { .. } | Term::Expectation { .. } => {
+                BTreeSet::from([at])
+            }
             Term::Assignment { term, .. } => self.ends(term, at),
             Term::RuleRef { rule } => {
                 let Some((name, body)) = self.rules.get_key_value(rule.as_str()) else {

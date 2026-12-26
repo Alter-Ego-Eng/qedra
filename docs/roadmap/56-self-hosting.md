@@ -304,10 +304,55 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   compiled, reading the 30 self models, 7,239 lines, ten times;
   callgrind, release, less reading the files): the objects the compiled
   reader hands over, their boxing and the lookups of their attributes,
-  as lexing and the model parser's own rules are shared. Open for 56b:
-  recovery within a declaration (an attribute that resumes at the next
-  `-`), objects read straight into the syntax tree, as patches are, and
-  the declarations still left to the model parser.
+  as lexing and the model parser's own rules are shared.
+  **Third part done (2026-12-26): the compiled model reader adopted,
+  every declaration read from the grammar.** `tuml::parse`, recovery,
+  completion and the declarations inside patches use
+  `generated/self/rust/model_parser.rs`.
+  - *Errors.* What the reader says it expected is data of the grammar, a
+    new term of printing grammars (`? expected a class name ?`,
+    `Expectation`, self session `self-grammars-expected`): before a part
+    its name in an error, as the last alternative what the choice says.
+    An item of a list (`"-" attributes+=attribute_line`) recovers at the
+    next one: as attributes, transitions and the items of requirements
+    did, now also values, states, cases, ends, slots and holders. A word
+    left out before an article is reported and read on, wherever the
+    grammar has one (`for`, `of`), where the hand-written reader did so
+    for rules and requirements.
+  - *Declarations.* All sixteen are in the grammar. Kinds are told apart by at
+    most five words (`A Viewer is an actor`), the least that does, each
+    a word of the grammar or one word of a class; what none tells apart
+    but begins alike is read once and then decided (`, also called …, is
+    text` and `…, has`). Repetitions that what follows may begin alike
+    are decided by two words. Left to the model parser are types,
+    bounds, patterns, values and conditions (18 rules), and an element
+    that meets a requirement. The sentences of rights and preferences hold their
+    whole lists (session `self-sentences-whole-lists`), so the grammar
+    writes and reads `a, b and c` as in patches.
+  - *Cost.* Objects are read into typed parts and made into the syntax
+    tree. What the parser tried at a word is noted without making a text
+    of it, which both readers paid for. Reading the 30 self models ten
+    times (callgrind, release, less finding the files): 545.3M
+    instructions compiled, 545.5M for the hand-written reader with the
+    same notes, 978.6M for the one qed used before.
+  - *Oracle.* The hand-written reading (1,490 lines) is in
+    `syntax/by_hand`, for the tests: the same syntax and IR on every
+    model of the repository, sessions and documentation; on 82,030
+    models broken in one word, no error worse, by a rule the test states
+    (the same place or further, all that is named, all that is offered),
+    with the differences where the compiled reader is better listed with
+    their reasons; the same words offered at every other word.
+
+  - *Measure* (`qed architecture`, with step 58's Python types merged in):
+    generated or written in qed 29% to 30%, hand-written 60% to 59%;
+    `crates/model` 35,008 to 32,416 hand-written lines, 734 of them the
+    oracle of patches, now counted with the tests as this one's is
+    (`by_hand`).
+
+  Open for 56b: types and bounds, whose errors explain more than a
+  grammar says; values and conditions, which no few words decide; the
+  transformation reader (its messages with `? expected ?`, recovery);
+  name resolution as a transformation.
 - **56c. Cartridges as transformations and grammars.** Step 54 moves the
   printers' syntax into grammars. What remains in Rust (choosing what to
   print) moves into transformations to platform models, as procedures did
@@ -404,7 +449,12 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   models 13,869 to 13,901; the parts are unchanged. Open: unit rules
   (`U.*`, unit inference through expressions), `R.TextBounds` (a text
   site, which the metamodel has no class for) and the decimal interval of
-  effects (no decimals in the model language's operations yet).
+  effects (no decimals in the model language's operations yet). Looked
+  at on 2026-12-26: whether a pattern is well formed (`S.Format`) would be
+  an operation of `types.tuml` that walks the pattern, but for "two parts
+  or more": the model language counts the lists of the object itself, not
+  of a part of a parameter (`the number of the parts of the p`). That
+  count comes first.
 - **56g. The bootstrap in CI.** A job that builds stage N with the pinned
   stage N-1 and checks:
   - `qed gen self` and every self transformation reproduce `generated/`

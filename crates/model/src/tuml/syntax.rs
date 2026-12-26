@@ -22,15 +22,12 @@ mod conditions;
 mod formulas;
 mod values;
 
-mod actors;
-mod instances;
-mod preferences;
-
 pub mod reading;
 
 /// Models read by the parser compiled from their printing grammar (step
-/// 56b), back to back with this one.
+/// 56b).
 pub mod model_reading;
+pub mod model_words;
 
 /// The hand-written reader of a patch's head and operations, which the
 /// parser compiled from the grammar replaced (step 56b): the oracle the
@@ -106,7 +103,7 @@ pub const AFTER_VALUE: &[&str] = &[
 ];
 
 pub fn parse(tokens: &[Token]) -> Result<Document, Error> {
-    Parser::new(tokens, false).document()
+    model_reading::parse(tokens)
 }
 
 /// Parse a patch with the parser compiled from its printing grammar
@@ -126,14 +123,7 @@ pub fn parse_patch_recovering(tokens: &[Token]) -> (Option<Patch>, Vec<Error>) {
 /// in order, and the document of the declarations that parse (`None` when
 /// the header itself is wrong).
 pub fn parse_recovering(tokens: &[Token]) -> (Option<Document>, Vec<Error>) {
-    let mut p = Parser::new(tokens, true);
-    match p.document() {
-        Ok(doc) => (Some(doc), p.errors),
-        Err(e) => {
-            p.errors.push(e);
-            (None, p.errors)
-        }
-    }
+    model_reading::parse_recovering(tokens)
 }
 
 /// What may come at the end of `tokens` (the text up to a cursor): the words,
@@ -143,14 +133,7 @@ pub fn expected_at_end(tokens: &[Token], patch: bool) -> Vec<Expected> {
     if patch {
         return reading::expected_at_end(tokens);
     }
-    let mut p = Parser::new(tokens, true);
-    let _ = p.document();
-    let probes = p.probes.into_inner();
-    if probes.0 == tokens.len() - 1 {
-        probes.1
-    } else {
-        Vec::new()
-    }
+    model_reading::expected_at_end(tokens)
 }
 
 /// Something the grammar allows at a position.
@@ -168,14 +151,46 @@ pub enum Expected {
     End,
 }
 
-struct Parser<'t> {
+/// What the parser tried at a token: as [`Expected`], without making a
+/// text of it (most of what is tried is never said).
+#[derive(Clone, Copy)]
+enum Probe {
+    Word(&'static str),
+    Symbol(&'static str),
+    Upper(&'static str),
+    Name(&'static str),
+    End,
+}
+
+impl From<Probe> for Expected {
+    fn from(p: Probe) -> Self {
+        match p {
+            Probe::Word(w) => Expected::Word(w.to_string()),
+            Probe::Symbol(s) => Expected::Symbol(s),
+            Probe::Upper(w) => Expected::Upper(w.to_string()),
+            Probe::Name(w) => Expected::Name(w.to_string()),
+            Probe::End => Expected::End,
+        }
+    }
+}
+
+pub(crate) struct Parser<'t> {
     tokens: &'t [Token],
     i: usize,
     /// The furthest token index probed, and what was tried there.
-    probes: std::cell::RefCell<(usize, Vec<Expected>)>,
+    probes: std::cell::RefCell<(usize, Vec<Probe>)>,
     /// Recover after an error in a declaration (models only).
     recover: bool,
     errors: Vec<Error>,
+    /// A complete model: a patch's declarations may leave out what they do
+    /// not change (the states of a state machine).
+    full: bool,
+    /// The line each declaration of a model read starts on.
+    lines: Vec<u32>,
+    /// An error was found at the end of the text: nothing is left to read.
+    stopped: bool,
+    /// Where the `-` of the last list item begun is.
+    dash: Pos,
 }
 
 fn describe(tok: &Tok) -> String {
@@ -202,8 +217,28 @@ fn is_upper(w: &str) -> bool {
 }
 
 fn is_name_word(w: &str) -> bool {
-    w.starts_with(|c: char| c.is_ascii_lowercase()) && !RESERVED.contains(&w)
+    let b = w.as_bytes();
+    let Some(first) = b.first().filter(|c| c.is_ascii_lowercase()) else {
+        return false;
+    };
+    // Most words are no word of the language by their first letter and
+    // length alone.
+    let maybe = b.len() < 32 && RESERVED_LENGTHS[(first - b'a') as usize] & (1 << b.len()) != 0;
+    !(maybe && RESERVED.contains(&w))
 }
+
+/// For each first letter, the lengths of the words of [`RESERVED`], a bit
+/// each.
+const RESERVED_LENGTHS: [u32; 26] = {
+    let mut lengths = [0; 26];
+    let mut i = 0;
+    while i < RESERVED.len() {
+        let w = RESERVED[i].as_bytes();
+        lengths[(w[0] - b'a') as usize] |= 1 << w.len();
+        i += 1;
+    }
+    lengths
+};
 
 impl<'t> Parser<'t> {
     fn new(tokens: &'t [Token], recover: bool) -> Self {
@@ -213,33 +248,61 @@ impl<'t> Parser<'t> {
             probes: std::cell::RefCell::new((0, Vec::new())),
             recover,
             errors: Vec::new(),
+            full: true,
+            lines: Vec::new(),
+            stopped: false,
+            dash: Pos::default(),
         }
     }
     /// Note that `e` was tried at token `index`.
-    fn probe(&self, index: usize, e: Expected) {
-        let index = index.min(self.tokens.len() - 1);
+    #[inline]
+    fn probe(&self, index: usize, e: Probe) {
         let mut p = self.probes.borrow_mut();
         if index > p.0 {
-            *p = (index, Vec::new());
-        }
-        if index == p.0 && !p.1.contains(&e) {
+            let index = index.min(self.tokens.len() - 1);
+            if index > p.0 {
+                p.0 = index;
+                p.1.clear();
+            }
+            p.1.push(e);
+        } else if index == p.0 {
             p.1.push(e);
         }
     }
+    /// What was tried at token `index`, each once, in order; nothing when
+    /// the parser went further, or never came there.
+    fn tried(&self, index: usize) -> Vec<Expected> {
+        let probes = self.probes.borrow();
+        let mut out = Vec::new();
+        if probes.0 == index {
+            for p in &probes.1 {
+                let e = Expected::from(*p);
+                if !out.contains(&e) {
+                    out.push(e);
+                }
+            }
+        }
+        out
+    }
     /// Whether the next token is `t` (a symbol or the end).
-    fn at(&self, t: &Tok) -> bool {
+    #[inline]
+    pub(crate) fn at(&self, t: &Tok) -> bool {
+        self.at_ahead(0, t)
+    }
+    /// Whether the token `k` after the next is `t`.
+    pub(crate) fn at_ahead(&self, k: usize, t: &Tok) -> bool {
         let e = match t {
-            Tok::Colon => Expected::Symbol(":"),
-            Tok::Comma => Expected::Symbol(","),
-            Tok::Period => Expected::Symbol("."),
-            Tok::LParen => Expected::Symbol("("),
-            Tok::RParen => Expected::Symbol(")"),
-            Tok::Dash => Expected::Symbol("-"),
-            Tok::Eof => Expected::End,
-            _ => return self.peek() == t,
+            Tok::Colon => Probe::Symbol(":"),
+            Tok::Comma => Probe::Symbol(","),
+            Tok::Period => Probe::Symbol("."),
+            Tok::LParen => Probe::Symbol("("),
+            Tok::RParen => Probe::Symbol(")"),
+            Tok::Dash => Probe::Symbol("-"),
+            Tok::Eof => Probe::End,
+            _ => return self.peek_at(k) == t,
         };
-        self.probe(self.i, e);
-        self.peek() == t
+        self.probe(self.i + k, e);
+        self.peek_at(k) == t
     }
     fn peek(&self) -> &Tok {
         &self.tokens[self.i].tok
@@ -247,25 +310,25 @@ impl<'t> Parser<'t> {
     fn peek_at(&self, k: usize) -> &Tok {
         &self.tokens[(self.i + k).min(self.tokens.len() - 1)].tok
     }
-    fn pos(&self) -> Pos {
+    pub(crate) fn pos(&self) -> Pos {
         self.tokens[self.i].pos
     }
-    fn bump(&mut self) -> &Token {
+    pub(crate) fn bump(&mut self) -> &Token {
         let t = &self.tokens[self.i];
         if self.i + 1 < self.tokens.len() {
             self.i += 1;
         }
         t
     }
-    fn is_word(&self, w: &str) -> bool {
-        self.probe(self.i, Expected::Word(w.to_string()));
+    pub(crate) fn is_word(&self, w: &'static str) -> bool {
+        self.probe(self.i, Probe::Word(w));
         matches!(self.peek(), Tok::Word(x) if x == w)
     }
-    fn is_word_at(&self, k: usize, w: &str) -> bool {
-        self.probe(self.i + k, Expected::Word(w.to_string()));
+    pub(crate) fn is_word_at(&self, k: usize, w: &'static str) -> bool {
+        self.probe(self.i + k, Probe::Word(w));
         matches!(self.peek_at(k), Tok::Word(x) if x == w)
     }
-    fn eat_word(&mut self, w: &str) -> bool {
+    fn eat_word(&mut self, w: &'static str) -> bool {
         let yes = self.is_word(w);
         if yes {
             self.bump();
@@ -276,12 +339,9 @@ impl<'t> Parser<'t> {
         Err(self.error_value(expected))
     }
     /// The error at the current token, with what was expected there.
-    fn error_value(&self, expected: &str) -> Error {
+    pub(crate) fn error_value(&self, expected: &str) -> Error {
         let mut e = self.error_text(expected);
-        let probes = self.probes.borrow();
-        if probes.0 == self.i {
-            e.expected = probes.1.clone();
-        }
+        e.expected = self.tried(self.i);
         e
     }
     fn error_text(&self, expected: &str) -> Error {
@@ -298,7 +358,7 @@ impl<'t> Parser<'t> {
             format!("expected {expected}, found {}", describe(self.peek())),
         )
     }
-    fn word(&mut self, w: &str) -> Result<(), Error> {
+    pub(crate) fn word(&mut self, w: &'static str) -> Result<(), Error> {
         if self.eat_word(w) {
             Ok(())
         } else {
@@ -310,7 +370,7 @@ impl<'t> Parser<'t> {
             Err(e)
         }
     }
-    fn punct(&mut self, t: Tok) -> Result<(), Error> {
+    pub(crate) fn punct(&mut self, t: Tok) -> Result<(), Error> {
         if self.at(&t) {
             self.bump();
             Ok(())
@@ -322,19 +382,20 @@ impl<'t> Parser<'t> {
     fn upper_at(&self, k: usize) -> bool {
         matches!(self.peek_at(k), Tok::Word(w) if is_upper(w))
     }
-    fn upper(&mut self, what: &str) -> Result<Ident, Error> {
-        self.probe(self.i, Expected::Upper(what.to_string()));
+    fn upper(&mut self, what: &'static str) -> Result<Ident, Error> {
+        self.probe(self.i, Probe::Upper(what));
         let pos = self.pos();
-        match self.peek().clone() {
-            Tok::Word(w) if is_upper(&w) => {
+        match self.peek() {
+            Tok::Word(w) if is_upper(w) => {
+                let text = w.clone();
                 self.bump();
-                Ok(Ident { text: w, pos })
+                Ok(Ident { text, pos })
             }
             _ => self.error(&format!("{what} starting with a capital letter")),
         }
     }
-    fn name(&mut self, what: &str) -> Result<Name, Error> {
-        self.probe(self.i, Expected::Name(what.to_string()));
+    fn name(&mut self, what: &'static str) -> Result<Name, Error> {
+        self.probe(self.i, Probe::Name(what));
         let pos = self.pos();
         let mut words = Vec::new();
         while let Tok::Word(w) = self.peek() {
@@ -407,14 +468,13 @@ impl<'t> Parser<'t> {
         e
     }
     /// An optional description token.
-    fn description(&mut self) -> Option<String> {
-        match self.peek().clone() {
-            Tok::Description(text) => {
-                self.bump();
-                Some(text)
-            }
-            _ => None,
-        }
+    pub(crate) fn description(&mut self) -> Option<String> {
+        let Tok::Description(text) = self.peek() else {
+            return None;
+        };
+        let text = text.clone();
+        self.bump();
+        Some(text)
     }
 
     fn article(&mut self) -> Result<(), Error> {
@@ -430,59 +490,6 @@ impl<'t> Parser<'t> {
         } else {
             self.error("\"a\" or \"an\"")
         }
-    }
-
-    fn document(&mut self) -> Result<Document, Error> {
-        self.word("Model")?;
-        let name = self.upper("a model name")?;
-        self.punct(Tok::Comma)?;
-        self.word("version")?;
-        let version = self.version(&name)?;
-        let (uses, libraries) = if self.at(&Tok::Comma) {
-            self.bump();
-            self.uses()?
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        self.punct(Tok::Period)?;
-        let description = self.description();
-        let mut decls = Vec::new();
-        let mut lines = Vec::new();
-        loop {
-            // Notes what may start a declaration, for completion.
-            let _ = self.starts_declaration();
-            if self.at(&Tok::Eof) {
-                break;
-            }
-            let start = self.i;
-            match self.declaration() {
-                Ok(d) => {
-                    lines.push(self.tokens[start].pos.line);
-                    decls.push(d);
-                }
-                Err(e) if self.recover => {
-                    self.errors.push(e);
-                    if *self.peek() == Tok::Eof {
-                        // Nothing left to resume at (and what the end
-                        // allows stays as the error found it).
-                        self.mark_skipped(start);
-                        break;
-                    }
-                    self.skip_declaration();
-                    self.mark_skipped(start);
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        Ok(Document {
-            name,
-            version,
-            uses,
-            libraries,
-            description,
-            decls,
-            lines,
-        })
     }
 
     /// `uses A, B and C and the libraries X and Y` (models, then libraries;
@@ -515,38 +522,6 @@ impl<'t> Parser<'t> {
         Ok((models, libraries))
     }
 
-    /// `is defined in code.` and the description after it.
-    fn defined_in_code(
-        &mut self,
-        kind: CodeDeclKind,
-        name: String,
-        quoted: bool,
-        pos: Pos,
-    ) -> Result<Decl, Error> {
-        self.word("is")?;
-        self.word("defined")?;
-        self.word("in")?;
-        // A type of another model (a capitalised name), or code.
-        let model = if kind == CodeDeclKind::Type
-            && !quoted
-            && matches!(self.peek(), Tok::Word(w) if is_upper(w))
-        {
-            Some(self.upper("a model name")?)
-        } else {
-            self.word("code")?;
-            None
-        };
-        self.punct(Tok::Period)?;
-        Ok(Decl::Code {
-            kind,
-            name,
-            quoted,
-            pos,
-            description: self.description(),
-            model,
-        })
-    }
-
     /// Skip to the next declaration: a word at the start of a line, after at
     /// least one token.
     fn skip_declaration(&mut self) {
@@ -571,21 +546,13 @@ impl<'t> Parser<'t> {
         }
     }
 
+    /// Whether the next word begins a declaration, as the grammar says.
     fn starts_declaration(&self) -> bool {
-        [
-            "A",
-            "An",
-            "Rule",
-            "Preference",
-            "State",
-            "Association",
-            "Operation",
-            "Query",
-            "Requirement",
-            "The",
-        ]
-        .iter()
-        .any(|w| self.is_word(w))
+        let mut starts = false;
+        for w in crate::model_parser::BLOCK_STARTS {
+            starts |= self.is_word(w);
+        }
+        starts
     }
 
     fn type_item(&mut self) -> Result<TypeItem, Error> {
@@ -643,54 +610,4 @@ impl<'t> Parser<'t> {
             pos,
         })
     }
-
-    fn declaration(&mut self) -> Result<Decl, Error> {
-        self.declaration_in(true)
-    }
-
-    /// `full`: a complete declaration as in a model. In a patch (`full` false),
-    /// a state machine may omit its states line when only transitions are added.
-    fn declaration_in(&mut self, full: bool) -> Result<Decl, Error> {
-        if self.starts_declaration() {
-            self.declaration_started(full)
-        } else {
-            self.error(
-                "a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\" or \"The\")",
-            )
-        }
-    }
-
-    /// A declaration whose first word [`Self::starts_declaration`] found
-    /// (and noted for completion) already.
-    fn declaration_started(&mut self, full: bool) -> Result<Decl, Error> {
-        let Tok::Word(w) = self.peek() else {
-            unreachable!("a declaration starts with a word")
-        };
-        match w.as_str() {
-            // `A Viewer may …`, `A Viewer is an actor` (step 36): looked at
-            // only after a capitalised name, as the compiled reader does.
-            "A" | "An" if self.upper_at(1) && self.is_word_at(2, "may") => self.right(),
-            "A" | "An"
-                if self.upper_at(1)
-                    && self.is_word_at(2, "is")
-                    && self.is_word_at(3, "an")
-                    && self.is_word_at(4, "actor") =>
-            {
-                self.actor()
-            }
-            "A" if self.is_word_at(1, "text") => self.text_maximum(),
-            "A" | "An" => self.enum_or_class(),
-            "Rule" => self.rule(),
-            "Preference" => self.preference(),
-            "State" => self.statemachine(full),
-            "Association" => self.association(),
-            "Operation" => self.operation_decl(),
-            "Query" => self.query(),
-            "Requirement" => self.requirement(),
-            _ if matches!(self.peek_at(1), Tok::Word(w) if is_upper(w)) => self.instance(),
-            _ => self.derived(),
-        }
-    }
-
-    // ---- conditions -------------------------------------------------------
 }

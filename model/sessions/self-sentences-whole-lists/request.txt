@@ -1,0 +1,1 @@
+Let the sentences of a right and of a preference hold their whole lists of actions and of conflicts (step 56b): the printing grammar writes `a, b and c` itself, as the grammar of patches does, and a reader compiled from it reads the list once, without knowing which item is the last.

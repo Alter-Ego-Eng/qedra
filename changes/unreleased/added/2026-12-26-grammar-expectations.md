@@ -1,0 +1,1 @@
+- Printing grammars say what their compiled reader expects (step 56b): `? expected a class name ?` before a part is what an error calls it, and as the last alternative of a choice what is said when no other begins. It is a new term of the grammar metamodel (`Expectation`), never printed and left out of the grammar's checking form.

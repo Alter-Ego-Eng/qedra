@@ -274,6 +274,12 @@ pub enum Term {
         kind: LayoutKind,
         width: Option<i64>,
     },
+    /// What a reader compiled from the grammar says it expected (step 56b),
+    /// written `? expected a class name ?`: before a part, how the part is
+    /// called when the next word does not begin it; as the last alternative
+    /// of a choice, what is said when no other alternative begins. It derives
+    /// no text: printers and the grammar's checking form leave it out.
+    Expectation { what: String },
 }
 
 impl Term {

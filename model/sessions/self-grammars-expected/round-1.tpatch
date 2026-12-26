@@ -1,0 +1,10 @@
+Patch for Grammars, version 1.
+
+Add:
+  An Expectation is a kind of Term and has:
+  > What a reader compiled from the grammar says it expected (step 56b),
+  > written `? expected a class name ?`: before a part, how the part is
+  > called when the next word does not begin it; as the last alternative
+  > of a choice, what is said when no other alternative begins. It derives
+  > no text: printers and the grammar's checking form leave it out.
+    - what: text

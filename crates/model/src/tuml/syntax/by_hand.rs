@@ -6,10 +6,37 @@
 //! both. It resumes after an error at the words the grammar's operations
 //! begin with, as the compiled parser does.
 
-use super::{Decl, Error, Expected, Op, Parser, Patch, Tok, Token, is_upper};
+use super::{Decl, Document, Error, Expected, Op, Parser, Patch, Tok, Token, is_upper};
 use crate::tuml::lexer;
 
 mod back_to_back;
+mod declarations;
+mod elements;
+mod models;
+
+/// Reads a model by hand.
+pub(crate) fn parse_model(tokens: &[Token]) -> Result<Document, Error> {
+    Parser::new(tokens, false).document()
+}
+
+/// Reads a model by hand, recovering after an error in a declaration.
+pub(crate) fn parse_model_recovering(tokens: &[Token]) -> (Option<Document>, Vec<Error>) {
+    let mut p = Parser::new(tokens, true);
+    match p.document() {
+        Ok(doc) => (Some(doc), p.errors),
+        Err(e) => {
+            p.errors.push(e);
+            (None, p.errors)
+        }
+    }
+}
+
+/// What the hand-written reader of models tried at the end of `tokens`.
+pub(crate) fn expected_at_end_by_hand(tokens: &[Token]) -> Vec<Expected> {
+    let mut p = Parser::new(tokens, true);
+    let _ = p.document();
+    p.tried(tokens.len() - 1)
+}
 
 /// Reads a patch by hand.
 pub(crate) fn parse(tokens: &[Token]) -> Result<Patch, Error> {
@@ -37,12 +64,7 @@ pub(crate) fn parse_recovering(tokens: &[Token]) -> (Option<Patch>, Vec<Error>) 
 pub(crate) fn expected_at_end(tokens: &[Token]) -> Vec<Expected> {
     let mut p = Parser::new(tokens, false);
     let _ = p.patch();
-    let probes = p.probes.into_inner();
-    if probes.0 == tokens.len() - 1 {
-        probes.1
-    } else {
-        Vec::new()
-    }
+    p.tried(tokens.len() - 1)
 }
 
 impl Parser<'_> {

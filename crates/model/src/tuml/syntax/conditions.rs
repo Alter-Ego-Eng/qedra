@@ -4,7 +4,7 @@
 use super::*;
 
 impl<'t> Parser<'t> {
-    pub(super) fn condition(&mut self) -> Result<Expr, Error> {
+    pub(crate) fn condition(&mut self) -> Result<Expr, Error> {
         let mut e = self.clause()?;
         let connector = if self.is_word("and") {
             Some(("and", BinOp::And, "or"))
@@ -55,7 +55,7 @@ impl<'t> Parser<'t> {
             words.push(w);
         }
         if words.is_empty() {
-            self.probe(self.i, Expected::Name("an element name".into()));
+            self.probe(self.i, Probe::Name("an element name"));
             return self.error("an element name");
         }
         Ok(Name { words, pos })
