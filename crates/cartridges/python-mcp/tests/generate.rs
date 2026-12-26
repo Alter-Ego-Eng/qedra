@@ -192,7 +192,7 @@ fn without_a_wrapper_the_library_is_called_directly() {
     );
     // Without a wrapper the tool gives the library's result: its type.
     assert!(
-        holds(server, ") -> float:\n    return _run(\"rectangle_area\""),
+        holds(server, ") -> float:\n    result: float = _run(\"rectangle_area\""),
         "{server}"
     );
     let routing = &out.files()["calculator_mcp/routing.py"];
@@ -333,7 +333,7 @@ fn sets_routes_and_optional_results() {
     let out = generate_with(&calculator(), Some(&p)).unwrap();
     let server = &out.files()["calculator_mcp/server.py"];
     assert!(
-        holds(server, ") -> int | None:\n    return _run(\"last_level\""),
+        holds(server, ") -> int | None:\n    result: int | None = _run(\"last_level\""),
         "{server}"
     );
 }
