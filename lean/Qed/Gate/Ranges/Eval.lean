@@ -342,7 +342,15 @@ def eval : Env → Expr → Option Val
     match eval ρ x with
     | some (.obj o) => some (.bool ((ρ.objAttr o a).isSome == p))
     | _ => none
-  | ρ, .Presence v p => some (.bool ((eval ρ v).isSome == p))
+  | ρ, .Presence (.AttrRef a) p => some (.bool ((ρ.attr a).isSome == p))
+  | ρ, .Presence (.ParamRef q) p => some (.bool ((ρ.param q).isSome == p))
+  | ρ, .Presence (.Linked e) p => some (.bool ((!(ρ.link e).isEmpty) == p))
+  | ρ, .Presence (.LinkedFrom x e) p =>
+    match eval ρ x with
+    | some (.obj o) => some (.bool ((!(ρ.objLink o e).isEmpty) == p))
+    | _ => none
+  -- Whether a calculation has a value is not said here.
+  | _, .Presence _ _ => none
   -- Another object's list: unknown here, like its values.
   | _, .ElementsOf _ _ _ _ _ => none
   | _, .Parts _ _ _ _ => none

@@ -116,13 +116,14 @@ def opposite (m : Model) (e : Id) : Option AssociationEnd :=
     | [e0, e1] => if e0.id == e then some e1 else if e1.id == e then some e0 else none
     | _ => none
 
-/-- The objects linked to `n` at the far end `e`, written at either end, in
-the order written, each once. -/
+/-- The objects linked to the instance `n` at the far end `e`, written at
+either end, in the order written, each once. -/
 def linked (m : Model) (n : String) (e : Id) : List String :=
-  let own := match instanceOf m n with
-    | some i => (i.slots.toList.filter fun (s : Slot) => s.feature == e).flatMap
-        fun (s : Slot) => objects s.value
-    | none => []
+  match instanceOf m n with
+  | none => []
+  | some i =>
+  let own := (i.slots.toList.filter fun (s : Slot) => s.feature == e).flatMap
+    fun (s : Slot) => objects s.value
   let back := match opposite m e with
     | some o => (m.instances.toList.filter fun (j : Instance) =>
         j.slots.toList.any fun (s : Slot) => s.feature == o.id && (objects s.value).contains n).map
@@ -149,14 +150,14 @@ def attrValue (m : Model) (n : String) (a : Id) : Option Val :=
         | some _ => none
         | none => if attr.multiplicity.upper == some 1 then some .absent else some (.list [])
 
-/-- The end `e` of `n` as a value: the object or nothing for an end of at most
-one, the list of objects otherwise. -/
+/-- The end `e` of `n` as a value, for an end of at most one object: the
+object, or nothing. An end that holds a list is read by quantifiers. -/
 def endValue (m : Model) (n : String) (e : Id) : Option Val :=
   let os := linked m n e
   match m.associations.toList.findSome? (fun a => a.ends.toList.find? (·.id == e)) with
   | some end_ => if end_.multiplicity.upper == some 1 then
       some (match os with | [] => .absent | o :: _ => .obj o)
-    else some (.list (os.map .obj))
+    else none
   | none => none
 
 abbrev Env := List (String × Val)
@@ -167,6 +168,15 @@ def op2 : BinaryOp → Val → Val → Option Val
   | .Add, .int a, .int b => some (.int (a + b))
   | .Sub, .int a, .int b => some (.int (a - b))
   | .Mul, .int a, .int b => some (.int (a * b))
+  | .Eq, .int a, .int b => some (.bool (decide (a = b)))
+  | .Eq, .bool a, .bool b => some (.bool (decide (a = b)))
+  | .Eq, .lit a, .lit b => some (.bool (decide (a = b)))
+  | .Eq, .text a, .text b => some (.bool (decide (a = b)))
+  | .Ne, .int a, .int b => some (.bool (decide (a ≠ b)))
+  | .Ne, .bool a, .bool b => some (.bool (decide (a ≠ b)))
+  | .Ne, .lit a, .lit b => some (.bool (decide (a ≠ b)))
+  | .Ne, .text a, .text b => some (.bool (decide (a ≠ b)))
+  -- Objects by their names; a value not given is no other's.
   | .Eq, a, b => some (.bool (a == b))
   | .Ne, a, b => some (.bool (a != b))
   | .Lt, .int a, .int b => some (.bool (decide (a < b)))
@@ -243,7 +253,7 @@ def eval (m : Model) (self : String) : Env → Expr → Option Val
     | some (.text s), some (.text t) => some (.text (s ++ t))
     | _, _ => none
   | env, .Lowercase t => match eval m self env t with
-    | some (.text s) => some (.text (s.map Char.toLower))
+    | some (.text s) => some (.text (QedRules.lowercase s))
     | _ => none
   | env, .Choice c a b => match eval m self env c with
     | some (.bool true) => eval m self env a
@@ -251,6 +261,7 @@ def eval (m : Model) (self : String) : Env → Expr → Option Val
     | _ => none
   | env, .Presence v p => match eval m self env v with
     | some .absent => some (.bool !p)
+    | some (.list _) => none
     | some _ => some (.bool p)
     | none => none
   | env, .Exists v l b => (asList (attrValue m self l)).bind fun xs =>

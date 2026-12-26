@@ -11,6 +11,8 @@ import Qed.LanguageGate
 import Qed.AssemblyGate
 import Qed.Procedures
 import Qed.Refinement
+import Qed.Agreement
+import Qed.Agreement.Instances
 import Qed.Interpret
 import Qed.ViewGate
 import Qed.TraceGate
