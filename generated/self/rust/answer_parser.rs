@@ -406,6 +406,3 @@ fn read_quote(r: &mut Reader) -> Result<Option<Quote>, Error> {
     r_quote(r, &mut q)?;
     r.made(q, at)
 }
-
-/// The words a finding begins with: where reading resumes after an error.
-const FINDING_STARTS: &[&str] = &["through", "not", "refused", "the", "from", "line", "in"];
