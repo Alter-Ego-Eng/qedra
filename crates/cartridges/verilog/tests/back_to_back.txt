@@ -43,6 +43,7 @@
 9d656257a9c90fdf c0638580397306e2 model/sessions/self-sentences/before.tuml
 9e984d061c9bade9 1c78e7cfe75835a6 model/sessions/self-diagnostics-creators/before.tuml
 a427b1d58d7c4abd 778caf406c3839c5 README.md
+a60617450d0e3598 1774145a7cf0121b model/sessions/self-typescript/before.tuml
 a810372efcb6ea12 49eff14fd4c558ac model/fixtures/badge.tuml
 ac4e069c56f300b0 208764b0f6752150 model/sessions/self-binding/before.tuml
 b22567d6c2347b1c a79c9ce68f3c49c0 model/sessions/self-diagnostics-decimal-ranges/result.tuml

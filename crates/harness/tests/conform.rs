@@ -39,7 +39,8 @@ fn generated_c_conforms_and_an_edit_is_caught() {
         std::fs::copy(generated.join("c-embedded").join(f), dir.join(f)).unwrap();
     }
     let c = std::fs::read_to_string(dir.join("pump.c")).unwrap();
-    let edited = c.replacen("alarm_count < 9)", "alarm_count <= 9)", 1);
+    // In the code, not in the contract above it, which repeats it.
+    let edited = c.replacen("&& ((int32_t)self->alarm_count < 9)) {", "&& ((int32_t)self->alarm_count <= 9)) {", 1);
     assert_ne!(c, edited);
     std::fs::write(dir.join("pump.c"), edited).unwrap();
     let (ok, out) = conform(&dir);
