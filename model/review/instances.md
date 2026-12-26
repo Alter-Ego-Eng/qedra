@@ -98,6 +98,13 @@ Attributes:
   order of the model. An attribute not written has its initial value,
   or none; a link may be written at either end.
 
+Rules:
+
+- **the name of an instance is an identifier**: the name starts with a capital letter and the name has only letters and digits.
+
+  Like `FlatAttic`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
+
 ## Slot
 
 *Class.*
