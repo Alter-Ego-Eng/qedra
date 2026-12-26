@@ -1583,3 +1583,19 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, what a second language costs. The types of a model's data were
+  made for Python in two steps, so that another language would need only the
+  second. TypeScript was the test. The first step changed by one attribute
+  (whether a whole number may be beyond what a double holds), which Python had
+  not needed; the second is 2 transformations and a grammar, of about the
+  length of Python's. What did not shrink is the text that is the same for every
+  model: twice Python's, because TypeScript's types are gone when a program
+  runs and its library has no exact decimal, no JSON reader that keeps large
+  numbers and no moment finer than a millisecond. For the library, whose
+  interface is a model, the second language took four grammars, no change of the
+  model or its transformation, and some 350 lines by hand for threads, stopping
+  and errors. 93 cases of JSON hold the two
+  languages to each other; writing them for the second found a fault in the
+  first: eleven characters that Python's reader accepted and would write as a
+  billion digits. Experiment idea: a third language with
+  another object model (Java), to see whether the first step holds.

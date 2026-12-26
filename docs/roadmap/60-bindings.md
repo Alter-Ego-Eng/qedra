@@ -224,7 +224,7 @@ grammar, and nothing changed in what Python has of its own. What was found:
 - `JSON.parse` rounds large numbers and drops one of two equal keys in silence: `decode`
   reads the text itself.
 - 93 cases of JSON, written once, hold the two languages to the same bytes and the same
-  words. The first run found a hole in Python's reader: `1e999999999`, eleven characters,
+  words. Writing them found a hole in Python's reader: `1e999999999`, eleven characters,
   was accepted for a decimal and written as a billion digits.
 
 Left: level 3, the parameters of events, queries and operations, and more of the
