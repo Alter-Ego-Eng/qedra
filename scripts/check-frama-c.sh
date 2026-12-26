@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 qed=${QED:-target/debug/qed}
 image=${QED_FRAMA_C_IMAGE:-framac/frama-c:33.0}
-timeout=${QED_WP_TIMEOUT:-20}
+timeout=${QED_WP_TIMEOUT:-30}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 chmod 777 "$work"

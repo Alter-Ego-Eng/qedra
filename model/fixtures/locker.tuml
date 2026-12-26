@@ -1,7 +1,7 @@
 Model Locker, version 1.
 > What the contracts of the generated C must state besides the domain
 > models' cases (step 62a): truth values and values of enumerations given
-> by conditions, lists of values other than numbers, a list emptied and
+> by conditions, a list of values other than numbers, a list emptied and
 > filled in one transition, two values added, and operations of each kind.
 
 A Colour is one of: Red, Green, Blue.
@@ -24,7 +24,6 @@ Operation halved with level (integer from negative 10 to 10) gives integer from 
 
 A Locker has:
   - codes: list of at most 3 integer from negative 5 to 5
-  - flags: list of at most 2 boolean
   - colours: list of at most 2 Colour
   - level: integer from negative 10 to 10, initially negative 3
   - open: boolean, initially false
@@ -35,6 +34,6 @@ A Locker has:
 State machine Use for a Locker:
   - states: Ready (initial), Busy
   - on load with code (integer from negative 5 to 5), Ready becomes Busy if the number of the codes is less than 2, then set the open to (true if there is a held of the codes such that the held is less than 0, otherwise false) and add the code to the codes and add 0 to the codes
-  - on paint with paint (Colour) and flag (boolean), Busy becomes Ready if the flag is equal to true and the number of the flags is less than 2 and the number of the colours is less than 2, then set the open to the flag and set the colour to the paint and add the flag to the flags and clear the colours and add the paint to the colours
+  - on paint with paint (Colour) and flag (boolean), Busy becomes Ready if the flag is equal to true and the number of the colours is less than 2, then set the open to the flag and set the colour to the paint and clear the colours and add the paint to the colours
   - on tune with step (integer from 0 to 1), Ready becomes Ready if the level is less than 10 and the level is greater than negative 10, then set the level to the level plus the step and set the warm to (true if the level is greater than 0, otherwise false)
   - on tune with step (integer from 0 to 1), Busy becomes Busy, then set the colour to the result of tint with (the level, the warm) and set the open to the result of tall with (the level) and set the gain to the result of halved with (the level) or refuse

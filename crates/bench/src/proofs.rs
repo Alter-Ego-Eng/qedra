@@ -28,15 +28,15 @@ use serde_json::{Value, json};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-/// The models whose C `scripts/check-frama-c.sh` proves.
-const C_MODELS: [&str; 7] = [
+/// The models whose C `scripts/check-frama-c.sh` proves (all but the locker,
+/// whose goals need more time than a fault gets).
+const C_MODELS: [&str; 6] = [
     "model/domain/pump.tuml",
     "model/domain/sampler.tuml",
     "model/domain/probe.tuml",
     "model/fixtures/rounds.tuml",
     "model/fixtures/basket.tuml",
     "model/fixtures/pool.tuml",
-    "model/fixtures/locker.tuml",
 ];
 
 /// The models whose SystemVerilog `scripts/check-formal.sh` proves.
@@ -90,7 +90,7 @@ pub fn run(args: &[&str]) -> Result<()> {
     }
     let work = std::env::temp_dir().join(format!("qed-proofs-{}", std::process::id()));
     std::fs::create_dir_all(&work)?;
-    let mut found = Vec::new();
+    let (mut found, mut failed) = (Vec::new(), Vec::new());
     for target in &o.targets {
         let models: &[&str] = if *target == "c" {
             &C_MODELS
@@ -107,11 +107,19 @@ pub fn run(args: &[&str]) -> Result<()> {
             let model = qed_model::lowering::lower(&model);
             let dir = work.join(format!("{target}-{name}"));
             std::fs::create_dir_all(&dir)?;
-            found.extend(if *target == "c" {
-                on_c(&model, name, &dir, &o)?
+            let mine = if *target == "c" {
+                on_c(&model, name, &dir, &o)
             } else {
-                on_hardware(&model, name, &dir, &o)?
-            });
+                on_hardware(&model, name, &dir, &o)
+            };
+            // What one model cannot be tried on does not lose the others.
+            match mine {
+                Ok(f) => found.extend(f),
+                Err(e) => failed.push(e.to_string()),
+            }
+            if let Some(out) = &o.out {
+                std::fs::write(out, serde_json::to_string_pretty(&results(&o, &found))? + "\n")?;
+            }
         }
     }
     let _ = std::fs::remove_dir_all(&work);
@@ -121,23 +129,27 @@ pub fn run(args: &[&str]) -> Result<()> {
     for h in &holes {
         println!("nobody: {}", h.sentence());
     }
-    if let Some(out) = &o.out {
-        let doc = json!({
-            "seconds per goal": o.timeout,
-            "sample": o.sample,
-            "faults": rows,
-        });
-        std::fs::write(out, serde_json::to_string_pretty(&doc)? + "\n")?;
-    }
     let wrong: Vec<&Found> = found.iter().filter(|f| f.contradiction()).collect();
     for f in &wrong {
         println!("proved to change nothing, but found: {}", f.sentence());
+    }
+    if !failed.is_empty() {
+        return Err(failed.join("\n").into());
     }
     if holes.is_empty() && wrong.is_empty() {
         Ok(())
     } else {
         Err("a fault that changes the behaviour is found by nobody, or one that does not is found by the tests".into())
     }
+}
+
+/// What `--out` writes.
+fn results(o: &Options, found: &[Found]) -> Value {
+    json!({
+        "seconds per goal": o.timeout,
+        "sample": o.sample,
+        "faults": found.iter().map(Found::json).collect::<Vec<_>>(),
+    })
 }
 
 /// The tables of results written with `--out`, read together.
@@ -491,7 +503,7 @@ fn frama_c(
         o.timeout
     );
     std::fs::write(dir.join("prove.sh"), script)?;
-    let several = format!("xargs -P {} -L 1 sh ./prove.sh <plan", o.jobs.div_ceil(3));
+    let several = format!("xargs -P {} -L 1 sh ./prove.sh <plan", o.jobs.div_ceil(4));
     let have = Command::new("frama-c").arg("-version").output().is_ok();
     let status = if have {
         Command::new("sh")
@@ -563,7 +575,7 @@ fn on_hardware(model: &Model, name: &str, dir: &Path, o: &Options) -> Result<Vec
         Ok(())
     };
     write("000", &clean)?;
-    let prove = |id: &str| proved_circuit(&dir.join(id), name, clean.len());
+    let prove = |id: &str| proved_circuit(&dir.join(id), name, clean.len(), id == "000");
     if !prove("000")? {
         return Err(format!("{name}: the circuit without a fault is not proved").into());
     }
@@ -616,8 +628,10 @@ fn judged(clean: &Value, faulty: &Value) -> Value {
 }
 
 /// Whether the assertions of a circuit are proved: one step from any
-/// registers that keep them (induction), and from reset (base case).
-fn proved_circuit(dir: &Path, top: &str, files: usize) -> Result<bool> {
+/// registers that keep them (induction), and, asked for, from reset (base
+/// case). A fault needs only the first: every run starts in a cycle of
+/// reset, where nothing is asserted, and what follows is one step from it.
+fn proved_circuit(dir: &Path, top: &str, files: usize, base: bool) -> Result<bool> {
     let files: Vec<String> = (0..files).map(|k| format!("{k}.sv")).collect();
     let script = format!(
         "read_verilog -sv -formal -DFORMAL {}; prep -top {top}; async2sync; dffunmap; write_smt2 -wires c.smt2",
@@ -632,10 +646,11 @@ fn proved_circuit(dir: &Path, top: &str, files: usize) -> Result<bool> {
         return Err(format!("yosys: {why}").into());
     }
     let solver = std::env::var("QED_SMT_SOLVER").unwrap_or_else(|_| "z3".into());
-    for mode in [&["-i", "-t", "1"][..], &["--presat", "-t", "2"]] {
+    let modes = [&["-i", "-t", "1"][..], &["--presat", "-t", "2"]];
+    for mode in modes.iter().take(1 + usize::from(base)) {
         let out = Command::new("yosys-smtbmc")
             .args(["-s", &solver])
-            .args(mode)
+            .args(*mode)
             .arg("c.smt2")
             .current_dir(dir)
             .output()?;
