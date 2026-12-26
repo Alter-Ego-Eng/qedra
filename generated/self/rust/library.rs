@@ -36,6 +36,7 @@ pub const DECLARED: &[&str] = &[
     "Lowered",
     "Generated",
     "Conflict",
+    "Merged",
 ];
 
 /// What a result says of a model.
@@ -475,6 +476,35 @@ pub struct Conflict {
     /// For a rule that both changes break together: the smallest set of
     /// changes found that breaks it, each in a sentence.
     pub changes: Vec<String>,
+    /// What can be taken that brings no new problem, tried with the gate:
+    /// `ours`, `theirs`, or for two ranges `wider`, the one that holds
+    /// both. None: write the element anew.
+    pub candidates: Vec<String>,
+}
+
+/// Two changes of one model as one model. Nothing is written, and nothing
+/// is chosen: what has two answers is a conflict.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Merged {
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    pub problems: Vec<Problem>,
+    /// The merged text, in the words of whoever wrote each part. With
+    /// conflicts, both sides of each stand between the marks Git uses, which
+    /// no model reads; none when a text does not read.
+    pub text: Option<String>,
+    /// None when there is a conflict or the gate refuses it.
+    pub model: Option<Document>,
+    pub conflicts: Vec<Conflict>,
+    /// What merges and deserves a look: one change sets or bounds what
+    /// the other's reads.
+    pub surprising: Vec<Conflict>,
+    /// What was followed (a rename) or found alike, each in a sentence.
+    pub notes: Vec<String>,
+    /// The result as `qed merge --format json` prints it.
+    pub json: String,
 }
 
 #[rustfmt::skip]
@@ -489,6 +519,14 @@ impl Checked {
 impl Applied {
     /// Rule "an applied patch passed a gate": the verdict is not equal to Passes or the gate is present.
     pub fn an_applied_patch_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Merged {
+    /// Rule "a merge that passes passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn a_merge_that_passes_passed_a_gate(&self) -> bool {
         (self.verdict != Verdict::Passes) || self.gate.is_some()
     }
 }

@@ -33,6 +33,17 @@ pub trait Operations {
     fn render(&self, file: &str) -> Result<Formatted, Failure>;
     /// The model as an LLM should read it.
     fn context(&self, file: &str, detail: Detail) -> Result<Formatted, Failure>;
+    /// The text of that name and `theirs`, both changed from `base`, as one
+    /// model, as `qed merge`. The models it uses are those beside it. `takes`
+    /// decides conflicts, each by the name of its element:
+    /// `Order.quantity=theirs`.
+    fn merge(
+        &self,
+        file: &str,
+        base: &str,
+        theirs: &str,
+        takes: &[String],
+    ) -> Result<Merged, Failure>;
 }
 
 /// The settings when none is given.

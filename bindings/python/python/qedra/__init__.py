@@ -24,6 +24,7 @@ from qedra._errors import (
 from qedra.library_types import (
     Applied,
     Checked,
+    Conflict,
     Correction,
     Detail,
     Document,
@@ -34,6 +35,7 @@ from qedra.library_types import (
     Generated,
     Location,
     Lowered,
+    Merged,
     Metamodel,
     Parsed,
     Problem,
@@ -46,6 +48,7 @@ from qedra.library_types import (
 __all__ = [
     "Applied",
     "Checked",
+    "Conflict",
     "Correction",
     "Detail",
     "Document",
@@ -58,6 +61,7 @@ __all__ = [
     "Generated",
     "Location",
     "Lowered",
+    "Merged",
     "Metamodel",
     "MisuseError",
     "Parsed",

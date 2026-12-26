@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-qed-instance-names/before.tuml",
+  "change": "Say that instances are told apart by their names, so that a merge of two changes matches them by it (step 61b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  Rule \"an instance has its own name\" for a Model:\n    no two instances have the same name.\n  > Instances have no id: other instances and diagnostics name them, and two\n  > changes of a model match them by their names.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

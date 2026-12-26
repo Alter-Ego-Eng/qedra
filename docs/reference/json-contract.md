@@ -72,7 +72,7 @@ same object, byte for byte, as the `json` of its results.
   [what it was written against](../guide/patches.md#what-a-patch-was-written-against);
   `conflicts`, what the patch would undo of the changes made since it was
   written, each also a problem: `{"rule", "element", "property", "sentence",
-  "base", "ours", "theirs", "dependents", "changes"}`, with `ours` the
+  "base", "ours", "theirs", "dependents", "changes", "candidates"}`, with `ours` the
   patch's side and `theirs` the model's of now (`null`: not there).
 
 ## Stability

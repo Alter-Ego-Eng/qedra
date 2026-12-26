@@ -82,6 +82,15 @@ The model as an LLM should read it.
 
 Gives [`Formatted`](#results).
 
+### `merge(file: text, base: text, theirs: text, takes: list of text)`
+
+The text of that name and `theirs`, both changed from `base`, as one
+model, as `qed merge`. The models it uses are those beside it. `takes`
+decides conflicts, each by the name of its element:
+`Order.quantity=theirs`.
+
+Gives [`Merged`](#results).
+
 ## Settings of a workspace
 
 - `gate` (none): The path of the gate, the program `qed-check`; left out, the one that
@@ -261,6 +270,27 @@ person's eye. Nothing is chosen: the sides are given as they are.
 - `dependents`, list of text: The elements that use one that is removed.
 - `changes`, list of text: For a rule that both changes break together: the smallest set of
   changes found that breaks it, each in a sentence.
+- `candidates`, list of text: What can be taken that brings no new problem, tried with the gate:
+  `ours`, `theirs`, or for two ranges `wider`, the one that holds
+  both. None: write the element anew.
+
+### `Merged`
+
+Two changes of one model as one model. Nothing is written, and nothing
+is chosen: what has two answers is a conflict.
+
+- `verdict`, `Verdict`.
+- `gate`, optional text: Which gate answered, with its version.
+- `problems`, list of `Problem`.
+- `text`, optional text: The merged text, in the words of whoever wrote each part. With
+  conflicts, both sides of each stand between the marks Git uses, which
+  no model reads; none when a text does not read.
+- `model`, optional `Document`: None when there is a conflict or the gate refuses it.
+- `conflicts`, list of `Conflict`.
+- `surprising`, list of `Conflict`: What merges and deserves a look: one change sets or bounds what
+  the other's reads.
+- `notes`, list of text: What was followed (a rename) or found alike, each in a sentence.
+- `json`, text: The result as `qed merge --format json` prints it.
 
 ## Values
 

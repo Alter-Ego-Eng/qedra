@@ -126,18 +126,45 @@ You never write this part, and neither does an LLM:
 - The [library](library.md) gives the patch with its record as `patch` of `apply`'s
   result.
 
-The record changes nothing in the model. An element that is not today as the record
-says, laid out differently or not, has been changed since: a conflict. The model is left as it is,
-and the report shows the element as it was read, as it is now and as the patch writes it
-(rules `M.Property`, `M.Removed` and `M.Name` of the
+It also holds the elements the patch only reads, such as the attributes of a rule it adds. If
+one of these has changed since, the patch still applies, with the warning
+`M.Surprising`: its author wrote it for something else.
+
+The record changes nothing in the model. If an element is not today as the record says,
+someone has changed it since, and what the patch does is [merged](merging.md) with what they
+did, property by property: `GBP` stays, and the description is added. Where both changed the
+same thing, that is a conflict: the model is left as it is, and the report shows the
+element as it was read, as it is now and as the patch writes it (rules `M.*` of the
 [diagnostics](../reference/diagnostics.md)). An element the record does not hold did not
-exist for the author. `Add:` to an element that is still there is no conflict, since it keeps
-what is there.
+exist for the author.
 
 A patch without a record is applied as before. If it replaces an element and changes
 several of its parts, or drops one, qed cannot tell what its author meant from what
 someone else has changed since: it says what the patch does, with the warning
 `M.Unrecorded`.
+
+## Several patches
+
+```sh
+qed apply shop.tuml ada.tpatch ben.tpatch cleo.tpatch
+```
+
+Patches written against the same model are [merged](merging.md), and the gate runs once. A
+patch that needs what another adds is applied after it, wherever it is in the list. When not all hold,
+qed applies those that do, each in the order given, and tells the others with the
+patches they do not hold with: one bad patch does not hold up the rest. The exit
+status is then 1. `--dry-run` prints the result and writes nothing.
+
+A patch written for the model of last week is written for the one of today with:
+
+```sh
+qed rebase shop.tuml ben.tpatch --out ben.tpatch
+```
+
+What it was written against comes from its record, or from `--base FILE`. If the author's
+operations still do what they did, only the record changes. Otherwise the patch is written
+anew, with what it still changes, under the names of today. If it conflicts, qed says so as
+`apply` does, and writes nothing.
 
 ## Moving declarations
 

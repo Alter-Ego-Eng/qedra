@@ -1,7 +1,13 @@
 //! What a patch was written against (step 61a): tools write it, it changes
 //! nothing, and what has changed since is found.
 
-use tuml::tuml::original::{as_read, changed_since, is_recorded, with_original};
+use tuml::merging::relied;
+use tuml::tuml::original::{as_read, changed_since, is_recorded};
+
+fn with_original(base: &str, patch: &str) -> Result<String, tuml::tuml::Error> {
+    let relied = relied(base, patch, &[]);
+    tuml::tuml::original::with_original(base, patch, &relied)
+}
 
 const SHOP: &str = "Model Shop, version 1.
 
@@ -100,6 +106,24 @@ fn removing_a_class_names_what_goes_with_it() {
     let since = changed_since(&ruled, &recorded).unwrap();
     assert!(
         matches!(since.as_slice(), [s] if s.element == "Line.some"),
+        "{since:?}"
+    );
+}
+
+/// A patch that adds a rule relies on what the rule reads: if that has
+/// changed since, it is said, though the patch does not touch it.
+#[test]
+fn what_a_patch_relies_on_is_recorded() {
+    let rule = "Patch for Shop, version 1.\n\nAdd:\n  Rule \"few\" for a Line:\n    the quantity is at most 90.\n";
+    let recorded = with_original(SHOP, rule).unwrap();
+    assert!(
+        recorded.contains("Written against:\n  A Line has:"),
+        "{recorded}"
+    );
+    assert!(changed_since(SHOP, &recorded).unwrap().is_empty());
+    let since = changed_since(&raised(), &recorded).unwrap();
+    assert!(
+        matches!(since.as_slice(), [s] if s.relied && s.element == "Line"),
         "{since:?}"
     );
 }

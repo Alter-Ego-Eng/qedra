@@ -28,8 +28,10 @@ pub struct Since {
     pub theirs: Option<String>,
     /// As the patch writes it; `None`: it removes it, or a part of it.
     pub yours: Option<String>,
-    /// Where the patch names it.
+    /// Where the patch names it; its head, for one it only relies on.
     pub pos: Pos,
+    /// Whether the patch only reads it, and does not change it.
+    pub relied: bool,
 }
 
 fn read(patch_text: &str) -> Result<Patch, Error> {
@@ -171,9 +173,14 @@ fn named(doc: &Document, op: &Op) -> Vec<(usize, Pos)> {
 }
 
 /// The patch with what it was written against: the declarations of the
-/// model `base`, as its author had read it, that its operations name. A
+/// model `base`, as its author had read it, that its operations name, and
+/// those it relies on, by identity (`merging::relied`): what it reads. A
 /// patch that says so already, or that moves declarations, stays as it is.
-pub fn with_original(base: &str, patch_text: &str) -> Result<String, Error> {
+pub fn with_original(
+    base: &str,
+    patch_text: &str,
+    relied: &BTreeSet<String>,
+) -> Result<String, Error> {
     let patch = read(patch_text)?;
     if patch
         .ops
@@ -190,6 +197,7 @@ pub fn with_original(base: &str, patch_text: &str) -> Result<String, Error> {
         .iter()
         .flat_map(|o| named(&doc, o))
         .map(|(i, _)| i)
+        .chain((0..cut.decls.len()).filter(|i| relied.contains(&cut.decls[*i].1)))
         .collect();
     let mut out = format!("{}\n\n", patch_text.trim_end());
     if touched.is_empty() {
@@ -208,6 +216,22 @@ pub fn with_original(base: &str, patch_text: &str) -> Result<String, Error> {
         }
     }
     Ok(out)
+}
+
+/// The patch without what it was written against.
+pub fn without(patch_text: &str) -> Result<String, Error> {
+    read(patch_text)?;
+    let mut out = String::new();
+    let mut inside = false;
+    for line in patch_text.split_inclusive('\n') {
+        if line.starts_with(|c: char| c.is_alphabetic()) {
+            inside = line.starts_with("Written against");
+        }
+        if !inside {
+            out.push_str(line);
+        }
+    }
+    Ok(format!("{}\n", out.trim_end()))
 }
 
 /// The model as the author of the patch had read it, as far as the patch
@@ -284,9 +308,31 @@ pub fn changed_since(model_text: &str, patch_text: &str) -> Result<Vec<Since>, E
                     base,
                     theirs,
                     pos,
+                    relied: false,
                 });
             }
         }
+    }
+    // What the patch relies on and does not name: recorded, and not so today.
+    let recorded = recorded(patch_text)?.unwrap_or_default();
+    let now_by = now.by_key();
+    for (decl, key, text) in &was.decls {
+        if !recorded.contains_key(key) || !seen.insert(key.clone()) {
+            continue;
+        }
+        let theirs = now_by.get(key.as_str()).map(ToString::to_string);
+        if theirs.as_ref().is_some_and(|t| same_words(t, text)) {
+            continue;
+        }
+        out.push(Since {
+            element: element(decl),
+            what: what(decl),
+            base: Some(text.trim_end().to_string()),
+            theirs,
+            yours: None,
+            pos: patch.model.pos,
+            relied: true,
+        });
     }
     Ok(out)
 }

@@ -12,8 +12,17 @@ use super::*;
 const PARSERS: &[(&str, &str, &[&str])] = &[
     ("main.rs", include_str!("main.rs"), &[]),
     ("reference.rs", include_str!("reference.rs"), &[]),
-    ("patching.rs", include_str!("patching.rs"), &["Diff", "Fix"]),
+    (
+        "patching.rs",
+        include_str!("patching.rs"),
+        &["Diff", "Fix", "Rebase"],
+    ),
     ("change.rs", include_str!("change.rs"), &["Change"]),
+    (
+        "merge.rs",
+        include_str!("merge.rs"),
+        &["MergeModels", "SetupGit"],
+    ),
     ("conform.rs", include_str!("conform.rs"), &["Conform"]),
     ("roundtrip.rs", include_str!("roundtrip.rs"), &["LiftEdits"]),
     ("transform.rs", include_str!("transform.rs"), &["Transform"]),
@@ -59,12 +68,13 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
 ];
 
 /// The flags a source reads: its string literals that start with `--`,
-/// except those it passes to the Lean gate (`run_checker`) and comments.
+/// except those it passes to the Lean gate (`run_checker`) or to Git
+/// (`git(&[`), and comments.
 fn literals(source: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for line in source.lines() {
         let t = line.trim_start();
-        if t.starts_with("//") || line.contains("run_checker") {
+        if t.starts_with("//") || line.contains("run_checker") || line.contains("git(&[") {
             continue;
         }
         let mut rest = line;
@@ -139,7 +149,7 @@ fn the_parser_reads_the_commands_of_the_model() {
     let main = PARSERS[0].1;
     let start = main.find("let result = match args.as_slice() {").unwrap();
     let end = start + main[start..].find("\n        _ => {").unwrap();
-    // Each arm's pattern: its first word, and the second for `ir`, with
+    // Each arm's pattern: its first word, and the second for `ir` and `setup`, with
     // alternatives (`"--help" | "-h"`).
     let block: String = main[start..end]
         .split_whitespace()
@@ -152,9 +162,9 @@ fn the_parser_reads_the_commands_of_the_model() {
         rest = &rest[i + 2..];
         let word = &rest[..rest.find('"').unwrap()];
         let after = &rest[word.len() + 1..];
-        if word == "ir" {
+        if ["ir", "setup"].contains(&word) {
             let second = after.trim_start_matches(", \"");
-            found.insert(format!("ir {}", &second[..second.find('"').unwrap()]));
+            found.insert(format!("{word} {}", &second[..second.find('"').unwrap()]));
         } else {
             found.insert(word.to_string());
         }

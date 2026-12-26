@@ -372,3 +372,38 @@ class Conflict:
     """For a rule that both changes break together: the smallest set of changes found
     that breaks it, each in a sentence.
     """
+    candidates: tuple[str, ...] = ()
+    """What can be taken that brings no new problem, tried with the gate: `ours`,
+    `theirs`, or for two ranges `wider`, the one that holds both. None: write the
+    element anew.
+    """
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Merged:
+    """Two changes of one model as one model. Nothing is written, and nothing is
+    chosen: what has two answers is a conflict.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    text: str | None = None
+    """The merged text, in the words of whoever wrote each part. With conflicts, both
+    sides of each stand between the marks Git uses, which no model reads; none when a
+    text does not read.
+    """
+    model: Document | None = None
+    """None when there is a conflict or the gate refuses it."""
+    conflicts: tuple[Conflict, ...] = ()
+    surprising: tuple[Conflict, ...] = ()
+    """What merges and deserves a look: one change sets or bounds what the other's
+    reads.
+    """
+    notes: tuple[str, ...] = ()
+    """What was followed (a rename) or found alike, each in a sentence."""
+    json: str
+    """The result as `qed merge --format json` prints it."""

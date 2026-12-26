@@ -28,7 +28,7 @@ use crate::contract::Run;
 use crate::found::{Asked, Found};
 use crate::gate::{Gate, ProcessGate, Tools, canonical_text};
 use crate::reading::Content;
-use crate::{Error, Workspace, applying, checking, contract, generating, limits, reading};
+use crate::{Error, Workspace, applying, checking, contract, generating, limits, merging, reading};
 
 /// The trait of the operations, generated from `model/self/library.tuml`:
 /// an operation missing here, or of another shape, does not compile.
@@ -208,20 +208,24 @@ impl Library {
         }
     }
 
-    /// [`Library::call`] once the texts are within the limits, a patch too.
+    /// [`Library::call`] once the texts are within the limits, and those given
+    /// with the call, each by what problems call it.
     fn read<T: Send + 'static>(
         &self,
-        patch: Option<&str>,
+        given: &[(&'static str, &str)],
         work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<T> + Send + 'static,
     ) -> Result<crate::Result<T>, Failure> {
-        let patch = patch.map(ToString::to_string);
+        let given: Vec<(&str, String)> =
+            given.iter().map(|(n, t)| (*n, (*t).to_string())).collect();
         let (text, total, nesting) = (
             self.settings.text_bytes.unsigned_abs(),
             self.settings.total_bytes.unsigned_abs(),
             usize::try_from(self.settings.nesting).unwrap_or(1),
         );
         self.call(move |ws, tools| {
-            let texts = ws.texts().chain(patch.as_deref().map(|p| (PATCH, p)));
+            let texts = ws
+                .texts()
+                .chain(given.iter().map(|(n, t)| (*n, t.as_str())));
             let mut all = 0;
             for (name, t) in texts.clone() {
                 let size = t.len() as u64;
@@ -238,7 +242,7 @@ impl Library {
                 )));
             }
             for (name, t) in texts {
-                if name == PATCH || name.ends_with(".tuml") {
+                if name.ends_with(".tuml") || given.iter().any(|(n, _)| *n == name) {
                     clock::look();
                     limits::nesting(name, t, name == PATCH, nesting)?;
                 }
@@ -378,7 +382,7 @@ impl Library {
         name: &str,
         work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<checking::Checked> + Send + 'static,
     ) -> Result<Checked, Failure> {
-        match self.read(None, move |ws, tools| checked(&work(ws, tools)?, tools))? {
+        match self.read(&[], move |ws, tools| checked(&work(ws, tools)?, tools))? {
             Err(Error::Refused { problems, .. }) => {
                 let (json, problems) = or_fault(refused(&Run::new("check", name), problems))?;
                 Ok(Checked {
@@ -398,7 +402,7 @@ impl Library {
         &self,
         work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<String> + Send + 'static,
     ) -> Result<Formatted, Failure> {
-        match self.read(None, work)? {
+        match self.read(&[], work)? {
             Err(Error::Refused { problems: p, .. }) => Ok(Formatted {
                 text: None,
                 problems: or_fault(problems(p))?,
@@ -414,7 +418,7 @@ impl Library {
         &self,
         work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<Lowered> + Send + 'static,
     ) -> Result<Lowered, Failure> {
-        match self.read(None, work)? {
+        match self.read(&[], work)? {
             Err(Error::Refused { problems: p, .. }) => Ok(Lowered {
                 verdict: Verdict::Fails,
                 gate: None,
@@ -435,7 +439,7 @@ impl Library {
         + 'static,
     ) -> Result<crate::Result<T>, Failure> {
         let (file, text) = (file.to_string(), patch.to_string());
-        self.read(Some(patch), move |ws, tools| {
+        self.read(&[(PATCH, patch)], move |ws, tools| {
             let mut notes = applying::Notes::default();
             let done = applying::apply(ws, &file, (PATCH, &text), options, tools, &mut notes)?;
             let corrections = notes
@@ -455,7 +459,7 @@ impl Library {
 impl Operations for Library {
     fn parse(&self, file: &str) -> Result<Parsed, Failure> {
         let name = file.to_string();
-        let done = self.read(None, move |ws, tools| {
+        let done = self.read(&[], move |ws, tools| {
             let p = reading::parse(ws, &name)?;
             let content = match &p.content {
                 None => None,
@@ -552,6 +556,54 @@ impl Operations for Library {
         }
     }
 
+    fn merge(
+        &self,
+        file: &str,
+        base: &str,
+        theirs: &str,
+        takes: &[String],
+    ) -> Result<Merged, Failure> {
+        let takes = merging::takes(takes.iter().map(String::as_str)).map_err(misuse)?;
+        let given = [("base", base), ("theirs", theirs)];
+        let (name, base, theirs) = (file.to_string(), base.to_string(), theirs.to_string());
+        let done = self.read(&given, move |ws, tools| {
+            let ours = ws.text(&name)?;
+            let m = merging::merge(ws, &name, [&base, &ours, &theirs], &takes, tools)?;
+            let j = judged(&m.found, tools)?;
+            Ok(Merged {
+                verdict: j.verdict,
+                gate: j.gate,
+                problems: j.problems,
+                text: Some(m.text.clone()),
+                model: match &m.model {
+                    Some(m) => Some(document(Metamodel::Qed, m)?),
+                    None => None,
+                },
+                conflicts: m.conflicts.clone(),
+                surprising: m.surprising.clone(),
+                notes: m.notes.clone(),
+                json: m.render(crate::report::Format::Json, tools),
+            })
+        })?;
+        match done {
+            Err(Error::Refused { problems, .. }) => {
+                let (json, problems) = or_fault(refused(&Run::new("merge", file), problems))?;
+                Ok(Merged {
+                    verdict: Verdict::Fails,
+                    gate: None,
+                    problems,
+                    text: None,
+                    model: None,
+                    conflicts: Vec::new(),
+                    surprising: Vec::new(),
+                    notes: Vec::new(),
+                    json,
+                })
+            }
+            done => or_fault(done),
+        }
+    }
+
     fn review(&self, file: &str, patch: &str, fix: bool) -> Result<Reviewed, Failure> {
         let options = applying::Options {
             fix,
@@ -609,7 +661,7 @@ impl Operations for Library {
 
     fn generate(&self, file: &str, name: &str) -> Result<Generated, Failure> {
         let (file, name) = (file.to_string(), name.to_string());
-        let done = self.read(None, move |ws, tools| {
+        let done = self.read(&[], move |ws, tools| {
             let p = profile(ws, &name)?;
             if p.output.is_some() {
                 return Err(Error::Misuse(format!(

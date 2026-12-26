@@ -1,0 +1,15 @@
+Patch for Library, version 1.
+
+Add:
+  A Conflict has:
+    - candidates: list of text
+      > What can be taken that brings no new problem, tried with the gate:
+      > `ours`, `theirs`, or for two ranges `wider`, the one that holds
+      > both. None: write the element anew.
+
+Replace:
+  Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) and takes (list of at most 4096 text of at most 4096 characters) gives Merged.
+  > The text of that name and `theirs`, both changed from `base`, as one
+  > model, as `qed merge`. The models it uses are those beside it. `takes`
+  > decides conflicts, each by the name of its element:
+  > `Order.quantity=theirs`.

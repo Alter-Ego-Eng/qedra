@@ -225,6 +225,7 @@ pub mod invoke;
 pub mod kinds;
 pub mod lexicon;
 pub mod lowering;
+pub mod merging;
 pub mod metamodels;
 pub mod naming;
 pub mod owners;

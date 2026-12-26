@@ -13,6 +13,7 @@ mod impact;
 mod lift;
 mod lsp;
 mod mcp;
+mod merge;
 mod roundtrip;
 mod sha256;
 mod tokens;
@@ -89,13 +90,17 @@ fn command_line() -> ExitCode {
             load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
         }
         ["command-test", rest @ ..] => command_test::run(rest),
-        ["apply", model, patch, flags @ ..] => match parse_flags(flags) {
-            Some(f) => apply(model, patch, f),
+        ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
+            Some((more, f)) if more.is_empty() => apply(model, patch, f),
+            Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),
             None => {
                 eprint!("{}", commands::usage());
                 return ExitCode::from(2);
             }
         },
+        ["merge", base, ours, theirs, rest @ ..] => merge::run([base, ours, theirs], rest),
+        ["setup", "git", rest @ ..] => merge::setup(rest),
+        ["rebase", model, patch, rest @ ..] => rebase(model, patch, rest),
         ["change", model, rest @ ..] => change::run(model, rest),
         ["fix", model, rest @ ..] => fix(model, rest),
         ["lsp"] => lsp::run(),
@@ -451,6 +456,12 @@ struct Flags<'a> {
     base: Option<&'a str>,
     /// `apply --record`: write into the patch what it was written against.
     record: bool,
+}
+
+/// The other patches of `apply`, and its flags.
+fn patches_and_flags<'a, 'b>(args: &'b [&'a str]) -> Option<(&'b [&'a str], Flags<'a>)> {
+    let n = args.iter().take_while(|a| !a.starts_with("--")).count();
+    Some((&args[..n], parse_flags(&args[n..])?))
 }
 
 fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {

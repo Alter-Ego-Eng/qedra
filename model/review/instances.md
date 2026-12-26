@@ -98,6 +98,13 @@ Attributes:
   order of the model. An attribute not written has its initial value,
   or none; a link may be written at either end.
 
+Rules:
+
+- **a value is written once**: no two slots have the same feature.
+
+  An attribute or an end has one value in an instance: two changes of a
+  model match the values by it.
+
 ## Slot
 
 *Class.*

@@ -1,0 +1,1 @@
+Say what tells the values of an instance apart, so that a merge of two changes matches them by it (step 61b).

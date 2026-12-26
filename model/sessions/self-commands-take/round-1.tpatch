@@ -1,0 +1,25 @@
+Patch for Commands, version 1.
+
+Add:
+  The Flag FlagTake has:
+    - spelling: "--take"
+    - placeholder: "ELEMENT=SIDE"
+    - kind: Phrase
+    - repeatable: true
+
+Replace:
+  The Command MergeModels has:
+  > [Merge](merging.md) two changes of one model by element and property,
+  > following renames, in the words of whoever wrote each part; then run the
+  > gate. What has two answers is a conflict, told with the base and
+  > both sides, and the exit status is 1. `--path` is where the model
+  > belongs, beside the models it uses; `--out` writes the result (with
+  > marks around each conflict) instead of printing it. `--take
+  > Order.quantity=theirs` [decides a conflict](merging.md#deciding):
+  > `ours`, `theirs`, or `wider` of two ranges. `--generated`: the files are
+  > generated, so ours is kept, to be [made again](merging.md#generated-files)
+    - words: "merge"
+    - synopsis: "BASE OURS THEIRS [--path MODEL.tuml] [--out MODEL.tuml] [--take ELEMENT=SIDE]... [--generated] [--format text|json|markdown] [--json]"
+    - summary: "merge two changes of one model by element and property, and run the gate (--path: where the model belongs; --out: write the result; --take: decide a conflict, by ours, theirs or wider; --generated: keep ours of a generated file, to be made again)"
+    - arguments: ArgMergeBase, ArgMergeOurs and ArgMergeTheirs
+    - flags: FlagPath, FlagOutModel, FlagTake, FlagGenerated, FlagFormatReport and FlagJson

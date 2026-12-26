@@ -554,6 +554,10 @@ structure Conflict where
   /-- For a rule that both changes break together: the smallest set of
     changes found that breaks it, each in a sentence. -/
   changes : Array String
+  /-- What can be taken that brings no new problem, tried with the gate:
+    `ours`, `theirs`, or for two ranges `wider`, the one that holds
+    both. None: write the element anew. -/
+  candidates : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Conflict where
@@ -566,7 +570,8 @@ instance : ToJson Conflict where
     ("ours", (Json.ofOption toJson) x.ours),
     ("theirs", (Json.ofOption toJson) x.theirs),
     ("dependents", (Json.ofArray toJson) x.dependents),
-    ("changes", (Json.ofArray toJson) x.changes)]
+    ("changes", (Json.ofArray toJson) x.changes),
+    ("candidates", (Json.ofArray toJson) x.candidates)]
 
 instance : FromJson Conflict where
   fromJson? j := do
@@ -579,7 +584,8 @@ instance : FromJson Conflict where
       ours := (← j.getWith (Json.toOption fromJson?) "ours"),
       theirs := (← j.getWith (Json.toOption fromJson?) "theirs"),
       dependents := (← j.getWith (Json.toArray fromJson?) "dependents"),
-      changes := (← j.getWith (Json.toArray fromJson?) "changes") }
+      changes := (← j.getWith (Json.toArray fromJson?) "changes"),
+      candidates := (← j.getWith (Json.toArray fromJson?) "candidates") }
 
 /-- A model as a patch would leave it. Nothing is written. -/
 structure Applied where
@@ -703,6 +709,54 @@ instance : FromJson Generated where
       problems := (← j.getWith (Json.toArray fromJson?) "problems"),
       files := (← j.getWith (Json.toArray fromJson?) "files") }
 
+/-- Two changes of one model as one model. Nothing is written, and nothing
+  is chosen: what has two answers is a conflict. -/
+structure Merged where
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  problems : Array Problem
+  /-- The merged text, in the words of whoever wrote each part. With
+    conflicts, both sides of each stand between the marks Git uses, which
+    no model reads; none when a text does not read. -/
+  text : Option String
+  /-- None when there is a conflict or the gate refuses it. -/
+  model : Option Document
+  conflicts : Array Conflict
+  /-- What merges and deserves a look: one change sets or bounds what
+    the other's reads. -/
+  surprising : Array Conflict
+  /-- What was followed (a rename) or found alike, each in a sentence. -/
+  notes : Array String
+  /-- The result as `qed merge --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Merged where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("text", (Json.ofOption toJson) x.text),
+    ("model", (Json.ofOption toJson) x.model),
+    ("conflicts", (Json.ofArray toJson) x.conflicts),
+    ("surprising", (Json.ofArray toJson) x.surprising),
+    ("notes", (Json.ofArray toJson) x.notes),
+    ("json", toJson x.json)]
+
+instance : FromJson Merged where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      model := (← j.getWith (Json.toOption fromJson?) "model"),
+      conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts"),
+      surprising := (← j.getWith (Json.toArray fromJson?) "surprising"),
+      notes := (← j.getWith (Json.toArray fromJson?) "notes"),
+      json := (← j.getWith fromJson? "json") }
+
 /-! ## Rules -/
 
 /-- Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -722,5 +776,14 @@ def Applied.anAppliedPatchPassedAGate (x : Applied) : Prop :=
 
 instance (x : Applied) : Decidable (Applied.anAppliedPatchPassedAGate x) := by
   unfold Applied.anAppliedPatchPassedAGate; infer_instance
+
+/-- Rule "a merge that passes passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Merged.aMergeThatPassesPassedAGate (x : Merged) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Merged) : Decidable (Merged.aMergeThatPassesPassedAGate x) := by
+  unfold Merged.aMergeThatPassesPassedAGate; infer_instance
 
 end Qed.Library

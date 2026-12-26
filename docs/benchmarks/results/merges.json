@@ -1,0 +1,4104 @@
+{
+ "cases": [
+  {
+   "case": "self-alf-queries + self-alf-compose",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-commands + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-commands + self-architecture-interpreters",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-commands + self-architecture-types",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-commands + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-firestore + self-architecture-commands",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-firestore + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-firestore + self-architecture-interpreters",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-firestore + self-architecture-types",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-architecture-firestore + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-commands",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-firestore",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-interpreters",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-mcp",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-types",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-grammar + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-interpreters + self-architecture-commands",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-interpreters + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-interpreters + self-architecture-types",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-interpreters + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-commands",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-firestore",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-interpreters",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-types",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-architecture-mcp + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-types + self-architecture-core",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-types + self-architecture-verilog",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-verilog + self-architecture-core",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-architecture-verilog + self-architecture-types",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-bounded-lists + self-bounded-bridges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-acsl + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-acsl + self-c-documentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-acsl + self-c-joined",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-acsl + self-c-predicate-conjuncts",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-c-documentation + self-c-acsl",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-documentation + self-c-disjunction",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-documentation + self-c-files",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-documentation + self-c-joined",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-files + self-c-acsl",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-files + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-files + self-c-documentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-files + self-c-joined",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-files + self-c-predicate-conjuncts",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-c-functions + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-functions + self-c-documentation",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-c-functions + self-c-files",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-functions + self-c-joined",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-functions + self-c-statements",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-c-joined + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-joined + self-c-documentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-predicate-conjuncts + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-predicate-conjuncts + self-c-documentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-predicate-conjuncts + self-c-joined",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-statements + self-c-acsl",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-statements + self-c-disjunction",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-statements + self-c-documentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-statements + self-c-files",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-c-statements + self-c-joined",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-merge + self-commands-rebase",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-merge + self-commands-take",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-commands-merge + self-commands-types",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-original + self-commands-merge",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-original + self-commands-rebase",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-commands-original + self-commands-types",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-rebase + self-commands-take",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-rebase + self-commands-types",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-types + self-commands-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-commands-types + self-commands-original",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-creators + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-owners",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-decimal-ranges + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name",
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-owners",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-formats + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-owners",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-kinds + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-decimal-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-one-sided-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-merge + self-diagnostics-text-kinds",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-owners",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-one-sided-ranges + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-owners + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pages + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-pairs + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-query-ends + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-rights-wholes + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-sensitivity",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-roles + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-sensitivity + self-diagnostics-text-kinds",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-creators",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-decimal-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-merge",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-one-sided-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-pages",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-pairs",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-diagnostics-text-kinds + self-diagnostics-rights-wholes",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Removed"
+   ]
+  },
+  {
+   "case": "self-date-time-ops + self-kind-tests",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-formulas + self-date-time-ops",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-formulas + self-kind-tests",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammar-uses + self-grammars-expected",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammar-uses + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammar-uses + self-grammars-indentation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammar-uses + self-grammars-name-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammar-uses + self-grammars-parsed",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammar-uses",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammars-indentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammars-name-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammars-parsed",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-expected + self-grammars-width",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammar-uses",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammars-expected",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammars-indentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammars-name-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammars-parsed",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-flush + self-grammars-width",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammar-uses",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammars-expected",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammars-name-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammars-parsed",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-indentation + self-grammars-width",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammar-uses",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-expected",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-flush",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-indentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-name-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-parsed",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-layout + self-grammars-width",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-grammars-name-ends + self-grammar-uses",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-name-ends + self-grammars-expected",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-name-ends + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-name-ends + self-grammars-indentation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-name-ends + self-grammars-width",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-parsed + self-grammars-expected",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-parsed + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-parsed + self-grammars-indentation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-parsed + self-grammars-name-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-parsed + self-grammars-width",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammar-uses",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammars-expected",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammars-flush",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammars-indentation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammars-name-ends",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-grammars-width + self-grammars-parsed",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-interpreters-library + self-interpreters-verilog",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-interpreters-types + self-interpreters-library",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-interpreters-verilog + self-interpreters-library",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-interpreters-verilog + self-interpreters-types",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-interface + self-library-conflicts",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-procedure-computations + self-procedure-positions",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-procedure-intervals + self-procedure-selections",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-procedure-rules + self-procedure-intervals",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-procedure-rules + self-procedure-selections",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time-sql + self-psm-jsonb",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time-sql + self-psm-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time-sql + self-psm-secrets",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-jsonb + self-psm-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-jsonb + self-psm-secrets",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-lists + self-date-time-sql",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-lists + self-psm-jsonb",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-lists + self-psm-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-lists + self-psm-secrets",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-psm-owners + self-psm-secrets",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-bridges + self-code",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-bridges + self-library",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-bridges + self-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-bridges + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-code + self-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-code + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-collections + self-bridges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-collections + self-code",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-collections + self-library",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-collections + self-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-collections + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-creators + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-library + self-code",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-library + self-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-library + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-named-kinds + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-roles",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-owners + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pages + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pairs + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pairs + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pairs + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pairs + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-pairs + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-qed-instance-names + self-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-qed-instance-names + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-qed-instance-names + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-qed-instance-names + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-qed-instance-names + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-query-ends + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-rights-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-rights-wholes + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rights-wholes + self-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-rights-query-ends",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-roles + self-rights-wholes",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-roles + self-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-roles + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sensitivity + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats-ir + self-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-qed-instance-names",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-rights-query-ends",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-maximum + self-rights-wholes",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-chains + self-rust-generics",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-chains + self-rust-loops",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-chains + self-rust-traits",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-generics + self-rust-loops",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-statements + self-rust-generics",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-statements + self-rust-loops",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-statements + self-rust-traits",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-traits + self-rust-generics",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-rust-traits + self-rust-loops",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences + self-sentences-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences + self-sentences-formats",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences + self-sentences-owners",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-classes + self-sentences-decimal-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-classes + self-sentences-formats",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-classes + self-sentences-owners",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-classes + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-creators + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-roles",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-decimal-ranges + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-kinds",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-sensitivity",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-formats + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-creators",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-kinds + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-decimal-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-formats",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-machines + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-kinds",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-roles",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-owners + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-kinds",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-pairs",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pages + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pairs + self-sentences-kinds",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pairs + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pairs + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pairs + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-pairs + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-decimal-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-formats",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-pages",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-pairs",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rest + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-kinds",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-roles + self-sentences-whole-lists",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-decimal-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-formats",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-roles",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-rule-params + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-kinds",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-text-maximum",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-sensitivity + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-text-maximum + self-sentences-whole-lists",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-decimal-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-formats",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-machines",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-roles",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-values + self-sentences-text-maximum",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-whole-lists + self-sentences-creators",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-whole-lists + self-sentences-pages",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-whole-lists + self-sentences-pairs",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-whole-lists + self-sentences-rule-params",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sentences-whole-lists + self-sentences-sensitivity",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sql-formats + self-sql-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sql-formats + self-sql-ranges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sql-one-sided-ranges + self-sql-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-sql-ranges + self-sql-owners",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time-target + self-target-contained",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-target-bridges + self-date-time-target",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-target-bridges + self-target-contained",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-target-lists + self-date-time-target",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-target-lists + self-target-bridges",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-target-lists + self-target-contained",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-term + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-naming-article + self-decimal-term",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-naming-article + self-transformation-constant-case",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-naming-article + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-naming-article + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-naming-article + self-transformation-first-line",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-naming-article + self-transformation-numbers",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-naming-article + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-before + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-before",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-instances",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-concatenation + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-decimal-term",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-naming-article",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-before",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-concatenation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-difference",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-first-line",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-instances",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-numbers",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-texts",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-constant-case + self-transformation-words",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-derived-model + self-decimal-term",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-difference",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-numbers",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-derived-model + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-decimal-term",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-before",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-concatenation",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-difference",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-instances",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-numbers",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-texts",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-description + self-transformation-words",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-difference + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-first-line + self-transformation-constant-case",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-first-line + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-first-line + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-first-line + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-before",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-instances + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-numbers + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-numbers + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-numbers + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-numbers + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-numbers + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-decimal-term",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-difference",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-paired + self-transformation-numbers",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-before",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-concatenation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-instances",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-texts + self-transformation-words",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-naming-article",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-before",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-concatenation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-first-line",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-instances",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-texts",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-when + self-transformation-words",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-decimal-term",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-naming-article",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-words + self-transformation-before",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-concatenation",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-constant-case",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-derived-model",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-description",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-difference",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-first-line",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  },
+  {
+   "case": "self-transformation-words + self-transformation-instances",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-numbers",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-transformation-words + self-transformation-paired",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time + self-decimal-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-date-time + self-default-lengths",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-ranges + self-default-lengths",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-decimal-ranges + self-gate-range-rules",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-gate-range-rules + self-default-lengths",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-gate-range-rules + self-one-sided-ranges",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Name"
+   ]
+  },
+  {
+   "case": "self-kinds-of-values + self-default-lengths",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-one-sided-ranges + self-default-lengths",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats + self-date-time",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats + self-decimal-ranges",
+   "git": "merged",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "self-text-formats + self-default-lengths",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "2d538eda-architecture",
+   "git": "conflict",
+   "qed": "merged",
+   "rules": []
+  },
+  {
+   "case": "b5e9e01c-architecture",
+   "git": "conflict",
+   "qed": "conflict",
+   "rules": [
+    "M.Property"
+   ]
+  }
+ ],
+ "kinds": {
+  "M.Name": 36,
+  "M.Property": 33,
+  "M.Removed": 11
+ },
+ "summary": {
+  "merges: git conflict, qed conflict": 1,
+  "merges: git conflict, qed merged": 1,
+  "sessions: git conflict, qed conflict": 71,
+  "sessions: git conflict, qed merged": 232,
+  "sessions: git merged, qed merged": 351
+ }
+}

@@ -208,7 +208,7 @@ fn an_agent_session() {
         .unwrap()
         .replace("integer from 0 to 9,", "integer from 0 to 20,");
     std::fs::write(dir.join("lamp.tuml"), &theirs).unwrap();
-    let lost = "Patch for Lamp, version 1.\n\nReplace:\n  A Lamp has:\n    - level: integer from 0 to 9, initially 1\n";
+    let lost = "Patch for Lamp, version 1.\n\nReplace:\n  A Lamp has:\n    - level: integer from 0 to 30, initially 0\n";
     let args = json!({"model": "lamp.tuml", "patch": lost});
     let (text, err) = call(&mut request, "apply", args.clone());
     assert!(!err && text.contains("M.Property"), "{text}");

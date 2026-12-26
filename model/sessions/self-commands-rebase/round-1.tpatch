@@ -1,0 +1,38 @@
+Patch for Commands, version 1.
+
+Add:
+  The Argument ArgPatchFiles has:
+    - placeholder: "PATCH.tpatch..."
+    - kind: Path
+    - repeatable: true
+
+  The Command Rebase has:
+  > Write a patch for the model as it is now: `--base` is the model it was
+  > written against, when it does not say
+  > ([Patches](patches.md#several-patches)). The author's words are kept
+  > where they still do what they did; otherwise the patch is written
+  > anew. If it cannot be, the conflicts are told and the exit status is 1
+    - words: "rebase"
+    - synopsis: "MODEL.tuml PATCH.tpatch [--base FILE] [--out PATCH]"
+    - summary: "write a patch for the model as it is now, or say why it cannot be (--base: the model it was written against; --out: write it to a file)"
+    - arguments: ArgModelFile and ArgPatchFile
+    - flags: FlagBase and FlagOutPatch
+
+Replace:
+  The Command Apply has:
+  > Apply a [patch](patches.md), run the gate, and rewrite the model in
+  > canonical form only if the gate passes. Every problem of the patch is
+  > reported at once. `--fix` first corrects what has one plausible
+  > correction, and says so. Problems point into the patch for the
+  > elements it wrote. `--dry-run` prints the result instead; `--review`
+  > writes the [review page](review.md) of the change; `--base FILE` is
+  > the model as the author of the patch had read it: [what others have
+  > changed since](patches.md#what-a-patch-was-written-against) is not
+  > lost; `--record` writes into the patch what it was written against.
+  > [Several patches](patches.md#several-patches) are merged: those that
+  > hold are applied, the others are told, and the exit status is then 1
+    - words: "apply"
+    - synopsis: "MODEL.tuml PATCH.tpatch... [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record]"
+    - summary: "apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against); several patches: apply all that hold together"
+    - arguments: ArgModelFile and ArgPatchFiles
+    - flags: FlagFix, FlagDryRun, FlagFormatReport, FlagJson, FlagReview, FlagBase and FlagRecord

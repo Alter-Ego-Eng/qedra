@@ -1,0 +1,1 @@
+Let a person or an agent decide a conflict of a merge from the command line (step 61d).

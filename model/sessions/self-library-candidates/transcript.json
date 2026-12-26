@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-candidates/before.tuml",
+  "change": "Offer what can be taken in each conflict that the gate accepts, and take it when asked (step 61d).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nAdd:\n  A Conflict has:\n    - candidates: list of text\n      > What can be taken that brings no new problem, tried with the gate:\n      > `ours`, `theirs`, or for two ranges `wider`, the one that holds\n      > both. None: write the element anew.\n\nReplace:\n  Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) and takes (list of at most 4096 text of at most 4096 characters) gives Merged.\n  > The text of that name and `theirs`, both changed from `base`, as one\n  > model, as `qed merge`. The models it uses are those beside it. `takes`\n  > decides conflicts, each by the name of its element:\n  > `Order.quantity=theirs`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

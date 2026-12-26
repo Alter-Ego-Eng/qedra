@@ -131,3 +131,11 @@ impl Datum {
         }
     }
 }
+
+#[rustfmt::skip]
+impl Instance {
+    /// Rule "a value is written once": no two slots have the same feature.
+    pub fn a_value_is_written_once(&self) -> bool {
+        crate::rule_terms::pairwise(&self.slots, |slot, other_slot| !(slot.feature == other_slot.feature))
+    }
+}

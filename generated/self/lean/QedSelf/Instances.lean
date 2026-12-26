@@ -177,4 +177,16 @@ instance : FromJson Preference where
       fix := (← j.getWith (Json.toArray fromJson?) "fix"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-! ## Rules -/
+
+/-- Rule "a value is written once": no two slots have the same feature.
+
+  An attribute or an end has one value in an instance: two changes of a
+  model match the values by it. -/
+def Instance.aValueIsWrittenOnce (x : Instance) : Prop :=
+  (x.slots.toList.Pairwise (fun slot otherSlot => ¬ (slot.feature = otherSlot.feature)))
+
+instance (x : Instance) : Decidable (Instance.aValueIsWrittenOnce x) := by
+  unfold Instance.aValueIsWrittenOnce; infer_instance
+
 end Qed.Instances

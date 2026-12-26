@@ -1,0 +1,32 @@
+Patch for Library, version 1.
+
+Add:
+  Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) gives Merged.
+  > The text of that name and `theirs`, both changed from `base`, as one
+  > model, as `qed merge`. The models it uses are those beside it.
+
+  A Merged has:
+  > Two changes of one model as one model. Nothing is written, and nothing
+  > is chosen: what has two answers is a conflict.
+    - verdict: Verdict
+    - gate: optional text
+      > Which gate answered, with its version.
+    - problems: list of Problem
+    - text: optional text
+      > The merged text, in the words of whoever wrote each part. With
+      > conflicts, both sides of each stand between the marks Git uses, which
+      > no model reads; none when a text does not read.
+    - model: optional Document
+      > None when there is a conflict or the gate refuses it.
+    - conflicts: list of Conflict
+    - surprising: list of Conflict
+      > What merges and deserves a look: one change sets or bounds what
+      > the other's reads.
+    - notes: list of text
+      > What was followed (a rename) or found alike, each in a sentence.
+    - json: text
+      > The result as `qed merge --format json` prints it.
+
+  Rule "a merge that passes passed a gate" for a Merged:
+    the verdict is not equal to Passes or the gate is present.
+  > A model never passes without a gate that says so.

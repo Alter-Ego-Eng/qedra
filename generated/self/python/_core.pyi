@@ -54,3 +54,10 @@ class Workspace:
         """The documentation page of a model, in Markdown."""
     def context(self, file: str, detail: results.Detail) -> results.Formatted:
         """The model as an LLM should read it."""
+    def merge(
+        self, file: str, base: str, theirs: str, takes: Sequence[str] = ()
+    ) -> results.Merged:
+        """The text of that name and `theirs`, both changed from `base`, as one
+        model, as `qed merge`. The models it uses are those beside it. `takes`
+        decides conflicts, each by the name of its element:
+        `Order.quantity=theirs`."""

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-instances-identity/before.tuml",
+  "change": "Say what tells the values of an instance apart, so that a merge of two changes matches them by it (step 61b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Instances, version 1.\n\nAdd:\n  Rule \"a value is written once\" for an Instance:\n    no two slots have the same feature.\n  > An attribute or an end has one value in an instance: two changes of a\n  > model match the values by it.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

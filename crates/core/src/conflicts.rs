@@ -50,6 +50,7 @@ pub fn of_since(since: &[Since]) -> Vec<Conflict> {
                 theirs: s.theirs.clone(),
                 dependents: Vec::new(),
                 changes: Vec::new(),
+                candidates: Vec::new(),
             }
         })
         .collect()
@@ -58,7 +59,10 @@ pub fn of_since(since: &[Since]) -> Vec<Conflict> {
 /// Conflicts as problems: one each, at its place in the patch when it has
 /// one.
 pub fn found(conflicts: &[Conflict], places: &[Pos], (file, text): (&str, &str)) -> Found {
-    let hint = "read the model as it is now, and write the patch on it";
+    let hint = match places {
+        [] => "keep one side, or write what both mean",
+        _ => "read the model as it is now, and write the patch on it",
+    };
     let mut out = Found {
         asked: Asked::Not,
         ..Found::default()
@@ -87,24 +91,52 @@ fn at(file: &str, text: &str, pos: Pos) -> Location {
     }
 }
 
+/// Whose changes conflict, to name the sides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Of {
+    /// A patch, and what the model has become.
+    Patch,
+    /// Two versions of a model.
+    Merge,
+}
+
 /// Each conflict with its sides as they were written, for a person or an
 /// agent. The texts are quoted: they are what others wrote.
-pub fn sides(conflicts: &[Conflict], format: Format) -> String {
+pub fn sides(conflicts: &[Conflict], format: Format, of: Of) -> String {
     let mut out = String::new();
     for c in conflicts {
-        let sides = [
-            ("as it was read", "it did not exist", &c.base),
-            ("as it is now", "it is gone", &c.theirs),
-            (
-                "as the patch writes it",
-                "it removes it, or a part of it",
-                &c.ours,
-            ),
-        ];
+        // Changes that only break a rule together are in the sentence.
+        if !c.changes.is_empty() {
+            continue;
+        }
+        let sides = if of == Of::Merge {
+            [
+                ("base", "it did not exist", &c.base),
+                ("ours", "it is not there", &c.ours),
+                ("theirs", "it is not there", &c.theirs),
+            ]
+        } else {
+            [
+                ("as it was read", "it did not exist", &c.base),
+                ("as it is now", "it is gone", &c.theirs),
+                (
+                    "as the patch writes it",
+                    "it removes it, or a part of it",
+                    &c.ours,
+                ),
+            ]
+        };
         out += &match format {
             Format::Markdown => format!("\n## {}: `{}`\n", c.rule, c.element),
             _ => format!("\n{}: {}\n", c.element, c.sentence),
         };
+        if !c.candidates.is_empty() {
+            let all = c.candidates.join(", ");
+            out += &match format {
+                Format::Markdown => format!("\n`--take {}=` one of: {all}\n", c.element),
+                _ => format!("  --take {}= one of: {all}\n", c.element),
+            };
+        }
         for (title, none, text) in sides {
             out += &match (text, format) {
                 (Some(t), Format::Markdown) => {
