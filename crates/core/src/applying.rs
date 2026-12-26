@@ -1,0 +1,279 @@
+//! `qed apply`: a patch on a model, or a move between two; the texts they
+//! would leave, given only when the grammar and the gate accept the result.
+
+use qed_model::ir::Model;
+use qed_model::tuml::{self, moving};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use crate::contract::Run;
+use crate::found::{Asked, Found, Unread};
+use crate::gate::Tools;
+use crate::report::{Format, Sources};
+use crate::{Error, Result, Workspace};
+use qed_model::clock;
+
+/// A correction made to a patch before it was applied.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Correction {
+    pub title: String,
+    pub line: u32,
+    pub column: u32,
+}
+
+/// What was noted before the patch was applied, also when it is refused.
+#[derive(Debug, Clone, Default)]
+pub struct Notes {
+    /// The model the patch creates, since there is no text of that name.
+    pub creates: Option<String>,
+    pub corrections: Vec<Correction>,
+}
+
+/// Declarations moved to another model.
+#[derive(Debug, Clone)]
+pub struct Moved {
+    pub names: Vec<String>,
+    pub to: String,
+    /// The text of the model they go to, and whether it is new.
+    pub file: String,
+    pub created: bool,
+}
+
+/// What `apply` gives.
+#[derive(Debug, Clone)]
+pub struct Applied {
+    pub run: Run,
+    pub found: Found,
+    /// The texts as the patch leaves them, by name, the model's first; none
+    /// when the patch is refused.
+    pub texts: Vec<(String, String)>,
+    pub model: Option<Model>,
+    /// The review page of the change, when it was asked for.
+    pub page: Option<String>,
+    /// For a patch that moves declarations.
+    pub moved: Option<Moved>,
+}
+
+impl Applied {
+    /// The contract's object: `text` and `model` as the patch leaves them.
+    pub fn render(&self, format: Format, tools: &Tools<'_>) -> String {
+        self.found.render(format, &self.run, tools.lexicon)
+    }
+
+    fn accept(&mut self, texts: Vec<(String, String)>, model: Model) -> Result<()> {
+        self.run.set("text", json!(texts[0].1));
+        let value = serde_json::to_value(&model).map_err(|e| Error::Fault(e.to_string()))?;
+        self.run.set("model", value);
+        if texts.len() > 1 {
+            let all: serde_json::Map<_, _> =
+                texts.iter().map(|(n, t)| (n.clone(), json!(t))).collect();
+            self.run.set("texts", all.into());
+        }
+        self.texts = texts;
+        self.model = Some(model);
+        Ok(())
+    }
+}
+
+/// What `apply` is asked, besides the patch.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Options {
+    /// Correct first what has one plausible correction.
+    pub fix: bool,
+    /// Make the review page too.
+    pub review: bool,
+}
+
+/// Apply the patch in `patch_text`, called `patch_file`, to a model. Nothing
+/// is written: the texts are in the result.
+pub fn apply(
+    ws: &Workspace,
+    model_file: &str,
+    (patch_file, patch_text): (&str, &str),
+    options: Options,
+    tools: &Tools<'_>,
+    notes: &mut Notes,
+) -> Result<Applied> {
+    let mut patch_text = patch_text.to_string();
+    let model_text = match ws.text_if_any(model_file)? {
+        Some(text) => text,
+        None => {
+            let (name, text) = new_model(model_file, &patch_text)?;
+            notes.creates = Some(name);
+            text
+        }
+    };
+    if options.fix {
+        let (fixed, applied) = tuml::fix::auto_patch(&model_text, &patch_text);
+        notes.corrections = applied
+            .iter()
+            .map(|f| Correction {
+                title: f.title.clone(),
+                line: f.pos.line,
+                column: f.pos.column,
+            })
+            .collect();
+        patch_text = fixed;
+    }
+    let mut run = Run::new("apply", model_file);
+    run.set("applied", json!(false));
+    run.set("corrections", json!(notes.corrections));
+    let mut out = Applied {
+        run,
+        found: Found::default(),
+        texts: Vec::new(),
+        model: None,
+        page: None,
+        moved: None,
+    };
+    if let Ok(Some(mv)) = moving::of_patch(&patch_text) {
+        return apply_move(ws, model_file, &model_text, mv, out, tools);
+    }
+    let used = used_with_patch(ws, model_file, &model_text, &patch_text)?;
+    clock::look();
+    let (model, map) = match tuml::apply_all_with(&model_text, &patch_text, &used) {
+        Ok(m) => m,
+        Err(problems) => {
+            out.found = Found::unread(Unread {
+                problems,
+                model: (model_file.to_string(), model_text),
+                patch: Some((patch_file.to_string(), patch_text)),
+            });
+            return Ok(out);
+        }
+    };
+    tuml::workspace::forward_declarations_hold(&model, &used)
+        .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
+    clock::look();
+    let answer = tools.model(&tuml::workspace::compose(&model, &used))?;
+    let sources = Sources {
+        model: Some((model_file, &model_text)),
+        patch: Some((patch_file, &patch_text)),
+        map: Some(&map),
+    };
+    out.found = Found::gate(answer, &sources);
+    if !out.found.no_error() {
+        return Ok(out);
+    }
+    let text = tuml::splice_with(&model_text, Some(&patch_text), &model, &used)
+        .map_err(|e| Error::Fault(e.to_string()))?;
+    if options.review {
+        let before = tuml::parse_with(&model_text, &used)
+            .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
+        let page = qed_review::with_rewordings(
+            &qed_review::review(&before, &model).map_err(|e| Error::Fault(e.to_string()))?,
+            &tuml::reworded_with(&model_text, &text, &used),
+        );
+        out.page = Some(format!("{page}\n"));
+    }
+    out.accept(vec![(model_file.to_string(), text)], model)?;
+    Ok(out)
+}
+
+/// A patch that moves declarations to another model (step 32b): the texts
+/// of both models, or of neither, once each passes the gate.
+fn apply_move(
+    ws: &Workspace,
+    model_file: &str,
+    model_text: &str,
+    mv: moving::Move,
+    mut out: Applied,
+    tools: &Tools<'_>,
+) -> Result<Applied> {
+    use tuml::workspace::compose;
+    let directory = ws.models_beside(model_file);
+    let file = std::path::Path::new(model_file);
+    let moved = moving::apply_among(&directory, file, model_text, &mv).map_err(|e| {
+        Error::unread(format!(
+            "the move cannot be applied; {model_file} is unchanged: {e}"
+        ))
+    })?;
+    let target_file = moved.target_file.display().to_string();
+    let answer = tools.model(&compose(&moved.source, &moved.source_used))?;
+    let asked = Asked::of(&answer);
+    let mut diagnostics = answer.unwrap_or_default();
+    let other = tools.model(&compose(&moved.target, &moved.target_used))?;
+    diagnostics.extend(other.unwrap_or_default());
+    out.found = Found::located(diagnostics, asked, &Sources::default());
+    let target_name = target_file.trim_start_matches("./").to_string();
+    out.moved = Some(Moved {
+        names: mv.names,
+        to: mv.to,
+        file: target_file,
+        created: moved.created,
+    });
+    if out.found.no_error() {
+        let texts = vec![
+            (model_file.to_string(), moved.source_text),
+            (target_name, moved.target_text),
+        ];
+        out.accept(texts, moved.source)?;
+    }
+    Ok(out)
+}
+
+/// The model a patch creates, and the text it starts from: the empty model
+/// the patch names, at the patch's version. The text must be named after
+/// the model (`Profile` in `profile.tuml`), so a mistyped path never creates
+/// a model.
+fn new_model(model_file: &str, patch_text: &str) -> Result<(String, String)> {
+    let header = patch_text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or_default();
+    let named = header
+        .strip_prefix("Patch for ")
+        .and_then(|rest| rest.split_once(", version "))
+        .and_then(|(name, v)| {
+            Some((
+                name.trim(),
+                v.trim().strip_suffix('.')?.parse::<i64>().ok()?,
+            ))
+        });
+    let Some((name, version)) = named else {
+        return Err(Error::unread(format!(
+            "{model_file} does not exist, and the patch does not start with `Patch for NAME, version N.`"
+        )));
+    };
+    let expected = moving::file_name(name);
+    let given = std::path::Path::new(model_file)
+        .file_name()
+        .and_then(|f| f.to_str())
+        .unwrap_or_default();
+    if given != expected {
+        return Err(Error::unread(format!(
+            "{model_file} does not exist; a patch for {name} creates {expected}, not {given}"
+        )));
+    }
+    let text = format!("Model {name}, version {version}.\n");
+    Ok((name.to_string(), text))
+}
+
+/// The models a model uses once a patch is applied: a model the patch
+/// creates uses nothing yet, and `Use House.` adds to what the model uses
+/// before the patch is applied. `qed apply` and `qed change` read the same.
+pub fn used_with_patch(
+    ws: &Workspace,
+    model_file: &str,
+    model_text: &str,
+    patch_text: &str,
+) -> Result<Vec<Model>> {
+    let exists = ws.exists(model_file);
+    let added = tuml::workspace::patch_uses(patch_text);
+    if added.is_empty() {
+        return if exists {
+            ws.used(model_file, model_text)
+        } else {
+            Ok(Vec::new())
+        };
+    }
+    let mut names = if exists {
+        tuml::workspace::uses_of(model_text)
+    } else {
+        Vec::new()
+    };
+    names.extend(added);
+    let header = format!("Model Patched, version 1, uses {}.\n", names.join(" and "));
+    ws.used(model_file, &header)
+}

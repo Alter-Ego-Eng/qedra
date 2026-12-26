@@ -13,48 +13,66 @@
 //! `null`) and `fixes` (a list, empty when there is none). Keys are sorted;
 //! a change to this shape that removes or renames a key is a new version.
 
-use std::sync::Mutex;
-
 use serde_json::{Map, Value, json};
 
 /// The version of the contract.
 pub const FORMAT: &str = "qed.v1";
 
-/// The command and the file of this run, and what a command adds to its
-/// result (`applied`, `corrections`, `model`, `text`).
-struct Run {
-    command: String,
-    file: String,
-    extra: Map<String, Value>,
+/// The command and the file a result is about, and what the command adds to
+/// its result (`applied`, `corrections`, `model`, `text`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Run {
+    pub command: String,
+    pub file: String,
+    pub extra: Map<String, Value>,
 }
 
-static RUN: Mutex<Option<Run>> = Mutex::new(None);
+impl Run {
+    pub fn new(command: &str, file: &str) -> Run {
+        Run {
+            command: command.to_string(),
+            file: file.to_string(),
+            extra: Map::new(),
+        }
+    }
 
-/// Record the command and the file this run reports on.
-pub fn start(command: &str, file: &str) {
-    *RUN.lock().expect("one run") = Some(Run {
-        command: command.to_string(),
-        file: file.to_string(),
-        extra: Map::new(),
-    });
-}
+    /// Add a field to the result (`applied`, `model`, …).
+    pub fn set(&mut self, key: &str, value: Value) {
+        self.extra.insert(key.to_string(), value);
+    }
 
-/// Add a field to the result (`applied`, `model`, …).
-pub fn set(key: &str, value: Value) {
-    if let Some(run) = RUN.lock().expect("one run").as_mut() {
-        run.extra.insert(key.to_string(), value);
+    /// The result: the reports' list of problems (a JSON array) wrapped in
+    /// the contract's object.
+    pub fn result(&self, problems: Value) -> Value {
+        let problems = normalised(problems);
+        let passes = !problems.iter().any(|p| p["severity"] == "error");
+        let mut out = self.extra.clone();
+        out.insert("command".into(), json!(self.command));
+        out.insert("file".into(), json!(self.file));
+        out.insert("format".into(), json!(FORMAT));
+        out.insert("passes".into(), json!(passes));
+        out.insert("problems".into(), Value::Array(problems));
+        Value::Object(out)
+    }
+
+    /// [`Run::result`] as printed: pretty JSON with sorted keys, and a
+    /// newline.
+    pub fn render(&self, problems: Value) -> String {
+        text(&self.result(problems))
     }
 }
 
-/// Add an item to a list field of the result (`corrections`).
-pub fn push(key: &str, value: Value) {
-    if let Some(run) = RUN.lock().expect("one run").as_mut() {
-        match run.extra.get_mut(key) {
-            Some(Value::Array(items)) => items.push(value),
-            _ => {
-                run.extra.insert(key.to_string(), Value::Array(vec![value]));
-            }
-        }
+/// A result as the command prints it.
+pub fn text(result: &Value) -> String {
+    format!("{}\n", serde_json::to_string_pretty(result).expect("json"))
+}
+
+/// Every problem of a report, with every key of the contract.
+pub fn normalised(problems: Value) -> Vec<Value> {
+    match problems {
+        Value::Array(items) => items.into_iter().map(problem).collect(),
+        Value::Null => Vec::new(),
+        other => vec![problem(other)],
     }
 }
 
@@ -77,44 +95,13 @@ fn problem(mut p: Value) -> Value {
     p
 }
 
-/// The result of the run: the reports' list of problems (a JSON array)
-/// wrapped in the contract's object.
-pub fn result(problems: Value) -> Value {
-    let problems: Vec<Value> = match problems {
-        Value::Array(items) => items.into_iter().map(problem).collect(),
-        Value::Null => Vec::new(),
-        other => vec![problem(other)],
-    };
-    let passes = !problems.iter().any(|p| p["severity"] == "error");
-    let run = RUN.lock().expect("one run");
-    let mut out = Map::new();
-    if let Some(run) = run.as_ref() {
-        out.extend(run.extra.clone());
-        out.insert("command".into(), json!(run.command));
-        out.insert("file".into(), json!(run.file));
-    }
-    out.insert("format".into(), json!(FORMAT));
-    out.insert("passes".into(), json!(passes));
-    out.insert("problems".into(), Value::Array(problems));
-    Value::Object(out)
-}
-
-/// [`result`] as printed: pretty JSON with sorted keys, and a newline.
-pub fn render(problems: Value) -> String {
-    format!(
-        "{}\n",
-        serde_json::to_string_pretty(&result(problems)).expect("json")
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn every_problem_has_every_key_and_severities_are_lower_case() {
-        start("check", "m.tuml");
-        let v = result(json!([
+        let v = Run::new("check", "m.tuml").result(json!([
             {"rule": "SM.Reachable", "severity": "Error", "element": "A.B",
              "message": "m", "hint": null},
             {"rule": "Read", "severity": "error", "message": "r",
@@ -138,8 +125,8 @@ mod tests {
 
     #[test]
     fn warnings_alone_pass() {
-        start("check", "m.tuml");
-        let v = result(json!([{"rule": "R", "severity": "Warning", "message": "w"}]));
+        let v = Run::new("check", "m.tuml")
+            .result(json!([{"rule": "R", "severity": "Warning", "message": "w"}]));
         assert_eq!(v["passes"], true);
     }
 }

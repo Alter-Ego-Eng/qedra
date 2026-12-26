@@ -9,28 +9,25 @@ mod command;
 mod command_test;
 mod commands;
 mod conform;
-mod contract;
-mod gatefix;
 mod impact;
 mod lift;
 mod lsp;
 mod mcp;
-mod preferences;
-mod report;
 mod roundtrip;
 mod sha256;
 mod tokens;
 mod trace;
 mod transform;
 mod translate;
-mod unbounded;
 
+use qed_core::contract::Run;
+use qed_core::report::{self, Format, Sources};
+use qed_core::{Found, Question, Workspace, generating, reading};
 use qed_model::{
     canonical,
-    ir::{Diagnostic, Model, Severity},
+    ir::{Diagnostic, Model},
     tuml,
 };
-use report::{Format, Sources};
 
 mod reference;
 use reference::*;
@@ -41,13 +38,12 @@ use patching::*;
 mod checking;
 use checking::*;
 
+mod tools;
+use tools::*;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    // The JSON contract (`qed.v1`) names the command and the file.
-    if let [command @ ("parse" | "check" | "apply"), file, ..] = args.as_slice() {
-        contract::start(command, file);
-    }
     let result = match args.as_slice() {
         ["parse", file] => parse(file, Format::Text),
         ["parse", file, "--json"] | ["parse", file, "--format", "json"] => {
@@ -179,21 +175,9 @@ fn main() -> ExitCode {
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-/// Canonical form of an IR file: a platform model for `*.psm.json`, a domain
-/// model otherwise.
-fn reformat(file: &str, text: &str) -> Result<String> {
-    Ok(if file.ends_with(".psm.json") {
-        canonical::reformat::<qed_model::psm::Platform>(text)?
-    } else if file.ends_with(".target.json") {
-        canonical::reformat::<qed_model::target::Target>(text)?
-    } else {
-        canonical::reformat::<Model>(text)?
-    })
-}
-
 fn ir_fmt(file: &str) -> Result<()> {
     let text = std::fs::read_to_string(file)?;
-    std::fs::write(file, reformat(file, &text)?)?;
+    std::fs::write(file, reading::canonical_ir(file, &text)?)?;
     Ok(())
 }
 
@@ -201,7 +185,7 @@ fn ir_check_fmt(files: &[&str]) -> Result<()> {
     let mut bad = Vec::new();
     for file in files {
         let text = std::fs::read_to_string(file)?;
-        if reformat(file, &text)? != text {
+        if reading::canonical_ir(file, &text)? != text {
             bad.push(*file);
         }
     }
@@ -229,24 +213,15 @@ fn ir_compact(file: &str) -> Result<()> {
     Ok(())
 }
 
-/// The model with derived values and calls expanded, compactly: what
-/// `qed-check --expand` gives (the IR agreement script compares them).
-/// `qed ir lower FILE`: the lowered model ([`qed_model::lowering::lower`]),
-/// as canonical JSON, so that a tool reads the values the gate checks
-/// (step 49: ink) instead of mirroring the lowering.
+/// `qed ir lower FILE`: the lowered model, as canonical JSON.
 fn ir_lower(file: &str) -> Result<()> {
-    let model = if file.ends_with(".tuml") {
-        load_model(file)?
-    } else {
-        canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?
-    };
-    print!(
-        "{}",
-        canonical::to_string(&qed_model::lowering::lower(&model))?
-    );
+    let model = reading::lower(&Workspace::on_disk(), file)?;
+    print!("{}", canonical::to_string(&model)?);
     Ok(())
 }
 
+/// The model with derived values and calls expanded, compactly: what
+/// `qed-check --expand` gives (the IR agreement script compares them).
 fn ir_expand(file: &str) -> Result<()> {
     let model = canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?;
     let model = qed_model::units::expand(&qed_model::invoke::expand(&qed_model::derived::expand(
@@ -256,65 +231,17 @@ fn ir_expand(file: &str) -> Result<()> {
     Ok(())
 }
 
+/// `qed parse FILE`: the canonical IR; with `--format json`, the contract's
+/// object, every problem reading the text included. The gate is not run.
 fn parse(file: &str, format: Format) -> Result<()> {
-    let text = std::fs::read_to_string(file)?;
-    if format == Format::Json {
-        return parse_json(file, &text);
-    }
-    if tuml::target::is_target(&text) {
-        let target = tuml::target::parse(&text).map_err(|e| format!("{file}: {e}"))?;
-        print!("{}", canonical::to_string(&target)?);
+    let ws = Workspace::on_disk();
+    if format == Format::Text {
+        let content = reading::read(&ws, file)?;
+        print!("{}", content.canonical()?);
         return Ok(());
     }
-    if tuml::transformation::is_transformation(&text) {
-        let t = tuml::transformation::parse(&text).map_err(|e| format!("{file}: {e}"))?;
-        print!("{}", canonical::to_string(&t)?);
-        return Ok(());
-    }
-    let model = tuml::parse_with(&text, &used_of(file)?).map_err(|e| format!("{file}: {e}"))?;
-    print!("{}", canonical::to_string(&model)?);
-    Ok(())
-}
-
-/// `qed parse FILE --format json`: the contract's object, with the canonical
-/// IR as `model` when the text reads as a model, else every problem reading
-/// it. The gate is not run (`qed check` runs it).
-fn parse_json(file: &str, text: &str) -> Result<()> {
-    let model = if tuml::target::is_target(text) {
-        tuml::target::parse(text)
-            .map_err(|e| format!("{file}: {e}"))
-            .and_then(|t| canonical_value(&t).map_err(|e| e.to_string()))?
-    } else if tuml::transformation::is_transformation(text) {
-        tuml::transformation::parse(text)
-            .map_err(|e| format!("{file}: {e}"))
-            .and_then(|t| canonical_value(&t).map_err(|e| e.to_string()))?
-    } else {
-        match tuml::parse_all_with(text, &used_of(file)?) {
-            Ok((m, _)) => canonical_value(&m)?,
-            Err(problems) => {
-                let r = report::Reading {
-                    problems: &problems,
-                    model: (file, text),
-                    patch: None,
-                };
-                print!("{}", r.render(Format::Json));
-                return Err(Rejected.into());
-            }
-        }
-    };
-    contract::set("model", model);
-    print!("{}", contract::render(serde_json::Value::Null));
-    Ok(())
-}
-
-/// A value as canonical JSON, read back as a JSON value.
-fn canonical_value<T: serde::Serialize>(t: &T) -> Result<serde_json::Value> {
-    Ok(serde_json::from_str(&canonical::to_string(t)?)?)
-}
-
-/// The models a model file uses, with what they use (step 32a).
-pub(crate) fn used_of(file: &str) -> Result<Vec<Model>> {
-    Ok(tuml::workspace::used_models(std::path::Path::new(file))?)
+    let parsed = or_refused("parse", file, format, reading::parse(&ws, file))?;
+    show(&parsed.found, format, &parsed.run)
 }
 
 /// `qed fmt`: the canonical layout, keeping accepted phrases as written;
@@ -322,23 +249,8 @@ pub(crate) fn used_of(file: &str) -> Result<Vec<Model>> {
 fn fmt(files: &[&str], check: bool, canonical: bool) -> Result<()> {
     let mut bad = Vec::new();
     for file in files {
-        let text = std::fs::read_to_string(file)?;
-        let printed = if tuml::target::is_target(&text) {
-            tuml::target::print(&tuml::target::parse(&text).map_err(|e| format!("{file}: {e}"))?)
-        } else if tuml::transformation::is_transformation(&text) {
-            tuml::transformation::print(
-                &tuml::transformation::parse(&text).map_err(|e| format!("{file}: {e}"))?,
-            )
-        } else {
-            if canonical {
-                let model =
-                    tuml::parse_with(&text, &used_of(file)?).map_err(|e| format!("{file}: {e}"))?;
-                tuml::print(&model).map_err(|e| format!("{file}: {e}"))?
-            } else {
-                tuml::format_with(&text, &used_of(file)?).map_err(|e| format!("{file}: {e}"))?
-            }
-        };
-        if printed != text {
+        let printed = reading::format(&Workspace::on_disk(), file, canonical, &tools())?;
+        if printed != std::fs::read_to_string(file)? {
             if check {
                 bad.push(*file);
             } else {
@@ -392,60 +304,40 @@ fn generate(
     check: bool,
 ) -> Result<()> {
     command::CHECKING.store(check, std::sync::atomic::Ordering::Relaxed);
+    if p.output.is_some() && (model.is_some() || out.is_some()) {
+        return Err(format!("profile `{profile}` generates from its own models").into());
+    }
+    if p.output.is_none() && model.is_none() {
+        return Err(match p.deployment {
+            None => format!("profile `{profile}` generates from a domain model: add --model FILE"),
+            Some(_) => format!("profile `{profile}` lowers a domain model: add --model FILE"),
+        }
+        .into());
+    }
+    let made = generating::generate(&Workspace::on_disk(), p, model, &tools())?;
+    explain(made.refused, &made.found, &made.run, p)?;
+    // Which texts have no maximum, on a target that takes them; the code is
+    // generated all the same.
+    for d in &made.warnings {
+        eprintln!("qed: warning[{}] {}: {}", d.rule, d.element, d.message);
+    }
+    let base = match (&p.output, out) {
+        (Some(dir), _) => std::path::PathBuf::from(dir),
+        (None, Some(dir)) => std::path::PathBuf::from(dir),
+        (None, None) => std::path::Path::new("generated")
+            .join(&p.name)
+            .join(&made.service),
+    };
     let mut stale = Vec::new();
-    if let Some(output) = &p.output {
-        if model.is_some() || out.is_some() {
-            return Err(format!("profile `{profile}` generates from its own models").into());
-        }
-        for model_path in &p.models {
-            // Each model on its own, with the models it uses (step 32a).
-            let used = used_of(model_path)?;
-            let model = tuml::parse_with(&std::fs::read_to_string(model_path)?, &used)
-                .map_err(|e| format!("{model_path}: {e}"))?;
-            for id in &p.cartridges {
-                let files = run_cartridge(id, &model, &used, p, None, &p.cartridges)?;
-                sync_files(&files, std::path::Path::new(output), check, &mut stale)?;
-            }
-        }
-    } else if p.deployment.is_none() {
-        // A target without a platform model (embedded firmware): the
-        // cartridges work on the checked domain model alone.
-        let Some(model_path) = model else {
-            return Err(format!(
-                "profile `{profile}` generates from a domain model: add --model FILE"
-            )
-            .into());
+    for (id, files) in &made.files {
+        let base = match p.output {
+            Some(_) => base.clone(),
+            None => base.join(id),
         };
-        let model = gate_checked(model_path)?;
-        warn_of_texts(&model, p);
-        let base = match out {
-            Some(dir) => std::path::PathBuf::from(dir),
-            None => std::path::Path::new("generated")
-                .join(&p.name)
-                .join(qed_cartridge_api::rust::snake(&model.name)),
-        };
-        for id in &p.cartridges {
-            let files = run_cartridge(id, &model, &[], p, None, &p.cartridges)?;
-            sync_files(&files, &base.join(id), check, &mut stale)?;
-        }
-    } else {
-        let Some(model_path) = model else {
-            return Err(
-                format!("profile `{profile}` lowers a domain model: add --model FILE").into(),
-            );
-        };
-        let (model, platform) = lower_checked(model_path, p)?;
-        warn_of_texts(&model, p);
-        let base = match out {
-            Some(dir) => std::path::PathBuf::from(dir),
-            None => std::path::Path::new("generated")
-                .join(&p.name)
-                .join(&platform.name),
-        };
-        for id in &p.cartridges {
-            let files = run_cartridge(id, &model, &[], p, Some(&platform), &p.cartridges)?;
-            sync_files(&files, &base.join(id), check, &mut stale)?;
-        }
+        sync_files(files, &base, check, &mut stale)?;
+    }
+    if let Some(e) = made.failed {
+        return Err(e.into());
     }
     if stale.is_empty() {
         Ok(())
@@ -458,54 +350,24 @@ fn generate(
     }
 }
 
-/// Say which texts have no maximum, on a target that takes them; the code is
-/// generated all the same.
-fn warn_of_texts(model: &Model, p: &qed_mda::Profile) {
-    for d in unbounded::warnings(model, &p.cartridges) {
-        eprintln!("qed: warning[{}] {}: {}", d.rule, d.element, d.message);
-    }
-}
-
+/// The files one cartridge generates from a model.
 fn run_cartridge(
     id: &str,
     model: &Model,
     used: &[Model],
     p: &qed_mda::Profile,
     platform: Option<&qed_model::psm::Platform>,
-    cartridges: &[String],
 ) -> Result<command::Files> {
-    let profile = p.name.as_str();
-    if let Some(c) = p.commands.get(id) {
-        if qed_codegen::find(id).is_some() {
-            return Err(format!(
-                "command `{id}` has the name of a cartridge of qed; give it another name"
-            )
-            .into());
-        }
-        let model = qed_model::lowering::lower(&tuml::workspace::compose(model, used));
-        return command::run(id, c, &model, p);
-    }
-    let cartridge = qed_codegen::find(id).ok_or_else(|| format!("unknown cartridge `{id}`"))?;
-    let mut out = qed_cartridge_api::Emitter::default();
-    let model = &qed_model::lowering::lower(model);
-    cartridge
-        .run(
-            &qed_cartridge_api::Input {
-                used,
-                model,
-                profile,
-                platform,
-                cartridges,
-                settings: Some(p),
-            },
-            &mut out,
-        )
-        .map_err(|e| format!("cartridge `{id}`: {e}"))?;
-    Ok(out
-        .files()
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone().into_bytes()))
-        .collect())
+    let sources = Sources::default();
+    Ok(generating::cartridge(
+        id,
+        model,
+        used,
+        p,
+        platform,
+        &sources,
+        &tools(),
+    )?)
 }
 
 /// Write files under `base`, or with `check`, record those that differ.
@@ -546,30 +408,8 @@ impl std::fmt::Display for Rejected {
 
 impl std::error::Error for Rejected {}
 
-/// The Lean gate executable: `$QED_CHECK`, the in-tree build, or `qed-check` on `PATH`.
-fn gate_command() -> std::path::PathBuf {
-    if let Some(p) = std::env::var_os("QED_CHECK") {
-        return p.into();
-    }
-    let local = std::path::Path::new("lean/.lake/build/bin/qed-check");
-    if local.exists() {
-        return local.into();
-    }
-    // A release archive puts the gate next to qed.
-    let beside = std::env::current_exe().ok().and_then(|exe| {
-        let p = exe.with_file_name(format!("qed-check{}", std::env::consts::EXE_SUFFIX));
-        p.exists().then_some(p)
-    });
-    beside.unwrap_or_else(|| "qed-check".into())
-}
-
 fn load_model(file: &str) -> Result<Model> {
-    let text = std::fs::read_to_string(file)?;
-    if file.ends_with(".tuml") {
-        Ok(tuml::parse_with(&text, &used_of(file)?).map_err(|e| format!("{file}: {e}"))?)
-    } else {
-        Ok(canonical::from_str(&text)?)
-    }
+    Ok(Workspace::on_disk().model(file)?)
 }
 
 /// Apply a patch, then run the gate; write the canonical model only if both succeed.
@@ -611,20 +451,13 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
 }
 
 fn load_profile(name: &str) -> Result<qed_mda::Profile> {
-    load_profile_file(&format!("profiles/{name}.toml"))
+    Ok(Workspace::on_disk().profile(name)?)
 }
 
 /// A profile read from any file (`qed gen --profile-file PATH`, step 50):
 /// `{profile_dir}` in its commands stands for the file's directory.
 fn load_profile_file(path: &str) -> Result<qed_mda::Profile> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-    let mut p = qed_mda::Profile::parse(&text).map_err(|e| format!("{path}: {e}"))?;
-    let dir = match std::path::Path::new(path).parent() {
-        Some(d) if !d.as_os_str().is_empty() => d,
-        _ => std::path::Path::new("."),
-    };
-    p.dir = Some(std::fs::canonicalize(dir).map_err(|e| format!("{path}: {e}"))?);
-    Ok(p)
+    Ok(Workspace::on_disk().profile_at(path)?)
 }
 
 fn lower(file: &str, profile: &str, format: &str) -> Result<()> {
@@ -642,27 +475,9 @@ fn lower(file: &str, profile: &str, format: &str) -> Result<()> {
 /// Read a model and run the gate on it. Diagnostics are printed, and an
 /// error returned, when the gate rejects it.
 fn gate_checked(file: &str) -> Result<Model> {
-    let text = std::fs::read_to_string(file)?;
-    let (model, map) = if file.ends_with(".tuml") {
-        // A domain model is generated with the types it uses (step 32a).
-        let used = used_of(file)?;
-        let (m, map) =
-            tuml::parse_located_with(&text, &used).map_err(|e| format!("{file}: {e}"))?;
-        (tuml::workspace::compose(&m, &used), Some(map))
-    } else {
-        (canonical::from_str(&text)?, None)
-    };
-    let diagnostics = run_gate(&model)?;
-    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
-        eprintln!("qed: the model does not pass the gate, so nothing is generated from it");
-        let sources = Sources {
-            model: Some((file, &text)),
-            patch: None,
-            map: map.as_ref(),
-        };
-        report(&diagnostics, &sources, Format::Text)?;
-    }
-    Ok(model)
+    let made = generating::checked(&Workspace::on_disk(), file, &tools())?;
+    explain_model(&made.found, &made.run)?;
+    Ok(made.model.expect("it passes the gate"))
 }
 
 /// Run the gate on a model, lower it for a profile, and run the platform gate
@@ -671,19 +486,40 @@ fn lower_checked(
     file: &str,
     profile: &qed_mda::Profile,
 ) -> Result<(Model, qed_model::psm::Platform)> {
-    let model = qed_model::lowering::lower(&gate_checked(file)?);
-    let platform = qed_mda::lower(&model, profile).map_err(|e| format!("{file}: {e}"))?;
-    // The platform gate checks the result independently of the lowering:
-    // a profile cannot weaken security by design without being stopped.
-    let diagnostics = run_platform_gate(&platform)?;
-    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
-        eprintln!(
-            "qed: the platform model for profile `{}` does not pass the platform gate",
-            profile.name
-        );
-        report(&diagnostics, &Sources::default(), Format::Text)?;
+    let made = generating::lower(&Workspace::on_disk(), file, profile, &tools())?;
+    explain(made.refused, &made.found, &made.run, profile)?;
+    Ok((
+        made.model.expect("it passes the gate"),
+        made.platform.expect("it passes the platform gate"),
+    ))
+}
+
+/// Say which gate refused, and why; nothing when none did.
+fn explain(
+    refused: Option<generating::Refusal>,
+    found: &Found,
+    run: &Run,
+    profile: &qed_mda::Profile,
+) -> Result<()> {
+    match refused {
+        None => Ok(()),
+        Some(generating::Refusal::Model) => explain_model(found, run),
+        Some(generating::Refusal::Platform) => {
+            eprintln!(
+                "qed: the platform model for profile `{}` does not pass the platform gate",
+                profile.name
+            );
+            show(found, Format::Text, run)
+        }
     }
-    Ok((model, platform))
+}
+
+fn explain_model(found: &Found, run: &Run) -> Result<()> {
+    if found.no_error() {
+        return Ok(());
+    }
+    eprintln!("qed: the model does not pass the gate, so nothing is generated from it");
+    show(found, Format::Text, run)
 }
 
 /// `qed export --ocl FILE.tuml`.
@@ -719,24 +555,6 @@ fn import_ocl(ocl: &str, model: &str, rest: &[&str]) -> Result<()> {
 }
 
 fn render_page(file: &str) -> Result<()> {
-    println!("{}", qed_review::document(&load_model(file)?)?);
+    print!("{}", reading::render(&Workspace::on_disk(), file)?);
     Ok(())
-}
-
-/// Run the Lean gate on a model and return its diagnostics.
-fn run_gate(model: &Model) -> Result<Vec<Diagnostic>> {
-    // The gate reads derived values where they are used; it checks and
-    // expands calls of library operations itself.
-    let model = &qed_model::lowering::for_gate(model);
-    let mut diagnostics = run_checker(&[], &canonical::to_string(model)?)?;
-    // QED_HINTS=generic keeps the Lean gate's own hints (for benchmarks).
-    if std::env::var("QED_HINTS").as_deref() != Ok("generic") {
-        gatefix::concrete(model, &mut diagnostics);
-    }
-    Ok(diagnostics)
-}
-
-/// Run the Lean platform gate on a platform-specific model.
-fn run_platform_gate(platform: &qed_model::psm::Platform) -> Result<Vec<Diagnostic>> {
-    run_checker(&["--platform"], &canonical::to_string(platform)?)
 }

@@ -1,0 +1,69 @@
+[
+  {
+    "directory": "model/domain",
+    "files": ".tuml",
+    "profiles": true,
+    "calls": [
+      {"operation": "parse", "arguments": {"file": "{file}"}, "command": ["parse", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "check", "arguments": {"file": "{file}", "profiles": ["local", "embedded"]}, "command": ["check", "{file}", "--profile", "local", "--profile", "embedded", "--format", "json"], "gives": "json"},
+      {"operation": "fmt", "arguments": {"file": "{file}"}, "command": ["fmt", "{file}"], "gives": "text", "written": "{file}"},
+      {"operation": "ir_lower", "arguments": {"file": "{file}"}, "command": ["ir", "lower", "{file}"], "gives": "content"},
+      {"operation": "lower", "arguments": {"file": "{file}", "profile": "cloud"}, "command": ["lower", "{file}", "--profile", "cloud"], "gives": "content"},
+      {"operation": "render", "arguments": {"file": "{file}"}, "command": ["render", "{file}"], "gives": "text"},
+      {"operation": "context", "arguments": {"file": "{file}", "detail": "summary"}, "command": ["context", "{file}", "--detail", "summary"], "gives": "text"},
+      {"operation": "generate", "arguments": {"file": "{file}", "profile": "local"}, "command": ["gen", "local", "--model", "{file}", "--out", "out"], "gives": "files"},
+      {"operation": "generate", "arguments": {"file": "{file}", "profile": "embedded"}, "command": ["gen", "embedded", "--model", "{file}", "--out", "out"], "gives": "files"}
+    ]
+  },
+  {
+    "directory": "model/fixtures/gate",
+    "files": ".ir.json",
+    "calls": [
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"}
+    ]
+  },
+  {
+    "directory": "model/fixtures/gate",
+    "files": ".tuml",
+    "calls": [
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true}
+    ]
+  },
+  {
+    "directory": "model/transformations",
+    "files": "structure.tuml",
+    "with": "model/self",
+    "calls": [
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "parse", "arguments": {"file": "{file}"}, "command": ["parse", "{file}", "--format", "json"], "gives": "json"}
+    ]
+  },
+  {
+    "directory": "model/targets",
+    "files": ".tuml",
+    "calls": [
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "fmt", "arguments": {"file": "{file}", "canonical": true}, "command": ["fmt", "--canonical", "{file}"], "gives": "text", "written": "{file}"}
+    ]
+  },
+  {
+    "directory": "bindings/faulty",
+    "files": ".tuml",
+    "calls": [
+      {"operation": "parse", "arguments": {"file": "{file}"}, "command": ["parse", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "check", "arguments": {"file": "{file}"}, "command": ["check", "{file}", "--format", "json"], "gives": "json"},
+      {"operation": "fmt", "arguments": {"file": "{file}"}, "command": ["fmt", "{file}"], "gives": "text", "written": "{file}"},
+      {"operation": "check_all", "arguments": {}, "command": ["check", ".", "--format", "json"], "gives": "json", "once": true}
+    ]
+  },
+  {
+    "sessions": ["pump-bolus", "pump-exhausted", "pump-patient", "house-limits", "shop-limits", "shop-refunds", "self-roles", "self-c-documentation", "self-kind-tests"],
+    "calls": [
+      {"operation": "apply", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--format", "json"], "gives": "json"},
+      {"operation": "apply", "arguments": {"file": "{file}", "patch": "{patch}", "fix": true}, "command": ["apply", "{file}", "patch", "--dry-run", "--fix", "--format", "json"], "gives": "json"},
+      {"operation": "review", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--review", "page.md"], "gives": "page", "written": "page.md"}
+    ]
+  }
+]

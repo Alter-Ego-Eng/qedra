@@ -17,7 +17,7 @@ use qed_sim::{Limits, Sim};
 use qed_translate::File;
 
 use crate::Result;
-use crate::report::Format;
+use qed_core::report::Format;
 
 /// The C files of a source: the local headers it includes (from its
 /// directory), then the source itself.
