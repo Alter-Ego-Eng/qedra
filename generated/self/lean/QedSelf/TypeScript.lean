@@ -129,21 +129,28 @@ def ExpressionList.ofList : List Expression → ExpressionList
 
 def ExpressionList.ofArray (xs : Array Expression) : ExpressionList := ExpressionList.ofList xs.toList
 
-partial def Expression.toJsonImpl : Expression → Json
+mutual
+def Expression.toJsonImpl : Expression → Json
   | .Name text => .obj #[("Name", .obj #[("text", toJson text)])]
   | .TextLiteral text => .obj #[("TextLiteral", .obj #[("text", toJson text)])]
-  | .Generic head items => .obj #[("Generic", .obj #[("head", toJson head), ("items", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) items)])]
+  | .Generic head items => .obj #[("Generic", .obj #[("head", toJson head), ("items", .arr (ExpressionList.toJsonItems items).toArray)])]
   | .ListType element => .obj #[("ListType", .obj #[("element", Expression.toJsonImpl element)])]
-  | .Call function arguments => .obj #[("Call", .obj #[("function", toJson function), ("arguments", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) arguments)])]
+  | .Call function arguments => .obj #[("Call", .obj #[("function", toJson function), ("arguments", .arr (ExpressionList.toJsonItems arguments).toArray)])]
   | .Paren inner => .obj #[("Paren", .obj #[("inner", Expression.toJsonImpl inner)])]
   | .Negation operand => .obj #[("Negation", .obj #[("operand", Expression.toJsonImpl operand)])]
-  | .Chain start links => .obj #[("Chain", .obj #[("start", Expression.toJsonImpl start), ("links", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) links)])]
+  | .Chain start links => .obj #[("Chain", .obj #[("start", Expression.toJsonImpl start), ("links", .arr (ExpressionList.toJsonItems links).toArray)])]
   | .Link operator operand => .obj #[("Link", .obj #[("operator", toJson operator), ("operand", Expression.toJsonImpl operand)])]
   | .Conditional condition chosen other => .obj #[("Conditional", .obj #[("condition", Expression.toJsonImpl condition), ("chosen", Expression.toJsonImpl chosen), ("other", Expression.toJsonImpl other)])]
   | .Lambda parameter body => .obj #[("Lambda", .obj #[("parameter", (Json.ofOption toJson) parameter), ("body", Expression.toJsonImpl body)])]
-  | .ListLiteral items => .obj #[("ListLiteral", .obj #[("items", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) items)])]
-  | .ObjectLiteral entries => .obj #[("ObjectLiteral", .obj #[("entries", (fun xs => Json.ofArray Expression.toJsonImpl (ExpressionList.toArray xs)) entries)])]
+  | .ListLiteral items => .obj #[("ListLiteral", .obj #[("items", .arr (ExpressionList.toJsonItems items).toArray)])]
+  | .ObjectLiteral entries => .obj #[("ObjectLiteral", .obj #[("entries", .arr (ExpressionList.toJsonItems entries).toArray)])]
   | .Entry name value documentation => .obj #[("Entry", .obj #[("name", toJson name), ("value", Expression.toJsonImpl value), ("documentation", (Json.ofOption toJson) documentation)])]
+termination_by structural x => x
+def ExpressionList.toJsonItems : ExpressionList → List Json
+  | .nil => []
+  | .cons h t => Expression.toJsonImpl h :: ExpressionList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Expression := ⟨Expression.toJsonImpl⟩
 
@@ -198,7 +205,7 @@ inductive Item where
   | ConstantItem (name : String) (annotation : Option Expression) (value : Expression) (documentation : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Item.toJsonImpl : Item → Json
+def Item.toJsonImpl : Item → Json
   | .TypeItem name value documentation => .obj #[("TypeItem", .obj #[("name", toJson name), ("value", toJson value), ("documentation", (Json.ofOption toJson) documentation)])]
   | .InterfaceItem name general members documentation => .obj #[("InterfaceItem", .obj #[("name", toJson name), ("general", (Json.ofOption toJson) general), ("members", (Json.ofArray toJson) members), ("documentation", (Json.ofOption toJson) documentation)])]
   | .ConstantItem name annotation value documentation => .obj #[("ConstantItem", .obj #[("name", toJson name), ("annotation", (Json.ofOption toJson) annotation), ("value", toJson value), ("documentation", (Json.ofOption toJson) documentation)])]
