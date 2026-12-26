@@ -14,13 +14,14 @@
 
 use std::sync::LazyLock;
 
+use qed_cartridge_api::data_types::{self, DataTypes};
 use qed_cartridge_api::python_layout::{import_from, list, lit, statement};
-use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, pattern, targets};
+use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, targets};
 use qed_mda::profile::{Json, Types};
 use qed_model::grammar::printing::parse_ebnf;
 use qed_model::grammar::unparse;
 use qed_model::grammars::PrintingGrammar;
-use qed_model::ir::{Model, Sensitivity, Unit};
+use qed_model::ir::{Model, Sensitivity};
 use qed_model::transformation::Transformation;
 use qed_model::{metamodels, naming, tuml};
 use serde_json::Value;
@@ -47,15 +48,11 @@ impl Cartridge for PythonTypes {
         &[Sensitivity::Personal]
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
-        let settings = input.settings.and_then(|p| p.types.clone());
-        let types = settings.unwrap_or_default();
-        if !types.models.is_empty() && !types.models.contains(&input.model.name) {
+        let Some(data) = data_types::made(input)? else {
             return Ok(());
-        }
-        // The packages of a metamodel are one package of types.
-        let whole = tuml::workspace::compose(input.model, input.used);
-        let model = prepared(&whole);
-        let module = made(&model, &types, input)?;
+        };
+        let (model, types) = (&data.model, &data.settings);
+        let module = made(&data)?;
         let package = format!("{}_types", naming::snake(&model.name).trim_matches('_'));
         // qed's own types are packages beside its Rust and Lean, in
         // `generated/self`, for a distribution that holds several.
@@ -63,12 +60,12 @@ impl Cartridge for PythonTypes {
         let root = if own { "python/" } else { "" };
         let mut emit = |path: &str, text: String| out.emit(format!("{root}{path}"), text);
         if !own {
-            emit("pyproject.toml", pyproject(&model, &package))?;
+            emit("pyproject.toml", pyproject(model, &package))?;
             emit(".gitignore", "__pycache__/\n*.egg-info/\n".into())?;
         }
         emit(
             &format!("{package}/__init__.py"),
-            init(&model, &module, &types),
+            init(model, &module, types),
         )?;
         emit(&format!("{package}/py.typed"), String::new())?;
         emit(&format!("{package}/values.py"), VALUES.into())?;
@@ -81,63 +78,14 @@ fn fail(e: impl std::fmt::Display) -> CartridgeError {
     CartridgeError::Transformation(format!("python-types: {e}"))
 }
 
-/// The model with what a transformation cannot compute: the pattern of each
-/// format as one text, its regular expression, and each unit named as a
-/// type is (`square metres with 2 decimals` is `SquareMetres`).
-fn prepared(model: &Model) -> Model {
-    let mut model = model.clone();
-    pattern::as_texts(&mut model);
-    let name = |unit: &mut Unit, decimals: Option<i64>| {
-        let bare = match decimals {
-            Some(d) => unit.name.trim_end_matches(&format!(" with {d} decimals")),
-            None => &unit.name,
-        };
-        let words = bare.split(|c: char| !c.is_ascii_alphanumeric());
-        unit.name = words
-            .filter_map(|w| Some((w.chars().next()?, w)))
-            .map(|(first, w)| format!("{}{}", first.to_ascii_uppercase(), &w[1..]))
-            .collect();
-    };
-    for a in model.classes.iter_mut().flat_map(|c| &mut c.attrs) {
-        if let Some(u) = &mut a.unit {
-            name(u, a.decimals);
-        }
-    }
-    model
-}
-
 /// The module of the types, as an instance of `model/self/python.tuml`.
-fn made(model: &Model, types: &Types, input: &Input<'_>) -> Result<Value, CartridgeError> {
-    static DATA: LazyLock<Transformation> = LazyLock::new(|| {
-        tuml::transformation::parse(include_str!(
-            "../../../../model/transformations/data-types.tuml"
-        ))
-        .unwrap_or_else(|e| panic!("model/transformations/data-types.tuml: {e}"))
-    });
+fn made(data: &DataTypes) -> Result<Value, CartridgeError> {
     static PYTHON: LazyLock<Transformation> = LazyLock::new(|| {
         tuml::transformation::parse(include_str!(
             "../../../../model/transformations/python-types.tuml"
         ))
         .unwrap_or_else(|e| panic!("model/transformations/python-types.tuml: {e}"))
     });
-    // The settings are the profile's, or the defaults without one.
-    let mut profile = input.settings.cloned().unwrap_or_else(|| qed_mda::Profile {
-        name: input.profile.into(),
-        ..qed_mda::Profile::parse("name = \"types\"\ncartridges = []").expect("a profile")
-    });
-    profile.types = Some(types.clone());
-    let source = serde_json::to_value(model).map_err(fail)?;
-    let data = qed_transform::run(
-        &DATA,
-        &[metamodels::qed(), metamodels::profile()],
-        metamodels::data_types(),
-        &[
-            source.clone(),
-            serde_json::to_value(profile.to_model()).map_err(fail)?,
-        ],
-    )
-    // A refusal says its element first, one a line.
-    .map_err(CartridgeError::Transformation)?;
     qed_transform::run(
         &PYTHON,
         &[
@@ -147,8 +95,8 @@ fn made(model: &Model, types: &Types, input: &Input<'_>) -> Result<Value, Cartri
         ],
         metamodels::python(),
         &[
-            data,
-            source,
+            data.types.clone(),
+            data.source.clone(),
             serde_json::to_value(targets::python()).map_err(fail)?,
         ],
     )

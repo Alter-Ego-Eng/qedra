@@ -574,6 +574,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-cartridge-typescript-types"
+version = "0.1.0"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-mda",
+ "qedra-transform",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-cartridge-verilog"
 version = "0.1.0"
 dependencies = [
@@ -608,6 +619,7 @@ dependencies = [
  "qedra-cartridge-rust-no-std",
  "qedra-cartridge-self",
  "qedra-cartridge-sql-postgres",
+ "qedra-cartridge-typescript-types",
  "qedra-cartridge-verilog",
  "qedra-cartridge-wasm-component",
  "tuml",

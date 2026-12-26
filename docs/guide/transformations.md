@@ -35,8 +35,14 @@ package of the statuses, enumerations, states and events
 [types of a model's data](types.md), in two steps: what they are
 ([`data-types.tuml`](../../model/transformations/data-types.tuml)), then
 how Python writes them
-([`python-types.tuml`](../../model/transformations/python-types.tuml)); and
-the [MCP server](mcp.md) of a library, in two steps too: what it serves
+([`python-types.tuml`](../../model/transformations/python-types.tuml)) and
+how TypeScript does
+([`typescript-types.tuml`](../../model/transformations/typescript-types.tuml)),
+where a third adds the names a module uses
+([`typescript-imports.tuml`](../../model/transformations/typescript-imports.tuml)):
+it reads the module the second made, since `there is a Call within …` looks
+through inputs only;
+and the [MCP server](mcp.md) of a library, in two steps too: what it serves
 ([`tool-server.tuml`](../../model/transformations/tool-server.tuml)), then
 the package in Python
 ([`python-mcp.tuml`](../../model/transformations/python-mcp.tuml)).

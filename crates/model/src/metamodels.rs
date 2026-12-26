@@ -172,6 +172,20 @@ pub fn tool_server() -> &'static Model {
     &TOOL_SERVER
 }
 
+static TYPESCRIPT: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "typescript",
+        include_str!("../../../model/self/typescript.tuml"),
+        &[],
+    )
+});
+
+/// The part of TypeScript qed writes from a grammar (`typescript.tuml`,
+/// step 60g).
+pub fn typescript() -> &'static Model {
+    &TYPESCRIPT
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",

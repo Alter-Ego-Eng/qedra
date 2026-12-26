@@ -257,6 +257,11 @@ jobs:
         run: scripts/check-mcp.sh
       - name: The types generated in Python are lint-clean, mypy refuses each wrong use, objects refuse what the model refuses, and qed's own types keep every IR JSON byte for byte
         run: scripts/check-python-types.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: The types generated in TypeScript compile for every model under the strictest options, tsc refuses each wrong use, objects refuse what the model refuses, and JSON is that of Python's types
+        run: scripts/check-typescript-types.sh
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools
@@ -293,6 +298,37 @@ jobs:
         run: (cd lean && lake build qed-check) && cargo build -p qedra
       - name: The wheel builds, gives what the command prints, survives hostile texts, and is typed and lint-clean
         run: scripts/check-python-binding.sh
+
+  # The package for Node.js (step 60d): the archive with the gate inside, held
+  # to the command byte for byte.
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: node
+          workspaces: |
+            .
+            bindings/node/native
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Install Lean (elan)
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json') }}
+      - name: Build the gate and the command
+        run: (cd lean && lake build qed-check) && cargo build -p qedra
+      - name: The package builds, gives what the command prints, survives hostile texts, and is typed
+        run: scripts/check-node-binding.sh
 
   docs:
     runs-on: ubuntu-latest

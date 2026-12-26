@@ -15,6 +15,7 @@ read by the cartridges.
 | [`model/targets/wit.tuml`](../../model/targets/wit.tuml) | `wasm-component` |
 | [`model/targets/lean.tuml`](../../model/targets/lean.tuml) | `self` (Lean structures of qed's metamodels) |
 | [`model/targets/python.tuml`](../../model/targets/python.tuml) | `python-mcp`, `python-firestore`, `python-types` (reserved words; the types of values); read by `qed translate` on Python sources (typing, unbounded integers, idioms) |
+| [`model/targets/typescript.tuml`](../../model/targets/typescript.tuml) | `typescript-types` (names every object has; the types of values) |
 
 The idea comes from AndroMDA, whose cartridges kept their type mappings in
 mapping files; qed adds what AndroMDA never had: proofs that the mappings are

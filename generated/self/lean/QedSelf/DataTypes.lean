@@ -135,6 +135,9 @@ def LimitKind.description : LimitKind → _root_.String
 structure NamedType where
   name : String
   base : Scalar
+  /-- A whole number that may be beyond ±(2^53 - 1) in one of the values of
+    the type. -/
+  wide : Bool
   /-- The named type this one is a kind of (`RoundLidId` of `LidId`). -/
   general : Option String
   description : String
@@ -147,6 +150,7 @@ instance : ToJson NamedType where
   toJson x := .obj #[
     ("name", toJson x.name),
     ("base", toJson x.base),
+    ("wide", toJson x.wide),
     ("general", (Json.ofOption toJson) x.general),
     ("description", toJson x.description),
     ("pattern", (Json.ofOption toJson) x.pattern)]
@@ -156,6 +160,7 @@ instance : FromJson NamedType where
     return {
       name := (← j.getWith fromJson? "name"),
       base := (← j.getWith fromJson? "base"),
+      wide := (← j.getWith fromJson? "wide"),
       general := (← j.getWith (Json.toOption fromJson?) "general"),
       description := (← j.getWith fromJson? "description"),
       pattern := (← j.getWith (Json.toOption fromJson?) "pattern") }
@@ -218,6 +223,10 @@ instance : FromJson Limit where
 structure ValueType where
   /-- None: the named choice, record or union. -/
   scalar : Option Scalar
+  /-- A whole number that may be beyond ±(2^53 - 1), which a floating point
+    number of 64 bits no longer holds exactly: some languages have
+    another type for it. -/
+  wide : Bool
   named : Option String
   /-- About a person: kept out of every log, trace and error. -/
   personal : Bool
@@ -227,6 +236,7 @@ structure ValueType where
 instance : ToJson ValueType where
   toJson x := .obj #[
     ("scalar", (Json.ofOption toJson) x.scalar),
+    ("wide", toJson x.wide),
     ("named", (Json.ofOption toJson) x.named),
     ("personal", toJson x.personal),
     ("limits", (Json.ofArray toJson) x.limits)]
@@ -235,6 +245,7 @@ instance : FromJson ValueType where
   fromJson? j := do
     return {
       scalar := (← j.getWith (Json.toOption fromJson?) "scalar"),
+      wide := (← j.getWith fromJson? "wide"),
       named := (← j.getWith (Json.toOption fromJson?) "named"),
       personal := (← j.getWith fromJson? "personal"),
       limits := (← j.getWith (Json.toArray fromJson?) "limits") }
