@@ -22,6 +22,7 @@ const READ: &str = "a part every reading fills";
 /// The head of a model, as it was read.
 impl Made for HeadParts {
     type Object = Self;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Self, Error> {
         Ok(self)
     }
@@ -29,6 +30,7 @@ impl Made for HeadParts {
 
 impl Made for DocumentParts {
     type Object = Document;
+    #[inline]
     fn made(self, r: &mut Reader, _: Pos) -> Result<Document, Error> {
         let head = self.head.expect(READ);
         let (uses, libraries) = head.uses_list.unwrap_or_default();
@@ -46,6 +48,7 @@ impl Made for DocumentParts {
 
 impl Made for TextMaximumParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, pos: Pos) -> Result<Decl, Error> {
         Ok(Decl::TextMaximum {
             most: self.length.expect(READ),
@@ -56,6 +59,7 @@ impl Made for TextMaximumParts {
 
 impl Made for CodeDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         let (name, quoted, pos) = self.code.expect(READ);
         let model = self.place.flatten();
@@ -83,6 +87,7 @@ impl Made for CodeDeclarationParts {
 
 impl Made for EnumerationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Enum {
             name: self.name.expect(READ),
@@ -94,6 +99,7 @@ impl Made for EnumerationParts {
 
 impl Made for EnumerationValueParts {
     type Object = LiteralDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<LiteralDecl, Error> {
         Ok(LiteralDecl {
             name: self.name.expect(READ),
@@ -106,6 +112,7 @@ impl Made for EnumerationValueParts {
 /// A kind of texts says at least one of a length, a pattern and a mark.
 impl Made for FormatDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, r: &mut Reader, _: Pos) -> Result<Decl, Error> {
         let mark = mark(self.personal, self.secret, false);
         let length = self.format_length.unwrap_or(Bounds {
@@ -146,6 +153,7 @@ impl Made for FormatDeclarationParts {
 
 impl Made for ActorDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Actor(Box::new(ActorDecl {
             name: self.name.expect(READ),
@@ -158,6 +166,7 @@ impl Made for ActorDeclarationParts {
 
 impl Made for HolderLineParts {
     type Object = HolderDecl;
+    #[inline]
     fn made(self, _: &mut Reader, pos: Pos) -> Result<HolderDecl, Error> {
         Ok(HolderDecl {
             pos,
@@ -172,6 +181,7 @@ impl Made for HolderLineParts {
 
 impl Made for RightDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Right(Box::new(RightDecl {
             actor: self.actor.expect(READ),
@@ -187,6 +197,7 @@ impl Made for RightDeclarationParts {
 
 impl Made for ClassDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Class {
             name: self.name.expect(READ),
@@ -213,6 +224,7 @@ fn mark(personal: bool, secret: bool, unmarked: bool) -> Option<Mark> {
 
 impl Made for AttributeLineParts {
     type Object = AttrDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<AttrDecl, Error> {
         let (spec, range) = self.attribute_type.expect(READ);
         Ok(AttrDecl {
@@ -230,6 +242,7 @@ impl Made for AttributeLineParts {
 
 impl Made for DerivedDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Derived {
             name: self.name.expect(READ),
@@ -242,6 +255,7 @@ impl Made for DerivedDeclarationParts {
 
 impl Made for RuleDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         let (name, name_pos) = self.name.expect(READ);
         Ok(Decl::Rule {
@@ -257,6 +271,7 @@ impl Made for RuleDeclarationParts {
 
 impl Made for ParameterTextParts {
     type Object = ParamDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<ParamDecl, Error> {
         let mut param = self.value_type.or(self.list_type).expect(READ);
         param.name = self.name.expect(READ);
@@ -266,6 +281,7 @@ impl Made for ParameterTextParts {
 
 impl Made for OperationDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Operation {
             name: self.name.expect(READ),
@@ -282,6 +298,7 @@ impl Made for OperationDeclarationParts {
 
 impl Made for CaseLineParts {
     type Object = CaseDecl;
+    #[inline]
     fn made(self, r: &mut Reader, _: Pos) -> Result<CaseDecl, Error> {
         Ok(CaseDecl {
             kind: self.kind_test,
@@ -294,6 +311,7 @@ impl Made for CaseLineParts {
 
 impl Made for StateMachineDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::StateMachine {
             name: self.name.expect(READ),
@@ -307,6 +325,7 @@ impl Made for StateMachineDeclarationParts {
 
 impl Made for StateLineParts {
     type Object = StateDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<StateDecl, Error> {
         Ok(StateDecl {
             name: self.name.expect(READ),
@@ -321,6 +340,7 @@ impl Made for StateLineParts {
 /// The event of a timed transition is `time passes`.
 impl Made for TransitionLineParts {
     type Object = TransitionDecl;
+    #[inline]
     fn made(self, r: &mut Reader, _: Pos) -> Result<TransitionDecl, Error> {
         let (event, after) = match (self.event, self.after) {
             (Some(event), _) => (event, None),
@@ -364,6 +384,7 @@ pub(crate) enum EffectDecl {
 
 impl Made for EffectParts {
     type Object = EffectDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<EffectDecl, Error> {
         Ok(match self.kind.expect(READ) {
             EffectKind::SetEffect => {
@@ -385,6 +406,7 @@ impl Made for EffectParts {
 
 impl Made for AssociationDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Association {
             name: self.name.expect(READ),
@@ -397,6 +419,7 @@ impl Made for AssociationDeclarationParts {
 
 impl Made for EndLineParts {
     type Object = EndDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<EndDecl, Error> {
         let (mult, participant) = self.participant_type.expect(READ);
         Ok(EndDecl {
@@ -411,6 +434,7 @@ impl Made for EndLineParts {
 
 impl Made for ReadingLineParts {
     type Object = ReadingDecl;
+    #[inline]
     fn made(self, _: &mut Reader, pos: Pos) -> Result<ReadingDecl, Error> {
         Ok(ReadingDecl {
             words: self.reading_words.expect(READ),
@@ -421,6 +445,7 @@ impl Made for ReadingLineParts {
 
 impl Made for QueryDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Query(Box::new(QueryDecl {
             name: self.name.expect(READ),
@@ -444,6 +469,7 @@ impl Made for QueryDeclarationParts {
 
 impl Made for RequirementDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         let (name, name_pos) = self.name.expect(READ);
         Ok(Decl::Requirement(Box::new(RequirementDecl {
@@ -459,6 +485,7 @@ impl Made for RequirementDeclarationParts {
 
 impl Made for PreferenceDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         let (name, name_pos) = self.name.expect(READ);
         Ok(Decl::Preference(Box::new(PreferenceDecl {
@@ -485,6 +512,7 @@ impl Made for PreferenceDeclarationParts {
 
 impl Made for InstanceDeclarationParts {
     type Object = Decl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
         Ok(Decl::Instance(Box::new(InstanceDecl {
             class: self.class_name.expect(READ),
@@ -497,6 +525,7 @@ impl Made for InstanceDeclarationParts {
 
 impl Made for SlotLineParts {
     type Object = SlotDecl;
+    #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<SlotDecl, Error> {
         Ok(SlotDecl {
             name: self.feature.expect(READ),

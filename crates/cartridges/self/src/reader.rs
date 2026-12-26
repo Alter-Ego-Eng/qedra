@@ -21,7 +21,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use qed_cartridge_api::CartridgeError;
-use qed_cartridge_api::rust::{ident as rust_ident, snake};
 use qed_model::grammar::reading::{
     Atom, Decision, Reader, Reading, items, name_ends, reader, refs, symbol,
 };
@@ -29,13 +28,8 @@ use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::tuml::syntax::RESERVED;
 use qed_model::tuml::syntax::model_words::{NO_VALUE, PARSED};
 
-/// The parts of the objects of a class: a field for each attribute read,
-/// with its Rust type, and the kinds chosen by `#Kind`.
-#[derive(Default)]
-struct Parts {
-    fields: Vec<(String, String)>,
-    kinds: Vec<String>,
-}
+mod terms;
+use terms::{Mode, Parts, alias, assigned, field, kept, left_of_shared, taken};
 
 struct Compiler<'g> {
     g: &'g PrintingGrammar,
@@ -60,35 +54,6 @@ struct Compiler<'g> {
     found: Vec<String>,
     /// The functions that read what several kinds share.
     functions: String,
-}
-
-/// What the alternatives of a decision are.
-enum Mode {
-    /// Parts of the object being read.
-    Fill,
-    /// Kinds, each read by its rule, which gives the value of the decision.
-    Kinds,
-    /// What is left of kinds whose first words were read into the parts of
-    /// the last one, in the fields named.
-    Shared {
-        rules: Vec<String>,
-        fields: Vec<String>,
-    },
-}
-
-/// `TUML_UPPER`, `attribute_type` as the name of a type: `TumlUpper`,
-/// `AttributeType`.
-fn alias(name: &str) -> String {
-    name.split('_')
-        .map(|w| {
-            let w = w.to_lowercase();
-            w[..1].to_uppercase() + &w[1..]
-        })
-        .collect()
-}
-
-fn field(attribute: &str) -> String {
-    rust_ident(&snake(attribute))
 }
 
 impl<'g> Compiler<'g> {
@@ -245,9 +210,7 @@ impl<'g> Compiler<'g> {
                     self.line(&format!("r.dash_called({what:?})?;"));
                 }
                 self.found.clear();
-                self.line(&format!("if let Some(v) = r.item({read})? {{"));
-                self.line(&format!("    p.{}.push(v);", field(attribute)));
-                self.line("}");
+                self.line(&format!("r.item({read}, &mut p.{})?;", field(attribute)));
                 continue;
             }
             let rest: Vec<Term> = items[i..]
@@ -573,9 +536,7 @@ impl<'g> Compiler<'g> {
                 self.found.clear();
                 let read = self.object_read(rule)?;
                 if self.entry && self.turns > 0 {
-                    self.line(&format!("if let Some(v) = r.resume({read})? {{"));
-                    self.line(&format!("    p.{to}.push(v);"));
-                    self.line("}");
+                    self.line(&format!("r.resume({read}, &mut p.{to})?;"));
                     return Ok(());
                 }
                 format!("{read}(r)?")
@@ -992,63 +953,6 @@ impl<'g> Compiler<'g> {
             }
         }
         Ok(out)
-    }
-}
-
-/// The fields `t` keeps a value in.
-fn kept(t: &Term, out: &mut Vec<String>) {
-    match t {
-        Term::Assignment { term, .. } if matches!(&**term, Term::Lexeme { class } if NO_VALUE.contains(&class.as_str())) =>
-            {}
-        Term::Assignment { attribute, .. } => {
-            let f = field(attribute);
-            if !out.contains(&f) {
-                out.push(f);
-            }
-        }
-        t => t.children().into_iter().for_each(|x| kept(x, out)),
-    }
-}
-
-/// The last alternative a decision takes.
-fn taken(d: &Decision) -> Option<usize> {
-    match d {
-        Decision::Take(i) => Some(*i),
-        Decision::Test { tests, default, .. } => tests
-            .iter()
-            .filter_map(|t| taken(&t.1))
-            .chain(*default)
-            .max(),
-        Decision::Shared { rests, .. } => rests.iter().map(|r| r.0).max(),
-    }
-}
-
-/// The rules read into an object after what kinds share.
-fn left_of_shared(d: &Decision, out: &mut Vec<String>) {
-    match d {
-        Decision::Take(_) => {}
-        Decision::Test { tests, .. } => tests.iter().for_each(|t| left_of_shared(&t.1, out)),
-        Decision::Shared { rests, .. } => {
-            for t in rests.iter().flat_map(|r| &r.1) {
-                if let Term::RuleRef { rule } = t
-                    && !out.contains(rule)
-                {
-                    out.push(rule.clone());
-                }
-            }
-        }
-    }
-}
-
-/// The rules `t` reads an attribute's value with.
-fn assigned<'t>(t: &'t Term, out: &mut Vec<&'t str>) {
-    match t {
-        Term::Assignment { term, .. } => {
-            if let Term::RuleRef { rule } = &**term {
-                out.push(rule);
-            }
-        }
-        t => t.children().into_iter().for_each(|x| assigned(x, out)),
     }
 }
 

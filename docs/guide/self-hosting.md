@@ -803,21 +803,45 @@ messages say less, and it refuses parts out of the grammar's order.
 
 Models are read from their printing grammar as well
 ([`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf),
-`generated/self/rust/model_parser.rs`): their head, classes and their
-attributes, derived values, rules, operations and instances; types,
-values, conditions and the other declarations are left to the model
-parser. A name of several words has no mark where it ends, so the
-grammar says it, before its first rule:
+`generated/self/rust/model_parser.rs`), and since 2026-12-26 that is the
+parser qed uses: `qed check`, `qed fmt`, `qed apply`, the editor and
+completion read every declaration with it, straight into the syntax tree
+that names are resolved in. Types, bounds, patterns, values and
+conditions are left to the model parser. A name of several words has no
+mark where it ends, so the grammar says it, before its first rule:
 
 ```
 ? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 ```
 
 A name also ends where the next words begin what its rule reads after
-it, which the self cartridge finds in the grammar: `The total flow of a
-Pump` ends before `of a`, `Operation fill for a Tank` before `for a`.
-The compiled reader reads every model of the repository, its sessions
-and this documentation into the same syntax and IR as the hand-written
-parser, which still reads models: it recovers after an error at the next
-declaration, where the hand-written parser resumes at the next
-attribute, and it takes 9% more instructions.
+it, which the self cartridge finds in the grammar: `Operation fill for a
+Tank` ends before `for a`.
+
+What an error says is in the grammar too. `? expected a class name ?`
+names the part after it, and as the last alternative of a choice says
+what was expected when no other begins:
+
+```
+instance_declaration returns InstanceDeclaration =
+    "The" ? expected a class name ? className=TUML_LAST …
+    ( "has" ? glue ? ":" … | ? glue ? "." … | ? expected "has:" or "." ? ) ;
+```
+
+So a change of the language is a change of its grammar: the printer, the
+reader, its error messages, where it resumes after an error and what the
+editor offers follow from it. After an error, reading resumes at the next
+item of the list it is in, or at the next declaration; a word left out
+before an article (`Rule "positive" a Pump:`) is reported and read on.
+
+The hand-written reading of models, some 1,500 lines, left the library
+for its tests, as the oracle of the compiled one
+(`crates/model/src/tuml/syntax/by_hand/`). They read the same syntax and
+IR from every model of the repository, its sessions and this
+documentation. On 82,000 models broken in one word each (left out,
+doubled, misspelt, exchanged), every error of the compiled reader is as
+good as the hand-written one's: at the same place or further, naming all
+it names, offering all it offers; the few places where the two say
+different things are listed in the test, each with why the compiled
+reader's is the better one. At every other word of the corpus, both offer
+the same for completion.

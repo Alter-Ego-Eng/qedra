@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-whole-lists/before.tuml",
+  "change": "Let the sentences of a right and of a preference hold their whole lists of actions and of conflicts (step 56b): the printing grammar writes `a, b and c` itself, as the grammar of patches does, and a reader compiled from it reads the list once, without knowing which item is the last.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A PreferenceDeclaration is a kind of Block and has:\n  > `Preference \"quiet nights\" for a Room:` with its condition, weight,\n  > conditions of application, conflicts, source and fix.\n    - name: text\n    - article: text\n    - class name: text\n    - condition: Expr\n    - weight: integer\n    - applies: optional Expr\n    - conflicts: list of text\n      > The preferences it conflicts with, joined by commas, the last\n      > after `and`.\n    - source: text\n    - fixes: list of Effect\n      > `set the X to …`, joined by `and`.\n    - description: optional text\n\n  A RightDeclaration is a kind of Block and has:\n  > `An Editor may create, change and delete a Project of its team.`, or\n  > `A Viewer may query the team projects.`\n    - article: text\n    - actor: text\n    - actions: list of text\n      > The actions, joined by commas, the last after `and`.\n    - class name: optional text\n      > The class, after its article.\n    - owner end: optional text\n      > `of its team`.\n    - query: optional text\n    - caller: optional text\n      > `with the caller as the wanted`: the parameter.\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

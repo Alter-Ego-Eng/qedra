@@ -385,10 +385,11 @@ impl<'t> Parser<'t> {
     fn upper(&mut self, what: &'static str) -> Result<Ident, Error> {
         self.probe(self.i, Probe::Upper(what));
         let pos = self.pos();
-        match self.peek().clone() {
-            Tok::Word(w) if is_upper(&w) => {
+        match self.peek() {
+            Tok::Word(w) if is_upper(w) => {
+                let text = w.clone();
                 self.bump();
-                Ok(Ident { text: w, pos })
+                Ok(Ident { text, pos })
             }
             _ => self.error(&format!("{what} starting with a capital letter")),
         }
@@ -468,13 +469,12 @@ impl<'t> Parser<'t> {
     }
     /// An optional description token.
     pub(crate) fn description(&mut self) -> Option<String> {
-        match self.peek().clone() {
-            Tok::Description(text) => {
-                self.bump();
-                Some(text)
-            }
-            _ => None,
-        }
+        let Tok::Description(text) = self.peek() else {
+            return None;
+        };
+        let text = text.clone();
+        self.bump();
+        Some(text)
     }
 
     fn article(&mut self) -> Result<(), Error> {

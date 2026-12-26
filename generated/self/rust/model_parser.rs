@@ -325,9 +325,7 @@ pub(crate) fn read_document(r: &mut Reader) -> Result<<DocumentParts as Made>::O
     let p = &mut parts;
     p.head = Some(read_head(r)?);
     while !r.at_end() {
-        if let Some(v) = r.resume(read_block)? {
-            p.blocks.push(v);
-        }
+        r.resume(read_block, &mut p.blocks)?;
     }
     parts.made(r, at)
 }
@@ -503,13 +501,9 @@ pub(crate) fn read_enumeration(r: &mut Reader) -> Result<<EnumerationParts as Ma
             p.listed = true;
             p.description = r.description();
             r.dash_called("\"-\" and an enumeration value on each line (a description of a one-line enumeration goes after its \".\")")?;
-            if let Some(v) = r.item(read_listed_value)? {
-                p.values.push(v);
-            }
+            r.item(read_listed_value, &mut p.values)?;
             while r.at(&Tok::Dash) {
-                if let Some(v) = r.item(read_listed_value)? {
-                    p.values.push(v);
-                }
+                r.item(read_listed_value, &mut p.values)?;
             }
         } else {
             r.bump();
@@ -631,13 +625,9 @@ pub(crate) fn read_actor_declaration(r: &mut Reader) -> Result<<ActorDeclaration
         r.word("by")?;
         r.punct(Tok::Colon)?;
         p.description = r.description();
-        if let Some(v) = r.item(read_holder_line)? {
-            p.holders.push(v);
-        }
+        r.item(read_holder_line, &mut p.holders)?;
         while r.at(&Tok::Dash) {
-            if let Some(v) = r.item(read_holder_line)? {
-                p.holders.push(v);
-            }
+            r.item(read_holder_line, &mut p.holders)?;
         }
     } else if r.at(&Tok::Period) {
         r.bump();
@@ -793,13 +783,9 @@ pub(crate) fn read_operation_parameter(r: &mut Reader) -> Result<<ParameterTextP
 
 fn r_operation_body(r: &mut Reader, p: &mut OperationDeclarationParts) -> Result<(), Error> {
     p.description = r.description();
-    if let Some(v) = r.item(read_case_line)? {
-        p.cases.push(v);
-    }
+    r.item(read_case_line, &mut p.cases)?;
     while r.at(&Tok::Dash) {
-        if let Some(v) = r.item(read_case_line)? {
-            p.cases.push(v);
-        }
+        r.item(read_case_line, &mut p.cases)?;
     }
     Ok(())
 }
@@ -938,13 +924,9 @@ fn r_class_rest(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Err
 
 fn r_class_body(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Error> {
     p.description = r.description();
-    if let Some(v) = r.item(read_attribute_line)? {
-        p.attributes.push(v);
-    }
+    r.item(read_attribute_line, &mut p.attributes)?;
     while r.at(&Tok::Dash) {
-        if let Some(v) = r.item(read_attribute_line)? {
-            p.attributes.push(v);
-        }
+        r.item(read_attribute_line, &mut p.attributes)?;
     }
     Ok(())
 }
@@ -1031,13 +1013,9 @@ pub(crate) fn read_instance_declaration(r: &mut Reader) -> Result<<InstanceDecla
         r.bump();
         r.punct(Tok::Colon)?;
         p.description = r.description();
-        if let Some(v) = r.item(read_slot_line)? {
-            p.slots.push(v);
-        }
+        r.item(read_slot_line, &mut p.slots)?;
         while r.at(&Tok::Dash) {
-            if let Some(v) = r.item(read_slot_line)? {
-                p.slots.push(v);
-            }
+            r.item(read_slot_line, &mut p.slots)?;
         }
     } else if r.at(&Tok::Period) {
         r.bump();
@@ -1131,13 +1109,9 @@ pub(crate) fn read_state_machine_declaration(r: &mut Reader) -> Result<<StateMac
                     p.listed = true;
                     r.bump();
                     r.bump();
-                    if let Some(v) = r.item(read_listed_state)? {
-                        p.states.push(v);
-                    }
+                    r.item(read_listed_state, &mut p.states)?;
                     while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_UPPER, "a state name") {
-                        if let Some(v) = r.item(read_listed_state)? {
-                            p.states.push(v);
-                        }
+                        r.item(read_listed_state, &mut p.states)?;
                     }
                 } else {
                     r.bump();
@@ -1159,9 +1133,7 @@ pub(crate) fn read_state_machine_declaration(r: &mut Reader) -> Result<<StateMac
         return Err(r.error_value("\"-\" and the states"));
     }
     while r.at(&Tok::Dash) {
-        if let Some(v) = r.item(read_transition_line)? {
-            p.transitions.push(v);
-        }
+        r.item(read_transition_line, &mut p.transitions)?;
     }
     parts.made(r, at)
 }
@@ -1332,22 +1304,14 @@ pub(crate) fn read_association_declaration(r: &mut Reader) -> Result<<Associatio
     r.punct(Tok::Colon)?;
     p.description = r.description();
     r.dash_called("\"-\" (an association has at least two ends)")?;
-    if let Some(v) = r.item(read_end_line)? {
-        p.ends.push(v);
-    }
+    r.item(read_end_line, &mut p.ends)?;
     r.dash_called("\"-\" (an association has at least two ends)")?;
-    if let Some(v) = r.item(read_end_line)? {
-        p.ends.push(v);
-    }
+    r.item(read_end_line, &mut p.ends)?;
     while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_LOWER, "an association end name") {
-        if let Some(v) = r.item(read_end_line)? {
-            p.ends.push(v);
-        }
+        r.item(read_end_line, &mut p.ends)?;
     }
     while r.at(&Tok::Dash) {
-        if let Some(v) = r.item(read_reading_line)? {
-            p.readings.push(v);
-        }
+        r.item(read_reading_line, &mut p.readings)?;
     }
     parts.made(r, at)
 }
@@ -1513,13 +1477,9 @@ pub(crate) fn read_requirement_declaration(r: &mut Reader) -> Result<<Requiremen
     if r.at(&Tok::Colon) {
         r.bump();
         p.description = r.description();
-        if let Some(v) = r.item(Reader::tuml_trace)? {
-            p.items.push(v);
-        }
+        r.item(Reader::tuml_trace, &mut p.items)?;
         while r.at(&Tok::Dash) {
-            if let Some(v) = r.item(Reader::tuml_trace)? {
-                p.items.push(v);
-            }
+            r.item(Reader::tuml_trace, &mut p.items)?;
         }
     } else if r.at(&Tok::Period) {
         r.bump();

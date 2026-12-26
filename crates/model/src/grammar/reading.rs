@@ -884,4 +884,47 @@ mod tests {
             vec!["a: no reader for the class FOO".to_string()]
         );
     }
+
+    /// Kinds that no words tell apart but that begin alike are read once,
+    /// then decided; other choices are tested word by word, a class of
+    /// words as the words it is made of.
+    #[test]
+    fn kinds_that_begin_alike_are_read_once() {
+        let g = parse_ebnf(
+            "tuml.print",
+            "block returns Block = #A a | #B b | #C c | ? expected a declaration ? ;\n\
+             a returns A = article=TUML_ARTICLE name=TUML_UPPER [ \",\" other=TUML_UPPER \",\" ] \"is\" \"text\" ;\n\
+             b returns B = article=TUML_ARTICLE name=TUML_UPPER [ \",\" other=TUML_UPPER \",\" ] \"has\" ;\n\
+             c returns C = \"A\" \"text\" \"has\" ;",
+        )
+        .unwrap();
+        assert_eq!(check(&g), Vec::<String>::new());
+        let r = Reading::new(&g);
+        let Term::Alternatives { options } = &g.rules[0].body else {
+            panic!()
+        };
+        let Decision::Test {
+            tests, expected, ..
+        } = r.choice(options).unwrap().decision
+        else {
+            panic!()
+        };
+        assert_eq!(expected, "a declaration");
+        let word = |w: &str| vec![Atom::Word(w.into())];
+        assert_eq!(tests[0].0, word("A"));
+        assert_eq!(tests[1].0, word("An"));
+        // `An`, a capitalised name, then `,`: the first three parts are
+        // read once, and `is` or `has` decides.
+        let Decision::Test { tests, .. } = &tests[1].1 else {
+            panic!()
+        };
+        let Decision::Test { tests, .. } = &tests[0].1 else {
+            panic!("{tests:?}")
+        };
+        let comma = tests.iter().find(|t| t.0 == word(",")).unwrap();
+        let Decision::Shared { prefix, rests, .. } = &comma.1 else {
+            panic!("{comma:?}")
+        };
+        assert_eq!((prefix.len(), rests.len()), (3, 2));
+    }
 }

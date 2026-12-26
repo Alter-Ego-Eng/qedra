@@ -18,8 +18,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::rust::{ident as rust_ident, snake};
-use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::structure::{Base, Field, Record, Shape, Structure};
+use qed_model::{grammar::printing::as_printed, grammars::*};
 
 /// What a value is where the grammar prints it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -251,7 +251,7 @@ fn reads_object(t: &Term, reads: &BTreeSet<&str>) -> bool {
 fn must_fit(t: &Term) -> bool {
     match t {
         Term::Layout {
-            kind: qed_model::grammars::LayoutKind::Fits,
+            kind: LayoutKind::Fits,
             ..
         } => true,
         Term::Sequence { items } => items.first().is_some_and(must_fit),
@@ -905,12 +905,9 @@ pub fn compile(
     module: &str,
     fragments: &[(&str, &str)],
 ) -> Result<String, CartridgeError> {
-    Compiler::new(
-        &qed_model::grammar::printing::as_printed(grammar),
-        structures,
-    )
-    .and_then(|c| c.compile(entry, source, module, fragments))
-    .map_err(|e| CartridgeError::Transformation(format!("{}: {e}", grammar.name)))
+    Compiler::new(&as_printed(grammar), structures)
+        .and_then(|c| c.compile(entry, source, module, fragments))
+        .map_err(|e| CartridgeError::Transformation(format!("{}: {e}", grammar.name)))
 }
 
 /// The lists a term takes items from itself (`x+=…`).

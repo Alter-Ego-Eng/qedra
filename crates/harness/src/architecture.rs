@@ -93,9 +93,12 @@ pub fn owner<'p>(parts: &'p [Part], file: &str) -> Option<&'p Part> {
         .max_by_key(|p| p.path.len())
 }
 
-/// Whether a file is a test, counted apart: under a `tests` directory.
+/// Whether a file is a test, counted apart: under a `tests` directory, or
+/// what the tests keep of hand-written code a generated part replaced, their
+/// oracle (`by_hand`, compiled for tests only).
 fn is_test(file: &str) -> bool {
-    file.split('/').any(|c| c == "tests")
+    file.split('/')
+        .any(|c| c == "tests" || c == "by_hand" || c == "by_hand.rs")
 }
 
 /// The source files of qed, relative to `root`, sorted.

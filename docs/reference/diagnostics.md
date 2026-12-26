@@ -14,8 +14,9 @@ pump.tuml:29:105: error: unknown state Programed
 2 errors
 ```
 
-- Syntax: every error; the parser resumes at the next transition or
-  attribute of the same list, or else at the next declaration (in a patch,
+- Syntax: every error; the parser resumes at the next item of the
+  same list (an attribute, a value, a state, a transition, a case, an end,
+  a holder), or else at the next declaration (in a patch,
   at the next `Add`, `Replace` or `Remove` at the start of a line).
 - Names: every name that does not resolve, also when another part of the
   text has a syntax error (a name written in the lines a syntax error made

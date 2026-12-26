@@ -475,17 +475,19 @@ impl Parser<'_> {
 
 /// Recovery.
 impl Parser<'_> {
-    /// Reads an object of the first rule with `read`. Recovering, an error
+    /// Reads an object of the first rule with `read`, into `to`. Recovering, an error
     /// is kept and reading resumes at the next word at the start of a line.
     pub(crate) fn resume<T>(
         &mut self,
         read: fn(&mut Self) -> Result<T, Error>,
-    ) -> Result<Option<T>, Error> {
+        to: &mut Vec<T>,
+    ) -> Result<(), Error> {
         let start = self.i;
         match read(self) {
             Ok(v) => {
                 self.lines.push(self.tokens[start].pos.line);
-                Ok(Some(v))
+                to.push(v);
+                Ok(())
             }
             Err(e) if self.recover => {
                 self.errors.push(e);
@@ -497,13 +499,13 @@ impl Parser<'_> {
                     self.skip_declaration();
                 }
                 self.mark_skipped(start);
-                Ok(None)
+                Ok(())
             }
             Err(e) => Err(e),
         }
     }
 
-    /// Reads an item of a list: `-`, then what `read` reads. Recovering,
+    /// Reads an item of a list into `to`: `-`, then what `read` reads. Recovering,
     /// an error in it is kept and reading resumes at the next item of the
     /// list, or at the next declaration (at the end of the text there is
     /// nothing to resume at, and what the end allows stays as the error
@@ -511,17 +513,21 @@ impl Parser<'_> {
     pub(crate) fn item<T>(
         &mut self,
         read: fn(&mut Self) -> Result<T, Error>,
-    ) -> Result<Option<T>, Error> {
+        to: &mut Vec<T>,
+    ) -> Result<(), Error> {
         let start = self.i;
         self.dash = self.pos();
         self.punct(Tok::Dash)?;
         match read(self) {
-            Ok(v) => Ok(Some(v)),
+            Ok(v) => {
+                to.push(v);
+                Ok(())
+            }
             Err(e) if self.recover && *self.peek() != Tok::Eof => {
                 self.errors.push(e);
                 self.skip_item(start);
                 self.mark_skipped(start);
-                Ok(None)
+                Ok(())
             }
             Err(e) => Err(e),
         }
