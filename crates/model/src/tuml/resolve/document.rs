@@ -12,10 +12,13 @@ impl Resolver {
         let mut imported_formats = Vec::new();
         for m in used {
             for f in &m.formats {
+                // A shipped kind is the same in every model that names it.
                 if r.names.insert(f.name.clone()) {
                     r.origin.insert(f.name.clone(), m.name.clone());
-                    r.formats.insert(f.name.clone());
-                    imported_formats.push(f.clone());
+                    r.formats.insert(f.name.clone(), f.clone());
+                    if !f.shipped {
+                        imported_formats.push(f.clone());
+                    }
                 }
             }
             for e in &m.enums {
@@ -155,16 +158,7 @@ impl Resolver {
                     e.description = description.clone();
                     model.enums.push(e);
                 }
-                Decl::Format {
-                    name,
-                    pattern,
-                    description,
-                } => model.formats.push(crate::ir::TextFormat {
-                    id: name.text.clone(),
-                    name: name.text.clone(),
-                    pattern: pattern.clone(),
-                    description: description.clone(),
-                }),
+                Decl::Format { .. } => model.formats.push(texts::declared(decl)),
                 Decl::Class {
                     name,
                     synonyms,
@@ -636,6 +630,7 @@ impl Resolver {
         model.enums.drain(..n_enums);
         model.formats.drain(..n_formats);
         model.classes.drain(..n_classes);
+        crate::kinds::add_shipped(&mut model);
         model
     }
 }

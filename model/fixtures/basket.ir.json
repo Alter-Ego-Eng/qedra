@@ -20,6 +20,7 @@
             "upper": 8
           },
           "name": "items",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 50,
@@ -56,6 +57,7 @@
             "upper": 1
           },
           "name": "heavy",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 8,
@@ -92,6 +94,7 @@
             "upper": 1
           },
           "name": "load",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 900,
@@ -176,6 +179,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "weight",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 50,
@@ -184,6 +188,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"

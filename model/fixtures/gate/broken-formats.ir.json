@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "shortId",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -45,6 +46,7 @@
             "upper": 1
           },
           "name": "longId",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -74,6 +76,7 @@
             "upper": 1
           },
           "name": "count",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -110,6 +113,8 @@
     {
       "description": null,
       "id": "RunId",
+      "length": null,
+      "minimumLength": null,
       "name": "RunId",
       "pattern": {
         "PatternSequence": {
@@ -143,11 +148,16 @@
             }
           ]
         }
-      }
+      },
+      "sensitivity": null,
+      "shipped": false,
+      "synonyms": []
     },
     {
       "description": null,
       "id": "Bad",
+      "length": null,
+      "minimumLength": null,
       "name": "Bad",
       "pattern": {
         "PatternSequence": {
@@ -173,7 +183,10 @@
             }
           ]
         }
-      }
+      },
+      "sensitivity": null,
+      "shipped": false,
+      "synonyms": []
     }
   ],
   "instances": [],
@@ -197,7 +210,9 @@
           "length": 9,
           "minimumLength": 12,
           "name": "title",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -213,7 +228,9 @@
           "length": 10,
           "minimumLength": null,
           "name": "tags",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -229,7 +246,9 @@
           "length": 9,
           "minimumLength": null,
           "name": "code",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -247,6 +266,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 9,
@@ -255,6 +275,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"

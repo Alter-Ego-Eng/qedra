@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -59,6 +60,7 @@
             "upper": 1
           },
           "name": "email",
+          "namedKind": null,
           "range": null,
           "sensitivity": "Personal",
           "synonyms": [],
@@ -84,6 +86,7 @@
             "upper": 1
           },
           "name": "accessCode",
+          "namedKind": null,
           "range": null,
           "sensitivity": "Secret",
           "synonyms": [],
@@ -109,6 +112,7 @@
             "upper": 1
           },
           "name": "key",
+          "namedKind": null,
           "range": null,
           "sensitivity": "Secret",
           "synonyms": [],
@@ -134,6 +138,7 @@
             "upper": 1
           },
           "name": "pin",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9999,
@@ -166,6 +171,7 @@
             "upper": 1
           },
           "name": "doctor",
+          "namedKind": null,
           "range": null,
           "sensitivity": "Personal",
           "synonyms": [],

@@ -95,6 +95,7 @@
             "upper": 1
           },
           "name": "mode",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -124,6 +125,7 @@
             "upper": 1
           },
           "name": "storeys",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 3,
@@ -274,6 +276,7 @@
             "upper": 1
           },
           "name": "area",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 200,
@@ -324,6 +327,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 5,

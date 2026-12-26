@@ -3,7 +3,8 @@ Values marked as personal data or as secrets (step 58).
 
 - S.Sensitive: `personal data` and `secret` are said of a value, not of an
   object it refers to; a secret is a single text, optional or not, with no
-  initial value, and not the caller who creates the object.
+  initial value, and not the caller who creates the object; a parameter may
+  be personal data (step 59), never a secret.
 - R.Secret: nothing in the model reads or sets a secret. The check walks the
   canonical form of the model, not a list of the places that may name an
   attribute: a construct added later is covered at once.
@@ -35,19 +36,37 @@ partial def names (id : String) : QedJson.Json → Nat
 
 def unread (m : Model) (a : Attribute) : Bool := names a.id (QedJson.toJson m) == 0
 
+/-- The marked parameters, each with its element. -/
+def params (m : Model) : List (Id × Parameter) :=
+  (m.operations.toList.flatMap fun o => (o.params.toList ++ [o.result]).map (o.id, ·))
+  ++ ((smTransitions m).flatMap fun q => q.2.event.params.toList.map (q.2.id, ·))
+  ++ (m.queries.toList.flatMap fun q => q.params.toList.map (q.id, ·))
+  ++ (m.classes.toList.flatMap fun c => c.invariants.toList.flatMap fun i =>
+      i.params.toList.map (i.id, ·))
+
+/-- A parameter may be personal data, never a secret: what an operation is
+given is in reach of every part it passes through. -/
+def paramOk (p : Parameter) : Bool :=
+  p.sensitivity != some .Secret && match p.type with
+    | .ClassTypeRef _ => false
+    | _ => true
+
 inductive Task where
+  | param (element : Id) (p : Parameter)
   | mark (a : Attribute)
   | secret (a : Attribute)
 
 def tasks (m : Model) : List Task :=
   ((attributes m).filter (·.sensitivity.isSome)).map .mark
     ++ ((attributes m).filter (·.sensitivity == some .Secret)).map .secret
+    ++ ((params m).filter (·.2.sensitivity.isSome)).map (fun q => .param q.1 q.2)
 
 /-! ## Specification -/
 
 def Good (m : Model) : Task → Prop
   | .mark a => markOk a = true
   | .secret a => unread m a = true
+  | .param _ p => paramOk p = true
 
 def Spec (m : Model) : Prop := ∀ t ∈ tasks m, Good m t
 
@@ -64,6 +83,12 @@ def taskCheck (m : Model) : Task → Option Diagnostic
       s!"{a.name} is a secret, but the model reads it, sets it or gives it in a query, a rule, an event, an actor or an instance"
       "leave the secret out: it is given when the object is made or changed, and never read back; for a value the model works with, write \"personal data\"")
 
+  | .param e p => require (paramOk p = true) (err e ModelRule.SSensitive
+      s!"the parameter {words p.name} is marked {if p.sensitivity == some .Secret then "secret, but a secret is given only with its object" else "personal data, but is an object, not a value"}"
+      (if p.sensitivity == some .Secret
+        then "make the secret an attribute, given when the object is made or changed"
+        else "mark the attributes of the object that are about a person"))
+
 def check (m : Model) : List Diagnostic := report (tasks m) (taskCheck m)
 
 /-! ## Soundness -/
@@ -76,6 +101,10 @@ theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good
     exact require_sound h
   | secret a =>
     show unread m a = true
+    unfold taskCheck at h
+    exact require_sound h
+  | param e p =>
+    show paramOk p = true
     unfold taskCheck at h
     exact require_sound h
 

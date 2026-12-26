@@ -93,6 +93,8 @@ pub(crate) fn objects(
                 ));
             }
             let p = Parameter {
+                named_kind: a.named_kind.clone(),
+                sensitivity: a.sensitivity.clone(),
                 name: a.name.clone(),
                 r#type: a.r#type.clone(),
                 range: a.range.clone(),

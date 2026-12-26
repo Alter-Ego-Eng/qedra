@@ -188,6 +188,17 @@
         "name": {
           "type": "string"
         },
+        "namedKind": {
+          "anyOf": [
+            {
+              "$ref": "types.v1.schema.json#/$defs/NamedKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of text the attribute is declared of (`email address`)."
+        },
         "range": {
           "anyOf": [
             {
@@ -201,7 +212,7 @@
         "sensitivity": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Sensitivity"
+              "$ref": "types.v1.schema.json#/$defs/Sensitivity"
             },
             {
               "type": "null"
@@ -1042,14 +1053,6 @@
         "actions"
       ],
       "type": "object"
-    },
-    "Sensitivity": {
-      "description": "How a value is protected. Personal data is about a person: it is left\nout of logs, traces and errors. A secret is a text only its owner\nknows: it is also never given back, and stored only as a hash that a\nguess can be checked against.",
-      "enum": [
-        "Personal",
-        "Secret"
-      ],
-      "type": "string"
     }
   },
   "$id": "https://qed.dev/schema/ir/qed.v1.schema.json",

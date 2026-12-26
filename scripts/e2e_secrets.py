@@ -88,6 +88,18 @@ check("no answer holds a secret, a hash or their names",
       answers)
 check("the personal data is given to who may read it", first["email"] == PERSON, first)
 
+# A kind of text (`email address`) brings its format; a query asked with
+# personal data takes it in the body, since an address is logged on its way.
+BY_EMAIL = "/api/patients/queries/patients-by-email"
+status, found = call("POST", BY_EMAIL, {"wanted": PERSON})
+check("a query is asked with personal data in its body",
+      status == 200 and [p["id"] for p in found] == [id], (status, found))
+check("not in its address", call("GET", BY_EMAIL + "?wanted=nobody")[0] == 405)
+for wrong in ("no-at-sign.example", "two@at@signs", "a space@example.org", "a@" + "x" * 260):
+    for status, answer in (patient(email=wrong), call("POST", BY_EMAIL, {"wanted": wrong})):
+        check(f"a text of another form is refused, not repeated ({wrong[:20]})",
+              status == 422 and wrong not in json.dumps(answer), (status, answer))
+
 hashes = sql('SELECT "hash" FROM "patient_access_code_secret"')
 check("the database holds an Argon2id hash", hashes.startswith("$argon2id$v=19$m=19456,t=2,p=1$"), hashes)
 dump = subprocess.run(COMPOSE + ["exec", "-T", "database", "pg_dump", "-U", "postgres", "clinic"],

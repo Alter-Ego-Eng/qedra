@@ -1,0 +1,1 @@
+- Parameters can be personal data: `Query patients by email with wanted (text of at most 254 characters, personal data)`. Generators that do not protect personal data refuse them, as they refuse such attributes.

@@ -52,6 +52,8 @@ pub fn summary(text: &str) -> String {
 pub enum ElementKind {
     Model,
     Enum,
+    /// A kind of text: `A RunId is text written as …`.
+    TextFormat,
     Literal,
     Class,
     Attribute,
@@ -80,6 +82,7 @@ impl ElementKind {
         match self {
             ElementKind::Model => "model",
             ElementKind::Enum => "enumeration",
+            ElementKind::TextFormat => "kind of text",
             ElementKind::Literal => "value",
             ElementKind::Class => "class",
             ElementKind::Attribute => "attribute",

@@ -149,6 +149,8 @@ impl Resolver {
                     return None;
                 }
                 scope_params.push(Parameter {
+                    named_kind: None,
+                    sensitivity: None,
                     minimum_length: None,
                     fewest: None,
                     format: None,
@@ -471,6 +473,8 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,
@@ -541,6 +545,8 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,
@@ -663,6 +669,8 @@ impl Resolver {
             }
         }
         let param = |name: &str| Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,
@@ -746,6 +754,8 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,
@@ -801,6 +811,8 @@ impl Resolver {
         }
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,
@@ -871,6 +883,8 @@ impl Resolver {
             (&i, crate::ir::PrimType::Int),
         ] {
             params.push(Parameter {
+                named_kind: None,
+                sensitivity: None,
                 minimum_length: None,
                 fewest: None,
                 format: None,

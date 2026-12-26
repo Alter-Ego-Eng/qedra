@@ -1,7 +1,7 @@
 (* Module `declarations` of qed's languages (step 56). Declarations: what a
    model is made of, uses, libraries, queries, requirements, bridges, text
    formats. *)
-? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, condition, value, decimal_measure, typename, range ?
+? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, condition, value, decimal_measure, typename, range, text_length, sensitivity ?
 
 (* A description: lines starting with `>`. *)
 description = DESCLINE { DESCLINE } ;
@@ -96,7 +96,7 @@ case = "-" ( "refuses" | value ) ( "otherwise" | "if" condition ) ;
 
 bridge_parameter = name "(" bridge_type ")" ;
 
-bridge_type = [ "list" "of" ( "exactly" NUMBER | [ "at" "least" NUMBER "and" ] "at" "most" NUMBER ) ] ( decimal_measure | typename ) [ range ] ;
+bridge_type = [ "list" "of" ( "exactly" NUMBER | [ "at" "least" NUMBER "and" ] "at" "most" NUMBER ) ] ( decimal_measure | typename ) [ range ] [ "," sensitivity ] ;
 
 small_article = "a" | "an" ;
 
@@ -104,8 +104,16 @@ article = "A" | "An" ;
 
 (* A text format (`A RunId is text written as an uppercase letter then "-"
    then 2 digits.`): a pattern the whole text matches, its parts joined by
-   `then`. *)
-format_declaration = article UPPER "is" "text" "written" "as" pattern "." [ description ] ;
+   `then`. Or a kind of text with a length or a mark (step 59): `A TaxCode,
+   also called FiscalCode, is text of exactly 16 characters, personal
+   data.` *)
+format_declaration = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] "is" "text" format_facts "." [ description ] ;
+
+format_facts =
+    text_length [ "written" "as" pattern ] [ "," sensitivity ]
+  | "written" "as" pattern [ "," sensitivity ]
+  | "," sensitivity
+  ;
 
 pattern = pattern_part { "then" pattern_part } ;
 

@@ -7,6 +7,8 @@ use super::*;
 pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
     let mut top: Vec<String> = m.enums.iter().map(|e| e.name.clone()).collect();
     top.extend(m.classes.iter().map(|c| c.name.clone()));
+    let kinds = m.formats.iter().filter(|f| !f.shipped);
+    top.extend(kinds.map(|f| f.name.clone()));
     top.extend(m.associations.iter().map(|a| a.name.clone()));
     top.extend(m.instances.iter().map(|i| i.name.clone()));
     let removable = alt(top.iter().map(|n| lit(n)).collect());

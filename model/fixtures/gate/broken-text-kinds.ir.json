@@ -1,0 +1,390 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": "EmailAddress",
+          "id": "Customer.email",
+          "initial": null,
+          "kind": "Value",
+          "length": 9999,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "email",
+          "namedKind": {
+            "kind": "EmailAddress",
+            "ownFormat": false,
+            "ownLength": false,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": "Personal",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": "EmailAddress",
+          "id": "Customer.otherEmail",
+          "initial": null,
+          "kind": "Value",
+          "length": 100,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "otherEmail",
+          "namedKind": {
+            "kind": "EmailAddress",
+            "ownFormat": false,
+            "ownLength": true,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Customer.taxCode",
+          "initial": null,
+          "kind": "Value",
+          "length": 16,
+          "minimumLength": 16,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "taxCode",
+          "namedKind": {
+            "kind": "Nothing",
+            "ownFormat": false,
+            "ownLength": false,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": "Personal",
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "description": null,
+          "format": null,
+          "id": "Customer.title",
+          "initial": null,
+          "kind": "Value",
+          "length": 200,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "title",
+          "namedKind": {
+            "kind": "Title",
+            "ownFormat": false,
+            "ownLength": false,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Customer",
+      "invariants": [],
+      "name": "Customer",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [
+    {
+      "description": null,
+      "id": "TaxCode",
+      "length": 16,
+      "minimumLength": 16,
+      "name": "TaxCode",
+      "pattern": null,
+      "sensitivity": "Personal",
+      "shipped": false,
+      "synonyms": []
+    },
+    {
+      "description": null,
+      "id": "Tiny",
+      "length": 2,
+      "minimumLength": null,
+      "name": "Tiny",
+      "pattern": {
+        "PatternRepeat": {
+          "maximum": 5,
+          "minimum": 5,
+          "pattern": {
+            "PatternCharacters": {
+              "kinds": [
+                "Digit"
+              ],
+              "others": null
+            }
+          }
+        }
+      },
+      "sensitivity": null,
+      "shipped": false,
+      "synonyms": []
+    },
+    {
+      "description": "An address mail is sent to, `ada@example.org`: the form a web browser\naccepts, with one `@` and no space. A domain name in another alphabet is\nwritten in its form of Latin letters.",
+      "id": "EmailAddress",
+      "length": 254,
+      "minimumLength": null,
+      "name": "EmailAddress",
+      "pattern": {
+        "PatternSequence": {
+          "parts": [
+            {
+              "PatternRepeat": {
+                "maximum": null,
+                "minimum": 1,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Letter",
+                      "Digit"
+                    ],
+                    "others": ".!#$%&'*+/=?^_`{|}~-"
+                  }
+                }
+              }
+            },
+            {
+              "PatternText": {
+                "text": "@"
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": null,
+                "minimum": 1,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Letter",
+                      "Digit"
+                    ],
+                    "others": "-"
+                  }
+                }
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": null,
+                "minimum": 0,
+                "pattern": {
+                  "PatternSequence": {
+                    "parts": [
+                      {
+                        "PatternText": {
+                          "text": "."
+                        }
+                      },
+                      {
+                        "PatternRepeat": {
+                          "maximum": null,
+                          "minimum": 1,
+                          "pattern": {
+                            "PatternCharacters": {
+                              "kinds": [
+                                "Letter",
+                                "Digit"
+                              ],
+                              "others": "-"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "sensitivity": "Personal",
+      "shipped": true,
+      "synonyms": [
+        "Email",
+        "MailAddress"
+      ]
+    },
+    {
+      "description": "What a person proves who they are with: only its hash is stored, and it\nis never given back.",
+      "id": "Password",
+      "length": 128,
+      "minimumLength": 8,
+      "name": "Password",
+      "pattern": null,
+      "sensitivity": "Secret",
+      "shipped": true,
+      "synonyms": [
+        "Passphrase"
+      ]
+    },
+    {
+      "description": "A line that names something: a document, a task, a product.",
+      "id": "Title",
+      "length": 200,
+      "minimumLength": null,
+      "name": "Title",
+      "pattern": null,
+      "sensitivity": null,
+      "shipped": true,
+      "synonyms": []
+    }
+  ],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Contacts",
+  "operations": [],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Customer.taxCode"
+            }
+          },
+          "op": "Eq",
+          "rhs": {
+            "ParamRef": {
+              "name": "wanted"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.customersByCode",
+      "joined": null,
+      "list": null,
+      "name": "customersByCode",
+      "ordering": null,
+      "page": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": 16,
+          "minimumLength": 16,
+          "name": "wanted",
+          "namedKind": {
+            "kind": "TaxCode",
+            "ownFormat": false,
+            "ownLength": false,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": "Personal",
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "capacity": null,
+          "decimals": null,
+          "fewest": null,
+          "format": null,
+          "length": 128,
+          "minimumLength": 8,
+          "name": "key",
+          "namedKind": {
+            "kind": "Password",
+            "ownFormat": false,
+            "ownLength": false,
+            "ownMark": false,
+            "ownMinimum": false
+          },
+          "range": null,
+          "sensitivity": "Secret",
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Customer"
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "uses": [],
+  "version": 1
+}

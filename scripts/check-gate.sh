@@ -16,7 +16,7 @@ axioms=$(cd lean && lake env lean ../scripts/gate-axioms.lean)
 echo "$axioms"
 if grep -q sorryAx <<<"$axioms"; then echo "FAIL: the gate theorem depends on sorry"; status=1; fi
 
-for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/fixtures/gate/*.tuml; do
+for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/gate/*.tuml; do
   if QED_CHECK=$gate "$qed" check "$f" >/dev/null; then echo "pass: $f"
   else echo "FAIL (expected to pass): $f"; status=1; fi
 done

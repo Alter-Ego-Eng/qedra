@@ -252,6 +252,11 @@ fn r_attribute_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
                 } else if r.is("secret") {
                     r.keyword("secret")?;
                     p.flag("secret");
+                } else if r.is("not") {
+                    r.keyword("not")?;
+                    r.keyword("personal")?;
+                    r.keyword("data")?;
+                    p.flag("unmarked");
                 } else {
                     return Err(r.expected("a word"));
                 }
@@ -263,6 +268,11 @@ fn r_attribute_line(r: &mut Reader, p: &mut Object) -> Result<(), Error> {
         } else if r.is("secret") {
             r.keyword("secret")?;
             p.flag("secret");
+        } else if r.is("not") {
+            r.keyword("not")?;
+            r.keyword("personal")?;
+            r.keyword("data")?;
+            p.flag("unmarked");
         } else {
             return Err(r.expected("a word"));
         }

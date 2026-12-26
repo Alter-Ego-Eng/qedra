@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-kinds/before.tuml",
+  "change": "Print and read kinds of text with their length and mark, and the marks of parameters.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A FormatDeclaration is a kind of Block and has:\n  > `A RunId is text written as an uppercase letter then \"-\" then 2\n  > digits.`: its parts joined by `then`, then its description; or `A\n  > TaxCode, also called FiscalCode, is text of exactly 16 characters,\n  > personal data.`\n    - article: text\n    - name: text\n    - other names: list of text\n    - length: optional integer\n      > `of at most 80 characters`.\n    - minimum length: optional integer\n    - exact length: optional integer\n    - parts: list of PatternPhrase\n      > None: a kind of text without a pattern.\n    - personal: boolean\n      > `, personal data`.\n    - secret: boolean\n      > `, secret`.\n    - description: optional text\n\nAdd:\n  An AttributeLine has:\n    - unmarked: boolean\n      > `, not personal data`: its kind is, the attribute is not.\n\n  A ParameterText has:\n    - personal: boolean\n    - secret: boolean\n    - unmarked: boolean\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

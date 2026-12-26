@@ -466,10 +466,11 @@ pub enum ModelRule {
     /// single text, neither optional nor a list, with no initial value: the
     /// caller's identity is its value
     SCreator,
-    /// Element: attribute.
+    /// Element: attribute, operation, transition, rule or query.
     /// `personal data` and `secret` are said of a value, not of an object it
-    /// refers to; a secret is a single text, optional or not, with no initial
-    /// value, and not the caller who creates the object
+    /// refers to; a secret is a single text attribute, optional or not, with
+    /// no initial value, and not the caller who creates the object: never a
+    /// parameter
     SSensitive,
     /// Element: attribute.
     /// nothing in the model reads or sets a secret: no rule, derived value,
@@ -491,12 +492,17 @@ pub enum ModelRule {
     /// when it names it, and then not in pages: every pair is read to be
     /// sorted
     QWith,
+    /// Element: attribute, operation, transition, rule or query.
+    /// a value of a kind of text (`email address`) is a text whose kind the
+    /// model declares or qed ships, with the length, the format and the mark
+    /// of the kind wherever it does not state its own
+    RKind,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 102] = [
+    pub const ALL: [Self; 103] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -599,6 +605,7 @@ impl ModelRule {
         Self::RSecret,
         Self::QPage,
         Self::QWith,
+        Self::RKind,
     ];
 
     /// The value's name in the model.
@@ -706,6 +713,7 @@ impl ModelRule {
             Self::RSecret => "RSecret",
             Self::QPage => "QPage",
             Self::QWith => "QWith",
+            Self::RKind => "RKind",
         }
     }
 
@@ -983,7 +991,7 @@ impl ModelRule {
                 "Element: attribute.\nan attribute that holds the caller who creates the object is a\nsingle text, neither optional nor a list, with no initial value: the\ncaller's identity is its value"
             }
             Self::SSensitive => {
-                "Element: attribute.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text, optional or not, with no initial\nvalue, and not the caller who creates the object"
+                "Element: attribute, operation, transition, rule or query.\n`personal data` and `secret` are said of a value, not of an object it\nrefers to; a secret is a single text attribute, optional or not, with\nno initial value, and not the caller who creates the object: never a\nparameter"
             }
             Self::RSecret => {
                 "Element: attribute.\nnothing in the model reads or sets a secret: no rule, derived value,\ncondition, effect, query, actor or instance names it. It is given when\nthe object is made or changed, and only a guess is ever checked\nagainst it"
@@ -993,6 +1001,9 @@ impl ModelRule {
             }
             Self::QWith => {
                 "Element: query.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
+            }
+            Self::RKind => {
+                "Element: attribute, operation, transition, rule or query.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
             }
         }
     }

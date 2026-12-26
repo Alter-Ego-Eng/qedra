@@ -34,6 +34,8 @@ pub(super) fn import_event(
         let mut p = match existing {
             Some(p) => p.clone(),
             None => Parameter {
+                named_kind: None,
+                sensitivity: None,
                 minimum_length: None,
                 fewest: None,
                 format: None,

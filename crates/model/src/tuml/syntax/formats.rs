@@ -138,15 +138,41 @@ impl<'t> Parser<'t> {
         Ok(Some(self.upper("a text format")?))
     }
 
-    /// `text written as PATTERN.`, after `A NAME is`.
-    pub(super) fn format_declaration(&mut self, name: Ident) -> Result<Decl, Error> {
+    /// `text written as PATTERN.` or `text of exactly 16 characters,
+    /// personal data.` (step 59), after `A NAME is`: at least one of a
+    /// length, a pattern and a mark.
+    pub(super) fn format_declaration(
+        &mut self,
+        name: Ident,
+        synonyms: Vec<Ident>,
+    ) -> Result<Decl, Error> {
         self.word("text")?;
-        self.word("written")?;
-        self.word("as")?;
-        let pattern = self.pattern_sequence(false)?;
+        let length = self.text_length()?;
+        let pattern = if self.eat_word("written") {
+            self.word("as")?;
+            Some(self.pattern_sequence(false)?)
+        } else {
+            None
+        };
+        let marked = self.at_mark();
+        if !marked && pattern.is_none() && length.least.is_none() && length.most.is_none() {
+            return self.error(
+                "\"written as\", a length (\"of at most 80 characters\") or a mark (\", personal data\")",
+            );
+        }
+        let mark = if marked {
+            self.bump();
+            self.mark()?
+        } else {
+            None
+        };
         self.punct(Tok::Period)?;
         Ok(Decl::Format {
             name,
+            synonyms,
+            length: length.most,
+            min_length: length.least,
+            mark,
             pattern,
             description: self.description(),
         })

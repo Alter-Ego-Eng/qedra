@@ -1,0 +1,53 @@
+Patch for Types, version 1.
+
+Replace:
+  A TextFormat has:
+  > A kind of text, declared once by name (`A RunId is text written as an
+  > uppercase letter then "-" then 2 digits.`, `A TaxCode is text of
+  > exactly 16 characters, personal data.`): what its texts have in common.
+  > An attribute or a parameter is of the kind (`tax code`), or only
+  > written as its pattern (`text written as a RunId`), whole. Every target
+  > enforces it.
+    - id: identifier
+    - name: text
+    - pattern: optional Pattern
+      > None: its texts are written in any way.
+    - description: optional text
+    - synonyms: list of text
+      > Other names the kind is also called (`An EmailAddress, also called
+      > Email, is text …`), read as the kind wherever its name is.
+    - length: optional integer
+      > The most characters a text of the kind holds.
+    - minimum length: optional integer
+      > The fewest characters a text of the kind holds.
+    - sensitivity: optional Sensitivity
+      > The mark of the values of the kind (`, personal data`).
+    - shipped: boolean
+      > Whether the kind comes from the catalogue shipped with qed
+      > (`model/kinds/kinds.tuml`), which the model names without declaring
+      > it.
+
+Add:
+  A NamedKind has:
+  > The kind an attribute or a parameter is declared of (`email address`),
+  > and what it says for itself instead (`email address of at most 100
+  > characters, not personal data`). The length, the format and the mark
+  > beside it are those that hold, the kind's or its own.
+    - kind: reference to TextFormat
+    - own length: boolean
+      > Whether it states its own most characters.
+    - own minimum: boolean
+      > Whether it states its own fewest characters.
+    - own format: boolean
+      > Whether it is written as another format than the kind's.
+    - own mark: boolean
+      > Whether it is marked otherwise than the kind (`, not personal
+      > data`).
+
+  A Parameter has:
+    - named kind: optional NamedKind
+      > The kind of text the parameter is declared of (`email address`).
+    - sensitivity: optional Sensitivity
+      > Whether the value is about a person (`with wanted (text of at most
+      > 80 characters, personal data)`): kept out of logs, traces and
+      > errors, as an attribute's.

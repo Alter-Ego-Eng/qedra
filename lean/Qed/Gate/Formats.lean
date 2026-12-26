@@ -15,6 +15,10 @@ characters written as a RunId`, `list of at least 1 and at most 20`):
   there is one, not below the minimum. The two numbers are computed from the
   pattern; a pattern whose lengths have gaps is not refused (sound, not
   complete).
+- R.Kind: a value of a kind of text (`email address`, step 59) has what the
+  kind says wherever it does not state its own: the expansion made when the
+  model is read is checked, not trusted. A kind itself obeys R.TextBounds
+  and R.Format: some text can be of it.
 - R.TextBounds: a minimum length is on a text, at least 1, and not above the
   maximum length.
 - R.ListMinimum: the fewest values of a list parameter are at least 1 and
@@ -26,6 +30,7 @@ generators give each target the same pattern in its own notation.
 import Qed.Report
 import Qed.Model
 import Qed.Gate.Expressions.Context
+import Qed.Naming
 
 namespace Qed.FormatGate
 open Qed.Diagnostics (ModelRule)
@@ -114,12 +119,15 @@ structure TextSite where
   least : Option Int
   most : Option Int
   format : Option Id
+  mark : Option Sensitivity := none
+  kind : Option Qed.Types.NamedKind := none
 
 def ofParam (element what : String) (p : Parameter) : TextSite :=
-  ⟨element, what, p.type, p.minimumLength, p.length, p.format⟩
+  ⟨element, what, p.type, p.minimumLength, p.length, p.format, p.sensitivity, p.namedKind⟩
 
 def textSites (m : Model) : List TextSite :=
-  (allAttrs m).map (fun a => ⟨a.id, s!"the {words a.name}", a.type, a.minimumLength, a.length, a.format⟩)
+  (allAttrs m).map (fun a => ⟨a.id, s!"the {words a.name}", a.type, a.minimumLength, a.length, a.format,
+    a.sensitivity, a.namedKind⟩)
   ++ m.operations.toList.flatMap (fun o =>
       o.params.toList.map (fun p => ofParam o.id s!"the parameter {words p.name}" p)
       ++ [ofParam o.id "the result" o.result])
@@ -127,6 +135,13 @@ def textSites (m : Model) : List TextSite :=
       q.2.event.params.toList.map (fun p => ofParam q.2.id s!"the parameter {words p.name}" p))
   ++ m.queries.toList.flatMap (fun q =>
       q.params.toList.map (fun p => ofParam q.id s!"the parameter {words p.name}" p))
+  ++ m.classes.toList.flatMap (fun c => c.invariants.toList.flatMap fun i =>
+      i.params.toList.map (fun p => ofParam i.id s!"the parameter {words p.name}" p))
+  -- A kind of text itself: some text can be of it.
+  ++ m.formats.toList.map (fun f =>
+      { element := f.id, what := s!"the kind of text {f.name}", type := textT,
+        least := f.minimumLength, most := f.length,
+        format := if f.pattern.isSome then some f.id else none })
 
 /-- The list parameters of operations, with their operation. -/
 def listParams (m : Model) : List (Operation × Parameter) :=
@@ -134,8 +149,12 @@ def listParams (m : Model) : List (Operation × Parameter) :=
 
 /-! ## Specification -/
 
+def patternOk (f : TextFormat) : Bool := match f.pattern with
+  | some p => wellFormed p
+  | none => true
+
 def FormatOk (m : Model) (f : TextFormat) : Prop :=
-  wellFormed f.pattern = true
+  patternOk f = true
   ∧ ((classIds m ++ enumIds m ++ formatIds m).filter (· == f.id)).length = 1
 
 instance (m : Model) (f : TextFormat) : Decidable (FormatOk m f) := by
@@ -171,11 +190,14 @@ def writtenCheck (m : Model) (s : TextSite) : Option Diagnostic :=
     else match findFormat m id with
     | none => some (err s.element ModelRule.RFormat s!"{s.what} is written as {id}, which the model does not declare"
         s!"declare \"A {id} is text written as ...\", or name a format of the model")
-    | some f =>
+    | some f => match f.pattern with
+    | none => some (err s.element ModelRule.RFormat s!"{s.what} is written as {id}, a kind of text without a pattern"
+        s!"write \"{words (Qed.Naming.camel id)}\" as the type")
+    | some pattern =>
       match s.most with
       | some n =>
-        if shortest f.pattern ≤ n then
-          match s.least, longest f.pattern with
+        if shortest pattern ≤ n then
+          match s.least, longest pattern with
           | some k, some l =>
             if k ≤ l then none
             else some (err s.element ModelRule.RFormat
@@ -183,16 +205,43 @@ def writtenCheck (m : Model) (s : TextSite) : Option Diagnostic :=
               s!"lower the minimum length to {l} or less, or change the format")
           | _, _ => none
         else some (err s.element ModelRule.RFormat
-          s!"{s.what} has at most {n} characters, but a text written as {id} has at least {shortest f.pattern}"
-          s!"raise the maximum length to {shortest f.pattern} or more, or change the format")
+          s!"{s.what} has at most {n} characters, but a text written as {id} has at least {shortest pattern}"
+          s!"raise the maximum length to {shortest pattern} or more, or change the format")
       | none =>
-        match s.least, longest f.pattern with
+        match s.least, longest pattern with
         | some k, some l =>
           if k ≤ l then none
           else some (err s.element ModelRule.RFormat
             s!"{s.what} has at least {k} characters, but a text written as {id} has at most {l}"
             s!"lower the minimum length to {l} or less, or change the format")
         | _, _ => none
+
+/-- A value of a kind of text is a text of a kind of the model, and has the
+kind's length, format and mark wherever it does not state its own. -/
+def KindOk (m : Model) (s : TextSite) : Prop :=
+  ∀ k, s.kind = some k → s.type = textT ∧ ∃ f, findFormat m k.kind = some f
+    ∧ (k.ownLength = false → s.most = f.length)
+    ∧ (k.ownMinimum = false → s.least = f.minimumLength)
+    ∧ (k.ownFormat = false → s.format = if f.pattern.isSome then some f.id else none)
+    ∧ (k.ownMark = false → s.mark = f.sensitivity)
+
+instance (m : Model) (s : TextSite) : Decidable (KindOk m s) := by
+  unfold KindOk
+  cases s.kind with
+  | none => exact isTrue (fun _ h => by cases h)
+  | some k =>
+    cases hf : findFormat m k.kind with
+    | none => exact isFalse (fun H => by obtain ⟨_, f, h, _⟩ := H k rfl; rw [hf] at h; cases h)
+    | some f =>
+      exact if h : s.type = textT
+          ∧ (k.ownLength = false → s.most = f.length)
+          ∧ (k.ownMinimum = false → s.least = f.minimumLength)
+          ∧ (k.ownFormat = false → s.format = if f.pattern.isSome then some f.id else none)
+          ∧ (k.ownMark = false → s.mark = f.sensitivity) then
+        isTrue (fun k' hk => by cases hk; exact ⟨h.1, f, hf, h.2⟩)
+      else isFalse (fun H => h (by
+        obtain ⟨ht, g, hg, hrest⟩ := H k rfl
+        rw [hf] at hg; cases hg; exact ⟨ht, hrest⟩))
 
 /-- A list parameter that holds at least some values holds at least one,
 and no more than its maximum. Generated from the rule "a list parameter
@@ -205,15 +254,16 @@ def Spec (m : Model) : Prop :=
   ∧ (∀ f ∈ m.formats.toList, f.theNameOfATextFormatIsAnIdentifier)
   ∧ (∀ s ∈ textSites m, BoundsOk s)
   ∧ (∀ s ∈ textSites m, writtenCheck m s = none)
+  ∧ (∀ s ∈ textSites m, KindOk m s)
   ∧ (∀ q ∈ listParams m, ListMinimumOk q.2)
 
 /-! ## Checks -/
 
 def formatOk (m : Model) (f : TextFormat) : Option Diagnostic :=
   require (FormatOk m f) (err f.id ModelRule.SFormat
-    (if wellFormed f.pattern then s!"the name {f.name} is given to another type of the model"
+    (if patternOk f then s!"the name {f.name} is given to another type of the model"
      else s!"the pattern of {f.name} is malformed: an empty text, a repetition that is not at least 0 and at most 1 or more times, or a group of fewer than two parts")
-    (if wellFormed f.pattern then "give the format a name of its own"
+    (if patternOk f then "give the format a name of its own"
      else "write the format again, as `qed fmt` prints it"))
 
 def nameOk (f : TextFormat) : Option Diagnostic :=
@@ -226,6 +276,11 @@ def boundsOk (s : TextSite) : Option Diagnostic :=
     s!"{s.what} has a minimum length that is not on a text, below 1, or above its maximum length"
     "write \"text of at least N and at most M characters\" with 1 ≤ N < M, or \"exactly N\"")
 
+def kindOk (m : Model) (s : TextSite) : Option Diagnostic :=
+  require (KindOk m s) (err s.element ModelRule.RKind
+    s!"{s.what} does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own"
+    "print the model again from its text (`qed parse`): qed fills in what a kind says")
+
 def listMinimumOk (q : Operation × Parameter) : Option Diagnostic :=
   require (ListMinimumOk q.2) (err q.1.id ModelRule.RListMinimum
     s!"the parameter {words q.2.name} holds at least some values, but not at least 1 and at most its maximum"
@@ -236,22 +291,26 @@ def check (m : Model) : List Diagnostic :=
   ++ report m.formats.toList nameOk
   ++ report (textSites m) boundsOk
   ++ report (textSites m) (writtenCheck m)
+  ++ report (textSites m) (kindOk m)
   ++ report (listParams m) listMinimumOk
 
 /-! ## Soundness -/
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
-  have h5 := append_eq_nil_right h
-  have h4 := append_eq_nil_right (append_eq_nil_left h)
-  have h3 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left h))
-  have h2 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h)))
-  have h1 := append_eq_nil_left (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h)))
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  have h6 := append_eq_nil_right h
+  have hk := append_eq_nil_right (append_eq_nil_left h)
+  have h := append_eq_nil_left (append_eq_nil_left h)
+  have h4 := append_eq_nil_right h
+  have h3 := append_eq_nil_right (append_eq_nil_left h)
+  have h2 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left h))
+  have h1 := append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h))
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro f hf; exact require_sound (report_sound h1 f hf)
   · intro f hf; exact require_sound (report_sound h2 f hf)
   · intro s hs; exact require_sound (report_sound h3 s hs)
   · intro s hs; exact report_sound h4 s hs
-  · intro q hq; exact require_sound (report_sound h5 q hq)
+  · intro s hs; exact require_sound (report_sound hk s hs)
+  · intro q hq; exact require_sound (report_sound h6 q hq)
 
 end Qed.FormatGate

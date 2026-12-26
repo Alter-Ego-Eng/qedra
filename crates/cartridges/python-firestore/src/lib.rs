@@ -905,15 +905,15 @@ fn typed(
                 format!("`{name}`: its text format {id} is not in the model"),
             ));
         };
-        v.format = Some(f.name.clone());
-        v.pattern = Some(qed_cartridge_api::pattern::regex(&f.pattern));
+        v.format = Some(f.kind.name.clone());
+        v.pattern = Some(qed_cartridge_api::pattern::regex(f.pattern));
         // The lengths the format fixes, when the model states none (`2
         // uppercase letters`: exactly 2 characters).
         if v.length.is_none() {
-            v.length = qed_cartridge_api::pattern::longest(&f.pattern);
+            v.length = qed_cartridge_api::pattern::longest(f.pattern);
         }
         if v.min_length.is_none() {
-            let fewest = qed_cartridge_api::pattern::shortest(&f.pattern);
+            let fewest = qed_cartridge_api::pattern::shortest(f.pattern);
             v.min_length = (fewest > 0).then_some(fewest);
         }
     }

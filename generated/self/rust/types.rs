@@ -16,6 +16,7 @@ pub const DECLARED: &[&str] = &[
     "PrimType",
     "CharacterKind",
     "RangeSide",
+    "Sensitivity",
     "Multiplicity",
     "Range",
     "TypeRef",
@@ -23,6 +24,7 @@ pub const DECLARED: &[&str] = &[
     "Unit",
     "TextFormat",
     "Pattern",
+    "NamedKind",
 ];
 
 /// The built-in types of values: `boolean`, `integer` (and `measure in`
@@ -167,6 +169,41 @@ impl RangeSide {
     }
 }
 
+/// How a value is protected. Personal data is about a person: it is left
+/// out of logs, traces and errors. A secret is a text only its owner
+/// knows: it is also never given back, and stored only as a hash that a
+/// guess can be checked against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Sensitivity {
+    Personal,
+    Secret,
+}
+
+impl Sensitivity {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Personal,
+        Self::Secret,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Personal => "Personal",
+            Self::Secret => "Secret",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Personal => "",
+            Self::Secret => "",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Multiplicity {
@@ -240,6 +277,12 @@ pub struct Parameter {
     /// The format a text parameter is written in (`text written as a
     /// RunId`): the whole text matches its pattern.
     pub format: Option<Id>,
+    /// The kind of text the parameter is declared of (`email address`).
+    pub named_kind: Option<NamedKind>,
+    /// Whether the value is about a person (`with wanted (text of at most
+    /// 80 characters, personal data)`): kept out of logs, traces and
+    /// errors, as an attribute's.
+    pub sensitivity: Option<Sensitivity>,
 }
 
 /// The unit of a measure (`measure in square metres`, step 48): its name as
@@ -265,17 +308,33 @@ pub struct Unit {
     pub denominator: i64,
 }
 
-/// A format of texts, declared once by name (`A RunId is text written as
-/// an uppercase letter then "-" then 2 digits.`) and named by attributes
-/// and parameters (`text written as a RunId`): a text written so matches
-/// its pattern, whole. Every target enforces it.
+/// A kind of text, declared once by name (`A RunId is text written as an
+/// uppercase letter then "-" then 2 digits.`, `A TaxCode is text of
+/// exactly 16 characters, personal data.`): what its texts have in common.
+/// An attribute or a parameter is of the kind (`tax code`), or only
+/// written as its pattern (`text written as a RunId`), whole. Every target
+/// enforces it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextFormat {
     pub id: Id,
     pub name: String,
-    pub pattern: Pattern,
+    /// None: its texts are written in any way.
+    pub pattern: Option<Pattern>,
     pub description: Option<String>,
+    /// Other names the kind is also called (`An EmailAddress, also called
+    /// Email, is text …`), read as the kind wherever its name is.
+    pub synonyms: Vec<String>,
+    /// The most characters a text of the kind holds.
+    pub length: Option<i64>,
+    /// The fewest characters a text of the kind holds.
+    pub minimum_length: Option<i64>,
+    /// The mark of the values of the kind (`, personal data`).
+    pub sensitivity: Option<Sensitivity>,
+    /// Whether the kind comes from the catalogue shipped with qed
+    /// (`model/kinds/kinds.tuml`), which the model names without declaring
+    /// it.
+    pub shipped: bool,
 }
 
 /// What a format matches: a regular pattern without back references or
@@ -304,6 +363,25 @@ pub enum Pattern {
     PatternSequence { parts: Vec<Pattern> },
     /// `("http" or "https")`: one of the alternatives.
     PatternChoice { choices: Vec<Pattern> },
+}
+
+/// The kind an attribute or a parameter is declared of (`email address`),
+/// and what it says for itself instead (`email address of at most 100
+/// characters, not personal data`). The length, the format and the mark
+/// beside it are those that hold, the kind's or its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NamedKind {
+    pub kind: Id,
+    /// Whether it states its own most characters.
+    pub own_length: bool,
+    /// Whether it states its own fewest characters.
+    pub own_minimum: bool,
+    /// Whether it is written as another format than the kind's.
+    pub own_format: bool,
+    /// Whether it is marked otherwise than the kind (`, not personal
+    /// data`).
+    pub own_mark: bool,
 }
 
 impl Pattern {

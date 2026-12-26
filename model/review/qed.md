@@ -28,11 +28,6 @@ classDiagram
     Type
     Operation
   }
-  class Sensitivity {
-    <<enumeration>>
-    Personal
-    Secret
-  }
   class Model {
     ir version: integer
     name: text
@@ -174,6 +169,7 @@ classDiagram
   Attribute *-- "0..1" Expr : initial
   Attribute *-- "0..1" Unit : unit
   Attribute --> "0..1" TextFormat : format
+  Attribute *-- "0..1" NamedKind : named kind
   Association *-- "1..*" AssociationEnd : ends
   Association *-- "*" Reading : readings
   AssociationEnd --> "1" Class : participant
@@ -214,7 +210,6 @@ classDiagram
   Right --> "0..1" AssociationEnd : owner end
   Right --> "0..1" Query : query
   click CodeKind href "#codekind" "What an element defined in code is, at the structure level."
-  click Sensitivity href "#sensitivity" "How a value is protected."
   click Model href "#model" "A whole model: one package of enumerations, classes and associations."
   click Attribute href "#attribute" "A property of a class: a value, or a reference to another class."
   click Diagnostic href "#diagnostic" "A gate finding, phrased with model words."
@@ -253,18 +248,6 @@ What an element defined in code is, at the structure level.
 
 - **Type**
 - **Operation**
-
-## Sensitivity
-
-*Enumeration.*
-
-How a value is protected. Personal data is about a person: it is left
-out of logs, traces and errors. A secret is a text only its owner
-knows: it is also never given back, and stored only as a hash that a
-guess can be checked against.
-
-- **Personal**
-- **Secret**
 
 ## Model
 
@@ -535,6 +518,10 @@ Attributes:
   secret`, after the initial value); none for a value anyone who may
   read the object may see anywhere (catalogue entries S.Sensitive and
   R.Secret).
+
+- **named kind**: optional NamedKind
+
+  The kind of text the attribute is declared of (`email address`).
 
 Rules:
 

@@ -99,11 +99,20 @@ value_name returns EnumerationValue =
     name=WORD [ "(" ? glue ? "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? ")" ] ;
 
 (* `A RunId is text written as an uppercase letter then "-" then 2
-   digits.`: the parts of its pattern joined by `then`. *)
+   digits.`: the parts of its pattern joined by `then`; `A TaxCode, also
+   called FiscalCode, is text of exactly 16 characters, personal data.` *)
 format_declaration returns FormatDeclaration =
-    article=WORD name=WORD "is" "text" "written" "as"
-    parts+=pattern_words { "then" parts+=pattern_words } ? glue ? "." ? newline ?
+    article=WORD name=WORD
+    [ ? glue ? "," "also" "called" otherNames+=WORD { "or" otherNames+=WORD } ? glue ? "," ]
+    "is" "text" [ "of" format_length "characters" ]
+    [ "written" "as" parts+=pattern_words { "then" parts+=pattern_words } ]
+    [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" ) ] ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
+
+format_length returns FormatDeclaration =
+    "exactly" exactLength=NATURAL
+  | "at" "least" minimumLength=NATURAL [ "and" "at" "most" length=NATURAL ]
+  | "at" "most" length=NATURAL ;
 
 (* A part of a format: how many times, then a text in quotes, characters
    (`a digit`, `1 to 3 letters or digits or characters of "_-."`) or a
@@ -159,8 +168,8 @@ attribute_line returns AttributeLine =
     ? glue ? ":" attribute_type
     [ ? glue ? "," (
         ( "initially" initial=factor | creator?=( "the" "caller" "who" "creates" "it" ) )
-        [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" ) ]
-      | personal?=( "personal" "data" ) | secret?="secret" ) ]
+        [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" ) ) ]
+      | personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" ) ) ]
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* The type of an attribute, also printed alone (in diagrams). *)
@@ -456,7 +465,8 @@ parameter_type returns ParameterText =
     [ "with" decimals=NATURAL "decimals" ]
     [ "of" parameter_length "characters" ]
     [ "written" "as" formatArticle=WORD format=WORD ]
-    [ parameter_range ] ;
+    [ parameter_range ]
+    [ ? glue ? "," ( personal?=( "personal" "data" ) | secret?="secret" | unmarked?=( "not" "personal" "data" ) ) ] ;
 
 (* `from 0 to 1`; for a decimal, a bound excluded: `greater than 0 and at
    most 1`, `at least 0 and less than 1`, `greater than 0 and less than

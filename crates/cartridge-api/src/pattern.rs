@@ -171,9 +171,17 @@ pub fn largest_count(p: &Pattern) -> i64 {
     }
 }
 
-/// The format of the model named `id`.
-pub fn find<'m>(model: &'m Model, id: &str) -> Option<&'m TextFormat> {
-    model.formats.iter().find(|f| f.id == id)
+/// A kind of text and the pattern its texts are written as.
+pub struct Format<'m> {
+    pub kind: &'m TextFormat,
+    pub pattern: &'m Pattern,
+}
+
+/// The format of the model named `id`: a kind of text that has a pattern.
+pub fn find<'m>(model: &'m Model, id: &str) -> Option<Format<'m>> {
+    let kind = model.formats.iter().find(|f| f.id == id)?;
+    let pattern = kind.pattern.as_ref()?;
+    Some(Format { kind, pattern })
 }
 
 #[cfg(test)]

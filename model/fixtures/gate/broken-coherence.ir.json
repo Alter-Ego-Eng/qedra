@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -60,6 +61,7 @@
             "upper": 1
           },
           "name": "alarms",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,

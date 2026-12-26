@@ -422,13 +422,15 @@ Make an Operation, the query, from a Query and a Class:
 > follows an association, on one object.
   - id: the table of the class followed by ".query." followed by the snake case of the name of the query
   - kind: "Query"
-  - method: "Get"
+  - method: ("Post" if there is a parameter of the params of the query such that the parameter has a sensitivity, otherwise "Get")
+    > What is about a person is in the body of the request: its address is
+    > kept by servers and proxies.
   - path: (the collection of the class if the selects of the query is equal to the id of the class and the query has no follows, otherwise the item of the class) followed by "/queries/" followed by the kebab case of the name of the query
   - resource: the table of the class
   - source: the id of the query
   - event: nothing
   - authenticated: true
-  - span: "GET " followed by (the collection of the class if the selects of the query is equal to the id of the class and the query has no follows, otherwise the item of the class) followed by "/queries/" followed by the kebab case of the name of the query
+  - span: ("POST " if there is a parameter of the params of the query such that the parameter has a sensitivity, otherwise "GET ") followed by (the collection of the class if the selects of the query is equal to the id of the class and the query has no follows, otherwise the item of the class) followed by "/queries/" followed by the kebab case of the name of the query
 
 Make a Security from a SecuritySettings and a Profile:
 > Every operation but the health check needs a caller identity; the

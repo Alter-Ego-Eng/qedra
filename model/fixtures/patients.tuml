@@ -6,11 +6,11 @@ Model Clinic, version 1.
 A Level is one of: Low, High.
 
 A Contact has:
-  - name: text of at most 80 characters, personal data
+  - name: person name of at most 80 characters
   - relation: text of at most 40 characters
 
 A Patient has:
-  - email: text of at most 254 characters, personal data
+  - email: email address
   - born: date, personal data
   - risk: Level, initially Low, personal data
   - access code: text of at least 8 and at most 64 characters, secret
@@ -20,3 +20,6 @@ A Patient has:
 
 Query patients at risk:
   each Patient such that the risk is equal to High.
+
+Query patients by email with wanted (email address):
+  each Patient such that the email is equal to the wanted.

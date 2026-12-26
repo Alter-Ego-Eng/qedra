@@ -252,6 +252,7 @@ pub fn change_set(old: &Model, new: &Model) -> Result<Vec<Item>, PrintError> {
                     | ElementKind::Transition
                     | ElementKind::Class
                     | ElementKind::Enum
+                    | ElementKind::TextFormat
             ) {
                 continue;
             }

@@ -51,6 +51,7 @@
             "upper": 1
           },
           "name": "email",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [
@@ -84,6 +85,7 @@
             "upper": 1
           },
           "name": "credit",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -185,6 +187,7 @@
             "upper": 1
           },
           "name": "total",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,

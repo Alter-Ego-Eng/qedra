@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "width",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 30,
@@ -72,6 +73,7 @@
             "upper": 1
           },
           "name": "gap",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 50000,

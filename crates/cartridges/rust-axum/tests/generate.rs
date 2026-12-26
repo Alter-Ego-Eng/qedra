@@ -490,6 +490,22 @@ fn personal_data_is_never_printed() {
     assert!(!shop.files()["src/model.rs"].contains("[redacted]"));
 }
 
+/// A query asked with personal data (step 59) takes it in the body of a POST:
+/// the address of a request is kept by servers and proxies on its way.
+#[test]
+fn personal_data_is_never_in_an_address() {
+    let out = generate("model/fixtures/contacts.tuml", "local");
+    let api = &out.files()["src/api.rs"];
+    for part in [
+        "\"/api/contacts/queries/contacts-by-email\",\n            post(contact_query_contacts_by_email)",
+        "Json(params): Json<ContactContactsByEmail>",
+        "\"/api/contacts/queries/contacts-by-country\",\n            get(contact_query_contacts_by_country)",
+        "Query(params): Query<ContactContactsByCountry>",
+    ] {
+        assert!(api.contains(part), "missing `{part}`:\n{api}");
+    }
+}
+
 /// A secret (step 58): no object, statement or answer outside
 /// `src/secret.rs` holds it, whatever else the model asks of its class;
 /// `scripts/e2e-secrets.sh` tries the rest on a database.

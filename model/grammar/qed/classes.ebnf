@@ -47,4 +47,5 @@ attribute = "-" name [ lowernames ] ":" type [ range ] [ "," ( attribute_value [
 
 attribute_value = "initially" literal | "the" "caller" "who" "creates" "it" ;
 
-sensitivity = "personal" "data" | "secret" ;
+(* `not personal data`: of a kind that is (`email address`, step 59). *)
+sensitivity = "personal" "data" | "secret" | "not" "personal" "data" ;

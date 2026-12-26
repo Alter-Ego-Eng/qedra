@@ -198,6 +198,7 @@ pub mod formulas;
 pub mod grammar;
 pub mod inheritance;
 pub mod invoke;
+pub mod kinds;
 pub mod lexicon;
 pub mod lowering;
 pub mod metamodels;

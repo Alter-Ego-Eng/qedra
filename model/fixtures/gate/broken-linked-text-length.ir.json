@@ -171,6 +171,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -200,6 +201,7 @@
             "upper": 1
           },
           "name": "open",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -239,6 +241,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -268,6 +271,7 @@
             "upper": 1
           },
           "name": "blocked",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -297,6 +301,7 @@
             "upper": 1
           },
           "name": "heaviest",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -329,6 +334,7 @@
             "upper": 8
           },
           "name": "recentWeights",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -539,6 +545,7 @@
             "upper": 1
           },
           "name": "weight",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -575,6 +582,7 @@
             "upper": 1
           },
           "name": "destination",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -604,6 +612,7 @@
             "upper": 1
           },
           "name": "allowance",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -1162,6 +1171,7 @@
           "length": null,
           "minimumLength": null,
           "name": "margin",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -1170,6 +1180,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"

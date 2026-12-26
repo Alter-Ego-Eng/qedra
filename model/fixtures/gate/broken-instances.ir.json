@@ -111,6 +111,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -136,6 +137,7 @@
             "upper": 1
           },
           "name": "plotArea",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 5000,
@@ -268,6 +270,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -293,6 +296,7 @@
             "upper": 1
           },
           "name": "use",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -318,6 +322,7 @@
             "upper": 1
           },
           "name": "area",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 500,
@@ -354,6 +359,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 3,
@@ -483,6 +489,7 @@
             "upper": 1
           },
           "name": "kind",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -508,6 +515,7 @@
             "upper": 1
           },
           "name": "facing",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -533,6 +541,7 @@
             "upper": 1
           },
           "name": "width",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 6000,

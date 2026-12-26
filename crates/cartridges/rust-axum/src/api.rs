@@ -318,7 +318,7 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
         || view.classes.iter().any(|c| {
             crate::query::of(view, c)
                 .iter()
-                .any(|q| !q.params.is_empty())
+                .any(|q| !q.params.is_empty() && !crate::query::in_body(q))
         })
     {
         extract.insert(extract.len() - 1, "Query");

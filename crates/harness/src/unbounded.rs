@@ -3,6 +3,7 @@
 //! (step 58d). A metamodel or a firmware takes none, so only a profile asks.
 
 use qed_model::ir::{Diagnostic, Model, PrimType, Severity, TypeRef};
+use qed_model::kinds;
 use qed_model::tuml::names::words;
 
 pub const RULE: &str = "Gen.TextMaximum";
@@ -15,7 +16,15 @@ pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
         return Vec::new();
     }
     let mut out: Vec<Diagnostic> = Vec::new();
-    let mut warn = |element: &str, what: String| {
+    let mut warn = |element: &str, name: &str, what: String| {
+        // Its name may point to a kind of text: said, never applied (step
+        // 59b), since a `name` may be a ship's.
+        let hint = match kind_of(model, name) {
+            Some(kind) => format!(
+                "write \"{kind}\" if it is one, or the most it needs, such as \"text of at most 200 characters\""
+            ),
+            None => "write the most it needs, such as \"text of at most 200 characters\"".into(),
+        };
         let d = Diagnostic {
             element: element.to_string(),
             rule: RULE.into(),
@@ -23,9 +32,7 @@ pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
             message: format!(
                 "{what} has no maximum length: a caller may send a text as large as a request"
             ),
-            hint: Some(
-                "write the most it needs, such as \"text of at most 200 characters\"".into(),
-            ),
+            hint: Some(hint),
         };
         // An event names its parameters on each of its transitions.
         if !out.iter().any(|o| o.message == d.message) {
@@ -35,7 +42,11 @@ pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
     for c in &model.classes {
         for a in &c.attrs {
             if a.length.is_none() && a.format.is_none() && !a.creator && is_text(&a.r#type) {
-                warn(&a.id, format!("the {} of {}", words(&a.name), c.name));
+                warn(
+                    &a.id,
+                    &a.name,
+                    format!("the {} of {}", words(&a.name), c.name),
+                );
             }
         }
         let machines = c.statemachine.iter();
@@ -45,6 +56,7 @@ pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
                     let event = words(&t.event.name);
                     warn(
                         &t.id,
+                        &p.name,
                         format!("the {} of the event {event} of {}", words(&p.name), c.name),
                     );
                 }
@@ -62,12 +74,32 @@ pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
             if p.length.is_none() && p.format.is_none() && is_text(&p.r#type) {
                 warn(
                     id,
+                    &p.name,
                     format!("the {} of the {kind} {}", words(&p.name), words(name)),
                 );
             }
         }
     }
     out
+}
+
+/// The kind of text the words of a name point to: its last words are a name
+/// of the kind (`office email`), one the model declares or one of qed's.
+fn kind_of(model: &Model, name: &str) -> Option<String> {
+    let said = words(name);
+    let shipped = kinds::shipped().iter();
+    let others = shipped.filter(|k| !model.formats.iter().any(|f| f.id == k.id));
+    model
+        .formats
+        .iter()
+        .chain(others)
+        .find(|k| {
+            std::iter::once(&k.name).chain(&k.synonyms).any(|n| {
+                let n = kinds::words(n);
+                said == n || said.ends_with(&format!(" {n}"))
+            })
+        })
+        .map(|k| kinds::words(&k.name))
 }
 
 fn is_text(t: &TypeRef) -> bool {
@@ -103,7 +135,36 @@ mod tests {
             ]
         );
         assert!(found.iter().all(|d| d.severity == Severity::Warning));
+        assert!(!found[0].hint.as_ref().unwrap().contains("if it is one"));
         // A target that takes no text asks nothing.
         assert!(warnings(&model, &["c-embedded".to_string()]).is_empty());
+    }
+
+    #[test]
+    fn a_name_that_points_to_a_kind_is_told_so() {
+        let model = qed_model::tuml::parse(
+            "Model M, version 1.\n\nA TaxCode is text of exactly 16 characters.\n\nA Box has:\n  - name: text\n  - office email: text\n  - tax code: text\n  - phone number: text\n",
+        )
+        .unwrap();
+        let hints: Vec<String> = warnings(&model, &["rust-axum".to_string()])
+            .into_iter()
+            .map(|d| d.hint.unwrap())
+            .collect();
+        let kind = |h: &String| {
+            h.strip_prefix("write \"")
+                .and_then(|h| h.split_once("\" if it is one"))
+                .map(|k| k.0.to_string())
+        };
+        let kinds: Vec<Option<String>> = hints.iter().map(kind).collect();
+        let kinds: Vec<Option<&str>> = kinds.iter().map(Option::as_deref).collect();
+        assert_eq!(
+            kinds,
+            [
+                None,
+                Some("email address"),
+                Some("tax code"),
+                Some("phone number")
+            ]
+        );
     }
 }

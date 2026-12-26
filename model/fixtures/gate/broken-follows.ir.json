@@ -111,6 +111,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -140,6 +141,7 @@
             "upper": 1
           },
           "name": "stock",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10000,
@@ -176,6 +178,7 @@
             "upper": 1
           },
           "name": "weight",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,

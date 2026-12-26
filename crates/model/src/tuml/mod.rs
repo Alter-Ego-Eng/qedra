@@ -359,8 +359,8 @@ pub use print::{Detail, Element, ElementKind, PrintError, article, summary};
 /// grammar of the language (step 56a).
 pub(crate) use printed::collected;
 pub use printed::{
-    attribute_type, code_line, condition_text, elements, end_line, guard_condition, header,
-    instance_text, query_text, rule_condition, trace_item, transition_label, value_text,
+    attribute_type, code_line, condition_text, elements, end_line, format_text, guard_condition,
+    header, instance_text, query_text, rule_condition, trace_item, transition_label, value_text,
 };
 
 /// Print an IR model with descriptions in full, as a summary, or not at all.

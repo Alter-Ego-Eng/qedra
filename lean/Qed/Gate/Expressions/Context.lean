@@ -252,14 +252,16 @@ with the list's type, range and length. -/
 def elemParam (x : Attribute) (v : String) : Parameter :=
   { name := v, type := readType x, range := x.range, length := x.length, capacity := none,
     unit := x.unit, decimals := x.decimals,
-    minimumLength := x.minimumLength, fewest := none, format := x.format }
+    minimumLength := x.minimumLength, fewest := none, format := x.format,
+    sensitivity := none, namedKind := none }
 
 /-- The context of the step and the stop condition of a value computed in
 rounds: its variable, an integer, comes first. -/
 def Ctx.bindInt (Γ : Ctx) (v : String) : Ctx :=
   { Γ with params := { name := v, type := intT, range := none, length := none,
                        capacity := none, unit := none, decimals := none,
-                       minimumLength := none, fewest := none, format := none } :: Γ.params }
+                       minimumLength := none, fewest := none, format := none,
+                       sensitivity := none, namedKind := none } :: Γ.params }
 
 /-- The context of the value of `(the concatenation, for each character V at
 position I of …, of …)` (step 35e): the character, a text, then its
@@ -267,17 +269,20 @@ position, an integer, come first. -/
 def Ctx.bindSpell (Γ : Ctx) (v i : String) : Ctx :=
   { Γ with params := { name := i, type := intT, range := none, length := none,
                        capacity := none, unit := none, decimals := none,
-                       minimumLength := none, fewest := none, format := none } ::
+                       minimumLength := none, fewest := none, format := none,
+                       sensitivity := none, namedKind := none } ::
                      { name := v, type := textT, range := none, length := some 1,
                        capacity := none, unit := none, decimals := none,
-                       minimumLength := none, fewest := none, format := none } :: Γ.params }
+                       minimumLength := none, fewest := none, format := none,
+                       sensitivity := none, namedKind := none } :: Γ.params }
 
 /-- The context of `for each word V of …, …` (step 28c): the word, a text,
 comes first. -/
 def Ctx.bindText (Γ : Ctx) (v : String) : Ctx :=
   { Γ with params := { name := v, type := textT, range := none, length := none,
                        capacity := none, unit := none, decimals := none,
-                       minimumLength := none, fewest := none, format := none } :: Γ.params }
+                       minimumLength := none, fewest := none, format := none,
+                       sensitivity := none, namedKind := none } :: Γ.params }
 
 /-- The type of the values a part collects from an object of class `c`
 (`is one of`, step 28c), as `collectedType` from the rule's own object. -/
@@ -298,6 +303,7 @@ part, an object of the root class, comes first. -/
 def Ctx.bindObj (Γ : Ctx) (v : String) (c : Id) : Ctx :=
   { Γ with params := { name := v, type := .ClassTypeRef c, range := none, length := none,
                        capacity := none, unit := none, decimals := none,
-                       minimumLength := none, fewest := none, format := none } :: Γ.params }
+                       minimumLength := none, fewest := none, format := none,
+                       sensitivity := none, namedKind := none } :: Γ.params }
 
 end Qed.Expressions

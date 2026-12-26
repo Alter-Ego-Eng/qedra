@@ -1,0 +1,6 @@
+Patch for Qed, version 1.
+
+Add:
+  An Attribute has:
+    - named kind: optional NamedKind
+      > The kind of text the attribute is declared of (`email address`).

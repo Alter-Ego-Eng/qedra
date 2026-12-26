@@ -20,7 +20,7 @@ for model in model/domain/shop.tuml model/fixtures/described.tuml \
              model/fixtures/bom.tuml model/fixtures/deliveries.tuml \
              model/fixtures/optional-ends.tuml model/domain/house.tuml \
              model/fixtures/site.tuml model/fixtures/bookings.tuml \
-             model/fixtures/patients.tuml; do
+             model/fixtures/patients.tuml model/fixtures/contacts.tuml; do
   for profile in local cloud; do
     out=$work/$(basename "$model" .tuml)-$profile
     "$qed" gen "$profile" --model "$model" --out "$out" >/dev/null

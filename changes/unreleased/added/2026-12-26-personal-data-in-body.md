@@ -1,0 +1,1 @@
+- A Rust service answers a query asked with personal data as a `POST` with its parameters in the body, never in the address, which servers and proxies log.

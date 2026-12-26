@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-kinds-of-values/before.tuml",
+  "change": "A kind of text, such as an email address, is declared once with its length, format and mark, and attributes and parameters are declared of it; a parameter may be marked as personal data.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Types, version 1.\n\nReplace:\n  A TextFormat has:\n  > A kind of text, declared once by name (`A RunId is text written as an\n  > uppercase letter then \"-\" then 2 digits.`, `A TaxCode is text of\n  > exactly 16 characters, personal data.`): what its texts have in common.\n  > An attribute or a parameter is of the kind (`tax code`), or only\n  > written as its pattern (`text written as a RunId`), whole. Every target\n  > enforces it.\n    - id: identifier\n    - name: text\n    - pattern: optional Pattern\n      > None: its texts are written in any way.\n    - description: optional text\n    - synonyms: list of text\n      > Other names the kind is also called (`An EmailAddress, also called\n      > Email, is text …`), read as the kind wherever its name is.\n    - length: optional integer\n      > The most characters a text of the kind holds.\n    - minimum length: optional integer\n      > The fewest characters a text of the kind holds.\n    - sensitivity: optional Sensitivity\n      > The mark of the values of the kind (`, personal data`).\n    - shipped: boolean\n      > Whether the kind comes from the catalogue shipped with qed\n      > (`model/kinds/kinds.tuml`), which the model names without declaring\n      > it.\n\nAdd:\n  A NamedKind has:\n  > The kind an attribute or a parameter is declared of (`email address`),\n  > and what it says for itself instead (`email address of at most 100\n  > characters, not personal data`). The length, the format and the mark\n  > beside it are those that hold, the kind's or its own.\n    - kind: reference to TextFormat\n    - own length: boolean\n      > Whether it states its own most characters.\n    - own minimum: boolean\n      > Whether it states its own fewest characters.\n    - own format: boolean\n      > Whether it is written as another format than the kind's.\n    - own mark: boolean\n      > Whether it is marked otherwise than the kind (`, not personal\n      > data`).\n\n  A Parameter has:\n    - named kind: optional NamedKind\n      > The kind of text the parameter is declared of (`email address`).\n    - sensitivity: optional Sensitivity\n      > Whether the value is about a person (`with wanted (text of at most\n      > 80 characters, personal data)`): kept out of logs, traces and\n      > errors, as an attribute's.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

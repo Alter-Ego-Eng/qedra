@@ -18,6 +18,7 @@
 - [Design tokens](guide/design-tokens.md)
 - [Measures](guide/measures.md)
 - [Text formats](guide/text-formats.md)
+- [Kinds of text](guide/kinds-of-text.md)
 - [Times](guide/times.md)
 - [Preferences](guide/preferences.md)
 - [Command cartridges](guide/commands.md)
@@ -51,6 +52,7 @@
 - [Grammar (EBNF)](reference/grammar.md)
 - [IR and JSON Schema](reference/ir.md)
 - [Diagnostics](reference/diagnostics.md)
+- [Kinds of text](reference/kinds-of-text.md)
 - [The JSON contract](reference/json-contract.md)
 
 # Project

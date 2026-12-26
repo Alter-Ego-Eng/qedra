@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "count",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10,
@@ -52,6 +53,7 @@
             "upper": 1
           },
           "name": "empty",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1,
@@ -88,6 +90,7 @@
             "upper": 1
           },
           "name": "stiffnessFactor",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1,
@@ -124,6 +127,7 @@
             "upper": 1
           },
           "name": "utilisation",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 2,
@@ -160,6 +164,7 @@
             "upper": 1
           },
           "name": "share",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1,
@@ -271,6 +276,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "ratio",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 2,
@@ -279,6 +285,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Decimal"

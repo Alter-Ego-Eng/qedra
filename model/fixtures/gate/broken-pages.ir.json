@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -45,6 +46,7 @@
             "upper": 1
           },
           "name": "finished",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -125,6 +127,7 @@
           "length": null,
           "minimumLength": null,
           "name": "least",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -133,6 +136,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"

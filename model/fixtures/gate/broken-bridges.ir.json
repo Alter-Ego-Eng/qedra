@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -60,6 +61,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -85,6 +87,7 @@
             "upper": 5
           },
           "name": "items",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 50,
@@ -121,6 +124,7 @@
             "upper": 1
           },
           "name": "flag",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -188,6 +192,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "x",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 9000,
@@ -196,6 +201,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"
@@ -241,6 +247,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "y",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 5,
@@ -249,6 +256,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"
@@ -329,7 +337,9 @@
           "length": null,
           "minimumLength": null,
           "name": "raw",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -345,7 +355,9 @@
           "length": null,
           "minimumLength": null,
           "name": "label",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -363,6 +375,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 5000,
@@ -371,6 +384,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"
@@ -395,6 +409,7 @@
           "length": null,
           "minimumLength": null,
           "name": "values",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10,
@@ -403,6 +418,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -420,6 +436,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 10,
@@ -428,6 +445,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"

@@ -55,7 +55,7 @@ jobs:
         run: target/debug/qed ir check-fmt model/fixtures/*.ir.json model/fixtures/gate/*.ir.json model/fixtures/*.psm.json model/fixtures/platform/*.psm.json model/fixtures/targets/*.target.json
       - name: Models are in canonical form and parse to the fixtures
         run: |
-          target/debug/qed fmt --check --canonical model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/targets/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml model/transformations/*.tuml
+          target/debug/qed fmt --check --canonical model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/targets/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml model/transformations/*.tuml
           for f in model/transformations/*.tuml; do target/debug/qed check "$f"; done
           target/debug/qed parse model/domain/shop.tuml | diff - model/fixtures/shop.ir.json
       - name: Lean gates (no sorry, valid models pass and lower, golden diagnostics)

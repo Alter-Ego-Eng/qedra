@@ -449,10 +449,11 @@ A ModelRule is one of:
     > single text, neither optional nor a list, with no initial value: the
     > caller's identity is its value
   - SSensitive
-    > Element: attribute.
+    > Element: attribute, operation, transition, rule or query.
     > `personal data` and `secret` are said of a value, not of an object it
-    > refers to; a secret is a single text, optional or not, with no initial
-    > value, and not the caller who creates the object
+    > refers to; a secret is a single text attribute, optional or not, with
+    > no initial value, and not the caller who creates the object: never a
+    > parameter
   - RSecret
     > Element: attribute.
     > nothing in the model reads or sets a secret: no rule, derived value,
@@ -473,6 +474,11 @@ A ModelRule is one of:
     > ordered by a value of that object (`the finished of the run`) only
     > when it names it, and then not in pages: every pair is read to be
     > sorted
+  - RKind
+    > Element: attribute, operation, transition, rule or query.
+    > a value of a kind of text (`email address`) is a text whose kind the
+    > model declares or qed ships, with the length, the format and the mark
+    > of the kind wherever it does not state its own
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

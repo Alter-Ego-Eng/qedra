@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "target",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 5,
@@ -56,6 +57,7 @@
             "upper": 1
           },
           "name": "label",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 3,
@@ -92,6 +94,7 @@
             "upper": 1
           },
           "name": "power",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -128,6 +131,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10,
@@ -164,6 +168,7 @@
             "upper": 1
           },
           "name": "energy",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 2000000000,
@@ -196,6 +201,7 @@
             "upper": 1
           },
           "name": "spare",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -271,6 +277,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "step",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 20,
@@ -279,6 +286,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"
@@ -348,6 +356,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "factor",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 2000000000,
@@ -356,6 +365,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"
@@ -427,6 +437,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "step",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 1,
@@ -435,6 +446,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"

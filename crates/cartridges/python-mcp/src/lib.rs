@@ -637,8 +637,8 @@ pub(crate) fn value(model: &Model, owner: &str, p: &Parameter) -> Result<Value, 
                     return Err(refuse("its text format is not in the model"));
                 };
                 Some((
-                    f.name.clone(),
-                    qed_cartridge_api::pattern::regex(&f.pattern),
+                    f.kind.name.clone(),
+                    qed_cartridge_api::pattern::regex(f.pattern),
                 ))
             }
             None => None,

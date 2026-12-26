@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-named-kinds/before.tuml",
+  "change": "An attribute may be declared of a kind of text, such as an email address.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  An Attribute has:\n    - named kind: optional NamedKind\n      > The kind of text the attribute is declared of (`email address`).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

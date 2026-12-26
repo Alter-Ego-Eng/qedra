@@ -3,7 +3,8 @@
 //! clause, its projection the selected column. A query of a list of a class
 //! is a method of the class in `model.rs`: a Rust iterator over the list.
 //! Each answers a GET route of the platform model; parameters come from the
-//! query string and are refused outside their ranges.
+//! query string, or from the body of a POST when one is personal data, and
+//! are refused outside their ranges.
 
 use qed_cartridge_api::rust::{self, Scope, Ty};
 use qed_cartridge_api::rust_layout::{self, Doc};
@@ -40,6 +41,12 @@ pub fn function(c: &ClassView<'_>, q: &Query) -> String {
 /// `large_orders`: the method of a query of a list.
 fn method(q: &Query) -> String {
     rust::ident(&rust::snake(&q.name))
+}
+
+/// Whether a query's parameters are in the body of its request, not in its
+/// address, which servers and proxies log: one of them is personal data.
+pub fn in_body(q: &Query) -> bool {
+    q.params.iter().any(|p| p.sensitivity.is_some())
 }
 
 fn checked(q: &Query) -> bool {
@@ -718,7 +725,9 @@ pub fn handler(
         params.push(path);
     }
     if !q.params.is_empty() {
-        params.push(format!("Query(params): Query<{}>", params_name(c, q)));
+        // As the platform model says: in the body when one is about a person.
+        let from = if in_body(q) { "Json" } else { "Query" };
+        params.push(format!("{from}(params): {from}<{}>", params_name(c, q)));
     }
     let mut s = layout::signature(
         0,

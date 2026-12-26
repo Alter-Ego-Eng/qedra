@@ -12,15 +12,15 @@ use super::Error;
 use super::lexer::Pos;
 use super::names::{camel, is_valid_word, transition_id, words};
 use super::syntax::{
-    self, AttrDecl, BinOp, Decl, Document, Ident, LiteralDecl, Mult, Name, ParamDecl, RangeDecl,
-    TypeSpec,
+    self, AttrDecl, BinOp, Decl, Document, Ident, LiteralDecl, Mark, Mult, Name, ParamDecl,
+    RangeDecl, TypeSpec,
 };
 use crate::IR_VERSION;
 use crate::ir::{
     Assignment, Association, AssociationEnd, AttrKind, Attribute, BinaryOp, Call, Case, Class,
     CodeElement, CodeKind, Derived, Enum, EnumLiteral, Event, Expr, Invariant, ListOp, ListUpdate,
     Model, Multiplicity, Operation, Parameter, PrimType, Query, Range, Requirement, State,
-    StateMachine, Transition, TypeRef, UnaryOp,
+    StateMachine, TextFormat, Transition, TypeRef, UnaryOp,
 };
 
 mod actors;
@@ -37,6 +37,7 @@ mod sequences;
 mod conversions;
 mod expressions;
 mod kinds;
+mod texts;
 
 mod instances;
 pub(crate) mod participles;
@@ -120,8 +121,8 @@ struct Resolver {
     classes: BTreeMap<String, usize>,
     /// Superclass of each class, by name.
     supers: BTreeMap<String, Option<String>>,
-    /// The names of the text formats.
-    formats: BTreeSet<String>,
+    /// The kinds of texts declared here or in a model used, by name.
+    formats: BTreeMap<String, TextFormat>,
     /// Every top-level name (types and associations share one namespace).
     names: BTreeSet<String>,
     /// Problems found so far, in the order found.
@@ -343,11 +344,14 @@ impl Resolver {
         let mut class_count = imported;
         for decl in &doc.decls {
             match decl {
-                Decl::Format { name, .. } => {
-                    if let Err(e) = self.declare_unique(&name.text, name.pos) {
-                        self.note(e);
+                Decl::Format { name, synonyms, .. } => {
+                    for n in std::iter::once(name).chain(synonyms) {
+                        if let Err(e) = self.declare_unique(&n.text, n.pos) {
+                            self.note(e);
+                        }
                     }
-                    self.formats.insert(name.text.clone());
+                    self.formats
+                        .insert(name.text.clone(), texts::declared(decl));
                 }
                 Decl::Enum { name, literals, .. } => {
                     if let Err(e) = self.declare_unique(&name.text, name.pos) {
@@ -409,15 +413,25 @@ impl Resolver {
     }
 
     fn param(&self, p: &ParamDecl) -> Result<Parameter, Error> {
+        let text = self.text_of(&texts::Written {
+            pos: p.name.pos,
+            kind: p.kind.as_ref(),
+            length: p.length,
+            min_length: p.min_length,
+            format: p.format.as_ref(),
+            mark: p.mark,
+        })?;
         Ok(Parameter {
+            named_kind: text.named_kind,
+            sensitivity: text.sensitivity,
             unit: unit(p.unit.as_ref())?,
             decimals: p.decimals.map(i64::from),
             name: self.name(&p.name)?,
             r#type: self.type_ref(&p.ty)?,
             range: p.range.map(range),
-            length: p.length,
-            minimum_length: p.min_length,
-            format: self.format(p.format.as_ref())?,
+            length: text.length,
+            minimum_length: text.minimum_length,
+            format: text.format,
             fewest: p.fewest,
             capacity: p.capacity,
         })
@@ -478,12 +492,26 @@ impl Resolver {
         let Some(f) = written else {
             return Ok(None);
         };
-        if self.formats.contains(&f.text) {
-            Ok(Some(f.text.clone()))
-        } else {
-            Err(Error::at(f.pos, format!("unknown text format {}", f.text))
-                .about(&f.text, self.formats.iter().cloned()))
+        let Some(known) = self.formats.get(&f.text) else {
+            return Err(Error::at(f.pos, format!("unknown text format {}", f.text))
+                .about(&f.text, self.formats.keys().cloned()));
+        };
+        // Nothing the kind says is left out in silence.
+        if known.pattern.is_none()
+            || known.length.is_some()
+            || known.minimum_length.is_some()
+            || known.sensitivity.is_some()
+        {
+            let words = crate::kinds::words(&known.name);
+            return Err(Error::at(
+                f.pos,
+                format!(
+                    "{} is a kind of text with more than a format: write \"{words}\" as the type, not \"text written as\"",
+                    f.text
+                ),
+            ));
         }
+        Ok(Some(f.text.clone()))
     }
 
     fn type_ref(&self, ty: &Ident) -> Result<TypeRef, Error> {
@@ -545,6 +573,7 @@ impl Resolver {
             format,
             unit: written_unit,
             decimals,
+            kind: named,
         } = &decl.spec;
         let r#type = self.type_ref(ty)?;
         if *reference && !matches!(r#type, TypeRef::ClassTypeRef { .. }) {
@@ -559,11 +588,20 @@ impl Resolver {
                 ),
             ));
         }
+        let text = self.text_of(&texts::Written {
+            pos: decl.name.pos,
+            kind: named.as_ref(),
+            length: *length,
+            min_length: *min_length,
+            format: format.as_ref(),
+            mark: decl.mark,
+        })?;
         Ok(Attribute {
             creator: decl.creator,
-            sensitivity: decl.sensitivity.clone(),
-            minimum_length: *min_length,
-            format: self.format(format.as_ref())?,
+            named_kind: text.named_kind,
+            sensitivity: text.sensitivity,
+            minimum_length: text.minimum_length,
+            format: text.format,
             synonyms: decl
                 .synonyms
                 .iter()
@@ -591,7 +629,7 @@ impl Resolver {
                 None => None,
             },
             decimals: decimals.map(i64::from),
-            length: *length,
+            length: text.length,
             description: decl.description.clone(),
         })
     }

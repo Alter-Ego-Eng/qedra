@@ -17,6 +17,23 @@ The scale of an Attribute is (the decimals of the attribute if the attribute has
 
 The scale of a Parameter is (the decimals of the parameter if the parameter has a decimals, the decimals of the range of the parameter if the parameter has a range and the range of the parameter has a decimals, otherwise 0).
 
+The stated length of an Attribute is (nothing if the attribute has a named kind and the own length of the named kind of the attribute is equal to false, otherwise the length of the attribute).
+> What the attribute says itself, rather than its kind (`email address`).
+
+The stated minimum of an Attribute is (nothing if the attribute has a named kind and the own minimum of the named kind of the attribute is equal to false, otherwise the minimum length of the attribute).
+
+The stated format of an Attribute is (nothing if the attribute has a named kind and the own format of the named kind of the attribute is equal to false, otherwise the format of the attribute).
+
+The stated mark of an Attribute is (nothing if the attribute has a named kind and the own mark of the named kind of the attribute is equal to false, otherwise the sensitivity of the attribute).
+
+The stated length of a Parameter is (nothing if the parameter has a named kind and the own length of the named kind of the parameter is equal to false, otherwise the length of the parameter).
+
+The stated minimum of a Parameter is (nothing if the parameter has a named kind and the own minimum of the named kind of the parameter is equal to false, otherwise the minimum length of the parameter).
+
+The stated format of a Parameter is (nothing if the parameter has a named kind and the own format of the named kind of the parameter is equal to false, otherwise the format of the parameter).
+
+The stated mark of a Parameter is (nothing if the parameter has a named kind and the own mark of the named kind of the parameter is equal to false, otherwise the sensitivity of the parameter).
+
 The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
 > The class and the classes it is a kind of: a requirement names their
 > attributes alike.
@@ -41,7 +58,7 @@ Refuse a Parameter if the parameter has a fewest and the parameter has no capaci
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by a FormatDeclaration from each format of the formats of the model followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
+  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (a FormatDeclaration from each format of the formats of the model such that the shipped of the format is equal to false) followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
     > In the order the canonical form has: the formats of texts after the
     > enumerations, the operations of the library before the classes, and each class followed by its operations,
     > derived attributes, rules and state machine; the actors and their
@@ -74,9 +91,15 @@ Make an EnumerationValue from an EnumLiteral:
 Make a FormatDeclaration from a TextFormat:
   - article: the capital article of the name of the text format
   - name: the name of the text format
-  - parts: (a PatternWords from each part of the parts of the pattern of the text format if the pattern of the text format is a PatternSequence, otherwise a PatternWords from the pattern of the text format)
+  - other names: the synonyms of the text format
+  - length: (the length of the text format if the text format has a length and not (the text format has a minimum length and the minimum length of the text format is equal to the length of the text format), otherwise nothing)
+  - minimum length: (the minimum length of the text format if the text format has a minimum length and not (the text format has a length and the minimum length of the text format is equal to the length of the text format), otherwise nothing)
+  - exact length: (the length of the text format if the text format has a length and the text format has a minimum length and the minimum length of the text format is equal to the length of the text format, otherwise nothing)
+  - parts: (nothing if the text format has no pattern, a PatternWords from each part of the parts of the pattern of the text format if the pattern of the text format is a PatternSequence, otherwise a PatternWords from the pattern of the text format)
     > The parts of a sequence joined by `then`, without parentheses.
   - description: the description of the text format
+  - personal: whether the sensitivity of the text format is equal to "Personal"
+  - secret: whether the sensitivity of the text format is equal to "Secret"
 
 Make a PatternWords from a Pattern:
   - article: ("an" if the pattern is a PatternCharacters and the number of the kinds of the pattern is greater than 0 and the first of the kinds of the pattern is equal to "Uppercase", "a" if the pattern is a PatternCharacters, otherwise nothing)
@@ -129,15 +152,15 @@ Make an AttributeLine from an Attribute:
   - multiplicity: a Quantity from the multiplicity of the attribute
   - reference: whether the kind of the attribute is equal to "Ref" and the multiplicity of the attribute has an upper and the upper of the multiplicity of the attribute is equal to 1
   - references: whether the kind of the attribute is equal to "Ref" and (the multiplicity of the attribute has no upper or the upper of the multiplicity of the attribute is not equal to 1)
-  - type name: (nothing if the attribute has a unit, "boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "decimal" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "identifier" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id", "moment" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Moment", "date" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Date", "text" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
+  - type name: (the words of the camel case of the kind of the named kind of the attribute if the attribute has a named kind, nothing if the attribute has a unit, "boolean" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Bool", "integer" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Int", "decimal" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Decimal", "identifier" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id", "moment" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Moment", "date" if the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Date", "text" if the type of the attribute is a PrimTypeRef, otherwise the target of the type of the attribute)
   - unit: (the name of the unit of the attribute if the attribute has a unit, otherwise nothing)
   - decimals: the decimals of the attribute
-  - length: (the length of the attribute if the attribute has a length and not (the attribute has a minimum length and the minimum length of the attribute is equal to the length of the attribute), otherwise nothing)
-  - minimum length: (the minimum length of the attribute if the attribute has a minimum length and not (the attribute has a length and the minimum length of the attribute is equal to the length of the attribute), otherwise nothing)
-  - exact length: (the length of the attribute if the attribute has a length and the attribute has a minimum length and the minimum length of the attribute is equal to the length of the attribute, otherwise nothing)
+  - length: (the stated length of the attribute if the attribute has a stated length and not (the attribute has a stated minimum and the stated minimum of the attribute is equal to the stated length of the attribute), otherwise nothing)
+  - minimum length: (the stated minimum of the attribute if the attribute has a stated minimum and not (the attribute has a stated length and the stated minimum of the attribute is equal to the stated length of the attribute), otherwise nothing)
+  - exact length: (the stated length of the attribute if the attribute has a stated length and the attribute has a stated minimum and the stated minimum of the attribute is equal to the stated length of the attribute, otherwise nothing)
     > `of exactly 64 characters`: the two bounds are the same.
-  - format: the format of the attribute
-  - format article: (the article of the format of the attribute if the attribute has a format, otherwise nothing)
+  - format: the stated format of the attribute
+  - format article: (the article of the stated format of the attribute if the attribute has a stated format, otherwise nothing)
   - minimum: (nothing if the attribute has a range and the range of the attribute has an unbounded and the unbounded of the range of the attribute is equal to "Below", the decimal of (0 minus the min of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the min of the range of the attribute is less than 0, the decimal of the min of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
   - minimum under zero: whether the attribute has a range and the min of the range of the attribute is less than 0
   - maximum: (nothing if the attribute has a range and the range of the attribute has an unbounded and the unbounded of the range of the attribute is equal to "Above", the decimal of (0 minus the max of the range of the attribute) with decimals the scale of the attribute if the attribute has a range and the max of the range of the attribute is less than 0, the decimal of the max of the range of the attribute with decimals the scale of the attribute if the attribute has a range, otherwise nothing)
@@ -146,8 +169,9 @@ Make an AttributeLine from an Attribute:
   - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
   - initial: the initial of the attribute
   - creator: the creator of the attribute
-  - personal: whether the sensitivity of the attribute is equal to "Personal"
-  - secret: whether the sensitivity of the attribute is equal to "Secret"
+  - personal: whether the stated mark of the attribute is equal to "Personal"
+  - secret: whether the stated mark of the attribute is equal to "Secret"
+  - unmarked: whether the attribute has a named kind and the own mark of the named kind of the attribute is equal to true and the attribute has no sensitivity
   - description: the description of the attribute
 
 Make an AssociationDeclaration from an Association:
@@ -164,7 +188,7 @@ Make an EndLine from an AssociationEnd:
   - description: the description of the association end
 
 Make a ReadingLine from a Reading:
-  - subject: (the words of the snake case of the participant of the AssociationEnd identified by the subject of the reading if the plural of the snake case of the participant of the AssociationEnd identified by the subject of the reading is equal to the name of the AssociationEnd identified by the subject of the reading, otherwise the words of the name of the AssociationEnd identified by the subject of the reading)
+  - subject: (the words of the camel case of the participant of the AssociationEnd identified by the subject of the reading if the plural of the snake case of the participant of the AssociationEnd identified by the subject of the reading is equal to the name of the AssociationEnd identified by the subject of the reading, otherwise the words of the name of the AssociationEnd identified by the subject of the reading)
   - verb: the verb of the reading
   - object: the words of the name of the AssociationEnd identified by the object of the reading
 
@@ -188,20 +212,23 @@ Make a ParameterText from a Parameter:
   - limit: (the capacity of the parameter if the parameter has a capacity and not (the parameter has a fewest and the fewest of the parameter is equal to the capacity of the parameter), otherwise nothing)
   - fewest: (the fewest of the parameter if the parameter has a fewest and not (the parameter has a capacity and the fewest of the parameter is equal to the capacity of the parameter), otherwise nothing)
   - exactly: (the capacity of the parameter if the parameter has a capacity and the parameter has a fewest and the fewest of the parameter is equal to the capacity of the parameter, otherwise nothing)
-  - type name: (nothing if the parameter has a unit, "boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "decimal" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "identifier" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Id", "moment" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Moment", "date" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Date", "text" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter)
+  - type name: (the words of the camel case of the kind of the named kind of the parameter if the parameter has a named kind, nothing if the parameter has a unit, "boolean" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", "integer" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "decimal" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Decimal", "identifier" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Id", "moment" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Moment", "date" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Date", "text" if the type of the parameter is a PrimTypeRef, otherwise the target of the type of the parameter)
   - unit: (the name of the unit of the parameter if the parameter has a unit, otherwise nothing)
   - decimals: the decimals of the parameter
-  - length: (the length of the parameter if the parameter has a length and not (the parameter has a minimum length and the minimum length of the parameter is equal to the length of the parameter), otherwise nothing)
-  - minimum length: (the minimum length of the parameter if the parameter has a minimum length and not (the parameter has a length and the minimum length of the parameter is equal to the length of the parameter), otherwise nothing)
-  - exact length: (the length of the parameter if the parameter has a length and the parameter has a minimum length and the minimum length of the parameter is equal to the length of the parameter, otherwise nothing)
-  - format: the format of the parameter
-  - format article: (the article of the format of the parameter if the parameter has a format, otherwise nothing)
+  - length: (the stated length of the parameter if the parameter has a stated length and not (the parameter has a stated minimum and the stated minimum of the parameter is equal to the stated length of the parameter), otherwise nothing)
+  - minimum length: (the stated minimum of the parameter if the parameter has a stated minimum and not (the parameter has a stated length and the stated minimum of the parameter is equal to the stated length of the parameter), otherwise nothing)
+  - exact length: (the stated length of the parameter if the parameter has a stated length and the parameter has a stated minimum and the stated minimum of the parameter is equal to the stated length of the parameter, otherwise nothing)
+  - format: the stated format of the parameter
+  - format article: (the article of the stated format of the parameter if the parameter has a stated format, otherwise nothing)
   - minimum: (nothing if the parameter has a range and the range of the parameter has an unbounded and the unbounded of the range of the parameter is equal to "Below", the decimal of (0 minus the min of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the min of the range of the parameter is less than 0, the decimal of the min of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
   - minimum under zero: whether the parameter has a range and the min of the range of the parameter is less than 0
   - maximum: (nothing if the parameter has a range and the range of the parameter has an unbounded and the unbounded of the range of the parameter is equal to "Above", the decimal of (0 minus the max of the range of the parameter) with decimals the scale of the parameter if the parameter has a range and the max of the range of the parameter is less than 0, the decimal of the max of the range of the parameter with decimals the scale of the parameter if the parameter has a range, otherwise nothing)
   - maximum under zero: whether the parameter has a range and the max of the range of the parameter is less than 0
   - minimum excluded: whether the parameter has a range and the min excluded of the range of the parameter is equal to true
   - maximum excluded: whether the parameter has a range and the max excluded of the range of the parameter is equal to true
+  - personal: whether the stated mark of the parameter is equal to "Personal"
+  - secret: whether the stated mark of the parameter is equal to "Secret"
+  - unmarked: whether the parameter has a named kind and the own mark of the named kind of the parameter is equal to true and the parameter has no sensitivity
 
 Make an OperationDeclaration from an Operation:
   - name: the words of the name of the operation

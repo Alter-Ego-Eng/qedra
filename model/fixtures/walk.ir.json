@@ -33,6 +33,7 @@
             "upper": 1
           },
           "name": "value",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -79,6 +80,7 @@
             "upper": 1
           },
           "name": "left",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -104,6 +106,7 @@
             "upper": 1
           },
           "name": "right",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -143,6 +146,7 @@
             "upper": null
           },
           "name": "items",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -274,7 +278,9 @@
           "length": null,
           "minimumLength": null,
           "name": "n",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "ClassTypeRef": {
               "target": "Node"
@@ -290,6 +296,7 @@
           "length": null,
           "minimumLength": null,
           "name": "v",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -298,6 +305,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -315,7 +323,9 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": null,
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Bool"
@@ -413,7 +423,9 @@
           "length": null,
           "minimumLength": null,
           "name": "n",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "ClassTypeRef": {
               "target": "Node"
@@ -429,6 +441,7 @@
           "length": null,
           "minimumLength": null,
           "name": "v",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -437,6 +450,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -454,7 +468,9 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": null,
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Bool"

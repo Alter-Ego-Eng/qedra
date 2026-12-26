@@ -361,6 +361,12 @@ pub fn compose(model: &Model, used: &[Model]) -> Model {
     out.declared
         .retain(|d| d.model.is_none() || !present.contains(&d.code));
     join(used, &mut out.enums, |m| &m.enums);
+    // A kind shipped with qed is one, however many models name it.
+    for f in used.iter().flat_map(|m| &m.formats) {
+        if !f.shipped || !out.formats.iter().any(|o| o.id == f.id) {
+            out.formats.push(f.clone());
+        }
+    }
     join(used, &mut out.classes, |m| &m.classes);
     join(used, &mut out.associations, |m| &m.associations);
     join(used, &mut out.operations, |m| &m.operations);

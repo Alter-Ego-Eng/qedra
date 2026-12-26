@@ -206,11 +206,19 @@ pub enum Block {
         description: Option<String>,
     },
     /// `A RunId is text written as an uppercase letter then "-" then 2
-    /// digits.`: its parts joined by `then`, then its description.
+    /// digits.`: its parts joined by `then`, then its description; or `A
+    /// TaxCode, also called FiscalCode, is text of exactly 16 characters,
+    /// personal data.`
     FormatDeclaration {
         article: String,
         name: String,
+        other_names: Vec<String>,
+        length: Option<i64>,
+        minimum_length: Option<i64>,
+        exact_length: Option<i64>,
         parts: Vec<PatternPhrase>,
+        personal: bool,
+        secret: bool,
         description: Option<String>,
     },
     /// `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
@@ -313,6 +321,8 @@ pub struct AttributeLine {
     pub personal: bool,
     /// `, secret`.
     pub secret: bool,
+    /// `, not personal data`: its kind is, the attribute is not.
+    pub unmarked: bool,
 }
 
 /// `pets, also called animals: list of Pet`.
@@ -362,6 +372,9 @@ pub struct ParameterText {
     pub format_article: Option<String>,
     pub minimum_excluded: bool,
     pub maximum_excluded: bool,
+    pub personal: bool,
+    pub secret: bool,
+    pub unmarked: bool,
 }
 
 /// `Draft (initial)`, `Running (also called Active)`, `Idle (initial,

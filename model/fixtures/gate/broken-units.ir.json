@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "width",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 12000,
@@ -72,6 +73,7 @@
             "upper": 1
           },
           "name": "depth",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 12000,
@@ -120,6 +122,7 @@
             "upper": 1
           },
           "name": "floor",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 200,
@@ -168,6 +171,7 @@
             "upper": 1
           },
           "name": "span",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 12,
@@ -216,6 +220,7 @@
             "upper": 1
           },
           "name": "doors",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 4,
@@ -503,6 +508,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "extra",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 100,
@@ -511,6 +517,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"

@@ -1,0 +1,51 @@
+[
+  {
+    "element": "Customer.title",
+    "hint": "only texts have lengths: remove \"of at most ... characters\"",
+    "message": "the title has a length but is not a text",
+    "rule": "R.Length",
+    "severity": "Error"
+  },
+  {
+    "element": "Tiny",
+    "hint": "raise the maximum length to 5 or more, or change the format",
+    "message": "the kind of text Tiny has at most 2 characters, but a text written as Tiny has at least 5",
+    "rule": "R.Format",
+    "severity": "Error"
+  },
+  {
+    "element": "Customer.email",
+    "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
+    "message": "the email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "rule": "R.Kind",
+    "severity": "Error"
+  },
+  {
+    "element": "Customer.otherEmail",
+    "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
+    "message": "the other email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "rule": "R.Kind",
+    "severity": "Error"
+  },
+  {
+    "element": "Customer.taxCode",
+    "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
+    "message": "the tax code does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "rule": "R.Kind",
+    "severity": "Error"
+  },
+  {
+    "element": "Customer.title",
+    "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
+    "message": "the title does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "rule": "R.Kind",
+    "severity": "Error"
+  },
+  {
+    "element": "query.customersByCode",
+    "hint": "make the secret an attribute, given when the object is made or changed",
+    "message": "the parameter key is marked secret, but a secret is given only with its object",
+    "rule": "S.Sensitive",
+    "severity": "Error"
+  }
+]

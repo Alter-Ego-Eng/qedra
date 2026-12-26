@@ -477,7 +477,7 @@ impl<'t> Parser<'t> {
         } else {
             (None, None)
         };
-        let ty = self.type_name()?;
+        let (ty, kind) = self.type_or_kind()?;
         let (length, format) = if ty.text == "text" {
             (self.text_length()?, self.written_as()?)
         } else {
@@ -496,7 +496,15 @@ impl<'t> Parser<'t> {
             None
         };
         let range = self.range_with(decimals.unwrap_or(0), ty.text == "decimal")?;
+        let mark = if self.at_mark() {
+            self.bump();
+            self.mark()?
+        } else {
+            None
+        };
         Ok(ParamDecl {
+            kind,
+            mark,
             name,
             ty,
             range,

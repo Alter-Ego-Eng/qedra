@@ -732,8 +732,9 @@ fn api(ctx: &Ctx<'_>) -> Result<Api> {
             ops.push(op);
         }
         // Queries: a finder answers on the collection, a query of a list or
-        // one that follows an association on one object; all read, so all
-        // are GET.
+        // one that follows an association on one object. All read, so all
+        // are GET, but for one asked with personal data: the address of a
+        // request is kept by servers and proxies, its body is not.
         for q in &ctx.model.queries {
             let at = if q.follows.is_some() {
                 if q.context.as_deref() == Some(c.id.as_str()) {
@@ -749,10 +750,15 @@ fn api(ctx: &Ctx<'_>) -> Result<Api> {
                 continue;
             };
             let name = snake(&q.name);
+            let marked = q.params.iter().any(|p| p.sensitivity.is_some());
             let mut op = operation(
                 format!("{table}.query.{name}"),
                 OperationKind::Query,
-                HttpMethod::Get,
+                if marked {
+                    HttpMethod::Post
+                } else {
+                    HttpMethod::Get
+                },
                 format!("{at}/queries/{}", name.replace('_', "-")),
             );
             op.resource = Some(table.clone());

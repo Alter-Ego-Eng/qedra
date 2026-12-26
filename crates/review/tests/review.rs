@@ -29,6 +29,7 @@ fn committed_pages_are_up_to_date() {
         ("model/self/machines.tuml", "model/review/machines.md"),
         ("model/self/instances.tuml", "model/review/instances.md"),
         ("model/fixtures/described.tuml", "model/review/described.md"),
+        ("model/kinds/kinds.tuml", "docs/reference/kinds-of-text.md"),
     ] {
         assert_eq!(
             format!("{}\n", document(&model(source)).unwrap()),

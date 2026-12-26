@@ -155,6 +155,8 @@ structure AttributeLine where
   personal : Bool
   /-- `, secret`. -/
   secret : Bool
+  /-- `, not personal data`: its kind is, the attribute is not. -/
+  unmarked : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AttributeLine where
@@ -182,7 +184,8 @@ instance : ToJson AttributeLine where
     ("maximumExcluded", toJson x.maximumExcluded),
     ("creator", toJson x.creator),
     ("personal", toJson x.personal),
-    ("secret", toJson x.secret)]
+    ("secret", toJson x.secret),
+    ("unmarked", toJson x.unmarked)]
 
 instance : FromJson AttributeLine where
   fromJson? j := do
@@ -210,7 +213,8 @@ instance : FromJson AttributeLine where
       maximumExcluded := (← j.getWith fromJson? "maximumExcluded"),
       creator := (← j.getWith fromJson? "creator"),
       personal := (← j.getWith fromJson? "personal"),
-      secret := (← j.getWith fromJson? "secret") }
+      secret := (← j.getWith fromJson? "secret"),
+      unmarked := (← j.getWith fromJson? "unmarked") }
 
 /-- `pets, also called animals: list of Pet`. -/
 structure EndLine where
@@ -283,6 +287,9 @@ structure ParameterText where
   formatArticle : Option String
   minimumExcluded : Bool
   maximumExcluded : Bool
+  personal : Bool
+  secret : Bool
+  unmarked : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ParameterText where
@@ -304,7 +311,10 @@ instance : ToJson ParameterText where
     ("format", (Json.ofOption toJson) x.format),
     ("formatArticle", (Json.ofOption toJson) x.formatArticle),
     ("minimumExcluded", toJson x.minimumExcluded),
-    ("maximumExcluded", toJson x.maximumExcluded)]
+    ("maximumExcluded", toJson x.maximumExcluded),
+    ("personal", toJson x.personal),
+    ("secret", toJson x.secret),
+    ("unmarked", toJson x.unmarked)]
 
 instance : FromJson ParameterText where
   fromJson? j := do
@@ -326,7 +336,10 @@ instance : FromJson ParameterText where
       format := (← j.getWith (Json.toOption fromJson?) "format"),
       formatArticle := (← j.getWith (Json.toOption fromJson?) "formatArticle"),
       minimumExcluded := (← j.getWith fromJson? "minimumExcluded"),
-      maximumExcluded := (← j.getWith fromJson? "maximumExcluded") }
+      maximumExcluded := (← j.getWith fromJson? "maximumExcluded"),
+      personal := (← j.getWith fromJson? "personal"),
+      secret := (← j.getWith fromJson? "secret"),
+      unmarked := (← j.getWith fromJson? "unmarked") }
 
 /-- `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
   also called Waiting)`. -/
@@ -590,8 +603,10 @@ inductive Block where
   /-- `The House Home has:` with its values one a line, or `The Room Den.` -/
   | InstanceDeclaration (className : String) (name : String) (slots : Array SlotLine) (description : Option String)
   /-- `A RunId is text written as an uppercase letter then "-" then 2
-    digits.`: its parts joined by `then`, then its description. -/
-  | FormatDeclaration (article : String) (name : String) (parts : Array PatternPhrase) (description : Option String)
+    digits.`: its parts joined by `then`, then its description; or `A
+    TaxCode, also called FiscalCode, is text of exactly 16 characters,
+    personal data.` -/
+  | FormatDeclaration (article : String) (name : String) (otherNames : Array String) (length : Option Int) (minimumLength : Option Int) (exactLength : Option Int) (parts : Array PatternPhrase) (personal : Bool) (secret : Bool) (description : Option String)
   /-- `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
     held by:` with who holds it one a line. -/
   | ActorDeclaration (article : String) (name : String) (general : Option String) (holders : Array HolderLine) (description : Option String)
@@ -613,7 +628,7 @@ partial def Block.toJsonImpl : Block → Json
   | .RequirementDeclaration name article context refines items description => .obj #[("RequirementDeclaration", .obj #[("name", toJson name), ("article", (Json.ofOption toJson) article), ("context", (Json.ofOption toJson) context), ("refines", (Json.ofArray toJson) refines), ("items", (Json.ofArray toJson) items), ("description", (Json.ofOption toJson) description)])]
   | .PreferenceDeclaration name article className condition weight applies conflicts lastConflict source fixes description => .obj #[("PreferenceDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("condition", toJson condition), ("weight", toJson weight), ("applies", (Json.ofOption toJson) applies), ("conflicts", (Json.ofArray toJson) conflicts), ("lastConflict", (Json.ofOption toJson) lastConflict), ("source", toJson source), ("fixes", (Json.ofArray toJson) fixes), ("description", (Json.ofOption toJson) description)])]
   | .InstanceDeclaration className name slots description => .obj #[("InstanceDeclaration", .obj #[("className", toJson className), ("name", toJson name), ("slots", (Json.ofArray toJson) slots), ("description", (Json.ofOption toJson) description)])]
-  | .FormatDeclaration article name parts description => .obj #[("FormatDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("parts", (Json.ofArray toJson) parts), ("description", (Json.ofOption toJson) description)])]
+  | .FormatDeclaration article name otherNames length minimumLength exactLength parts personal secret description => .obj #[("FormatDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("otherNames", (Json.ofArray toJson) otherNames), ("length", (Json.ofOption toJson) length), ("minimumLength", (Json.ofOption toJson) minimumLength), ("exactLength", (Json.ofOption toJson) exactLength), ("parts", (Json.ofArray toJson) parts), ("personal", toJson personal), ("secret", toJson secret), ("description", (Json.ofOption toJson) description)])]
   | .ActorDeclaration article name general holders description => .obj #[("ActorDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("general", (Json.ofOption toJson) general), ("holders", (Json.ofArray toJson) holders), ("description", (Json.ofOption toJson) description)])]
   | .RightDeclaration article actor actions lastAction className ownerEnd query caller description => .obj #[("RightDeclaration", .obj #[("article", toJson article), ("actor", toJson actor), ("actions", (Json.ofArray toJson) actions), ("lastAction", (Json.ofOption toJson) lastAction), ("className", (Json.ofOption toJson) className), ("ownerEnd", (Json.ofOption toJson) ownerEnd), ("query", (Json.ofOption toJson) query), ("caller", (Json.ofOption toJson) caller), ("description", (Json.ofOption toJson) description)])]
 
@@ -634,7 +649,7 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "RequirementDeclaration" => return .RequirementDeclaration (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "context") (← body.getWith (Json.toArray fromJson?) "refines") (← body.getWith (Json.toArray fromJson?) "items") (← body.getWith (Json.toOption fromJson?) "description")
   | "PreferenceDeclaration" => return .PreferenceDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith fromJson? "condition") (← body.getWith fromJson? "weight") (← body.getWith (Json.toOption fromJson?) "applies") (← body.getWith (Json.toArray fromJson?) "conflicts") (← body.getWith (Json.toOption fromJson?) "lastConflict") (← body.getWith fromJson? "source") (← body.getWith (Json.toArray fromJson?) "fixes") (← body.getWith (Json.toOption fromJson?) "description")
   | "InstanceDeclaration" => return .InstanceDeclaration (← body.getWith fromJson? "className") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "slots") (← body.getWith (Json.toOption fromJson?) "description")
-  | "FormatDeclaration" => return .FormatDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parts") (← body.getWith (Json.toOption fromJson?) "description")
+  | "FormatDeclaration" => return .FormatDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "otherNames") (← body.getWith (Json.toOption fromJson?) "length") (← body.getWith (Json.toOption fromJson?) "minimumLength") (← body.getWith (Json.toOption fromJson?) "exactLength") (← body.getWith (Json.toArray fromJson?) "parts") (← body.getWith fromJson? "personal") (← body.getWith fromJson? "secret") (← body.getWith (Json.toOption fromJson?) "description")
   | "ActorDeclaration" => return .ActorDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "general") (← body.getWith (Json.toArray fromJson?) "holders") (← body.getWith (Json.toOption fromJson?) "description")
   | "RightDeclaration" => return .RightDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "actor") (← body.getWith (Json.toArray fromJson?) "actions") (← body.getWith (Json.toOption fromJson?) "lastAction") (← body.getWith (Json.toOption fromJson?) "className") (← body.getWith (Json.toOption fromJson?) "ownerEnd") (← body.getWith (Json.toOption fromJson?) "query") (← body.getWith (Json.toOption fromJson?) "caller") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"

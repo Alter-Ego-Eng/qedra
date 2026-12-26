@@ -20,6 +20,7 @@
             "upper": 8
           },
           "name": "readings",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -56,6 +57,7 @@
             "upper": 1
           },
           "name": "latest",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -92,6 +94,7 @@
             "upper": 1
           },
           "name": "firstSeen",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -200,6 +203,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "value",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 100,
@@ -208,6 +212,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"

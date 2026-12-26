@@ -106,5 +106,8 @@ refused for `sql-postgres`, with the hint to write `one or more` and bound
 the length instead. A list of texts with a format is refused there too,
 until the schema checks each value of an array.
 
+A length, a format and a mark that go together are said once as a [kind of
+text](kinds-of-text.md); qed ships some, such as `email address`.
+
 The design and its alternatives are in
 [research/text-formats.md](../research/text-formats.md).

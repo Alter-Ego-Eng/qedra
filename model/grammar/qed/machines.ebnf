@@ -1,6 +1,6 @@
 (* Module `machines` of qed's languages (step 56). Rules and state machines:
    states, triggers, transitions, effects. *)
-? uses name, value, small_article, condition, description, othernames, decimal_measure, typename, range ?
+? uses name, value, small_article, condition, description, othernames, decimal_measure, typename, range, sensitivity ?
 
 fix_effect = "set" "the" name "to" value ;
 
@@ -22,7 +22,8 @@ duration = NUMBER ? time units ? ;
 
 transition = "-" ( "on" name [ "with" parameter { "and" parameter } ] | "after" duration ) "," UPPER "becomes" UPPER [ "if" condition ] [ "," "then" effect { "and" effect } ] [ "," "afterwards" condition ] [ description ] ;
 
-parameter = name "(" ( decimal_measure | typename ) [ range ] ")" ;
+(* `wanted (text of at most 80 characters, personal data)` (step 59). *)
+parameter = name "(" ( decimal_measure | typename ) [ range ] [ "," sensitivity ] ")" ;
 
 (* A call that does not refuse is a value (`the result of …`), which the
    parser reads as the call: written once, so the grammar has one derivation

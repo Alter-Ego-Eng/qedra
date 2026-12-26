@@ -75,7 +75,7 @@ pub fn lower(model: &Model) -> Model {
             continue;
         };
         let counter = format!("{}.{COUNTER}", c.name);
-        c.attrs.push(Attribute { creator: false, sensitivity: None, minimum_length: None, format: None,
+        c.attrs.push(Attribute { named_kind: None, creator: false, sensitivity: None, minimum_length: None, format: None,
             synonyms: Vec::new(),
             unit: None,
             decimals: None,
@@ -98,6 +98,8 @@ pub fn lower(model: &Model) -> Model {
         let tick = Event {
             name: TICK.to_string(),
             params: vec![Parameter {
+                named_kind: None,
+                sensitivity: None,
                 minimum_length: None,
                 fewest: None,
                 format: None,

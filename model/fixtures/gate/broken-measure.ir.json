@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "day",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -60,6 +61,7 @@
             "upper": 1
           },
           "name": "weekday",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 7,
@@ -273,6 +275,7 @@
           "length": null,
           "minimumLength": null,
           "name": "n",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -281,6 +284,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -298,6 +302,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 6,
@@ -306,6 +311,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"
@@ -357,6 +363,7 @@
           "length": null,
           "minimumLength": null,
           "name": "day",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -365,6 +372,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -382,6 +390,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 7,
@@ -390,6 +399,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"

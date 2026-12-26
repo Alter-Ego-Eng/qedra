@@ -20,6 +20,7 @@
             "upper": 100000
           },
           "name": "readings",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100000,
@@ -52,6 +53,7 @@
             "upper": 4
           },
           "name": "small",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10,
@@ -88,6 +90,7 @@
             "upper": 1
           },
           "name": "label",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -117,6 +120,7 @@
             "upper": 1
           },
           "name": "total",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -229,7 +233,9 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "level",
+                  "namedKind": null,
                   "range": null,
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "String"
@@ -286,6 +292,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "value",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 20,
@@ -294,6 +301,7 @@
                     "minExcluded": false,
                     "unbounded": null
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Int"
@@ -345,7 +353,9 @@
                   "length": 9,
                   "minimumLength": null,
                   "name": "name",
+                  "namedKind": null,
                   "range": null,
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "String"

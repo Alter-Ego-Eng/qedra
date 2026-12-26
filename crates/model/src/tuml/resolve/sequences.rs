@@ -45,6 +45,8 @@ impl Resolver {
         let mut params = scope.params.to_vec();
         for name in [&v, &n] {
             params.push(Parameter {
+                named_kind: None,
+                sensitivity: None,
                 minimum_length: None,
                 fewest: None,
                 format: None,
@@ -86,6 +88,8 @@ impl Resolver {
         let v = self.fresh(scope, var, "the word")?;
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,

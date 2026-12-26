@@ -11,12 +11,6 @@ A Severity is one of: Error, Warning.
 A CodeKind is one of: Type, Operation.
 > What an element defined in code is, at the structure level.
 
-A Sensitivity is one of: Personal, Secret.
-> How a value is protected. Personal data is about a person: it is left
-> out of logs, traces and errors. A secret is a text only its owner
-> knows: it is also never given back, and stored only as a hash that a
-> guess can be checked against.
-
 Operation resolves with m (Model) and t (TypeRef) gives boolean, decreasing the t:
 > Whether a type names a built-in type, an enumeration or a class of the
 > model, or a type another model declares and this one names before it is
@@ -191,6 +185,8 @@ An Attribute has:
     > secret`, after the initial value); none for a value anyone who may
     > read the object may see anywhere (catalogue entries S.Sensitive and
     > R.Secret).
+  - named kind: optional NamedKind
+    > The kind of text the attribute is declared of (`email address`).
 
 Rule "the name of an attribute is an identifier" for an Attribute:
   the name starts with a lowercase letter and the name has only letters and digits.

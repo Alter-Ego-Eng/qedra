@@ -38,6 +38,7 @@ pub enum O<'a> {
     ListUpdate(&'a src::ListUpdate),
     Model(&'a src::Model),
     Multiplicity(&'a src::Multiplicity),
+    NamedKind(&'a src::NamedKind),
     Operation(&'a src::Operation),
     Ordering(&'a src::Ordering),
     Parameter(&'a src::Parameter),
@@ -78,6 +79,7 @@ pub enum M {
     Instance(dst::Instance),
     ListUpdate(dst::ListUpdate),
     Multiplicity(dst::Multiplicity),
+    NamedKind(dst::NamedKind),
     Parameter(dst::Parameter),
     ParameterText(dst::ParameterText),
     Pattern(dst::Pattern),
@@ -179,6 +181,7 @@ fn class_of(o: &O) -> &'static str {
         O::ListUpdate(_) => "ListUpdate",
         O::Model(_) => "Model",
         O::Multiplicity(_) => "Multiplicity",
+        O::NamedKind(_) => "NamedKind",
         O::Operation(_) => "Operation",
         O::Ordering(_) => "Ordering",
         O::Parameter(_) => "Parameter",
@@ -294,6 +297,7 @@ fn made_class(o: &M) -> &'static str {
         M::Instance(_) => "Instance",
         M::ListUpdate(_) => "ListUpdate",
         M::Multiplicity(_) => "Multiplicity",
+        M::NamedKind(_) => "NamedKind",
         M::Parameter(_) => "Parameter",
         M::ParameterText(_) => "ParameterText",
         M::Pattern(dst::Pattern::PatternText { .. }) => "PatternText",
@@ -408,6 +412,7 @@ fn src_ancestors(class: &str) -> &'static [&'static str] {
         "PatternRepeat" => &["PatternRepeat", "Pattern"],
         "PatternSequence" => &["PatternSequence", "Pattern"],
         "PatternChoice" => &["PatternChoice", "Pattern"],
+        "NamedKind" => &["NamedKind"],
         "StateMachine" => &["StateMachine"],
         "State" => &["State"],
         "Transition" => &["Transition"],
@@ -532,6 +537,7 @@ fn dst_ancestors(class: &str) -> &'static [&'static str] {
         "PatternRepeat" => &["PatternRepeat", "Pattern"],
         "PatternSequence" => &["PatternSequence", "Pattern"],
         "PatternChoice" => &["PatternChoice", "Pattern"],
+        "NamedKind" => &["NamedKind"],
         "StateMachine" => &["StateMachine"],
         "State" => &["State"],
         "Transition" => &["Transition"],
@@ -582,7 +588,7 @@ fn within_o<'a>(o: O<'a>, out: &mut Vec<O<'a>>) {
         O::Assignment(src::Assignment { value, .. }) => { within_o(O::Expr(value), out); }
         O::Association(src::Association { ends, readings, .. }) => { for y in ends { within_o(O::AssociationEnd(y), out) } for y in readings { within_o(O::Reading(y), out) } }
         O::AssociationEnd(src::AssociationEnd { multiplicity, .. }) => { within_o(O::Multiplicity(multiplicity), out); }
-        O::Attribute(src::Attribute { r#type, multiplicity, range, initial, unit, .. }) => { within_o(O::TypeRef(r#type), out); within_o(O::Multiplicity(multiplicity), out); if let Some(y) = range { within_o(O::Range(y), out) } if let Some(y) = initial { within_o(O::Expr(y), out) } if let Some(y) = unit { within_o(O::Unit(y), out) } }
+        O::Attribute(src::Attribute { r#type, multiplicity, range, initial, unit, named_kind, .. }) => { within_o(O::TypeRef(r#type), out); within_o(O::Multiplicity(multiplicity), out); if let Some(y) = range { within_o(O::Range(y), out) } if let Some(y) = initial { within_o(O::Expr(y), out) } if let Some(y) = unit { within_o(O::Unit(y), out) } if let Some(y) = named_kind { within_o(O::NamedKind(y), out) } }
         O::Call(src::Call { args, .. }) => { for y in args { within_o(O::Expr(y), out) } }
         O::Case(src::Case { condition, result, .. }) => { if let Some(y) = condition { within_o(O::Expr(y), out) } if let Some(y) = result { within_o(O::Expr(y), out) } }
         O::Class(src::Class { attrs, invariants, statemachine, derived, .. }) => { for y in attrs { within_o(O::Attribute(y), out) } for y in invariants { within_o(O::Invariant(y), out) } if let Some(y) = statemachine { within_o(O::StateMachine(y), out) } for y in derived { within_o(O::Derived(y), out) } }
@@ -629,7 +635,7 @@ fn within_o<'a>(o: O<'a>, out: &mut Vec<O<'a>>) {
         O::ListUpdate(src::ListUpdate { value, .. }) => { if let Some(y) = value { within_o(O::Expr(y), out) } }
         O::Model(src::Model { enums, classes, associations, operations, declared, queries, requirements, instances, preferences, formats, actors, rights, .. }) => { for y in enums { within_o(O::Enum(y), out) } for y in classes { within_o(O::Class(y), out) } for y in associations { within_o(O::Association(y), out) } for y in operations { within_o(O::Operation(y), out) } for y in declared { within_o(O::CodeElement(y), out) } for y in queries { within_o(O::Query(y), out) } for y in requirements { within_o(O::Requirement(y), out) } for y in instances { within_o(O::Instance(y), out) } for y in preferences { within_o(O::Preference(y), out) } for y in formats { within_o(O::TextFormat(y), out) } for y in actors { within_o(O::Actor(y), out) } for y in rights { within_o(O::Right(y), out) } }
         O::Operation(src::Operation { params, result, cases, .. }) => { for y in params { within_o(O::Parameter(y), out) } within_o(O::Parameter(result), out); for y in cases { within_o(O::Case(y), out) } }
-        O::Parameter(src::Parameter { r#type, range, unit, .. }) => { within_o(O::TypeRef(r#type), out); if let Some(y) = range { within_o(O::Range(y), out) } if let Some(y) = unit { within_o(O::Unit(y), out) } }
+        O::Parameter(src::Parameter { r#type, range, unit, named_kind, .. }) => { within_o(O::TypeRef(r#type), out); if let Some(y) = range { within_o(O::Range(y), out) } if let Some(y) = unit { within_o(O::Unit(y), out) } if let Some(y) = named_kind { within_o(O::NamedKind(y), out) } }
         O::Pattern(src::Pattern::PatternRepeat { pattern, .. }) => { within_o(O::Pattern(&**pattern), out); }
         O::Pattern(src::Pattern::PatternSequence { parts, .. }) => { for y in parts { within_o(O::Pattern(y), out) } }
         O::Pattern(src::Pattern::PatternChoice { choices, .. }) => { for y in choices { within_o(O::Pattern(y), out) } }
@@ -637,7 +643,7 @@ fn within_o<'a>(o: O<'a>, out: &mut Vec<O<'a>>) {
         O::Query(src::Query { params, condition, ordering, .. }) => { for y in params { within_o(O::Parameter(y), out) } if let Some(y) = condition { within_o(O::Expr(y), out) } if let Some(y) = ordering { within_o(O::Ordering(y), out) } }
         O::Slot(src::Slot { value, .. }) => { within_o(O::Datum(value), out); }
         O::StateMachine(src::StateMachine { states, transitions, .. }) => { for y in states { within_o(O::State(y), out) } for y in transitions { within_o(O::Transition(y), out) } }
-        O::TextFormat(src::TextFormat { pattern, .. }) => { within_o(O::Pattern(pattern), out); }
+        O::TextFormat(src::TextFormat { pattern, .. }) => { if let Some(y) = pattern { within_o(O::Pattern(y), out) } }
         O::Transition(src::Transition { event, guard, effect, updates, calls, afterwards, .. }) => { within_o(O::Event(event), out); if let Some(y) = guard { within_o(O::Expr(y), out) } for y in effect { within_o(O::Assignment(y), out) } for y in updates { within_o(O::ListUpdate(y), out) } for y in calls { within_o(O::Call(y), out) } if let Some(y) = afterwards { within_o(O::Expr(y), out) } }
         _ => {}
     }
@@ -784,6 +790,7 @@ fn class_words(class: &str) -> &'static str {
         "PatternRepeat" => "pattern repeat",
         "PatternSequence" => "pattern sequence",
         "PatternChoice" => "pattern choice",
+        "NamedKind" => "named kind",
         "StateMachine" => "state machine",
         "State" => "state",
         "Transition" => "transition",
@@ -853,385 +860,395 @@ impl<'a> Run<'a> {
     fn map_0(&self, args: Vec<V<'a>>) -> R<'a> {
         let mut args = args.into_iter(); let v_model_1 = args.next().unwrap_or(Val::Null); 
         let f_head = rt::required(self.make_0(vec![v_model_1.clone()])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Head(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make Document from Model, head: {e}"))?;
-        let f_blocks = rt::many(rt::join(vec![self.make_1(vec![{ let mut out3 = Vec::new(); for it4 in (self.nav_declared(v_model_1.clone())?).items("\"each element of\"")? { let v_element_2 = it4; if true { out3.push(v_element_2); } } Val::List(out3) }])?, self.make_2(vec![{ let mut out6 = Vec::new(); for it7 in (self.nav_enums(v_model_1.clone())?).items("\"each enum of\"")? { let v_enum_5 = it7; if true { out6.push(v_enum_5); } } Val::List(out6) }])?, self.make_3(vec![{ let mut out9 = Vec::new(); for it10 in (self.nav_formats(v_model_1.clone())?).items("\"each format of\"")? { let v_format_8 = it10; if true { out9.push(v_format_8); } } Val::List(out9) }])?, self.make_4(vec![{ let mut out12 = Vec::new(); for it13 in (self.nav_operations(v_model_1.clone())?).items("\"each operation of\"")? { let v_operation_11 = it13; if (self.nav_context(v_operation_11.clone())?.present() == false) { out12.push(v_operation_11); } } Val::List(out12) }])?, { let mut out15 = Vec::new(); for (k16, it17) in (self.nav_classes(v_model_1.clone())?).each().into_iter().enumerate() { let v_class_14 = it17; match rt::join(vec![self.make_5(vec![v_class_14.clone()])?, self.make_4(vec![{ let mut out21 = Vec::new(); for it22 in (self.nav_operations(v_model_1.clone())?).items("\"each operation of\"")? { let v_operation_18 = it22; if { let l19 = self.nav_context(v_operation_18.clone())?; let r20 = self.nav_id(v_class_14.clone())?; l19 == r20 } { out21.push(v_operation_18); } } Val::List(out21) }])?, self.make_6(vec![{ let mut out24 = Vec::new(); for it25 in (self.nav_derived(v_class_14.clone())?).items("\"each value of\"")? { let v_value_23 = it25; if true { out24.push(v_value_23); } } Val::List(out24) }, v_class_14.clone()])?, self.make_7(vec![{ let mut out27 = Vec::new(); for it28 in (self.nav_invariants(v_class_14.clone())?).items("\"each invariant of\"")? { let v_invariant_26 = it28; if true { out27.push(v_invariant_26); } } Val::List(out27) }, v_class_14.clone()])?, (if (self.nav_statemachine(v_class_14.clone())?.present() == true) { self.make_8(vec![self.nav_statemachine(v_class_14.clone())?, v_class_14.clone()])? } else { Val::Null })], &[false, false, false, false, false])? { Val::List(xs) => out15.extend(xs), Val::Null => {} x => out15.push(x), } } Val::List(out15) }, self.make_9(vec![{ let mut out30 = Vec::new(); for it31 in (self.nav_associations(v_model_1.clone())?).items("\"each association of\"")? { let v_association_29 = it31; if true { out30.push(v_association_29); } } Val::List(out30) }])?, self.make_10(vec![{ let mut out33 = Vec::new(); for it34 in (self.nav_queries(v_model_1.clone())?).items("\"each query of\"")? { let v_query_32 = it34; if true { out33.push(v_query_32); } } Val::List(out33) }])?, self.make_11(vec![{ let mut out36 = Vec::new(); for it37 in (self.nav_requirements(v_model_1.clone())?).items("\"each requirement of\"")? { let v_requirement_35 = it37; if true { out36.push(v_requirement_35); } } Val::List(out36) }, v_model_1.clone()])?, self.make_12(vec![{ let mut out39 = Vec::new(); for it40 in (self.nav_preferences(v_model_1.clone())?).items("\"each preference of\"")? { let v_preference_38 = it40; if true { out39.push(v_preference_38); } } Val::List(out39) }])?, self.make_13(vec![{ let mut out42 = Vec::new(); for it43 in (self.nav_instances(v_model_1.clone())?).items("\"each instance of\"")? { let v_instance_41 = it43; if true { out42.push(v_instance_41); } } Val::List(out42) }])?, self.make_14(vec![{ let mut out45 = Vec::new(); for it46 in (self.nav_actors(v_model_1.clone())?).items("\"each actor of\"")? { let v_actor_44 = it46; if true { out45.push(v_actor_44); } } Val::List(out45) }])?, self.make_15(vec![{ let mut out48 = Vec::new(); for it49 in (self.nav_rights(v_model_1.clone())?).items("\"each right of\"")? { let v_right_47 = it49; if true { out48.push(v_right_47); } } Val::List(out48) }])?], &[false, false, false, false, false, false, false, false, false, false, false, false])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make Document from Model, blocks: {e}"))?;
+        let f_blocks = rt::many(rt::join(vec![self.make_1(vec![{ let mut out3 = Vec::new(); for it4 in (self.nav_declared(v_model_1.clone())?).items("\"each element of\"")? { let v_element_2 = it4; if true { out3.push(v_element_2); } } Val::List(out3) }])?, self.make_2(vec![{ let mut out6 = Vec::new(); for it7 in (self.nav_enums(v_model_1.clone())?).items("\"each enum of\"")? { let v_enum_5 = it7; if true { out6.push(v_enum_5); } } Val::List(out6) }])?, self.make_3(vec![{ let mut out11 = Vec::new(); for it12 in (self.nav_formats(v_model_1.clone())?).items("\"each format of\"")? { let v_format_8 = it12; if { let l9 = self.nav_shipped(v_format_8.clone())?; let r10 = Val::Bool(false); l9 == r10 } { out11.push(v_format_8); } } Val::List(out11) }])?, self.make_4(vec![{ let mut out14 = Vec::new(); for it15 in (self.nav_operations(v_model_1.clone())?).items("\"each operation of\"")? { let v_operation_13 = it15; if (self.nav_context(v_operation_13.clone())?.present() == false) { out14.push(v_operation_13); } } Val::List(out14) }])?, { let mut out17 = Vec::new(); for (k18, it19) in (self.nav_classes(v_model_1.clone())?).each().into_iter().enumerate() { let v_class_16 = it19; match rt::join(vec![self.make_5(vec![v_class_16.clone()])?, self.make_4(vec![{ let mut out23 = Vec::new(); for it24 in (self.nav_operations(v_model_1.clone())?).items("\"each operation of\"")? { let v_operation_20 = it24; if { let l21 = self.nav_context(v_operation_20.clone())?; let r22 = self.nav_id(v_class_16.clone())?; l21 == r22 } { out23.push(v_operation_20); } } Val::List(out23) }])?, self.make_6(vec![{ let mut out26 = Vec::new(); for it27 in (self.nav_derived(v_class_16.clone())?).items("\"each value of\"")? { let v_value_25 = it27; if true { out26.push(v_value_25); } } Val::List(out26) }, v_class_16.clone()])?, self.make_7(vec![{ let mut out29 = Vec::new(); for it30 in (self.nav_invariants(v_class_16.clone())?).items("\"each invariant of\"")? { let v_invariant_28 = it30; if true { out29.push(v_invariant_28); } } Val::List(out29) }, v_class_16.clone()])?, (if (self.nav_statemachine(v_class_16.clone())?.present() == true) { self.make_8(vec![self.nav_statemachine(v_class_16.clone())?, v_class_16.clone()])? } else { Val::Null })], &[false, false, false, false, false])? { Val::List(xs) => out17.extend(xs), Val::Null => {} x => out17.push(x), } } Val::List(out17) }, self.make_9(vec![{ let mut out32 = Vec::new(); for it33 in (self.nav_associations(v_model_1.clone())?).items("\"each association of\"")? { let v_association_31 = it33; if true { out32.push(v_association_31); } } Val::List(out32) }])?, self.make_10(vec![{ let mut out35 = Vec::new(); for it36 in (self.nav_queries(v_model_1.clone())?).items("\"each query of\"")? { let v_query_34 = it36; if true { out35.push(v_query_34); } } Val::List(out35) }])?, self.make_11(vec![{ let mut out38 = Vec::new(); for it39 in (self.nav_requirements(v_model_1.clone())?).items("\"each requirement of\"")? { let v_requirement_37 = it39; if true { out38.push(v_requirement_37); } } Val::List(out38) }, v_model_1.clone()])?, self.make_12(vec![{ let mut out41 = Vec::new(); for it42 in (self.nav_preferences(v_model_1.clone())?).items("\"each preference of\"")? { let v_preference_40 = it42; if true { out41.push(v_preference_40); } } Val::List(out41) }])?, self.make_13(vec![{ let mut out44 = Vec::new(); for it45 in (self.nav_instances(v_model_1.clone())?).items("\"each instance of\"")? { let v_instance_43 = it45; if true { out44.push(v_instance_43); } } Val::List(out44) }])?, self.make_14(vec![{ let mut out47 = Vec::new(); for it48 in (self.nav_actors(v_model_1.clone())?).items("\"each actor of\"")? { let v_actor_46 = it48; if true { out47.push(v_actor_46); } } Val::List(out47) }])?, self.make_15(vec![{ let mut out50 = Vec::new(); for it51 in (self.nav_rights(v_model_1.clone())?).items("\"each right of\"")? { let v_right_49 = it51; if true { out50.push(v_right_49); } } Val::List(out50) }])?], &[false, false, false, false, false, false, false, false, false, false, false, false])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Block(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make Document from Model, blocks: {e}"))?;
         Ok(Val::Made(Box::new(M::Document(dst::Document { head: f_head, blocks: f_blocks }))))
     }
 
     fn map_1(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_model_50 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_model_50.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, name: {e}"))?;
-        let f_version = rt::required(self.nav_version(v_model_50.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Head from Model, version: {e}"))?;
-        let f_models = rt::many((if { let l51 = rt::count(self.nav_libraries(v_model_50.clone())?)?; let r52 = Val::Int(0); rt::ordered(&l51, &r52, |a, b| a > b)? } { self.nav_uses(v_model_50.clone())? } else if { let l53 = rt::count(self.nav_uses(v_model_50.clone())?)?; let r54 = Val::Int(0); rt::ordered(&l53, &r54, |a, b| a > b)? } { { let item55 = match self.nav_uses(v_model_50.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_uses(v_model_50.clone())?).before(&item55)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, models: {e}"))?;
-        let f_last_model = rt::optional((if ({ let l56 = rt::count(self.nav_libraries(v_model_50.clone())?)?; let r57 = Val::Int(0); l56 == r57 } && { let l58 = rt::count(self.nav_uses(v_model_50.clone())?)?; let r59 = Val::Int(0); rt::ordered(&l58, &r59, |a, b| a > b)? }) { match self.nav_uses(v_model_50.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, last model: {e}"))?;
-        let f_libraries = rt::many((if { let l60 = rt::count(self.nav_libraries(v_model_50.clone())?)?; let r61 = Val::Int(0); rt::ordered(&l60, &r61, |a, b| a > b)? } { { let item62 = match self.nav_libraries(v_model_50.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_libraries(v_model_50.clone())?).before(&item62)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, libraries: {e}"))?;
-        let f_last_library = rt::optional((if { let l63 = rt::count(self.nav_libraries(v_model_50.clone())?)?; let r64 = Val::Int(0); rt::ordered(&l63, &r64, |a, b| a > b)? } { match self.nav_libraries(v_model_50.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, last library: {e}"))?;
-        let f_one_library = rt::required(Val::Bool({ let l65 = rt::count(self.nav_libraries(v_model_50.clone())?)?; let r66 = Val::Int(1); l65 == r66 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Head from Model, one library: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_model_50.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, description: {e}"))?;
+        let mut args = args.into_iter(); let v_model_52 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_model_52.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, name: {e}"))?;
+        let f_version = rt::required(self.nav_version(v_model_52.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Head from Model, version: {e}"))?;
+        let f_models = rt::many((if { let l53 = rt::count(self.nav_libraries(v_model_52.clone())?)?; let r54 = Val::Int(0); rt::ordered(&l53, &r54, |a, b| a > b)? } { self.nav_uses(v_model_52.clone())? } else if { let l55 = rt::count(self.nav_uses(v_model_52.clone())?)?; let r56 = Val::Int(0); rt::ordered(&l55, &r56, |a, b| a > b)? } { { let item57 = match self.nav_uses(v_model_52.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_uses(v_model_52.clone())?).before(&item57)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, models: {e}"))?;
+        let f_last_model = rt::optional((if ({ let l58 = rt::count(self.nav_libraries(v_model_52.clone())?)?; let r59 = Val::Int(0); l58 == r59 } && { let l60 = rt::count(self.nav_uses(v_model_52.clone())?)?; let r61 = Val::Int(0); rt::ordered(&l60, &r61, |a, b| a > b)? }) { match self.nav_uses(v_model_52.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, last model: {e}"))?;
+        let f_libraries = rt::many((if { let l62 = rt::count(self.nav_libraries(v_model_52.clone())?)?; let r63 = Val::Int(0); rt::ordered(&l62, &r63, |a, b| a > b)? } { { let item64 = match self.nav_libraries(v_model_52.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_libraries(v_model_52.clone())?).before(&item64)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, libraries: {e}"))?;
+        let f_last_library = rt::optional((if { let l65 = rt::count(self.nav_libraries(v_model_52.clone())?)?; let r66 = Val::Int(0); rt::ordered(&l65, &r66, |a, b| a > b)? } { match self.nav_libraries(v_model_52.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, last library: {e}"))?;
+        let f_one_library = rt::required(Val::Bool({ let l67 = rt::count(self.nav_libraries(v_model_52.clone())?)?; let r68 = Val::Int(1); l67 == r68 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Head from Model, one library: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_model_52.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Head from Model, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Head(dst::Head { name: f_name, version: f_version, models: f_models, last_model: f_last_model, libraries: f_libraries, last_library: f_last_library, one_library: f_one_library, description: f_description }))))
     }
 
     fn map_2(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_enum_67 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_enum_67.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, article: {e}"))?;
-        let f_name = rt::required(self.nav_name(v_enum_67.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, name: {e}"))?;
-        let f_values = rt::many(self.make_16(vec![{ let mut out69 = Vec::new(); for it70 in (self.nav_literals(v_enum_67.clone())?).items("\"each literal of\"")? { let v_literal_68 = it70; if true { out69.push(v_literal_68); } } Val::List(out69) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::EnumerationValue(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make Enumeration from Enum, values: {e}"))?;
-        let f_listed = rt::required(Val::Bool({ let mut found72 = false; for it73 in (self.nav_literals(v_enum_67.clone())?).items("\"there is a literal of\"")? { let v_literal_71 = it73; if (self.nav_description(v_literal_71.clone())?.present() == true) { found72 = true; break; } } found72 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Enumeration from Enum, listed: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_enum_67.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, description: {e}"))?;
+        let mut args = args.into_iter(); let v_enum_69 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_enum_69.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, article: {e}"))?;
+        let f_name = rt::required(self.nav_name(v_enum_69.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, name: {e}"))?;
+        let f_values = rt::many(self.make_16(vec![{ let mut out71 = Vec::new(); for it72 in (self.nav_literals(v_enum_69.clone())?).items("\"each literal of\"")? { let v_literal_70 = it72; if true { out71.push(v_literal_70); } } Val::List(out71) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::EnumerationValue(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make Enumeration from Enum, values: {e}"))?;
+        let f_listed = rt::required(Val::Bool({ let mut found74 = false; for it75 in (self.nav_literals(v_enum_69.clone())?).items("\"there is a literal of\"")? { let v_literal_73 = it75; if (self.nav_description(v_literal_73.clone())?.present() == true) { found74 = true; break; } } found74 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Enumeration from Enum, listed: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_enum_69.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make Enumeration from Enum, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::Enumeration { article: f_article, name: f_name, values: f_values, listed: f_listed, description: f_description }))))
     }
 
     fn map_3(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_enum_literal_74 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_enum_literal_74.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, name: {e}"))?;
-        let f_other_names = rt::many(self.nav_synonyms(v_enum_literal_74.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, other names: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_enum_literal_74.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, description: {e}"))?;
+        let mut args = args.into_iter(); let v_enum_literal_76 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_enum_literal_76.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, name: {e}"))?;
+        let f_other_names = rt::many(self.nav_synonyms(v_enum_literal_76.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, other names: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_enum_literal_76.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EnumerationValue from EnumLiteral, description: {e}"))?;
         Ok(Val::Made(Box::new(M::EnumerationValue(dst::EnumerationValue { name: f_name, other_names: f_other_names, description: f_description }))))
     }
 
     fn map_4(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_text_format_75 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_text_format_75.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, article: {e}"))?;
-        let f_name = rt::required(self.nav_name(v_text_format_75.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, name: {e}"))?;
-        let f_parts = rt::many((if (match self.nav_pattern(v_text_format_75.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternSequence"), Val::Made(m) => dst_is_a(made_class(&m), "PatternSequence"), _ => false }) { self.make_17(vec![{ let mut out77 = Vec::new(); for it78 in (self.nav_parts(self.nav_pattern(v_text_format_75.clone())?)?).items("\"each part of\"")? { let v_part_76 = it78; if true { out77.push(v_part_76); } } Val::List(out77) }])? } else { self.make_17(vec![self.nav_pattern(v_text_format_75.clone())?])? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make FormatDeclaration from TextFormat, parts: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_text_format_75.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, description: {e}"))?;
-        Ok(Val::Made(Box::new(M::Block(dst::Block::FormatDeclaration { article: f_article, name: f_name, parts: f_parts, description: f_description }))))
+        let mut args = args.into_iter(); let v_text_format_77 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_text_format_77.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, article: {e}"))?;
+        let f_name = rt::required(self.nav_name(v_text_format_77.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, name: {e}"))?;
+        let f_other_names = rt::many(self.nav_synonyms(v_text_format_77.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, other names: {e}"))?;
+        let f_length = rt::optional((if ((self.nav_length(v_text_format_77.clone())?.present() == true) && !(((self.nav_minimum_length(v_text_format_77.clone())?.present() == true) && { let l78 = self.nav_minimum_length(v_text_format_77.clone())?; let r79 = self.nav_length(v_text_format_77.clone())?; l78 == r79 }))) { self.nav_length(v_text_format_77.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, length: {e}"))?;
+        let f_minimum_length = rt::optional((if ((self.nav_minimum_length(v_text_format_77.clone())?.present() == true) && !(((self.nav_length(v_text_format_77.clone())?.present() == true) && { let l80 = self.nav_minimum_length(v_text_format_77.clone())?; let r81 = self.nav_length(v_text_format_77.clone())?; l80 == r81 }))) { self.nav_minimum_length(v_text_format_77.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, minimum length: {e}"))?;
+        let f_exact_length = rt::optional((if ((self.nav_length(v_text_format_77.clone())?.present() == true) && (self.nav_minimum_length(v_text_format_77.clone())?.present() == true) && { let l82 = self.nav_minimum_length(v_text_format_77.clone())?; let r83 = self.nav_length(v_text_format_77.clone())?; l82 == r83 }) { self.nav_length(v_text_format_77.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, exact length: {e}"))?;
+        let f_parts = rt::many((if (self.nav_pattern(v_text_format_77.clone())?.present() == false) { Val::Null } else if (match self.nav_pattern(v_text_format_77.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternSequence"), Val::Made(m) => dst_is_a(made_class(&m), "PatternSequence"), _ => false }) { self.make_17(vec![{ let mut out85 = Vec::new(); for it86 in (self.nav_parts(self.nav_pattern(v_text_format_77.clone())?)?).items("\"each part of\"")? { let v_part_84 = it86; if true { out85.push(v_part_84); } } Val::List(out85) }])? } else { self.make_17(vec![self.nav_pattern(v_text_format_77.clone())?])? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make FormatDeclaration from TextFormat, parts: {e}"))?;
+        let f_personal = rt::required(Val::Bool({ let l87 = self.nav_sensitivity(v_text_format_77.clone())?; let r88 = Val::Text(Cow::Borrowed("Personal")); l87 == r88 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, personal: {e}"))?;
+        let f_secret = rt::required(Val::Bool({ let l89 = self.nav_sensitivity(v_text_format_77.clone())?; let r90 = Val::Text(Cow::Borrowed("Secret")); l89 == r90 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, secret: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_text_format_77.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make FormatDeclaration from TextFormat, description: {e}"))?;
+        Ok(Val::Made(Box::new(M::Block(dst::Block::FormatDeclaration { article: f_article, name: f_name, other_names: f_other_names, length: f_length, minimum_length: f_minimum_length, exact_length: f_exact_length, parts: f_parts, personal: f_personal, secret: f_secret, description: f_description }))))
     }
 
     fn map_5(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_pattern_79 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::optional((if ((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) && { let l80 = rt::count(self.nav_kinds(v_pattern_79.clone())?)?; let r81 = Val::Int(0); rt::ordered(&l80, &r81, |a, b| a > b)? } && { let l82 = match self.nav_kinds(v_pattern_79.clone())? { Val::List(xs) => rt::first(xs)?, o @ (Val::Obj(_) | Val::Made(_)) => self.nav_first(o)?, other => return Err(format!("\"the first of\" needs a list, found {}", other.shape())) }; let r83 = Val::Text(Cow::Borrowed("Uppercase")); l82 == r83 }) { Val::Text(Cow::Borrowed("an")) } else if (match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { Val::Text(Cow::Borrowed("a")) } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, article: {e}"))?;
-        let f_optional = rt::required(Val::Bool(((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l84 = self.nav_minimum(v_pattern_79.clone())?; let r85 = Val::Int(0); l84 == r85 } && (self.nav_maximum(v_pattern_79.clone())?.present() == true) && { let l86 = self.nav_maximum(v_pattern_79.clone())?; let r87 = Val::Int(1); l86 == r87 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, optional: {e}"))?;
-        let f_any = rt::required(Val::Bool(((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l88 = self.nav_minimum(v_pattern_79.clone())?; let r89 = Val::Int(0); l88 == r89 } && (self.nav_maximum(v_pattern_79.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, any: {e}"))?;
-        let f_several = rt::required(Val::Bool(((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l90 = self.nav_minimum(v_pattern_79.clone())?; let r91 = Val::Int(1); l90 == r91 } && (self.nav_maximum(v_pattern_79.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, several: {e}"))?;
-        let f_minimum = rt::optional((if ((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l92 = self.nav_minimum(v_pattern_79.clone())?; let r93 = Val::Int(0); rt::ordered(&l92, &r93, |a, b| a > b)? } && (((self.nav_maximum(v_pattern_79.clone())?.present() == false) && { let l94 = self.nav_minimum(v_pattern_79.clone())?; let r95 = Val::Int(1); rt::ordered(&l94, &r95, |a, b| a > b)? }) || ((self.nav_maximum(v_pattern_79.clone())?.present() == true) && { let l96 = self.nav_maximum(v_pattern_79.clone())?; let r97 = self.nav_minimum(v_pattern_79.clone())?; rt::ordered(&l96, &r97, |a, b| a > b)? }))) { self.nav_minimum(v_pattern_79.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, minimum: {e}"))?;
-        let f_maximum = rt::optional((if ((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && (self.nav_maximum(v_pattern_79.clone())?.present() == true) && { let l98 = self.nav_maximum(v_pattern_79.clone())?; let r99 = Val::Int(1); rt::ordered(&l98, &r99, |a, b| a > b)? } && { let l100 = self.nav_maximum(v_pattern_79.clone())?; let r101 = self.nav_minimum(v_pattern_79.clone())?; rt::ordered(&l100, &r101, |a, b| a > b)? }) { self.nav_maximum(v_pattern_79.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, maximum: {e}"))?;
-        let f_exactly = rt::optional((if ((match v_pattern_79.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && (self.nav_maximum(v_pattern_79.clone())?.present() == true) && { let l102 = self.nav_maximum(v_pattern_79.clone())?; let r103 = self.nav_minimum(v_pattern_79.clone())?; l102 == r103 } && { let l104 = self.nav_minimum(v_pattern_79.clone())?; let r105 = Val::Int(1); rt::ordered(&l104, &r105, |a, b| a > b)? }) { self.nav_minimum(v_pattern_79.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, exactly: {e}"))?;
-        let f_text = rt::optional((if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternText"), Val::Made(m) => dst_is_a(made_class(&m), "PatternText"), _ => false }) { self.nav_text(self.nav_inner(v_pattern_79.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, text: {e}"))?;
-        let f_kinds = rt::many((if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { { let mut out107 = Vec::new(); for (k108, it109) in (self.nav_kinds(self.nav_inner(v_pattern_79.clone())?)?).each().into_iter().enumerate() { let v_kind_106 = it109; match (if ({ let l110 = v_kind_106.clone(); let r111 = Val::Text(Cow::Borrowed("Digit")); l110 == r111 } && { let l112 = self.nav_multiple(v_pattern_79.clone())?; let r113 = Val::Bool(true); l112 == r113 }) { Val::Text(Cow::Borrowed("digits")) } else if { let l114 = v_kind_106.clone(); let r115 = Val::Text(Cow::Borrowed("Digit")); l114 == r115 } { Val::Text(Cow::Borrowed("digit")) } else if ({ let l116 = v_kind_106.clone(); let r117 = Val::Text(Cow::Borrowed("Letter")); l116 == r117 } && { let l118 = self.nav_multiple(v_pattern_79.clone())?; let r119 = Val::Bool(true); l118 == r119 }) { Val::Text(Cow::Borrowed("letters")) } else if { let l120 = v_kind_106.clone(); let r121 = Val::Text(Cow::Borrowed("Letter")); l120 == r121 } { Val::Text(Cow::Borrowed("letter")) } else if ({ let l122 = v_kind_106.clone(); let r123 = Val::Text(Cow::Borrowed("Uppercase")); l122 == r123 } && { let l124 = self.nav_multiple(v_pattern_79.clone())?; let r125 = Val::Bool(true); l124 == r125 }) { Val::Text(Cow::Borrowed("uppercase letters")) } else if { let l126 = v_kind_106.clone(); let r127 = Val::Text(Cow::Borrowed("Uppercase")); l126 == r127 } { Val::Text(Cow::Borrowed("uppercase letter")) } else if ({ let l128 = v_kind_106.clone(); let r129 = Val::Text(Cow::Borrowed("Lowercase")); l128 == r129 } && { let l130 = self.nav_multiple(v_pattern_79.clone())?; let r131 = Val::Bool(true); l130 == r131 }) { Val::Text(Cow::Borrowed("lowercase letters")) } else if { let l132 = v_kind_106.clone(); let r133 = Val::Text(Cow::Borrowed("Lowercase")); l132 == r133 } { Val::Text(Cow::Borrowed("lowercase letter")) } else if { let l134 = self.nav_multiple(v_pattern_79.clone())?; let r135 = Val::Bool(true); l134 == r135 } { Val::Text(Cow::Borrowed("characters")) } else { Val::Text(Cow::Borrowed("character")) }) { Val::List(xs) => out107.extend(xs), Val::Null => {} x => out107.push(x), } } Val::List(out107) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, kinds: {e}"))?;
-        let f_others = rt::optional((if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { self.nav_others(self.nav_inner(v_pattern_79.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, others: {e}"))?;
-        let f_plural = rt::required(Val::Bool(((match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) && { let l136 = self.nav_multiple(v_pattern_79.clone())?; let r137 = Val::Bool(true); l136 == r137 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, plural: {e}"))?;
-        let f_parts = rt::many((if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternSequence"), Val::Made(m) => dst_is_a(made_class(&m), "PatternSequence"), _ => false }) { self.make_17(vec![{ let mut out139 = Vec::new(); for it140 in (self.nav_parts(self.nav_inner(v_pattern_79.clone())?)?).items("\"each part of\"")? { let v_part_138 = it140; if true { out139.push(v_part_138); } } Val::List(out139) }])? } else if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) { self.make_17(vec![self.nav_inner(v_pattern_79.clone())?])? } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PatternWords from Pattern, parts: {e}"))?;
-        let f_choices = rt::many((if (match self.nav_inner(v_pattern_79.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternChoice"), Val::Made(m) => dst_is_a(made_class(&m), "PatternChoice"), _ => false }) { self.make_17(vec![{ let mut out142 = Vec::new(); for it143 in (self.nav_choices(self.nav_inner(v_pattern_79.clone())?)?).items("\"each choice of\"")? { let v_choice_141 = it143; if true { out142.push(v_choice_141); } } Val::List(out142) }])? } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PatternWords from Pattern, choices: {e}"))?;
+        let mut args = args.into_iter(); let v_pattern_91 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::optional((if ((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) && { let l92 = rt::count(self.nav_kinds(v_pattern_91.clone())?)?; let r93 = Val::Int(0); rt::ordered(&l92, &r93, |a, b| a > b)? } && { let l94 = match self.nav_kinds(v_pattern_91.clone())? { Val::List(xs) => rt::first(xs)?, o @ (Val::Obj(_) | Val::Made(_)) => self.nav_first(o)?, other => return Err(format!("\"the first of\" needs a list, found {}", other.shape())) }; let r95 = Val::Text(Cow::Borrowed("Uppercase")); l94 == r95 }) { Val::Text(Cow::Borrowed("an")) } else if (match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { Val::Text(Cow::Borrowed("a")) } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, article: {e}"))?;
+        let f_optional = rt::required(Val::Bool(((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l96 = self.nav_minimum(v_pattern_91.clone())?; let r97 = Val::Int(0); l96 == r97 } && (self.nav_maximum(v_pattern_91.clone())?.present() == true) && { let l98 = self.nav_maximum(v_pattern_91.clone())?; let r99 = Val::Int(1); l98 == r99 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, optional: {e}"))?;
+        let f_any = rt::required(Val::Bool(((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l100 = self.nav_minimum(v_pattern_91.clone())?; let r101 = Val::Int(0); l100 == r101 } && (self.nav_maximum(v_pattern_91.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, any: {e}"))?;
+        let f_several = rt::required(Val::Bool(((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l102 = self.nav_minimum(v_pattern_91.clone())?; let r103 = Val::Int(1); l102 == r103 } && (self.nav_maximum(v_pattern_91.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, several: {e}"))?;
+        let f_minimum = rt::optional((if ((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && { let l104 = self.nav_minimum(v_pattern_91.clone())?; let r105 = Val::Int(0); rt::ordered(&l104, &r105, |a, b| a > b)? } && (((self.nav_maximum(v_pattern_91.clone())?.present() == false) && { let l106 = self.nav_minimum(v_pattern_91.clone())?; let r107 = Val::Int(1); rt::ordered(&l106, &r107, |a, b| a > b)? }) || ((self.nav_maximum(v_pattern_91.clone())?.present() == true) && { let l108 = self.nav_maximum(v_pattern_91.clone())?; let r109 = self.nav_minimum(v_pattern_91.clone())?; rt::ordered(&l108, &r109, |a, b| a > b)? }))) { self.nav_minimum(v_pattern_91.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, minimum: {e}"))?;
+        let f_maximum = rt::optional((if ((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && (self.nav_maximum(v_pattern_91.clone())?.present() == true) && { let l110 = self.nav_maximum(v_pattern_91.clone())?; let r111 = Val::Int(1); rt::ordered(&l110, &r111, |a, b| a > b)? } && { let l112 = self.nav_maximum(v_pattern_91.clone())?; let r113 = self.nav_minimum(v_pattern_91.clone())?; rt::ordered(&l112, &r113, |a, b| a > b)? }) { self.nav_maximum(v_pattern_91.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, maximum: {e}"))?;
+        let f_exactly = rt::optional((if ((match v_pattern_91.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && (self.nav_maximum(v_pattern_91.clone())?.present() == true) && { let l114 = self.nav_maximum(v_pattern_91.clone())?; let r115 = self.nav_minimum(v_pattern_91.clone())?; l114 == r115 } && { let l116 = self.nav_minimum(v_pattern_91.clone())?; let r117 = Val::Int(1); rt::ordered(&l116, &r117, |a, b| a > b)? }) { self.nav_minimum(v_pattern_91.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PatternWords from Pattern, exactly: {e}"))?;
+        let f_text = rt::optional((if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternText"), Val::Made(m) => dst_is_a(made_class(&m), "PatternText"), _ => false }) { self.nav_text(self.nav_inner(v_pattern_91.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, text: {e}"))?;
+        let f_kinds = rt::many((if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { { let mut out119 = Vec::new(); for (k120, it121) in (self.nav_kinds(self.nav_inner(v_pattern_91.clone())?)?).each().into_iter().enumerate() { let v_kind_118 = it121; match (if ({ let l122 = v_kind_118.clone(); let r123 = Val::Text(Cow::Borrowed("Digit")); l122 == r123 } && { let l124 = self.nav_multiple(v_pattern_91.clone())?; let r125 = Val::Bool(true); l124 == r125 }) { Val::Text(Cow::Borrowed("digits")) } else if { let l126 = v_kind_118.clone(); let r127 = Val::Text(Cow::Borrowed("Digit")); l126 == r127 } { Val::Text(Cow::Borrowed("digit")) } else if ({ let l128 = v_kind_118.clone(); let r129 = Val::Text(Cow::Borrowed("Letter")); l128 == r129 } && { let l130 = self.nav_multiple(v_pattern_91.clone())?; let r131 = Val::Bool(true); l130 == r131 }) { Val::Text(Cow::Borrowed("letters")) } else if { let l132 = v_kind_118.clone(); let r133 = Val::Text(Cow::Borrowed("Letter")); l132 == r133 } { Val::Text(Cow::Borrowed("letter")) } else if ({ let l134 = v_kind_118.clone(); let r135 = Val::Text(Cow::Borrowed("Uppercase")); l134 == r135 } && { let l136 = self.nav_multiple(v_pattern_91.clone())?; let r137 = Val::Bool(true); l136 == r137 }) { Val::Text(Cow::Borrowed("uppercase letters")) } else if { let l138 = v_kind_118.clone(); let r139 = Val::Text(Cow::Borrowed("Uppercase")); l138 == r139 } { Val::Text(Cow::Borrowed("uppercase letter")) } else if ({ let l140 = v_kind_118.clone(); let r141 = Val::Text(Cow::Borrowed("Lowercase")); l140 == r141 } && { let l142 = self.nav_multiple(v_pattern_91.clone())?; let r143 = Val::Bool(true); l142 == r143 }) { Val::Text(Cow::Borrowed("lowercase letters")) } else if { let l144 = v_kind_118.clone(); let r145 = Val::Text(Cow::Borrowed("Lowercase")); l144 == r145 } { Val::Text(Cow::Borrowed("lowercase letter")) } else if { let l146 = self.nav_multiple(v_pattern_91.clone())?; let r147 = Val::Bool(true); l146 == r147 } { Val::Text(Cow::Borrowed("characters")) } else { Val::Text(Cow::Borrowed("character")) }) { Val::List(xs) => out119.extend(xs), Val::Null => {} x => out119.push(x), } } Val::List(out119) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, kinds: {e}"))?;
+        let f_others = rt::optional((if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) { self.nav_others(self.nav_inner(v_pattern_91.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PatternWords from Pattern, others: {e}"))?;
+        let f_plural = rt::required(Val::Bool(((match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternCharacters"), Val::Made(m) => dst_is_a(made_class(&m), "PatternCharacters"), _ => false }) && { let l148 = self.nav_multiple(v_pattern_91.clone())?; let r149 = Val::Bool(true); l148 == r149 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make PatternWords from Pattern, plural: {e}"))?;
+        let f_parts = rt::many((if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternSequence"), Val::Made(m) => dst_is_a(made_class(&m), "PatternSequence"), _ => false }) { self.make_17(vec![{ let mut out151 = Vec::new(); for it152 in (self.nav_parts(self.nav_inner(v_pattern_91.clone())?)?).items("\"each part of\"")? { let v_part_150 = it152; if true { out151.push(v_part_150); } } Val::List(out151) }])? } else if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) { self.make_17(vec![self.nav_inner(v_pattern_91.clone())?])? } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PatternWords from Pattern, parts: {e}"))?;
+        let f_choices = rt::many((if (match self.nav_inner(v_pattern_91.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PatternChoice"), Val::Made(m) => dst_is_a(made_class(&m), "PatternChoice"), _ => false }) { self.make_17(vec![{ let mut out154 = Vec::new(); for it155 in (self.nav_choices(self.nav_inner(v_pattern_91.clone())?)?).items("\"each choice of\"")? { let v_choice_153 = it155; if true { out154.push(v_choice_153); } } Val::List(out154) }])? } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::PatternPhrase(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PatternWords from Pattern, choices: {e}"))?;
         Ok(Val::Made(Box::new(M::PatternPhrase(dst::PatternPhrase::PatternWords { article: f_article, optional: f_optional, any: f_any, several: f_several, minimum: f_minimum, maximum: f_maximum, exactly: f_exactly, text: f_text, kinds: f_kinds, others: f_others, plural: f_plural, parts: f_parts, choices: f_choices }))))
     }
 
     fn map_6(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_code_element_144 = args.next().unwrap_or(Val::Null); 
-        let f_operation = rt::required(Val::Bool({ let l145 = self.nav_kind(v_code_element_144.clone())?; let r146 = Val::Text(Cow::Borrowed("Operation")); l145 == r146 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, operation: {e}"))?;
-        let f_article = rt::optional((if { let l147 = self.nav_kind(v_code_element_144.clone())?; let r148 = Val::Text(Cow::Borrowed("Type")); l147 == r148 } { rt::named(&Naming::CapitalArticle, self.nav_code(v_code_element_144.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, article: {e}"))?;
-        let f_code = rt::required(self.nav_code(v_code_element_144.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, code: {e}"))?;
-        let f_place = rt::required((if (self.nav_model(v_code_element_144.clone())?.present() == true) { self.nav_model(v_code_element_144.clone())? } else { Val::Text(Cow::Borrowed("code")) }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, place: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_code_element_144.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, description: {e}"))?;
+        let mut args = args.into_iter(); let v_code_element_156 = args.next().unwrap_or(Val::Null); 
+        let f_operation = rt::required(Val::Bool({ let l157 = self.nav_kind(v_code_element_156.clone())?; let r158 = Val::Text(Cow::Borrowed("Operation")); l157 == r158 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, operation: {e}"))?;
+        let f_article = rt::optional((if { let l159 = self.nav_kind(v_code_element_156.clone())?; let r160 = Val::Text(Cow::Borrowed("Type")); l159 == r160 } { rt::named(&Naming::CapitalArticle, self.nav_code(v_code_element_156.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, article: {e}"))?;
+        let f_code = rt::required(self.nav_code(v_code_element_156.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, code: {e}"))?;
+        let f_place = rt::required((if (self.nav_model(v_code_element_156.clone())?.present() == true) { self.nav_model(v_code_element_156.clone())? } else { Val::Text(Cow::Borrowed("code")) }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, place: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_code_element_156.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CodeDeclaration from CodeElement, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::CodeDeclaration { operation: f_operation, article: f_article, code: f_code, place: f_place, description: f_description }))))
     }
 
     fn map_7(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_class_149 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_class_149.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, article: {e}"))?;
-        let f_name = rt::required(self.nav_name(v_class_149.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, name: {e}"))?;
-        let f_other_names = rt::many(self.nav_synonyms(v_class_149.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, other names: {e}"))?;
-        let f_general = rt::optional(self.nav_superclass(v_class_149.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, general: {e}"))?;
-        let f_abstract = rt::required(self.nav_abstract(v_class_149.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ClassDeclaration from Class, abstract: {e}"))?;
-        let f_attributes = rt::many(self.make_18(vec![{ let mut out151 = Vec::new(); for it152 in (self.nav_attrs(v_class_149.clone())?).items("\"each attribute of\"")? { let v_attribute_150 = it152; if true { out151.push(v_attribute_150); } } Val::List(out151) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::AttributeLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make ClassDeclaration from Class, attributes: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_class_149.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, description: {e}"))?;
-        let f_owners = rt::many(self.nav_owners(v_class_149.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, owners: {e}"))?;
+        let mut args = args.into_iter(); let v_class_161 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_class_161.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, article: {e}"))?;
+        let f_name = rt::required(self.nav_name(v_class_161.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, name: {e}"))?;
+        let f_other_names = rt::many(self.nav_synonyms(v_class_161.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, other names: {e}"))?;
+        let f_general = rt::optional(self.nav_superclass(v_class_161.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, general: {e}"))?;
+        let f_abstract = rt::required(self.nav_abstract(v_class_161.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ClassDeclaration from Class, abstract: {e}"))?;
+        let f_attributes = rt::many(self.make_18(vec![{ let mut out163 = Vec::new(); for it164 in (self.nav_attrs(v_class_161.clone())?).items("\"each attribute of\"")? { let v_attribute_162 = it164; if true { out163.push(v_attribute_162); } } Val::List(out163) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::AttributeLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make ClassDeclaration from Class, attributes: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_class_161.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, description: {e}"))?;
+        let f_owners = rt::many(self.nav_owners(v_class_161.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ClassDeclaration from Class, owners: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::ClassDeclaration { article: f_article, name: f_name, other_names: f_other_names, general: f_general, r#abstract: f_abstract, attributes: f_attributes, description: f_description, owners: f_owners }))))
     }
 
     fn map_8(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_multiplicity_153 = args.next().unwrap_or(Val::Null); 
-        let f_optional = rt::required(Val::Bool(({ let l154 = self.nav_lower(v_multiplicity_153.clone())?; let r155 = Val::Int(0); l154 == r155 } && (self.nav_upper(v_multiplicity_153.clone())?.present() == true) && { let l156 = self.nav_upper(v_multiplicity_153.clone())?; let r157 = Val::Int(1); l156 == r157 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, optional: {e}"))?;
-        let f_list = rt::required(Val::Bool((({ let l158 = self.nav_lower(v_multiplicity_153.clone())?; let r159 = Val::Int(0); l158 == r159 } && ((self.nav_upper(v_multiplicity_153.clone())?.present() == false) || { let l160 = self.nav_upper(v_multiplicity_153.clone())?; let r161 = Val::Int(1); rt::ordered(&l160, &r161, |a, b| a > b)? })) || { let l162 = self.nav_lower(v_multiplicity_153.clone())?; let r163 = Val::Int(1); rt::ordered(&l162, &r163, |a, b| a > b)? } || ({ let l164 = self.nav_lower(v_multiplicity_153.clone())?; let r165 = Val::Int(1); l164 == r165 } && (self.nav_upper(v_multiplicity_153.clone())?.present() == true) && { let l166 = self.nav_upper(v_multiplicity_153.clone())?; let r167 = Val::Int(1); rt::ordered(&l166, &r167, |a, b| a > b)? }))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, list: {e}"))?;
-        let f_limit = rt::optional((if ((self.nav_upper(v_multiplicity_153.clone())?.present() == true) && { let l168 = self.nav_upper(v_multiplicity_153.clone())?; let r169 = Val::Int(1); rt::ordered(&l168, &r169, |a, b| a > b)? } && { let l170 = self.nav_upper(v_multiplicity_153.clone())?; let r171 = self.nav_lower(v_multiplicity_153.clone())?; l170 != r171 }) { self.nav_upper(v_multiplicity_153.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, limit: {e}"))?;
-        let f_nonempty = rt::required(Val::Bool(({ let l172 = self.nav_lower(v_multiplicity_153.clone())?; let r173 = Val::Int(1); l172 == r173 } && (self.nav_upper(v_multiplicity_153.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, nonempty: {e}"))?;
-        let f_fewest = rt::optional((if (({ let l174 = self.nav_lower(v_multiplicity_153.clone())?; let r175 = Val::Int(1); rt::ordered(&l174, &r175, |a, b| a > b)? } && ((self.nav_upper(v_multiplicity_153.clone())?.present() == false) || { let l176 = self.nav_upper(v_multiplicity_153.clone())?; let r177 = self.nav_lower(v_multiplicity_153.clone())?; l176 != r177 })) || ({ let l178 = self.nav_lower(v_multiplicity_153.clone())?; let r179 = Val::Int(1); l178 == r179 } && (self.nav_upper(v_multiplicity_153.clone())?.present() == true) && { let l180 = self.nav_upper(v_multiplicity_153.clone())?; let r181 = Val::Int(1); rt::ordered(&l180, &r181, |a, b| a > b)? })) { self.nav_lower(v_multiplicity_153.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, fewest: {e}"))?;
-        let f_exactly = rt::optional((if ({ let l182 = self.nav_lower(v_multiplicity_153.clone())?; let r183 = Val::Int(1); rt::ordered(&l182, &r183, |a, b| a > b)? } && (self.nav_upper(v_multiplicity_153.clone())?.present() == true) && { let l184 = self.nav_upper(v_multiplicity_153.clone())?; let r185 = self.nav_lower(v_multiplicity_153.clone())?; l184 == r185 }) { self.nav_lower(v_multiplicity_153.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, exactly: {e}"))?;
+        let mut args = args.into_iter(); let v_multiplicity_165 = args.next().unwrap_or(Val::Null); 
+        let f_optional = rt::required(Val::Bool(({ let l166 = self.nav_lower(v_multiplicity_165.clone())?; let r167 = Val::Int(0); l166 == r167 } && (self.nav_upper(v_multiplicity_165.clone())?.present() == true) && { let l168 = self.nav_upper(v_multiplicity_165.clone())?; let r169 = Val::Int(1); l168 == r169 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, optional: {e}"))?;
+        let f_list = rt::required(Val::Bool((({ let l170 = self.nav_lower(v_multiplicity_165.clone())?; let r171 = Val::Int(0); l170 == r171 } && ((self.nav_upper(v_multiplicity_165.clone())?.present() == false) || { let l172 = self.nav_upper(v_multiplicity_165.clone())?; let r173 = Val::Int(1); rt::ordered(&l172, &r173, |a, b| a > b)? })) || { let l174 = self.nav_lower(v_multiplicity_165.clone())?; let r175 = Val::Int(1); rt::ordered(&l174, &r175, |a, b| a > b)? } || ({ let l176 = self.nav_lower(v_multiplicity_165.clone())?; let r177 = Val::Int(1); l176 == r177 } && (self.nav_upper(v_multiplicity_165.clone())?.present() == true) && { let l178 = self.nav_upper(v_multiplicity_165.clone())?; let r179 = Val::Int(1); rt::ordered(&l178, &r179, |a, b| a > b)? }))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, list: {e}"))?;
+        let f_limit = rt::optional((if ((self.nav_upper(v_multiplicity_165.clone())?.present() == true) && { let l180 = self.nav_upper(v_multiplicity_165.clone())?; let r181 = Val::Int(1); rt::ordered(&l180, &r181, |a, b| a > b)? } && { let l182 = self.nav_upper(v_multiplicity_165.clone())?; let r183 = self.nav_lower(v_multiplicity_165.clone())?; l182 != r183 }) { self.nav_upper(v_multiplicity_165.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, limit: {e}"))?;
+        let f_nonempty = rt::required(Val::Bool(({ let l184 = self.nav_lower(v_multiplicity_165.clone())?; let r185 = Val::Int(1); l184 == r185 } && (self.nav_upper(v_multiplicity_165.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make Quantity from Multiplicity, nonempty: {e}"))?;
+        let f_fewest = rt::optional((if (({ let l186 = self.nav_lower(v_multiplicity_165.clone())?; let r187 = Val::Int(1); rt::ordered(&l186, &r187, |a, b| a > b)? } && ((self.nav_upper(v_multiplicity_165.clone())?.present() == false) || { let l188 = self.nav_upper(v_multiplicity_165.clone())?; let r189 = self.nav_lower(v_multiplicity_165.clone())?; l188 != r189 })) || ({ let l190 = self.nav_lower(v_multiplicity_165.clone())?; let r191 = Val::Int(1); l190 == r191 } && (self.nav_upper(v_multiplicity_165.clone())?.present() == true) && { let l192 = self.nav_upper(v_multiplicity_165.clone())?; let r193 = Val::Int(1); rt::ordered(&l192, &r193, |a, b| a > b)? })) { self.nav_lower(v_multiplicity_165.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, fewest: {e}"))?;
+        let f_exactly = rt::optional((if ({ let l194 = self.nav_lower(v_multiplicity_165.clone())?; let r195 = Val::Int(1); rt::ordered(&l194, &r195, |a, b| a > b)? } && (self.nav_upper(v_multiplicity_165.clone())?.present() == true) && { let l196 = self.nav_upper(v_multiplicity_165.clone())?; let r197 = self.nav_lower(v_multiplicity_165.clone())?; l196 == r197 }) { self.nav_lower(v_multiplicity_165.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make Quantity from Multiplicity, exactly: {e}"))?;
         Ok(Val::Made(Box::new(M::Quantity(dst::Quantity { optional: f_optional, list: f_list, limit: f_limit, nonempty: f_nonempty, fewest: f_fewest, exactly: f_exactly }))))
     }
 
     fn map_9(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_attribute_186 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_attribute_186.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, name: {e}"))?;
-        let f_other_names = rt::many({ let mut out188 = Vec::new(); for (k189, it190) in (self.nav_synonyms(v_attribute_186.clone())?).each().into_iter().enumerate() { let v_synonym_187 = it190; match rt::named(&Naming::Words, v_synonym_187.clone())? { Val::List(xs) => out188.extend(xs), Val::Null => {} x => out188.push(x), } } Val::List(out188) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, other names: {e}"))?;
-        let f_multiplicity = rt::required(self.make_19(vec![self.nav_multiplicity(v_attribute_186.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AttributeLine from Attribute, multiplicity: {e}"))?;
-        let f_reference = rt::required(Val::Bool(({ let l191 = self.nav_kind(v_attribute_186.clone())?; let r192 = Val::Text(Cow::Borrowed("Ref")); l191 == r192 } && (self.nav_upper(self.nav_multiplicity(v_attribute_186.clone())?)?.present() == true) && { let l193 = self.nav_upper(self.nav_multiplicity(v_attribute_186.clone())?)?; let r194 = Val::Int(1); l193 == r194 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, reference: {e}"))?;
-        let f_references = rt::required(Val::Bool(({ let l195 = self.nav_kind(v_attribute_186.clone())?; let r196 = Val::Text(Cow::Borrowed("Ref")); l195 == r196 } && ((self.nav_upper(self.nav_multiplicity(v_attribute_186.clone())?)?.present() == false) || { let l197 = self.nav_upper(self.nav_multiplicity(v_attribute_186.clone())?)?; let r198 = Val::Int(1); l197 != r198 }))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, references: {e}"))?;
-        let f_type_name = rt::optional((if (self.nav_unit(v_attribute_186.clone())?.present() == true) { Val::Null } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l199 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r200 = Val::Text(Cow::Borrowed("Bool")); l199 == r200 }) { Val::Text(Cow::Borrowed("boolean")) } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l201 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r202 = Val::Text(Cow::Borrowed("Int")); l201 == r202 }) { Val::Text(Cow::Borrowed("integer")) } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l203 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r204 = Val::Text(Cow::Borrowed("Decimal")); l203 == r204 }) { Val::Text(Cow::Borrowed("decimal")) } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l205 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r206 = Val::Text(Cow::Borrowed("Id")); l205 == r206 }) { Val::Text(Cow::Borrowed("identifier")) } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l207 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r208 = Val::Text(Cow::Borrowed("Moment")); l207 == r208 }) { Val::Text(Cow::Borrowed("moment")) } else if ((match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l209 = self.nav_prim(self.nav_type(v_attribute_186.clone())?)?; let r210 = Val::Text(Cow::Borrowed("Date")); l209 == r210 }) { Val::Text(Cow::Borrowed("date")) } else if (match self.nav_type(v_attribute_186.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) { Val::Text(Cow::Borrowed("text")) } else { self.nav_target(self.nav_type(v_attribute_186.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, type name: {e}"))?;
-        let f_unit = rt::optional((if (self.nav_unit(v_attribute_186.clone())?.present() == true) { self.nav_name(self.nav_unit(v_attribute_186.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, unit: {e}"))?;
-        let f_decimals = rt::optional(self.nav_decimals(v_attribute_186.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, decimals: {e}"))?;
-        let f_length = rt::optional((if ((self.nav_length(v_attribute_186.clone())?.present() == true) && !(((self.nav_minimum_length(v_attribute_186.clone())?.present() == true) && { let l211 = self.nav_minimum_length(v_attribute_186.clone())?; let r212 = self.nav_length(v_attribute_186.clone())?; l211 == r212 }))) { self.nav_length(v_attribute_186.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, length: {e}"))?;
-        let f_minimum = rt::optional((if ((self.nav_range(v_attribute_186.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_attribute_186.clone())?)?.present() == true) && { let l213 = self.nav_unbounded(self.nav_range(v_attribute_186.clone())?)?; let r214 = Val::Text(Cow::Borrowed("Below")); l213 == r214 }) { Val::Null } else if ((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l215 = self.nav_min(self.nav_range(v_attribute_186.clone())?)?; let r216 = Val::Int(0); rt::ordered(&l215, &r216, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_min(self.nav_range(v_attribute_186.clone())?)?)?, self.nav_scale(v_attribute_186.clone())?)? } else if (self.nav_range(v_attribute_186.clone())?.present() == true) { rt::decimal(self.nav_min(self.nav_range(v_attribute_186.clone())?)?, self.nav_scale(v_attribute_186.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum: {e}"))?;
-        let f_minimum_under_zero = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l217 = self.nav_min(self.nav_range(v_attribute_186.clone())?)?; let r218 = Val::Int(0); rt::ordered(&l217, &r218, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum under zero: {e}"))?;
-        let f_maximum = rt::optional((if ((self.nav_range(v_attribute_186.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_attribute_186.clone())?)?.present() == true) && { let l219 = self.nav_unbounded(self.nav_range(v_attribute_186.clone())?)?; let r220 = Val::Text(Cow::Borrowed("Above")); l219 == r220 }) { Val::Null } else if ((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l221 = self.nav_max(self.nav_range(v_attribute_186.clone())?)?; let r222 = Val::Int(0); rt::ordered(&l221, &r222, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_max(self.nav_range(v_attribute_186.clone())?)?)?, self.nav_scale(v_attribute_186.clone())?)? } else if (self.nav_range(v_attribute_186.clone())?.present() == true) { rt::decimal(self.nav_max(self.nav_range(v_attribute_186.clone())?)?, self.nav_scale(v_attribute_186.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum: {e}"))?;
-        let f_maximum_under_zero = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l223 = self.nav_max(self.nav_range(v_attribute_186.clone())?)?; let r224 = Val::Int(0); rt::ordered(&l223, &r224, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum under zero: {e}"))?;
-        let f_initial = rt::optional(self.nav_initial(v_attribute_186.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AttributeLine from Attribute, initial: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_attribute_186.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, description: {e}"))?;
-        let f_minimum_length = rt::optional((if ((self.nav_minimum_length(v_attribute_186.clone())?.present() == true) && !(((self.nav_length(v_attribute_186.clone())?.present() == true) && { let l225 = self.nav_minimum_length(v_attribute_186.clone())?; let r226 = self.nav_length(v_attribute_186.clone())?; l225 == r226 }))) { self.nav_minimum_length(v_attribute_186.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum length: {e}"))?;
-        let f_exact_length = rt::optional((if ((self.nav_length(v_attribute_186.clone())?.present() == true) && (self.nav_minimum_length(v_attribute_186.clone())?.present() == true) && { let l227 = self.nav_minimum_length(v_attribute_186.clone())?; let r228 = self.nav_length(v_attribute_186.clone())?; l227 == r228 }) { self.nav_length(v_attribute_186.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, exact length: {e}"))?;
-        let f_format = rt::optional(self.nav_format(v_attribute_186.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, format: {e}"))?;
-        let f_format_article = rt::optional((if (self.nav_format(v_attribute_186.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_format(v_attribute_186.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, format article: {e}"))?;
-        let f_minimum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l229 = self.nav_min_excluded(self.nav_range(v_attribute_186.clone())?)?; let r230 = Val::Bool(true); l229 == r230 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum excluded: {e}"))?;
-        let f_maximum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_186.clone())?.present() == true) && { let l231 = self.nav_max_excluded(self.nav_range(v_attribute_186.clone())?)?; let r232 = Val::Bool(true); l231 == r232 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum excluded: {e}"))?;
-        let f_creator = rt::required(self.nav_creator(v_attribute_186.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, creator: {e}"))?;
-        let f_personal = rt::required(Val::Bool({ let l233 = self.nav_sensitivity(v_attribute_186.clone())?; let r234 = Val::Text(Cow::Borrowed("Personal")); l233 == r234 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, personal: {e}"))?;
-        let f_secret = rt::required(Val::Bool({ let l235 = self.nav_sensitivity(v_attribute_186.clone())?; let r236 = Val::Text(Cow::Borrowed("Secret")); l235 == r236 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, secret: {e}"))?;
-        Ok(Val::Made(Box::new(M::AttributeLine(dst::AttributeLine { name: f_name, other_names: f_other_names, multiplicity: f_multiplicity, reference: f_reference, references: f_references, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, initial: f_initial, description: f_description, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded, creator: f_creator, personal: f_personal, secret: f_secret }))))
+        let mut args = args.into_iter(); let v_attribute_198 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_attribute_198.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, name: {e}"))?;
+        let f_other_names = rt::many({ let mut out200 = Vec::new(); for (k201, it202) in (self.nav_synonyms(v_attribute_198.clone())?).each().into_iter().enumerate() { let v_synonym_199 = it202; match rt::named(&Naming::Words, v_synonym_199.clone())? { Val::List(xs) => out200.extend(xs), Val::Null => {} x => out200.push(x), } } Val::List(out200) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, other names: {e}"))?;
+        let f_multiplicity = rt::required(self.make_19(vec![self.nav_multiplicity(v_attribute_198.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AttributeLine from Attribute, multiplicity: {e}"))?;
+        let f_reference = rt::required(Val::Bool(({ let l203 = self.nav_kind(v_attribute_198.clone())?; let r204 = Val::Text(Cow::Borrowed("Ref")); l203 == r204 } && (self.nav_upper(self.nav_multiplicity(v_attribute_198.clone())?)?.present() == true) && { let l205 = self.nav_upper(self.nav_multiplicity(v_attribute_198.clone())?)?; let r206 = Val::Int(1); l205 == r206 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, reference: {e}"))?;
+        let f_references = rt::required(Val::Bool(({ let l207 = self.nav_kind(v_attribute_198.clone())?; let r208 = Val::Text(Cow::Borrowed("Ref")); l207 == r208 } && ((self.nav_upper(self.nav_multiplicity(v_attribute_198.clone())?)?.present() == false) || { let l209 = self.nav_upper(self.nav_multiplicity(v_attribute_198.clone())?)?; let r210 = Val::Int(1); l209 != r210 }))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, references: {e}"))?;
+        let f_type_name = rt::optional((if (self.nav_named_kind(v_attribute_198.clone())?.present() == true) { rt::named(&Naming::Words, rt::named(&Naming::CamelCase, self.nav_kind(self.nav_named_kind(v_attribute_198.clone())?)?)?)? } else if (self.nav_unit(v_attribute_198.clone())?.present() == true) { Val::Null } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l211 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r212 = Val::Text(Cow::Borrowed("Bool")); l211 == r212 }) { Val::Text(Cow::Borrowed("boolean")) } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l213 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r214 = Val::Text(Cow::Borrowed("Int")); l213 == r214 }) { Val::Text(Cow::Borrowed("integer")) } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l215 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r216 = Val::Text(Cow::Borrowed("Decimal")); l215 == r216 }) { Val::Text(Cow::Borrowed("decimal")) } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l217 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r218 = Val::Text(Cow::Borrowed("Id")); l217 == r218 }) { Val::Text(Cow::Borrowed("identifier")) } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l219 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r220 = Val::Text(Cow::Borrowed("Moment")); l219 == r220 }) { Val::Text(Cow::Borrowed("moment")) } else if ((match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l221 = self.nav_prim(self.nav_type(v_attribute_198.clone())?)?; let r222 = Val::Text(Cow::Borrowed("Date")); l221 == r222 }) { Val::Text(Cow::Borrowed("date")) } else if (match self.nav_type(v_attribute_198.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) { Val::Text(Cow::Borrowed("text")) } else { self.nav_target(self.nav_type(v_attribute_198.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, type name: {e}"))?;
+        let f_unit = rt::optional((if (self.nav_unit(v_attribute_198.clone())?.present() == true) { self.nav_name(self.nav_unit(v_attribute_198.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, unit: {e}"))?;
+        let f_decimals = rt::optional(self.nav_decimals(v_attribute_198.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, decimals: {e}"))?;
+        let f_length = rt::optional((if ((self.nav_stated_length(v_attribute_198.clone())?.present() == true) && !(((self.nav_stated_minimum(v_attribute_198.clone())?.present() == true) && { let l223 = self.nav_stated_minimum(v_attribute_198.clone())?; let r224 = self.nav_stated_length(v_attribute_198.clone())?; l223 == r224 }))) { self.nav_stated_length(v_attribute_198.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, length: {e}"))?;
+        let f_minimum = rt::optional((if ((self.nav_range(v_attribute_198.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_attribute_198.clone())?)?.present() == true) && { let l225 = self.nav_unbounded(self.nav_range(v_attribute_198.clone())?)?; let r226 = Val::Text(Cow::Borrowed("Below")); l225 == r226 }) { Val::Null } else if ((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l227 = self.nav_min(self.nav_range(v_attribute_198.clone())?)?; let r228 = Val::Int(0); rt::ordered(&l227, &r228, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_min(self.nav_range(v_attribute_198.clone())?)?)?, self.nav_scale(v_attribute_198.clone())?)? } else if (self.nav_range(v_attribute_198.clone())?.present() == true) { rt::decimal(self.nav_min(self.nav_range(v_attribute_198.clone())?)?, self.nav_scale(v_attribute_198.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum: {e}"))?;
+        let f_minimum_under_zero = rt::required(Val::Bool(((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l229 = self.nav_min(self.nav_range(v_attribute_198.clone())?)?; let r230 = Val::Int(0); rt::ordered(&l229, &r230, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum under zero: {e}"))?;
+        let f_maximum = rt::optional((if ((self.nav_range(v_attribute_198.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_attribute_198.clone())?)?.present() == true) && { let l231 = self.nav_unbounded(self.nav_range(v_attribute_198.clone())?)?; let r232 = Val::Text(Cow::Borrowed("Above")); l231 == r232 }) { Val::Null } else if ((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l233 = self.nav_max(self.nav_range(v_attribute_198.clone())?)?; let r234 = Val::Int(0); rt::ordered(&l233, &r234, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_max(self.nav_range(v_attribute_198.clone())?)?)?, self.nav_scale(v_attribute_198.clone())?)? } else if (self.nav_range(v_attribute_198.clone())?.present() == true) { rt::decimal(self.nav_max(self.nav_range(v_attribute_198.clone())?)?, self.nav_scale(v_attribute_198.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum: {e}"))?;
+        let f_maximum_under_zero = rt::required(Val::Bool(((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l235 = self.nav_max(self.nav_range(v_attribute_198.clone())?)?; let r236 = Val::Int(0); rt::ordered(&l235, &r236, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum under zero: {e}"))?;
+        let f_initial = rt::optional(self.nav_initial(v_attribute_198.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AttributeLine from Attribute, initial: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_attribute_198.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, description: {e}"))?;
+        let f_minimum_length = rt::optional((if ((self.nav_stated_minimum(v_attribute_198.clone())?.present() == true) && !(((self.nav_stated_length(v_attribute_198.clone())?.present() == true) && { let l237 = self.nav_stated_minimum(v_attribute_198.clone())?; let r238 = self.nav_stated_length(v_attribute_198.clone())?; l237 == r238 }))) { self.nav_stated_minimum(v_attribute_198.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum length: {e}"))?;
+        let f_exact_length = rt::optional((if ((self.nav_stated_length(v_attribute_198.clone())?.present() == true) && (self.nav_stated_minimum(v_attribute_198.clone())?.present() == true) && { let l239 = self.nav_stated_minimum(v_attribute_198.clone())?; let r240 = self.nav_stated_length(v_attribute_198.clone())?; l239 == r240 }) { self.nav_stated_length(v_attribute_198.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make AttributeLine from Attribute, exact length: {e}"))?;
+        let f_format = rt::optional(self.nav_stated_format(v_attribute_198.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, format: {e}"))?;
+        let f_format_article = rt::optional((if (self.nav_stated_format(v_attribute_198.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_stated_format(v_attribute_198.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AttributeLine from Attribute, format article: {e}"))?;
+        let f_minimum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l241 = self.nav_min_excluded(self.nav_range(v_attribute_198.clone())?)?; let r242 = Val::Bool(true); l241 == r242 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, minimum excluded: {e}"))?;
+        let f_maximum_excluded = rt::required(Val::Bool(((self.nav_range(v_attribute_198.clone())?.present() == true) && { let l243 = self.nav_max_excluded(self.nav_range(v_attribute_198.clone())?)?; let r244 = Val::Bool(true); l243 == r244 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, maximum excluded: {e}"))?;
+        let f_creator = rt::required(self.nav_creator(v_attribute_198.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, creator: {e}"))?;
+        let f_personal = rt::required(Val::Bool({ let l245 = self.nav_stated_mark(v_attribute_198.clone())?; let r246 = Val::Text(Cow::Borrowed("Personal")); l245 == r246 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, personal: {e}"))?;
+        let f_secret = rt::required(Val::Bool({ let l247 = self.nav_stated_mark(v_attribute_198.clone())?; let r248 = Val::Text(Cow::Borrowed("Secret")); l247 == r248 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, secret: {e}"))?;
+        let f_unmarked = rt::required(Val::Bool(((self.nav_named_kind(v_attribute_198.clone())?.present() == true) && { let l249 = self.nav_own_mark(self.nav_named_kind(v_attribute_198.clone())?)?; let r250 = Val::Bool(true); l249 == r250 } && (self.nav_sensitivity(v_attribute_198.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make AttributeLine from Attribute, unmarked: {e}"))?;
+        Ok(Val::Made(Box::new(M::AttributeLine(dst::AttributeLine { name: f_name, other_names: f_other_names, multiplicity: f_multiplicity, reference: f_reference, references: f_references, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, initial: f_initial, description: f_description, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded, creator: f_creator, personal: f_personal, secret: f_secret, unmarked: f_unmarked }))))
     }
 
     fn map_10(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_association_237 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_association_237.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AssociationDeclaration from Association, name: {e}"))?;
-        let f_ends = rt::many(self.make_20(vec![{ let mut out239 = Vec::new(); for it240 in (self.nav_ends(v_association_237.clone())?).items("\"each end of\"")? { let v_end_238 = it240; if true { out239.push(v_end_238); } } Val::List(out239) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::EndLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AssociationDeclaration from Association, ends: {e}"))?;
-        let f_readings = rt::many(self.make_21(vec![{ let mut out242 = Vec::new(); for it243 in (self.nav_readings(v_association_237.clone())?).items("\"each reading of\"")? { let v_reading_241 = it243; if true { out242.push(v_reading_241); } } Val::List(out242) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ReadingLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AssociationDeclaration from Association, readings: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_association_237.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AssociationDeclaration from Association, description: {e}"))?;
+        let mut args = args.into_iter(); let v_association_251 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_association_251.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AssociationDeclaration from Association, name: {e}"))?;
+        let f_ends = rt::many(self.make_20(vec![{ let mut out253 = Vec::new(); for it254 in (self.nav_ends(v_association_251.clone())?).items("\"each end of\"")? { let v_end_252 = it254; if true { out253.push(v_end_252); } } Val::List(out253) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::EndLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AssociationDeclaration from Association, ends: {e}"))?;
+        let f_readings = rt::many(self.make_21(vec![{ let mut out256 = Vec::new(); for it257 in (self.nav_readings(v_association_251.clone())?).items("\"each reading of\"")? { let v_reading_255 = it257; if true { out256.push(v_reading_255); } } Val::List(out256) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ReadingLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make AssociationDeclaration from Association, readings: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_association_251.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make AssociationDeclaration from Association, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::AssociationDeclaration { name: f_name, ends: f_ends, readings: f_readings, description: f_description }))))
     }
 
     fn map_11(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_association_end_244 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_association_end_244.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, name: {e}"))?;
-        let f_other_names = rt::many({ let mut out246 = Vec::new(); for (k247, it248) in (self.nav_synonyms(v_association_end_244.clone())?).each().into_iter().enumerate() { let v_synonym_245 = it248; match rt::named(&Naming::Words, v_synonym_245.clone())? { Val::List(xs) => out246.extend(xs), Val::Null => {} x => out246.push(x), } } Val::List(out246) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, other names: {e}"))?;
-        let f_multiplicity = rt::required(self.make_19(vec![self.nav_multiplicity(v_association_end_244.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make EndLine from AssociationEnd, multiplicity: {e}"))?;
-        let f_participant = rt::required(self.nav_participant(v_association_end_244.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, participant: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_association_end_244.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, description: {e}"))?;
+        let mut args = args.into_iter(); let v_association_end_258 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_association_end_258.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, name: {e}"))?;
+        let f_other_names = rt::many({ let mut out260 = Vec::new(); for (k261, it262) in (self.nav_synonyms(v_association_end_258.clone())?).each().into_iter().enumerate() { let v_synonym_259 = it262; match rt::named(&Naming::Words, v_synonym_259.clone())? { Val::List(xs) => out260.extend(xs), Val::Null => {} x => out260.push(x), } } Val::List(out260) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, other names: {e}"))?;
+        let f_multiplicity = rt::required(self.make_19(vec![self.nav_multiplicity(v_association_end_258.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Quantity(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make EndLine from AssociationEnd, multiplicity: {e}"))?;
+        let f_participant = rt::required(self.nav_participant(v_association_end_258.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, participant: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_association_end_258.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make EndLine from AssociationEnd, description: {e}"))?;
         Ok(Val::Made(Box::new(M::EndLine(dst::EndLine { name: f_name, other_names: f_other_names, multiplicity: f_multiplicity, participant: f_participant, description: f_description }))))
     }
 
     fn map_12(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_reading_249 = args.next().unwrap_or(Val::Null); 
-        let f_subject = rt::required((if { let l250 = rt::named(&Naming::Plural, rt::named(&Naming::SnakeCase, self.nav_participant(self.find("AssociationEnd", &self.nav_subject(v_reading_249.clone())?)?)?)?)?; let r251 = self.nav_name(self.find("AssociationEnd", &self.nav_subject(v_reading_249.clone())?)?)?; l250 == r251 } { rt::named(&Naming::Words, rt::named(&Naming::SnakeCase, self.nav_participant(self.find("AssociationEnd", &self.nav_subject(v_reading_249.clone())?)?)?)?)? } else { rt::named(&Naming::Words, self.nav_name(self.find("AssociationEnd", &self.nav_subject(v_reading_249.clone())?)?)?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, subject: {e}"))?;
-        let f_verb = rt::required(self.nav_verb(v_reading_249.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, verb: {e}"))?;
-        let f_object = rt::required(rt::named(&Naming::Words, self.nav_name(self.find("AssociationEnd", &self.nav_object(v_reading_249.clone())?)?)?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, object: {e}"))?;
+        let mut args = args.into_iter(); let v_reading_263 = args.next().unwrap_or(Val::Null); 
+        let f_subject = rt::required((if { let l264 = rt::named(&Naming::Plural, rt::named(&Naming::SnakeCase, self.nav_participant(self.find("AssociationEnd", &self.nav_subject(v_reading_263.clone())?)?)?)?)?; let r265 = self.nav_name(self.find("AssociationEnd", &self.nav_subject(v_reading_263.clone())?)?)?; l264 == r265 } { rt::named(&Naming::Words, rt::named(&Naming::CamelCase, self.nav_participant(self.find("AssociationEnd", &self.nav_subject(v_reading_263.clone())?)?)?)?)? } else { rt::named(&Naming::Words, self.nav_name(self.find("AssociationEnd", &self.nav_subject(v_reading_263.clone())?)?)?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, subject: {e}"))?;
+        let f_verb = rt::required(self.nav_verb(v_reading_263.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, verb: {e}"))?;
+        let f_object = rt::required(rt::named(&Naming::Words, self.nav_name(self.find("AssociationEnd", &self.nav_object(v_reading_263.clone())?)?)?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ReadingLine from Reading, object: {e}"))?;
         Ok(Val::Made(Box::new(M::ReadingLine(dst::ReadingLine { subject: f_subject, verb: f_verb, object: f_object }))))
     }
 
     fn map_13(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_derived_252 = args.next().unwrap_or(Val::Null); let v_class_253 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_derived_252.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, name: {e}"))?;
-        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_253.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, article: {e}"))?;
-        let f_class_name = rt::required(self.nav_name(v_class_253.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, class name: {e}"))?;
-        let f_value = rt::required(self.nav_value(v_derived_252.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make DerivedDeclaration from Derived, value: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_derived_252.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, description: {e}"))?;
+        let mut args = args.into_iter(); let v_derived_266 = args.next().unwrap_or(Val::Null); let v_class_267 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_derived_266.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, name: {e}"))?;
+        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_267.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, article: {e}"))?;
+        let f_class_name = rt::required(self.nav_name(v_class_267.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, class name: {e}"))?;
+        let f_value = rt::required(self.nav_value(v_derived_266.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make DerivedDeclaration from Derived, value: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_derived_266.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make DerivedDeclaration from Derived, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::DerivedDeclaration { name: f_name, article: f_article, class_name: f_class_name, value: f_value, description: f_description }))))
     }
 
     fn map_14(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_invariant_254 = args.next().unwrap_or(Val::Null); let v_class_255 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_invariant_254.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, name: {e}"))?;
-        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_255.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, article: {e}"))?;
-        let f_class_name = rt::required(self.nav_name(v_class_255.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, class name: {e}"))?;
-        let f_params = rt::many(self.make_22(vec![{ let mut out257 = Vec::new(); for it258 in (self.nav_params(v_invariant_254.clone())?).items("\"each parameter of\"")? { let v_parameter_256 = it258; if true { out257.push(v_parameter_256); } } Val::List(out257) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make RuleDeclaration from Invariant, params: {e}"))?;
-        let f_condition = rt::required(self.nav_expr(v_invariant_254.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make RuleDeclaration from Invariant, condition: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_invariant_254.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, description: {e}"))?;
+        let mut args = args.into_iter(); let v_invariant_268 = args.next().unwrap_or(Val::Null); let v_class_269 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_invariant_268.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, name: {e}"))?;
+        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_269.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, article: {e}"))?;
+        let f_class_name = rt::required(self.nav_name(v_class_269.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, class name: {e}"))?;
+        let f_params = rt::many(self.make_22(vec![{ let mut out271 = Vec::new(); for it272 in (self.nav_params(v_invariant_268.clone())?).items("\"each parameter of\"")? { let v_parameter_270 = it272; if true { out271.push(v_parameter_270); } } Val::List(out271) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make RuleDeclaration from Invariant, params: {e}"))?;
+        let f_condition = rt::required(self.nav_expr(v_invariant_268.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make RuleDeclaration from Invariant, condition: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_invariant_268.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RuleDeclaration from Invariant, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::RuleDeclaration { name: f_name, article: f_article, class_name: f_class_name, params: f_params, condition: f_condition, description: f_description }))))
     }
 
     fn map_15(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_parameter_259 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::optional(rt::named(&Naming::Words, self.nav_name(v_parameter_259.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, name: {e}"))?;
-        let f_limit = rt::optional((if ((self.nav_capacity(v_parameter_259.clone())?.present() == true) && !(((self.nav_fewest(v_parameter_259.clone())?.present() == true) && { let l260 = self.nav_fewest(v_parameter_259.clone())?; let r261 = self.nav_capacity(v_parameter_259.clone())?; l260 == r261 }))) { self.nav_capacity(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, limit: {e}"))?;
-        let f_type_name = rt::optional((if (self.nav_unit(v_parameter_259.clone())?.present() == true) { Val::Null } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l262 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r263 = Val::Text(Cow::Borrowed("Bool")); l262 == r263 }) { Val::Text(Cow::Borrowed("boolean")) } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l264 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r265 = Val::Text(Cow::Borrowed("Int")); l264 == r265 }) { Val::Text(Cow::Borrowed("integer")) } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l266 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r267 = Val::Text(Cow::Borrowed("Decimal")); l266 == r267 }) { Val::Text(Cow::Borrowed("decimal")) } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l268 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r269 = Val::Text(Cow::Borrowed("Id")); l268 == r269 }) { Val::Text(Cow::Borrowed("identifier")) } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l270 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r271 = Val::Text(Cow::Borrowed("Moment")); l270 == r271 }) { Val::Text(Cow::Borrowed("moment")) } else if ((match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l272 = self.nav_prim(self.nav_type(v_parameter_259.clone())?)?; let r273 = Val::Text(Cow::Borrowed("Date")); l272 == r273 }) { Val::Text(Cow::Borrowed("date")) } else if (match self.nav_type(v_parameter_259.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) { Val::Text(Cow::Borrowed("text")) } else { self.nav_target(self.nav_type(v_parameter_259.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, type name: {e}"))?;
-        let f_unit = rt::optional((if (self.nav_unit(v_parameter_259.clone())?.present() == true) { self.nav_name(self.nav_unit(v_parameter_259.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, unit: {e}"))?;
-        let f_decimals = rt::optional(self.nav_decimals(v_parameter_259.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, decimals: {e}"))?;
-        let f_length = rt::optional((if ((self.nav_length(v_parameter_259.clone())?.present() == true) && !(((self.nav_minimum_length(v_parameter_259.clone())?.present() == true) && { let l274 = self.nav_minimum_length(v_parameter_259.clone())?; let r275 = self.nav_length(v_parameter_259.clone())?; l274 == r275 }))) { self.nav_length(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, length: {e}"))?;
-        let f_minimum = rt::optional((if ((self.nav_range(v_parameter_259.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_parameter_259.clone())?)?.present() == true) && { let l276 = self.nav_unbounded(self.nav_range(v_parameter_259.clone())?)?; let r277 = Val::Text(Cow::Borrowed("Below")); l276 == r277 }) { Val::Null } else if ((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l278 = self.nav_min(self.nav_range(v_parameter_259.clone())?)?; let r279 = Val::Int(0); rt::ordered(&l278, &r279, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_min(self.nav_range(v_parameter_259.clone())?)?)?, self.nav_scale(v_parameter_259.clone())?)? } else if (self.nav_range(v_parameter_259.clone())?.present() == true) { rt::decimal(self.nav_min(self.nav_range(v_parameter_259.clone())?)?, self.nav_scale(v_parameter_259.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum: {e}"))?;
-        let f_minimum_under_zero = rt::required(Val::Bool(((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l280 = self.nav_min(self.nav_range(v_parameter_259.clone())?)?; let r281 = Val::Int(0); rt::ordered(&l280, &r281, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum under zero: {e}"))?;
-        let f_maximum = rt::optional((if ((self.nav_range(v_parameter_259.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_parameter_259.clone())?)?.present() == true) && { let l282 = self.nav_unbounded(self.nav_range(v_parameter_259.clone())?)?; let r283 = Val::Text(Cow::Borrowed("Above")); l282 == r283 }) { Val::Null } else if ((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l284 = self.nav_max(self.nav_range(v_parameter_259.clone())?)?; let r285 = Val::Int(0); rt::ordered(&l284, &r285, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_max(self.nav_range(v_parameter_259.clone())?)?)?, self.nav_scale(v_parameter_259.clone())?)? } else if (self.nav_range(v_parameter_259.clone())?.present() == true) { rt::decimal(self.nav_max(self.nav_range(v_parameter_259.clone())?)?, self.nav_scale(v_parameter_259.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum: {e}"))?;
-        let f_maximum_under_zero = rt::required(Val::Bool(((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l286 = self.nav_max(self.nav_range(v_parameter_259.clone())?)?; let r287 = Val::Int(0); rt::ordered(&l286, &r287, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum under zero: {e}"))?;
-        let f_fewest = rt::optional((if ((self.nav_fewest(v_parameter_259.clone())?.present() == true) && !(((self.nav_capacity(v_parameter_259.clone())?.present() == true) && { let l288 = self.nav_fewest(v_parameter_259.clone())?; let r289 = self.nav_capacity(v_parameter_259.clone())?; l288 == r289 }))) { self.nav_fewest(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, fewest: {e}"))?;
-        let f_exactly = rt::optional((if ((self.nav_capacity(v_parameter_259.clone())?.present() == true) && (self.nav_fewest(v_parameter_259.clone())?.present() == true) && { let l290 = self.nav_fewest(v_parameter_259.clone())?; let r291 = self.nav_capacity(v_parameter_259.clone())?; l290 == r291 }) { self.nav_capacity(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, exactly: {e}"))?;
-        let f_minimum_length = rt::optional((if ((self.nav_minimum_length(v_parameter_259.clone())?.present() == true) && !(((self.nav_length(v_parameter_259.clone())?.present() == true) && { let l292 = self.nav_minimum_length(v_parameter_259.clone())?; let r293 = self.nav_length(v_parameter_259.clone())?; l292 == r293 }))) { self.nav_minimum_length(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum length: {e}"))?;
-        let f_exact_length = rt::optional((if ((self.nav_length(v_parameter_259.clone())?.present() == true) && (self.nav_minimum_length(v_parameter_259.clone())?.present() == true) && { let l294 = self.nav_minimum_length(v_parameter_259.clone())?; let r295 = self.nav_length(v_parameter_259.clone())?; l294 == r295 }) { self.nav_length(v_parameter_259.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, exact length: {e}"))?;
-        let f_format = rt::optional(self.nav_format(v_parameter_259.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, format: {e}"))?;
-        let f_format_article = rt::optional((if (self.nav_format(v_parameter_259.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_format(v_parameter_259.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, format article: {e}"))?;
-        let f_minimum_excluded = rt::required(Val::Bool(((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l296 = self.nav_min_excluded(self.nav_range(v_parameter_259.clone())?)?; let r297 = Val::Bool(true); l296 == r297 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum excluded: {e}"))?;
-        let f_maximum_excluded = rt::required(Val::Bool(((self.nav_range(v_parameter_259.clone())?.present() == true) && { let l298 = self.nav_max_excluded(self.nav_range(v_parameter_259.clone())?)?; let r299 = Val::Bool(true); l298 == r299 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum excluded: {e}"))?;
-        Ok(Val::Made(Box::new(M::ParameterText(dst::ParameterText { name: f_name, limit: f_limit, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, fewest: f_fewest, exactly: f_exactly, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded }))))
+        let mut args = args.into_iter(); let v_parameter_273 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::optional(rt::named(&Naming::Words, self.nav_name(v_parameter_273.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, name: {e}"))?;
+        let f_limit = rt::optional((if ((self.nav_capacity(v_parameter_273.clone())?.present() == true) && !(((self.nav_fewest(v_parameter_273.clone())?.present() == true) && { let l274 = self.nav_fewest(v_parameter_273.clone())?; let r275 = self.nav_capacity(v_parameter_273.clone())?; l274 == r275 }))) { self.nav_capacity(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, limit: {e}"))?;
+        let f_type_name = rt::optional((if (self.nav_named_kind(v_parameter_273.clone())?.present() == true) { rt::named(&Naming::Words, rt::named(&Naming::CamelCase, self.nav_kind(self.nav_named_kind(v_parameter_273.clone())?)?)?)? } else if (self.nav_unit(v_parameter_273.clone())?.present() == true) { Val::Null } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l276 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r277 = Val::Text(Cow::Borrowed("Bool")); l276 == r277 }) { Val::Text(Cow::Borrowed("boolean")) } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l278 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r279 = Val::Text(Cow::Borrowed("Int")); l278 == r279 }) { Val::Text(Cow::Borrowed("integer")) } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l280 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r281 = Val::Text(Cow::Borrowed("Decimal")); l280 == r281 }) { Val::Text(Cow::Borrowed("decimal")) } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l282 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r283 = Val::Text(Cow::Borrowed("Id")); l282 == r283 }) { Val::Text(Cow::Borrowed("identifier")) } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l284 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r285 = Val::Text(Cow::Borrowed("Moment")); l284 == r285 }) { Val::Text(Cow::Borrowed("moment")) } else if ((match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) && { let l286 = self.nav_prim(self.nav_type(v_parameter_273.clone())?)?; let r287 = Val::Text(Cow::Borrowed("Date")); l286 == r287 }) { Val::Text(Cow::Borrowed("date")) } else if (match self.nav_type(v_parameter_273.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "PrimTypeRef"), Val::Made(m) => dst_is_a(made_class(&m), "PrimTypeRef"), _ => false }) { Val::Text(Cow::Borrowed("text")) } else { self.nav_target(self.nav_type(v_parameter_273.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, type name: {e}"))?;
+        let f_unit = rt::optional((if (self.nav_unit(v_parameter_273.clone())?.present() == true) { self.nav_name(self.nav_unit(v_parameter_273.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, unit: {e}"))?;
+        let f_decimals = rt::optional(self.nav_decimals(v_parameter_273.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, decimals: {e}"))?;
+        let f_length = rt::optional((if ((self.nav_stated_length(v_parameter_273.clone())?.present() == true) && !(((self.nav_stated_minimum(v_parameter_273.clone())?.present() == true) && { let l288 = self.nav_stated_minimum(v_parameter_273.clone())?; let r289 = self.nav_stated_length(v_parameter_273.clone())?; l288 == r289 }))) { self.nav_stated_length(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, length: {e}"))?;
+        let f_minimum = rt::optional((if ((self.nav_range(v_parameter_273.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_parameter_273.clone())?)?.present() == true) && { let l290 = self.nav_unbounded(self.nav_range(v_parameter_273.clone())?)?; let r291 = Val::Text(Cow::Borrowed("Below")); l290 == r291 }) { Val::Null } else if ((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l292 = self.nav_min(self.nav_range(v_parameter_273.clone())?)?; let r293 = Val::Int(0); rt::ordered(&l292, &r293, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_min(self.nav_range(v_parameter_273.clone())?)?)?, self.nav_scale(v_parameter_273.clone())?)? } else if (self.nav_range(v_parameter_273.clone())?.present() == true) { rt::decimal(self.nav_min(self.nav_range(v_parameter_273.clone())?)?, self.nav_scale(v_parameter_273.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum: {e}"))?;
+        let f_minimum_under_zero = rt::required(Val::Bool(((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l294 = self.nav_min(self.nav_range(v_parameter_273.clone())?)?; let r295 = Val::Int(0); rt::ordered(&l294, &r295, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum under zero: {e}"))?;
+        let f_maximum = rt::optional((if ((self.nav_range(v_parameter_273.clone())?.present() == true) && (self.nav_unbounded(self.nav_range(v_parameter_273.clone())?)?.present() == true) && { let l296 = self.nav_unbounded(self.nav_range(v_parameter_273.clone())?)?; let r297 = Val::Text(Cow::Borrowed("Above")); l296 == r297 }) { Val::Null } else if ((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l298 = self.nav_max(self.nav_range(v_parameter_273.clone())?)?; let r299 = Val::Int(0); rt::ordered(&l298, &r299, |a, b| a < b)? }) { rt::decimal(rt::difference(Val::Int(0), self.nav_max(self.nav_range(v_parameter_273.clone())?)?)?, self.nav_scale(v_parameter_273.clone())?)? } else if (self.nav_range(v_parameter_273.clone())?.present() == true) { rt::decimal(self.nav_max(self.nav_range(v_parameter_273.clone())?)?, self.nav_scale(v_parameter_273.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum: {e}"))?;
+        let f_maximum_under_zero = rt::required(Val::Bool(((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l300 = self.nav_max(self.nav_range(v_parameter_273.clone())?)?; let r301 = Val::Int(0); rt::ordered(&l300, &r301, |a, b| a < b)? })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum under zero: {e}"))?;
+        let f_fewest = rt::optional((if ((self.nav_fewest(v_parameter_273.clone())?.present() == true) && !(((self.nav_capacity(v_parameter_273.clone())?.present() == true) && { let l302 = self.nav_fewest(v_parameter_273.clone())?; let r303 = self.nav_capacity(v_parameter_273.clone())?; l302 == r303 }))) { self.nav_fewest(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, fewest: {e}"))?;
+        let f_exactly = rt::optional((if ((self.nav_capacity(v_parameter_273.clone())?.present() == true) && (self.nav_fewest(v_parameter_273.clone())?.present() == true) && { let l304 = self.nav_fewest(v_parameter_273.clone())?; let r305 = self.nav_capacity(v_parameter_273.clone())?; l304 == r305 }) { self.nav_capacity(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, exactly: {e}"))?;
+        let f_minimum_length = rt::optional((if ((self.nav_stated_minimum(v_parameter_273.clone())?.present() == true) && !(((self.nav_stated_length(v_parameter_273.clone())?.present() == true) && { let l306 = self.nav_stated_minimum(v_parameter_273.clone())?; let r307 = self.nav_stated_length(v_parameter_273.clone())?; l306 == r307 }))) { self.nav_stated_minimum(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum length: {e}"))?;
+        let f_exact_length = rt::optional((if ((self.nav_stated_length(v_parameter_273.clone())?.present() == true) && (self.nav_stated_minimum(v_parameter_273.clone())?.present() == true) && { let l308 = self.nav_stated_minimum(v_parameter_273.clone())?; let r309 = self.nav_stated_length(v_parameter_273.clone())?; l308 == r309 }) { self.nav_stated_length(v_parameter_273.clone())? } else { Val::Null }), |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make ParameterText from Parameter, exact length: {e}"))?;
+        let f_format = rt::optional(self.nav_stated_format(v_parameter_273.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, format: {e}"))?;
+        let f_format_article = rt::optional((if (self.nav_stated_format(v_parameter_273.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_stated_format(v_parameter_273.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ParameterText from Parameter, format article: {e}"))?;
+        let f_minimum_excluded = rt::required(Val::Bool(((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l310 = self.nav_min_excluded(self.nav_range(v_parameter_273.clone())?)?; let r311 = Val::Bool(true); l310 == r311 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, minimum excluded: {e}"))?;
+        let f_maximum_excluded = rt::required(Val::Bool(((self.nav_range(v_parameter_273.clone())?.present() == true) && { let l312 = self.nav_max_excluded(self.nav_range(v_parameter_273.clone())?)?; let r313 = Val::Bool(true); l312 == r313 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, maximum excluded: {e}"))?;
+        let f_personal = rt::required(Val::Bool({ let l314 = self.nav_stated_mark(v_parameter_273.clone())?; let r315 = Val::Text(Cow::Borrowed("Personal")); l314 == r315 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, personal: {e}"))?;
+        let f_secret = rt::required(Val::Bool({ let l316 = self.nav_stated_mark(v_parameter_273.clone())?; let r317 = Val::Text(Cow::Borrowed("Secret")); l316 == r317 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, secret: {e}"))?;
+        let f_unmarked = rt::required(Val::Bool(((self.nav_named_kind(v_parameter_273.clone())?.present() == true) && { let l318 = self.nav_own_mark(self.nav_named_kind(v_parameter_273.clone())?)?; let r319 = Val::Bool(true); l318 == r319 } && (self.nav_sensitivity(v_parameter_273.clone())?.present() == false))), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make ParameterText from Parameter, unmarked: {e}"))?;
+        Ok(Val::Made(Box::new(M::ParameterText(dst::ParameterText { name: f_name, limit: f_limit, type_name: f_type_name, unit: f_unit, decimals: f_decimals, length: f_length, minimum: f_minimum, minimum_under_zero: f_minimum_under_zero, maximum: f_maximum, maximum_under_zero: f_maximum_under_zero, fewest: f_fewest, exactly: f_exactly, minimum_length: f_minimum_length, exact_length: f_exact_length, format: f_format, format_article: f_format_article, minimum_excluded: f_minimum_excluded, maximum_excluded: f_maximum_excluded, personal: f_personal, secret: f_secret, unmarked: f_unmarked }))))
     }
 
     fn map_16(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_operation_300 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_operation_300.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, name: {e}"))?;
-        let f_article = rt::optional((if (self.nav_context(v_operation_300.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_operation_300.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, article: {e}"))?;
-        let f_context = rt::optional(self.nav_context(v_operation_300.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, context: {e}"))?;
-        let f_params = rt::many(self.make_22(vec![{ let mut out302 = Vec::new(); for it303 in (self.nav_params(v_operation_300.clone())?).items("\"each parameter of\"")? { let v_parameter_301 = it303; if true { out302.push(v_parameter_301); } } Val::List(out302) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, params: {e}"))?;
-        let f_result = rt::required(self.make_22(vec![self.nav_result(v_operation_300.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, result: {e}"))?;
-        let f_refuses = rt::required(self.nav_refuses(v_operation_300.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make OperationDeclaration from Operation, refuses: {e}"))?;
-        let f_measure = rt::optional(rt::named(&Naming::Words, self.nav_measure(v_operation_300.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, measure: {e}"))?;
-        let f_cases = rt::many(self.make_23(vec![{ let mut out305 = Vec::new(); for it306 in (self.nav_cases(v_operation_300.clone())?).items("\"each case of\"")? { let v_case_304 = it306; if true { out305.push(v_case_304); } } Val::List(out305) }, v_operation_300.clone()])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::CaseLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, cases: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_operation_300.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, description: {e}"))?;
+        let mut args = args.into_iter(); let v_operation_320 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_operation_320.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, name: {e}"))?;
+        let f_article = rt::optional((if (self.nav_context(v_operation_320.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_operation_320.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, article: {e}"))?;
+        let f_context = rt::optional(self.nav_context(v_operation_320.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, context: {e}"))?;
+        let f_params = rt::many(self.make_22(vec![{ let mut out322 = Vec::new(); for it323 in (self.nav_params(v_operation_320.clone())?).items("\"each parameter of\"")? { let v_parameter_321 = it323; if true { out322.push(v_parameter_321); } } Val::List(out322) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, params: {e}"))?;
+        let f_result = rt::required(self.make_22(vec![self.nav_result(v_operation_320.clone())?])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, result: {e}"))?;
+        let f_refuses = rt::required(self.nav_refuses(v_operation_320.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make OperationDeclaration from Operation, refuses: {e}"))?;
+        let f_measure = rt::optional(rt::named(&Naming::Words, self.nav_measure(v_operation_320.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, measure: {e}"))?;
+        let f_cases = rt::many(self.make_23(vec![{ let mut out325 = Vec::new(); for it326 in (self.nav_cases(v_operation_320.clone())?).items("\"each case of\"")? { let v_case_324 = it326; if true { out325.push(v_case_324); } } Val::List(out325) }, v_operation_320.clone()])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::CaseLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make OperationDeclaration from Operation, cases: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_operation_320.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make OperationDeclaration from Operation, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::OperationDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, result: f_result, refuses: f_refuses, measure: f_measure, cases: f_cases, description: f_description }))))
     }
 
     fn map_17(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_case_307 = args.next().unwrap_or(Val::Null); let v_operation_308 = args.next().unwrap_or(Val::Null); 
-        let f_result = rt::optional(self.nav_result(v_case_307.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CaseLine from Case, result: {e}"))?;
-        let f_kind = rt::optional(self.nav_kind(v_case_307.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, kind: {e}"))?;
-        let f_article = rt::optional((if (self.nav_kind(v_case_307.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_kind(v_case_307.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, article: {e}"))?;
-        let f_measure = rt::optional((if (self.nav_kind(v_case_307.clone())?.present() == true) { rt::named(&Naming::Words, self.nav_measure(v_operation_308.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, measure: {e}"))?;
-        let f_condition = rt::optional(self.nav_condition(v_case_307.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CaseLine from Case, condition: {e}"))?;
+        let mut args = args.into_iter(); let v_case_327 = args.next().unwrap_or(Val::Null); let v_operation_328 = args.next().unwrap_or(Val::Null); 
+        let f_result = rt::optional(self.nav_result(v_case_327.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CaseLine from Case, result: {e}"))?;
+        let f_kind = rt::optional(self.nav_kind(v_case_327.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, kind: {e}"))?;
+        let f_article = rt::optional((if (self.nav_kind(v_case_327.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_kind(v_case_327.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, article: {e}"))?;
+        let f_measure = rt::optional((if (self.nav_kind(v_case_327.clone())?.present() == true) { rt::named(&Naming::Words, self.nav_measure(v_operation_328.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CaseLine from Case, measure: {e}"))?;
+        let f_condition = rt::optional(self.nav_condition(v_case_327.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CaseLine from Case, condition: {e}"))?;
         Ok(Val::Made(Box::new(M::CaseLine(dst::CaseLine { result: f_result, kind: f_kind, article: f_article, measure: f_measure, condition: f_condition }))))
     }
 
     fn map_18(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_state_machine_309 = args.next().unwrap_or(Val::Null); let v_class_310 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_state_machine_309.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, name: {e}"))?;
-        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_310.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, article: {e}"))?;
-        let f_class_name = rt::required(self.nav_name(v_class_310.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, class name: {e}"))?;
-        let f_states = rt::many(self.make_24(vec![{ let mut out312 = Vec::new(); for it313 in (self.nav_states(v_state_machine_309.clone())?).items("\"each state of\"")? { let v_state_311 = it313; if true { out312.push(v_state_311); } } Val::List(out312) }, v_state_machine_309.clone()])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::StateLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, states: {e}"))?;
-        let f_listed = rt::required(Val::Bool({ let mut found315 = false; for it316 in (self.nav_states(v_state_machine_309.clone())?).items("\"there is a state of\"")? { let v_state_314 = it316; if (self.nav_description(v_state_314.clone())?.present() == true) { found315 = true; break; } } found315 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, listed: {e}"))?;
-        let f_transitions = rt::many(self.make_25(vec![{ let mut out318 = Vec::new(); for it319 in (self.nav_transitions(v_state_machine_309.clone())?).items("\"each transition of\"")? { let v_transition_317 = it319; if true { out318.push(v_transition_317); } } Val::List(out318) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::TransitionLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, transitions: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_state_machine_309.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, description: {e}"))?;
+        let mut args = args.into_iter(); let v_state_machine_329 = args.next().unwrap_or(Val::Null); let v_class_330 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_state_machine_329.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, name: {e}"))?;
+        let f_article = rt::required(rt::named(&Naming::Article, self.nav_name(v_class_330.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, article: {e}"))?;
+        let f_class_name = rt::required(self.nav_name(v_class_330.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, class name: {e}"))?;
+        let f_states = rt::many(self.make_24(vec![{ let mut out332 = Vec::new(); for it333 in (self.nav_states(v_state_machine_329.clone())?).items("\"each state of\"")? { let v_state_331 = it333; if true { out332.push(v_state_331); } } Val::List(out332) }, v_state_machine_329.clone()])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::StateLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, states: {e}"))?;
+        let f_listed = rt::required(Val::Bool({ let mut found335 = false; for it336 in (self.nav_states(v_state_machine_329.clone())?).items("\"there is a state of\"")? { let v_state_334 = it336; if (self.nav_description(v_state_334.clone())?.present() == true) { found335 = true; break; } } found335 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, listed: {e}"))?;
+        let f_transitions = rt::many(self.make_25(vec![{ let mut out338 = Vec::new(); for it339 in (self.nav_transitions(v_state_machine_329.clone())?).items("\"each transition of\"")? { let v_transition_337 = it339; if true { out338.push(v_transition_337); } } Val::List(out338) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::TransitionLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, transitions: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_state_machine_329.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateMachineDeclaration from StateMachine, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::StateMachineDeclaration { name: f_name, article: f_article, class_name: f_class_name, states: f_states, listed: f_listed, transitions: f_transitions, description: f_description }))))
     }
 
     fn map_19(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_state_320 = args.next().unwrap_or(Val::Null); let v_state_machine_321 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_state_320.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, name: {e}"))?;
-        let f_initial = rt::required(Val::Bool({ let l322 = self.nav_id(v_state_320.clone())?; let r323 = self.nav_initial(v_state_machine_321.clone())?; l322 == r323 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateLine from State, initial: {e}"))?;
-        let f_final = rt::required(self.nav_final(v_state_320.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateLine from State, final: {e}"))?;
-        let f_other_names = rt::many(self.nav_synonyms(v_state_320.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, other names: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_state_320.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, description: {e}"))?;
+        let mut args = args.into_iter(); let v_state_340 = args.next().unwrap_or(Val::Null); let v_state_machine_341 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_state_340.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, name: {e}"))?;
+        let f_initial = rt::required(Val::Bool({ let l342 = self.nav_id(v_state_340.clone())?; let r343 = self.nav_initial(v_state_machine_341.clone())?; l342 == r343 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateLine from State, initial: {e}"))?;
+        let f_final = rt::required(self.nav_final(v_state_340.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make StateLine from State, final: {e}"))?;
+        let f_other_names = rt::many(self.nav_synonyms(v_state_340.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, other names: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_state_340.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make StateLine from State, description: {e}"))?;
         Ok(Val::Made(Box::new(M::StateLine(dst::StateLine { name: f_name, initial: f_initial, r#final: f_final, other_names: f_other_names, description: f_description }))))
     }
 
     fn map_20(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_transition_324 = args.next().unwrap_or(Val::Null); 
-        let f_after = rt::optional(self.nav_after(v_transition_324.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make TransitionLine from Transition, after: {e}"))?;
-        let f_event = rt::optional((if (self.nav_after(v_transition_324.clone())?.present() == true) { Val::Null } else { self.nav_name(self.nav_event(v_transition_324.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, event: {e}"))?;
-        let f_params = rt::many((if (self.nav_after(v_transition_324.clone())?.present() == true) { Val::Null } else { self.make_22(vec![{ let mut out326 = Vec::new(); for it327 in (self.nav_params(self.nav_event(v_transition_324.clone())?)?).items("\"each parameter of\"")? { let v_parameter_325 = it327; if true { out326.push(v_parameter_325); } } Val::List(out326) }])? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, params: {e}"))?;
-        let f_source = rt::required(self.nav_source(v_transition_324.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, source: {e}"))?;
-        let f_target = rt::required(self.nav_target(v_transition_324.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, target: {e}"))?;
-        let f_guard = rt::optional(self.nav_guard(v_transition_324.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, guard: {e}"))?;
-        let f_effects = rt::many(rt::join(vec![self.make_26(vec![{ let mut out329 = Vec::new(); for it330 in (self.nav_effect(v_transition_324.clone())?).items("\"each assignment of\"")? { let v_assignment_328 = it330; if true { out329.push(v_assignment_328); } } Val::List(out329) }])?, self.make_27(vec![{ let mut out332 = Vec::new(); for it333 in (self.nav_calls(v_transition_324.clone())?).items("\"each call of\"")? { let v_call_331 = it333; if true { out332.push(v_call_331); } } Val::List(out332) }])?, self.make_28(vec![{ let mut out335 = Vec::new(); for it336 in (self.nav_updates(v_transition_324.clone())?).items("\"each update of\"")? { let v_update_334 = it336; if true { out335.push(v_update_334); } } Val::List(out335) }])?], &[false, false, false])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, effects: {e}"))?;
-        let f_afterwards = rt::optional(self.nav_afterwards(v_transition_324.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, afterwards: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_transition_324.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, description: {e}"))?;
+        let mut args = args.into_iter(); let v_transition_344 = args.next().unwrap_or(Val::Null); 
+        let f_after = rt::optional(self.nav_after(v_transition_344.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make TransitionLine from Transition, after: {e}"))?;
+        let f_event = rt::optional((if (self.nav_after(v_transition_344.clone())?.present() == true) { Val::Null } else { self.nav_name(self.nav_event(v_transition_344.clone())?)? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, event: {e}"))?;
+        let f_params = rt::many((if (self.nav_after(v_transition_344.clone())?.present() == true) { Val::Null } else { self.make_22(vec![{ let mut out346 = Vec::new(); for it347 in (self.nav_params(self.nav_event(v_transition_344.clone())?)?).items("\"each parameter of\"")? { let v_parameter_345 = it347; if true { out346.push(v_parameter_345); } } Val::List(out346) }])? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, params: {e}"))?;
+        let f_source = rt::required(self.nav_source(v_transition_344.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, source: {e}"))?;
+        let f_target = rt::required(self.nav_target(v_transition_344.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, target: {e}"))?;
+        let f_guard = rt::optional(self.nav_guard(v_transition_344.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, guard: {e}"))?;
+        let f_effects = rt::many(rt::join(vec![self.make_26(vec![{ let mut out349 = Vec::new(); for it350 in (self.nav_effect(v_transition_344.clone())?).items("\"each assignment of\"")? { let v_assignment_348 = it350; if true { out349.push(v_assignment_348); } } Val::List(out349) }])?, self.make_27(vec![{ let mut out352 = Vec::new(); for it353 in (self.nav_calls(v_transition_344.clone())?).items("\"each call of\"")? { let v_call_351 = it353; if true { out352.push(v_call_351); } } Val::List(out352) }])?, self.make_28(vec![{ let mut out355 = Vec::new(); for it356 in (self.nav_updates(v_transition_344.clone())?).items("\"each update of\"")? { let v_update_354 = it356; if true { out355.push(v_update_354); } } Val::List(out355) }])?], &[false, false, false])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, effects: {e}"))?;
+        let f_afterwards = rt::optional(self.nav_afterwards(v_transition_344.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make TransitionLine from Transition, afterwards: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_transition_344.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make TransitionLine from Transition, description: {e}"))?;
         Ok(Val::Made(Box::new(M::TransitionLine(dst::TransitionLine { after: f_after, event: f_event, params: f_params, source: f_source, target: f_target, guard: f_guard, effects: f_effects, afterwards: f_afterwards, description: f_description }))))
     }
 
     fn map_21(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_assignment_337 = args.next().unwrap_or(Val::Null); 
-        let f_target = rt::required(self.nav_target(v_assignment_337.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make SetEffect from Assignment, target: {e}"))?;
-        let f_value = rt::required(self.nav_value(v_assignment_337.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SetEffect from Assignment, value: {e}"))?;
+        let mut args = args.into_iter(); let v_assignment_357 = args.next().unwrap_or(Val::Null); 
+        let f_target = rt::required(self.nav_target(v_assignment_357.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make SetEffect from Assignment, target: {e}"))?;
+        let f_value = rt::required(self.nav_value(v_assignment_357.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SetEffect from Assignment, value: {e}"))?;
         Ok(Val::Made(Box::new(M::Effect(dst::Effect::SetEffect { target: f_target, value: f_value }))))
     }
 
     fn map_22(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_call_338 = args.next().unwrap_or(Val::Null); 
-        let f_target = rt::required(self.nav_target(v_call_338.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CallEffect from Call, target: {e}"))?;
-        let f_operation = rt::required(self.nav_operation(v_call_338.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CallEffect from Call, operation: {e}"))?;
-        let f_args = rt::many(self.nav_args(v_call_338.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CallEffect from Call, args: {e}"))?;
-        let f_refuse = rt::required(self.nav_refuse(v_call_338.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make CallEffect from Call, refuse: {e}"))?;
+        let mut args = args.into_iter(); let v_call_358 = args.next().unwrap_or(Val::Null); 
+        let f_target = rt::required(self.nav_target(v_call_358.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CallEffect from Call, target: {e}"))?;
+        let f_operation = rt::required(self.nav_operation(v_call_358.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make CallEffect from Call, operation: {e}"))?;
+        let f_args = rt::many(self.nav_args(v_call_358.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make CallEffect from Call, args: {e}"))?;
+        let f_refuse = rt::required(self.nav_refuse(v_call_358.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make CallEffect from Call, refuse: {e}"))?;
         Ok(Val::Made(Box::new(M::Effect(dst::Effect::CallEffect { target: f_target, operation: f_operation, args: f_args, refuse: f_refuse }))))
     }
 
     fn map_23(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_list_update_339 = args.next().unwrap_or(Val::Null); 
-        let f_clear = rt::required(Val::Bool({ let l340 = self.nav_op(v_list_update_339.clone())?; let r341 = Val::Text(Cow::Borrowed("Clear")); l340 == r341 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make UpdateEffect from ListUpdate, clear: {e}"))?;
-        let f_value = rt::optional(self.nav_value(v_list_update_339.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make UpdateEffect from ListUpdate, value: {e}"))?;
-        let f_list = rt::required(self.nav_target(v_list_update_339.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make UpdateEffect from ListUpdate, list: {e}"))?;
+        let mut args = args.into_iter(); let v_list_update_359 = args.next().unwrap_or(Val::Null); 
+        let f_clear = rt::required(Val::Bool({ let l360 = self.nav_op(v_list_update_359.clone())?; let r361 = Val::Text(Cow::Borrowed("Clear")); l360 == r361 }), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make UpdateEffect from ListUpdate, clear: {e}"))?;
+        let f_value = rt::optional(self.nav_value(v_list_update_359.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make UpdateEffect from ListUpdate, value: {e}"))?;
+        let f_list = rt::required(self.nav_target(v_list_update_359.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make UpdateEffect from ListUpdate, list: {e}"))?;
         Ok(Val::Made(Box::new(M::Effect(dst::Effect::UpdateEffect { clear: f_clear, value: f_value, list: f_list }))))
     }
 
     fn map_24(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_query_342 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_query_342.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, name: {e}"))?;
-        let f_article = rt::optional((if (self.nav_context(v_query_342.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_query_342.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, article: {e}"))?;
-        let f_context = rt::optional(self.nav_context(v_query_342.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, context: {e}"))?;
-        let f_params = rt::many(self.make_22(vec![{ let mut out344 = Vec::new(); for it345 in (self.nav_params(v_query_342.clone())?).items("\"each parameter of\"")? { let v_parameter_343 = it345; if true { out344.push(v_parameter_343); } } Val::List(out344) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make QueryDeclaration from Query, params: {e}"))?;
-        let f_projection = rt::optional(self.nav_projection(v_query_342.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, projection: {e}"))?;
-        let f_unique = rt::required(self.nav_distinct(v_query_342.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, unique: {e}"))?;
-        let f_selects = rt::optional(self.nav_selects(v_query_342.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, selects: {e}"))?;
-        let f_follows = rt::optional((if (self.nav_selects(v_query_342.clone())?.present() == true) { self.nav_follows(v_query_342.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, follows: {e}"))?;
-        let f_element = rt::optional((if (self.nav_selects(v_query_342.clone())?.present() == true) { Val::Null } else { self.nav_element(v_query_342.clone())? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, element: {e}"))?;
-        let f_list = rt::optional((if (self.nav_selects(v_query_342.clone())?.present() == true) { Val::Null } else { self.nav_list(v_query_342.clone())? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, list: {e}"))?;
-        let f_condition = rt::optional(self.nav_condition(v_query_342.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make QueryDeclaration from Query, condition: {e}"))?;
-        let f_order_key = rt::optional((if (self.nav_ordering(v_query_342.clone())?.present() == true) { self.nav_key(self.nav_ordering(v_query_342.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order key: {e}"))?;
-        let f_order_element = rt::optional((if ((self.nav_ordering(v_query_342.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_342.clone())?)?.present() == false)) { self.nav_element(v_query_342.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order element: {e}"))?;
-        let f_descending = rt::required(Val::Bool(((self.nav_ordering(v_query_342.clone())?.present() == true) && { let l346 = self.nav_descending(self.nav_ordering(v_query_342.clone())?)?; let r347 = Val::Bool(true); l346 == r347 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, descending: {e}"))?;
-        let f_page = rt::optional(self.nav_page(v_query_342.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make QueryDeclaration from Query, page: {e}"))?;
-        let f_joined = rt::optional(self.nav_joined(v_query_342.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, joined: {e}"))?;
-        let f_order_end = rt::optional((if (self.nav_ordering(v_query_342.clone())?.present() == true) { self.nav_end(self.nav_ordering(v_query_342.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order end: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_query_342.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, description: {e}"))?;
+        let mut args = args.into_iter(); let v_query_362 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_query_362.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, name: {e}"))?;
+        let f_article = rt::optional((if (self.nav_context(v_query_362.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_query_362.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, article: {e}"))?;
+        let f_context = rt::optional(self.nav_context(v_query_362.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, context: {e}"))?;
+        let f_params = rt::many(self.make_22(vec![{ let mut out364 = Vec::new(); for it365 in (self.nav_params(v_query_362.clone())?).items("\"each parameter of\"")? { let v_parameter_363 = it365; if true { out364.push(v_parameter_363); } } Val::List(out364) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::ParameterText(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make QueryDeclaration from Query, params: {e}"))?;
+        let f_projection = rt::optional(self.nav_projection(v_query_362.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, projection: {e}"))?;
+        let f_unique = rt::required(self.nav_distinct(v_query_362.clone())?, |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, unique: {e}"))?;
+        let f_selects = rt::optional(self.nav_selects(v_query_362.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, selects: {e}"))?;
+        let f_follows = rt::optional((if (self.nav_selects(v_query_362.clone())?.present() == true) { self.nav_follows(v_query_362.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, follows: {e}"))?;
+        let f_element = rt::optional((if (self.nav_selects(v_query_362.clone())?.present() == true) { Val::Null } else { self.nav_element(v_query_362.clone())? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, element: {e}"))?;
+        let f_list = rt::optional((if (self.nav_selects(v_query_362.clone())?.present() == true) { Val::Null } else { self.nav_list(v_query_362.clone())? }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, list: {e}"))?;
+        let f_condition = rt::optional(self.nav_condition(v_query_362.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make QueryDeclaration from Query, condition: {e}"))?;
+        let f_order_key = rt::optional((if (self.nav_ordering(v_query_362.clone())?.present() == true) { self.nav_key(self.nav_ordering(v_query_362.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order key: {e}"))?;
+        let f_order_element = rt::optional((if ((self.nav_ordering(v_query_362.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_362.clone())?)?.present() == false)) { self.nav_element(v_query_362.clone())? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order element: {e}"))?;
+        let f_descending = rt::required(Val::Bool(((self.nav_ordering(v_query_362.clone())?.present() == true) && { let l366 = self.nav_descending(self.nav_ordering(v_query_362.clone())?)?; let r367 = Val::Bool(true); l366 == r367 })), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make QueryDeclaration from Query, descending: {e}"))?;
+        let f_page = rt::optional(self.nav_page(v_query_362.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make QueryDeclaration from Query, page: {e}"))?;
+        let f_joined = rt::optional(self.nav_joined(v_query_362.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, joined: {e}"))?;
+        let f_order_end = rt::optional((if (self.nav_ordering(v_query_362.clone())?.present() == true) { self.nav_end(self.nav_ordering(v_query_362.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, order end: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_query_362.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make QueryDeclaration from Query, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::QueryDeclaration { name: f_name, article: f_article, context: f_context, params: f_params, projection: f_projection, unique: f_unique, selects: f_selects, follows: f_follows, element: f_element, list: f_list, condition: f_condition, order_key: f_order_key, order_element: f_order_element, descending: f_descending, page: f_page, joined: f_joined, order_end: f_order_end, description: f_description }))))
     }
 
     fn map_25(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_requirement_348 = args.next().unwrap_or(Val::Null); let v_model_349 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(self.nav_name(v_requirement_348.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, name: {e}"))?;
-        let f_article = rt::optional((if (self.nav_context(v_requirement_348.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_requirement_348.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, article: {e}"))?;
-        let f_context = rt::optional(self.nav_context(v_requirement_348.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, context: {e}"))?;
-        let f_refines = rt::many({ let mut out351 = Vec::new(); for (k352, it353) in (self.nav_refines(v_requirement_348.clone())?).each().into_iter().enumerate() { let v_refined_350 = it353; match self.nav_name(self.find("Requirement", &v_refined_350.clone())?)? { Val::List(xs) => out351.extend(xs), Val::Null => {} x => out351.push(x), } } Val::List(out351) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, refines: {e}"))?;
-        let f_items = rt::many({ let mut out355 = Vec::new(); for (k356, it357) in (self.nav_satisfied_by(v_requirement_348.clone())?).each().into_iter().enumerate() { let v_id_354 = it357; match (if ({ let mut found361 = false; for it362 in (self.nav_classes(v_model_349.clone())?).items("\"there is a class of\"")? { let v_class_358 = it362; if { let l359 = self.nav_id(v_class_358.clone())?; let r360 = v_id_354.clone(); l359 == r360 } { found361 = true; break; } } found361 } || { let mut found366 = false; for it367 in (self.nav_enums(v_model_349.clone())?).items("\"there is a enum of\"")? { let v_enum_363 = it367; if { let l364 = self.nav_id(v_enum_363.clone())?; let r365 = v_id_354.clone(); l364 == r365 } { found366 = true; break; } } found366 } || { let mut found371 = false; for it372 in (self.nav_associations(v_model_349.clone())?).items("\"there is a association of\"")? { let v_association_368 = it372; if { let l369 = self.nav_id(v_association_368.clone())?; let r370 = v_id_354.clone(); l369 == r370 } { found371 = true; break; } } found371 }) { v_id_354.clone() } else if { let mut found376 = false; for it377 in (self.nav_operations(v_model_349.clone())?).items("\"there is a operation of\"")? { let v_operation_373 = it377; if { let l374 = self.nav_id(v_operation_373.clone())?; let r375 = v_id_354.clone(); l374 == r375 } { found376 = true; break; } } found376 } { rt::join(vec![Val::Text(Cow::Borrowed("operation ")), rt::named(&Naming::Words, self.nav_name(self.find("Operation", &v_id_354.clone())?)?)?], &[false, false])? } else if { let mut found383 = false; for it384 in (self.nav_declared(v_model_349.clone())?).items("\"there is a element of\"")? { let v_element_378 = it384; if ({ let l379 = self.nav_id(v_element_378.clone())?; let r380 = v_id_354.clone(); l379 == r380 } && { let l381 = self.nav_kind(v_element_378.clone())?; let r382 = Val::Text(Cow::Borrowed("Operation")); l381 == r382 }) { found383 = true; break; } } found383 } { rt::join(vec![Val::Text(Cow::Borrowed("operation ")), rt::named(&Naming::Words, self.nav_name(self.find("CodeElement", &v_id_354.clone())?)?)?], &[false, false])? } else if { let mut found388 = false; for it389 in (self.nav_queries(v_model_349.clone())?).items("\"there is a query of\"")? { let v_query_385 = it389; if { let l386 = self.nav_id(v_query_385.clone())?; let r387 = v_id_354.clone(); l386 == r387 } { found388 = true; break; } } found388 } { rt::join(vec![Val::Text(Cow::Borrowed("query ")), rt::named(&Naming::Words, self.nav_name(self.find("Query", &v_id_354.clone())?)?)?], &[false, false])? } else if ((self.nav_context(v_requirement_348.clone())?.present() == true) && { let mut found393 = false; for it394 in (self.nav_invariants(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?).items("\"there is a invariant of\"")? { let v_invariant_390 = it394; if { let l391 = self.nav_id(v_invariant_390.clone())?; let r392 = v_id_354.clone(); l391 == r392 } { found393 = true; break; } } found393 }) { rt::join(vec![Val::Text(Cow::Borrowed("Rule \"")), rt::named(&Naming::Words, self.nav_name(self.find("Invariant", &v_id_354.clone())?)?)?, Val::Text(Cow::Borrowed("\""))], &[false, false, false])? } else if ((self.nav_context(v_requirement_348.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?.present() == true) && { let l395 = self.nav_id(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?)?; let r396 = v_id_354.clone(); l395 == r396 }) { rt::join(vec![Val::Text(Cow::Borrowed("State machine ")), self.nav_name(self.find("StateMachine", &v_id_354.clone())?)?], &[false, false])? } else if ((self.nav_context(v_requirement_348.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?.present() == true) && { let mut found400 = false; for it401 in (self.nav_states(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?)?).items("\"there is a state of\"")? { let v_state_397 = it401; if { let l398 = self.nav_id(v_state_397.clone())?; let r399 = v_id_354.clone(); l398 == r399 } { found400 = true; break; } } found400 }) { rt::join(vec![Val::Text(Cow::Borrowed("state ")), self.nav_name(self.find("State", &v_id_354.clone())?)?], &[false, false])? } else if ((self.nav_context(v_requirement_348.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?.present() == true) && { let mut found405 = false; for it406 in (self.nav_transitions(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?)?).items("\"there is a transition of\"")? { let v_transition_402 = it406; if { let l403 = self.nav_id(v_transition_402.clone())?; let r404 = v_id_354.clone(); l403 == r404 } { found405 = true; break; } } found405 }) { rt::join(vec![Val::Text(Cow::Borrowed("on ")), rt::named(&Naming::Words, self.nav_name(self.nav_event(self.find("Transition", &v_id_354.clone())?)?)?)?, Val::Text(Cow::Borrowed(", ")), self.nav_name(self.find("State", &self.nav_source(self.find("Transition", &v_id_354.clone())?)?)?)?, Val::Text(Cow::Borrowed(" becomes ")), self.nav_name(self.find("State", &self.nav_target(self.find("Transition", &v_id_354.clone())?)?)?)?], &[false, false, false, false, false, false])? } else if ((self.nav_context(v_requirement_348.clone())?.present() == true) && { let mut found413 = false; for it414 in (self.nav_chain(self.find("Class", &self.nav_context(v_requirement_348.clone())?)?)?).items("\"there is a kept of\"")? { let v_kept_407 = it414; if { let mut found411 = false; for it412 in (self.nav_attrs(v_kept_407.clone())?).items("\"there is a attribute of\"")? { let v_attribute_408 = it412; if { let l409 = self.nav_id(v_attribute_408.clone())?; let r410 = v_id_354.clone(); l409 == r410 } { found411 = true; break; } } found411 } { found413 = true; break; } } found413 }) { rt::join(vec![Val::Text(Cow::Borrowed("the ")), rt::named(&Naming::Words, self.nav_name(self.find("Attribute", &v_id_354.clone())?)?)?], &[false, false])? } else { Val::Null }) { Val::List(xs) => out355.extend(xs), Val::Null => {} x => out355.push(x), } } Val::List(out355) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, items: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_requirement_348.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, description: {e}"))?;
+        let mut args = args.into_iter(); let v_requirement_368 = args.next().unwrap_or(Val::Null); let v_model_369 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(self.nav_name(v_requirement_368.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, name: {e}"))?;
+        let f_article = rt::optional((if (self.nav_context(v_requirement_368.clone())?.present() == true) { rt::named(&Naming::Article, self.nav_context(v_requirement_368.clone())?)? } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, article: {e}"))?;
+        let f_context = rt::optional(self.nav_context(v_requirement_368.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, context: {e}"))?;
+        let f_refines = rt::many({ let mut out371 = Vec::new(); for (k372, it373) in (self.nav_refines(v_requirement_368.clone())?).each().into_iter().enumerate() { let v_refined_370 = it373; match self.nav_name(self.find("Requirement", &v_refined_370.clone())?)? { Val::List(xs) => out371.extend(xs), Val::Null => {} x => out371.push(x), } } Val::List(out371) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, refines: {e}"))?;
+        let f_items = rt::many({ let mut out375 = Vec::new(); for (k376, it377) in (self.nav_satisfied_by(v_requirement_368.clone())?).each().into_iter().enumerate() { let v_id_374 = it377; match (if ({ let mut found381 = false; for it382 in (self.nav_classes(v_model_369.clone())?).items("\"there is a class of\"")? { let v_class_378 = it382; if { let l379 = self.nav_id(v_class_378.clone())?; let r380 = v_id_374.clone(); l379 == r380 } { found381 = true; break; } } found381 } || { let mut found386 = false; for it387 in (self.nav_enums(v_model_369.clone())?).items("\"there is a enum of\"")? { let v_enum_383 = it387; if { let l384 = self.nav_id(v_enum_383.clone())?; let r385 = v_id_374.clone(); l384 == r385 } { found386 = true; break; } } found386 } || { let mut found391 = false; for it392 in (self.nav_associations(v_model_369.clone())?).items("\"there is a association of\"")? { let v_association_388 = it392; if { let l389 = self.nav_id(v_association_388.clone())?; let r390 = v_id_374.clone(); l389 == r390 } { found391 = true; break; } } found391 }) { v_id_374.clone() } else if { let mut found396 = false; for it397 in (self.nav_operations(v_model_369.clone())?).items("\"there is a operation of\"")? { let v_operation_393 = it397; if { let l394 = self.nav_id(v_operation_393.clone())?; let r395 = v_id_374.clone(); l394 == r395 } { found396 = true; break; } } found396 } { rt::join(vec![Val::Text(Cow::Borrowed("operation ")), rt::named(&Naming::Words, self.nav_name(self.find("Operation", &v_id_374.clone())?)?)?], &[false, false])? } else if { let mut found403 = false; for it404 in (self.nav_declared(v_model_369.clone())?).items("\"there is a element of\"")? { let v_element_398 = it404; if ({ let l399 = self.nav_id(v_element_398.clone())?; let r400 = v_id_374.clone(); l399 == r400 } && { let l401 = self.nav_kind(v_element_398.clone())?; let r402 = Val::Text(Cow::Borrowed("Operation")); l401 == r402 }) { found403 = true; break; } } found403 } { rt::join(vec![Val::Text(Cow::Borrowed("operation ")), rt::named(&Naming::Words, self.nav_name(self.find("CodeElement", &v_id_374.clone())?)?)?], &[false, false])? } else if { let mut found408 = false; for it409 in (self.nav_queries(v_model_369.clone())?).items("\"there is a query of\"")? { let v_query_405 = it409; if { let l406 = self.nav_id(v_query_405.clone())?; let r407 = v_id_374.clone(); l406 == r407 } { found408 = true; break; } } found408 } { rt::join(vec![Val::Text(Cow::Borrowed("query ")), rt::named(&Naming::Words, self.nav_name(self.find("Query", &v_id_374.clone())?)?)?], &[false, false])? } else if ((self.nav_context(v_requirement_368.clone())?.present() == true) && { let mut found413 = false; for it414 in (self.nav_invariants(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?).items("\"there is a invariant of\"")? { let v_invariant_410 = it414; if { let l411 = self.nav_id(v_invariant_410.clone())?; let r412 = v_id_374.clone(); l411 == r412 } { found413 = true; break; } } found413 }) { rt::join(vec![Val::Text(Cow::Borrowed("Rule \"")), rt::named(&Naming::Words, self.nav_name(self.find("Invariant", &v_id_374.clone())?)?)?, Val::Text(Cow::Borrowed("\""))], &[false, false, false])? } else if ((self.nav_context(v_requirement_368.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?.present() == true) && { let l415 = self.nav_id(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?)?; let r416 = v_id_374.clone(); l415 == r416 }) { rt::join(vec![Val::Text(Cow::Borrowed("State machine ")), self.nav_name(self.find("StateMachine", &v_id_374.clone())?)?], &[false, false])? } else if ((self.nav_context(v_requirement_368.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?.present() == true) && { let mut found420 = false; for it421 in (self.nav_states(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?)?).items("\"there is a state of\"")? { let v_state_417 = it421; if { let l418 = self.nav_id(v_state_417.clone())?; let r419 = v_id_374.clone(); l418 == r419 } { found420 = true; break; } } found420 }) { rt::join(vec![Val::Text(Cow::Borrowed("state ")), self.nav_name(self.find("State", &v_id_374.clone())?)?], &[false, false])? } else if ((self.nav_context(v_requirement_368.clone())?.present() == true) && (self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?.present() == true) && { let mut found425 = false; for it426 in (self.nav_transitions(self.nav_statemachine(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?)?).items("\"there is a transition of\"")? { let v_transition_422 = it426; if { let l423 = self.nav_id(v_transition_422.clone())?; let r424 = v_id_374.clone(); l423 == r424 } { found425 = true; break; } } found425 }) { rt::join(vec![Val::Text(Cow::Borrowed("on ")), rt::named(&Naming::Words, self.nav_name(self.nav_event(self.find("Transition", &v_id_374.clone())?)?)?)?, Val::Text(Cow::Borrowed(", ")), self.nav_name(self.find("State", &self.nav_source(self.find("Transition", &v_id_374.clone())?)?)?)?, Val::Text(Cow::Borrowed(" becomes ")), self.nav_name(self.find("State", &self.nav_target(self.find("Transition", &v_id_374.clone())?)?)?)?], &[false, false, false, false, false, false])? } else if ((self.nav_context(v_requirement_368.clone())?.present() == true) && { let mut found433 = false; for it434 in (self.nav_chain(self.find("Class", &self.nav_context(v_requirement_368.clone())?)?)?).items("\"there is a kept of\"")? { let v_kept_427 = it434; if { let mut found431 = false; for it432 in (self.nav_attrs(v_kept_427.clone())?).items("\"there is a attribute of\"")? { let v_attribute_428 = it432; if { let l429 = self.nav_id(v_attribute_428.clone())?; let r430 = v_id_374.clone(); l429 == r430 } { found431 = true; break; } } found431 } { found433 = true; break; } } found433 }) { rt::join(vec![Val::Text(Cow::Borrowed("the ")), rt::named(&Naming::Words, self.nav_name(self.find("Attribute", &v_id_374.clone())?)?)?], &[false, false])? } else { Val::Null }) { Val::List(xs) => out375.extend(xs), Val::Null => {} x => out375.push(x), } } Val::List(out375) }, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, items: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_requirement_368.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RequirementDeclaration from Requirement, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::RequirementDeclaration { name: f_name, article: f_article, context: f_context, refines: f_refines, items: f_items, description: f_description }))))
     }
 
     fn map_26(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_preference_415 = args.next().unwrap_or(Val::Null); 
-        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_preference_415.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, name: {e}"))?;
-        let f_article = rt::required(rt::named(&Naming::Article, self.nav_class(v_preference_415.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, article: {e}"))?;
-        let f_class_name = rt::required(self.nav_class(v_preference_415.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, class name: {e}"))?;
-        let f_condition = rt::required(self.nav_condition(v_preference_415.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, condition: {e}"))?;
-        let f_weight = rt::required(self.nav_weight(v_preference_415.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, weight: {e}"))?;
-        let f_applies = rt::optional(self.nav_applies(v_preference_415.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, applies: {e}"))?;
-        let f_conflicts = rt::many((if { let l416 = rt::count(self.nav_conflicts(v_preference_415.clone())?)?; let r417 = Val::Int(0); rt::ordered(&l416, &r417, |a, b| a > b)? } { { let item418 = match self.nav_conflicts(v_preference_415.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_conflicts(v_preference_415.clone())?).before(&item418)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, conflicts: {e}"))?;
-        let f_last_conflict = rt::optional((if { let l419 = rt::count(self.nav_conflicts(v_preference_415.clone())?)?; let r420 = Val::Int(0); rt::ordered(&l419, &r420, |a, b| a > b)? } { match self.nav_conflicts(v_preference_415.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, last conflict: {e}"))?;
-        let f_source = rt::required(self.nav_source(v_preference_415.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, source: {e}"))?;
-        let f_fixes = rt::many(self.make_26(vec![{ let mut out422 = Vec::new(); for it423 in (self.nav_fix(v_preference_415.clone())?).items("\"each assignment of\"")? { let v_assignment_421 = it423; if true { out422.push(v_assignment_421); } } Val::List(out422) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, fixes: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_preference_415.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, description: {e}"))?;
+        let mut args = args.into_iter(); let v_preference_435 = args.next().unwrap_or(Val::Null); 
+        let f_name = rt::required(rt::named(&Naming::Words, self.nav_name(v_preference_435.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, name: {e}"))?;
+        let f_article = rt::required(rt::named(&Naming::Article, self.nav_class(v_preference_435.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, article: {e}"))?;
+        let f_class_name = rt::required(self.nav_class(v_preference_435.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, class name: {e}"))?;
+        let f_condition = rt::required(self.nav_condition(v_preference_435.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, condition: {e}"))?;
+        let f_weight = rt::required(self.nav_weight(v_preference_435.clone())?, |v: V<'a>| rt::to_int(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, weight: {e}"))?;
+        let f_applies = rt::optional(self.nav_applies(v_preference_435.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, applies: {e}"))?;
+        let f_conflicts = rt::many((if { let l436 = rt::count(self.nav_conflicts(v_preference_435.clone())?)?; let r437 = Val::Int(0); rt::ordered(&l436, &r437, |a, b| a > b)? } { { let item438 = match self.nav_conflicts(v_preference_435.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_conflicts(v_preference_435.clone())?).before(&item438)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, conflicts: {e}"))?;
+        let f_last_conflict = rt::optional((if { let l439 = rt::count(self.nav_conflicts(v_preference_435.clone())?)?; let r440 = Val::Int(0); rt::ordered(&l439, &r440, |a, b| a > b)? } { match self.nav_conflicts(v_preference_435.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, last conflict: {e}"))?;
+        let f_source = rt::required(self.nav_source(v_preference_435.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, source: {e}"))?;
+        let f_fixes = rt::many(self.make_26(vec![{ let mut out442 = Vec::new(); for it443 in (self.nav_fix(v_preference_435.clone())?).items("\"each assignment of\"")? { let v_assignment_441 = it443; if true { out442.push(v_assignment_441); } } Val::List(out442) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Effect(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make PreferenceDeclaration from Preference, fixes: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_preference_435.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make PreferenceDeclaration from Preference, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::PreferenceDeclaration { name: f_name, article: f_article, class_name: f_class_name, condition: f_condition, weight: f_weight, applies: f_applies, conflicts: f_conflicts, last_conflict: f_last_conflict, source: f_source, fixes: f_fixes, description: f_description }))))
     }
 
     fn map_27(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_instance_424 = args.next().unwrap_or(Val::Null); 
-        let f_class_name = rt::required(self.nav_class(v_instance_424.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, class name: {e}"))?;
-        let f_name = rt::required(self.nav_name(v_instance_424.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, name: {e}"))?;
-        let f_slots = rt::many(self.make_29(vec![{ let mut out426 = Vec::new(); for it427 in (self.nav_slots(v_instance_424.clone())?).items("\"each slot of\"")? { let v_slot_425 = it427; if true { out426.push(v_slot_425); } } Val::List(out426) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::SlotLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make InstanceDeclaration from Instance, slots: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_instance_424.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, description: {e}"))?;
+        let mut args = args.into_iter(); let v_instance_444 = args.next().unwrap_or(Val::Null); 
+        let f_class_name = rt::required(self.nav_class(v_instance_444.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, class name: {e}"))?;
+        let f_name = rt::required(self.nav_name(v_instance_444.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, name: {e}"))?;
+        let f_slots = rt::many(self.make_29(vec![{ let mut out446 = Vec::new(); for it447 in (self.nav_slots(v_instance_444.clone())?).items("\"each slot of\"")? { let v_slot_445 = it447; if true { out446.push(v_slot_445); } } Val::List(out446) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::SlotLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make InstanceDeclaration from Instance, slots: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_instance_444.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make InstanceDeclaration from Instance, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::InstanceDeclaration { class_name: f_class_name, name: f_name, slots: f_slots, description: f_description }))))
     }
 
     fn map_28(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_slot_428 = args.next().unwrap_or(Val::Null); 
-        let f_feature = rt::required(self.nav_feature(v_slot_428.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make SlotLine from Slot, feature: {e}"))?;
-        let f_values = rt::many((if ((match self.nav_value(v_slot_428.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "ListDatum"), Val::Made(m) => dst_is_a(made_class(&m), "ListDatum"), _ => false }) && { let l429 = rt::count(self.nav_items(self.nav_value(v_slot_428.clone())?)?)?; let r430 = Val::Int(0); rt::ordered(&l429, &r430, |a, b| a > b)? }) { { let item431 = match self.nav_items(self.nav_value(v_slot_428.clone())?)? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_items(self.nav_value(v_slot_428.clone())?)?).before(&item431)? } } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::Datum(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Datum(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SlotLine from Slot, values: {e}"))?;
-        let f_last_value = rt::optional((if (match self.nav_value(v_slot_428.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "ListDatum"), Val::Made(m) => dst_is_a(made_class(&m), "ListDatum"), _ => false }) { match self.nav_items(self.nav_value(v_slot_428.clone())?)? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { self.nav_value(v_slot_428.clone())? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::Datum(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Datum(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SlotLine from Slot, last value: {e}"))?;
+        let mut args = args.into_iter(); let v_slot_448 = args.next().unwrap_or(Val::Null); 
+        let f_feature = rt::required(self.nav_feature(v_slot_448.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make SlotLine from Slot, feature: {e}"))?;
+        let f_values = rt::many((if ((match self.nav_value(v_slot_448.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "ListDatum"), Val::Made(m) => dst_is_a(made_class(&m), "ListDatum"), _ => false }) && { let l449 = rt::count(self.nav_items(self.nav_value(v_slot_448.clone())?)?)?; let r450 = Val::Int(0); rt::ordered(&l449, &r450, |a, b| a > b)? }) { { let item451 = match self.nav_items(self.nav_value(v_slot_448.clone())?)? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_items(self.nav_value(v_slot_448.clone())?)?).before(&item451)? } } else { Val::Null }), |v: V<'a>| match v { Val::Made(m) => match *m { M::Datum(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Datum(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SlotLine from Slot, values: {e}"))?;
+        let f_last_value = rt::optional((if (match self.nav_value(v_slot_448.clone())? { Val::Obj(o) => src_is_a(class_of(&o), "ListDatum"), Val::Made(m) => dst_is_a(made_class(&m), "ListDatum"), _ => false }) { match self.nav_items(self.nav_value(v_slot_448.clone())?)? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { self.nav_value(v_slot_448.clone())? }), |v: V<'a>| match v { Val::Made(m) => match *m { M::Datum(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Datum(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make SlotLine from Slot, last value: {e}"))?;
         Ok(Val::Made(Box::new(M::SlotLine(dst::SlotLine { feature: f_feature, values: f_values, last_value: f_last_value }))))
     }
 
     fn map_29(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_actor_432 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_actor_432.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, article: {e}"))?;
-        let f_name = rt::required(self.nav_name(v_actor_432.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, name: {e}"))?;
-        let f_general = rt::optional(self.nav_general(v_actor_432.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, general: {e}"))?;
-        let f_holders = rt::many(self.make_30(vec![{ let mut out434 = Vec::new(); for it435 in (self.nav_holders(v_actor_432.clone())?).items("\"each holder of\"")? { let v_holder_433 = it435; if true { out434.push(v_holder_433); } } Val::List(out434) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::HolderLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make ActorDeclaration from Actor, holders: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_actor_432.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, description: {e}"))?;
+        let mut args = args.into_iter(); let v_actor_452 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_name(v_actor_452.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, article: {e}"))?;
+        let f_name = rt::required(self.nav_name(v_actor_452.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, name: {e}"))?;
+        let f_general = rt::optional(self.nav_general(v_actor_452.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, general: {e}"))?;
+        let f_holders = rt::many(self.make_30(vec![{ let mut out454 = Vec::new(); for it455 in (self.nav_holders(v_actor_452.clone())?).items("\"each holder of\"")? { let v_holder_453 = it455; if true { out454.push(v_holder_453); } } Val::List(out454) }])?, |v: V<'a>| match v { Val::Made(m) => match *m { M::HolderLine(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make ActorDeclaration from Actor, holders: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_actor_452.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make ActorDeclaration from Actor, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::ActorDeclaration { article: f_article, name: f_name, general: f_general, holders: f_holders, description: f_description }))))
     }
 
     fn map_30(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_holder_436 = args.next().unwrap_or(Val::Null); 
-        let f_everyone = rt::required(Val::Bool((self.nav_class(v_holder_436.clone())?.present() == false)), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make HolderLine from Holder, everyone: {e}"))?;
-        let f_attribute = rt::optional(self.nav_user(v_holder_436.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, attribute: {e}"))?;
-        let f_element = rt::optional(self.nav_element(v_holder_436.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, element: {e}"))?;
-        let f_list = rt::optional(self.nav_list(v_holder_436.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, list: {e}"))?;
-        let f_class_name = rt::optional(self.nav_class(v_holder_436.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, class name: {e}"))?;
-        let f_condition = rt::optional(self.nav_condition(v_holder_436.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make HolderLine from Holder, condition: {e}"))?;
+        let mut args = args.into_iter(); let v_holder_456 = args.next().unwrap_or(Val::Null); 
+        let f_everyone = rt::required(Val::Bool((self.nav_class(v_holder_456.clone())?.present() == false)), |v: V<'a>| rt::to_bool(v)).map_err(|e| format!("Make HolderLine from Holder, everyone: {e}"))?;
+        let f_attribute = rt::optional(self.nav_user(v_holder_456.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, attribute: {e}"))?;
+        let f_element = rt::optional(self.nav_element(v_holder_456.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, element: {e}"))?;
+        let f_list = rt::optional(self.nav_list(v_holder_456.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, list: {e}"))?;
+        let f_class_name = rt::optional(self.nav_class(v_holder_456.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make HolderLine from Holder, class name: {e}"))?;
+        let f_condition = rt::optional(self.nav_condition(v_holder_456.clone())?, |v: V<'a>| match v { Val::Made(m) => match *m { M::Expr(x) => Ok(x), _ => Err("an object does not fit".to_string()) }, Val::Obj(O::Expr(x)) => Ok(x.clone()), v => Err(format!("{} does not fit", v.shape())) }).map_err(|e| format!("Make HolderLine from Holder, condition: {e}"))?;
         Ok(Val::Made(Box::new(M::HolderLine(dst::HolderLine { everyone: f_everyone, attribute: f_attribute, element: f_element, list: f_list, class_name: f_class_name, condition: f_condition }))))
     }
 
     fn map_31(&self, args: Vec<V<'a>>) -> R<'a> {
-        let mut args = args.into_iter(); let v_right_437 = args.next().unwrap_or(Val::Null); 
-        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_actor(v_right_437.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, article: {e}"))?;
-        let f_actor = rt::required(self.nav_actor(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, actor: {e}"))?;
-        let f_actions = rt::many((if { let l438 = rt::count(self.nav_actions(v_right_437.clone())?)?; let r439 = Val::Int(0); rt::ordered(&l438, &r439, |a, b| a > b)? } { { let item440 = match self.nav_actions(v_right_437.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_actions(v_right_437.clone())?).before(&item440)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, actions: {e}"))?;
-        let f_last_action = rt::optional((if { let l441 = rt::count(self.nav_actions(v_right_437.clone())?)?; let r442 = Val::Int(0); rt::ordered(&l441, &r442, |a, b| a > b)? } { match self.nav_actions(v_right_437.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, last action: {e}"))?;
-        let f_class_name = rt::optional(self.nav_class(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, class name: {e}"))?;
-        let f_owner_end = rt::optional(self.nav_owner_end(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, owner end: {e}"))?;
-        let f_query = rt::optional(self.nav_query(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, query: {e}"))?;
-        let f_caller = rt::optional(self.nav_caller(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, caller: {e}"))?;
-        let f_description = rt::optional(self.nav_description(v_right_437.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, description: {e}"))?;
+        let mut args = args.into_iter(); let v_right_457 = args.next().unwrap_or(Val::Null); 
+        let f_article = rt::required(rt::named(&Naming::CapitalArticle, self.nav_actor(v_right_457.clone())?)?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, article: {e}"))?;
+        let f_actor = rt::required(self.nav_actor(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, actor: {e}"))?;
+        let f_actions = rt::many((if { let l458 = rt::count(self.nav_actions(v_right_457.clone())?)?; let r459 = Val::Int(0); rt::ordered(&l458, &r459, |a, b| a > b)? } { { let item460 = match self.nav_actions(v_right_457.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) }; (self.nav_actions(v_right_457.clone())?).before(&item460)? } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, actions: {e}"))?;
+        let f_last_action = rt::optional((if { let l461 = rt::count(self.nav_actions(v_right_457.clone())?)?; let r462 = Val::Int(0); rt::ordered(&l461, &r462, |a, b| a > b)? } { match self.nav_actions(v_right_457.clone())? { Val::List(xs) => rt::last(xs)?,  other => return Err(format!("\"the last of\" needs a list, found {}", other.shape())) } } else { Val::Null }), |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, last action: {e}"))?;
+        let f_class_name = rt::optional(self.nav_class(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, class name: {e}"))?;
+        let f_owner_end = rt::optional(self.nav_owner_end(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, owner end: {e}"))?;
+        let f_query = rt::optional(self.nav_query(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, query: {e}"))?;
+        let f_caller = rt::optional(self.nav_caller(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, caller: {e}"))?;
+        let f_description = rt::optional(self.nav_description(v_right_457.clone())?, |v: V<'a>| rt::to_text(v)).map_err(|e| format!("Make RightDeclaration from Right, description: {e}"))?;
         Ok(Val::Made(Box::new(M::Block(dst::Block::RightDeclaration { article: f_article, actor: f_actor, actions: f_actions, last_action: f_last_action, class_name: f_class_name, owner_end: f_owner_end, query: f_query, caller: f_caller, description: f_description }))))
     }
 
@@ -1247,8 +1264,8 @@ impl<'a> Run<'a> {
         Ok(v)
     }
 
-    fn derived_body_0(&self, v_attribute_443: V<'a>) -> R<'a> {
-        Ok((if (self.nav_decimals(v_attribute_443.clone())?.present() == true) { self.nav_decimals(v_attribute_443.clone())? } else if ((self.nav_range(v_attribute_443.clone())?.present() == true) && (self.nav_decimals(self.nav_range(v_attribute_443.clone())?)?.present() == true)) { self.nav_decimals(self.nav_range(v_attribute_443.clone())?)? } else { Val::Int(0) }))
+    fn derived_body_0(&self, v_attribute_463: V<'a>) -> R<'a> {
+        Ok((if (self.nav_decimals(v_attribute_463.clone())?.present() == true) { self.nav_decimals(v_attribute_463.clone())? } else if ((self.nav_range(v_attribute_463.clone())?.present() == true) && (self.nav_decimals(self.nav_range(v_attribute_463.clone())?)?.present() == true)) { self.nav_decimals(self.nav_range(v_attribute_463.clone())?)? } else { Val::Int(0) }))
     }
 
     fn derived_1(&self, this: V<'a>) -> R<'a> {
@@ -1263,30 +1280,30 @@ impl<'a> Run<'a> {
         Ok(v)
     }
 
-    fn derived_body_1(&self, v_parameter_444: V<'a>) -> R<'a> {
-        Ok((if (self.nav_decimals(v_parameter_444.clone())?.present() == true) { self.nav_decimals(v_parameter_444.clone())? } else if ((self.nav_range(v_parameter_444.clone())?.present() == true) && (self.nav_decimals(self.nav_range(v_parameter_444.clone())?)?.present() == true)) { self.nav_decimals(self.nav_range(v_parameter_444.clone())?)? } else { Val::Int(0) }))
+    fn derived_body_1(&self, v_parameter_464: V<'a>) -> R<'a> {
+        Ok((if (self.nav_decimals(v_parameter_464.clone())?.present() == true) { self.nav_decimals(v_parameter_464.clone())? } else if ((self.nav_range(v_parameter_464.clone())?.present() == true) && (self.nav_decimals(self.nav_range(v_parameter_464.clone())?)?.present() == true)) { self.nav_decimals(self.nav_range(v_parameter_464.clone())?)? } else { Val::Int(0) }))
     }
 
     fn derived_2(&self, this: V<'a>) -> R<'a> {
         let depth = self.depth.get();
         if depth >= 64 {
-            return Err("\"the chain\" is computed from itself more than 64 deep: a cycle?".into());
+            return Err("\"the stated length\" is computed from itself more than 64 deep: a cycle?".into());
         }
         self.depth.set(depth + 1);
         let v = self.derived_body_2(this);
         self.depth.set(depth);
         let v = v?;
-        Ok(match v { Val::List(xs) => Val::List(xs), Val::Null => Val::List(Vec::new()), x => Val::List(vec![x]) })
+        Ok(v)
     }
 
-    fn derived_body_2(&self, v_class_445: V<'a>) -> R<'a> {
-        Ok((if (self.nav_superclass(v_class_445.clone())?.present() == true) { rt::join(vec![self.nav_chain(self.find("Class", &self.nav_superclass(v_class_445.clone())?)?)?, v_class_445.clone()], &[false, false])? } else { v_class_445.clone() }))
+    fn derived_body_2(&self, v_attribute_465: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_attribute_465.clone())?.present() == true) && { let l466 = self.nav_own_length(self.nav_named_kind(v_attribute_465.clone())?)?; let r467 = Val::Bool(false); l466 == r467 }) { Val::Null } else { self.nav_length(v_attribute_465.clone())? }))
     }
 
     fn derived_3(&self, this: V<'a>) -> R<'a> {
         let depth = self.depth.get();
         if depth >= 64 {
-            return Err("\"the inner\" is computed from itself more than 64 deep: a cycle?".into());
+            return Err("\"the stated minimum\" is computed from itself more than 64 deep: a cycle?".into());
         }
         self.depth.set(depth + 1);
         let v = self.derived_body_3(this);
@@ -1295,14 +1312,14 @@ impl<'a> Run<'a> {
         Ok(v)
     }
 
-    fn derived_body_3(&self, v_pattern_446: V<'a>) -> R<'a> {
-        Ok((if (match v_pattern_446.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) { self.nav_pattern(v_pattern_446.clone())? } else { v_pattern_446.clone() }))
+    fn derived_body_3(&self, v_attribute_468: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_attribute_468.clone())?.present() == true) && { let l469 = self.nav_own_minimum(self.nav_named_kind(v_attribute_468.clone())?)?; let r470 = Val::Bool(false); l469 == r470 }) { Val::Null } else { self.nav_minimum_length(v_attribute_468.clone())? }))
     }
 
     fn derived_4(&self, this: V<'a>) -> R<'a> {
         let depth = self.depth.get();
         if depth >= 64 {
-            return Err("\"the multiple\" is computed from itself more than 64 deep: a cycle?".into());
+            return Err("\"the stated format\" is computed from itself more than 64 deep: a cycle?".into());
         }
         self.depth.set(depth + 1);
         let v = self.derived_body_4(this);
@@ -1311,19 +1328,147 @@ impl<'a> Run<'a> {
         Ok(v)
     }
 
-    fn derived_body_4(&self, v_pattern_447: V<'a>) -> R<'a> {
-        Ok((if ((match v_pattern_447.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && !(({ let l448 = self.nav_minimum(v_pattern_447.clone())?; let r449 = Val::Int(0); l448 == r449 } && (self.nav_maximum(v_pattern_447.clone())?.present() == true) && { let l450 = self.nav_maximum(v_pattern_447.clone())?; let r451 = Val::Int(1); l450 == r451 }))) { Val::Bool(true) } else { Val::Bool(false) }))
+    fn derived_body_4(&self, v_attribute_471: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_attribute_471.clone())?.present() == true) && { let l472 = self.nav_own_format(self.nav_named_kind(v_attribute_471.clone())?)?; let r473 = Val::Bool(false); l472 == r473 }) { Val::Null } else { self.nav_format(v_attribute_471.clone())? }))
+    }
+
+    fn derived_5(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the stated mark\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_5(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_5(&self, v_attribute_474: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_attribute_474.clone())?.present() == true) && { let l475 = self.nav_own_mark(self.nav_named_kind(v_attribute_474.clone())?)?; let r476 = Val::Bool(false); l475 == r476 }) { Val::Null } else { self.nav_sensitivity(v_attribute_474.clone())? }))
+    }
+
+    fn derived_6(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the stated length\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_6(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_6(&self, v_parameter_477: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_parameter_477.clone())?.present() == true) && { let l478 = self.nav_own_length(self.nav_named_kind(v_parameter_477.clone())?)?; let r479 = Val::Bool(false); l478 == r479 }) { Val::Null } else { self.nav_length(v_parameter_477.clone())? }))
+    }
+
+    fn derived_7(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the stated minimum\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_7(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_7(&self, v_parameter_480: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_parameter_480.clone())?.present() == true) && { let l481 = self.nav_own_minimum(self.nav_named_kind(v_parameter_480.clone())?)?; let r482 = Val::Bool(false); l481 == r482 }) { Val::Null } else { self.nav_minimum_length(v_parameter_480.clone())? }))
+    }
+
+    fn derived_8(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the stated format\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_8(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_8(&self, v_parameter_483: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_parameter_483.clone())?.present() == true) && { let l484 = self.nav_own_format(self.nav_named_kind(v_parameter_483.clone())?)?; let r485 = Val::Bool(false); l484 == r485 }) { Val::Null } else { self.nav_format(v_parameter_483.clone())? }))
+    }
+
+    fn derived_9(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the stated mark\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_9(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_9(&self, v_parameter_486: V<'a>) -> R<'a> {
+        Ok((if ((self.nav_named_kind(v_parameter_486.clone())?.present() == true) && { let l487 = self.nav_own_mark(self.nav_named_kind(v_parameter_486.clone())?)?; let r488 = Val::Bool(false); l487 == r488 }) { Val::Null } else { self.nav_sensitivity(v_parameter_486.clone())? }))
+    }
+
+    fn derived_10(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the chain\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_10(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(match v { Val::List(xs) => Val::List(xs), Val::Null => Val::List(Vec::new()), x => Val::List(vec![x]) })
+    }
+
+    fn derived_body_10(&self, v_class_489: V<'a>) -> R<'a> {
+        Ok((if (self.nav_superclass(v_class_489.clone())?.present() == true) { rt::join(vec![self.nav_chain(self.find("Class", &self.nav_superclass(v_class_489.clone())?)?)?, v_class_489.clone()], &[false, false])? } else { v_class_489.clone() }))
+    }
+
+    fn derived_11(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the inner\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_11(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_11(&self, v_pattern_490: V<'a>) -> R<'a> {
+        Ok((if (match v_pattern_490.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) { self.nav_pattern(v_pattern_490.clone())? } else { v_pattern_490.clone() }))
+    }
+
+    fn derived_12(&self, this: V<'a>) -> R<'a> {
+        let depth = self.depth.get();
+        if depth >= 64 {
+            return Err("\"the multiple\" is computed from itself more than 64 deep: a cycle?".into());
+        }
+        self.depth.set(depth + 1);
+        let v = self.derived_body_12(this);
+        self.depth.set(depth);
+        let v = v?;
+        Ok(v)
+    }
+
+    fn derived_body_12(&self, v_pattern_491: V<'a>) -> R<'a> {
+        Ok((if ((match v_pattern_491.clone() { Val::Obj(o) => src_is_a(class_of(&o), "PatternRepeat"), Val::Made(m) => dst_is_a(made_class(&m), "PatternRepeat"), _ => false }) && !(({ let l492 = self.nav_minimum(v_pattern_491.clone())?; let r493 = Val::Int(0); l492 == r493 } && (self.nav_maximum(v_pattern_491.clone())?.present() == true) && { let l494 = self.nav_maximum(v_pattern_491.clone())?; let r495 = Val::Int(1); l494 == r495 }))) { Val::Bool(true) } else { Val::Bool(false) }))
     }
 
     fn refusals(&self, all: &[O<'a>]) -> Result<Vec<String>, String> {
         let mut out = Vec::new();
         for o in all {
             let c = class_of(o);
-            if src_is_a(c, "Query") { let v_query_452 = Val::Obj(o.clone()); if ((self.nav_selects(v_query_452.clone())?.present() == false) && ((self.nav_element(v_query_452.clone())?.present() == false) || (self.nav_list(v_query_452.clone())?.present() == false))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Query: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a query selects a class or the elements of a list")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Query: {e}"))?; out.push(format!("{e}: {m}")); } }
-            if src_is_a(c, "Query") { let v_query_453 = Val::Obj(o.clone()); if ((self.nav_ordering(v_query_453.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_453.clone())?)?.present() == false) && (self.nav_element(v_query_453.clone())?.present() == false)) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Query: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("an ordering of stored objects needs a key")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Query: {e}"))?; out.push(format!("{e}: {m}")); } }
-            if src_is_a(c, "ListUpdate") { let v_list_update_454 = Val::Obj(o.clone()); if (({ let l455 = self.nav_op(v_list_update_454.clone())?; let r456 = Val::Text(Cow::Borrowed("Append")); l455 == r456 } && (self.nav_value(v_list_update_454.clone())?.present() == false)) || ({ let l457 = self.nav_op(v_list_update_454.clone())?; let r458 = Val::Text(Cow::Borrowed("Clear")); l457 == r458 } && (self.nav_value(v_list_update_454.clone())?.present() == true))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse ListUpdate: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("add takes a value, clear does not")); let m = rt::to_text(mv).map_err(|e| format!("Refuse ListUpdate: {e}"))?; out.push(format!("{e}: {m}")); } }
-            if src_is_a(c, "Multiplicity") { let v_multiplicity_459 = Val::Obj(o.clone()); if ({ let l460 = self.nav_lower(v_multiplicity_459.clone())?; let r461 = Val::Int(0); rt::ordered(&l460, &r461, |a, b| a < b)? } || ((self.nav_upper(v_multiplicity_459.clone())?.present() == true) && ({ let l462 = self.nav_upper(v_multiplicity_459.clone())?; let r463 = Val::Int(1); rt::ordered(&l462, &r463, |a, b| a < b)? } || { let l464 = self.nav_upper(v_multiplicity_459.clone())?; let r465 = self.nav_lower(v_multiplicity_459.clone())?; rt::ordered(&l464, &r465, |a, b| a < b)? }))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Multiplicity: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a multiplicity holds 0 values or more, at most 1 or more, and no more than its most")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Multiplicity: {e}"))?; out.push(format!("{e}: {m}")); } }
-            if src_is_a(c, "Parameter") { let v_parameter_466 = Val::Obj(o.clone()); if ((self.nav_fewest(v_parameter_466.clone())?.present() == true) && (self.nav_capacity(v_parameter_466.clone())?.present() == false)) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Parameter: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a list parameter with a minimum has a maximum: list of at least N and at most M")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Parameter: {e}"))?; out.push(format!("{e}: {m}")); } }
+            if src_is_a(c, "Query") { let v_query_496 = Val::Obj(o.clone()); if ((self.nav_selects(v_query_496.clone())?.present() == false) && ((self.nav_element(v_query_496.clone())?.present() == false) || (self.nav_list(v_query_496.clone())?.present() == false))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Query: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a query selects a class or the elements of a list")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Query: {e}"))?; out.push(format!("{e}: {m}")); } }
+            if src_is_a(c, "Query") { let v_query_497 = Val::Obj(o.clone()); if ((self.nav_ordering(v_query_497.clone())?.present() == true) && (self.nav_key(self.nav_ordering(v_query_497.clone())?)?.present() == false) && (self.nav_element(v_query_497.clone())?.present() == false)) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Query: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("an ordering of stored objects needs a key")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Query: {e}"))?; out.push(format!("{e}: {m}")); } }
+            if src_is_a(c, "ListUpdate") { let v_list_update_498 = Val::Obj(o.clone()); if (({ let l499 = self.nav_op(v_list_update_498.clone())?; let r500 = Val::Text(Cow::Borrowed("Append")); l499 == r500 } && (self.nav_value(v_list_update_498.clone())?.present() == false)) || ({ let l501 = self.nav_op(v_list_update_498.clone())?; let r502 = Val::Text(Cow::Borrowed("Clear")); l501 == r502 } && (self.nav_value(v_list_update_498.clone())?.present() == true))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse ListUpdate: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("add takes a value, clear does not")); let m = rt::to_text(mv).map_err(|e| format!("Refuse ListUpdate: {e}"))?; out.push(format!("{e}: {m}")); } }
+            if src_is_a(c, "Multiplicity") { let v_multiplicity_503 = Val::Obj(o.clone()); if ({ let l504 = self.nav_lower(v_multiplicity_503.clone())?; let r505 = Val::Int(0); rt::ordered(&l504, &r505, |a, b| a < b)? } || ((self.nav_upper(v_multiplicity_503.clone())?.present() == true) && ({ let l506 = self.nav_upper(v_multiplicity_503.clone())?; let r507 = Val::Int(1); rt::ordered(&l506, &r507, |a, b| a < b)? } || { let l508 = self.nav_upper(v_multiplicity_503.clone())?; let r509 = self.nav_lower(v_multiplicity_503.clone())?; rt::ordered(&l508, &r509, |a, b| a < b)? }))) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Multiplicity: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a multiplicity holds 0 values or more, at most 1 or more, and no more than its most")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Multiplicity: {e}"))?; out.push(format!("{e}: {m}")); } }
+            if src_is_a(c, "Parameter") { let v_parameter_510 = Val::Obj(o.clone()); if ((self.nav_fewest(v_parameter_510.clone())?.present() == true) && (self.nav_capacity(v_parameter_510.clone())?.present() == false)) { let ev: V<'a> = match (id_of(o), name_of(o)) { (Some(id), _) => Val::Text(Cow::Borrowed(id)), (_, Some(n)) => Val::Text(Cow::Owned(format!("{} {n}", class_words(c)))), _ => Val::Text(Cow::Borrowed(class_words(c))) }; let e = rt::to_text(ev).map_err(|e| format!("Refuse Parameter: {e}"))?; let mv: V<'a> = Val::Text(Cow::Borrowed("a list parameter with a minimum has a maximum: list of at least N and at most M")); let m = rt::to_text(mv).map_err(|e| format!("Refuse Parameter: {e}"))?; out.push(format!("{e}: {m}")); } }
         }
         Ok(out)
     }
@@ -2793,7 +2938,7 @@ impl<'a> Run<'a> {
             Val::Obj(o) => match o {
                 o => {
                     let c = class_of(&o);
-                    if src_is_a(c, "Class") { return self.derived_2(Val::Obj(o)); }
+                    if src_is_a(c, "Class") { return self.derived_10(Val::Obj(o)); }
                     Err(format!("a {c} has no \"chain\""))
                 }
             },
@@ -3887,7 +4032,7 @@ impl<'a> Run<'a> {
             Val::Obj(o) => match o {
                 o => {
                     let c = class_of(&o);
-                    if src_is_a(c, "Pattern") { return self.derived_3(Val::Obj(o)); }
+                    if src_is_a(c, "Pattern") { return self.derived_11(Val::Obj(o)); }
                     Err(format!("a {c} has no \"inner\""))
                 }
             },
@@ -4056,6 +4201,7 @@ impl<'a> Run<'a> {
                 O::Case(src::Case { kind, .. }) => Ok(match kind { Some(y) => Val::Text(Cow::Borrowed(y.as_str())), None => Val::Null }),
                 O::CodeElement(src::CodeElement { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.name()))),
                 O::Expr(src::Expr::KindTest { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.as_str()))),
+                O::NamedKind(src::NamedKind { kind, .. }) => Ok(Val::Text(Cow::Borrowed(kind.as_str()))),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"kind\""))
@@ -4064,6 +4210,7 @@ impl<'a> Run<'a> {
             Val::Made(m) => match &*m {
                 M::CaseLine(dst::CaseLine { kind, .. }) => Ok(match kind { Some(y) => Val::Text(Cow::Owned(y.clone())), None => Val::Null }),
                 M::Expr(dst::Expr::KindTest { kind, .. }) => Ok(Val::Text(Cow::Owned(kind.clone()))),
+                M::NamedKind(dst::NamedKind { kind, .. }) => Ok(Val::Text(Cow::Owned(kind.clone()))),
                 _ => Err(format!("a {} has no \"kind\"", made_class(&m))),
             },
             other => Err(format!("\"the kind of\" needs an object, found {}", other.shape())),
@@ -4115,6 +4262,7 @@ impl<'a> Run<'a> {
             Val::Obj(o) => match o {
                 O::Attribute(src::Attribute { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
                 O::Parameter(src::Parameter { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
+                O::TextFormat(src::TextFormat { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
                 O::Unit(src::Unit { length, .. }) => Ok(Val::Int(*length)),
                 o => {
                     let c = class_of(&o);
@@ -4123,8 +4271,10 @@ impl<'a> Run<'a> {
             },
             Val::Made(m) => match &*m {
                 M::AttributeLine(dst::AttributeLine { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
+                M::Block(dst::Block::FormatDeclaration { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
                 M::Parameter(dst::Parameter { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
                 M::ParameterText(dst::ParameterText { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
+                M::TextFormat(dst::TextFormat { length, .. }) => Ok(match length { Some(y) => Val::Int(*y), None => Val::Null }),
                 M::Unit(dst::Unit { length, .. }) => Ok(Val::Int(*length)),
                 _ => Err(format!("a {} has no \"length\"", made_class(&m))),
             },
@@ -4486,6 +4636,7 @@ impl<'a> Run<'a> {
             Val::Obj(o) => match o {
                 O::Attribute(src::Attribute { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
                 O::Parameter(src::Parameter { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
+                O::TextFormat(src::TextFormat { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"minimum length\""))
@@ -4493,8 +4644,10 @@ impl<'a> Run<'a> {
             },
             Val::Made(m) => match &*m {
                 M::AttributeLine(dst::AttributeLine { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
+                M::Block(dst::Block::FormatDeclaration { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
                 M::Parameter(dst::Parameter { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
                 M::ParameterText(dst::ParameterText { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
+                M::TextFormat(dst::TextFormat { minimum_length, .. }) => Ok(match minimum_length { Some(y) => Val::Int(*y), None => Val::Null }),
                 _ => Err(format!("a {} has no \"minimum length\"", made_class(&m))),
             },
             other => Err(format!("\"the minimum length of\" needs an object, found {}", other.shape())),
@@ -4544,7 +4697,7 @@ impl<'a> Run<'a> {
             Val::Obj(o) => match o {
                 o => {
                     let c = class_of(&o);
-                    if src_is_a(c, "Pattern") { return self.derived_4(Val::Obj(o)); }
+                    if src_is_a(c, "Pattern") { return self.derived_12(Val::Obj(o)); }
                     Err(format!("a {c} has no \"multiple\""))
                 }
             },
@@ -4659,6 +4812,35 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"name\"", made_class(&m))),
             },
             other => Err(format!("\"the name of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_named_kind(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_named_kind(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::Attribute(src::Attribute { named_kind, .. }) => Ok(match named_kind { Some(y) => Val::Obj(O::NamedKind(y)), None => Val::Null }),
+                O::Parameter(src::Parameter { named_kind, .. }) => Ok(match named_kind { Some(y) => Val::Obj(O::NamedKind(y)), None => Val::Null }),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"named kind\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::Parameter(dst::Parameter { named_kind, .. }) => Ok(match named_kind { Some(y) => Val::Made(Box::new(M::NamedKind((y).clone()))), None => Val::Null }),
+                _ => Err(format!("a {} has no \"named kind\"", made_class(&m))),
+            },
+            other => Err(format!("\"the named kind of\" needs an object, found {}", other.shape())),
         }
     }
 
@@ -4846,6 +5028,118 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"others\"", made_class(&m))),
             },
             other => Err(format!("\"the others of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_own_format(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_own_format(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::NamedKind(src::NamedKind { own_format, .. }) => Ok(Val::Bool(*own_format)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"own format\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::NamedKind(dst::NamedKind { own_format, .. }) => Ok(Val::Bool(*own_format)),
+                _ => Err(format!("a {} has no \"own format\"", made_class(&m))),
+            },
+            other => Err(format!("\"the own format of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_own_length(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_own_length(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::NamedKind(src::NamedKind { own_length, .. }) => Ok(Val::Bool(*own_length)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"own length\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::NamedKind(dst::NamedKind { own_length, .. }) => Ok(Val::Bool(*own_length)),
+                _ => Err(format!("a {} has no \"own length\"", made_class(&m))),
+            },
+            other => Err(format!("\"the own length of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_own_mark(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_own_mark(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::NamedKind(src::NamedKind { own_mark, .. }) => Ok(Val::Bool(*own_mark)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"own mark\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::NamedKind(dst::NamedKind { own_mark, .. }) => Ok(Val::Bool(*own_mark)),
+                _ => Err(format!("a {} has no \"own mark\"", made_class(&m))),
+            },
+            other => Err(format!("\"the own mark of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_own_minimum(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_own_minimum(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::NamedKind(src::NamedKind { own_minimum, .. }) => Ok(Val::Bool(*own_minimum)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"own minimum\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::NamedKind(dst::NamedKind { own_minimum, .. }) => Ok(Val::Bool(*own_minimum)),
+                _ => Err(format!("a {} has no \"own minimum\"", made_class(&m))),
+            },
+            other => Err(format!("\"the own minimum of\" needs an object, found {}", other.shape())),
         }
     }
 
@@ -5045,7 +5339,7 @@ impl<'a> Run<'a> {
             }
             Val::Obj(o) => match o {
                 O::Pattern(src::Pattern::PatternRepeat { pattern, .. }) => Ok(Val::Obj(O::Pattern(&**pattern))),
-                O::TextFormat(src::TextFormat { pattern, .. }) => Ok(Val::Obj(O::Pattern(pattern))),
+                O::TextFormat(src::TextFormat { pattern, .. }) => Ok(match pattern { Some(y) => Val::Obj(O::Pattern(y)), None => Val::Null }),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"pattern\""))
@@ -5053,7 +5347,7 @@ impl<'a> Run<'a> {
             },
             Val::Made(m) => match &*m {
                 M::Pattern(dst::Pattern::PatternRepeat { pattern, .. }) => Ok(Val::Made(Box::new(M::Pattern((&**pattern).clone())))),
-                M::TextFormat(dst::TextFormat { pattern, .. }) => Ok(Val::Made(Box::new(M::Pattern((pattern).clone())))),
+                M::TextFormat(dst::TextFormat { pattern, .. }) => Ok(match pattern { Some(y) => Val::Made(Box::new(M::Pattern((y).clone()))), None => Val::Null }),
                 _ => Err(format!("a {} has no \"pattern\"", made_class(&m))),
             },
             other => Err(format!("\"the pattern of\" needs an object, found {}", other.shape())),
@@ -5522,15 +5816,47 @@ impl<'a> Run<'a> {
             }
             Val::Obj(o) => match o {
                 O::Attribute(src::Attribute { sensitivity, .. }) => Ok(match sensitivity { Some(y) => Val::Text(Cow::Borrowed(y.name())), None => Val::Null }),
+                O::Parameter(src::Parameter { sensitivity, .. }) => Ok(match sensitivity { Some(y) => Val::Text(Cow::Borrowed(y.name())), None => Val::Null }),
+                O::TextFormat(src::TextFormat { sensitivity, .. }) => Ok(match sensitivity { Some(y) => Val::Text(Cow::Borrowed(y.name())), None => Val::Null }),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"sensitivity\""))
                 }
             },
             Val::Made(m) => match &*m {
+                M::Parameter(dst::Parameter { sensitivity, .. }) => Ok(match sensitivity { Some(y) => Val::Text(Cow::Borrowed(y.name())), None => Val::Null }),
+                M::TextFormat(dst::TextFormat { sensitivity, .. }) => Ok(match sensitivity { Some(y) => Val::Text(Cow::Borrowed(y.name())), None => Val::Null }),
                 _ => Err(format!("a {} has no \"sensitivity\"", made_class(&m))),
             },
             other => Err(format!("\"the sensitivity of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_shipped(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_shipped(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                O::TextFormat(src::TextFormat { shipped, .. }) => Ok(Val::Bool(*shipped)),
+                o => {
+                    let c = class_of(&o);
+                    Err(format!("a {c} has no \"shipped\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                M::TextFormat(dst::TextFormat { shipped, .. }) => Ok(Val::Bool(*shipped)),
+                _ => Err(format!("a {} has no \"shipped\"", made_class(&m))),
+            },
+            other => Err(format!("\"the shipped of\" needs an object, found {}", other.shape())),
         }
     }
 
@@ -5594,6 +5920,118 @@ impl<'a> Run<'a> {
                 _ => Err(format!("a {} has no \"source\"", made_class(&m))),
             },
             other => Err(format!("\"the source of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_stated_format(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_stated_format(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                o => {
+                    let c = class_of(&o);
+                    if src_is_a(c, "Attribute") { return self.derived_4(Val::Obj(o)); }
+                    if src_is_a(c, "Parameter") { return self.derived_8(Val::Obj(o)); }
+                    Err(format!("a {c} has no \"stated format\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                _ => Err(format!("a {} has no \"stated format\"", made_class(&m))),
+            },
+            other => Err(format!("\"the stated format of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_stated_length(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_stated_length(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                o => {
+                    let c = class_of(&o);
+                    if src_is_a(c, "Attribute") { return self.derived_2(Val::Obj(o)); }
+                    if src_is_a(c, "Parameter") { return self.derived_6(Val::Obj(o)); }
+                    Err(format!("a {c} has no \"stated length\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                _ => Err(format!("a {} has no \"stated length\"", made_class(&m))),
+            },
+            other => Err(format!("\"the stated length of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_stated_mark(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_stated_mark(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                o => {
+                    let c = class_of(&o);
+                    if src_is_a(c, "Attribute") { return self.derived_5(Val::Obj(o)); }
+                    if src_is_a(c, "Parameter") { return self.derived_9(Val::Obj(o)); }
+                    Err(format!("a {c} has no \"stated mark\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                _ => Err(format!("a {} has no \"stated mark\"", made_class(&m))),
+            },
+            other => Err(format!("\"the stated mark of\" needs an object, found {}", other.shape())),
+        }
+    }
+
+    fn nav_stated_minimum(&self, v: V<'a>) -> R<'a> {
+        match v {
+            Val::List(items) => {
+                let mut out = Vec::new();
+                for i in items {
+                    match self.nav_stated_minimum(i)? {
+                        Val::List(xs) => out.extend(xs),
+                        Val::Null => {}
+                        x => out.push(x),
+                    }
+                }
+                Ok(Val::List(out))
+            }
+            Val::Obj(o) => match o {
+                o => {
+                    let c = class_of(&o);
+                    if src_is_a(c, "Attribute") { return self.derived_3(Val::Obj(o)); }
+                    if src_is_a(c, "Parameter") { return self.derived_7(Val::Obj(o)); }
+                    Err(format!("a {c} has no \"stated minimum\""))
+                }
+            },
+            Val::Made(m) => match &*m {
+                _ => Err(format!("a {} has no \"stated minimum\"", made_class(&m))),
+            },
+            other => Err(format!("\"the stated minimum of\" needs an object, found {}", other.shape())),
         }
     }
 
@@ -5727,6 +6165,7 @@ impl<'a> Run<'a> {
                 O::Class(src::Class { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Borrowed(y.as_str()))).collect())),
                 O::EnumLiteral(src::EnumLiteral { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Borrowed(y.as_str()))).collect())),
                 O::State(src::State { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Borrowed(y.as_str()))).collect())),
+                O::TextFormat(src::TextFormat { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Borrowed(y.as_str()))).collect())),
                 o => {
                     let c = class_of(&o);
                     Err(format!("a {c} has no \"synonyms\""))
@@ -5734,6 +6173,7 @@ impl<'a> Run<'a> {
             },
             Val::Made(m) => match &*m {
                 M::State(dst::State { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Owned(y.clone()))).collect())),
+                M::TextFormat(dst::TextFormat { synonyms, .. }) => Ok(Val::List(synonyms.iter().map(|y| Val::Text(Cow::Owned(y.clone()))).collect())),
                 _ => Err(format!("a {} has no \"synonyms\"", made_class(&m))),
             },
             other => Err(format!("\"the synonyms of\" needs an object, found {}", other.shape())),

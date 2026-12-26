@@ -1,0 +1,1 @@
+An attribute may be declared of a kind of text, such as an email address.

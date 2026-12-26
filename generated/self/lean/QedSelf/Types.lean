@@ -157,6 +157,40 @@ def RangeSide.description : RangeSide → _root_.String
   | .Below => ""
   | .Above => ""
 
+/-- How a value is protected. Personal data is about a person: it is left
+  out of logs, traces and errors. A secret is a text only its owner
+  knows: it is also never given back, and stored only as a hash that a
+  guess can be checked against. -/
+inductive Sensitivity where
+  | Personal
+  | Secret
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Sensitivity where
+  toJson
+    | .Personal => .str "Personal"
+    | .Secret => .str "Secret"
+
+instance : FromJson Sensitivity where
+  fromJson?
+    | .str "Personal" => .ok .Personal
+    | .str "Secret" => .ok .Secret
+    | _ => .error "expected a Sensitivity"
+
+/-- Every value, in the order of the model. -/
+def Sensitivity.all : _root_.List Sensitivity :=
+  [.Personal, .Secret]
+
+/-- The value's name in the model. -/
+def Sensitivity.name : Sensitivity → _root_.String
+  | .Personal => "Personal"
+  | .Secret => "Secret"
+
+/-- The value's description in the model (empty if it has none). -/
+def Sensitivity.description : Sensitivity → _root_.String
+  | .Personal => ""
+  | .Secret => ""
+
 structure Multiplicity where
   lower : Int
   upper : Option Int
@@ -293,6 +327,40 @@ instance : FromJson Unit where
       numerator := (← j.getWith fromJson? "numerator"),
       denominator := (← j.getWith fromJson? "denominator") }
 
+/-- The kind an attribute or a parameter is declared of (`email address`),
+  and what it says for itself instead (`email address of at most 100
+  characters, not personal data`). The length, the format and the mark
+  beside it are those that hold, the kind's or its own. -/
+structure NamedKind where
+  kind : Id
+  /-- Whether it states its own most characters. -/
+  ownLength : Bool
+  /-- Whether it states its own fewest characters. -/
+  ownMinimum : Bool
+  /-- Whether it is written as another format than the kind's. -/
+  ownFormat : Bool
+  /-- Whether it is marked otherwise than the kind (`, not personal
+    data`). -/
+  ownMark : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson NamedKind where
+  toJson x := .obj #[
+    ("kind", toJson x.kind),
+    ("ownLength", toJson x.ownLength),
+    ("ownMinimum", toJson x.ownMinimum),
+    ("ownFormat", toJson x.ownFormat),
+    ("ownMark", toJson x.ownMark)]
+
+instance : FromJson NamedKind where
+  fromJson? j := do
+    return {
+      kind := (← j.getWith fromJson? "kind"),
+      ownLength := (← j.getWith fromJson? "ownLength"),
+      ownMinimum := (← j.getWith fromJson? "ownMinimum"),
+      ownFormat := (← j.getWith fromJson? "ownFormat"),
+      ownMark := (← j.getWith fromJson? "ownMark") }
+
 structure Parameter where
   name : String
   type : TypeRef
@@ -319,6 +387,12 @@ structure Parameter where
   /-- The format a text parameter is written in (`text written as a
     RunId`): the whole text matches its pattern. -/
   format : Option Id
+  /-- The kind of text the parameter is declared of (`email address`). -/
+  namedKind : Option NamedKind
+  /-- Whether the value is about a person (`with wanted (text of at most
+    80 characters, personal data)`): kept out of logs, traces and
+    errors, as an attribute's. -/
+  sensitivity : Option Sensitivity
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Parameter where
@@ -332,7 +406,9 @@ instance : ToJson Parameter where
     ("decimals", (Json.ofOption toJson) x.decimals),
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
     ("fewest", (Json.ofOption toJson) x.fewest),
-    ("format", (Json.ofOption toJson) x.format)]
+    ("format", (Json.ofOption toJson) x.format),
+    ("namedKind", (Json.ofOption toJson) x.namedKind),
+    ("sensitivity", (Json.ofOption toJson) x.sensitivity)]
 
 instance : FromJson Parameter where
   fromJson? j := do
@@ -346,7 +422,9 @@ instance : FromJson Parameter where
       decimals := (← j.getWith (Json.toOption fromJson?) "decimals"),
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
       fewest := (← j.getWith (Json.toOption fromJson?) "fewest"),
-      format := (← j.getWith (Json.toOption fromJson?) "format") }
+      format := (← j.getWith (Json.toOption fromJson?) "format"),
+      namedKind := (← j.getWith (Json.toOption fromJson?) "namedKind"),
+      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity") }
 
 mutual
 /-- What a format matches: a regular pattern without back references or
@@ -406,31 +484,57 @@ partial def Pattern.fromJsonImpl (j : Json) : Except String Pattern := do
 
 instance : FromJson Pattern := ⟨Pattern.fromJsonImpl⟩
 
-/-- A format of texts, declared once by name (`A RunId is text written as
-  an uppercase letter then "-" then 2 digits.`) and named by attributes
-  and parameters (`text written as a RunId`): a text written so matches
-  its pattern, whole. Every target enforces it. -/
+/-- A kind of text, declared once by name (`A RunId is text written as an
+  uppercase letter then "-" then 2 digits.`, `A TaxCode is text of
+  exactly 16 characters, personal data.`): what its texts have in common.
+  An attribute or a parameter is of the kind (`tax code`), or only
+  written as its pattern (`text written as a RunId`), whole. Every target
+  enforces it. -/
 structure TextFormat where
   id : Id
   name : String
-  pattern : Pattern
+  /-- None: its texts are written in any way. -/
+  pattern : Option Pattern
   description : Option String
+  /-- Other names the kind is also called (`An EmailAddress, also called
+    Email, is text …`), read as the kind wherever its name is. -/
+  synonyms : Array String
+  /-- The most characters a text of the kind holds. -/
+  length : Option Int
+  /-- The fewest characters a text of the kind holds. -/
+  minimumLength : Option Int
+  /-- The mark of the values of the kind (`, personal data`). -/
+  sensitivity : Option Sensitivity
+  /-- Whether the kind comes from the catalogue shipped with qed
+    (`model/kinds/kinds.tuml`), which the model names without declaring
+    it. -/
+  shipped : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson TextFormat where
   toJson x := .obj #[
     ("id", toJson x.id),
     ("name", toJson x.name),
-    ("pattern", toJson x.pattern),
-    ("description", (Json.ofOption toJson) x.description)]
+    ("pattern", (Json.ofOption toJson) x.pattern),
+    ("description", (Json.ofOption toJson) x.description),
+    ("synonyms", (Json.ofArray toJson) x.synonyms),
+    ("length", (Json.ofOption toJson) x.length),
+    ("minimumLength", (Json.ofOption toJson) x.minimumLength),
+    ("sensitivity", (Json.ofOption toJson) x.sensitivity),
+    ("shipped", toJson x.shipped)]
 
 instance : FromJson TextFormat where
   fromJson? j := do
     return {
       id := (← j.getWith fromJson? "id"),
       name := (← j.getWith fromJson? "name"),
-      pattern := (← j.getWith fromJson? "pattern"),
-      description := (← j.getWith (Json.toOption fromJson?) "description") }
+      pattern := (← j.getWith (Json.toOption fromJson?) "pattern"),
+      description := (← j.getWith (Json.toOption fromJson?) "description"),
+      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
+      length := (← j.getWith (Json.toOption fromJson?) "length"),
+      minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
+      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity"),
+      shipped := (← j.getWith fromJson? "shipped") }
 
 /-! ## Operations -/
 

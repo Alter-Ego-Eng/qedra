@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -45,6 +46,7 @@
             "upper": 1
           },
           "name": "settings",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -70,6 +72,7 @@
             "upper": 1
           },
           "name": "elevation",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -95,6 +98,7 @@
             "upper": 1
           },
           "name": "box",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -247,6 +251,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -279,6 +284,7 @@
             "upper": 1
           },
           "name": "owner",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -348,6 +354,7 @@
             "upper": 1
           },
           "name": "top",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9000,
@@ -398,6 +405,7 @@
             "upper": 1
           },
           "name": "height",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9000,

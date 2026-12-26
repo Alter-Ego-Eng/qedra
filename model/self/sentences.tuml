@@ -138,6 +138,8 @@ An AttributeLine has:
     > `, personal data`.
   - secret: boolean
     > `, secret`.
+  - unmarked: boolean
+    > `, not personal data`: its kind is, the attribute is not.
 
 An AssociationDeclaration is a kind of Block and has:
 > `Association Ownership:` with its ends one a line, then its readings
@@ -206,6 +208,9 @@ A ParameterText has:
   - format article: optional text
   - minimum excluded: boolean
   - maximum excluded: boolean
+  - personal: boolean
+  - secret: boolean
+  - unmarked: boolean
 
 A StateMachineDeclaration is a kind of Block and has:
 > `State machine Lifecycle for an Order:`, its states on one line, or
@@ -366,10 +371,22 @@ A SlotLine has:
 
 A FormatDeclaration is a kind of Block and has:
 > `A RunId is text written as an uppercase letter then "-" then 2
-> digits.`: its parts joined by `then`, then its description.
+> digits.`: its parts joined by `then`, then its description; or `A
+> TaxCode, also called FiscalCode, is text of exactly 16 characters,
+> personal data.`
   - article: text
   - name: text
-  - parts: one or more PatternPhrase
+  - other names: list of text
+  - length: optional integer
+    > `of at most 80 characters`.
+  - minimum length: optional integer
+  - exact length: optional integer
+  - parts: list of PatternPhrase
+    > None: a kind of text without a pattern.
+  - personal: boolean
+    > `, personal data`.
+  - secret: boolean
+    > `, secret`.
   - description: optional text
 
 A PatternPhrase is abstract.

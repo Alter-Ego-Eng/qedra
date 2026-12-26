@@ -1,0 +1,1 @@
+Print and read kinds of text with their length and mark, and the marks of parameters.

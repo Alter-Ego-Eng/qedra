@@ -164,9 +164,9 @@ fn bounds(script: &mut Script, p: &Platform, model: &Model) -> Result<(), Cartri
                         format!("the text format {id} is not in the model"),
                     ));
                 };
-                if pattern::largest_count(&f.pattern) > MOST_COUNT {
+                if pattern::largest_count(f.pattern) > MOST_COUNT {
                     return Err(refuse(
-                        &f.id,
+                        &f.kind.id,
                         format!(
                             "PostgreSQL counts repetitions up to {MOST_COUNT}: write a larger count as \"one or more\" with a maximum length"
                         ),
@@ -174,7 +174,7 @@ fn bounds(script: &mut Script, p: &Platform, model: &Model) -> Result<(), Cartri
                 }
                 def.checks.push(Check::PatternCheck {
                     column: column.name.clone(),
-                    pattern: pattern::anchored(&f.pattern),
+                    pattern: pattern::anchored(f.pattern),
                 });
             }
         }

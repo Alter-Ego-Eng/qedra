@@ -51,6 +51,7 @@
             "upper": 1
           },
           "name": "tool",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -76,6 +77,7 @@
             "upper": 1
           },
           "name": "finished",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -122,6 +124,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -195,7 +198,9 @@
           "length": 9,
           "minimumLength": null,
           "name": "wanted",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"

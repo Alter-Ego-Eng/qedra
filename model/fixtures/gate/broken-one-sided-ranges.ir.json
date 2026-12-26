@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "count",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 0,
@@ -60,6 +61,7 @@
             "upper": 1
           },
           "name": "force",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -108,6 +110,7 @@
             "upper": 1
           },
           "name": "eta",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 0,
@@ -144,6 +147,7 @@
             "upper": 1
           },
           "name": "slack",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1,
@@ -180,6 +184,7 @@
             "upper": 1
           },
           "name": "reserve",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 0,
@@ -255,6 +260,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "amount",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 0,
@@ -263,6 +269,7 @@
                     "minExcluded": false,
                     "unbounded": "Above"
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Decimal"
@@ -314,6 +321,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "amount",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 0,
@@ -322,6 +330,7 @@
                     "minExcluded": false,
                     "unbounded": "Above"
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Decimal"
@@ -363,6 +372,7 @@
                   "length": null,
                   "minimumLength": null,
                   "name": "amount",
+                  "namedKind": null,
                   "range": {
                     "decimals": null,
                     "max": 1,
@@ -371,6 +381,7 @@
                     "minExcluded": false,
                     "unbounded": "Below"
                   },
+                  "sensitivity": null,
                   "type": {
                     "PrimTypeRef": {
                       "prim": "Decimal"

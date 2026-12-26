@@ -41,7 +41,14 @@ typename =
   | "date"
   | measure
   | UPPER
+  | named_kind
   ;
+
+(* `email address`, `tax code of at most 11 characters` (step 59): a kind of
+   text by its name in lowercase words, shipped with qed
+   (`model/kinds/kinds.tuml`) or declared by the model, and what the value
+   says for itself. *)
+named_kind = name [ text_length ] [ written_as ] ;
 
 (* A measure (step 48): whole numbers of a unit, an integer in the IR. *)
 measure = "measure" "in" unit ;

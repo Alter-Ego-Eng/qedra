@@ -2,7 +2,6 @@
 //! patches and expressions.
 
 use super::*;
-use crate::ir::Sensitivity;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ident {
@@ -52,10 +51,15 @@ pub struct LiteralDecl {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decl {
     /// `A RunId is text written as an uppercase letter then "-" then 2
-    /// digits.`: a format of texts.
+    /// digits.`: a kind of texts, with a length, a pattern or a mark.
     Format {
         name: Ident,
-        pattern: crate::ir::Pattern,
+        /// `, also called FiscalCode,`.
+        synonyms: Vec<Ident>,
+        length: Option<i64>,
+        min_length: Option<i64>,
+        pattern: Option<crate::ir::Pattern>,
+        mark: Option<Mark>,
         description: Option<String>,
     },
     Enum {
@@ -427,6 +431,17 @@ pub struct TypeSpec {
     pub unit: Option<UnitPhrase>,
     /// `with N decimals`, after the unit.
     pub decimals: Option<u32>,
+    /// `email address`: the kind of a text (step 59), whose `ty` is `text`.
+    pub kind: Option<Name>,
+}
+
+/// `, personal data`, `, secret` or `, not personal data`, last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    Personal,
+    Secret,
+    /// The kind of the value is, the value is not (step 59).
+    NotPersonal,
 }
 
 /// The unit of a measure as written (`square metres`).
@@ -508,13 +523,17 @@ pub struct AttrDecl {
     /// `, the caller who creates it`.
     pub creator: bool,
     /// `, personal data` or `, secret` (step 58).
-    pub sensitivity: Option<Sensitivity>,
+    pub mark: Option<Mark>,
     pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParamDecl {
     pub name: Name,
+    /// `email address`: the kind of a text (step 59), whose `ty` is `text`.
+    pub kind: Option<Name>,
+    /// `, personal data`, last.
+    pub mark: Option<Mark>,
     pub ty: Ident,
     pub range: Option<RangeDecl>,
     /// `text of at most N characters`.

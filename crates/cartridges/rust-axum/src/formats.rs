@@ -37,18 +37,18 @@ pub fn functions(model: &Model) -> String {
         let Some(f) = pattern::find(model, &id) else {
             continue;
         };
-        let doc = match &f.description {
+        let doc = match &f.kind.description {
             Some(d) => d
                 .lines()
                 .map(|l| format!("/// {l}").trim_end().to_string())
                 .collect::<Vec<_>>()
                 .join("\n"),
-            None => format!("/// The text format `{}` of the model.", f.name),
+            None => format!("/// The text format `{}` of the model.", f.kind.name),
         };
         s.push_str(&format!(
             "\n{doc}\nfn {}(text: &str) -> bool {{\n    const PATTERN: &str = {};\n    static FORMAT: std::sync::LazyLock<regex::Regex> =\n        std::sync::LazyLock::new(|| regex::Regex::new(PATTERN).expect(\"a format of the model\"));\n    FORMAT.is_match(text)\n}}\n",
-            checker(&f.id),
-            rust::string(&pattern::anchored(&f.pattern)),
+            checker(&f.kind.id),
+            rust::string(&pattern::anchored(f.pattern)),
         ));
     }
     s

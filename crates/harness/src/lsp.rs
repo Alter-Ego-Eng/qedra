@@ -71,6 +71,23 @@ struct Element {
 
 fn elements(m: &Model) -> Vec<Element> {
     let mut out = Vec::new();
+    // The kinds of text the model may name: its own, then qed's that it
+    // does not declare again.
+    let own = &m.formats;
+    let shipped = qed_model::kinds::shipped().iter();
+    let others = shipped.filter(|k| !own.iter().any(|f| f.id == k.id));
+    for f in own.iter().chain(others) {
+        let says = qed_model::tuml::format_text(f).unwrap_or_default();
+        out.push(Element {
+            text: qed_model::kinds::words(&f.name),
+            id: f.id.clone(),
+            kind: "kind of text",
+            detail: says
+                .split_once(" is ")
+                .map_or(String::new(), |t| t.1.into()),
+            description: f.description.clone(),
+        });
+    }
     for e in &m.enums {
         out.push(Element {
             text: e.name.clone(),
@@ -218,7 +235,9 @@ fn fits(kind: &str, e: &Expected) -> bool {
             }
         }
         Expected::Name(what) => {
-            if what.contains("parameter") && !what.contains("attribute") {
+            if what.contains("kind of text") {
+                kind == "kind of text"
+            } else if what.contains("parameter") && !what.contains("attribute") {
                 kind == "parameter"
             } else {
                 matches!(kind, "attribute" | "parameter")

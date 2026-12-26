@@ -129,9 +129,13 @@ pub trait Cartridge {
     /// [`Cartridge::generate`], unless the model marks a value this
     /// cartridge does not protect.
     fn run(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
-        let marked = input.model.classes.iter().flat_map(|c| &c.attrs);
-        for a in marked {
-            let Some(mark) = a.sensitivity.as_ref() else {
+        let attributes = input.model.classes.iter().flat_map(|c| &c.attrs);
+        let marked = attributes.map(|a| (&a.id, &a.sensitivity)).chain(
+            qed_model::kinds::sited_parameters(input.model)
+                .map(|(element, p)| (element, &p.sensitivity)),
+        );
+        for (element, mark) in marked {
+            let Some(mark) = mark.as_ref() else {
                 continue;
             };
             if !self.protects().contains(mark) {
@@ -140,7 +144,7 @@ pub trait Cartridge {
                     Sensitivity::Secret => "a secret",
                 };
                 return Err(CartridgeError::Unsupported {
-                    element: a.id.clone(),
+                    element: element.clone(),
                     reason: format!(
                         "it is {what}, which the code of `{}` does not protect yet",
                         self.id()

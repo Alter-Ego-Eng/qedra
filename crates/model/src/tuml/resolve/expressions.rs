@@ -793,6 +793,8 @@ impl Resolver {
             .unwrap_or_default();
         let mut params = scope.params.to_vec();
         params.push(Parameter {
+            named_kind: None,
+            sensitivity: None,
             minimum_length: None,
             fewest: None,
             format: None,

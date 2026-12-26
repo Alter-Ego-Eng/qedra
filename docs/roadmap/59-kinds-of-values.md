@@ -4,7 +4,8 @@ Asked by the maintainer on 2026-12-25, when texts without a maximum became a
 warning: qed could know concepts such as names, so that a model need not state a
 reasonable maximum length each time, and could still state its own.
 
-**Status: a design, to be decided.** Nothing is built.
+**Status: approved by the maintainer on 2026-12-26.** 59a, 59b and 59d are built
+([guide](../guide/kinds-of-text.md)); 59c and 59e are open.
 
 ## The proposal: name the kind, not the numbers
 
@@ -80,13 +81,18 @@ A text has at most 200 characters unless it says otherwise.
 
 ## Steps
 
-- **59a.** The catalogue and its metamodel; the kinds as types of attributes and
-  parameters; expansion; the documentation of each kind generated from it.
-- **59b.** Suggestions: the warning `Gen.TextMaximum` names the kind an
+- **59a, done.** The catalogue; the kinds as types of attributes and
+  parameters; expansion; the documentation of each kind generated from it. A
+  kind and a text format turned out to be one thing: a kind is a format that may
+  also have a length and a mark, so `TextFormat` grew instead of a second
+  metaclass, and the catalogue is written in the language (`An EmailAddress is
+  text of …, personal data.`), not as instances. The IR says of each value which
+  parts it states itself (`NamedKind`), so that it is printed as written without
+  the catalogue, and the gate checks the rest against the kind (R.Kind).
+- **59b, done.** Suggestions: the warning `Gen.TextMaximum` names the kind an
   attribute's name points to; `qed fix` never applies it alone.
 - **59c.** The sentence for a model's own default.
-- **59d.** Kinds of a project's own, declared once and used by its models (`A Tax
-  Code is a text of exactly 16 characters …, personal data.`): a text format with a
-  length and a mark.
+- **59d, done with 59a.** Kinds of a project's own, declared once and used by its
+  models: `A TaxCode is text of exactly 16 characters …, personal data.`
 - **59e.** Kinds in generated forms and interfaces (step 51): the right keyboard
   and field for a phone number.

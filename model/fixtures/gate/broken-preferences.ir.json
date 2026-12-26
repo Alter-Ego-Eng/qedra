@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "rooms",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 9,
@@ -60,6 +61,7 @@
             "upper": 1
           },
           "name": "floor",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 300,
@@ -108,6 +110,7 @@
             "upper": 1
           },
           "name": "width",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 30000,
@@ -170,6 +173,7 @@
             "upper": 1
           },
           "name": "loft",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],

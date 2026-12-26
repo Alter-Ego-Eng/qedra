@@ -2,7 +2,18 @@
 
 use super::formats::Bounds;
 use super::*;
-use crate::ir::Sensitivity;
+
+/// The built-in types, as they are written.
+pub const TYPES: [&str; 8] = [
+    "text",
+    "integer",
+    "decimal",
+    "boolean",
+    "identifier",
+    "moment",
+    "date",
+    "measure",
+];
 
 impl<'t> Parser<'t> {
     pub(super) fn enum_or_class(&mut self) -> Result<Decl, Error> {
@@ -87,10 +98,7 @@ impl<'t> Parser<'t> {
         }
         self.word("is")?;
         if self.is_word("text") {
-            if let Some(s) = synonyms.first() {
-                return Err(Error::at(s.pos, "a text format has no other names"));
-            }
-            return self.format_declaration(name);
+            return self.format_declaration(name, synonyms);
         }
         if self.eat_word("one") {
             self.word("of")?;
@@ -253,11 +261,11 @@ impl<'t> Parser<'t> {
             // secret`.
             let mut initial = None;
             let mut creator = false;
-            let mut sensitivity = None;
+            let mut mark = None;
             if self.at(&Tok::Comma) {
                 self.bump();
-                sensitivity = self.sensitivity()?;
-                if sensitivity.is_some() {
+                mark = self.mark()?;
+                if mark.is_some() {
                 } else if self.eat_word("the") {
                     for w in ["caller", "who", "creates", "it"] {
                         self.word(w)?;
@@ -267,10 +275,10 @@ impl<'t> Parser<'t> {
                     self.word("initially")?;
                     initial = Some(self.factor()?);
                 }
-                if sensitivity.is_none() && self.at(&Tok::Comma) {
+                if mark.is_none() && self.at(&Tok::Comma) {
                     self.bump();
-                    sensitivity = self.sensitivity()?;
-                    if sensitivity.is_none() {
+                    mark = self.mark()?;
+                    if mark.is_none() {
                         self.word("personal")?;
                     }
                 }
@@ -283,19 +291,37 @@ impl<'t> Parser<'t> {
                 range,
                 initial,
                 creator,
-                sensitivity,
+                mark,
                 description,
             })
         }
     }
 
-    /// `personal data` or `secret`, after a comma (step 58).
-    fn sensitivity(&mut self) -> Result<Option<Sensitivity>, Error> {
-        if self.eat_word("personal") {
+    /// `personal data`, `secret` or `not personal data`, after a comma
+    /// (steps 58 and 59).
+    pub(super) fn mark(&mut self) -> Result<Option<Mark>, Error> {
+        let mark = if self.eat_word("personal") {
             self.word("data")?;
-            return Ok(Some(Sensitivity::Personal));
-        }
-        Ok(self.eat_word("secret").then_some(Sensitivity::Secret))
+            Mark::Personal
+        } else if self.eat_word("secret") {
+            Mark::Secret
+        } else if self.eat_word("not") {
+            self.word("personal")?;
+            self.word("data")?;
+            Mark::NotPersonal
+        } else {
+            return Ok(None);
+        };
+        Ok(Some(mark))
+    }
+
+    /// Whether a mark follows a comma here: the comma may belong to what
+    /// comes after a type (`gives integer, decreasing the n:`).
+    pub(super) fn at_mark(&self) -> bool {
+        self.at(&Tok::Comma)
+            && ["personal", "secret", "not"]
+                .iter()
+                .any(|w| self.is_word_at(1, w))
     }
 
     /// Note on the last error the lines skipped because of it: from the line
@@ -534,7 +560,7 @@ impl<'t> Parser<'t> {
         } else {
             false
         };
-        let ty = self.type_name()?;
+        let (ty, kind) = self.type_or_kind()?;
         let (length, format) = if ty.text == "text" {
             (self.text_length()?, self.written_as()?)
         } else {
@@ -563,6 +589,7 @@ impl<'t> Parser<'t> {
             format,
             unit,
             decimals,
+            kind,
         })
     }
 
@@ -601,17 +628,51 @@ impl<'t> Parser<'t> {
         Ok(Some(UnitPhrase { words, pos }))
     }
 
+    /// A type, or the kind of a text by its name in lowercase words
+    /// (`email address`, step 59), whose type is then `text`.
+    pub(super) fn type_or_kind(&mut self) -> Result<(Ident, Option<Name>), Error> {
+        let named = match self.peek() {
+            Tok::Word(w) => {
+                !is_upper(w) && !TYPES.contains(&w.as_str()) && self.in_kind_name(self.pos().line)
+            }
+            _ => false,
+        };
+        if !named {
+            self.probe(self.i, Expected::Name("a kind of text".into()));
+            return Ok((self.type_name()?, None));
+        }
+        let pos = self.pos();
+        let mut words = Vec::new();
+        while self.in_kind_name(pos.line)
+            && let Tok::Word(w) = self.peek().clone()
+        {
+            words.push(w);
+            self.bump();
+        }
+        let ty = Ident {
+            text: "text".into(),
+            pos,
+        };
+        Ok((ty, Some(Name { words, pos })))
+    }
+
+    /// Whether the next token is a word of the name of a kind that started
+    /// on `line`: a lowercase word that begins nothing written after a type.
+    fn in_kind_name(&self, line: u32) -> bool {
+        match self.peek() {
+            Tok::Word(w) => {
+                self.pos().line == line
+                    && !is_upper(w)
+                    && is_name_word(w)
+                    && !["written", "from", "greater", "less", "at", "with", "of"]
+                        .contains(&w.as_str())
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn type_name(&mut self) -> Result<Ident, Error> {
-        for w in [
-            "text",
-            "integer",
-            "decimal",
-            "boolean",
-            "identifier",
-            "moment",
-            "date",
-            "measure",
-        ] {
+        for w in TYPES {
             self.probe(self.i, Expected::Word(w.into()));
         }
         self.probe(self.i, Expected::Upper("a type name".into()));
@@ -619,16 +680,7 @@ impl<'t> Parser<'t> {
         match self.peek().clone() {
             Tok::Word(w)
                 if is_upper(&w)
-                    || [
-                        "text",
-                        "integer",
-                        "decimal",
-                        "boolean",
-                        "identifier",
-                        "moment",
-                        "date",
-                        "measure",
-                    ]
+                    || TYPES
                     .contains(&w.as_str()) =>
             {
                 self.bump();

@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "number",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -45,6 +46,7 @@
             "upper": 1
           },
           "name": "opened",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -84,6 +86,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -109,6 +112,7 @@
             "upper": 1
           },
           "name": "created",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -134,6 +138,7 @@
             "upper": 1
           },
           "name": "start",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -159,6 +164,7 @@
             "upper": 1
           },
           "name": "end",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -184,6 +190,7 @@
             "upper": 1
           },
           "name": "day",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -209,6 +216,7 @@
             "upper": 1
           },
           "name": "cancelled",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -304,7 +312,9 @@
           "length": null,
           "minimumLength": null,
           "name": "earliest",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Moment"
@@ -356,7 +366,9 @@
           "length": null,
           "minimumLength": null,
           "name": "wanted",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Date"

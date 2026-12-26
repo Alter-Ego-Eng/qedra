@@ -295,6 +295,7 @@ State machine Life for a Logger:
 | `list of at most 8 integer from 0 to 100` | at most 8 values (N at least 2; one value is `optional`), each in the range |
 | `text of at most 20 characters` | a text of at most 20 characters (also for parameters) |
 | `text of at least 3 and at most 20 characters`, `text written as a RunId` | fewest characters and formats: see [Text formats](text-formats.md) |
+| `email address`, `person name`, `tax code` | a kind of text, with its length, format and mark: see [Kinds of text](kinds-of-text.md) |
 | `the number of the readings` | how many values the list holds |
 | `the sum of the readings` | the sum of a list of integers |
 | `the largest of the readings`, `the smallest of the readings` | the largest (smallest) value of a list of integers with a range; with no values, the lowest (highest) value of the range |
@@ -1877,6 +1878,11 @@ It is a single required text without an initial value (S.Creator), and needs no
 actor: `the author of a Comment` under `held by:` is a separate choice, that
 the author may do something.
 
+Rights only add: a call is allowed when one right lets the caller. One
+sentence per actor, class and end. Which targets enforce them, and how, is
+in [Firestore stores](firestore.md#actors-and-rights); Rust services and MCP
+servers refuse a model with rights until they check them.
+
 ### Personal data and secrets
 
 A value may be marked by what it holds, at the end of its line (after
@@ -1901,7 +1907,10 @@ A Patient has:
   made or changed.
 
 A mark is said of a value, not of an object it refers to: mark that object's
-values (S.Sensitive). Removing a mark is a hazard in the review of a change.
+values (S.Sensitive). A parameter may be personal data too, `with wanted (text
+of at most 254 characters, personal data)`, never a secret. A
+[kind of text](kinds-of-text.md) brings its mark with it: an `email address`
+is personal data. Removing a mark is a hazard in the review of a change.
 
 qed protects what the model marks, and does not guess. A generator that
 cannot keep a mark's promise **refuses the model**, naming the attribute:
@@ -1916,11 +1925,6 @@ cannot keep a mark's promise **refuses the model**, naming the attribute:
 
 A [command cartridge](cli.md) of your own receives the marks in the model
 (`sensitivity`) and is not checked: it must honour them itself.
-
-Rights only add: a call is allowed when one right lets the caller. One
-sentence per actor, class and end. Which targets enforce them, and how, is
-in [Firestore stores](firestore.md#actors-and-rights); Rust services and MCP
-servers refuse a model with rights until they check them.
 
 ## Requirements
 

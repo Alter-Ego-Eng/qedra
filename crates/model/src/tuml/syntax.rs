@@ -8,6 +8,7 @@ use super::Error;
 use super::lexer::{Pos, Tok, Token};
 
 mod tree;
+pub use classes::TYPES;
 pub use tree::*;
 
 mod elements;

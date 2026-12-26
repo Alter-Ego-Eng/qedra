@@ -81,6 +81,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -120,6 +121,7 @@
             "upper": 1
           },
           "name": "user",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -159,6 +161,7 @@
             "upper": 1
           },
           "name": "title",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -188,6 +191,7 @@
             "upper": 1
           },
           "name": "updated",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 4000000000,
@@ -271,7 +275,9 @@
           "length": null,
           "minimumLength": null,
           "name": "wanted",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "ClassTypeRef": {
               "target": "PersonalSpace"

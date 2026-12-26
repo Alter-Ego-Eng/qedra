@@ -12,7 +12,7 @@ namespace Qed.IR
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Types (PrimType CharacterKind RangeSide Multiplicity Range TypeRef Parameter Unit TextFormat Pattern Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
+export Qed.Types (PrimType CharacterKind RangeSide Sensitivity Multiplicity Range TypeRef Parameter Unit TextFormat Pattern NamedKind Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
 export Qed.Instances (Instance Slot Datum Preference)
 
@@ -108,40 +108,6 @@ def CodeKind.description : CodeKind → _root_.String
   | .«Type» => ""
   | .Operation => ""
 
-/-- How a value is protected. Personal data is about a person: it is left
-  out of logs, traces and errors. A secret is a text only its owner
-  knows: it is also never given back, and stored only as a hash that a
-  guess can be checked against. -/
-inductive Sensitivity where
-  | Personal
-  | Secret
-  deriving Repr, BEq, DecidableEq, Inhabited
-
-instance : ToJson Sensitivity where
-  toJson
-    | .Personal => .str "Personal"
-    | .Secret => .str "Secret"
-
-instance : FromJson Sensitivity where
-  fromJson?
-    | .str "Personal" => .ok .Personal
-    | .str "Secret" => .ok .Secret
-    | _ => .error "expected a Sensitivity"
-
-/-- Every value, in the order of the model. -/
-def Sensitivity.all : _root_.List Sensitivity :=
-  [.Personal, .Secret]
-
-/-- The value's name in the model. -/
-def Sensitivity.name : Sensitivity → _root_.String
-  | .Personal => "Personal"
-  | .Secret => "Secret"
-
-/-- The value's description in the model (empty if it has none). -/
-def Sensitivity.description : Sensitivity → _root_.String
-  | .Personal => ""
-  | .Secret => ""
-
 structure EnumLiteral where
   id : Id
   name : String
@@ -233,6 +199,8 @@ structure Attribute where
     read the object may see anywhere (catalogue entries S.Sensitive and
     R.Secret). -/
   sensitivity : Option Sensitivity
+  /-- The kind of text the attribute is declared of (`email address`). -/
+  namedKind : Option NamedKind
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Attribute where
@@ -252,7 +220,8 @@ instance : ToJson Attribute where
     ("minimumLength", (Json.ofOption toJson) x.minimumLength),
     ("format", (Json.ofOption toJson) x.format),
     ("creator", toJson x.creator),
-    ("sensitivity", (Json.ofOption toJson) x.sensitivity)]
+    ("sensitivity", (Json.ofOption toJson) x.sensitivity),
+    ("namedKind", (Json.ofOption toJson) x.namedKind)]
 
 instance : FromJson Attribute where
   fromJson? j := do
@@ -272,7 +241,8 @@ instance : FromJson Attribute where
       minimumLength := (← j.getWith (Json.toOption fromJson?) "minimumLength"),
       format := (← j.getWith (Json.toOption fromJson?) "format"),
       creator := (← j.getWith fromJson? "creator"),
-      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity") }
+      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity"),
+      namedKind := (← j.getWith (Json.toOption fromJson?) "namedKind") }
 
 structure Invariant where
   id : Id

@@ -112,6 +112,7 @@ Make an Attribute from a StateMachine and a Class:
   - synonyms: nothing
   - creator: false
   - sensitivity: nothing
+  - named kind: nothing
 
 Make an EnumTypeRef from a StateMachine:
   - target: the name of the state machine

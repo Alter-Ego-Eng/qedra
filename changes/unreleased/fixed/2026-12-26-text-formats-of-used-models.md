@@ -1,0 +1,1 @@
+- A text format declared by a used model can be named by the models that use it: the gate refused it as undeclared. Changes to text formats show in `qed diff`, and a patch may remove one under the patch grammar.

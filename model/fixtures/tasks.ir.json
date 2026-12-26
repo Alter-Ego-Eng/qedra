@@ -51,6 +51,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -80,6 +81,7 @@
             "upper": 1
           },
           "name": "away",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -119,6 +121,7 @@
             "upper": 1
           },
           "name": "title",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -148,6 +151,7 @@
             "upper": 1
           },
           "name": "urgent",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],

@@ -158,6 +158,10 @@ all, and an error of the database is logged with its code and the names of
 the table and constraint, never its detail, which may quote a row. Clients that
 may read the object still get the value.
 
+A query asked with personal data (`with wanted (email address)`) is a `POST`
+with its parameters in the body, not a `GET`: the address of a request is kept
+by servers, proxies and browsers.
+
 ## Secrets
 
 A value marked `secret` is taken when an object is created or changed, and is in

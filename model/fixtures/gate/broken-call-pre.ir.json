@@ -24,6 +24,7 @@
             "upper": 1
           },
           "name": "level",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 500,
@@ -192,6 +193,7 @@
           "length": null,
           "minimumLength": null,
           "name": "x",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -200,6 +202,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -217,6 +220,7 @@
         "length": null,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": {
           "decimals": null,
           "max": 50,
@@ -225,6 +229,7 @@
           "minExcluded": false,
           "unbounded": null
         },
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "Int"

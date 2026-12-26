@@ -1536,3 +1536,14 @@ reserved words was older than the language model's).
   values are written twice, and an escaped name is spelled out where it is
   used. Refusals written as sentences are checked on every object, so all
   are reported; code that builds as it goes stops at the first.
+- 2026-12-26, a default that is named, not silent. Asked whether the tool
+  could know that a name needs a sensible maximum length, we rejected both
+  easy answers: a silent default (the model means more than it says) and a
+  guess from the attribute's name (a `name` may be a ship's). A kind is
+  written in the model (`email address`), brings its length, format and
+  protection mark, and is overridden with the words the language already
+  had. The IR records which parts the value states itself, and the proved
+  gate checks the others against the kind, so the expansion is not trusted.
+  Two concepts became one: a text format is a kind that says only its
+  pattern. Experiment idea: give LLMs the same requirements with and without
+  the catalogue, and count missing limits, formats and marks.

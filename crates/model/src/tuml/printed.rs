@@ -69,6 +69,19 @@ pub fn query_text(q: &Query) -> Result<String, PrintError> {
     )
 }
 
+/// A kind of text as the language declares it (`A RunId is text written as
+/// …`), without its description.
+pub fn format_text(f: &crate::ir::TextFormat) -> Result<String, PrintError> {
+    let mut alone = f.clone();
+    alone.description = None;
+    let text = part(
+        &f.id,
+        made::format_declaration(&alone),
+        crate::printer::block,
+    )?;
+    Ok(text.trim_end().to_string())
+}
+
 /// One instance as the language writes it (`The Room Galley has: …`), for a
 /// patch that replaces it.
 pub fn instance_text(i: &Instance) -> Result<String, PrintError> {
@@ -193,6 +206,13 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
         for l in &e.literals {
             let (id, name) = (&l.id, l.name.clone());
             push(id, &e.name, ElementKind::Literal, name, &l.description);
+        }
+    }
+    // A kind shipped with qed is no part of the model's own text.
+    for (f, b) in model.formats.iter().zip(&bare.formats) {
+        if !f.shipped {
+            let t = whole(part(&f.id, w.format_declaration(b), p)?);
+            push(&f.id, &f.name, ElementKind::TextFormat, t, &f.description);
         }
     }
     for (o, b) in model.operations.iter().zip(&bare.operations) {

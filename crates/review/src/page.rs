@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use qed_model::ir::{Attribute, Class, Model, Sensitivity, Transition};
+use qed_model::ir::{Class, Model, Sensitivity, Transition};
 use qed_model::tuml::{self, Element, ElementKind, PrintError, names::words};
 
 use crate::changes::{self, Kind, badge, change_set};
@@ -98,11 +98,36 @@ fn class_kind(c: &Class) -> String {
 }
 
 /// How the model marks a value.
-fn mark(a: &Attribute) -> Option<&'static str> {
-    a.sensitivity.as_ref().map(|m| match m {
+fn mark(sensitivity: Option<&Sensitivity>) -> Option<&'static str> {
+    sensitivity.map(|m| match m {
         Sensitivity::Personal => "personal data",
         Sensitivity::Secret => "secret",
     })
+}
+
+/// The kinds of text the model declares or names, each with what it says.
+fn kinds(s: &mut String, model: &Model) -> Result<(), PrintError> {
+    if model.formats.is_empty() {
+        return Ok(());
+    }
+    s.push_str("## Kinds of text\n\n");
+    let mut items: Vec<Item> = Vec::new();
+    for f in &model.formats {
+        let text = tuml::format_text(f)?;
+        let says = text.split_once(" is ").map_or(text.as_str(), |t| t.1);
+        let known = if f.shipped { " (known to qed)" } else { "" };
+        let others = match f.synonyms.as_slice() {
+            [] => String::new(),
+            names => format!(", also called {}", names.join(" or ")),
+        };
+        items.push((
+            f.name.clone(),
+            format!("{others}{known}: {says}"),
+            f.description.clone(),
+        ));
+    }
+    list(s, &items);
+    Ok(())
 }
 
 /// Every marked value, and the queries that give it: what someone who
@@ -111,7 +136,9 @@ fn sensitive(s: &mut String, model: &Model) {
     let mut items: Vec<Item> = Vec::new();
     for c in &model.classes {
         for a in &c.attrs {
-            let Some(mark) = mark(a) else { continue };
+            let Some(mark) = mark(a.sensitivity.as_ref()) else {
+                continue;
+            };
             let gives: Vec<String> = model
                 .queries
                 .iter()
@@ -136,6 +163,17 @@ fn sensitive(s: &mut String, model: &Model) {
             ));
         }
     }
+    for (element, p) in qed_model::kinds::sited_parameters(model) {
+        let Some(mark) = mark(p.sensitivity.as_ref()) else {
+            continue;
+        };
+        let site = tuml::names::last_segment(element);
+        let name = format!("{} given to {}", words(&p.name), words(site));
+        // An event names its parameters on each of its transitions.
+        if !items.iter().any(|i| i.0 == name) {
+            items.push((name, format!(": {mark}"), None));
+        }
+    }
     if !items.is_empty() {
         s.push_str("## Personal data and secrets\n\n");
         list(s, &items);
@@ -151,8 +189,11 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
         model.name, model.name, model.version
     );
     description(&mut s, &model.description, 1);
-    s.push_str("## Diagram\n\n");
-    mermaid_block(&mut s, &mermaid::class_diagram(model, &Marks::new())?);
+    // A catalogue of kinds has nothing to draw.
+    if model.formats.is_empty() || !model.classes.is_empty() {
+        s.push_str("## Diagram\n\n");
+        mermaid_block(&mut s, &mermaid::class_diagram(model, &Marks::new())?);
+    }
     for e in &model.enums {
         s.push_str(&format!("## {}\n\n*Enumeration.*\n\n", e.name));
         description(&mut s, &e.description, 2);
@@ -170,7 +211,7 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
             s.push_str("Attributes:\n\n");
             let mut items: Vec<Item> = Vec::new();
             for a in &c.attrs {
-                let mark = mark(a).map_or(String::new(), |m| format!(", {m}"));
+                let mark = mark(a.sensitivity.as_ref()).map_or(String::new(), |m| format!(", {m}"));
                 let rest = format!(": {}{mark}", tuml::attribute_type(a)?);
                 items.push((words(&a.name), rest, a.description.clone()));
             }
@@ -222,6 +263,7 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
         }
         list(&mut s, &items);
     }
+    kinds(&mut s, model)?;
     sensitive(&mut s, model);
     requirements(&mut s, model)?;
     if !model.queries.is_empty() {
@@ -398,6 +440,7 @@ fn section(kind: ElementKind) -> u8 {
     match kind {
         ElementKind::Model
         | ElementKind::Enum
+        | ElementKind::TextFormat
         | ElementKind::Class
         | ElementKind::Association
         | ElementKind::Operation

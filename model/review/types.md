@@ -34,6 +34,11 @@ classDiagram
     Below
     Above
   }
+  class Sensitivity {
+    <<enumeration>>
+    Personal
+    Secret
+  }
   class Multiplicity {
     lower: integer
     upper: optional integer
@@ -61,6 +66,7 @@ classDiagram
     decimals: optional integer from 1 to 9
     minimum length: optional integer
     fewest: optional integer
+    sensitivity: optional Sensitivity
   }
   class Unit {
     name: text
@@ -79,6 +85,11 @@ classDiagram
     id: identifier
     name: text
     description: optional text
+    synonyms: list of text
+    length: optional integer
+    minimum length: optional integer
+    sensitivity: optional Sensitivity
+    shipped: boolean
   }
   class Pattern {
     <<abstract>>
@@ -96,6 +107,12 @@ classDiagram
   }
   class PatternSequence
   class PatternChoice
+  class NamedKind {
+    own length: boolean
+    own minimum: boolean
+    own format: boolean
+    own mark: boolean
+  }
   TypeRef <|-- PrimTypeRef
   TypeRef <|-- EnumTypeRef
   EnumTypeRef --> "1" Enum : target
@@ -105,7 +122,8 @@ classDiagram
   Parameter *-- "0..1" Range : range
   Parameter *-- "0..1" Unit : unit
   Parameter --> "0..1" TextFormat : format
-  TextFormat *-- "1" Pattern : pattern
+  Parameter *-- "0..1" NamedKind : named kind
+  TextFormat *-- "0..1" Pattern : pattern
   Pattern <|-- PatternText
   Pattern <|-- PatternCharacters
   Pattern <|-- PatternRepeat
@@ -114,19 +132,22 @@ classDiagram
   PatternSequence *-- "*" Pattern : parts
   Pattern <|-- PatternChoice
   PatternChoice *-- "*" Pattern : choices
+  NamedKind --> "1" TextFormat : kind
   click PrimType href "#primtype" "The built-in types of values: #96;boolean#96;, #96;integer#96; (and #96;measure in#96;"
   click CharacterKind href "#characterkind" "The kinds of characters a format names: #96;digit#96; (0 to 9), #96;letter#96; (A to"
   click RangeSide href "#rangeside" "The side on which a range has no bound: #96;at most 1#96; and #96;less than 1#96;"
+  click Sensitivity href "#sensitivity" "How a value is protected."
   click Range href "#range" "The bounds of a number: #96;from 0 to 1200#96;, and for a decimal #96;from 0.05"
   click TypeRef href "#typeref" "The type of an attribute or parameter."
   click Unit href "#unit" "The unit of a measure (#96;measure in square metres#96;, step 48): its name as"
-  click TextFormat href "#textformat" "A format of texts, declared once by name (#96;A RunId is text written as"
+  click TextFormat href "#textformat" "A kind of text, declared once by name (#96;A RunId is text written as an"
   click Pattern href "#pattern" "What a format matches: a regular pattern without back references or"
   click PatternText href "#patterntext" "#96;#quot;H-#quot;#96;: these characters, as written."
   click PatternCharacters href "#patterncharacters" "#96;a digit#96;, #96;a letter or digit or character of #quot;_-.#quot;#96;: one character"
   click PatternRepeat href "#patternrepeat" "#96;2 digits#96;, #96;1 to 3 letters#96;, #96;an optional #quot;-#quot;#96;, #96;any number of"
   click PatternSequence href "#patternsequence" "Parts one after the other: #96;#quot;H-#quot; then 2 digits#96;."
   click PatternChoice href "#patternchoice" "#96;(#quot;http#quot; or #quot;https#quot;)#96;: one of the alternatives."
+  click NamedKind href "#namedkind" "The kind an attribute or a parameter is declared of (#96;email address#96;),"
 ```
 
 ## PrimType
@@ -181,6 +202,18 @@ are unbounded below, `at least 0` and `greater than 0` above.
 
 - **Below**
 - **Above**
+
+## Sensitivity
+
+*Enumeration.*
+
+How a value is protected. Personal data is about a person: it is left
+out of logs, traces and errors. A secret is a text only its owner
+knows: it is also never given back, and stored only as a hash that a
+guess can be checked against.
+
+- **Personal**
+- **Secret**
 
 ## Multiplicity
 
@@ -327,6 +360,16 @@ Attributes:
   The format a text parameter is written in (`text written as a
   RunId`): the whole text matches its pattern.
 
+- **named kind**: optional NamedKind
+
+  The kind of text the parameter is declared of (`email address`).
+
+- **sensitivity**: optional Sensitivity
+
+  Whether the value is about a person (`with wanted (text of at most
+  80 characters, personal data)`): kept out of logs, traces and
+  errors, as an attribute's.
+
 Rules:
 
 - **the name of a parameter is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
@@ -381,17 +424,47 @@ Attributes:
 
 *Class.*
 
-A format of texts, declared once by name (`A RunId is text written as
-an uppercase letter then "-" then 2 digits.`) and named by attributes
-and parameters (`text written as a RunId`): a text written so matches
-its pattern, whole. Every target enforces it.
+A kind of text, declared once by name (`A RunId is text written as an
+uppercase letter then "-" then 2 digits.`, `A TaxCode is text of
+exactly 16 characters, personal data.`): what its texts have in common.
+An attribute or a parameter is of the kind (`tax code`), or only
+written as its pattern (`text written as a RunId`), whole. Every target
+enforces it.
 
 Attributes:
 
 - **id**: identifier
+
 - **name**: text
-- **pattern**: Pattern
+
+- **pattern**: optional Pattern
+
+  None: its texts are written in any way.
+
 - **description**: optional text
+
+- **synonyms**: list of text
+
+  Other names the kind is also called (`An EmailAddress, also called
+  Email, is text …`), read as the kind wherever its name is.
+
+- **length**: optional integer
+
+  The most characters a text of the kind holds.
+
+- **minimum length**: optional integer
+
+  The fewest characters a text of the kind holds.
+
+- **sensitivity**: optional Sensitivity
+
+  The mark of the values of the kind (`, personal data`).
+
+- **shipped**: boolean
+
+  Whether the kind comes from the catalogue shipped with qed
+  (`model/kinds/kinds.tuml`), which the model names without declaring
+  it.
 
 Rules:
 
@@ -470,4 +543,34 @@ Attributes:
 Attributes:
 
 - **choices**: list of Pattern
+
+## NamedKind
+
+*Class.*
+
+The kind an attribute or a parameter is declared of (`email address`),
+and what it says for itself instead (`email address of at most 100
+characters, not personal data`). The length, the format and the mark
+beside it are those that hold, the kind's or its own.
+
+Attributes:
+
+- **kind**: reference to TextFormat
+
+- **own length**: boolean
+
+  Whether it states its own most characters.
+
+- **own minimum**: boolean
+
+  Whether it states its own fewest characters.
+
+- **own format**: boolean
+
+  Whether it is written as another format than the kind's.
+
+- **own mark**: boolean
+
+  Whether it is marked otherwise than the kind (`, not personal
+  data`).
 

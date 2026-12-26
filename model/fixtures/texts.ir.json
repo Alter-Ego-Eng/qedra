@@ -20,6 +20,7 @@
             "upper": 1
           },
           "name": "code",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -45,6 +46,7 @@
             "upper": 1
           },
           "name": "slug",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -167,7 +169,9 @@
           "length": 40,
           "minimumLength": null,
           "name": "name",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -185,7 +189,9 @@
         "length": 80,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": null,
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "String"
@@ -287,7 +293,9 @@
           "length": 40,
           "minimumLength": null,
           "name": "name",
+          "namedKind": null,
           "range": null,
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "String"
@@ -305,7 +313,9 @@
         "length": 45,
         "minimumLength": null,
         "name": "result",
+        "namedKind": null,
         "range": null,
+        "sensitivity": null,
         "type": {
           "PrimTypeRef": {
             "prim": "String"

@@ -1,0 +1,32 @@
+Patch for Sentences, version 1.
+
+Replace:
+  A FormatDeclaration is a kind of Block and has:
+  > `A RunId is text written as an uppercase letter then "-" then 2
+  > digits.`: its parts joined by `then`, then its description; or `A
+  > TaxCode, also called FiscalCode, is text of exactly 16 characters,
+  > personal data.`
+    - article: text
+    - name: text
+    - other names: list of text
+    - length: optional integer
+      > `of at most 80 characters`.
+    - minimum length: optional integer
+    - exact length: optional integer
+    - parts: list of PatternPhrase
+      > None: a kind of text without a pattern.
+    - personal: boolean
+      > `, personal data`.
+    - secret: boolean
+      > `, secret`.
+    - description: optional text
+
+Add:
+  An AttributeLine has:
+    - unmarked: boolean
+      > `, not personal data`: its kind is, the attribute is not.
+
+  A ParameterText has:
+    - personal: boolean
+    - secret: boolean
+    - unmarked: boolean

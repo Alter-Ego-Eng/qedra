@@ -81,6 +81,7 @@
             "upper": 1
           },
           "name": "name",
+          "namedKind": null,
           "range": null,
           "sensitivity": null,
           "synonyms": [],
@@ -110,6 +111,7 @@
             "upper": 1
           },
           "name": "stock",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10000,
@@ -146,6 +148,7 @@
             "upper": 1
           },
           "name": "weight",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 1000,
@@ -239,6 +242,7 @@
           "length": null,
           "minimumLength": null,
           "name": "needed",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 100,
@@ -247,6 +251,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
@@ -346,6 +351,7 @@
           "length": null,
           "minimumLength": null,
           "name": "minimum",
+          "namedKind": null,
           "range": {
             "decimals": null,
             "max": 10000,
@@ -354,6 +360,7 @@
             "minExcluded": false,
             "unbounded": null
           },
+          "sensitivity": null,
           "type": {
             "PrimTypeRef": {
               "prim": "Int"

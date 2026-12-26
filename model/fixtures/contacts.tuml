@@ -1,0 +1,31 @@
+Model Contacts, version 1.
+> Kinds of text (step 59): those qed knows and one of the model's own, on
+> attributes, on the parameters of an event and of queries, and with what a
+> value says for itself.
+
+A TaxCode, also called FiscalCode, is text of exactly 16 characters written as 16 uppercase letters or digits, personal data.
+> The code the tax office knows a person by.
+
+A Contact has:
+> A person the company writes to.
+  - name: person name
+  - email: email address
+  - office email: optional email address of at most 100 characters, not personal data
+    > Of an office, not of a person.
+  - phone: optional phone number
+  - tax code: optional tax code
+  - site: optional web address
+  - country: country code
+  - notes: long text
+
+State machine Life for a Contact:
+  - states: Active (initial), Closed (final)
+  - on rename with new name (person name), Active becomes Active, then set the name to the new name
+  - on close, Active becomes Closed
+
+Query contacts by email with wanted (email address):
+  each Contact such that the email is equal to the wanted.
+> Asked with personal data: the address goes in the body of the request.
+
+Query contacts by country with wanted (country code):
+  each Contact such that the country is equal to the wanted.
