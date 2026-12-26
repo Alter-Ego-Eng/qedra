@@ -258,18 +258,25 @@ def TermList.ofList : List Term → TermList
 
 def TermList.ofArray (xs : Array Term) : TermList := TermList.ofList xs.toList
 
-partial def Term.toJsonImpl : Term → Json
+mutual
+def Term.toJsonImpl : Term → Json
   | .Literal text => .obj #[("Literal", .obj #[("text", toJson text)])]
   | .Lexeme «class» => .obj #[("Lexeme", .obj #[("class", toJson «class»)])]
   | .RuleRef rule => .obj #[("RuleRef", .obj #[("rule", toJson rule)])]
-  | .Sequence items => .obj #[("Sequence", .obj #[("items", (fun xs => Json.ofArray Term.toJsonImpl (TermList.toArray xs)) items)])]
-  | .Alternatives options => .obj #[("Alternatives", .obj #[("options", (fun xs => Json.ofArray Term.toJsonImpl (TermList.toArray xs)) options)])]
+  | .Sequence items => .obj #[("Sequence", .obj #[("items", .arr (TermList.toJsonItems items).toArray)])]
+  | .Alternatives options => .obj #[("Alternatives", .obj #[("options", .arr (TermList.toJsonItems options).toArray)])]
   | .Optional term => .obj #[("Optional", .obj #[("term", Term.toJsonImpl term)])]
   | .Repetition term => .obj #[("Repetition", .obj #[("term", Term.toJsonImpl term)])]
   | .Assignment «attribute» operator term => .obj #[("Assignment", .obj #[("attribute", toJson «attribute»), ("operator", toJson operator), ("term", Term.toJsonImpl term)])]
   | .Case kind => .obj #[("Case", .obj #[("kind", toJson kind)])]
   | .Layout kind width => .obj #[("Layout", .obj #[("kind", toJson kind), ("width", (Json.ofOption toJson) width)])]
   | .Expectation what => .obj #[("Expectation", .obj #[("what", toJson what)])]
+termination_by structural x => x
+def TermList.toJsonItems : TermList → List Json
+  | .nil => []
+  | .cons h t => Term.toJsonImpl h :: TermList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Term := ⟨Term.toJsonImpl⟩
 

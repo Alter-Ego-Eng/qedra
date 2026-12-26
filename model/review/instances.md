@@ -105,6 +105,11 @@ Rules:
   An attribute or an end has one value in an instance: two changes of a
   model match the values by it.
 
+- **the name of an instance is an identifier**: the name starts with a capital letter and the name has only letters and digits.
+
+  Like `FlatAttic`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
+
 ## Slot
 
 *Class.*

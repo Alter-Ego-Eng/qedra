@@ -355,7 +355,7 @@ Rules:
   class its superclass names never leads back to it (catalogue entry
   S.Inheritance).
 
-- **every element has its own id**: the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations are distinct.
+- **every element has its own id**: the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations followed by the ids of the operations followed by the ids of the queries followed by the ids of the derived of the classes are distinct.
 
   Diagnostics, traces and patches name an element by its id, so no two
   elements of a model share one (catalogue entry S.UniqueId).
@@ -364,6 +364,11 @@ Rules:
 
   Instances have no id: other instances and diagnostics name them, and two
   changes of a model match them by their names.
+
+- **the name of a model is an identifier**: the name starts with a capital letter and the name has only letters and digits.
+
+  Like `Shop`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
 
 ## Enum
 
@@ -694,6 +699,13 @@ Attributes:
   rules, transitions, derived values and operations call it. None
   for a library operation, which sees its parameters only.
 
+Rules:
+
+- **the name of an operation is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `faultMargin`: no markup or other stray character reaches generated
+  code (catalogue entry S.Identifier).
+
 ## Case
 
 *Class.*
@@ -820,6 +832,13 @@ Attributes:
   The end whose object is given beside each answer (`each use of the
   uses with its run`): one object at most (catalogue entry Q.With).
 
+Rules:
+
+- **the name of a query is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `openOrders`: no markup or other stray character reaches generated
+  code (catalogue entry S.Identifier).
+
 ## Requirement
 
 *Class.*
@@ -866,6 +885,13 @@ Attributes:
 - **name**: text
 - **value**: Expr
 - **description**: optional text
+
+Rules:
+
+- **the name of a derived value is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `itemCount`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
 
 ## Ordering
 
@@ -936,6 +962,13 @@ Attributes:
   (catalogue entry S.Holder).
 
 - **description**: optional text
+
+Rules:
+
+- **the name of an actor is an identifier**: the name starts with a capital letter and the name has only letters and digits.
+
+  Like `Editor`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier).
 
 ## Holder
 

@@ -1,11 +1,16 @@
 /-
 Intervals of integers and the meaning of expressions (`eval`), on which the
 range rules (`Qed.Gate.Ranges`) are proved sound.
+
+A decimal is a value of its own (`Val.dec`, a fraction, exact): what a rule
+proves of every value of an expression holds of decimals too. Its first
+version gave decimals no value, and every theorem was silently true of them:
+the gate read `greater than 0` of a decimal as `at least 1`.
 -/
 import Qed.Report
 import Qed.Model
 import Qed.Gate.Expressions
-import Qed.Gate.Ranges.Decimals
+import Qed.Gate.Ranges.DecimalsSound
 
 namespace Qed.Ranges
 open Qed.Diagnostics (ModelRule)
@@ -88,12 +93,22 @@ theorem mulIv_sound {i j : Iv} {x y : Int} (hx : i.has x) (hy : j.has y) :
 
 inductive Val where
   | int (v : Int)
+  /-- A decimal, exactly: a fraction. -/
+  | dec (q : Rat)
   | bool (b : Bool)
   | text (s : String)
   | enum (l : Id)
   /-- Another object of the population, by its number (step 28d). -/
   | obj (o : Nat)
+  /-- A moment or a date, as a position in time. -/
+  | time (t : Int)
   deriving DecidableEq
+
+/-- The number a value is: a whole number or a decimal. -/
+def Val.num : Val → Option Rat
+  | .int v => some (v : Rat)
+  | .dec q => some q
+  | _ => none
 
 /-- A state: the values of attributes, of the event's parameters, and the
 elements of list attributes. -/
@@ -140,10 +155,6 @@ def sumVals : List Val → Option Int
   | .int v :: xs => (sumVals xs).map (v + ·)
   | _ :: _ => none
 
-/-- Whether `part` occurs in `text`. -/
-def textContains (text part : String) : Bool :=
-  part.isEmpty || (text.splitOn part).length > 1
-
 def intOp (op : BinaryOp) (x y : Int) : Option Val :=
   match op with
   | .Add => some (.int (x + y))
@@ -157,7 +168,7 @@ def intOp (op : BinaryOp) (x y : Int) : Option Val :=
   | .Ne => some (.bool (decide (x ≠ y)))
   -- A quotient is a decimal; a power that is not a product (those are
   -- expanded before the gate) too: not integer values.
-  -- Times are not integers.
+  -- Times are not integers (`timeOp`).
   | .And | .Or | .Div | .Pow | .Earlier | .Later => none
 
 def boolOp (op : BinaryOp) (x y : Bool) : Option Val :=
@@ -174,12 +185,52 @@ def otherOp (op : BinaryOp) (x y : Val) : Option Val :=
   | .Ne => some (.bool (decide (x ≠ y)))
   | _ => none
 
-def binop (op : BinaryOp) : Option Val → Option Val → Option Val
-  | some (.int x), some (.int y) => intOp op x y
-  | some (.bool x), some (.bool y) => boolOp op x y
-  | some (.text x), some (.text y) => otherOp op (.text x) (.text y)
-  | some (.enum x), some (.enum y) => otherOp op (.enum x) (.enum y)
+/-- Two times: `is before`, `is after`, and equality. -/
+def timeOp (op : BinaryOp) (x y : Int) : Option Val :=
+  match op with
+  | .Earlier => some (.bool (decide (x < y)))
+  | .Later => some (.bool (decide (y < x)))
+  | .Eq => some (.bool (decide (x = y)))
+  | .Ne => some (.bool (decide (x ≠ y)))
+  | _ => none
+
+/-- Operators on two numbers when one is a decimal. A quotient and a power
+have no value here: targets round them. -/
+def decOp (op : BinaryOp) (x y : Rat) : Option Val :=
+  match op with
+  | .Add => some (.dec (x + y))
+  | .Sub => some (.dec (x - y))
+  | .Mul => some (.dec (x * y))
+  | .Lt => some (.bool (decide (x < y)))
+  | .Le => some (.bool (decide (x ≤ y)))
+  | .Gt => some (.bool (decide (y < x)))
+  | .Ge => some (.bool (decide (y ≤ x)))
+  | .Eq => some (.bool (decide (x = y)))
+  | .Ne => some (.bool (decide (x ≠ y)))
+  | .And | .Or | .Div | .Pow | .Earlier | .Later => none
+
+/-- An operator on the values of both sides. -/
+def valOp (op : BinaryOp) : Val → Val → Option Val
+  | .int x, .int y => intOp op x y
+  | .int x, .dec y => decOp op x y
+  | .dec x, .int y => decOp op x y
+  | .dec x, .dec y => decOp op x y
+  | .bool x, .bool y => boolOp op x y
+  | .text x, .text y => otherOp op (.text x) (.text y)
+  | .enum x, .enum y => otherOp op (.enum x) (.enum y)
+  | .time x, .time y => timeOp op x y
   | _, _ => none
+
+/-- A binary operator. `and` and `or` read their right side only when the
+left does not decide, as generated code does: `the number of the readings is
+0 or the last of the readings is at most 5` holds of an empty list. -/
+def binop (op : BinaryOp) (a b : Option Val) : Option Val :=
+  match op, a with
+  | .And, some (.bool false) => some (.bool false)
+  | .Or, some (.bool true) => some (.bool true)
+  | _, _ => match a, b with
+    | some x, some y => valOp op x y
+    | _, _ => none
 
 /-- Whether a text has a shape (`QedRules`, shared with generated rules). -/
 def textShape : TextShape → String → Bool
@@ -235,14 +286,26 @@ def asText : Option Val → Option String
   | some (.text s) => some s
   | _ => none
 
-/-- Integer, boolean, text and enumeration expressions. Decimals are not
-evaluated here: ranges are integer ranges. -/
+/-- The truth value a value gives, if it gives one. -/
+def asBool : Option Val → Option Bool
+  | some (.bool b) => some b
+  | _ => none
+
+theorem asBool_some {o : Option Val} {b : Bool} (h : asBool o = some b) : o = some (.bool b) := by
+  unfold asBool at h
+  split at h
+  · cases h; rfl
+  · cases h
+
+/-- The value of an expression in a state: none where it has none (an
+optional value not given, the last of an empty list) or where the gate does
+not model it. -/
 def eval : Env → Expr → Option Val
   | _, .IntLit v => some (.int v)
   | _, .BoolLit b => some (.bool b)
   | _, .StringLit s => some (.text s)
   | _, .EnumLit l => some (.enum l)
-  | _, .DecimalLit _ => none
+  | _, .DecimalLit s => (parseDecimal s).map fun d => .dec d.val
   | _, .DerivedRef _ => none
   -- A call of an operation that calls itself: known by its contract only
   -- (others are expanded into their cases before the gate).
@@ -267,8 +330,8 @@ def eval : Env → Expr → Option Val
   -- The objects of a far end holding a list.
   | ρ, .LinkedCount e => some (.int (ρ.link e).length)
   | ρ, .LinkedEach all v e b =>
-    let holds := fun o => eval (ρ.bind v (.obj o)) b == some (.bool true)
-    some (.bool (if all then (ρ.link e).all holds else (ρ.link e).any holds))
+    let holds := fun o => asBool (eval (ρ.bind v (.obj o)) b)
+    (if all then seqAll holds (ρ.link e) else seqAny holds (ρ.link e)).map .bool
   | ρ, .LinkedSum v e b =>
     (evalEach (fun x => eval (ρ.bind v x) b) ((ρ.link e).map .obj)).bind fun ys =>
       (sumVals ys).map .int
@@ -279,7 +342,15 @@ def eval : Env → Expr → Option Val
     match eval ρ x with
     | some (.obj o) => some (.bool ((ρ.objAttr o a).isSome == p))
     | _ => none
-  | ρ, .Presence v p => some (.bool ((eval ρ v).isSome == p))
+  | ρ, .Presence (.AttrRef a) p => some (.bool ((ρ.attr a).isSome == p))
+  | ρ, .Presence (.ParamRef q) p => some (.bool ((ρ.param q).isSome == p))
+  | ρ, .Presence (.Linked e) p => some (.bool ((!(ρ.link e).isEmpty) == p))
+  | ρ, .Presence (.LinkedFrom x e) p =>
+    match eval ρ x with
+    | some (.obj o) => some (.bool ((!(ρ.objLink o e).isEmpty) == p))
+    | _ => none
+  -- Whether a calculation has a value is not said here.
+  | _, .Presence _ _ => none
   -- Another object's list: unknown here, like its values.
   | _, .ElementsOf _ _ _ _ _ => none
   | _, .Parts _ _ _ _ => none
@@ -304,6 +375,7 @@ def eval : Env → Expr → Option Val
   | ρ, .Unary .Neg e =>
     match eval ρ e with
     | some (.int v) => some (.int (-v))
+    | some (.dec q) => some (.dec (-q))
     | _ => none
   | ρ, .Unary .Not e =>
     match eval ρ e with
@@ -367,7 +439,7 @@ def eval : Env → Expr → Option Val
   | _, .Apply _ _ _ => none
   | ρ, .Contains t p =>
     match eval ρ t, eval ρ p with
-    | some (.text a), some (.text b) => some (.bool (textContains a b))
+    | some (.text a), some (.text b) => some (.bool (QedRules.contains a b))
     | _, _ => none
   -- Texts made from texts (step 35e).
   | ρ, .Concat a b =>
@@ -391,9 +463,9 @@ def eval : Env → Expr → Option Val
         (x.toList.zipIdx 1)).map .text
     | _ => none
   | ρ, .Exists v a b =>
-    (ρ.list a).map fun xs => .bool (xs.any fun x => eval (ρ.bind v x) b == some (.bool true))
+    (ρ.list a).bind fun xs => (seqAny (fun x => asBool (eval (ρ.bind v x) b)) xs).map .bool
   | ρ, .ForAll v a b =>
-    (ρ.list a).map fun xs => .bool (xs.all fun x => eval (ρ.bind v x) b == some (.bool true))
+    (ρ.list a).bind fun xs => (seqAll (fun x => asBool (eval (ρ.bind v x) b)) xs).map .bool
   | ρ, .Choice c a b =>
     match eval ρ c with
     | some (.bool true) => eval ρ a
@@ -431,54 +503,95 @@ theorem eval_repeat {ρ : Env} {v : String} {s st u : Expr} {n : Int} :
   funext x
   cases x <;> rfl
 
-theorem binop_int {op : BinaryOp} {a b : Option Val} {v : Int}
-    (h : binop op a b = some (.int v)) :
-    ∃ x y, a = some (.int x) ∧ b = some (.int y) ∧ intOp op x y = some (.int v) := by
-  match a, b with
-  | some (.int x), some (.int y) => exact ⟨x, y, rfl, rfl, h⟩
-  | some (.bool x), some (.bool y) => cases op <;> simp [binop, boolOp] at h
-  | some (.text x), some (.text y) => cases op <;> simp [binop, otherOp] at h
-  | some (.enum x), some (.enum y) => cases op <;> simp [binop, otherOp] at h
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
+/-! ## Operators -/
 
-theorem binop_intR {op : BinaryOp} {a : Option Val} {k : Int} {t : Val}
-    (h : binop op a (some (.int k)) = some t) :
-    ∃ x, a = some (.int x) ∧ intOp op x k = some t := by
-  match a with
-  | some (.int x) => exact ⟨x, rfl, h⟩
-  | none | some (.bool _) | some (.text _) | some (.enum _) => simp [binop] at h
+/-- Two values and the operator on them, unless `and` or `or` stops at its
+left side. -/
+theorem binop_some {op : BinaryOp} {a b : Option Val} {w : Val} (h : binop op a b = some w) :
+    (op = .And ∧ a = some (.bool false) ∧ w = .bool false)
+    ∨ (op = .Or ∧ a = some (.bool true) ∧ w = .bool true)
+    ∨ ∃ x y, a = some x ∧ b = some y ∧ valOp op x y = some w := by
+  unfold binop at h
+  split at h
+  next => simp only [Option.some.injEq] at h; exact .inl ⟨rfl, rfl, h.symm⟩
+  next => simp only [Option.some.injEq] at h; exact .inr (.inl ⟨rfl, rfl, h.symm⟩)
+  next =>
+    split at h
+    next x y _ _ => exact .inr (.inr ⟨x, y, rfl, rfl, h⟩)
+    next => cases h
 
-theorem binop_intL {op : BinaryOp} {b : Option Val} {k : Int} {t : Val}
-    (h : binop op (some (.int k)) b = some t) :
-    ∃ y, b = some (.int y) ∧ intOp op k y = some t := by
-  match b with
-  | some (.int y) => exact ⟨y, rfl, h⟩
-  | none | some (.bool _) | some (.text _) | some (.enum _) => simp [binop] at h
+theorem binop_vals {op : BinaryOp} {x y : Val} (h1 : op ≠ .And) (h2 : op ≠ .Or) :
+    binop op (some x) (some y) = valOp op x y := by
+  cases op <;> first | rfl | exact absurd rfl h1 | exact absurd rfl h2
+
+theorem binop_strict {op : BinaryOp} {a b : Option Val} {w : Val} (h1 : op ≠ .And) (h2 : op ≠ .Or)
+    (h : binop op a b = some w) : ∃ x y, a = some x ∧ b = some y ∧ valOp op x y = some w := by
+  rcases binop_some h with ⟨h, _⟩ | ⟨h, _⟩ | h
+  · exact absurd h h1
+  · exact absurd h h2
+  · exact h
+
+@[simp] theorem binop_ints (op : BinaryOp) (x y : Int) :
+    binop op (some (.int x)) (some (.int y)) = intOp op x y := by
+  cases op <;> rfl
 
 theorem binop_and {a b : Option Val} (h : binop .And a b = some (.bool true)) :
     a = some (.bool true) ∧ b = some (.bool true) := by
-  match a, b with
-  | some (.bool x), some (.bool y) =>
-    cases x <;> cases y <;> simp [binop, boolOp] at h ⊢
-  | some (.int x), some (.int y) => simp [binop, intOp] at h
-  | some (.text x), some (.text y) => simp [binop, otherOp] at h
-  | some (.enum x), some (.enum y) => simp [binop, otherOp] at h
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
+  rcases binop_some h with ⟨_, _, h⟩ | ⟨h, _⟩ | ⟨x, y, rfl, rfl, h⟩
+  · cases h
+  · cases h
+  · cases x <;> cases y <;> simp_all [valOp, intOp, decOp, boolOp, otherOp, timeOp]
+
+theorem binop_or_false {a b : Option Val} (h : binop .Or a b = some (.bool false)) :
+    a = some (.bool false) ∧ b = some (.bool false) := by
+  rcases binop_some h with ⟨h, _⟩ | ⟨_, _, h⟩ | ⟨x, y, rfl, rfl, h⟩
+  · cases h
+  · cases h
+  · cases x <;> cases y <;> simp_all [valOp, intOp, decOp, boolOp, otherOp, timeOp]
+
+/-- Operators whose value on two numbers is a comparison. -/
+def isCmp : BinaryOp → Bool
+  | .Lt | .Le | .Gt | .Ge | .Eq | .Ne => true
+  | _ => false
+
+/-- A comparison of two numbers, whole or decimal, is one of fractions. -/
+theorem valOp_num {op : BinaryOp} (hop : isCmp op = true) {x y : Val} {p q : Rat}
+    (hx : x.num = some p) (hy : y.num = some q) : valOp op x y = decOp op p q := by
+  cases x <;> cases y <;> simp only [Val.num, Option.some.injEq, reduceCtorEq] at hx hy <;>
+    subst hx <;> subst hy <;> try rfl
+  cases op <;> simp [isCmp] at hop <;>
+    simp [valOp, intOp, decOp, Rat.intCast_lt_intCast, Rat.intCast_le_intCast]
+
+/-- An order holds of two numbers only. -/
+theorem valOp_order {op : BinaryOp} (hop : op = .Lt ∨ op = .Le ∨ op = .Gt ∨ op = .Ge) {x y w : Val}
+    (h : valOp op x y = some w) : ∃ p q, x.num = some p ∧ y.num = some q := by
+  rcases hop with rfl | rfl | rfl | rfl <;> cases x <;> cases y <;>
+    simp [valOp, boolOp, otherOp, timeOp] at h <;> exact ⟨_, _, rfl, rfl⟩
+
+/-- A number equals or differs from numbers only. -/
+theorem valOp_num_l {op : BinaryOp} {x y w : Val} {p : Rat} (hx : x.num = some p)
+    (h : valOp op x y = some w) : ∃ q, y.num = some q := by
+  cases x <;> simp [Val.num] at hx <;> cases y <;> simp [valOp] at h <;> exact ⟨_, rfl⟩
+
+theorem valOp_num_r {op : BinaryOp} {x y w : Val} {q : Rat} (hy : y.num = some q)
+    (h : valOp op x y = some w) : ∃ p, x.num = some p := by
+  cases y <;> simp [Val.num] at hy <;> cases x <;> simp [valOp] at h <;> exact ⟨_, rfl⟩
+
+/-- The sum, the difference or the product. -/
+def arithOf (op : BinaryOp) (p q : Rat) : Rat :=
+  match op with
+  | .Add => p + q
+  | .Sub => p - q
+  | _ => p * q
+
+/-- Sums, differences and products are of numbers, and give their sum,
+difference or product. -/
+theorem valOp_arith {op : BinaryOp} (hop : op = .Add ∨ op = .Sub ∨ op = .Mul) {x y w : Val}
+    (h : valOp op x y = some w) :
+    ∃ p q r, x.num = some p ∧ y.num = some q ∧ w.num = some r
+      ∧ r = arithOf op p q := by
+  rcases hop with rfl | rfl | rfl <;> cases x <;> cases y <;>
+    simp only [valOp, intOp, decOp, boolOp, otherOp, timeOp, Option.some.injEq, reduceCtorEq] at h <;>
+    subst h <;> exact ⟨_, _, _, rfl, rfl, rfl, by simp [arithOf]⟩
 
 end Qed.Ranges

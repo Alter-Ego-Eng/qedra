@@ -1,0 +1,30 @@
+[
+  {
+    "element": "Box.Life[Idle->Idle on twice]",
+    "hint": "set each attribute once in a transition",
+    "message": "the top is set more than once: only the last value would stay",
+    "rule": "E.AssignTarget",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.Life[Idle->Idle on flush]",
+    "hint": "add the values it must hold after clearing it, or declare it \"list of at most N\"",
+    "message": "clearing the readings leaves it with 0 values, but it always holds at least 1",
+    "rule": "R.ListEmptied",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.Life[Idle->Idle on push]",
+    "hint": "add a text with a stated length no longer than the elements', or a shorter literal",
+    "message": "a text added to the names may have 40 characters, but each holds at most 3",
+    "rule": "R.TextLength",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.Life[Idle->Idle on measure]",
+    "hint": "pass \"the L\" for a list attribute declared as \"list of at most N text\" that fits",
+    "message": "the titles (at most 5 values of at most 40 characters) does not fit: the parameter names of longest takes at most 5 values of at most 3 characters",
+    "rule": "B.Pre",
+    "severity": "Error"
+  }
+]

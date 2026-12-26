@@ -1,0 +1,16 @@
+[
+  {
+    "element": "Lamp.brightLamps",
+    "hint": "set single-valued attributes of the class to values of their type and range",
+    "message": "the fix of the preference \"bright lamps\" sets a value outside the type or the range of its attribute",
+    "rule": "P.Fix",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.dimLamps",
+    "hint": "set single-valued attributes of the class to values of their type and range",
+    "message": "the fix of the preference \"dim lamps\" sets a value outside the type or the range of its attribute",
+    "rule": "P.Fix",
+    "severity": "Error"
+  }
+]

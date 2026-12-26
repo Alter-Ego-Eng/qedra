@@ -4,12 +4,13 @@
 import QedJson
 import QedSelf.Expressions
 import QedSelf.Machines
+import QedRules
 
 namespace Qed.Instances
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
+export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Transition.anAttributeIsSetOnce Event.theNameOfAnEventIsAnIdentifier)
 
 
 mutual
@@ -45,14 +46,21 @@ def DatumList.ofList : List Datum → DatumList
 
 def DatumList.ofArray (xs : Array Datum) : DatumList := DatumList.ofList xs.toList
 
-partial def Datum.toJsonImpl : Datum → Json
+mutual
+def Datum.toJsonImpl : Datum → Json
   | .IntDatum value => .obj #[("IntDatum", .obj #[("value", toJson value)])]
   | .DecimalDatum value => .obj #[("DecimalDatum", .obj #[("value", toJson value)])]
   | .TextDatum value => .obj #[("TextDatum", .obj #[("value", toJson value)])]
   | .BoolDatum value => .obj #[("BoolDatum", .obj #[("value", toJson value)])]
   | .LiteralDatum literal => .obj #[("LiteralDatum", .obj #[("literal", toJson literal)])]
   | .ObjectDatum «instance» => .obj #[("ObjectDatum", .obj #[("instance", toJson «instance»)])]
-  | .ListDatum items => .obj #[("ListDatum", .obj #[("items", (fun xs => Json.ofArray Datum.toJsonImpl (DatumList.toArray xs)) items)])]
+  | .ListDatum items => .obj #[("ListDatum", .obj #[("items", .arr (DatumList.toJsonItems items).toArray)])]
+termination_by structural x => x
+def DatumList.toJsonItems : DatumList → List Json
+  | .nil => []
+  | .cons h t => Datum.toJsonImpl h :: DatumList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Datum := ⟨Datum.toJsonImpl⟩
 
@@ -188,5 +196,15 @@ def Instance.aValueIsWrittenOnce (x : Instance) : Prop :=
 
 instance (x : Instance) : Decidable (Instance.aValueIsWrittenOnce x) := by
   unfold Instance.aValueIsWrittenOnce; infer_instance
+
+/-- Rule "the name of an instance is an identifier": the name starts with a capital letter and the name has only letters and digits.
+
+  Like `FlatAttic`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def Instance.theNameOfAnInstanceIsAnIdentifier (x : Instance) : Prop :=
+  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Instance) : Decidable (Instance.theNameOfAnInstanceIsAnIdentifier x) := by
+  unfold Instance.theNameOfAnInstanceIsAnIdentifier; infer_instance
 
 end Qed.Instances

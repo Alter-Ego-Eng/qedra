@@ -1,0 +1,356 @@
+{
+  "actors": [
+    {
+      "description": null,
+      "general": null,
+      "holders": [],
+      "id": "Keeper",
+      "name": "keeper"
+    }
+  ],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.width",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "width",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Box.label",
+          "initial": {
+            "StringLit": {
+              "value": ""
+            }
+          },
+          "kind": "Value",
+          "length": 9,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "label",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [
+        {
+          "description": null,
+          "id": "Box.depth",
+          "name": "depth--",
+          "value": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Box.width"
+                }
+              },
+              "op": "Add",
+              "rhs": {
+                "IntLit": {
+                  "value": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": null,
+      "id": "Box",
+      "invariants": [],
+      "name": "Box",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [
+    {
+      "description": null,
+      "id": "Size",
+      "literals": [
+        {
+          "description": null,
+          "id": "Size.Small",
+          "name": "Small",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Size.Large",
+          "name": "Large",
+          "synonyms": []
+        }
+      ],
+      "name": "Size"
+    }
+  ],
+  "formats": [],
+  "instances": [
+    {
+      "class": "Box",
+      "description": null,
+      "name": "First Box",
+      "slots": [
+        {
+          "feature": "Box.width",
+          "value": {
+            "IntDatum": {
+              "value": 3
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Names; drop",
+  "operations": [
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "widest",
+      "measure": null,
+      "name": "widest()",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "width; int x",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": null,
+          "max": 9,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "widest",
+      "measure": null,
+      "name": "widest()",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "width; int x",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": null,
+          "max": 9,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    }
+  ],
+  "preferences": [],
+  "queries": [
+    {
+      "condition": {
+        "Binary": {
+          "lhs": {
+            "AttrRef": {
+              "attr": "Box.width"
+            }
+          },
+          "op": "Ge",
+          "rhs": {
+            "ParamRef": {
+              "name": "least"
+            }
+          }
+        }
+      },
+      "context": null,
+      "description": null,
+      "distinct": false,
+      "element": null,
+      "follows": null,
+      "id": "query.wideBoxes",
+      "joined": null,
+      "list": null,
+      "name": "wide<boxes>",
+      "ordering": null,
+      "page": null,
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "least \"x\"",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "projection": null,
+      "selects": "Box"
+    }
+  ],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

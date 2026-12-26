@@ -1,0 +1,1 @@
+The catalogue says of each rule how it is proved, and a check compares that with the theorems of the Lean gate. A rule refuses a transition that clears a list which always holds a value without filling it again.

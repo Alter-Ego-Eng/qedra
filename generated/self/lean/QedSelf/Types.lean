@@ -260,7 +260,7 @@ inductive TypeRef where
   | ClassTypeRef (target : Id)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def TypeRef.toJsonImpl : TypeRef → Json
+def TypeRef.toJsonImpl : TypeRef → Json
   | .PrimTypeRef prim => .obj #[("PrimTypeRef", .obj #[("prim", toJson prim)])]
   | .EnumTypeRef target => .obj #[("EnumTypeRef", .obj #[("target", toJson target)])]
   | .ClassTypeRef target => .obj #[("ClassTypeRef", .obj #[("target", toJson target)])]
@@ -468,12 +468,19 @@ def PatternList.ofList : List Pattern → PatternList
 
 def PatternList.ofArray (xs : Array Pattern) : PatternList := PatternList.ofList xs.toList
 
-partial def Pattern.toJsonImpl : Pattern → Json
+mutual
+def Pattern.toJsonImpl : Pattern → Json
   | .PatternText text => .obj #[("PatternText", .obj #[("text", toJson text)])]
   | .PatternCharacters kinds others => .obj #[("PatternCharacters", .obj #[("kinds", (Json.ofArray toJson) kinds), ("others", (Json.ofOption toJson) others)])]
   | .PatternRepeat pattern minimum maximum => .obj #[("PatternRepeat", .obj #[("pattern", Pattern.toJsonImpl pattern), ("minimum", toJson minimum), ("maximum", (Json.ofOption toJson) maximum)])]
-  | .PatternSequence parts => .obj #[("PatternSequence", .obj #[("parts", (fun xs => Json.ofArray Pattern.toJsonImpl (PatternList.toArray xs)) parts)])]
-  | .PatternChoice choices => .obj #[("PatternChoice", .obj #[("choices", (fun xs => Json.ofArray Pattern.toJsonImpl (PatternList.toArray xs)) choices)])]
+  | .PatternSequence parts => .obj #[("PatternSequence", .obj #[("parts", .arr (PatternList.toJsonItems parts).toArray)])]
+  | .PatternChoice choices => .obj #[("PatternChoice", .obj #[("choices", .arr (PatternList.toJsonItems choices).toArray)])]
+termination_by structural x => x
+def PatternList.toJsonItems : PatternList → List Json
+  | .nil => []
+  | .cons h t => Pattern.toJsonImpl h :: PatternList.toJsonItems t
+termination_by structural x => x
+end
 
 instance : ToJson Pattern := ⟨Pattern.toJsonImpl⟩
 

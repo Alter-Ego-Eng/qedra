@@ -91,6 +91,11 @@ A Transition has:
     > read the model: a `time in state` attribute and a `time passes with
     > elapsed` event.
 
+Rule "an attribute is set once" for a Transition:
+  the targets of the effect are distinct.
+> No two effects of a transition set the same attribute: one of them would
+> be lost (catalogue entry E.AssignTarget).
+
 An Event has:
   - name: text
   - params: list of Parameter

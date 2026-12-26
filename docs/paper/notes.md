@@ -1594,6 +1594,22 @@ reserved words was older than the language model's).
   leaves it) shows it can happen, not how often. Experiment idea: the same
   measure on domain models with ranges and state machines, with changes written
   by agents who do not see each other.
+- 2026-12-26, a sound gate that said nothing. Every rule of the gate had a
+  soundness theorem and `sorry` failed the build, yet the gate accepted wrong
+  models. The theorems were true and empty: decimals had no value in the
+  semantics, so "every value is in range" held of no value; an equality derived
+  for a nested type is opaque in Lean, so a theorem that two procedures are the
+  same said only that an unknown function returned true. Neither shows in the
+  list of axioms. What found them was asking more of the same proofs: that two
+  evaluators written for two purposes agree, and that a machine which steps from
+  a valid state reaches a valid one. The second failed on an attribute set
+  twice, on a list emptied below its minimum and on a text added to a list, each
+  accepted for months and each covered by its own theorem about another
+  question. A proof status per rule, compared by a program with the theorem's
+  form, and a search for opaque functions in what a theorem concludes, now keep
+  it so; that search found a third case the day it was written. Experiment idea:
+  measure, on other verified checkers, how many theorems survive the question
+  "which definitions in the conclusion can the kernel unfold?".
 - 2026-12-26, a proof that accepts wrong code. Three wrong versions of an event of
   the pump (another value changed, the wrong state, no effect at all) keep "every goal
   proved" under Frama-C, because the generated contracts state validity and refusal,

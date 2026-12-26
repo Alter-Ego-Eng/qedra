@@ -4,6 +4,8 @@ import Qed.Model
 import Qed.Gate
 import Qed.Derived
 import Qed.Calls
+import Qed.Run
+import Qed.Proofs
 import Qed.Convert
 import Qed.PlatformGate
 import Qed.TargetGate
@@ -11,6 +13,9 @@ import Qed.LanguageGate
 import Qed.AssemblyGate
 import Qed.Procedures
 import Qed.Refinement
+import Qed.Agreement
+import Qed.Agreement.Instances
+import Qed.Safety
 import Qed.Interpret
 import Qed.ViewGate
 import Qed.TraceGate

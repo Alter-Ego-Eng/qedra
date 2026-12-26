@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-instance-names/before.tuml",
+  "change": "The name of an instance is an identifier, like every name that reaches generated code (S.Identifier).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Instances, version 1.\n\nAdd:\n  Rule \"the name of an instance is an identifier\" for an Instance:\n    the name starts with a capital letter and the name has only letters and digits.\n  > Like `FlatAttic`: no markup or other stray character reaches generated code\n  > (catalogue entry S.Identifier).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

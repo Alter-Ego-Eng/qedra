@@ -1,0 +1,1 @@
+Check every name that reaches generated code, not only those of classes, attributes, states and associations: the names of the model itself, of operations, queries, derived values and actors are identifiers too, and operations, queries and derived values have ids of their own (S.Identifier, S.UniqueId). An IR written by another tool could put any text there.
