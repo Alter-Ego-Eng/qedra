@@ -47,10 +47,18 @@ fn metamodel(near: &Path, name: &str) -> Result<Model> {
     .into())
 }
 
+/// The transformation `text` of `file`, or every error reading it.
+pub fn read(file: &str, text: &str) -> Result<Transformation> {
+    tuml::transformation::parse_all(text).map_err(|errors| {
+        let lines: Vec<String> = errors.iter().map(|e| format!("{file}: {e}")).collect();
+        lines.join("\n").into()
+    })
+}
+
 /// A transformation and its metamodels: sources, then target.
 pub fn load(file: &str) -> Result<(Transformation, Vec<Model>, Model)> {
     let text = std::fs::read_to_string(file)?;
-    let t = tuml::transformation::parse(&text).map_err(|e| format!("{file}: {e}"))?;
+    let t = read(file, &text)?;
     let near = Path::new(file);
     let sources = t
         .sources

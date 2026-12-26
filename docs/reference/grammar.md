@@ -257,10 +257,14 @@ means:
   error when the parser recovers: the error is kept and reading resumes
   at the next line that begins with a word the object begins with (in a
   model, at the next word at the start of a line);
-- in models, an item of a list, a `-` and then the object or class of
-  words it adds (`"-" attributes+=attribute_line`), recovers by itself:
+  When a repetition of the first rule chooses between several objects (`{
+  derived+=derived | refusals+=refusal | mappings+=mapping | ? expected …
+  ? }`), they come in any order when read, and reading resumes at the words
+  any of them begins with;
+- in models and transformations, an item of a list, a `-` and then the
+  object it adds (`"-" attributes+=attribute_line`), recovers by itself:
   reading resumes at the next `-` at the same column, or at the next
-  declaration. A word left out before an article (`Rule "positive" a
+  declaration. In models, a word left out before an article (`Rule "positive" a
   Pump:`) is reported, and the rest read as if it were there.
 
 Each language has its reader: patches the model parser's
@@ -275,10 +279,10 @@ compiled into `generated/self/rust/model_parser.rs`: it decides and reads
 every declaration, straight into the syntax tree the resolver reads.
 Types, bounds, patterns, values and conditions, whose alternatives no few
 words tell apart, are left to the model's parser (`? parsed … ?`). The
-parsers of patches (2026-12-25) and models (2026-12-26) are the ones qed
-uses; the hand-written readings they replaced are kept in the tests only
-(`tuml::syntax::by_hand`), as their oracle. The parser of transformations
-is kept back to back with the hand-written one, which still reads them.
+parsers of patches (2026-12-25), models and transformations (2026-12-26)
+are the ones qed uses; the hand-written readings they replaced are kept in
+the tests only (`tuml::syntax::by_hand`,
+`tuml::transformation::by_hand`), as their oracle.
 
 No decision is ever undone. `qed grammar FILE --check --metamodel MODEL`
 checks a grammar that uses these classes, or leaves rules to a parser,

@@ -4,8 +4,11 @@ qed writes its own model transformations in qed. A transformation says how
 instances of a **target metamodel** are made from instances of **source
 metamodels**. It is written in the same controlled natural language as
 models: a deterministic parser reads it, and an interpreter written in Rust
-(`qed-transform`) runs it. The parser is hand-written and never backtracks,
-and `qed fmt` prints the one canonical form.
+(`qed-transform`) runs it. One grammar,
+[`transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
+prints the one canonical form (`qed fmt`) and reads transformations: the
+parser is compiled from it ([self-hosting](self-hosting.md)), but for values
+and conditions, and never backtracks.
 
 The first transformation written this way is the one every fixed-size
 cartridge relies on: what each event of a state machine does, and each
@@ -338,6 +341,15 @@ make several outputs from the same inputs, sharing its derived attributes:
 [`c-embedded.tuml`](../../model/transformations/c-embedded.tuml) makes the
 C header from its first mapping and the source from `Make a File, the
 source, from …` (`--entry source`).
+
+An error in a transformation does not hide the others: `qed check` reads
+on at the next item of a mapping, or at the next derived attribute, refusal
+or mapping, and reports every error, one a line, with its place:
+
+```text
+qed: shapes.tuml: line 3, column 18: expected "is" or "are", found 1
+shapes.tuml: line 6, column 16: expected ":", found "the"
+```
 
 ## How a transformation is trusted
 

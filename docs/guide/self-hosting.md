@@ -813,10 +813,15 @@ attributes, refusals, mappings, sources and items. Their values and
 conditions are left to the transformation parser, as the grammar says
 before its first rule (`? parsed term, condition, primary ?`): printed,
 a condition begins with a value whose end only the words after it
-tell, which no decision of two words can read. The hand-written parser
-still reads transformations: the compiled one reads every
-transformation of the repository the same, but some of its error
-messages say less, and it refuses parts out of the grammar's order.
+tell, which no decision of two words can read. Since 2026-12-26 it is the
+parser qed uses. What its errors say is in the grammar, as for models
+(below); after one, reading resumes at the next item of the mapping, or at
+the next derived attribute, refusal or mapping, so `qed check` reports
+every error of a transformation at once. The hand-written reading it
+replaced is its oracle in the tests
+(`crates/model/src/tuml/transformation/by_hand/`): the same on every
+transformation of the repository, and on each of their parts broken in one
+word (104,000 texts) no error is worse.
 
 Models are read from their printing grammar as well
 ([`model/grammar/tuml.print.ebnf`](../../model/grammar/tuml.print.ebnf),

@@ -267,7 +267,7 @@ fn parse(file: &str, format: Format) -> Result<()> {
         return Ok(());
     }
     if tuml::transformation::is_transformation(&text) {
-        let t = tuml::transformation::parse(&text).map_err(|e| format!("{file}: {e}"))?;
+        let t = transform::read(file, &text)?;
         print!("{}", canonical::to_string(&t)?);
         return Ok(());
     }
@@ -285,9 +285,7 @@ fn parse_json(file: &str, text: &str) -> Result<()> {
             .map_err(|e| format!("{file}: {e}"))
             .and_then(|t| canonical_value(&t).map_err(|e| e.to_string()))?
     } else if tuml::transformation::is_transformation(text) {
-        tuml::transformation::parse(text)
-            .map_err(|e| format!("{file}: {e}"))
-            .and_then(|t| canonical_value(&t).map_err(|e| e.to_string()))?
+        canonical_value(&transform::read(file, text)?)?
     } else {
         match tuml::parse_all_with(text, &used_of(file)?) {
             Ok((m, _)) => canonical_value(&m)?,
@@ -326,9 +324,7 @@ fn fmt(files: &[&str], check: bool, canonical: bool) -> Result<()> {
         let printed = if tuml::target::is_target(&text) {
             tuml::target::print(&tuml::target::parse(&text).map_err(|e| format!("{file}: {e}"))?)
         } else if tuml::transformation::is_transformation(&text) {
-            tuml::transformation::print(
-                &tuml::transformation::parse(&text).map_err(|e| format!("{file}: {e}"))?,
-            )
+            tuml::transformation::print(&transform::read(file, &text)?)
         } else {
             if canonical {
                 let model =

@@ -43,36 +43,45 @@ transformation returns Transformation =
     "Transformation" name=WORD ? glue ? "," "version" version=NATURAL ? glue ? ","
     "from" sources+=WORD { "and" sources+=WORD } "to" target=WORD ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
-    { derived+=derived } { refusals+=refusal } { mappings+=mapping } ;
+    { derived+=derived | refusals+=refusal | mappings+=mapping
+      | ? expected "The", "Refuse", "Make" or the end of the text ? } ;
 
+(* Read, the parts come in any order; printed, the derived attributes
+   first, then the refusals, then the mappings. An error in a part is
+   reported and reading resumes at the next one, in an item at the next
+   item. `? expected … ?` is what an error calls the part after it or, as the
+   last alternative of a choice, what the choice expects. *)
 (* `The chain of a Class are (…).` *)
 derived returns Derived =
     ? newline ? "The" name=TUML_WORDS "of" class=TUML_A_CLASS [ "of" model=WORD ]
-    ( many?="are" | "is" ) value=term ? glue ? "." ? newline ?
+    ( many?="are" | "is" | ? expected "is" or "are" ? ) value=term ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Refuse a Query if …: "…".` *)
 refusal returns Refusal =
     ? newline ? "Refuse" class=TUML_A_CLASS [ "of" model=WORD ] [ "at" element=primary ]
-    "if" condition=condition ? glue ? ":" message=term ? glue ? "." ? newline ?
+    "if" condition=condition ? glue ? ? expected ":" and the reason ? ":" message=term ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ] ;
 
 (* `Make a Table, the key, from a Class and a Unit (the part) when …:`
    and its items, or `.` when it has none. *)
 mapping returns Mapping =
     ? newline ? "Make" made=TUML_A_CLASS
-    [ ? glue ? "," "the" label=TUML_WORDS ? glue ? "," ]
+    [ ? glue ? "," ? expected "the" and the label of the mapping ? "the" label=TUML_WORDS
+      ? glue ? ? expected "," after the label ? "," ]
     "from" sources+=source { "and" sources+=source } [ "when" condition=condition ] ? glue ?
     ( ":" ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
-      ? indent ? items+=item { items+=item } ? dedent ?
-    | "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ] ) ;
+      ? indent ? ? expected "-" and an attribute of the made class ? "-" items+=item
+      { "-" items+=item } ? dedent ?
+    | "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
+    | ? expected ":" (or "." when the made class has no attributes) ? ) ;
 
 source returns Source =
     class=TUML_A_CLASS [ "of" model=WORD ]
     [ TUML_OWN_VARIABLE "(" ? glue ? "the" variable=TUML_WORDS ? glue ? ")" ] ;
 
 item returns Item =
-    "-" field=TUML_WORDS ? glue ? ":" value=term ? newline ?
+    field=TUML_WORDS ? glue ? ":" value=term ? newline ?
     ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* Values. *)
