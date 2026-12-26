@@ -119,7 +119,10 @@ fn check(name: &str) {
     for f in survived {
         let c = compare(&model, &original, &f.procedures).unwrap();
         let changes = [&c.events, &c.rules, &c.queries].contains(&&Verdict::Differs);
-        eprintln!("not found: {}: {}, changes something: {changes}", f.element, f.what);
+        eprintln!(
+            "not found: {}: {}, changes something: {changes}",
+            f.element, f.what
+        );
         assert!(!changes || f.kind != Kind::RuleDropped, "{}", f.element);
         missed += usize::from(changes);
     }
