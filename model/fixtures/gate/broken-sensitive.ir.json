@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Doctor.name",
@@ -48,6 +49,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Patient.email",
@@ -74,6 +76,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Patient.accessCode",
@@ -100,6 +103,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Patient.key",
@@ -126,6 +130,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Patient.pin",
@@ -159,6 +164,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Patient.doctor",
@@ -247,6 +253,7 @@
   ],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

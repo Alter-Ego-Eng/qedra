@@ -201,6 +201,8 @@ structure Attribute where
   sensitivity : Option Sensitivity
   /-- The kind of text the attribute is declared of (`email address`). -/
   namedKind : Option NamedKind
+  /-- Whether its length is the model's text maximum, not one it states. -/
+  defaultLength : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Attribute where
@@ -221,7 +223,8 @@ instance : ToJson Attribute where
     ("format", (Json.ofOption toJson) x.format),
     ("creator", toJson x.creator),
     ("sensitivity", (Json.ofOption toJson) x.sensitivity),
-    ("namedKind", (Json.ofOption toJson) x.namedKind)]
+    ("namedKind", (Json.ofOption toJson) x.namedKind),
+    ("defaultLength", toJson x.defaultLength)]
 
 instance : FromJson Attribute where
   fromJson? j := do
@@ -242,7 +245,8 @@ instance : FromJson Attribute where
       format := (← j.getWith (Json.toOption fromJson?) "format"),
       creator := (← j.getWith fromJson? "creator"),
       sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity"),
-      namedKind := (← j.getWith (Json.toOption fromJson?) "namedKind") }
+      namedKind := (← j.getWith (Json.toOption fromJson?) "namedKind"),
+      defaultLength := (← j.getWith fromJson? "defaultLength") }
 
 structure Invariant where
   id : Id
@@ -868,6 +872,9 @@ structure Model where
   /-- What each actor may do (UML's use cases, each with its actor: `An
     Editor may create, change and delete a Project of its team.`). -/
   rights : Array Right
+  /-- The most characters of a text that says nothing itself (`A text has
+    at most 200 characters unless it says otherwise.`). -/
+  textMaximum : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Model where
@@ -889,7 +896,8 @@ instance : ToJson Model where
     ("preferences", (Json.ofArray toJson) x.preferences),
     ("formats", (Json.ofArray toJson) x.formats),
     ("actors", (Json.ofArray toJson) x.actors),
-    ("rights", (Json.ofArray toJson) x.rights)]
+    ("rights", (Json.ofArray toJson) x.rights),
+    ("textMaximum", (Json.ofOption toJson) x.textMaximum)]
 
 instance : FromJson Model where
   fromJson? j := do
@@ -911,7 +919,8 @@ instance : FromJson Model where
       preferences := (← j.getWith (Json.toArray fromJson?) "preferences"),
       formats := (← j.getWith (Json.toArray fromJson?) "formats"),
       actors := (← j.getWith (Json.toArray fromJson?) "actors"),
-      rights := (← j.getWith (Json.toArray fromJson?) "rights") }
+      rights := (← j.getWith (Json.toArray fromJson?) "rights"),
+      textMaximum := (← j.getWith (Json.toOption fromJson?) "textMaximum") }
 
 /-- A gate finding, phrased with model words. -/
 structure Diagnostic where

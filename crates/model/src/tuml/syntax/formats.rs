@@ -138,6 +138,24 @@ impl<'t> Parser<'t> {
         Ok(Some(self.upper("a text format")?))
     }
 
+    /// `A text has at most 200 characters unless it says otherwise.`
+    pub(super) fn text_maximum(&mut self) -> Result<Decl, Error> {
+        let pos = self.pos();
+        for w in ["A", "text", "has", "at", "most"] {
+            self.word(w)?;
+        }
+        let at = self.pos();
+        let most = self.bound(0)?;
+        if most < 1 {
+            return Err(Error::at(at, "a text holds at least 1"));
+        }
+        for w in ["characters", "unless", "it", "says", "otherwise"] {
+            self.word(w)?;
+        }
+        self.punct(Tok::Period)?;
+        Ok(Decl::TextMaximum { most, pos })
+    }
+
     /// `text written as PATTERN.` or `text of exactly 16 characters,
     /// personal data.` (step 59), after `A NAME is`: at least one of a
     /// length, a pattern and a mark.

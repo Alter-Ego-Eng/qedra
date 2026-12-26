@@ -3,12 +3,6 @@ Model Register, version 1.
 > value or in an object, is in no error the server gives and in no object it
 > prints.
 
-A Member has:
-> A person who joined.
-  - name: person name
-  - email: email address
-  - level: integer from 1 to 5
-
 Operation join with member (Member) gives integer from 1 to 100000.
 > Adds a member, and gives how many there are.
 
@@ -17,3 +11,9 @@ Operation find member with wanted (email address) and most (integer from 1 to 20
 
 Operation members at level with level (integer from 1 to 5) gives integer from 0 to 100000.
 > How many members have a level.
+
+A Member has:
+> A person who joined.
+  - name: person name
+  - email: email address
+  - level: integer from 1 to 5

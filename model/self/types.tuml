@@ -145,6 +145,9 @@ A Parameter has:
     > Whether the value is about a person (`with wanted (text of at most
     > 80 characters, personal data)`): kept out of logs, traces and
     > errors, as an attribute's.
+  - default length: boolean
+    > Whether its length is the model's own default (`A text has at most
+    > 200 characters unless it says otherwise.`), not one it states.
 
 Rule "the name of a parameter is an identifier" for a Parameter:
   the name starts with a lowercase letter and the name has only letters and digits.

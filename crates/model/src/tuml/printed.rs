@@ -69,6 +69,20 @@ pub fn query_text(q: &Query) -> Result<String, PrintError> {
     )
 }
 
+/// The most characters of the texts that say nothing themselves, as the
+/// language says it, when the model does.
+pub fn text_maximum(model: &Model) -> Result<Option<String>, PrintError> {
+    if model.text_maximum.is_none() {
+        return Ok(None);
+    }
+    let text = part(
+        &model.name,
+        made::text_maximum(model),
+        crate::printer::block,
+    )?;
+    Ok(Some(text.trim_end().to_string()))
+}
+
 /// A kind of text as the language declares it (`A RunId is text written as
 /// …`), without its description.
 pub fn format_text(f: &crate::ir::TextFormat) -> Result<String, PrintError> {
@@ -207,6 +221,10 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
             let (id, name) = (&l.id, l.name.clone());
             push(id, &e.name, ElementKind::Literal, name, &l.description);
         }
+    }
+    if model.text_maximum.is_some() {
+        let t = whole(part(&model.name, w.text_maximum(&bare), p)?);
+        push("text maximum", "", ElementKind::TextFormat, t, &None);
     }
     // A kind shipped with qed is no part of the model's own text.
     for (f, b) in model.formats.iter().zip(&bare.formats) {

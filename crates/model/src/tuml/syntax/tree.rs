@@ -50,6 +50,12 @@ pub struct LiteralDecl {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decl {
+    /// `A text has at most 200 characters unless it says otherwise.` (step
+    /// 59): once in a model.
+    TextMaximum {
+        most: i64,
+        pos: Pos,
+    },
     /// `A RunId is text written as an uppercase letter then "-" then 2
     /// digits.`: a kind of texts, with a length, a pattern or a mark.
     Format {
@@ -124,7 +130,8 @@ pub enum Decl {
         name: Name,
         params: Vec<ParamDecl>,
         /// What it gives; named `result`.
-        result: ParamDecl,
+        /// (Boxed: a declaration stays small.)
+        result: Box<ParamDecl>,
         refuses: bool,
         /// `decreasing the n`: the parameter that decreases at every call
         /// the body makes of the operation itself (step 35b).

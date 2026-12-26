@@ -403,7 +403,7 @@ impl<'t> Parser<'t> {
         Ok(Decl::Operation {
             name,
             params,
-            result,
+            result: Box::new(result),
             refuses,
             measure,
             context,

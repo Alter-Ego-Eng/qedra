@@ -67,6 +67,7 @@ classDiagram
     minimum length: optional integer
     fewest: optional integer
     sensitivity: optional Sensitivity
+    default length: boolean
   }
   class Unit {
     name: text
@@ -369,6 +370,11 @@ Attributes:
   Whether the value is about a person (`with wanted (text of at most
   80 characters, personal data)`): kept out of logs, traces and
   errors, as an attribute's.
+
+- **default length**: boolean
+
+  Whether its length is the model's own default (`A text has at most
+  200 characters unless it says otherwise.`), not one it states.
 
 Rules:
 

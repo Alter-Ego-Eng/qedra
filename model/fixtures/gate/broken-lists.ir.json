@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Logger.readings",
@@ -41,6 +42,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Logger.small",
@@ -74,6 +76,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Logger.label",
@@ -104,6 +107,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Logger.total",
@@ -228,6 +232,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -287,6 +292,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -348,6 +354,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": 9,
@@ -390,6 +397,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Member.count",
@@ -45,6 +46,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Member.force",
@@ -94,6 +96,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Member.eta",
@@ -131,6 +134,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Member.slack",
@@ -168,6 +172,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Member.reserve",
@@ -255,6 +260,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -316,6 +322,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -367,6 +374,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -464,6 +472,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

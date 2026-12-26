@@ -393,6 +393,9 @@ structure Parameter where
     80 characters, personal data)`): kept out of logs, traces and
     errors, as an attribute's. -/
   sensitivity : Option Sensitivity
+  /-- Whether its length is the model's own default (`A text has at most
+    200 characters unless it says otherwise.`), not one it states. -/
+  defaultLength : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Parameter where
@@ -408,7 +411,8 @@ instance : ToJson Parameter where
     ("fewest", (Json.ofOption toJson) x.fewest),
     ("format", (Json.ofOption toJson) x.format),
     ("namedKind", (Json.ofOption toJson) x.namedKind),
-    ("sensitivity", (Json.ofOption toJson) x.sensitivity)]
+    ("sensitivity", (Json.ofOption toJson) x.sensitivity),
+    ("defaultLength", toJson x.defaultLength)]
 
 instance : FromJson Parameter where
   fromJson? j := do
@@ -424,7 +428,8 @@ instance : FromJson Parameter where
       fewest := (← j.getWith (Json.toOption fromJson?) "fewest"),
       format := (← j.getWith (Json.toOption fromJson?) "format"),
       namedKind := (← j.getWith (Json.toOption fromJson?) "namedKind"),
-      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity") }
+      sensitivity := (← j.getWith (Json.toOption fromJson?) "sensitivity"),
+      defaultLength := (← j.getWith fromJson? "defaultLength") }
 
 mutual
 /-- What a format matches: a regular pattern without back references or

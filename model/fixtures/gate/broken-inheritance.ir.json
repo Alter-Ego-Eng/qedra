@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "A.x",
@@ -48,6 +49,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "B.y",
@@ -88,6 +90,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "C.z",
@@ -136,6 +139,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

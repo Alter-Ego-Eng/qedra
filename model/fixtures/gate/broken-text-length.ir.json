@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Label.code",
@@ -34,6 +35,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Label.slug",
@@ -164,6 +166,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": 40,
@@ -184,6 +187,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": 80,
@@ -288,6 +292,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": 40,
@@ -308,6 +313,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": 42,
@@ -329,6 +335,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

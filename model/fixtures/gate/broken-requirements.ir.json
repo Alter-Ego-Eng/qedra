@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Tank.level",
@@ -193,6 +194,7 @@
     }
   ],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

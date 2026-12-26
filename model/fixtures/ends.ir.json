@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.readings",
@@ -41,6 +42,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.latest",
@@ -78,6 +80,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.firstSeen",
@@ -198,6 +201,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -361,6 +365,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

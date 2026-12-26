@@ -283,6 +283,9 @@ pub struct Parameter {
     /// 80 characters, personal data)`): kept out of logs, traces and
     /// errors, as an attribute's.
     pub sensitivity: Option<Sensitivity>,
+    /// Whether its length is the model's own default (`A text has at most
+    /// 200 characters unless it says otherwise.`), not one it states.
+    pub default_length: bool,
 }
 
 /// The unit of a measure (`measure in square metres`, step 48): its name as

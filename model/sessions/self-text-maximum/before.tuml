@@ -1,0 +1,502 @@
+Model Qed, version 1, uses Expressions, Types, Machines and Instances.
+> The metamodel of qed: the intermediate representation (IR) that every
+> `.tuml` model resolves to.
+>
+> The `self` cartridge generates the Rust and Lean IR types from this model.
+
+An AttrKind is one of: Value, Ref.
+
+A Severity is one of: Error, Warning.
+
+A CodeKind is one of: Type, Operation.
+> What an element defined in code is, at the structure level.
+
+Operation resolves with m (Model) and t (TypeRef) gives boolean, decreasing the t:
+> Whether a type names a built-in type, an enumeration or a class of the
+> model, or a type another model declares and this one names before it is
+> known (catalogue entry S.TypeResolves). The gate checks the type of every
+> attribute with it.
+  - true if the t is a PrimTypeRef
+  - true if the t is an EnumTypeRef and there is an enumeration of the enums of the m such that the id of the enumeration is equal to the target of the t
+  - true if the t is a ClassTypeRef and there is a class of the classes of the m such that the id of the class is equal to the target of the t
+  - true if the t is a ClassTypeRef and there is a declaration of the declared of the m such that the id of the declaration is equal to the target of the t and the model of the declaration is present
+  - false otherwise
+
+A Model has:
+> A whole model: one package of enumerations, classes and associations.
+  - ir version: integer
+    > Version of the IR format, not of the model.
+  - name: text
+  - version: integer
+    > The model version; patches name it.
+  - enums: list of Enum
+  - classes: list of Class
+  - associations: list of Association
+  - description: optional text
+  - operations: list of Operation
+    > Bridges: operations known only by their contract, bound per target
+    > to a library.
+  - uses: list of text
+    > The models this one depends on (`uses Catalog and Payments`): a
+    > model is one module of an assembly of loosely coupled models, as a
+    > codebase is of modules.
+  - libraries: list of text
+    > The libraries this model uses (`and the library Stripe`); they stay
+    > abstract.
+  - declared: list of CodeElement
+    > Elements that exist only in code (`A Basket is defined in code.`),
+    > known at the structure level.
+  - queries: list of Query
+    > Questions about the objects of the model, answered without changing
+    > them.
+  - requirements: list of Requirement
+    > What the model must meet, in words, each traced to the elements
+    > that satisfy it.
+  - instances: list of Instance
+    > Objects written in the model, checked against its classes.
+  - preferences: list of Preference
+    > Weighted conditions with their sources, evaluated on instances.
+  - formats: list of TextFormat
+    > The formats of texts the model declares (`A RunId is text written
+    > as an uppercase letter then "-" then 2 digits.`), named by its
+    > attributes and parameters.
+  - actors: list of Actor
+    > The roles of the people and systems that use what the model
+    > describes (UML's actors: `An Editor is an actor and a kind of
+    > Viewer.`), each with the callers who hold it (step 36).
+  - rights: list of Right
+    > What each actor may do (UML's use cases, each with its actor: `An
+    > Editor may create, change and delete a Project of its team.`).
+
+Rule "a superclass is a class" for a Model:
+  for each class of the classes, the superclass of the class is absent or (there is a parent of the classes such that the id of the parent is equal to the superclass of the class).
+> A class is a kind of a class of the model (catalogue entry S.Superclass).
+
+Rule "association ends name classes" for a Model:
+  for each association of the associations, for each end of the ends of the association, there is a class of the classes such that the id of the class is equal to the participant of the end.
+> Each end of an association is played by a class of the model (catalogue
+> entry S.AssociationEnd).
+
+Rule "inheritance has no circles" for a Model:
+  for each class of the classes, the superclass of the class is absent or (for each parent of the classes, the superclass of the class is not equal to the id of the parent or not (the id of the class is reachable from the id of the parent through the classes from the id to the superclass)).
+> No class is a kind of itself, directly or through other classes: the
+> class its superclass names never leads back to it (catalogue entry
+> S.Inheritance).
+
+Rule "every element has its own id" for a Model:
+  the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations are distinct.
+> Diagnostics, traces and patches name an element by its id, so no two
+> elements of a model share one (catalogue entry S.UniqueId).
+
+An Enum has:
+  - id: identifier
+  - name: text
+  - literals: list of EnumLiteral
+  - description: optional text
+
+Rule "the name of an enumeration is an identifier" for an Enum:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An EnumLiteral has:
+  - id: identifier
+  - name: text
+  - description: optional text
+  - synonyms: list of text
+    > Other names the value is also called (`Eco (also called
+    > Economy)`), read as the value wherever its name is (catalogue
+    > entry S.Synonym).
+
+Rule "the name of a value of an enumeration is an identifier" for an EnumLiteral:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+A Class has:
+  - id: identifier
+  - name: text
+  - abstract: boolean
+  - superclass: optional reference to Class
+  - attrs: list of Attribute
+  - invariants: list of Invariant
+  - statemachine: optional StateMachine
+  - description: optional text
+  - derived: list of Derived
+    > Values computed from the others, in the order they are written.
+  - synonyms: list of text
+    > Other names the class is also called (`A Customer, also called
+    > Client, has:`), read as the class wherever its name is; its own name
+    > stays the canonical one (catalogue entry S.Synonym).
+  - owners: list of references to Class
+    > The classes one of which owns each object of the class (`A Load
+    > belongs to a Floor or a Wall.`): two, each at the far end of an
+    > association of the class whose end at the owner holds at most one
+    > object, and exactly one of those ends holds one (UML's `{xor}`
+    > constraint between the associations; catalogue entries S.Owners and
+    > I.Owner). None: the class names no owners.
+
+Rule "the name of a class is an identifier" for a Class:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An Attribute has:
+> A property of a class: a value, or a reference to another class.
+  - id: identifier
+  - name: text
+  - kind: AttrKind
+  - type: TypeRef
+  - multiplicity: Multiplicity
+  - range: optional Range
+  - initial: optional Expr
+    > The value of a new object (`initially 0`): a literal of the
+    > attribute's type.
+  - description: optional text
+  - length: optional integer
+    > The most characters a text holds (`text of at most 80 characters`).
+  - unit: optional Unit
+    > The unit of a measure (`measure in millimetres`), whose values are
+    > whole numbers of that unit; none: a plain number.
+  - decimals: optional integer from 1 to 9
+    > For a measure written with decimals (`measure in metres with 2
+    > decimals`): its resolution is one unit divided by 10 to this power.
+    > Its range is in counts of the resolution (`from 0.6 to 30` is 60 to
+    > 3000); values are written as decimals and lowered to counts for the
+    > gate and the generators.
+  - synonyms: list of text
+    > Other names the attribute is also called (`- email, also called mail
+    > address: text`), as the IR names them (`mailAddress`), read as the
+    > attribute wherever its name is (catalogue entry S.Synonym).
+  - minimum length: optional integer
+    > The fewest characters a text holds (`text of at least 3 and at most
+    > 40 characters`); with the same length, `text of exactly 64
+    > characters`.
+  - format: optional reference to TextFormat
+    > The format a text is written in (`text written as a RunId`): the
+    > whole text matches its pattern.
+  - creator: boolean
+    > Whether the text is the identity of the caller who created the object
+    > (`- author: text of at most 128 characters, the caller who creates
+    > it`): set when it is created, and never changed (catalogue entry
+    > S.Creator).
+  - sensitivity: optional Sensitivity
+    > What the value asks of whoever handles it (`, personal data` or `,
+    > secret`, after the initial value); none for a value anyone who may
+    > read the object may see anywhere (catalogue entries S.Sensitive and
+    > R.Secret).
+  - named kind: optional NamedKind
+    > The kind of text the attribute is declared of (`email address`).
+
+Rule "the name of an attribute is an identifier" for an Attribute:
+  the name starts with a lowercase letter and the name has only letters and digits.
+> Like `itemCount`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An Association has:
+  - id: identifier
+  - name: text
+  - ends: one or more AssociationEnd
+  - description: optional text
+  - readings: list of Reading
+    > How the association reads as a verb (`the house contains the
+    > spaces`), in its declaration; the language then reads `the spaces
+    > that the house contains` and `the house that contains the space`.
+
+Rule "an association has two ends" for an Association:
+  the number of the ends is at least 2.
+> An association relates classes through at least two ends (catalogue entry
+> S.AssociationEnds).
+
+Rule "the name of an association is an identifier" for an Association:
+  the name starts with a capital letter and the name has only letters and digits.
+> Like `Order`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An AssociationEnd has:
+  - id: identifier
+  - name: text
+  - participant: reference to Class
+  - multiplicity: Multiplicity
+  - description: optional text
+  - synonyms: list of text
+    > Other names the end is also called (`- spaces, also called rooms:
+    > list of Space`), read as the end wherever its name is, in
+    > navigation and in readings (catalogue entry S.Synonym).
+
+Rule "the name of an association end is an identifier" for an AssociationEnd:
+  the name starts with a lowercase letter and the name has only letters and digits.
+> Like `itemCount`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+An Invariant has:
+  - id: identifier
+  - name: text
+  - expr: Expr
+  - description: optional text
+  - params: list of Parameter
+    > Values a rule relates the object to (`with source (Model)`, step
+    > 28c): a rule of qed's own models that relates a trace to the model it
+    > traces. Only the self cartridge generates such rules.
+
+Rule "the name of a rule is an identifier" for an Invariant:
+  the name starts with a lowercase letter and the name has only letters and digits.
+> Like `itemCount`: no markup or other stray character reaches generated code
+> (catalogue entry S.Identifier).
+
+A Diagnostic has:
+> A gate finding, phrased with model words.
+  - element: identifier
+  - rule: text
+  - severity: Severity
+  - message: text
+  - hint: optional text
+
+An Operation has:
+> An external operation, stated by its contract: what it takes, what it
+> gives, and whether it may refuse. A target binds it to a library.
+  - id: identifier
+  - name: text
+  - params: list of Parameter
+    > What the operation takes: their ranges, sizes and lengths are its
+    > preconditions.
+  - result: Parameter
+    > What it gives, named "result": its range is what it guarantees.
+  - refuses: boolean
+    > Whether it may give no result; a call must then refuse the event.
+  - description: optional text
+  - cases: list of Case
+    > The body of a library operation, proved to meet the contract: the
+    > first case whose condition holds decides. A bridge has none.
+  - measure: optional text
+    > The parameter that decreases at every call the body makes of the
+    > operation itself (`decreasing the n`): an integer with a range, so
+    > the calls end. None for an operation that does not call itself.
+  - context: optional reference to Class
+    > The class whose objects the operation is of (`Operation share for
+    > a Pool …`): its body reads their attributes, and only that class's
+    > rules, transitions, derived values and operations call it. None
+    > for a library operation, which sees its parameters only.
+
+A Case has:
+> One case of an operation's body (`- 0 if the value is less than 0`,
+> `- refuses if the raw is greater than 4000`, `- the value otherwise`).
+  - condition: optional Expr
+    > When the case applies; none for the last case, `otherwise`.
+  - result: optional Expr
+    > The value the operation gives; none when it refuses.
+  - kind: optional reference to Class
+    > The kind of object the operation's decreasing parameter must be for
+    > the case to apply (`- … if the e is a ParamRef and …`); in the case,
+    > the parameter is read as that kind. None for other cases.
+
+A CodeElement has:
+> An element known only at the structure level: it exists in code, by
+> its kind and its symbol, and can later be made precise (a contract, a
+> state machine, full behaviour) without changing what refers to it.
+  - id: identifier
+  - name: text
+  - kind: CodeKind
+  - code: text
+    > Its exact symbol in the code (`bulk_create`, `QuerySet`).
+  - description: optional text
+  - model: optional text
+    > The model that declares the element, for a type named in this one
+    > before it is known (`An Attribute is defined in Qed.`, step 32a): it
+    > may only be referred to. Absent: the element is defined in code.
+
+A Query has:
+> A question about the objects of the model, answered without changing
+> them (AndroMDA's finders, OCL's `select` and `collect`): the elements of
+> a source that meet a condition, or one attribute of each. A finder
+> (`each Order such that …`) selects stored objects of a class, its
+> condition read on each as a rule is; a query for a class (`each reading
+> of the readings such that …`) selects the elements of one of its lists,
+> its condition naming the element.
+  - id: identifier
+  - name: text
+  - context: optional reference to Class
+    > The class whose list is read (`for a Sampler`); none for a finder.
+  - params: list of Parameter
+  - element: optional text
+    > The name of a list's element in the condition (`reading`); none for
+    > a finder.
+  - selects: optional reference to Class
+    > The class whose stored objects a finder selects.
+  - list: optional reference to Attribute
+    > The list attribute of the context whose elements are selected.
+  - condition: optional Expr
+    > What an element must meet; none selects every element.
+  - projection: optional reference to Attribute
+    > The attribute of each selected object given instead of the object
+    > (`the currency of each Order`).
+  - distinct: boolean
+    > Equal answers are given once (`the distinct currency of …`), in the
+    > order they first appear.
+  - description: optional text
+  - follows: optional reference to AssociationEnd
+    > The association end followed again and again from the object
+    > (`each Part reachable through the components`): the query selects
+    > every object reached in one or more steps, each once, even when the
+    > links go round in a circle. None for other queries.
+  - ordering: optional Ordering
+    > The order of the answers; none keeps the source's order.
+  - page: optional integer
+    > The most answers given at once (`in pages of at most 50`): the caller
+    > asks for the next ones from where a page ended. None gives every
+    > answer (catalogue entry Q.Page).
+  - joined: optional reference to AssociationEnd
+    > The end whose object is given beside each answer (`each use of the
+    > uses with its run`): one object at most (catalogue entry Q.With).
+
+A Requirement has:
+> A requirement in words (its description), traced to the model elements
+> that satisfy it and to the requirements it refines (as a software
+> requirement refines a system requirement). Its name is the label people
+> use for it (`SRS-12 never overdose`).
+  - id: identifier
+  - name: text
+  - context: optional reference to Class
+    > The class whose rules, attributes, states and transitions it names
+    > (`for a Pump`).
+  - satisfied by: list of text
+    > The identifiers of the elements that satisfy it: classes, attributes,
+    > rules, state machines, states, transitions, enumerations,
+    > associations, operations, queries.
+  - refines: list of references to Requirement
+    > The requirements it details.
+  - description: optional text
+
+A Derived has:
+> A value computed from others (`The excess of a Pump is the delivered
+> minus 100.`): read like an attribute, never set. It may use the
+> attributes of its class and the derived values written before it.
+  - id: identifier
+  - name: text
+  - value: Expr
+  - description: optional text
+
+An Ordering has:
+> The order a query gives its answers in (step 27): `ordered by the
+> total`, `ordered by the total, highest first`. Equal keys keep the
+> order of the source (stored objects by id, a list as it is); texts are
+> ordered by their bytes, on every target.
+  - key: optional reference to Attribute
+    > The attribute of each answer compared; none compares the answers
+    > themselves (the elements of a list of values).
+  - descending: boolean
+    > `highest first`; otherwise the lowest first.
+  - end: optional reference to AssociationEnd
+    > The end whose object has the key (`ordered by the finished of the
+    > run`): the one given beside each answer; none: the answer itself.
+
+A Reading has:
+> A sentence that names an association by a verb, declared with it: the
+> subject end, the verb's words, then the object end (`the house stands
+> on the parcel`). Rules, conditions and preferences may then name the
+> object at one end by the verb from the other.
+  - subject: reference to AssociationEnd
+  - verb: text
+  - object: reference to AssociationEnd
+
+An Actor has:
+> A role of the people or systems that use what the model describes
+> (UML's actor). An actor has the rights of the actor it is a kind of,
+> as in UML's generalization between actors: an Owner, a kind of Editor,
+> may do what an Editor may.
+  - id: identifier
+  - name: text
+  - general: optional reference to Actor
+    > The actor whose rights this one has too (`An Owner is an actor and
+    > a kind of Editor.`); none: it has only its own (catalogue entry
+    > S.Actor).
+  - holders: list of Holder
+    > The callers who hold the actor, on objects of a class or
+    > everywhere (`, held by:` and one a line); none: the callers whose
+    > credentials name it, a claim of their token that the profile maps
+    > (catalogue entry S.Holder).
+  - description: optional text
+
+A Holder has:
+> Who holds an actor: on an object of a class, the caller whose identity
+> is a text of the object (`the user of a PersonalSpace`) or of an
+> element of one of its lists that meets a condition (`the user of each
+> member of the members of a Team such that the role of the member is
+> equal to Editor`); or every caller (`every caller`). A caller's identity
+> is the text authentication gives (the subject of a token).
+  - class: optional reference to Class
+    > The class on whose objects the actor is held; none: every caller
+    > holds it, everywhere.
+  - list: optional reference to Attribute
+    > The list of objects of the class whose elements name the callers;
+    > none: the class's own attribute does.
+  - element: optional text
+    > The name of the list's element in the condition (`member`).
+  - user: optional reference to Attribute
+    > The text attribute, of the class or of the list's elements, equal
+    > to the identity of a caller who holds the actor.
+  - condition: optional Expr
+    > What an element of the list must meet; none: every element.
+
+A Right has:
+> What an actor may do (UML's use case, associated with its actor): the
+> actions on the objects of a class (`An Editor may create, change and
+> delete a Project of its team.`), or a query (`A Viewer may query the
+> team projects.`). A caller may do it when they hold the actor, or an
+> actor that is a kind of it: on the object the right is about, on its
+> owner at the end the right names (`of its team`), for a part on a whole
+> it is in or at that whole's end, or everywhere (catalogue entry
+> S.Right).
+  - id: identifier
+  - actor: reference to Actor
+  - actions: list of text
+    > What may be done on the class's objects: `create`, `read`,
+    > `change`, `delete`, or an event of its state machine; none for a
+    > query.
+  - class: optional reference to Class
+    > The class whose objects the right is about; none for a query.
+  - owner end: optional reference to AssociationEnd
+    > The end of an association at which the object whose holders may do
+    > it is (`of its team`): an association of the class (for a query, of
+    > the object it is asked about: `for a Project`) or, for a part,
+    > of the nearest whole it is in, directly or through others, that has
+    > such an end; none: the object itself, a whole it is in, or
+    > everywhere.
+  - query: optional reference to Query
+    > The query the actor may ask; none for actions.
+  - caller: optional text
+    > The parameter of the query that must be the caller's identity
+    > (`with the caller as the wanted`); none: any value.
+  - description: optional text
+
+Query list attributes for a Class:
+  each attribute of the attrs such that the upper of the multiplicity of the attribute is absent or the upper of the multiplicity of the attribute is not equal to 1.
+> The attributes of the class that hold several values: lists, bounded or
+> not (step 27). The resolver names them when a list is expected, and the
+> Lean theorem `Class.listAttributes_mem` says which attributes it gives.
+
+Query attributes named for a Class with name (text of at most 200 characters):
+  each attribute of the attrs such that the name of the attribute is equal to the name.
+> The attributes of the class with that name: none or one, as names are
+> unique in a class. The resolver and the OCL import find an attribute by
+> its name with it.
+
+Requirement "QED-SYS-2 well-formed models".
+> qed generates only from models whose names, types and inheritance mean
+> one thing: every name is an identifier, every type is declared, and no
+> class is a kind of itself (system requirement of qed itself, step 27).
+
+Requirement "QED-SRS-3 types and classes resolve" for a Model, refining "QED-SYS-2 well-formed models":
+> Every type an attribute names is built in, declared here or declared by
+> another model; superclasses and association ends name classes, and
+> inheritance has no circles.
+  - operation resolves
+  - Rule "a superclass is a class"
+  - Rule "association ends name classes"
+  - Rule "inheritance has no circles"
+
+Requirement "QED-SRS-4 names are identifiers" for a Class, refining "QED-SYS-2 well-formed models":
+> The name of a class becomes a name in generated code, and its lists are
+> known to every step that reads them.
+  - Rule "the name of a class is an identifier"
+  - query list attributes

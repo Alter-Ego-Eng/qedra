@@ -766,7 +766,7 @@ fn block(kind: &str, mut o: Object) -> Result<Box<Decl>, Error> {
             Decl::Operation {
                 name: o.name("name").expect("a name read"),
                 params: o.params("params"),
-                result,
+                result: Box::new(result),
                 refuses: o.has("refuses"),
                 measure: o.name("measure"),
                 context: o.ident("context"),

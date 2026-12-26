@@ -145,7 +145,10 @@ pub(super) fn canonical(doc: &Document, used: &[Model]) -> (Document, Vec<Error>
                 .iter_mut()
                 .for_each(|h| h.class.iter_mut().for_each(fix)),
             Decl::Right(r) => r.class.iter_mut().for_each(fix),
-            Decl::Enum { .. } | Decl::Code { .. } | Decl::Format { .. } => {}
+            Decl::Enum { .. }
+            | Decl::Code { .. }
+            | Decl::Format { .. }
+            | Decl::TextMaximum { .. } => {}
         }
     }
     (doc, errors)

@@ -8,6 +8,8 @@ use crate::ir::{NamedKind, Sensitivity, TextFormat};
 /// What an attribute or a parameter says of its text.
 pub(super) struct Written<'a> {
     pub pos: Pos,
+    /// Whether the value is a text at all.
+    pub text: bool,
     pub kind: Option<&'a Name>,
     pub length: Option<i64>,
     pub min_length: Option<i64>,
@@ -22,6 +24,8 @@ pub(super) struct Text {
     pub minimum_length: Option<i64>,
     pub format: Option<String>,
     pub sensitivity: Option<Sensitivity>,
+    /// Whether the length is the model's text maximum.
+    pub default_length: bool,
 }
 
 fn sensitivity(mark: Option<Mark>) -> Option<Sensitivity> {
@@ -104,8 +108,37 @@ impl Resolver {
         )
     }
 
-    /// What holds of a text. What it says as its kind does is the kind's.
+    /// What holds of a text: what it says, then what its kind does, then the
+    /// text maximum of the model where neither bounds it (its format may).
     pub(super) fn text_of(&self, w: &Written<'_>) -> Result<Text, Error> {
+        let mut text = self.said_of(w)?;
+        let known = |id: &String| {
+            let own = self.formats.get(id);
+            own.or_else(|| crate::kinds::shipped().iter().find(|k| k.id == *id))
+        };
+        let named = text.named_kind.as_ref();
+        let by_kind = named.and_then(|k| known(&k.kind)?.length).is_some();
+        let pattern = text
+            .format
+            .as_ref()
+            .and_then(|f| known(f)?.pattern.as_ref());
+        let by_format = pattern.is_some_and(|p| crate::kinds::longest(p).is_some());
+        if !w.text || by_kind || by_format {
+            return Ok(text);
+        }
+        // The same number, stated, is the model's too: printed once.
+        text.length = text.length.or(self.text_maximum);
+        text.default_length = text.length.is_some() && text.length == self.text_maximum;
+        if text.default_length
+            && let Some(k) = &mut text.named_kind
+        {
+            k.own_length = false;
+        }
+        Ok(text)
+    }
+
+    /// What it says as its kind does is the kind's.
+    fn said_of(&self, w: &Written<'_>) -> Result<Text, Error> {
         let format = self.format(w.format)?;
         let Some(name) = w.kind else {
             if w.mark == Some(Mark::NotPersonal) {
@@ -120,6 +153,7 @@ impl Resolver {
                 minimum_length: w.min_length,
                 format,
                 sensitivity: sensitivity(w.mark),
+                default_length: false,
             });
         };
         let kind = self.kind(name)?;
@@ -151,6 +185,7 @@ impl Resolver {
             minimum_length,
             format: format.or(its_format),
             sensitivity: mark,
+            default_length: false,
         })
     }
 }

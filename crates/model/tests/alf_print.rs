@@ -42,8 +42,6 @@ fn depot() -> Namespace {
         name: "take".into(),
         description: Some("Takes the amount if the stock holds it.".into()),
         parameters: vec![Parameter {
-            named_kind: None,
-            sensitivity: None,
             name: "amount".into(),
             direction: Direction::In,
             type_name: "Integer".into(),

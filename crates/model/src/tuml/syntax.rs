@@ -678,6 +678,7 @@ impl<'t> Parser<'t> {
             {
                 self.actor()
             }
+            "A" if self.is_word_at(1, "text") => self.text_maximum(),
             "A" | "An" => self.enum_or_class(),
             "Rule" => self.rule(),
             "Preference" => self.preference(),

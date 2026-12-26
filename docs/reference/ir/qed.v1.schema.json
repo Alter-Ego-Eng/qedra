@@ -136,6 +136,10 @@
             "null"
           ]
         },
+        "defaultLength": {
+          "description": "Whether its length is the model's text maximum, not one it states.",
+          "type": "boolean"
+        },
         "description": {
           "type": [
             "string",
@@ -249,7 +253,8 @@
         "type",
         "multiplicity",
         "synonyms",
-        "creator"
+        "creator",
+        "defaultLength"
       ],
       "type": "object"
     },
@@ -687,6 +692,14 @@
             "$ref": "#/$defs/Right"
           },
           "type": "array"
+        },
+        "textMaximum": {
+          "description": "The most characters of a text that says nothing itself (`A text has\nat most 200 characters unless it says otherwise.`).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "uses": {
           "description": "The models this one depends on (`uses Catalog and Payments`): a\nmodel is one module of an assembly of loosely coupled models, as a\ncodebase is of modules.",

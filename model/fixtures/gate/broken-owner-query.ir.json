@@ -69,6 +69,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Team.code",
@@ -109,6 +110,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "PersonalSpace.user",
@@ -149,6 +151,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Project.title",
@@ -175,6 +178,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Project.updated",
@@ -270,6 +274,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -292,6 +297,7 @@
   ],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

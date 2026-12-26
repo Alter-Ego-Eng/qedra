@@ -111,6 +111,7 @@ impl Resolver {
         }
         let mut model = Model {
             formats: imported_formats,
+            text_maximum: r.text_maximum,
             ir_version: IR_VERSION,
             name: doc.name.text.clone(),
             version: doc.version,
@@ -580,6 +581,7 @@ impl Resolver {
                 | Decl::Preference(_)
                 | Decl::Actor(_)
                 | Decl::Right(_)
+                | Decl::TextMaximum { .. }
                 | Decl::Code { .. } => {}
             }
         }

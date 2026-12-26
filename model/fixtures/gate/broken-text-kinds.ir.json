@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": "EmailAddress",
           "id": "Customer.email",
@@ -40,6 +41,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": "EmailAddress",
           "id": "Customer.otherEmail",
@@ -72,6 +74,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Customer.taxCode",
@@ -104,6 +107,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Customer.title",
@@ -129,6 +133,33 @@
           "type": {
             "PrimTypeRef": {
               "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": true,
+          "description": null,
+          "format": null,
+          "id": "Customer.motto",
+          "initial": null,
+          "kind": "Value",
+          "length": 80,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "motto",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
             }
           },
           "unit": null
@@ -333,6 +364,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": 16,
@@ -357,6 +389,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": 128,
@@ -385,6 +418,7 @@
   ],
   "requirements": [],
   "rights": [],
+  "textMaximum": 200,
   "uses": [],
   "version": 1
 }

@@ -4,8 +4,8 @@ Asked by the maintainer on 2026-12-25, when texts without a maximum became a
 warning: qed could know concepts such as names, so that a model need not state a
 reasonable maximum length each time, and could still state its own.
 
-**Status: approved by the maintainer on 2026-12-26.** 59a, 59b and 59d are built
-([guide](../guide/kinds-of-text.md)); 59c and 59e are open.
+**Status: approved by the maintainer on 2026-12-26.** 59a to 59d are built
+([guide](../guide/kinds-of-text.md)); 59e waits for step 51.
 
 ## The proposal: name the kind, not the numbers
 
@@ -91,7 +91,8 @@ A text has at most 200 characters unless it says otherwise.
   the catalogue, and the gate checks the rest against the kind (R.Kind).
 - **59b, done.** Suggestions: the warning `Gen.TextMaximum` names the kind an
   attribute's name points to; `qed fix` never applies it alone.
-- **59c.** The sentence for a model's own default.
+- **59c, done.** The sentence for a model's own default, applied where neither the
+  text, its kind nor its format bounds it.
 - **59d, done with 59a.** Kinds of a project's own, declared once and used by its
   models: `A TaxCode is text of exactly 16 characters …, personal data.`
 - **59e.** Kinds in generated forms and interfaces (step 51): the right keyboard

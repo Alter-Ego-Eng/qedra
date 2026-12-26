@@ -159,6 +159,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Country.code",
@@ -185,6 +186,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Country.open",
@@ -229,6 +231,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Customer.name",
@@ -255,6 +258,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Customer.blocked",
@@ -285,6 +289,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The heaviest delivery the customer accepts.",
           "format": null,
           "id": "Customer.heaviest",
@@ -322,6 +327,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The weights the customer asked for lately.",
           "format": null,
           "id": "Customer.recentWeights",
@@ -529,6 +535,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Delivery.weight",
@@ -566,6 +573,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Delivery.destination",
@@ -596,6 +604,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The heaviest weight the customer accepted when the delivery shipped.",
           "format": null,
           "id": "Delivery.allowance",
@@ -1166,6 +1175,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -1195,6 +1205,7 @@
   ],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

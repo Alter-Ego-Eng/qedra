@@ -49,6 +49,29 @@ A model that declares a kind with the name of a shipped one uses its own:
 `A PersonName is text of at most 40 characters.` changes `person name` in that
 model, and in the models that use it.
 
+## The texts that say nothing
+
+A model may state, once, the most characters of the texts that say nothing
+themselves:
+
+```tuml
+Model Notes, version 1.
+
+A text has at most 200 characters unless it says otherwise.
+
+A Note has:
+  - line: text
+  - body: text of at most 9000 characters
+  - author email: email address
+```
+
+`line` holds 200 characters at most, and so does a plain `text` parameter. A
+text with a length of its own, by its kind or by a format that bounds it, keeps
+it. Nothing has a maximum unless the model says so: without this sentence, a
+plain `text` has none, and generating for a target that takes texts from outside
+warns (`Gen.TextMaximum`). The sentence is about the model it is in, not about
+the models it uses. A patch adds it with `Add:` and changes it with `Replace:`.
+
 ## What qed does not do
 
 - **It does not guess.** `name: text` stays a plain text: `name` may be a ship's.

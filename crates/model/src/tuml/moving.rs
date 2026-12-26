@@ -136,6 +136,7 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
         None => (
             Model {
                 formats: Vec::new(),
+                text_maximum: None,
                 ir_version: source.ir_version,
                 name: mv.to.clone(),
                 version: 1,
@@ -246,7 +247,11 @@ pub fn apply(file: &Path, text: &str, mv: &Move) -> Result<Moved, String> {
             .classes
             .iter()
             .filter(|c| moved.contains(&c.id))
-            .cloned(),
+            .cloned()
+            .map(|mut c| {
+                crate::kinds::state_lengths(&mut c);
+                c
+            }),
     );
     target.associations.extend(
         source

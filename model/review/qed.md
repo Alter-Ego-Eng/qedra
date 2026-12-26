@@ -35,6 +35,7 @@ classDiagram
     description: optional text
     uses: list of text
     libraries: list of text
+    text maximum: optional integer
   }
   class Enum {
     id: identifier
@@ -65,6 +66,7 @@ classDiagram
     minimum length: optional integer
     creator: boolean
     sensitivity: optional Sensitivity
+    default length: boolean
   }
   class Association {
     id: identifier
@@ -331,6 +333,11 @@ Attributes:
   What each actor may do (UML's use cases, each with its actor: `An
   Editor may create, change and delete a Project of its team.`).
 
+- **text maximum**: optional integer
+
+  The most characters of a text that says nothing itself (`A text has
+  at most 200 characters unless it says otherwise.`).
+
 Rules:
 
 - **a superclass is a class**: for each class of the classes, the superclass of the class is absent or (there is a parent of the classes such that the id of the parent is equal to the superclass of the class).
@@ -522,6 +529,10 @@ Attributes:
 - **named kind**: optional NamedKind
 
   The kind of text the attribute is declared of (`email address`).
+
+- **default length**: boolean
+
+  Whether its length is the model's text maximum, not one it states.
 
 Rules:
 

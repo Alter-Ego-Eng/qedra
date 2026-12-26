@@ -170,3 +170,64 @@ fn every_shipped_kind_is_read_by_each_of_its_names() {
         }
     }
 }
+
+const NOTES: &str = r#"Model Notes, version 1.
+
+A text has at most 200 characters unless it says otherwise.
+
+A RunId is text written as an uppercase letter then "-" then 2 digits.
+
+A Word is text written as one or more letters.
+
+A TaxCode is text of at most 16 characters.
+
+A Note has:
+  - line: text
+  - body: text of at most 9000 characters
+  - lines: list of at most 5 text
+  - email: email address
+  - run: text written as a RunId
+  - word: word
+  - title: title
+  - code: tax code of at most 200 characters
+  - size: integer from 0 to 9
+
+Query notes like with wanted (text):
+  each Note such that the line is equal to the wanted.
+"#;
+
+#[test]
+fn a_model_states_the_most_characters_of_its_texts() {
+    let text = NOTES;
+    let m = tuml::parse(text).unwrap();
+    assert_eq!(tuml::print(&m).unwrap(), text);
+    assert_eq!(tuml::format(text).unwrap(), text);
+    let length = |n: &str| (attr(&m, n).length, attr(&m, n).default_length);
+    assert_eq!(length("line"), (Some(200), true));
+    assert_eq!(length("lines"), (Some(200), true));
+    // What says its own, or has one by its kind, keeps it.
+    assert_eq!(length("body"), (Some(9000), false));
+    assert_eq!(length("email"), (Some(254), false));
+    // A format that bounds a text says otherwise; one that does not, not.
+    assert_eq!(length("run"), (None, false));
+    assert_eq!(length("word"), (Some(200), true));
+    assert_eq!(length("size"), (None, false));
+    assert_eq!(m.queries[0].params[0].length, Some(200));
+    // More than its kind says is its own, though the model says it too.
+    assert_eq!(length("code"), (Some(200), false));
+    // The same number, stated: printed once.
+    let again = text.replace("- line: text", "- line: text of at most 200 characters");
+    assert_eq!(tuml::print(&tuml::parse(&again).unwrap()).unwrap(), text);
+}
+
+#[test]
+fn a_patch_changes_the_most_characters_of_the_texts_that_say_nothing() {
+    let text = NOTES;
+    let change = "Patch for Notes, version 1.\n\nReplace:\n  A text has at most 80 characters unless it says otherwise.\n";
+    let m = tuml::apply(text, change).unwrap();
+    assert_eq!(attr(&m, "line").length, Some(80));
+    assert_eq!(attr(&m, "body").length, Some(9000));
+    let twice = change.replace("Replace:", "Add:");
+    let e = tuml::apply(text, &twice).unwrap_err().to_string();
+    assert!(e.contains("use \"Replace:\""), "{e}");
+}

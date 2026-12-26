@@ -271,6 +271,15 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
         Decl::Instance(new) => instances::add(doc, new, d)?,
         Decl::Preference(_) => preferences::add(doc, d)?,
         Decl::Actor(_) | Decl::Right(_) => roles::add(doc, d)?,
+        Decl::TextMaximum { pos, .. } => {
+            if doc.decls.iter().any(|e| kind(e) == kind(d)) {
+                return Err(Error::at(
+                    *pos,
+                    "the model states the most characters of a text; use \"Replace:\" to change it",
+                ));
+            }
+            doc.decls.push(d.clone());
+        }
         Decl::Format { name, .. } => match find_top(doc, &name.text) {
             None => doc.decls.push(d.clone()),
             Some(i) => return Err(already(name, &doc.decls[i])),
@@ -636,6 +645,11 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             instances::find(doc, &i.name.text),
             i.name.pos,
             format!("instance {}", i.name.text),
+        ),
+        Decl::TextMaximum { pos, .. } => (
+            doc.decls.iter().position(|e| kind(e) == kind(d)),
+            *pos,
+            kind(d).to_string(),
         ),
         Decl::Code { name, pos, .. } => (
             doc.decls.iter().position(|e| same_code(e, d)),

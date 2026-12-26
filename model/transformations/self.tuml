@@ -64,6 +64,7 @@ Make a Model from a Model:
   - instances: the instances of the model
   - preferences: the preferences of the model
   - formats: the formats of the model
+  - text maximum: the text maximum of the model
   - actors: the actors of the model
   - rights: the rights of the model
 
@@ -113,6 +114,7 @@ Make an Attribute from a StateMachine and a Class:
   - creator: false
   - sensitivity: nothing
   - named kind: nothing
+  - default length: false
 
 Make an EnumTypeRef from a StateMachine:
   - target: the name of the state machine

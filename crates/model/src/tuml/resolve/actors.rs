@@ -145,6 +145,7 @@ impl Resolver {
         out.element = Some(v.clone());
         if let Some(c) = &h.condition {
             let params = [Parameter {
+                default_length: false,
                 named_kind: None,
                 sensitivity: None,
                 minimum_length: None,

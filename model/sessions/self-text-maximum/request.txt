@@ -1,0 +1,1 @@
+A model may state the most characters of a text that says nothing itself.

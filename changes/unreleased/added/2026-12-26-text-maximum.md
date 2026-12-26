@@ -1,0 +1,1 @@
+- A model may state the most characters of the texts that say nothing themselves: `A text has at most 200 characters unless it says otherwise.`

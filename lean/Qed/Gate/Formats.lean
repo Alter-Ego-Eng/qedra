@@ -121,13 +121,15 @@ structure TextSite where
   format : Option Id
   mark : Option Sensitivity := none
   kind : Option Qed.Types.NamedKind := none
+  /-- The length is the model's text maximum. -/
+  default : Bool := false
 
 def ofParam (element what : String) (p : Parameter) : TextSite :=
-  ⟨element, what, p.type, p.minimumLength, p.length, p.format, p.sensitivity, p.namedKind⟩
+  ⟨element, what, p.type, p.minimumLength, p.length, p.format, p.sensitivity, p.namedKind, p.defaultLength⟩
 
 def textSites (m : Model) : List TextSite :=
   (allAttrs m).map (fun a => ⟨a.id, s!"the {words a.name}", a.type, a.minimumLength, a.length, a.format,
-    a.sensitivity, a.namedKind⟩)
+    a.sensitivity, a.namedKind, a.defaultLength⟩)
   ++ m.operations.toList.flatMap (fun o =>
       o.params.toList.map (fun p => ofParam o.id s!"the parameter {words p.name}" p)
       ++ [ofParam o.id "the result" o.result])
@@ -220,7 +222,7 @@ def writtenCheck (m : Model) (s : TextSite) : Option Diagnostic :=
 kind's length, format and mark wherever it does not state its own. -/
 def KindOk (m : Model) (s : TextSite) : Prop :=
   ∀ k, s.kind = some k → s.type = textT ∧ ∃ f, findFormat m k.kind = some f
-    ∧ (k.ownLength = false → s.most = f.length)
+    ∧ (k.ownLength = false → s.default = true ∨ s.most = f.length)
     ∧ (k.ownMinimum = false → s.least = f.minimumLength)
     ∧ (k.ownFormat = false → s.format = if f.pattern.isSome then some f.id else none)
     ∧ (k.ownMark = false → s.mark = f.sensitivity)
@@ -234,7 +236,7 @@ instance (m : Model) (s : TextSite) : Decidable (KindOk m s) := by
     | none => exact isFalse (fun H => by obtain ⟨_, f, h, _⟩ := H k rfl; rw [hf] at h; cases h)
     | some f =>
       exact if h : s.type = textT
-          ∧ (k.ownLength = false → s.most = f.length)
+          ∧ (k.ownLength = false → s.default = true ∨ s.most = f.length)
           ∧ (k.ownMinimum = false → s.least = f.minimumLength)
           ∧ (k.ownFormat = false → s.format = if f.pattern.isSome then some f.id else none)
           ∧ (k.ownMark = false → s.mark = f.sensitivity) then
@@ -242,6 +244,14 @@ instance (m : Model) (s : TextSite) : Decidable (KindOk m s) := by
       else isFalse (fun H => h (by
         obtain ⟨ht, g, hg, hrest⟩ := H k rfl
         rw [hf] at hg; cases hg; exact ⟨ht, hrest⟩))
+
+/-- A length that is the model's text maximum (`A text has at most 200
+characters unless it says otherwise.`) is on a text, and is that one. -/
+def DefaultOk (m : Model) (s : TextSite) : Prop :=
+  s.default = true → s.type = textT ∧ m.textMaximum.isSome = true ∧ s.most = m.textMaximum
+
+instance (m : Model) (s : TextSite) : Decidable (DefaultOk m s) := by
+  unfold DefaultOk; infer_instance
 
 /-- A list parameter that holds at least some values holds at least one,
 and no more than its maximum. Generated from the rule "a list parameter
@@ -254,7 +264,7 @@ def Spec (m : Model) : Prop :=
   ∧ (∀ f ∈ m.formats.toList, f.theNameOfATextFormatIsAnIdentifier)
   ∧ (∀ s ∈ textSites m, BoundsOk s)
   ∧ (∀ s ∈ textSites m, writtenCheck m s = none)
-  ∧ (∀ s ∈ textSites m, KindOk m s)
+  ∧ (∀ s ∈ textSites m, KindOk m s ∧ DefaultOk m s)
   ∧ (∀ q ∈ listParams m, ListMinimumOk q.2)
 
 /-! ## Checks -/
@@ -277,8 +287,8 @@ def boundsOk (s : TextSite) : Option Diagnostic :=
     "write \"text of at least N and at most M characters\" with 1 ≤ N < M, or \"exactly N\"")
 
 def kindOk (m : Model) (s : TextSite) : Option Diagnostic :=
-  require (KindOk m s) (err s.element ModelRule.RKind
-    s!"{s.what} does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own"
+  require (KindOk m s ∧ DefaultOk m s) (err s.element ModelRule.RKind
+    s!"{s.what} does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum"
     "print the model again from its text (`qed parse`): qed fills in what a kind says")
 
 def listMinimumOk (q : Operation × Parameter) : Option Diagnostic :=

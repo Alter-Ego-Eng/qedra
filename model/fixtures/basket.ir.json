@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Basket.items",
@@ -41,6 +42,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Basket.heavy",
@@ -78,6 +80,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Basket.load",
@@ -174,6 +177,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -358,6 +362,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

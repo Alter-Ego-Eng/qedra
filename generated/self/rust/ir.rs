@@ -181,6 +181,9 @@ pub struct Model {
     /// What each actor may do (UML's use cases, each with its actor: `An
     /// Editor may create, change and delete a Project of its team.`).
     pub rights: Vec<Right>,
+    /// The most characters of a text that says nothing itself (`A text has
+    /// at most 200 characters unless it says otherwise.`).
+    pub text_maximum: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -278,6 +281,8 @@ pub struct Attribute {
     pub sensitivity: Option<Sensitivity>,
     /// The kind of text the attribute is declared of (`email address`).
     pub named_kind: Option<NamedKind>,
+    /// Whether its length is the model's text maximum, not one it states.
+    pub default_length: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

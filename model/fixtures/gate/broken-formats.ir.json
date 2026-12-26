@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": "RunId",
           "id": "Run.shortId",
@@ -34,6 +35,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": "RunId",
           "id": "Run.longId",
@@ -60,6 +62,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": "RunId",
           "id": "Run.count",
@@ -205,6 +208,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": 9,
@@ -223,6 +227,7 @@
         {
           "capacity": 3,
           "decimals": null,
+          "defaultLength": false,
           "fewest": 5,
           "format": null,
           "length": 10,
@@ -241,6 +246,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": "Missing",
           "length": 9,
@@ -261,6 +267,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -289,6 +296,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

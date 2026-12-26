@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Box.level",
@@ -45,6 +46,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Box.name",
@@ -75,6 +77,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Box.items",
@@ -108,6 +111,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Box.flag",
@@ -187,6 +191,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -242,6 +247,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -332,6 +338,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -350,6 +357,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -370,6 +378,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -404,6 +413,7 @@
         {
           "capacity": 3,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -431,6 +441,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -459,6 +470,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

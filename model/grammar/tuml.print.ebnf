@@ -57,7 +57,8 @@ uses_list returns Head =
         [ libraries+=WORD { ? glue ? "," libraries+=WORD } "and" ] lastLibrary=WORD ) ;
 
 block returns Block =
-    #CodeDeclaration code_declaration
+    #TextMaximum text_maximum
+  | #CodeDeclaration code_declaration
   | #Enumeration enumeration
   | #FormatDeclaration format_declaration
   | #ActorDeclaration actor_declaration
@@ -72,6 +73,12 @@ block returns Block =
   | #RequirementDeclaration requirement_declaration
   | #PreferenceDeclaration preference_declaration
   | #InstanceDeclaration instance_declaration ;
+
+(* `A text has at most 200 characters unless it says otherwise.`: the most
+   characters of the texts that say nothing themselves. *)
+text_maximum returns TextMaximum =
+    "A" "text" "has" "at" "most" length=NATURAL "characters"
+    "unless" "it" "says" "otherwise" ? glue ? "." ? newline ? ;
 
 (* `A Basket is defined in code.`, `Operation place order is defined in
    code.` *)

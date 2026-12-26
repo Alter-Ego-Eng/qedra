@@ -11,6 +11,7 @@
 //! target; `character` is any character but a line break.
 
 use qed_model::ir::{CharacterKind, Model, Pattern, TextFormat};
+pub use qed_model::kinds::{longest, shortest};
 
 /// The pattern as a regular expression, not anchored: a target matches it
 /// against the whole text (`re.fullmatch`, or `^(?:…)$`).
@@ -119,39 +120,6 @@ fn characters(kinds: &[CharacterKind], others: Option<&str>) -> String {
     }
     out.push(']');
     out
-}
-
-/// The fewest characters a text the pattern matches has.
-pub fn shortest(p: &Pattern) -> i64 {
-    match p {
-        Pattern::PatternText { text } => text.chars().count() as i64,
-        Pattern::PatternCharacters { .. } => 1,
-        Pattern::PatternRepeat {
-            pattern, minimum, ..
-        } => minimum.max(&0) * shortest(pattern),
-        Pattern::PatternSequence { parts } => parts.iter().map(shortest).sum(),
-        Pattern::PatternChoice { choices } => choices.iter().map(shortest).min().unwrap_or(0),
-    }
-}
-
-/// The most characters a text the pattern matches has; `None`: no limit.
-pub fn longest(p: &Pattern) -> Option<i64> {
-    match p {
-        Pattern::PatternText { text } => Some(text.chars().count() as i64),
-        Pattern::PatternCharacters { .. } => Some(1),
-        Pattern::PatternRepeat {
-            pattern, maximum, ..
-        } => match (maximum, longest(pattern)) {
-            (_, Some(0)) => Some(0),
-            (Some(m), Some(l)) => Some(m * l),
-            _ => None,
-        },
-        Pattern::PatternSequence { parts } => parts.iter().map(longest).sum(),
-        Pattern::PatternChoice { choices } => choices
-            .iter()
-            .map(longest)
-            .try_fold(0, |a, b| Some(a.max(b?))),
-    }
 }
 
 /// The largest count written in the pattern (`{n,m}`): some engines bound

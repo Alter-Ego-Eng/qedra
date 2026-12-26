@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-text-maximum/before.tuml",
+  "change": "A model may state the most characters of a text that says nothing itself.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  A Model has:\n    - text maximum: optional integer\n      > The most characters of a text that says nothing itself (`A text has\n      > at most 200 characters unless it says otherwise.`).\n\n  An Attribute has:\n    - default length: boolean\n      > Whether its length is the model's text maximum, not one it states.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

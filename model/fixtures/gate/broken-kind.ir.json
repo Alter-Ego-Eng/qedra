@@ -21,6 +21,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Leaf.value",
@@ -68,6 +69,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Pair.left",
@@ -94,6 +96,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Pair.right",
@@ -134,6 +137,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Group.items",
@@ -174,6 +178,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Other.value",
@@ -320,6 +325,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -338,6 +344,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -365,6 +372,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -465,6 +473,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -483,6 +492,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -510,6 +520,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -531,6 +542,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

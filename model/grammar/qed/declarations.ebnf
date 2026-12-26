@@ -15,7 +15,8 @@ libraries = "the" ( "library" | "libraries" ) UPPER { ( "," | "and" ) UPPER } ;
 code_element = ( article UPPER "is" "defined" "in" UPPER "." | article ( UPPER | STRING ) "is" "defined" "in" "code" "." | "Operation" ( name | STRING ) "is" "defined" "in" "code" "." ) [ description ] ;
 
 declaration =
-    enumeration
+    text_maximum
+  | enumeration
   | format_declaration
   | class
   | rule
@@ -108,6 +109,10 @@ article = "A" | "An" ;
    also called FiscalCode, is text of exactly 16 characters, personal
    data.` *)
 format_declaration = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] "is" "text" format_facts "." [ description ] ;
+
+(* `A text has at most 200 characters unless it says otherwise.` (step 59):
+   once in a model, for the texts that say nothing themselves. *)
+text_maximum = "A" "text" "has" "at" "most" NUMBER "characters" "unless" "it" "says" "otherwise" "." ;
 
 format_facts =
     text_length [ "written" "as" pattern ] [ "," sensitivity ]

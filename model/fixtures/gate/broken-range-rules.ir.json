@@ -8,6 +8,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.code",
@@ -34,6 +35,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.level",
@@ -67,6 +69,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.note",
@@ -93,6 +96,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.ratio",
@@ -126,6 +130,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Sensor.flag",
@@ -197,6 +202,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -222,6 +228,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": -1,
@@ -264,6 +271,7 @@
                 {
                   "capacity": null,
                   "decimals": null,
+                  "defaultLength": false,
                   "fewest": null,
                   "format": null,
                   "length": null,
@@ -320,6 +328,7 @@
         {
           "capacity": 8,
           "decimals": null,
+          "defaultLength": false,
           "fewest": 0,
           "format": null,
           "length": null,
@@ -347,6 +356,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -381,6 +391,7 @@
         {
           "capacity": 8,
           "decimals": null,
+          "defaultLength": false,
           "fewest": 9,
           "format": null,
           "length": null,
@@ -408,6 +419,7 @@
       "result": {
         "capacity": null,
         "decimals": null,
+        "defaultLength": false,
         "fewest": null,
         "format": null,
         "length": null,
@@ -465,6 +477,7 @@
         {
           "capacity": null,
           "decimals": null,
+          "defaultLength": false,
           "fewest": null,
           "format": null,
           "length": null,
@@ -494,6 +507,7 @@
   ],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

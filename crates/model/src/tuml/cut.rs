@@ -80,6 +80,7 @@ pub(crate) fn key(d: &Decl) -> String {
         Decl::Enum { name, .. } | Decl::Class { name, .. } | Decl::Format { name, .. } => {
             format!("type {}", name.text)
         }
+        Decl::TextMaximum { .. } => "text maximum".into(),
         Decl::Association { name, .. } => format!("association {}", name.text),
         Decl::Rule { name, context, .. } => format!("rule {} \"{name}\"", context.text),
         Decl::StateMachine { name, context, .. } => {

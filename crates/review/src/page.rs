@@ -107,10 +107,17 @@ fn mark(sensitivity: Option<&Sensitivity>) -> Option<&'static str> {
 
 /// The kinds of text the model declares or names, each with what it says.
 fn kinds(s: &mut String, model: &Model) -> Result<(), PrintError> {
-    if model.formats.is_empty() {
+    let most = tuml::text_maximum(model)?;
+    if model.formats.is_empty() && most.is_none() {
         return Ok(());
     }
     s.push_str("## Kinds of text\n\n");
+    if let Some(most) = most {
+        s.push_str(&format!("{most}\n\n"));
+    }
+    if model.formats.is_empty() {
+        return Ok(());
+    }
     let mut items: Vec<Item> = Vec::new();
     for f in &model.formats {
         let text = tuml::format_text(f)?;

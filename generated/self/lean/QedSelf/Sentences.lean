@@ -613,6 +613,8 @@ inductive Block where
   /-- `An Editor may create, change and delete a Project of its team.`, or
     `A Viewer may query the team projects.` -/
   | RightDeclaration (article : String) (actor : String) (actions : Array String) (lastAction : Option String) (className : Option String) (ownerEnd : Option String) (query : Option String) (caller : Option String) (description : Option String)
+  /-- `A text has at most 200 characters unless it says otherwise.` -/
+  | TextMaximum (length : Int)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 partial def Block.toJsonImpl : Block → Json
@@ -631,6 +633,7 @@ partial def Block.toJsonImpl : Block → Json
   | .FormatDeclaration article name otherNames length minimumLength exactLength parts personal secret description => .obj #[("FormatDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("otherNames", (Json.ofArray toJson) otherNames), ("length", (Json.ofOption toJson) length), ("minimumLength", (Json.ofOption toJson) minimumLength), ("exactLength", (Json.ofOption toJson) exactLength), ("parts", (Json.ofArray toJson) parts), ("personal", toJson personal), ("secret", toJson secret), ("description", (Json.ofOption toJson) description)])]
   | .ActorDeclaration article name general holders description => .obj #[("ActorDeclaration", .obj #[("article", toJson article), ("name", toJson name), ("general", (Json.ofOption toJson) general), ("holders", (Json.ofArray toJson) holders), ("description", (Json.ofOption toJson) description)])]
   | .RightDeclaration article actor actions lastAction className ownerEnd query caller description => .obj #[("RightDeclaration", .obj #[("article", toJson article), ("actor", toJson actor), ("actions", (Json.ofArray toJson) actions), ("lastAction", (Json.ofOption toJson) lastAction), ("className", (Json.ofOption toJson) className), ("ownerEnd", (Json.ofOption toJson) ownerEnd), ("query", (Json.ofOption toJson) query), ("caller", (Json.ofOption toJson) caller), ("description", (Json.ofOption toJson) description)])]
+  | .TextMaximum length => .obj #[("TextMaximum", .obj #[("length", toJson length)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -652,6 +655,7 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "FormatDeclaration" => return .FormatDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "otherNames") (← body.getWith (Json.toOption fromJson?) "length") (← body.getWith (Json.toOption fromJson?) "minimumLength") (← body.getWith (Json.toOption fromJson?) "exactLength") (← body.getWith (Json.toArray fromJson?) "parts") (← body.getWith fromJson? "personal") (← body.getWith fromJson? "secret") (← body.getWith (Json.toOption fromJson?) "description")
   | "ActorDeclaration" => return .ActorDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "name") (← body.getWith (Json.toOption fromJson?) "general") (← body.getWith (Json.toArray fromJson?) "holders") (← body.getWith (Json.toOption fromJson?) "description")
   | "RightDeclaration" => return .RightDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "actor") (← body.getWith (Json.toArray fromJson?) "actions") (← body.getWith (Json.toOption fromJson?) "lastAction") (← body.getWith (Json.toOption fromJson?) "className") (← body.getWith (Json.toOption fromJson?) "ownerEnd") (← body.getWith (Json.toOption fromJson?) "query") (← body.getWith (Json.toOption fromJson?) "caller") (← body.getWith (Json.toOption fromJson?) "description")
+  | "TextMaximum" => return .TextMaximum (← body.getWith fromJson? "length")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

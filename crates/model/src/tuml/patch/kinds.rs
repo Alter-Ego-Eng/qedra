@@ -17,6 +17,7 @@ pub(super) fn top_name(d: &Decl) -> Option<&str> {
 pub(super) fn kind(d: &Decl) -> &'static str {
     match d {
         Decl::Enum { .. } => "an enumeration",
+        Decl::TextMaximum { .. } => "the most characters of a text",
         Decl::Format { .. } => "a text format",
         Decl::Class { .. } => "a class",
         Decl::Association { .. } => "an association",

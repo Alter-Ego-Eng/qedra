@@ -360,7 +360,8 @@ pub use print::{Detail, Element, ElementKind, PrintError, article, summary};
 pub(crate) use printed::collected;
 pub use printed::{
     attribute_type, code_line, condition_text, elements, end_line, format_text, guard_condition,
-    header, instance_text, query_text, rule_condition, trace_item, transition_label, value_text,
+    header, instance_text, query_text, rule_condition, text_maximum, trace_item, transition_label,
+    value_text,
 };
 
 /// Print an IR model with descriptions in full, as a summary, or not at all.

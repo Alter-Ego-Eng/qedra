@@ -123,6 +123,8 @@ struct Resolver {
     supers: BTreeMap<String, Option<String>>,
     /// The kinds of texts declared here or in a model used, by name.
     formats: BTreeMap<String, TextFormat>,
+    /// The most characters of a text that says nothing itself.
+    text_maximum: Option<i64>,
     /// Every top-level name (types and associations share one namespace).
     names: BTreeSet<String>,
     /// Problems found so far, in the order found.
@@ -344,6 +346,14 @@ impl Resolver {
         let mut class_count = imported;
         for decl in &doc.decls {
             match decl {
+                Decl::TextMaximum { most, pos } => {
+                    if self.text_maximum.replace(*most).is_some() {
+                        self.note(Error::at(
+                            *pos,
+                            "the most characters of a text is stated twice",
+                        ));
+                    }
+                }
                 Decl::Format { name, synonyms, .. } => {
                     for n in std::iter::once(name).chain(synonyms) {
                         if let Err(e) = self.declare_unique(&n.text, n.pos) {
@@ -415,6 +425,7 @@ impl Resolver {
     fn param(&self, p: &ParamDecl) -> Result<Parameter, Error> {
         let text = self.text_of(&texts::Written {
             pos: p.name.pos,
+            text: p.ty.text == "text",
             kind: p.kind.as_ref(),
             length: p.length,
             min_length: p.min_length,
@@ -423,6 +434,7 @@ impl Resolver {
         })?;
         Ok(Parameter {
             named_kind: text.named_kind,
+            default_length: text.default_length,
             sensitivity: text.sensitivity,
             unit: unit(p.unit.as_ref())?,
             decimals: p.decimals.map(i64::from),
@@ -590,6 +602,7 @@ impl Resolver {
         }
         let text = self.text_of(&texts::Written {
             pos: decl.name.pos,
+            text: ty.text == "text",
             kind: named.as_ref(),
             length: *length,
             min_length: *min_length,
@@ -599,6 +612,7 @@ impl Resolver {
         Ok(Attribute {
             creator: decl.creator,
             named_kind: text.named_kind,
+            default_length: text.default_length,
             sensitivity: text.sensitivity,
             minimum_length: text.minimum_length,
             format: text.format,

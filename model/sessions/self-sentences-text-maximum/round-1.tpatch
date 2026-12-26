@@ -1,0 +1,6 @@
+Patch for Sentences, version 1.
+
+Add:
+  A TextMaximum is a kind of Block and has:
+  > `A text has at most 200 characters unless it says otherwise.`
+    - length: integer

@@ -222,6 +222,7 @@ fn write_models(g: &Graph, out: &Path) -> Result<usize> {
         }
         let model = Model {
             formats: Vec::new(),
+            text_maximum: None,
             ir_version: qed_model::IR_VERSION,
             name: name.clone(),
             version: 1,

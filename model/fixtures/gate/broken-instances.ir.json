@@ -99,6 +99,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "House.name",
@@ -125,6 +126,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The area of the plot the house stands on.",
           "format": null,
           "id": "House.plotArea",
@@ -258,6 +260,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Room.name",
@@ -284,6 +287,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Room.use",
@@ -310,6 +314,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The floor area.",
           "format": null,
           "id": "Room.area",
@@ -343,6 +348,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The floor the room is on; 0 is the ground floor.",
           "format": null,
           "id": "Room.level",
@@ -477,6 +483,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Opening.kind",
@@ -503,6 +510,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": null,
           "format": null,
           "id": "Opening.facing",
@@ -529,6 +537,7 @@
         {
           "creator": false,
           "decimals": null,
+          "defaultLength": false,
           "description": "The clear width.",
           "format": null,
           "id": "Opening.width",
@@ -1123,6 +1132,7 @@
   "queries": [],
   "requirements": [],
   "rights": [],
+  "textMaximum": null,
   "uses": [],
   "version": 1
 }

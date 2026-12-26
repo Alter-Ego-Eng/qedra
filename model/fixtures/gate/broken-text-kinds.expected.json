@@ -16,28 +16,35 @@
   {
     "element": "Customer.email",
     "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
-    "message": "the email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "message": "the email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum",
     "rule": "R.Kind",
     "severity": "Error"
   },
   {
     "element": "Customer.otherEmail",
     "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
-    "message": "the other email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "message": "the other email does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum",
     "rule": "R.Kind",
     "severity": "Error"
   },
   {
     "element": "Customer.taxCode",
     "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
-    "message": "the tax code does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "message": "the tax code does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum",
     "rule": "R.Kind",
     "severity": "Error"
   },
   {
     "element": "Customer.title",
     "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
-    "message": "the title does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own",
+    "message": "the title does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum",
+    "rule": "R.Kind",
+    "severity": "Error"
+  },
+  {
+    "element": "Customer.motto",
+    "hint": "print the model again from its text (`qed parse`): qed fills in what a kind says",
+    "message": "the motto does not have what its kind of text says: the kind is not in the model, or its length, format or mark differs and is not stated as its own, or its length is not the model's text maximum",
     "rule": "R.Kind",
     "severity": "Error"
   },

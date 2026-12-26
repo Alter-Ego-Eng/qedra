@@ -35,6 +35,7 @@ pub fn positions(doc: &Document) -> SourceMap {
                     );
                 }
             }
+            Decl::TextMaximum { .. } => {}
             Decl::Format { name, .. } => put(name.text.clone(), name.pos),
             Decl::Enum { name, literals, .. } => {
                 put(name.text.clone(), name.pos);

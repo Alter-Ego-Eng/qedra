@@ -243,6 +243,8 @@ pub enum Block {
         caller: Option<String>,
         description: Option<String>,
     },
+    /// `A text has at most 200 characters unless it says otherwise.`
+    TextMaximum { length: i64 },
 }
 
 /// A value of an enumeration with its other names: `Eco (also called

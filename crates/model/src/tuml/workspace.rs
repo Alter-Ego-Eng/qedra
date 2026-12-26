@@ -170,7 +170,9 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
         use super::syntax::Decl;
         let names = pass(
             |d| match d {
-                Decl::Enum { .. } | Decl::Format { .. } => Some(d.clone()),
+                Decl::Enum { .. } | Decl::Format { .. } | Decl::TextMaximum { .. } => {
+                    Some(d.clone())
+                }
                 Decl::Class {
                     name,
                     synonyms,
@@ -196,7 +198,10 @@ pub fn used_models_of(file: &Path, text: String) -> Result<Vec<Model>, String> {
             |d| {
                 matches!(
                     d,
-                    Decl::Enum { .. } | Decl::Class { .. } | Decl::Format { .. }
+                    Decl::Enum { .. }
+                        | Decl::Class { .. }
+                        | Decl::Format { .. }
+                        | Decl::TextMaximum { .. }
                 )
                 .then(|| d.clone())
             },
@@ -352,6 +357,21 @@ pub fn compose(model: &Model, used: &[Model]) -> Model {
         own.extend(used.iter().flat_map(|m| part(m).clone()));
     }
     let mut out = model.clone();
+    // Their text maximum is not this model's: their lengths are stated.
+    let used: Vec<Model> = used
+        .iter()
+        .cloned()
+        .map(|mut m| {
+            m.classes.iter_mut().for_each(crate::kinds::state_lengths);
+            let operations = m.operations.iter_mut();
+            operations
+                .flat_map(|o| o.params.iter_mut().chain([&mut o.result]))
+                .chain(m.queries.iter_mut().flat_map(|q| &mut q.params))
+                .for_each(crate::kinds::state_length);
+            m
+        })
+        .collect();
+    let used = &used[..];
     // A type named before it is known is replaced by the class itself.
     let present: std::collections::BTreeSet<String> = used
         .iter()

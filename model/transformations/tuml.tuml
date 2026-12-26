@@ -17,7 +17,7 @@ The scale of an Attribute is (the decimals of the attribute if the attribute has
 
 The scale of a Parameter is (the decimals of the parameter if the parameter has a decimals, the decimals of the range of the parameter if the parameter has a range and the range of the parameter has a decimals, otherwise 0).
 
-The stated length of an Attribute is (nothing if the attribute has a named kind and the own length of the named kind of the attribute is equal to false, otherwise the length of the attribute).
+The stated length of an Attribute is (nothing if the default length of the attribute is equal to true, nothing if the attribute has a named kind and the own length of the named kind of the attribute is equal to false, otherwise the length of the attribute).
 > What the attribute says itself, rather than its kind (`email address`).
 
 The stated minimum of an Attribute is (nothing if the attribute has a named kind and the own minimum of the named kind of the attribute is equal to false, otherwise the minimum length of the attribute).
@@ -26,7 +26,7 @@ The stated format of an Attribute is (nothing if the attribute has a named kind 
 
 The stated mark of an Attribute is (nothing if the attribute has a named kind and the own mark of the named kind of the attribute is equal to false, otherwise the sensitivity of the attribute).
 
-The stated length of a Parameter is (nothing if the parameter has a named kind and the own length of the named kind of the parameter is equal to false, otherwise the length of the parameter).
+The stated length of a Parameter is (nothing if the default length of the parameter is equal to true, nothing if the parameter has a named kind and the own length of the named kind of the parameter is equal to false, otherwise the length of the parameter).
 
 The stated minimum of a Parameter is (nothing if the parameter has a named kind and the own minimum of the named kind of the parameter is equal to false, otherwise the minimum length of the parameter).
 
@@ -58,11 +58,14 @@ Refuse a Parameter if the parameter has a fewest and the parameter has no capaci
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (a FormatDeclaration from each format of the formats of the model such that the shipped of the format is equal to false) followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
+  - blocks: (a TextMaximum from the model if the model has a text maximum, otherwise nothing) followed by a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (a FormatDeclaration from each format of the formats of the model such that the shipped of the format is equal to false) followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
     > In the order the canonical form has: the formats of texts after the
     > enumerations, the operations of the library before the classes, and each class followed by its operations,
     > derived attributes, rules and state machine; the actors and their
     > rights last.
+
+Make a TextMaximum from a Model:
+  - length: the text maximum of the model
 
 Make a Head from a Model:
   - name: the name of the model

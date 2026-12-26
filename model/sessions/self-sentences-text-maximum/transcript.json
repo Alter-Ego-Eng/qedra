@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-text-maximum/before.tuml",
+  "change": "Print and read the most characters of a text that says nothing itself.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  A TextMaximum is a kind of Block and has:\n  > `A text has at most 200 characters unless it says otherwise.`\n    - length: integer\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

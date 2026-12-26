@@ -67,6 +67,9 @@ A Model has:
   - rights: list of Right
     > What each actor may do (UML's use cases, each with its actor: `An
     > Editor may create, change and delete a Project of its team.`).
+  - text maximum: optional integer
+    > The most characters of a text that says nothing itself (`A text has
+    > at most 200 characters unless it says otherwise.`).
 
 Rule "a superclass is a class" for a Model:
   for each class of the classes, the superclass of the class is absent or (there is a parent of the classes such that the id of the parent is equal to the superclass of the class).
@@ -187,6 +190,8 @@ An Attribute has:
     > R.Secret).
   - named kind: optional NamedKind
     > The kind of text the attribute is declared of (`email address`).
+  - default length: boolean
+    > Whether its length is the model's text maximum, not one it states.
 
 Rule "the name of an attribute is an identifier" for an Attribute:
   the name starts with a lowercase letter and the name has only letters and digits.

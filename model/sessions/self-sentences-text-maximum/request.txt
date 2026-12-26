@@ -1,0 +1,1 @@
+Print and read the most characters of a text that says nothing itself.
