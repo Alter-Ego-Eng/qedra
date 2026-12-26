@@ -52,7 +52,9 @@ abbrev Env := List (String × Val)
 
 def lookup (env : Env) (n : String) : Option Val := (env.find? (·.1 == n)).map (·.2)
 
-def isTrue (v : Option Val) : Bool := v == some (.bool true)
+def isTrue : Option Val → Bool
+  | some (.bool true) => true
+  | _ => false
 
 /-- The truth value a value gives, if it gives one. -/
 def asBool : Option Val → Option Bool

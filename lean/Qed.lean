@@ -13,6 +13,7 @@ import Qed.Procedures
 import Qed.Refinement
 import Qed.Agreement
 import Qed.Agreement.Instances
+import Qed.Safety
 import Qed.Interpret
 import Qed.ViewGate
 import Qed.TraceGate
