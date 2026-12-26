@@ -265,14 +265,6 @@ impl<'t> Reader<'t> {
         Ok(Some(parts.made()))
     }
 
-    pub(crate) fn resume<T>(
-        &mut self,
-        _starts: &[&str],
-        read: fn(&mut Reader<'t>) -> Result<Option<T>, Error>,
-    ) -> Result<Option<T>, Error> {
-        read(self)
-    }
-
     /// The text from `start` to the next token, as written.
     fn written(&self, start: Pos) -> String {
         let at = |p: Pos| {

@@ -10,6 +10,7 @@ mod command;
 mod command_test;
 mod commands;
 mod conform;
+mod evaluate;
 mod impact;
 mod lift;
 mod lsp;
@@ -140,6 +141,7 @@ fn command_line() -> ExitCode {
             "--procedures",
             "--transformed",
         ] => view(file, target, true, true),
+        ["evaluate", model, facts, rest @ ..] => evaluate::run(model, facts, rest),
         ["ask", file, rest @ ..] => ask::run(file, rest),
         ["context", file] => context(file, "full"),
         ["context", file, "--detail", level] => context(file, level),

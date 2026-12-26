@@ -452,6 +452,10 @@ impl<'g> Compiler<'g> {
     /// The constant of the words `of`, objects of the rule `name`, begin
     /// with.
     fn starts(&mut self, name: &str, of: &str, words: &[String]) {
+        // The items of a list resume at the next item, not by their words.
+        if !self.out.contains(&starts_name(name)) {
+            return;
+        }
         self.line("");
         self.line(&format!(
             "/// The words {of} begins with: where reading resumes after an error."

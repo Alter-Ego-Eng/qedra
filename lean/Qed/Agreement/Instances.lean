@@ -4,7 +4,9 @@ value on an instance (`Qed.InstanceGate.eval`) and in the state the instance
 is in (`Qed.Ranges.eval`), it is the same value (`instance_eval`). Each may
 have none where the other has one: instances read the lists and the kinds of
 other objects, states do not. The same number may be written in two ways: an
-instance holds a whole decimal as an integer (`Rel`).
+instance holds a whole decimal as an integer (`Rel`). A state has no value for
+an attribute not given, and an instance has one (`absent`), so a comparison
+with it, false on an instance, has no value in the state: they do not differ.
 -/
 import Qed.Agreement
 import Qed.Gate.Instances
@@ -173,7 +175,7 @@ theorem total_from {m : Model} : ∀ {xs : List IVal} {ys : List RVal} {a s : In
     obtain ⟨t, ht, rfl⟩ := hs
     have hx : x = _ := h.1
     subst hx
-    simp only [List.foldlM_cons, InstanceGate.op2, Option.bind_eq_bind, Option.bind_some] at hv
+    simp only [List.foldlM_cons, InstanceGate.op2, InstanceGate.present2, Option.bind_eq_bind, Option.bind_some] at hv
     rw [total_from h.2 ht hv, Int.add_assoc]
   | [], _ :: _, _, _, _, h, _, _ => h.elim
   | _ :: _, [], _, _, _, h, _, _ => h.elim
@@ -276,7 +278,7 @@ theorem op2_num {m : Model} {op : BinaryOp} {a b v : IVal} {p q : Rat} {w : RVal
     cases b <;> simp only [numI, InstanceGate.number, Option.map_some, Option.map_none,
       Option.some.injEq, reduceCtorEq] at hb <;> subst hb <;>
     cases op <;> simp only [Ranges.decOp, Option.some.injEq, reduceCtorEq] at hv <;>
-    simp only [InstanceGate.op2, InstanceGate.number, Option.some.injEq] at h <;>
+    simp only [InstanceGate.op2, InstanceGate.present2, InstanceGate.number, Option.some.injEq] at h <;>
     subst h <;> subst hv <;>
     simp only [Rel, num_val, Ranges.val_add, Ranges.val_mul, sub_eq, eq_iff, Ranges.val_ofInt,
       ne_eq, decide_not] <;>
@@ -301,7 +303,7 @@ theorem op2_same {m : Model} {op : BinaryOp} {a b v : IVal} {x y w : RVal}
     cases op <;>
     simp only [Ranges.intOp, Ranges.boolOp, Ranges.otherOp, reduceCtorEq,
       Option.some.injEq] at hv <;>
-    simp only [InstanceGate.op2, Option.some.injEq] at h <;>
+    simp only [InstanceGate.op2, InstanceGate.present2, Option.some.injEq] at h <;>
     subst h <;> subst hv <;> simp [Rel]
 
 theorem asBoolI {o : Option IVal} {b : Bool} (h : InstanceGate.asBool o = some b) :

@@ -184,7 +184,8 @@ abbrev Env := List (String × Val)
 
 def lookup (env : Env) (v : String) : Option Val := (env.find? (·.1 == v)).map (·.2)
 
-def op2 : BinaryOp → Val → Val → Option Val
+/-- An operator on two values that are given. -/
+def present2 : BinaryOp → Val → Val → Option Val
   | .Add, .int a, .int b => some (.int (a + b))
   | .Sub, .int a, .int b => some (.int (a - b))
   | .Mul, .int a, .int b => some (.int (a * b))
@@ -196,13 +197,9 @@ def op2 : BinaryOp → Val → Val → Option Val
   | .Ne, .bool a, .bool b => some (.bool (decide (a ≠ b)))
   | .Ne, .lit a, .lit b => some (.bool (decide (a ≠ b)))
   | .Ne, .text a, .text b => some (.bool (decide (a ≠ b)))
-  -- Objects by their names; a value not given is no other's.
+  -- Objects by their names.
   | .Eq, .obj a, .obj b => some (.bool (decide (a = b)))
   | .Ne, .obj a, .obj b => some (.bool (decide (a ≠ b)))
-  | .Eq, .absent, .absent => some (.bool true)
-  | .Ne, .absent, .absent => some (.bool false)
-  | .Eq, .absent, _ | .Eq, _, .absent => some (.bool false)
-  | .Ne, .absent, _ | .Ne, _, .absent => some (.bool true)
   | .Lt, .int a, .int b => some (.bool (decide (a < b)))
   | .Le, .int a, .int b => some (.bool (decide (a ≤ b)))
   | .Gt, .int a, .int b => some (.bool (decide (a > b)))
@@ -223,6 +220,24 @@ def op2 : BinaryOp → Val → Val → Option Val
       | .Ge => some (.bool (y.le x))
       | _ => none
     | _, _ => none
+
+/-- Whether an operator compares its two sides. -/
+def compares : BinaryOp → Bool
+  | .Eq | .Ne | .Lt | .Le | .Gt | .Ge | .Earlier | .Later => true
+  | .Add | .Sub | .Mul | .Div | .Pow | .And | .Or => false
+
+/-- An operator on two values. A comparison that reads a value not given is
+false, `is not equal to` included, as in generated code
+(`docs/guide/language.md`, optional values). -/
+def op2 (op : BinaryOp) (a b : Val) : Option Val :=
+  match a, b with
+  | .absent, _ | _, .absent => if compares op then some (.bool false) else none
+  | a, b => present2 op a b
+
+/-- A comparison with a value not given holds of nothing. -/
+theorem op2_absent {op : BinaryOp} (h : compares op = true) (v : Val) :
+    op2 op .absent v = some (.bool false) ∧ op2 op v .absent = some (.bool false) := by
+  constructor <;> cases v <;> simp [op2, h]
 
 /-- The sum of numbers, 0 of none. -/
 def total (vs : List Val) : Option Val :=

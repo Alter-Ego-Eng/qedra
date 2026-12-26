@@ -129,30 +129,22 @@ pub fn check(
         checked.note = Some(format!("qed: the transformation {name} is well formed"));
         return Ok(checked);
     }
-    // Every problem at once: all syntax errors (the parser resumes at the
-    // next declaration), or else every name that does not resolve.
-    let used = ws.used(file, &text)?;
-    clock::look();
-    let (model, map) = match tuml::parse_all_with(&text, &used) {
-        Ok(m) => m,
-        Err(problems) => {
-            let found = Found::unread(Unread::of_model(problems, file, &text));
-            return Ok(Checked::new(run, found));
-        }
+    let Read {
+        model,
+        map,
+        used,
+        composed,
+        asked,
+        mut diagnostics,
+    } = match read(ws, file, &text, tools)? {
+        Ok(read) => read,
+        Err(found) => return Ok(Checked::new(run, found)),
     };
     let sources = Sources {
         model: Some((file, &text)),
         patch: None,
         map: Some(&map),
     };
-    // The gate reads the model with the types it uses (step 32a).
-    tuml::workspace::forward_declarations_hold(&model, &used)
-        .map_err(|e| Error::unread(format!("{file}: {e}")))?;
-    let composed = tuml::workspace::compose(&model, &used);
-    clock::look();
-    let answer = tools.model(&composed)?;
-    let asked = Asked::of(&answer);
-    let mut diagnostics = answer.unwrap_or_default();
     for (name, p) in profiles {
         clock::look();
         diagnostics.extend(profile_diagnostics(&model, name, p, tools)?);
@@ -172,6 +164,84 @@ pub fn check(
     checked.evaluations = evaluations;
     checked.read = Some((text, model, map));
     Ok(checked)
+}
+
+/// A model read, with those it uses, and what the gate says of them.
+struct Read {
+    model: Model,
+    map: SourceMap,
+    used: Vec<Model>,
+    /// The model with the types and the preferences it uses.
+    composed: Model,
+    asked: Asked,
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// Read a model and ask the gate; or every problem reading it.
+fn read(
+    ws: &Workspace,
+    file: &str,
+    text: &str,
+    tools: &Tools<'_>,
+) -> Result<std::result::Result<Read, Found>> {
+    // Every problem at once: all syntax errors (the parser resumes at the
+    // next declaration), or else every name that does not resolve.
+    let used = ws.used(file, text)?;
+    clock::look();
+    let (model, map) = match tuml::parse_all_with(text, &used) {
+        Ok(m) => m,
+        Err(problems) => {
+            return Ok(Err(Found::unread(Unread::of_model(problems, file, text))));
+        }
+    };
+    // The gate reads the model with the types it uses (step 32a).
+    tuml::workspace::forward_declarations_hold(&model, &used)
+        .map_err(|e| Error::unread(format!("{file}: {e}")))?;
+    let composed = tuml::workspace::compose(&model, &used);
+    clock::look();
+    let answer = tools.model(&composed)?;
+    Ok(Ok(Read {
+        asked: Asked::of(&answer),
+        diagnostics: answer.unwrap_or_default(),
+        model,
+        map,
+        used,
+        composed,
+    }))
+}
+
+/// What the gate says of a model.
+pub(crate) enum Gated {
+    /// Its text does not read.
+    Unread(Found),
+    /// The model with what it uses.
+    Asked(Found, Box<Model>),
+}
+
+/// The gate on a model alone (`.tuml` or IR JSON), for what works on one it
+/// passes.
+pub(crate) fn gated(ws: &Workspace, file: &str, tools: &Tools<'_>) -> Result<Gated> {
+    let text = ws.text(file)?;
+    if !file.ends_with(".tuml") {
+        let model: Model = canonical::from_str(&text).map_err(|e| Error::unread(e.to_string()))?;
+        let found = Found::gate(tools.model(&model)?, &Sources::default());
+        return Ok(Gated::Asked(found, Box::new(model)));
+    }
+    if tuml::target::is_target(&text) || tuml::transformation::is_transformation(&text) {
+        return Err(Error::Misuse(format!("{file} is not a model of classes")));
+    }
+    Ok(match read(ws, file, &text, tools)? {
+        Err(found) => Gated::Unread(found),
+        Ok(r) => {
+            let sources = Sources {
+                model: Some((file, &text)),
+                patch: None,
+                map: Some(&r.map),
+            };
+            let found = Found::located(r.diagnostics, r.asked, &sources);
+            Gated::Asked(found, Box::new(r.composed))
+        }
+    })
 }
 
 /// `qed check DIR`: each of these models (those of the modules of one

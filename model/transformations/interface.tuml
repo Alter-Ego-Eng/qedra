@@ -65,6 +65,6 @@ Make a Function from an Operation:
 
 Make a Parameter from a Parameter:
   - name: the snake case of the name of the parameter
-  - base: the base of the type of the parameter
+  - base: ("Data" if the parameter has a named kind, otherwise the base of the type of the parameter)
   - named: the named of the type of the parameter
   - shape: ("Many" if the parameter has a capacity, otherwise "Single")

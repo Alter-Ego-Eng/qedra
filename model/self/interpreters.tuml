@@ -40,6 +40,14 @@ An Ending is one of:
     > input missing, a name that is not in the metamodels, a value of the
     > wrong shape, a derived attribute computed from itself too deep.
 
+A Truth is one of:
+> What a condition gives on facts that may be partly unknown.
+  - Holds
+  - Fails
+  - Undecided
+  - Inapplicable
+    > A preference that does not apply.
+
 A Firing has:
 > One event run on one object, by the simulator (`qed_sim::Sim::fire`,
 > the machine as the model states it) or by the procedure interpreter
@@ -217,3 +225,48 @@ Rule "a run stays within its depth" for a Run:
   the depth is at most 64.
 > Bound: derived attributes are computed within one another at most 64
 > deep (`qed_transform::DEPTH`); deeper is a failure, not an overflow.
+
+A Judging has:
+> One rule or preference evaluated on one object of the facts a program
+> gives, by the evaluator (`qed_evaluate::World::judge`). It takes a model
+> the gate passed, the facts and the most steps it may take; it gives the
+> answer, what failed and what is missing. It agrees with the gate's
+> evaluator of instances (`Qed.InstanceGate.eval`) wherever that one gives
+> a value, on every model of the repository, and with the simulator's;
+> whatever values replace the unknown ones, what it decided stays
+> (`crates/evaluate/tests`).
+  - rule: identifier
+  - object: text
+  - answer: Truth
+  - findings: integer
+    > How many comparisons or conditions it says failed.
+  - reasons: integer
+    > How many things it says the answer depends on.
+  - blamed: integer
+    > The reasons that name an unknown value.
+  - unknown: integer
+    > How many unknown values and links it met.
+  - steps: integer
+  - most: integer
+    > The steps it may take.
+
+Rule "a failure says what failed" for a Judging:
+  the answer is not equal to Fails or the findings is at least 1.
+> Postcondition: a program can always say what to change.
+
+Rule "only a failure has findings" for a Judging:
+  the answer is equal to Fails or the findings is equal to 0.
+
+Rule "what is undecided says why" for a Judging:
+  the answer is not equal to Undecided or the reasons is at least 1.
+> Postcondition: no answer is left out in silence.
+
+Rule "what is decided depends on nothing unknown" for a Judging:
+  the answer is equal to Undecided or the reasons is equal to 0.
+
+Rule "an unknown value is blamed only when one was met" for a Judging:
+  the blamed is at most the unknown.
+
+Rule "a judging stays within its steps" for a Judging:
+  the steps is at most the most.
+> Bound: a rule that needs more is undecided, for that reason.

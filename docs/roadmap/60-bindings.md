@@ -5,7 +5,7 @@ others, so that a program uses qed as a library and not only as a separate
 process.
 
 **Status (2026-12-26): in progress.** Done: the core library (60a), the Python
-package (60b, but for `evaluate` and the texts as types), generated from a
+package (60b, but for the texts as types), with `evaluate`, rules on facts, generated from a
 model of the interface and typed by the generated types, and the types of
 the data of a user's model in Python (60g). See
 [qed as a library](../guide/library.md) and [the types](../guide/types.md).
@@ -256,7 +256,33 @@ rules (`is not translated yet`).
   the IR (`qedra.load`) are the generated types. **Left:** `evaluate`; the
   texts as types; types for the other metamodels (`qedra.data` gives them as
   parsed JSON); wheels for macOS and Windows, built from the tag;
-  `diff`-like review of two texts.
+  `diff`: what a patch or two texts change, as data, sentences and a page.
+
+  **`evaluate` done (2026-12-26):** [Rules on facts](../guide/evaluate.md), in
+  the library, in Python and as `qed evaluate`. The interface is
+  `library.tuml`; `interface.tuml` gained parameters that hold data of the
+  caller's language. The evaluator is a crate of its own, `crates/evaluate`,
+  which reads facts or instances and depends on the model only, so that
+  questions (step 55), which ask the gate's evaluator, can use it; its contract is `Judging` of
+  `interpreters.tuml`. Decided on the way:
+
+  - *A second evaluator* beside the simulator's `eval`: that one holds 64-bit
+    whole numbers of fixed-size targets, no links, texts, decimals or objects,
+    and searches thousands of states, which richer values would slow. Tests
+    hold the two to the same answers, and the new one to the gate's on every
+    model of the repository.
+  - *The model as written is evaluated*, not lowered: numbers are fractions in
+    the units of the model, so a finding says `26.5 centimetres`. The gate
+    reads the lowered model, so the comparison with it also tests the lowering.
+  - *Numbers between bounds*: an unknown number has the range of its attribute,
+    and sums, extremes and products carry it on. The smallest of a list fails
+    its bound as soon as one known item does.
+  - *What is not given is unknown*, its initial value included; links are open
+    unless the caller says that the facts are `closed`.
+
+  Left of it: values with no exact form (`exp`, `ln`, trigonometry) between
+  bounds, as square roots are; a value that is unknown twice in one comparison
+  (`the width minus the width`); wheels and the other bindings.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
   53).

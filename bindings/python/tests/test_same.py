@@ -43,6 +43,11 @@ def cases(group: dict[str, Any]) -> Iterator[tuple[dict[str, str], str, str | No
         profiles = texts("profiles", ".toml")
         every |= {f"profiles/{name}": text for name, text in profiles.items()}
     for file in files:
+        if group.get("facts"):
+            # The facts of a model are beside it.
+            facts = (ROOT / group["directory"] / file).with_suffix(".json")
+            yield {**every, "facts.json": facts.read_text()}, file, None
+            continue
         yield every, file, None
 
 
@@ -86,8 +91,10 @@ def library(
     given: tuple[dict[str, str], str, str | None],
     call: dict[str, Any],
 ) -> str | dict[str, str]:
-    _, file, patch = given
-    names = {"{file}": file, "{patch}": patch}
+    every, file, patch = given
+    names: dict[str, Any] = {"{file}": file, "{patch}": patch}
+    if "facts.json" in every:
+        names["{facts}"] = json.loads(every["facts.json"])
     arguments = {
         name: names.get(value, value) if isinstance(value, str) else value
         for name, value in call["arguments"].items()

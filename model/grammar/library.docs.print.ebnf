@@ -34,6 +34,7 @@ base returns Parameter =
       base=#TextValue "text"
     | base=#TruthValue "boolean"
     | base=#Integer "integer"
+    | base=#Data "data"
     | base=#Named named=WORD ;
 
 setting returns Setting =
