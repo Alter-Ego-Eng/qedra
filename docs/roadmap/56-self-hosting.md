@@ -343,6 +343,12 @@ Parsers, interpreters and the Lean kernel need more than that. So:
     with the differences where the compiled reader is better listed with
     their reasons; the same words offered at every other word.
 
+  - *Measure* (`qed architecture`, with step 58's Python types merged in):
+    generated or written in qed 29% to 30%, hand-written 60% to 59%;
+    `crates/model` 35,008 to 32,416 hand-written lines, 734 of them the
+    oracle of patches, now counted with the tests as this one's is
+    (`by_hand`).
+
   Open for 56b: types and bounds, whose errors explain more than a
   grammar says; values and conditions, which no few words decide; the
   transformation reader (its messages with `? expected ?`, recovery);

@@ -276,12 +276,17 @@ fn with_names(
             }
         })
         .collect();
+    let misspelt: Vec<String> = errors
+        .iter()
+        .filter_map(|e| e.message.split("found \"").nth(1)?.split('"').next())
+        .map(str::to_string)
+        .collect();
     // Resolved with the models it uses, whose names are then known.
     if let Err(names) = resolve::resolve_all_with(doc, used) {
         errors.extend(names.into_iter().filter(|n| {
-            n.unknown
-                .as_deref()
-                .is_some_and(|u| !skipped.iter().any(|s| has_word(s, u) || misspelt(s, u)))
+            n.unknown.as_deref().is_some_and(|u| {
+                !skipped.iter().any(|s| has_word(s, u)) && !misspelt.contains(&first_letter(u))
+            })
         }));
     }
     errors.sort_by_key(|e| e.pos);
@@ -301,18 +306,17 @@ fn span(text: &str, line: u32) -> String {
     lines.get(from..to).unwrap_or(&[]).join("\n")
 }
 
-/// Whether `text`, skipped for an error, declares `word` with the wrong
-/// first letter (`- eco`, `- Rate: integer`): what the error is about.
-fn misspelt(text: &str, word: &str) -> bool {
-    let Some(first) = word.chars().next().filter(char::is_ascii) else {
-        return false;
-    };
-    let other = if first.is_ascii_uppercase() {
-        first.to_ascii_lowercase()
-    } else {
-        first.to_ascii_uppercase()
-    };
-    other != first && has_word(text, &format!("{other}{}", &word[1..]))
+/// The first word of a name, its first letter the other way (`Eco` for
+/// `eco`, `Rate` for `rate`): how an error finds it where it is declared
+/// wrong (`- eco`, `- Rate: integer`).
+fn first_letter(name: &str) -> String {
+    let word = name.split(' ').next().unwrap_or(name);
+    let mut chars = word.chars();
+    match chars.next() {
+        Some(c) if c.is_uppercase() => c.to_lowercase().chain(chars).collect(),
+        Some(c) => c.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 /// `word` (one or more words) occurs in `text` on word boundaries.

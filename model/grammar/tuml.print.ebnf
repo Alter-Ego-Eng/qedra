@@ -184,7 +184,7 @@ class_kind returns ClassDeclaration =
   | "a" "kind" "of" ? expected a type name ? general=TUML_UPPER
   | "a" abstract?="abstract" "kind" "of" ? expected a type name ? general=TUML_UPPER
   | "an" "kind" "of" ? expected a type name ? general=TUML_UPPER
-  | ? expected "abstract", "a kind of", "an actor", "text written as" or, with no other names, "one of" or "defined in code" ? ;
+  | ? expected "abstract", "a kind of", "an actor", "text written as" or, without "also called" (an enumeration has no other names), "one of" or "defined in code" ? ;
 
 class_rest returns ClassDeclaration =
     "and" "has" ? glue ? ":" ? newline ? class_body

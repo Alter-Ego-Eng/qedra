@@ -20,7 +20,7 @@ fn each_item_of_a_list_recovers() {
         State machine Run for a Pump:\n  - states: Off (initial), On\n  - on start, Off becames On\n  - on stop, on becomes Off\n\
         The Pump First has:\n  - Rate: 3\n  - mode: Fast\n  - flow 4\n";
     let lines: Vec<u32> = problems(text).iter().map(|e| e.pos.line).collect();
-    assert_eq!(lines, [3, 6, 8, 10, 13, 14, 16, 18], "{:#?}", told(text));
+    assert_eq!(lines, [3, 6, 8, 11, 13, 14, 16, 18], "{:#?}", told(text));
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn an_error_names_every_choice() {
     );
     assert_eq!(
         one("A Pump, also called Engine, is one of: A, B.\n"),
-        "2:32 expected \"abstract\", \"a kind of\", \"an actor\", \"text written as\" or, with no other names, \"one of\" or \"defined in code\", found \"one\""
+        "2:32 expected \"abstract\", \"a kind of\", \"an actor\", \"text written as\" or, without \"also called\" (an enumeration has no other names), \"one of\" or \"defined in code\", found \"one\""
     );
     assert_eq!(
         one("Operation double with x (integer) gives integer, decreasing the x.\n"),

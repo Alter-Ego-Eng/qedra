@@ -880,7 +880,7 @@ fn r_class_text(r: &mut Reader, p: &mut ClassDeclarationParts) -> Result<(), Err
                 return Err(r.error_ahead(1, "\"kind\" or \"abstract\""));
             }
         } else {
-            return Err(r.error_value("\"abstract\", \"a kind of\", \"an actor\", \"text written as\" or, with no other names, \"one of\" or \"defined in code\""));
+            return Err(r.error_value("\"abstract\", \"a kind of\", \"an actor\", \"text written as\" or, without \"also called\" (an enumeration has no other names), \"one of\" or \"defined in code\""));
         }
         r_class_rest(r, p)?;
     } else if r.is_word("belongs") {
