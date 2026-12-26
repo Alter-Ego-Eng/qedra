@@ -1,0 +1,1 @@
+- `qed export --ocl` writes an operation without constraints as a comment: it wrote a `context` with nothing in it, which is no OCL and `qed import --ocl` refused.
