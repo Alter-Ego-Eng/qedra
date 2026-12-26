@@ -303,14 +303,28 @@ fn operation_name(m: &Model, id: &str) -> String {
         .map_or(last_segment(id).to_string(), |o| o.name.clone())
 }
 
-fn operation(s: &mut String, m: &Model, o: &Operation) -> Result<(), String> {
-    s.push_str(&format!(
-        "\ncontext {}::{}({}) : {}\n",
+fn operation(out: &mut String, m: &Model, o: &Operation) -> Result<(), String> {
+    let head = format!(
+        "{}::{}({}) : {}\n",
         m.name,
         o.name,
         params(m, &o.params),
         ty(m, &o.result.r#type, o.result.capacity.is_some())
-    ));
+    );
+    let mut s = String::new();
+    constraints(&mut s, o)?;
+    // A context of OCL has a constraint; an operation without one is said.
+    if s.lines().any(|l| !l.starts_with("--")) {
+        out.push_str(&format!("\ncontext {head}{s}"));
+    } else {
+        out.push_str(&format!("\n-- no constraint on {head}{s}"));
+    }
+    Ok(())
+}
+
+/// What an operation takes and gives: its preconditions, its range, its
+/// body.
+fn constraints(s: &mut String, o: &Operation) -> Result<(), String> {
     ranges(s, &o.params);
     if o.refuses {
         s.push_str(

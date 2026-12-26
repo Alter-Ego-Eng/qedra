@@ -173,7 +173,11 @@ fn package(model: &Model, settings: &str) -> Option<String> {
     };
     PythonMcp.generate(&input, &mut out).ok()?;
     let files = out.files().iter();
-    Some(files.map(|(name, body)| format!("{name}\n{body}")).collect())
+    Some(
+        files
+            .map(|(name, body)| format!("{name}\n{body}"))
+            .collect(),
+    )
 }
 
 /// The digest of what every package of a model holds under a profile: none

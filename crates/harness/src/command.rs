@@ -18,7 +18,7 @@
 //! and every broken rule of the output is a [`Problem`] naming its rule, so
 //! `qed command-test` can report them all.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,7 +36,22 @@ pub const FORMAT: &str = qed_model::canonical::COMMAND_FORMAT;
 /// twice.
 pub static CHECKING: AtomicBool = AtomicBool::new(false);
 
-pub type Files = BTreeMap<String, Vec<u8>>;
+pub use qed_core::generating::Files;
+
+/// Runs the commands of profiles, for `qed gen`.
+pub struct Commands;
+
+impl qed_core::generating::Programs for Commands {
+    fn run(
+        &self,
+        name: &str,
+        command: &qed_mda::profile::Command,
+        model: &Model,
+        profile: &qed_mda::Profile,
+    ) -> qed_core::Result<Files> {
+        run(name, command, model, profile).map_err(|e| qed_core::Error::Misuse(e.to_string()))
+    }
+}
 
 /// A rule of the protocol a program broke (step 50): `rule` names it
 /// (`command.path`), `at` where in the output (`files[2].path`).

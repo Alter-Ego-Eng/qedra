@@ -4,9 +4,11 @@ Asked by the maintainer on 2026-12-26: bindings for Python, TypeScript, Java and
 others, so that a program uses qed as a library and not only as a separate
 process.
 
-**Status: in progress.** The types that tools can check are built for Python
-(60g, 2026-12-26): those of a user's model and those of qed's IR. The library and
-the bindings are planned.
+**Status (2026-12-26): in progress.** Done: the core library (60a), the Python
+package (60b, but for `evaluate` and the texts as types), generated from a
+model of the interface and typed by the generated types, and the types of
+the data of a user's model in Python (60g). See
+[qed as a library](../guide/library.md) and [the types](../guide/types.md).
 
 ## Who needs it, and for what
 
@@ -40,6 +42,38 @@ the bindings are planned.
   it to another language would lose what makes it worth asking.
 - One JSON contract (`qed.v1`), the IR's JSON Schema, and metamodels from which
   types can be generated.
+
+## The principle: bindings are generated
+
+Asked by the maintainer on 2026-12-26: no glue is written by hand for each
+language. The interface of the library is a model of qed,
+[`model/self/library.tuml`](../../model/self/library.tuml): its operations with
+their parameters and results, the results and problems, the settings, the
+ways a call fails, each described once.
+[`model/transformations/interface.tuml`](../../model/transformations/interface.tuml)
+makes from it the interface as any language offers it
+(`model/self/interface.tuml`), and one printing grammar prints each file, all in
+the fixed point of `qed gen self`:
+
+| Grammar | Prints |
+| --- | --- |
+| `library.rust.print.ebnf` | the trait `qed_core` implements: a missing or different operation does not compile |
+| `library.pyo3.print.ebnf` | the Python binding: the class, its conversions and calls |
+| `library.python.print.ebnf` | the exceptions |
+| `library.stubs.print.ebnf` | the typed stub |
+| `library.docs.print.ebnf` | the [reference](../reference/library.md) |
+
+The results, the problems and the IR are the types that the `python-types`
+cartridge writes from the same models (`generated/self/python/library_types` and
+`qed_types`, below).
+
+Another language needs its grammars, not another description. Written by hand
+stay the work itself (`crates/core`) and the runtime of each language
+(`bindings/python/src`: the interpreter's lock, exceptions, signals), both named in `model/self/architecture.tuml`. Nothing of the
+generation is Rust but the list of the files
+(`crates/cartridges/self/src/library.rs`). What a grammar cannot do is write
+one list twice (the parameters of a signature, then those of a call), so the
+interface holds such lists as often as they are written.
 
 ## The proposal: one core, thin bindings, generated types
 
@@ -200,10 +234,29 @@ rules (`is not translated yet`).
 
 - **60a.** `qedra-core`: the commands' work as a library, the binary on top;
   texts in memory, time limits; a release build without debug information.
+  **Done (2026-12-26):** `crates/core`, of which the `qed` command is a client
+  for `parse`, `fmt`, `check`, `apply`, `ir lower`, `lower`, `gen`, `render`
+  and `context`; `change`, `lsp` and `lift` use its functions. Compared with
+  the binary of the commit before on 2988 calls (every model, gate fixture and
+  session of the repository), standard output, error, status and files are
+  the same but where the contract was broken (a transformation checked with
+  `--format json` gave a sentence). `bindings/cases.json` holds the cases on
+  which the library is compared with the command, for every binding.
+  Limits on size, nesting and growth, since a stack that overflows or a
+  memory that runs out cannot be caught; what the time limit stops is in the
+  guide. Left in the binary: `diff`, `fix`, `change`, `trace`, `lift`,
+  `conform`, `translate`, `grammar` and `view`.
 - **60b.** Python first, which both projects use: wheels with generated types,
   against the shared cases; the gate as the process it is, inside the wheel.
   With `evaluate`: rules on facts supplied, three-valued.
   Levels 1 and 3 of the types come with it: the data, and the texts as types.
+  **Done (2026-12-26):** the package in `bindings/python`, generated from the
+  model, with `scripts/check-python-binding.sh` and a CI job, a wheel of
+  7.8 MB (20 MB installed); its results and
+  the IR (`qedra.load`) are the generated types. **Left:** `evaluate`; the
+  texts as types; types for the other metamodels (`qedra.data` gives them as
+  parsed JSON); wheels for macOS and Windows, built from the tag;
+  `diff`-like review of two texts.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
   53).

@@ -1,0 +1,1 @@
+Describe qed as a library (step 60): the operations of a workspace of named texts, in the words of the commands, with their parameters and results, the problems of the qed.v1 contract, the settings of a workspace and how a call can fail. Every binding is generated from this model.

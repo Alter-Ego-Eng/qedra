@@ -6,12 +6,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::*;
-use qed_model::ir::{Datum, Expr, Instance, Slot};
+use qed_model::ir::{Datum, Expr, Instance, Model, Slot};
+use qed_model::tuml;
+
+use crate::gate::{Question, Tools, canonical_text};
+use crate::{Error, Result};
 
 /// What a preference gives on one instance.
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub(super) struct Evaluation {
+pub struct Evaluation {
     pub class: String,
     /// The preference's id in the IR (`Room.generousBedrooms`).
     pub element: String,
@@ -27,12 +30,14 @@ pub(super) struct Evaluation {
 
 /// The evaluations of the preferences of `composed` on its instances, with
 /// the fixes as patches of the models in `models` that write the instances.
-pub(super) fn evaluate(composed: &Model, models: &[&Model]) -> Result<Vec<Evaluation>> {
+pub fn evaluate(composed: &Model, models: &[&Model], tools: &Tools<'_>) -> Result<Vec<Evaluation>> {
     if composed.preferences.is_empty() || composed.instances.is_empty() {
         return Ok(Vec::new());
     }
     let model = qed_model::lowering::for_gate(composed);
-    let mut out: Vec<Evaluation> = run_checker_as(&["--evaluate"], &canonical::to_string(&model)?)?;
+    let mut out: Vec<Evaluation> = tools
+        .ask(Question::Evaluate, &canonical_text(&model)?)?
+        .unwrap_or_default();
     for e in &mut out {
         if e.result == "fails" {
             e.fix = fix_patch(composed, models, e)?;
@@ -88,7 +93,7 @@ fn fix_patch(composed: &Model, models: &[&Model], e: &Evaluation) -> Result<Opti
             }),
         }
     }
-    let text = tuml::instance_text(&fixed).map_err(|err| format!("{err:?}"))?;
+    let text = tuml::instance_text(&fixed).map_err(|err| Error::Fault(format!("{err:?}")))?;
     // Written by the printing grammar of patches (step 56a).
     let patch = qed_model::patches::Patch {
         model: owner.name.clone(),
@@ -100,12 +105,12 @@ fn fix_patch(composed: &Model, models: &[&Model], e: &Evaluation) -> Result<Opti
     };
     qed_model::patch_printer::print(&patch)
         .map(Some)
-        .ok_or_else(|| "the patch cannot be printed".into())
+        .ok_or_else(|| Error::Fault("the patch cannot be printed".into()))
 }
 
 /// The evaluations in text: a count of each result, then each instance that
 /// does not meet a preference.
-pub(super) fn text(evaluations: &[Evaluation]) -> String {
+pub fn text(evaluations: &[Evaluation]) -> String {
     if evaluations.is_empty() {
         return String::new();
     }

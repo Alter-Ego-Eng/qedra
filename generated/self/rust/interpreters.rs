@@ -219,12 +219,16 @@ pub struct Slot {
 /// run back to back with the simulator and by the outputs of the C
 /// printer it replaced, recorded, `verilog.tuml` by the builder of the
 /// SystemVerilog package it replaces, `alf.tuml` by the Alf printing
-/// tests, `data-types.tuml` and `python-types.tuml` by what the Python
-/// they give does: the canonical JSON of every model read and written
-/// byte for byte, and the wrong uses a type checker must refuse
-/// (`scripts/check-python-types.sh`), and `tool-server.tuml` and
-/// `python-mcp.tuml` by the outputs of the Python printer they replaced,
-/// recorded, and by the server they give, run (`scripts/check-mcp.sh`).
+/// tests, and `data-types.tuml` and `python-types.tuml` by what the
+/// Python they give does: the canonical JSON of every model read and
+/// written byte for byte, and the wrong uses a type checker must refuse
+/// (`scripts/check-python-types.sh`). `interface.tuml` is checked by the
+/// trait it gives, which `crates/core` implements, and by the binding it
+/// gives, held to the command byte for byte
+/// (`scripts/check-python-binding.sh`). `tool-server.tuml` and
+/// `python-mcp.tuml` are checked by the outputs of the Python printer they
+/// replaced, recorded, and by the server they give, run
+/// (`scripts/check-mcp.sh`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {

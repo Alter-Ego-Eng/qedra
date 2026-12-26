@@ -1,10 +1,14 @@
 //! Gate diagnostics for people and LLMs: plain text (compiler style, with
 //! `file:line:column`), JSON, or Markdown with the offending source line.
 
+use qed_model::clock;
 use qed_model::ir::{Diagnostic, Severity};
+use qed_model::lexicon::Lexicon;
 use qed_model::tuml::fix::{self, Applicability, Fix};
 use qed_model::tuml::{self, SourceMap};
 use serde_json::{Value, json};
+
+use crate::contract::Run;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -22,13 +26,6 @@ impl Format {
             _ => None,
         }
     }
-}
-
-/// The lexicon of step 37, read once: qed's own, with the word table when
-/// it is installed.
-pub fn lexicon() -> Option<&'static qed_model::lexicon::Lexicon> {
-    static LEXICON: std::sync::OnceLock<qed_model::lexicon::Lexicon> = std::sync::OnceLock::new();
-    Some(LEXICON.get_or_init(qed_model::lexicon::Lexicon::load))
 }
 
 /// Where a diagnostic's element is written.
@@ -175,6 +172,8 @@ pub struct Reading<'a> {
     pub problems: &'a [tuml::Error],
     pub model: (&'a str, &'a str),
     pub patch: Option<(&'a str, &'a str)>,
+    /// The words the hints are found with.
+    pub lexicon: &'a Lexicon,
 }
 
 impl Reading<'_> {
@@ -195,6 +194,8 @@ impl Reading<'_> {
     }
 
     fn fixes(&self, e: &tuml::Error) -> Vec<Fix> {
+        // A text may hold very many problems: each is a point to stop at.
+        clock::look();
         let mut out = match (e.pos.patch, self.patch) {
             (true, Some((_, patch))) => fix::fixes_with(patch, self.model.1, e),
             _ => fix::fixes_in(self.model.1, e),
@@ -203,7 +204,7 @@ impl Reading<'_> {
         // rewrite reads (step 37c); offered, never applied unasked.
         if !e.pos.patch
             && let Some(f) =
-                tuml::fitting::rewrite(self.model.1, e.pos.line, e.pos.column, lexicon())
+                tuml::fitting::rewrite(self.model.1, e.pos.line, e.pos.column, Some(self.lexicon))
         {
             out.insert(0, f);
         }
@@ -216,11 +217,15 @@ impl Reading<'_> {
     /// refused phrase, the clause the language reads that it may mean
     /// (from the model's readings, and the word table if any).
     fn hint(&self, e: &tuml::Error) -> Option<String> {
-        let lexicon = lexicon();
         if !e.verbs().is_empty() {
-            return lexicon?.verb_hint(e.verbs());
+            return self.lexicon.verb_hint(e.verbs());
         }
-        tuml::fitting::hint(self.model.1, &self.line(e), e.pos.column, lexicon)
+        tuml::fitting::hint(
+            self.model.1,
+            &self.line(e),
+            e.pos.column,
+            Some(self.lexicon),
+        )
     }
 
     fn fix_note(f: &Fix) -> String {
@@ -342,10 +347,11 @@ impl Reading<'_> {
         }
     }
 
-    pub fn render(&self, format: Format) -> String {
+    /// As the command `run` shows it.
+    pub fn render(&self, format: Format, run: &Run) -> String {
         match format {
             Format::Text => self.text(),
-            Format::Json => crate::contract::render(self.json()),
+            Format::Json => run.render(self.json()),
             Format::Markdown => self.markdown(),
         }
     }

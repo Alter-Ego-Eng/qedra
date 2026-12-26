@@ -404,6 +404,13 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   transformation reads no text letter by letter); a class that holds itself
   (following it has no end); the regular expression of a pattern;
   `pyproject.toml`.
+  Measure: the crate 1,959 to 383 hand-written lines, with 498 of
+  transformations and 217 lines of fixed Python in templates; with the
+  library of step 60 merged in, 32% generated or written in qed, 58%
+  hand-written. Next: `python-firestore` (5,535 lines), whose values have
+  the same contract (`ContractValue`) and whose files are laid out by the
+  same grammar; its `model.py` first. Its queries and rights hold fixed
+  Python among what the model decides, which needs `FixedPart`s as here.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

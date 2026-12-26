@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-core/before.tuml",
+  "change": "The work of the commands moved into a library crate, crates/core, which the command uses, and the library got a Python binding generated from model/self/library.tuml: list the crate and the hand-written runtime of the binding as parts, and the crates the command and the self cartridge use now.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Ir has:\n  > qed's IR in Rust and Lean and its JSON Schema, and the interface of the\n  > library with its Python binding, generated from the metamodels by the\n  > self cartridge: a fixed point (`qed gen self --check`).\n    - path: \"generated/self\"\n    - making: Generated\n    - models: \"model/self\"\n\n  The Part Harness has:\n  > The `qed` command, the MCP server and the language server. The\n  > commands, their help texts and the MCP tools come from the model of\n  > the command line (step 56d); parsing the arguments is hand-written,\n  > and tests keep it equal to that model.\n    - path: \"crates/harness\"\n    - making: Handwritten\n    - models: \"model/self/commands.tuml\"\n    - uses: \"crates/adapters\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/core\", \"crates/lift\", \"crates/mda\", \"crates/model\", \"crates/ocl\", \"crates/review\", \"crates/roundtrip\", \"crates/sim\", \"crates/transform\" and \"crates/translate\"\n\n  The Part SelfCartridge has:\n  > Generates qed's IR from its metamodel, the gate's structural rules from\n  > the catalogue, and the interface and bindings of the library.\n    - path: \"crates/cartridges/self\"\n    - making: Handwritten\n    - models: \"model/transformations/interface.tuml\", \"model/transformations/self.tuml\" and \"model/transformations/structure.tuml\"\n    - uses: \"crates/cartridge-api\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n\nAdd:\n  The Part Core has:\n  > What the commands do, as a library on texts held in memory (step 60a):\n  > reading, checking, applying patches, lowering, generating, the gate as\n  > a process, and the operations that every binding offers, under limits\n  > of time, size and depth. Its operations and results are generated from\n  > the model of the library; their work is hand-written.\n    - path: \"crates/core\"\n    - making: Handwritten\n    - models: \"model/self/library.tuml\"\n    - uses: \"crates/cartridge-api\", \"crates/codegen\", \"crates/mda\", \"crates/model\", \"crates/review\" and \"crates/transform\"\n\n  The Part PythonRuntime has:\n  > The hand-written runtime of the Python binding (step 60b), which the\n  > generated classes and functions call: Python objects from results,\n  > calls without the interpreter's lock, failures as exceptions, signals.\n    - path: \"bindings/python/src\"\n    - making: Handwritten\n    - models: \"model/self/library.tuml\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

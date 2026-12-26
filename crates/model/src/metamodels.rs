@@ -188,6 +188,20 @@ pub fn target() -> &'static Model {
 static SQL: LazyLock<Model> =
     LazyLock::new(|| parse("sql", include_str!("../../../model/self/sql.tuml"), &[]));
 
+static INTERFACE: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "interface",
+        include_str!("../../../model/self/interface.tuml"),
+        &[],
+    )
+});
+
+/// The interface of a library, whatever its language (`interface.tuml`,
+/// step 60).
+pub fn interface() -> &'static Model {
+    &INTERFACE
+}
+
 static SENTENCES: LazyLock<Model> = LazyLock::new(|| {
     let types = parse("types", include_str!("../../../model/self/types.tuml"), &[]);
     let expressions = parse(

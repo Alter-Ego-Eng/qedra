@@ -202,8 +202,9 @@ struct Printer<'a> {
     leading: std::cell::RefCell<BTreeMap<usize, Option<std::rc::Rc<BTreeSet<String>>>>>,
 }
 
-/// Deep enough for any model; a grammar that recurses without reading
-/// anything is refused instead of looping.
+/// How deep terms nest on one object: a grammar that recurses without
+/// reading anything is refused instead of looping. Each object counts from
+/// nothing, so a value may nest as deep as a text may ([`crate::tuml::NESTING`]).
 const DEPTH: usize = 400;
 
 impl<'a> Printer<'a> {
@@ -239,6 +240,7 @@ impl<'a> Printer<'a> {
         out: &mut Vec<Token>,
         depth: usize,
     ) -> bool {
+        crate::clock::look();
         if depth > DEPTH {
             return false;
         }
@@ -251,13 +253,13 @@ impl<'a> Printer<'a> {
         ok
     }
 
-    /// Prints `v` with cursors of its own: it fits only when every list it
+    /// Prints another object, `v`, with cursors and a depth of its own: it fits only when every list it
     /// takes items from is printed whole, since a printing loses nothing
     /// (step 56a).
-    fn whole(&self, t: &Term, v: &Value, out: &mut Vec<Token>, depth: usize) -> bool {
+    fn whole(&self, t: &Term, v: &Value, out: &mut Vec<Token>) -> bool {
         let len = out.len();
         let mut cursors = BTreeMap::new();
-        if self.emit(t, v, &mut cursors, out, depth) && all_taken(v, &cursors) {
+        if self.emit(t, v, &mut cursors, out, 0) && all_taken(v, &cursors) {
             true
         } else {
             out.truncate(len);
@@ -360,7 +362,7 @@ impl<'a> Printer<'a> {
                         mark: None,
                         width: None,
                         fitted: Fitted::of(class),
-                    choices: Vec::new(),
+                        choices: Vec::new(),
                     });
                     true
                 }
@@ -468,11 +470,9 @@ impl<'a> Printer<'a> {
                     // that value only (step 56b).
                     AssignOperator::SetValue if matches!(&**term, Term::Literal { .. }) => {
                         matches!(&**term, Term::Literal { text } if value.as_str() == Some(text))
-                            && self.whole(term, value, out, depth + 1)
+                            && self.whole(term, value, out)
                     }
-                    AssignOperator::SetValue => {
-                        !value.is_null() && self.whole(term, value, out, depth + 1)
-                    }
+                    AssignOperator::SetValue => !value.is_null() && self.whole(term, value, out),
                     AssignOperator::SetFlag => {
                         value == &Value::Bool(true) && self.emit(term, v, cursors, out, depth + 1)
                     }
@@ -489,7 +489,7 @@ impl<'a> Printer<'a> {
                             return false;
                         };
                         cursors.insert(attribute.clone(), at + 1);
-                        self.whole(term, item, out, depth + 1)
+                        self.whole(term, item, out)
                     }
                 }
             }

@@ -1,0 +1,5 @@
+Model Orders, version 1, uses Catalog.
+
+An Order has:
+  - product: reference to Product
+  - quantity: integer from 1 to 99, initially 0
