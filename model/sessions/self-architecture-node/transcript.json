@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-node/before.tuml",
+  "change": "The library has a binding for Node.js, whose class is generated: list its hand-written runtime as a part (bindings/node/native/src), as that of Python is.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The Part NodeRuntime has:\n  > The hand-written runtime of the binding for Node.js (step 60d), which\n  > the generated class calls: work on Node's pool of threads, a way to stop\n  > it, failures as values. What JavaScript has of its own is beside it, in\n  > `bindings/node/src`.\n    - path: \"bindings/node/native/src\"\n    - making: Handwritten\n    - models: \"model/self/library.tuml\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

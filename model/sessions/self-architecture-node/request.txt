@@ -1,0 +1,1 @@
+The library has a binding for Node.js, whose class is generated: list its hand-written runtime as a part (bindings/node/native/src), as that of Python is.

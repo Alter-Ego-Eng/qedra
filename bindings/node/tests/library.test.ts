@@ -1,0 +1,212 @@
+/** What a program relies on when it reads models it did not write. */
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import * as qed from "@qedra/core";
+import { Model, encode } from "@qedra/core/qed-types";
+
+const SHOP = `Model Shop, version 1, uses Catalog.
+
+An Order has:
+  - product: reference to Product
+  - quantity: integer from 1 to 99, initially 1
+`;
+const CATALOG = `Model Catalog, version 1.
+
+A Product has:
+  - code: text of at most 9 characters
+`;
+const TEXTS = { "shop.tuml": SHOP, "catalog.tuml": CATALOG };
+
+function slowGate(): string {
+  const gate = join(mkdtempSync(join(tmpdir(), "qed-gate-")), "qed-check");
+  const script = '#!/bin/sh\n[ "$1" = --version ] && exit 2\nexec sleep 600\n';
+  writeFileSync(gate, script, { mode: 0o755 });
+  return gate;
+}
+
+test("named texts resolve each other", async () => {
+  const checked = await new qed.Workspace(TEXTS).check("shop.tuml");
+  assert.equal(checked.verdict, qed.Verdict.Passes);
+  assert.match(checked.gate ?? "", /^qed-check /);
+  const alone = await new qed.Workspace({ "shop.tuml": SHOP }).check(
+    "shop.tuml",
+  );
+  assert.equal(alone.verdict, "Fails");
+});
+
+test("problems are values", async () => {
+  const texts = {
+    ...TEXTS,
+    "shop.tuml": SHOP.replace("Product\n", "Prodct\n"),
+  };
+  const { problems } = await new qed.Workspace(texts).check("shop.tuml");
+  const [problem] = problems;
+  assert(problem && problems.length === 1);
+  assert.equal(problem.severity, qed.Severity.Error);
+  assert.deepEqual(problem.location, {
+    file: "shop.tuml",
+    line: 4,
+    column: 27,
+  });
+  assert.equal(problem.fixes[0]?.edit.text, "Product");
+  assert(Object.isFrozen(problem) && Object.isFrozen(problems));
+});
+
+test("documents are data", async () => {
+  const { content } = await new qed.Workspace(TEXTS).parse("shop.tuml");
+  assert(content);
+  const model: Model = qed.load(content);
+  assert.deepEqual(model.uses, ["Catalog"]);
+  assert.equal(model.classes[0]?.attrs[1]?.range?.max, 99n);
+  // The types keep qed's own JSON, byte for byte.
+  assert.equal(encode(Model, model), content.json);
+});
+
+test("without a gate nothing passes", async () => {
+  const workspace = new qed.Workspace(TEXTS, { gateless: true });
+  const checked = await workspace.check("shop.tuml");
+  assert.equal(checked.verdict, "NotChecked");
+  assert.equal(checked.gate, null);
+});
+
+test("misuse is an error", async () => {
+  const workspace = new qed.Workspace(TEXTS);
+  const misuse = (message: RegExp) => ({ name: "MisuseError", message });
+  await assert.rejects(workspace.check("no.tuml"), misuse(/no text named no/));
+  await assert.rejects(
+    workspace.context("shop.tuml", "Everything" as never),
+    misuse(/no value it may have/),
+  );
+  await assert.rejects(workspace.check(3 as never), misuse(/String/));
+  for (const milliseconds of [0, 1.5, NaN, -1]) {
+    assert.throws(
+      () => new qed.Workspace(TEXTS, { milliseconds }),
+      qed.MisuseError,
+    );
+  }
+  assert.throws(
+    () => new qed.Workspace(TEXTS, { gate: "/no", gateless: true }),
+    misuse(/gateless/),
+  );
+  const nowhere = new qed.Workspace(TEXTS, { gate: "/no/such/gate" });
+  await assert.rejects(nowhere.check("shop.tuml"), qed.GateFailedError);
+  for (const error of [qed.MisuseError, qed.TimeLimitError, qed.FaultError]) {
+    assert(new error("x") instanceof qed.QedError);
+  }
+});
+
+const posix = { skip: process.platform === "win32" && "a shell script" };
+
+test(
+  "a call ends at its time limit, and the program goes on",
+  posix,
+  async () => {
+    const settings = { gate: slowGate(), milliseconds: 500 };
+    const workspace = new qed.Workspace(TEXTS, settings);
+    let ticks = 0;
+    const clock = setInterval(() => (ticks += 1), 20);
+    const start = performance.now();
+    await assert.rejects(workspace.check("shop.tuml"), {
+      name: "TimeLimitError",
+      message: /500 milliseconds/,
+    });
+    clearInterval(clock);
+    assert(performance.now() - start < 30_000);
+    assert(ticks > 3, `${ticks}`);
+  },
+);
+
+test("a signal stops a call", posix, async () => {
+  const settings = { gate: slowGate(), milliseconds: 600_000 };
+  const workspace = new qed.Workspace(TEXTS, settings);
+  const signal = AbortSignal.timeout(300);
+  const stopped = workspace.check("shop.tuml", [], { signal });
+  await assert.rejects(stopped, { name: "TimeoutError" });
+  // One that is over already stops it before it begins.
+  const again = workspace.check("shop.tuml", [], { signal });
+  await assert.rejects(again, { name: "TimeoutError" });
+});
+
+test("hostile texts do not end the program", async () => {
+  const deep = `${SHOP}\nRule "r" for an Order:\n  ${"(".repeat(100_000)}the quantity.\n`;
+  const names = Array.from({ length: 40 }, (_, n) =>
+    n === 0 ? "quantity" : `q${"a".repeat(n)}`,
+  );
+  const doubling =
+    SHOP +
+    names
+      .map(
+        (q, n) =>
+          `\nThe q${"a".repeat(n + 1)} of an Order is the ${q} times the ${q}.\n`,
+      )
+      .join("");
+  for (const text of [
+    deep,
+    doubling,
+    "\0",
+    "(".repeat(1000),
+    "Model",
+    "\ud800",
+  ]) {
+    const workspace = new qed.Workspace({ ...TEXTS, "shop.tuml": text });
+    assert.equal((await workspace.check("shop.tuml")).verdict, "Fails");
+    assert.equal((await workspace.apply("shop.tuml", text, true)).text, null);
+    await workspace.fmt("shop.tuml");
+    await workspace.irLower("shop.tuml");
+  }
+  const small = new qed.Workspace(TEXTS, { textBytes: 10 });
+  assert.equal((await small.check("shop.tuml")).verdict, "Fails");
+});
+
+test("a panic is an error and says nothing else", () => {
+  // In a process of its own, whose standard error is read.
+  const runtime = new URL("./runtime.js", import.meta.resolve("@qedra/core"));
+  const program = `
+    import { panic } from ${JSON.stringify(runtime.href)};
+    import { Workspace } from "@qedra/core";
+    await panic().catch((e) => console.log(e.name, e.message));
+    const ws = new Workspace({ "m.tuml": "Model M, version 1.\\n" });
+    console.log((await ws.parse("m.tuml")).reads);`;
+  const done = spawnSync(
+    process.execPath,
+    ["--input-type=module", "--eval", program],
+    { encoding: "utf8" },
+  );
+  assert.match(done.stdout, /^FaultError .*as asked/);
+  assert(done.stdout.endsWith("true\n"), done.stdout);
+  assert.equal(done.stderr, "");
+});
+
+test("many calls share a workspace", async () => {
+  const workspace = new qed.Workspace(TEXTS);
+  const expected = await workspace.check("shop.tuml");
+  const calls = Array.from({ length: 100 }, () => workspace.check("shop.tuml"));
+  for (const checked of await Promise.all(calls)) {
+    assert.deepEqual(checked, expected);
+  }
+});
+
+test("a patch gives the new text and its review", async () => {
+  const patch = `Patch for Shop, version 1.
+
+Add:
+  An Order has:
+    - note: text of at most 9 characters
+`;
+  const workspace = new qed.Workspace(TEXTS);
+  const applied = await workspace.apply("shop.tuml", patch);
+  assert.equal(applied.verdict, qed.Verdict.Passes);
+  assert.match(applied.text ?? "", /note/);
+  assert.deepEqual(
+    applied.texts.map((t) => t.path),
+    ["shop.tuml"],
+  );
+  const reviewed = await workspace.review("shop.tuml", patch);
+  assert.match(reviewed.page ?? "", /note/);
+});

@@ -30,7 +30,7 @@ Core architectural principles:
   - `mda/` — PIM-to-PSM lowering and cross-cutting passes (security, observability, scaling): runs `model/transformations/lowering.tuml`; `oracle.rs` is the same lowering in Rust, kept back to back by `tests/oracle.rs`.
   - `codegen/` — Explicit cartridge registry and artifact writer.
   - `cartridge-api/` — `Cartridge` trait and deterministic in-memory `Emitter`.
-  - `cartridges/<lang>-<stack>/` — One crate per generator (`self`, `sql-postgres`, `rust-axum`, `deploy-compose`, `deploy-k8s`, `c-embedded`, `verilog`, `rust-no-std`, `wasm-component`, `python-mcp`, `python-firestore`, `python-types`; later: `python-fastapi`, `typescript-fastify`, `java-spring`). Fixed-size targets share `cartridge-api/src/bounded.rs`. Shared Rust generation: `cartridge-api/src/rust.rs`.
+  - `cartridges/<lang>-<stack>/` — One crate per generator (`self`, `sql-postgres`, `rust-axum`, `deploy-compose`, `deploy-k8s`, `c-embedded`, `verilog`, `rust-no-std`, `wasm-component`, `python-mcp`, `python-firestore`, `python-types`, `typescript-types`; later: `python-fastapi`, `typescript-fastify`, `java-spring`). Fixed-size targets share `cartridge-api/src/bounded.rs`. Shared Rust generation: `cartridge-api/src/rust.rs`.
   - `bench/` — `qed-bench`: runs `bench/suite.toml` through `qed change`, with hidden acceptance checks; results in `docs/benchmarks/results/`.
   - `adapters/` — `PatchSource` trait: recorded patches, commands (JSON on stdin), the Claude Messages API (feature `claude`).
 - `profiles/` — `local.toml`, `cloud.toml`, `embedded.toml`, `hardware.toml`, `wasm.toml` (no platform model), `mcp.toml` (Python MCP servers; `[mcp]` settings), `firestore.toml` (Python Firestore stores; `[firestore]` settings), `types.toml` (typed Python packages of a model's data; `[types]` settings), `self.toml`.
@@ -67,6 +67,8 @@ Heavy runs go to GitHub Actions (`.github/workflows/ci.yml`) or `aec`; run local
 - **Cartridges:** `target/debug/qed cartridges`; `target/debug/qed gen local --model model/domain/shop.tuml [--check]`.
 - **Embedded C:** `target/debug/qed gen embedded --model model/domain/pump.tuml [--check]`; `scripts/check-embedded.sh` (gcc strict warnings, C behaviour test, cppcheck MISRA; no_std Rust tests, clippy pedantic, Cortex-M build).
 - **Types in Python:** `target/debug/qed gen types --model model/fixtures/contacts.tuml [--check]`; `scripts/check-python-types.sh` (ruff, mypy, bandit, wrong uses, JSON, qed's own `generated/self/python`).
+- **qed as a library for Node.js:** `bindings/node/build.sh`; `scripts/check-node-binding.sh` (heavy: CI or `aec`).
+- **Types in TypeScript:** the same command; `scripts/check-typescript-types.sh` (tsc strict on every model, wrong uses, prettier, JSON shared with Python, `generated/self/typescript`); needs node (`scripts/fetch-node.sh DIR` where there is none).
 - **Conformance:** `target/debug/qed conform DIR --model MODEL` runs tests derived from the model on embedded C (gcc).
 - **Frama-C:** `scripts/check-frama-c.sh` proves the ACSL contracts of the generated C (WP, Alt-Ergo; Docker image `framac/frama-c:33.0` when `frama-c` is not installed). Tools for all checks: `scripts/install-tools.sh`.
 - **Hardware:** `target/debug/qed gen hardware --model model/domain/pump.tuml [--check]`; `scripts/check-hardware.sh` (Verilator lint and simulation, Yosys synthesis); `scripts/check-formal.sh` (proofs: Yosys, yosys-smtbmc, z3; base case, k-induction, covers, a mutation self-test).

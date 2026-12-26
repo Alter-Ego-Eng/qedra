@@ -1,0 +1,39 @@
+{
+  "name": "@qedra/core",
+  "version": "0.1.0",
+  "description": "qed as a library: read, check, change and generate from models",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alter-Ego-Eng/qedra.git",
+    "directory": "bindings/node"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.17"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./qed-types": {
+      "types": "./dist/generated/qed-types/index.d.ts",
+      "default": "./dist/generated/qed-types/index.js"
+    },
+    "./library-types": {
+      "types": "./dist/generated/library-types/index.d.ts",
+      "default": "./dist/generated/library-types/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "prebuilt"
+  ],
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}

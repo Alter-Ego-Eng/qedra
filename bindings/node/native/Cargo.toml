@@ -1,0 +1,32 @@
+# The compiled part of the library for Node.js. A workspace of its own, as the
+# Python binding is: only its own checks need it.
+[workspace]
+
+[package]
+name = "qedra-node"
+description = "qed as a library for Node.js"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.88"
+repository = "https://github.com/Alter-Ego-Eng/qedra"
+publish = false
+
+[lib]
+name = "qedra_node"
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = { version = "3.18", default-features = false, features = ["napi8", "dyn-symbols"] }
+napi-derive = "3.9"
+serde = "1"
+serde_json = "1"
+qed-core = { package = "qedra-core", path = "../../../crates/core" }
+
+[build-dependencies]
+napi-build = "2"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
