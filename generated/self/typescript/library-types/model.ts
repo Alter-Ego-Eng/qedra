@@ -431,11 +431,25 @@ export interface Applied {
   readonly corrections: readonly Correction[];
   /** The result as `qed apply --dry-run --format json` prints it. */
   readonly json: string;
+  /** What the patch would undo of the changes made since it was written. */
+  readonly conflicts: readonly Conflict[];
+  /**
+   * The patch with what it was written against, for whoever applies it later;
+   * none when the patch does not read.
+   */
+  readonly patch: string | null;
 }
 
 export const Applied: Maker<
   Applied,
-  "gate" | "problems" | "text" | "texts" | "model" | "corrections"
+  | "gate"
+  | "problems"
+  | "text"
+  | "texts"
+  | "model"
+  | "corrections"
+  | "conflicts"
+  | "patch"
 > = record("Applied", () => ({
   verdict: Verdict,
   gate: optional(text),
@@ -445,6 +459,8 @@ export const Applied: Maker<
   model: optional(Document),
   corrections: list(Correction),
   json: text,
+  conflicts: list(Conflict),
+  patch: optional(text),
 }));
 
 /** The review page of a change, in Markdown. */
@@ -503,6 +519,115 @@ export const Generated: Maker<Generated, "gate" | "problems" | "files"> =
     problems: list(Problem),
     files: list(TextFile),
   }));
+
+/**
+ * Two changes that one model cannot hold together, or cannot without a person's
+ * eye. Nothing is chosen: the sides are given as they are.
+ */
+export interface Conflict {
+  /**
+   * The kind of conflict: a rule of the list `MergeRule` of the diagnostics
+   * catalogue.
+   */
+  readonly rule: string;
+  /** The qualified name of the element (`Order.quantity`). */
+  readonly element: string;
+  /** The property both changed (`range`); none: the element as a whole. */
+  readonly property: string | null;
+  /** What happened, in a sentence. */
+  readonly sentence: string;
+  /** The element as both had read it; none: it did not exist. */
+  readonly base: string | null;
+  /**
+   * As the first change leaves it; none: it removes it, or changes it only in
+   * part. Of a patch, the first change is the patch's.
+   */
+  readonly ours: string | null;
+  /**
+   * As the other change leaves it; none: it removes it. Of a patch, the other
+   * change is what the model has become since.
+   */
+  readonly theirs: string | null;
+  /** The elements that use one that is removed. */
+  readonly dependents: readonly string[];
+  /**
+   * For a rule that both changes break together: the smallest set of changes
+   * found that breaks it, each in a sentence.
+   */
+  readonly changes: readonly string[];
+  /**
+   * What can be taken that brings no new problem, tried with the gate: `ours`,
+   * `theirs`, or for two ranges `wider`, the one that holds both. None: write
+   * the element anew.
+   */
+  readonly candidates: readonly string[];
+}
+
+export const Conflict: Maker<
+  Conflict,
+  | "property"
+  | "base"
+  | "ours"
+  | "theirs"
+  | "dependents"
+  | "changes"
+  | "candidates"
+> = record("Conflict", () => ({
+  rule: text,
+  element: text,
+  property: optional(text),
+  sentence: text,
+  base: optional(text),
+  ours: optional(text),
+  theirs: optional(text),
+  dependents: list(text),
+  changes: list(text),
+  candidates: list(text),
+}));
+
+/**
+ * Two changes of one model as one model. Nothing is written, and nothing is
+ * chosen: what has two answers is a conflict.
+ */
+export interface Merged {
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  readonly problems: readonly Problem[];
+  /**
+   * The merged text, in the words of whoever wrote each part. With conflicts,
+   * both sides of each stand between the marks Git uses, which no model reads;
+   * none when a text does not read.
+   */
+  readonly text: string | null;
+  /** None when there is a conflict or the gate refuses it. */
+  readonly model: Document | null;
+  readonly conflicts: readonly Conflict[];
+  /**
+   * What merges and deserves a look: one change sets or bounds what the other's
+   * reads.
+   */
+  readonly surprising: readonly Conflict[];
+  /** What was followed (a rename) or found alike, each in a sentence. */
+  readonly notes: readonly string[];
+  /** The result as `qed merge --format json` prints it. */
+  readonly json: string;
+}
+
+export const Merged: Maker<
+  Merged,
+  "gate" | "problems" | "text" | "model" | "conflicts" | "surprising" | "notes"
+> = record("Merged", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  text: optional(text),
+  model: optional(Document),
+  conflicts: list(Conflict),
+  surprising: list(Conflict),
+  notes: list(text),
+  json: text,
+}));
 
 /** A fact that does not fit the model. The value is read as unknown. */
 export interface Misfit {

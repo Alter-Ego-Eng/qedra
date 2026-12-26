@@ -14,7 +14,7 @@ open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
 export Qed.Types (PrimType CharacterKind RangeSide Sensitivity Multiplicity Range TypeRef Parameter Unit TextFormat Pattern NamedKind Multiplicity.aMultiplicityIsARange Range.aRangeHoldsAValue Parameter.theNameOfAParameterIsAnIdentifier Parameter.aListParameterHoldsAtLeastOneValueAndAtMostItsMaximum TextFormat.theNameOfATextFormatIsAnIdentifier)
 export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Transition.anAttributeIsSetOnce Event.theNameOfAnEventIsAnIdentifier)
-export Qed.Instances (Instance Slot Datum Preference Instance.aValueIsWrittenOnce)
+export Qed.Instances (Instance Slot Datum Preference Instance.aValueIsWrittenOnce Instance.theNameOfAnInstanceIsAnIdentifier)
 
 
 inductive AttrKind where
@@ -1003,12 +1003,12 @@ def Model.inheritanceHasNoCircles (x : Model) («class» : Class) : Prop :=
 instance (x : Model) («class» : Class) : Decidable (Model.inheritanceHasNoCircles x «class») := by
   unfold Model.inheritanceHasNoCircles; infer_instance
 
-/-- Rule "every element has its own id": the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations are distinct.
+/-- Rule "every element has its own id": the ids of the enums followed by the ids of the literals of the enums followed by the ids of the classes followed by the ids of the attrs of the classes followed by the ids of the invariants of the classes followed by the ids of the statemachine of the classes followed by the ids of the states of the statemachine of the classes followed by the ids of the transitions of the statemachine of the classes followed by the ids of the associations followed by the ids of the ends of the associations followed by the ids of the operations followed by the ids of the queries followed by the ids of the derived of the classes are distinct.
 
   Diagnostics, traces and patches name an element by its id, so no two
   elements of a model share one (catalogue entry S.UniqueId). -/
 def Model.everyElementHasItsOwnId (x : Model) : Prop :=
-  ((x.enums.toList.map fun y => y.id) ++ ((x.enums.toList.flatMap fun y => y.literals.toList).map fun y => y.id) ++ (x.classes.toList.map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.attrs.toList).map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.invariants.toList).map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.statemachine.toList).map fun y => y.id) ++ (((x.classes.toList.flatMap fun y => y.statemachine.toList).flatMap fun y => y.states.toList).map fun y => y.id) ++ (((x.classes.toList.flatMap fun y => y.statemachine.toList).flatMap fun y => y.transitions.toList).map fun y => y.id) ++ (x.associations.toList.map fun y => y.id) ++ ((x.associations.toList.flatMap fun y => y.ends.toList).map fun y => y.id)).Nodup
+  ((x.enums.toList.map fun y => y.id) ++ ((x.enums.toList.flatMap fun y => y.literals.toList).map fun y => y.id) ++ (x.classes.toList.map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.attrs.toList).map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.invariants.toList).map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.statemachine.toList).map fun y => y.id) ++ (((x.classes.toList.flatMap fun y => y.statemachine.toList).flatMap fun y => y.states.toList).map fun y => y.id) ++ (((x.classes.toList.flatMap fun y => y.statemachine.toList).flatMap fun y => y.transitions.toList).map fun y => y.id) ++ (x.associations.toList.map fun y => y.id) ++ ((x.associations.toList.flatMap fun y => y.ends.toList).map fun y => y.id) ++ (x.operations.toList.map fun y => y.id) ++ (x.queries.toList.map fun y => y.id) ++ ((x.classes.toList.flatMap fun y => y.derived.toList).map fun y => y.id)).Nodup
 
 instance (x : Model) : Decidable (Model.everyElementHasItsOwnId x) := by
   unfold Model.everyElementHasItsOwnId; infer_instance
@@ -1022,6 +1022,16 @@ def Model.anInstanceHasItsOwnName (x : Model) : Prop :=
 
 instance (x : Model) : Decidable (Model.anInstanceHasItsOwnName x) := by
   unfold Model.anInstanceHasItsOwnName; infer_instance
+
+/-- Rule "the name of a model is an identifier": the name starts with a capital letter and the name has only letters and digits.
+
+  Like `Shop`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def Model.theNameOfAModelIsAnIdentifier (x : Model) : Prop :=
+  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Model) : Decidable (Model.theNameOfAModelIsAnIdentifier x) := by
+  unfold Model.theNameOfAModelIsAnIdentifier; infer_instance
 
 /-- Rule "the name of an enumeration is an identifier": the name starts with a capital letter and the name has only letters and digits.
 
@@ -1102,6 +1112,46 @@ def Invariant.theNameOfARuleIsAnIdentifier (x : Invariant) : Prop :=
 
 instance (x : Invariant) : Decidable (Invariant.theNameOfARuleIsAnIdentifier x) := by
   unfold Invariant.theNameOfARuleIsAnIdentifier; infer_instance
+
+/-- Rule "the name of an operation is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `faultMargin`: no markup or other stray character reaches generated
+  code (catalogue entry S.Identifier). -/
+def Operation.theNameOfAnOperationIsAnIdentifier (x : Operation) : Prop :=
+  ((QedRules.lowercaseFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Operation) : Decidable (Operation.theNameOfAnOperationIsAnIdentifier x) := by
+  unfold Operation.theNameOfAnOperationIsAnIdentifier; infer_instance
+
+/-- Rule "the name of a query is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `openOrders`: no markup or other stray character reaches generated
+  code (catalogue entry S.Identifier). -/
+def Query.theNameOfAQueryIsAnIdentifier (x : Query) : Prop :=
+  ((QedRules.lowercaseFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Query) : Decidable (Query.theNameOfAQueryIsAnIdentifier x) := by
+  unfold Query.theNameOfAQueryIsAnIdentifier; infer_instance
+
+/-- Rule "the name of a derived value is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `itemCount`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def Derived.theNameOfADerivedValueIsAnIdentifier (x : Derived) : Prop :=
+  ((QedRules.lowercaseFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Derived) : Decidable (Derived.theNameOfADerivedValueIsAnIdentifier x) := by
+  unfold Derived.theNameOfADerivedValueIsAnIdentifier; infer_instance
+
+/-- Rule "the name of an actor is an identifier": the name starts with a capital letter and the name has only letters and digits.
+
+  Like `Editor`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def Actor.theNameOfAnActorIsAnIdentifier (x : Actor) : Prop :=
+  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Actor) : Decidable (Actor.theNameOfAnActorIsAnIdentifier x) := by
+  unfold Actor.theNameOfAnActorIsAnIdentifier; infer_instance
 
 /-! ## Queries -/
 

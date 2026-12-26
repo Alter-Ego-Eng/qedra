@@ -9,7 +9,7 @@ namespace Qed.Sentences
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Instances (Instance Slot Datum Preference Instance.aValueIsWrittenOnce)
+export Qed.Instances (Instance Slot Datum Preference Instance.aValueIsWrittenOnce Instance.theNameOfAnInstanceIsAnIdentifier)
 
 
 /-- `Model Shop, version 2, uses Common, Units and the libraries Money and
