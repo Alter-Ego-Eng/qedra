@@ -103,14 +103,14 @@ inductive Arg where
 
 /-- An argument meets a parameter's preconditions: its range, length and capacity. -/
 def ArgPre (p : Parameter) : Arg → Prop
-  | .one v => (∀ r k, p.range = some r → v = .int k → (ofRange r).has k)
+  | .one v => (∀ r, p.range = some r → InRange p.type r v)
       ∧ (∀ n s, p.length = some n → v = .text s → (s.length : Int) ≤ n)
   | .many vs => (∀ c, p.capacity = some c → (vs.length : Int) ≤ c)
-      ∧ (∀ r k, p.range = some r → .int k ∈ vs → (ofRange r).has k)
+      ∧ (∀ r, p.range = some r → ∀ v ∈ vs, InRange p.type r v)
 
 /-- A result the contract allows: within the result's range and length. -/
 def Allowed (o : Operation) (v : Val) : Prop :=
-  (∀ r k, o.result.range = some r → v = .int k → (ofRange r).has k)
+  (∀ r, o.result.range = some r → InRange o.result.type r v)
   ∧ (∀ n s, o.result.length = some n → v = .text s → (s.length : Int) ≤ n)
 
 /-- An implementation meets the contract: for arguments that meet the
@@ -153,26 +153,44 @@ def TargetOk (s : CallSite) : Prop :=
 
 instance (s : CallSite) : Decidable (TargetOk s) := by unfold TargetOk; infer_instance
 
+/-- Every value of type `t'` within `r'` is one of type `t` within `r`. -/
+def rangeWithin (t' : TypeRef) (r' : Range) (t : TypeRef) (r : Range) : Bool :=
+  if t = decT then
+    if t' = decT then (DIv.ofRange r').within r else (DIv.ofIv (ofRange r')).within r
+  else decide (t' ≠ decT) && decide ((ofRange r').within (ofRange r))
+
+theorem rangeWithin_sound {t' t : TypeRef} {r' r : Range} (h : rangeWithin t' r' t r = true)
+    {w : Val} (hw : InRange t' r' w) : InRange t r w := by
+  unfold rangeWithin at h
+  unfold InRange at *
+  by_cases ht : t = decT <;> by_cases ht' : t' = decT <;>
+    simp only [ht, ht', ↓reduceIte, ne_eq, not_true_eq_false, decide_false, Bool.false_and,
+      Bool.false_eq_true, not_false_eq_true, decide_true, Bool.true_and, decide_eq_true_eq]
+      at h hw ⊢
+  · obtain ⟨q, hq, hi⟩ := hw; exact ⟨q, hq, within_sound hi h⟩
+  · obtain ⟨q, hq, hi⟩ := isWithin_ofIv hw; exact ⟨q, hq, within_sound hi h⟩
+  · exact isIn_within hw h
+
 /-- Every result the contract allows fits the attribute (B.Post). -/
 def PostOk (s : CallSite) : Prop :=
-  OptAll (fun r => OptSome (fun rr => (ofRange rr).within (ofRange r)) s.op.result.range)
-    (targetRange s.ctx s.call.target)
+  OptAll (fun x => OptSome (fun rr => rangeWithin s.op.result.type rr x.1 x.2 = true)
+      s.op.result.range) (rangeFor s.ctx s.call.target)
   ∧ OptAll (fun n => OptSome (fun k => k ≤ n) s.op.result.length) (lengthOf s.ctx s.call.target)
 
 instance (s : CallSite) : Decidable (PostOk s) := by
-  unfold PostOk Iv.within; infer_instance
+  unfold PostOk; infer_instance
 
 /-- A list argument: a list attribute of the element type, no longer than the
 parameter's capacity, its elements within the parameter's range. -/
 def ListArgOk (Γ : Ctx) (p : Parameter) (c : Int) : Expr → Prop
   | .AttrRef a => OptSome (fun x => Assignable p.type x.type
       ∧ OptSome (fun n => n ≤ c) (maxOf x)
-      ∧ OptAll (fun r => OptSome (fun rx => (ofRange rx).within (ofRange r)) x.range) p.range)
+      ∧ OptAll (fun r => OptSome (fun rx => rangeWithin x.type rx p.type r = true) x.range) p.range)
       (Γ.listAttr a)
   | _ => False
 
 instance (Γ : Ctx) (p : Parameter) (c : Int) (e : Expr) : Decidable (ListArgOk Γ p c e) := by
-  cases e <;> unfold ListArgOk <;> (try unfold Iv.within) <;> infer_instance
+  cases e <;> unfold ListArgOk <;> infer_instance
 
 def Spec (m : Model) : Prop :=
   -- Contracts are bounded; results are one value; events take single values.
@@ -193,7 +211,7 @@ def Spec (m : Model) : Prop :=
       ∃ σ, HasType a.site.ctx a.arg σ ∧ Assignable a.param.type σ)
   ∧ (∀ a ∈ argSites m, a.param.capacity = none → ∀ r, a.param.range = some r →
       ∀ ρ, Fits (ctxBounds a.site.ctx) ρ → GuardHolds ρ a.site.trans.guard →
-      ∀ k, eval ρ a.arg = some (.int k) → (ofRange r).has k)
+      ∀ w, eval ρ a.arg = some w → InRange a.param.type r w)
   ∧ (∀ a ∈ argSites m, a.param.capacity = none → ∀ n, a.param.length = some n →
       ∀ ρ, Fits (ctxBounds a.site.ctx) ρ → GuardHolds ρ a.site.trans.guard →
       ∀ s, eval ρ a.arg = some (.text s) → (s.length : Int) ≤ n)
@@ -274,8 +292,8 @@ def postOk (s : CallSite) : Option Diagnostic :=
       | some r, _ => s!"anything {rangeText r}"
       | none, some n => s!"a text of up to {num n} characters"
       | none, none => "a value without bounds"
-    let holds := match targetRange s.ctx s.call.target, lengthOf s.ctx s.call.target with
-      | some r, _ => s!"holds values {rangeText r}"
+    let holds := match rangeFor s.ctx s.call.target, lengthOf s.ctx s.call.target with
+      | some (_, r), _ => s!"holds values {rangeText r}"
       | none, some n => s!"holds at most {num n} characters"
       | none, none => "has no bounds"
     some (err s.trans.id ModelRule.BPost
@@ -299,14 +317,13 @@ def argTypeOk (a : ArgSite) : Option Diagnostic :=
         s!"pass a value of type {typeName a.param.type}")
 
 def argRangeCheck (a : ArgSite) (r : Range) : Option Diagnostic :=
-  match bound (refineOpt (ctxBounds a.site.ctx) a.site.trans.guard) a.arg with
-  | none => some (err a.site.trans.id ModelRule.BPre
+  match fit (refineOpt (ctxBounds a.site.ctx) a.site.trans.guard) a.param.type r a.arg with
+  | .within => none
+  | .unbounded => some (err a.site.trans.id ModelRule.BPre
       s!"cannot show that {argWhat a} is within the parameter's range ({rangeText r}): the value uses a number without a range"
       "give a range to every integer attribute and parameter the value uses")
-  | some i =>
-    if i.within (ofRange r) then none
-    else some (err a.site.trans.id ModelRule.BPre
-      s!"{argWhat a} may be anything from {num i.lo} to {num i.hi}, outside the parameter's range ({rangeText r})"
+  | .outside values => some (err a.site.trans.id ModelRule.BPre
+      s!"{argWhat a} may be {values}, outside the parameter's range ({rangeText r})"
       "add a condition such as \"if the ... is less than ...\", or narrow a range")
 
 def argRangeOk (a : ArgSite) : Option Diagnostic :=
@@ -403,18 +420,13 @@ theorem argTypeOk_sound {a : ArgSite} (h : argTypeOk a = none) (hc : a.param.cap
 
 theorem argRangeCheck_sound {a : ArgSite} {r : Range} (h : argRangeCheck a r = none) :
     ∀ ρ, Fits (ctxBounds a.site.ctx) ρ → GuardHolds ρ a.site.trans.guard →
-      ∀ k, eval ρ a.arg = some (.int k) → (ofRange r).has k := by
-  intro ρ hB hg k hk
+      ∀ w, eval ρ a.arg = some w → InRange a.param.type r w := by
+  intro ρ hB hg w hw
   unfold argRangeCheck at h
   split at h
+  next hf => exact fit_sound (refineOpt_sound hB hg) hf hw
   · cases h
-  next i hi =>
-    split at h
-    next hw =>
-      have := bound_sound (refineOpt_sound hB hg) a.arg i k hi hk
-      unfold Iv.within at hw; unfold Iv.has at *
-      omega
-    · cases h
+  · cases h
 
 theorem argLengthCheck_sound {a : ArgSite} {n : Int} (h : argLengthCheck a n = none) :
     ∀ ρ, Fits (ctxBounds a.site.ctx) ρ → GuardHolds ρ a.site.trans.guard →
@@ -495,27 +507,21 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
 
 /-- Every result the contract allows, from any implementation, keeps the
 attribute within its range (B.Post). -/
-theorem result_fits {s : CallSite} (hp : PostOk s) {v : Val} (hv : Allowed s.op v) {r : Range}
-    (hr : targetRange s.ctx s.call.target = some r) {k : Int} (hk : v = .int k) :
-    (ofRange r).has k := by
+theorem result_fits {s : CallSite} (hp : PostOk s) {v : Val} (hv : Allowed s.op v) {t : TypeRef}
+    {r : Range} (hr : rangeFor s.ctx s.call.target = some (t, r)) : InRange t r v := by
   have h1 := hp.1
   rw [hr] at h1
   unfold OptAll at h1
   revert h1
   cases hrr : s.op.result.range with
   | none => intro h1; exact absurd h1 (by unfold OptSome; exact id)
-  | some rr =>
-    intro h1
-    unfold OptSome at h1
-    have := hv.1 rr k hrr hk
-    unfold Iv.within at h1; unfold Iv.has at *
-    omega
+  | some rr => intro h1; exact rangeWithin_sound h1 (hv.1 rr hrr)
 
 /-- A single-value argument that passes the gate meets its parameter's
 preconditions in every state the transition runs in (B.Pre). -/
 theorem arg_meets_pre {a : ArgSite} (hc : a.param.capacity = none)
     (hr : ∀ r, a.param.range = some r → ∀ ρ, Fits (ctxBounds a.site.ctx) ρ →
-      GuardHolds ρ a.site.trans.guard → ∀ k, eval ρ a.arg = some (.int k) → (ofRange r).has k)
+      GuardHolds ρ a.site.trans.guard → ∀ w, eval ρ a.arg = some w → InRange a.param.type r w)
     (hl : ∀ n, a.param.length = some n → ∀ ρ, Fits (ctxBounds a.site.ctx) ρ →
       GuardHolds ρ a.site.trans.guard → ∀ s, eval ρ a.arg = some (.text s) → (s.length : Int) ≤ n)
     {ρ : Env} (hB : Fits (ctxBounds a.site.ctx) ρ) (hg : GuardHolds ρ a.site.trans.guard)
@@ -529,7 +535,7 @@ theorem arg_meets_pre {a : ArgSite} (hc : a.param.capacity = none)
     rw [hv] at he
     simp only [Option.map_some, Option.some.injEq] at he
     subst he
-    exact ⟨fun r k hr' hk => hr r hr' ρ hB hg k (hk ▸ hv),
+    exact ⟨fun r hr' => hr r hr' ρ hB hg v hv,
       fun n s hn hs => hl n hn ρ hB hg s (hs ▸ hv)⟩
 
 end Qed.Bridges

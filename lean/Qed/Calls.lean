@@ -154,14 +154,13 @@ def rangeOk (a : CallSite × Parameter × Expr) : Option Diagnostic :=
   match a.2.1.range with
   | none => none
   | some r =>
-    match bound a.1.bounds a.2.2 with
-    | none => some (err a.1.element ModelRule.LCallPre
+    match fit a.1.bounds a.2.1.type r a.2.2 with
+    | .within => none
+    | .unbounded => some (err a.1.element ModelRule.LCallPre
         s!"cannot show that {argWhat a} is within the parameter's range ({rangeText r})"
         "pass a value whose integers all have ranges; a call is not yet an argument")
-    | some i =>
-      if i.within (ofRange r) then none
-      else some (err a.1.element ModelRule.LCallPre
-        s!"{argWhat a} may be anything from {num i.lo} to {num i.hi}, outside the parameter's range ({rangeText r})"
+    | .outside values => some (err a.1.element ModelRule.LCallPre
+        s!"{argWhat a} may be {values}, outside the parameter's range ({rangeText r})"
         "choose the call only when the value fits, (… if the … is at most …, otherwise …), or narrow a range")
 
 def lengthOk (a : CallSite × Parameter × Expr) : Option Diagnostic :=
@@ -187,26 +186,21 @@ def pre (m : Model) : List Diagnostic :=
 def Spec (m : Model) : Prop :=
   ∀ a ∈ argSites m,
     (∀ r, a.2.1.range = some r → ∀ ρ, Fits a.1.bounds ρ →
-      ∀ k, eval ρ a.2.2 = some (.int k) → (ofRange r).has k)
+      ∀ w, eval ρ a.2.2 = some w → InRange a.2.1.type r w)
     ∧ (∀ n, a.2.1.length = some n → ∀ ρ, Fits a.1.bounds ρ →
       ∀ s, eval ρ a.2.2 = some (.text s) → (s.length : Int) ≤ n)
 
 theorem rangeOk_sound {a : CallSite × Parameter × Expr} (h : rangeOk a = none) :
     ∀ r, a.2.1.range = some r → ∀ ρ, Fits a.1.bounds ρ →
-      ∀ k, eval ρ a.2.2 = some (.int k) → (ofRange r).has k := by
-  intro r hr ρ hB k hk
+      ∀ w, eval ρ a.2.2 = some w → InRange a.2.1.type r w := by
+  intro r hr ρ hB w hw
   unfold rangeOk at h
   rw [hr] at h
   simp only at h
   split at h
+  next hf => exact fit_sound hB hf hw
   · cases h
-  next i hi =>
-    split at h
-    next hw =>
-      have := bound_sound hB a.2.2 i k hi hk
-      unfold Iv.within at hw; unfold Iv.has at *
-      omega
-    · cases h
+  · cases h
 
 theorem lengthOk_sound {a : CallSite × Parameter × Expr} (h : lengthOk a = none) :
     ∀ n, a.2.1.length = some n → ∀ ρ, Fits a.1.bounds ρ →
@@ -442,7 +436,9 @@ theorem measure_sound (m : Model) (h : report (selfCalls m) (decreaseOk m) = [])
   simp only [Bool.false_eq_true, ↓reduceIte] at hd
   split at hd
   next hok =>
-    have := Post.cmpOk_sound hB hok hx hy (b := decide (x < y)) (by simp [intOp])
+    have := Post.cmpOk_sound hB hok (x := x) (y := y) (by simp only [Post.numOf, hx]; rfl)
+      (by simp only [Post.numOf, hy]; rfl) (b := decide (x < y))
+      (by simp only [decOp, Rat.intCast_lt_intCast])
     exact of_decide_eq_true this
   next => cases hd
 

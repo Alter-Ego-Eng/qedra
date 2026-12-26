@@ -11,8 +11,9 @@ transition sets by the effect's value, and each value from before the event
 by the attribute: `wp_sound` proves that the result means, before the event,
 what the postcondition means after it. The prover `proves` then shows the
 result true in every state that respects the ranges and the condition:
-linear arithmetic with cancellation (`lin`, `norm`), the intervals of the
-ranges narrowed by the condition (`tiv`), comparisons of literals and of a
+linear arithmetic with cancellation (`lin`, `norm`) on whole numbers and
+decimals alike, the intervals of the ranges narrowed by the condition (`tiv`,
+`tivDec`), comparisons of literals and of a
 value with itself, and the condition's own parts. `proves_sound` proves it.
 -/
 import Qed.Gate.Post.Before
@@ -26,16 +27,19 @@ open Qed Qed.IR Qed.Expressions Qed.Ranges
 /-- A sum of terms `c × e`. -/
 abbrev Terms := List (Expr × Int)
 
-def tval (ρ : Env) : Terms → Option Int
+/-- The number an expression gives, whole or decimal. -/
+def numOf (ρ : Env) (e : Expr) : Option Rat := (eval ρ e).bind Val.num
+
+def tval (ρ : Env) : Terms → Option Rat
   | [] => some 0
   | (a, c) :: ts =>
-    match eval ρ a, tval ρ ts with
-    | some (.int x), some s => some (c * x + s)
+    match numOf ρ a, tval ρ ts with
+    | some x, some s => some (c * x + s)
     | _, _ => none
 
-theorem tval_cons {ρ : Env} {a : Expr} {c s : Int} {ts : Terms}
+theorem tval_cons {ρ : Env} {a : Expr} {c : Int} {s : Rat} {ts : Terms}
     (h : tval ρ ((a, c) :: ts) = some s) :
-    ∃ x s', eval ρ a = some (.int x) ∧ tval ρ ts = some s' ∧ s = c * x + s' := by
+    ∃ x s', numOf ρ a = some x ∧ tval ρ ts = some s' ∧ s = c * x + s' := by
   simp only [tval] at h
   split at h
   next x s' hx hs =>
@@ -51,8 +55,8 @@ def insert (a : Expr) (c : Int) : Terms → Terms
     if a = b then (if c + d = 0 then ts else (b, c + d) :: ts)
     else (b, d) :: insert a c ts
 
-theorem insert_sound {ρ : Env} {a : Expr} {c x : Int} (hx : eval ρ a = some (.int x)) :
-    ∀ (ts : Terms) (s : Int), tval ρ ts = some s → tval ρ (insert a c ts) = some (c * x + s) := by
+theorem insert_sound {ρ : Env} {a : Expr} {c : Int} {x : Rat} (hx : numOf ρ a = some x) :
+    ∀ (ts : Terms) (s : Rat), tval ρ ts = some s → tval ρ (insert a c ts) = some (c * x + s) := by
   intro ts
   induction ts with
   | nil =>
@@ -61,7 +65,7 @@ theorem insert_sound {ρ : Env} {a : Expr} {c x : Int} (hx : eval ρ a = some (.
     subst h
     simp only [insert]
     split
-    next hc => subst hc; simp [tval]
+    next hc => subst hc; simp [tval, Rat.add_zero]
     next => simp [tval, hx]
   | cons p ts ih =>
     intro s h
@@ -72,28 +76,30 @@ theorem insert_sound {ρ : Env} {a : Expr} {c x : Int} (hx : eval ρ a = some (.
     next hab =>
       subst hab
       rw [hx] at hy
-      simp only [Option.some.injEq, Val.int.injEq] at hy
+      simp only [Option.some.injEq] at hy
       subst hy
+      have hsum : ((c + d : Int) : Rat) = c + d := Rat.intCast_add c d
       split
       next hcd =>
         rw [hs']
-        have : c * x + d * x = 0 := by rw [← Int.add_mul, hcd, Int.zero_mul]
+        have h0 : (c : Rat) + d = 0 := by rw [← hsum, hcd]; rfl
+        have : (c : Rat) * x + d * x = 0 := by rw [← Rat.add_mul, h0, Rat.zero_mul]
         simp only [Option.some.injEq]
-        omega
+        grind
       next =>
         simp only [tval, hx, hs', Option.some.injEq]
-        rw [Int.add_mul]
-        omega
+        rw [hsum, Rat.add_mul]
+        grind
     next =>
       simp only [tval, hy, ih s' hs', Option.some.injEq]
-      omega
+      grind
 
 /-- The sum with the terms on the same expression merged. -/
 def norm : Terms → Terms
   | [] => []
   | (a, c) :: ts => insert a c (norm ts)
 
-theorem norm_sound {ρ : Env} : ∀ (ts : Terms) (s : Int), tval ρ ts = some s → tval ρ (norm ts) = some s := by
+theorem norm_sound {ρ : Env} : ∀ (ts : Terms) (s : Rat), tval ρ ts = some s → tval ρ (norm ts) = some s := by
   intro ts
   induction ts with
   | nil => intro s h; exact h
@@ -103,7 +109,7 @@ theorem norm_sound {ρ : Env} : ∀ (ts : Terms) (s : Int), tval ρ ts = some s 
     obtain ⟨x, s', hx, hs', rfl⟩ := tval_cons h
     exact insert_sound hx _ _ (ih s' hs')
 
-theorem tval_append {ρ : Env} : ∀ (xs ys : Terms) (a b : Int),
+theorem tval_append {ρ : Env} : ∀ (xs ys : Terms) (a b : Rat),
     tval ρ xs = some a → tval ρ ys = some b → tval ρ (xs ++ ys) = some (a + b) := by
   intro xs
   induction xs with
@@ -111,17 +117,17 @@ theorem tval_append {ρ : Env} : ∀ (xs ys : Terms) (a b : Int),
     intro ys a b ha hb
     simp only [tval, Option.some.injEq] at ha
     subst ha
-    simp [hb]
+    simp [hb, Rat.zero_add]
   | cons p xs ih =>
     intro ys a b ha hb
     obtain ⟨e, c⟩ := p
     obtain ⟨x, s', hx, hs', rfl⟩ := tval_cons ha
     simp only [List.cons_append, tval, hx, ih ys s' b hs' hb, Option.some.injEq]
-    omega
+    grind
 
 def negTerms (ts : Terms) : Terms := ts.map fun p => (p.1, -p.2)
 
-theorem tval_neg {ρ : Env} : ∀ (ts : Terms) (a : Int), tval ρ ts = some a → tval ρ (negTerms ts) = some (-a) := by
+theorem tval_neg {ρ : Env} : ∀ (ts : Terms) (a : Rat), tval ρ ts = some a → tval ρ (negTerms ts) = some (-a) := by
   intro ts
   induction ts with
   | nil =>
@@ -135,8 +141,8 @@ theorem tval_neg {ρ : Env} : ∀ (ts : Terms) (a : Int), tval ρ ts = some a �
     obtain ⟨x, s', hx, hs', rfl⟩ := tval_cons h
     have hn := ih s' hs'
     simp only [negTerms, List.map_cons] at hn ⊢
-    simp only [tval, hx, hn, Option.some.injEq, Int.neg_mul]
-    omega
+    simp only [tval, hx, hn, Option.some.injEq, Rat.intCast_neg, Rat.neg_mul]
+    grind
 
 /-- A linear form: terms and a constant. -/
 structure Lin where
@@ -147,9 +153,9 @@ def Lin.add (p q : Lin) : Lin := ⟨p.terms ++ q.terms, p.const + q.const⟩
 def Lin.neg (p : Lin) : Lin := ⟨negTerms p.terms, -p.const⟩
 def atom (e : Expr) : Lin := ⟨[(e, 1)], 0⟩
 
-def lval (ρ : Env) (p : Lin) : Option Int := (tval ρ p.terms).map (· + p.const)
+def lval (ρ : Env) (p : Lin) : Option Rat := (tval ρ p.terms).map (· + (p.const : Rat))
 
-/-- An integer expression as a linear form: sums, differences and negations
+/-- A calculation as a linear form: sums, differences and negations
 of terms. Anything else is one term. -/
 def lin : Expr → Lin
   | .IntLit v => ⟨[], v⟩
@@ -158,75 +164,83 @@ def lin : Expr → Lin
   | .Binary .Sub l r => (lin l).add (lin r).neg
   | e => atom e
 
-theorem atom_sound {ρ : Env} {e : Expr} {v : Int} (h : eval ρ e = some (.int v)) :
+theorem atom_sound {ρ : Env} {e : Expr} {v : Rat} (h : numOf ρ e = some v) :
     lval ρ (atom e) = some v := by
-  simp [lval, atom, tval, h]
+  simp [lval, atom, tval, h, Rat.add_zero]
 
-theorem lval_add {ρ : Env} {p q : Lin} {a b : Int} (hp : lval ρ p = some a) (hq : lval ρ q = some b) :
+theorem lval_add {ρ : Env} {p q : Lin} {a b : Rat} (hp : lval ρ p = some a) (hq : lval ρ q = some b) :
     lval ρ (p.add q) = some (a + b) := by
   simp only [lval, Option.map_eq_some_iff] at hp hq
   obtain ⟨s, hs, rfl⟩ := hp
   obtain ⟨t, ht, rfl⟩ := hq
-  simp only [lval, Lin.add, tval_append _ _ s t hs ht, Option.map_some, Option.some.injEq]
-  omega
+  simp only [lval, Lin.add, tval_append _ _ s t hs ht, Option.map_some, Option.some.injEq,
+    Rat.intCast_add]
+  grind
 
-theorem lval_neg {ρ : Env} {p : Lin} {a : Int} (hp : lval ρ p = some a) :
+theorem lval_neg {ρ : Env} {p : Lin} {a : Rat} (hp : lval ρ p = some a) :
     lval ρ p.neg = some (-a) := by
   simp only [lval, Option.map_eq_some_iff] at hp
   obtain ⟨s, hs, rfl⟩ := hp
-  simp only [lval, Lin.neg, tval_neg _ s hs, Option.map_some, Option.some.injEq]
-  omega
+  simp only [lval, Lin.neg, tval_neg _ s hs, Option.map_some, Option.some.injEq, Rat.intCast_neg]
+  grind
 
-theorem lin_sound (ρ : Env) : ∀ (e : Expr) (v : Int), eval ρ e = some (.int v) → lval ρ (lin e) = some v := by
+/-- The number a sum, a difference or a product gives, from its sides'. -/
+theorem numOf_arith {ρ : Env} {op : BinaryOp} (hop : op = .Add ∨ op = .Sub ∨ op = .Mul)
+    {l r : Expr} {v : Rat} (h : numOf ρ (.Binary op l r) = some v) :
+    ∃ p q, numOf ρ l = some p ∧ numOf ρ r = some q
+      ∧ v = arithOf op p q := by
+  simp only [numOf, eval, Option.bind_eq_some_iff] at h
+  obtain ⟨w, hw, hv⟩ := h
+  have h1 : op ≠ .And := by rcases hop with rfl | rfl | rfl <;> decide
+  have h2 : op ≠ .Or := by rcases hop with rfl | rfl | rfl <;> decide
+  obtain ⟨x, y, hx, hy, hxy⟩ := binop_strict h1 h2 hw
+  obtain ⟨p, q, r', hp, hq, hr, he⟩ := valOp_arith hop hxy
+  rw [hv] at hr; cases hr
+  exact ⟨p, q, by simp only [numOf, hx, Option.bind_some, hp], by simp only [numOf, hy, Option.bind_some, hq], he⟩
+
+theorem lin_sound (ρ : Env) : ∀ (e : Expr) (v : Rat), numOf ρ e = some v → lval ρ (lin e) = some v := by
   intro e
   induction e using Qed.Expressions.Expr.rec (motive_2 := fun _ => True) with
   | nil => trivial
   | cons _ _ _ _ => trivial
   | IntLit k =>
     intro v h
-    simp only [eval, Option.some.injEq, Val.int.injEq] at h
+    simp only [numOf, eval, Option.bind_some, Val.num, Option.some.injEq] at h
     subst h
-    simp [lin, lval, tval]
+    simp [lin, lval, tval, Rat.zero_add]
   | Unary op x ih =>
     intro v h
     cases op with
     | Neg =>
-      simp only [eval] at h
-      split at h
-      next w hw =>
-        simp only [Option.some.injEq, Val.int.injEq] at h
-        subst h
-        simp only [lin]
-        exact lval_neg (ih w hw)
-      next => cases h
+      simp only [lin]
+      have : ∃ u, numOf ρ x = some u ∧ v = -u := by
+        simp only [numOf, eval] at h ⊢
+        cases hx : eval ρ x with
+        | none => simp [hx] at h
+        | some w =>
+          rw [hx] at h
+          cases w <;> simp only [Option.bind_some, Option.bind_none, Val.num, Option.some.injEq,
+            reduceCtorEq] at h ⊢ <;> subst h
+          · exact ⟨_, rfl, Rat.intCast_neg _⟩
+          · exact ⟨_, rfl, rfl⟩
+      obtain ⟨u, hu, rfl⟩ := this
+      exact lval_neg (ih u hu)
     | Not => simp only [lin]; exact atom_sound h
   | Binary op l r ihl ihr =>
     intro v h
     cases op with
     | Add =>
-      obtain ⟨x, y, hx, hy, hv⟩ := binop_int h
-      simp only [intOp, Option.some.injEq, Val.int.injEq] at hv
-      subst hv
+      obtain ⟨x, y, hx, hy, rfl⟩ := numOf_arith (.inl rfl) h
       simp only [lin]
       exact lval_add (ihl x hx) (ihr y hy)
     | Sub =>
-      obtain ⟨x, y, hx, hy, hv⟩ := binop_int h
-      simp only [intOp, Option.some.injEq, Val.int.injEq] at hv
-      subst hv
+      obtain ⟨x, y, hx, hy, rfl⟩ := numOf_arith (.inr (.inl rfl)) h
       simp only [lin]
-      rw [Int.sub_eq_add_neg]
+      simp only [arithOf, Rat.sub_eq_add_neg]
       exact lval_add (ihl x hx) (lval_neg (ihr y hy))
     | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later =>
       simp only [lin]; exact atom_sound h
-  | BoolLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _ | Before _
-  | DerivedRef _ | Invoke _ _ _ | Repeat _ _ _ _ _ _ _ _ | Accumulate _ _ _ _ | Count _ | Sum _ | Extreme _ _ _ | Member _ _ _ | Linked _ | LinkedFrom _ _ _ | LinkedCount _ | LinkedEach _ _ _ _ _ | LinkedSum _ _ _ _ | Presence _ _ _
-  | ElementsOf _ _ _ _ _ _ _ | Parts _ _ _ _ _ _ | Reachable _ _ _ _ _ _ _ | TextTest _ _ _ | KindTest _ _ _
-  | Distinct _ _ _ _ _ _ _ | Concat _ _ _ _ | Slice _ _ _ _ _ _ | Lowercase _ _ | Spell _ _ _ _ _ _
-  | EndOf _ _ | AllDistinct _ | Consecutive _ _ _ _ _ | EachWord _ _ _ _ _ _ | OneOf _ _ _ _ _ =>
-    intro v h; simp only [lin]; exact atom_sound h
-  | Length _ _ | PowerOfTwo _ _ | Convert _ _ _ _ | Contains _ _ _ _ | Exists _ _ _ _
-  | ForAll _ _ _ _ | Choice _ _ _ _ _ _ | Formula _ _ | Apply _ _ _ _ _ =>
-    intro v h; simp only [lin]; exact atom_sound h
+  | _ => intros; rename_i v h; simp only [lin]; exact atom_sound h
 
 /-! ## Intervals of linear forms -/
 
@@ -237,8 +251,10 @@ def tiv (B : Bounds) : Terms → Option Iv
     | some i, some j => some (addIv (mulIv ⟨c, c⟩ i) j)
     | _, _ => none
 
+/-- A sum of whole numbers with intervals is a whole number in its interval. -/
 theorem tiv_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
-    ∀ (ts : Terms) (i : Iv) (s : Int), tiv B ts = some i → tval ρ ts = some s → i.has s := by
+    ∀ (ts : Terms) (i : Iv) (s : Rat), tiv B ts = some i → tval ρ ts = some s →
+      ∃ v : Int, s = v ∧ i.has v := by
   intro ts
   induction ts with
   | nil =>
@@ -246,7 +262,7 @@ theorem tiv_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
     simp only [tiv, Option.some.injEq] at hi
     simp only [tval, Option.some.injEq] at hs
     subst hi; subst hs
-    exact ⟨Int.le_refl _, Int.le_refl _⟩
+    exact ⟨0, rfl, Int.le_refl _, Int.le_refl _⟩
   | cons p ts ih =>
     intro i s hi hs
     obtain ⟨a, c⟩ := p
@@ -256,13 +272,61 @@ theorem tiv_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
     next ia j hia hj =>
       simp only [Option.some.injEq] at hi
       subst hi
-      have h1 := bound_sound hB a ia x hia hx
+      simp only [numOf, Option.bind_eq_some_iff] at hx
+      obtain ⟨w, hw, hn⟩ := hx
+      obtain ⟨u, rfl, h1⟩ := bound_sound hB a ia w hia hw
+      cases hn
+      obtain ⟨v, rfl, h3⟩ := ih j s' hj hs'
       have h2 := mulIv_sound (i := ⟨c, c⟩) (x := c) ⟨Int.le_refl _, Int.le_refl _⟩ h1
-      have h3 := ih j s' hj hs'
+      refine ⟨c * u + v, by rw [Rat.intCast_add, Rat.intCast_mul], ?_⟩
       unfold addIv Iv.has at *
       simp only at *
-      generalize c * x = cx at *
+      generalize c * u = cx at *
       omega
+    next => cases hi
+
+/-- The interval of a sum of decimals. -/
+def tivDec (B : Bounds) : Terms → Option DIv
+  | [] => some (.point (.ofInt 0))
+  | (a, c) :: ts =>
+    match decBound B a, tivDec B ts with
+    | some i, some j =>
+      some ((if c = 1 then i else if c = -1 then i.neg else (DIv.point (.ofInt c)).mul i).add j)
+    | _, _ => none
+
+theorem tivDec_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) :
+    ∀ (ts : Terms) (i : DIv) (s : Rat), tivDec B ts = some i → tval ρ ts = some s → i.has s := by
+  intro ts
+  induction ts with
+  | nil =>
+    intro i s hi hs
+    simp only [tivDec, Option.some.injEq] at hi
+    simp only [tval, Option.some.injEq] at hs
+    subst hi; subst hs
+    exact point_sound (.ofInt 0)
+  | cons p ts ih =>
+    intro i s hi hs
+    obtain ⟨a, c⟩ := p
+    obtain ⟨x, s', hx, hs', rfl⟩ := tval_cons hs
+    simp only [tivDec] at hi
+    split at hi
+    next ia j hia hj =>
+      simp only [Option.some.injEq] at hi
+      subst hi
+      simp only [numOf, Option.bind_eq_some_iff] at hx
+      obtain ⟨w, hw, hn⟩ := hx
+      obtain ⟨q, hq, h1⟩ := decBound_sound hB a ia w hia hw
+      rw [hn] at hq; cases hq
+      refine add_sound ?_ (ih j s' hj hs')
+      split
+      next hc => subst hc; rw [Rat.intCast_one, Rat.one_mul]; exact h1
+      next =>
+        split
+        next hc => subst hc; rw [Rat.intCast_neg, Rat.neg_mul, Rat.intCast_one, Rat.one_mul]; exact neg_sound h1
+        next =>
+          have := point_sound (.ofInt c)
+          rw [val_ofInt] at this
+          exact mul_sound this h1
     next => cases hi
 
 /-- The comparison `op` of a value with 0 holds for every value in `i`. -/
@@ -275,189 +339,284 @@ def ivOk : BinaryOp → Iv → Bool
   | .Ne, i => decide (i.hi < 0 ∨ 0 < i.lo)
   | _, _ => false
 
-theorem ivOk_sound {op : BinaryOp} {i : Iv} {x y : Int} {b : Bool} (hok : ivOk op i = true)
-    (hi : i.has (x - y)) (h : intOp op x y = some (.bool b)) : b = true := by
+theorem ivOk_sound {op : BinaryOp} {i : Iv} {x y : Rat} {v : Int} {b : Bool} (hok : ivOk op i = true)
+    (hv : x - y = v) (hi : i.has v) (h : decOp op x y = some (.bool b)) : b = true := by
   unfold Iv.has at hi
-  cases op <;> simp [ivOk] at hok
-    <;> simp only [intOp, Option.some.injEq, Val.bool.injEq] at h <;> subst h
-    <;> simp <;> omega
+  have h1 : v < 0 → (v : Rat) < 0 := fun h => Rat.intCast_lt_intCast.mpr h
+  have h2 : v ≤ 0 → (v : Rat) ≤ 0 := fun h => Rat.intCast_le_intCast.mpr h
+  have h3 : 0 < v → (0 : Rat) < v := fun h => Rat.intCast_lt_intCast.mpr h
+  have h4 : 0 ≤ v → (0 : Rat) ≤ v := fun h => Rat.intCast_le_intCast.mpr h
+  cases op <;>
+    simp only [ivOk, decide_eq_true_eq, Bool.false_eq_true] at hok <;>
+    simp only [decOp, Option.some.injEq, Val.bool.injEq] at h <;> subst h <;>
+    simp only [decide_eq_true_eq]
+  · have h5 : (v : Rat) = 0 := by have : v = 0 := by omega
+                                  rw [this]; rfl
+    grind
+  · rcases hok with hok | hok
+    · have := h1 (by omega); grind
+    · have := h3 (by omega); grind
+  · have := h1 (by omega); grind
+  · have := h2 (by omega); grind
+  · have := h3 (by omega); grind
+  · have := h4 (by omega); grind
+
+/-- The upper end is below 0, or is 0 and left out. -/
+def End.negative (e : End) : Bool :=
+  match e.val with
+  | some h => decide (h.n < 0) || (e.out && decide (h.n = 0))
+  | none => false
+
+/-- The lower end is above 0, or is 0 and left out. -/
+def End.positive (e : End) : Bool :=
+  match e.val with
+  | some l => decide (0 < l.n) || (e.out && decide (l.n = 0))
+  | none => false
+
+def End.atMostZero (e : End) : Bool :=
+  match e.val with
+  | some h => decide (h.n ≤ 0)
+  | none => false
+
+def End.atLeastZero (e : End) : Bool :=
+  match e.val with
+  | some l => decide (0 ≤ l.n)
+  | none => false
+
+/-- The comparison with 0, for the values of an interval of decimals. -/
+def divOk (op : BinaryOp) (i : DIv) : Bool :=
+  match op with
+  | .Lt => End.negative i.hi
+  | .Le => End.atMostZero i.hi
+  | .Gt => End.positive i.lo
+  | .Ge => End.atLeastZero i.lo
+  | .Eq => End.atMostZero i.hi && End.atLeastZero i.lo
+  | .Ne => End.negative i.hi || End.positive i.lo
+  | _ => false
+
+theorem val_sign (d : Dec) : (d.n < 0 ↔ d.val < 0) ∧ (d.n = 0 ↔ d.val = 0) ∧ (0 < d.n ↔ 0 < d.val)
+    ∧ (d.n ≤ 0 ↔ d.val ≤ 0) ∧ (0 ≤ d.n ↔ 0 ≤ d.val) := by
+  have h1 := val_neg_iff d
+  have h2 := val_zero_iff d
+  have h3 : 0 < d.n ↔ 0 < d.val := by
+    constructor
+    · intro h
+      have a := mt h1.mpr (by omega)
+      have b := mt h2.mpr (by omega)
+      grind
+    · intro h
+      have a := mt h1.mp (by grind)
+      have b := mt h2.mp (by grind)
+      omega
+  refine ⟨h1, h2, h3, ?_, ?_⟩
+  · constructor
+    · intro h; have := mt h3.mpr (by omega); grind
+    · intro h; have := mt h3.mp (by grind); omega
+  · constructor
+    · intro h; have := mt h1.mpr (by omega); grind
+    · intro h; have := mt h1.mp (by grind); omega
+
+theorem negative_sound {e : End} {q : Rat} (h : End.negative e = true) (he : e.over q) : q < 0 := by
+  obtain ⟨d, o⟩ := e
+  cases d with
+  | none => cases h
+  | some d =>
+    obtain ⟨s1, s2, _⟩ := val_sign d
+    obtain ⟨h1, h2⟩ : q ≤ d.val ∧ (o = true → q < d.val) := he
+    simp only [End.negative, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨ho, h⟩
+    · have := s1.mp h; grind
+    · have := s2.mp h; have := h2 ho; grind
+
+theorem positive_sound {e : End} {q : Rat} (h : End.positive e = true) (he : e.under q) : 0 < q := by
+  obtain ⟨d, o⟩ := e
+  cases d with
+  | none => cases h
+  | some d =>
+    obtain ⟨_, s2, s3, _⟩ := val_sign d
+    obtain ⟨h1, h2⟩ : d.val ≤ q ∧ (o = true → d.val < q) := he
+    simp only [End.positive, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨ho, h⟩
+    · have := s3.mp h; grind
+    · have := s2.mp h; have := h2 ho; grind
+
+theorem atMostZero_sound {e : End} {q : Rat} (h : End.atMostZero e = true) (he : e.over q) : q ≤ 0 := by
+  obtain ⟨d, o⟩ := e
+  cases d with
+  | none => cases h
+  | some d =>
+    have h1 : q ≤ d.val := he.1
+    have := (val_sign d).2.2.2.1.mp (by simpa [End.atMostZero] using h)
+    grind
+
+theorem atLeastZero_sound {e : End} {q : Rat} (h : End.atLeastZero e = true) (he : e.under q) :
+    0 ≤ q := by
+  obtain ⟨d, o⟩ := e
+  cases d with
+  | none => cases h
+  | some d =>
+    have h1 : d.val ≤ q := he.1
+    have := (val_sign d).2.2.2.2.mp (by simpa [End.atLeastZero] using h)
+    grind
+
+theorem divOk_sound {op : BinaryOp} {i : DIv} {x y : Rat} {b : Bool} (hok : divOk op i = true)
+    (hi : i.has (x - y)) (h : decOp op x y = some (.bool b)) : b = true := by
+  obtain ⟨hl, hh⟩ := hi
+  unfold divOk at hok
+  cases op <;> simp only [Bool.false_eq_true, Bool.or_eq_true, Bool.and_eq_true] at hok <;>
+    simp only [decOp, Option.some.injEq, Val.bool.injEq] at h <;> subst h <;>
+    simp only [decide_eq_true_eq]
+  · have := atMostZero_sound hok.1 hh; have := atLeastZero_sound hok.2 hl; grind
+  · rcases hok with hok | hok
+    · have := negative_sound hok hh; grind
+    · have := positive_sound hok hl; grind
+  · have := negative_sound hok hh; grind
+  · have := atMostZero_sound hok hh; grind
+  · have := positive_sound hok hl; grind
+  · have := atLeastZero_sound hok hl; grind
 
 /-! ## Comparisons -/
 
-/-- Expressions whose value, when they have one, is an integer. -/
-def isInt : Expr → Bool
-  | .IntLit _ | .Count _ | .Sum _ | .Extreme _ _ _ | .Length _ | .PowerOfTwo _ => true
+/-- Expressions whose value, when they have one, is a number. -/
+def isNum : Expr → Bool
+  | .IntLit _ | .DecimalLit _ | .Count _ | .Sum _ | .Extreme _ _ _ | .Length _ | .PowerOfTwo _ => true
   | .Convert _ _ _ => true
   | .Unary .Neg _ => true
   | .Binary .Add _ _ | .Binary .Sub _ _ | .Binary .Mul _ _ => true
   | _ => false
 
-theorem binop_arith {op : BinaryOp} (hop : op = .Add ∨ op = .Sub ∨ op = .Mul)
-    {a b : Option Val} {v : Val} (h : binop op a b = some v) : ∃ n, v = .int n := by
-  match a, b with
-  | some (.int x), some (.int y) =>
-    rcases hop with rfl | rfl | rfl <;> simp only [binop, intOp, Option.some.injEq] at h
-      <;> exact ⟨_, h.symm⟩
-  | some (.bool x), some (.bool y) =>
-    rcases hop with rfl | rfl | rfl <;> simp [binop, boolOp] at h
-  | some (.text x), some (.text y) =>
-    rcases hop with rfl | rfl | rfl <;> simp [binop, otherOp] at h
-  | some (.enum x), some (.enum y) =>
-    rcases hop with rfl | rfl | rfl <;> simp [binop, otherOp] at h
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
-
-theorem isInt_sound {ρ : Env} {e : Expr} {v : Val} (hi : isInt e = true) (h : eval ρ e = some v) :
-    ∃ n, v = .int n := by
+theorem isNum_sound {ρ : Env} {e : Expr} {v : Val} (hi : isNum e = true) (h : eval ρ e = some v) :
+    ∃ q, v.num = some q := by
   cases e with
-  | IntLit k => simp only [eval, Option.some.injEq] at h; exact ⟨k, h.symm⟩
+  | IntLit k => simp only [eval, Option.some.injEq] at h; subst h; exact ⟨_, rfl⟩
+  | DecimalLit s =>
+    simp only [eval, Option.map_eq_some_iff] at h
+    obtain ⟨_, _, rfl⟩ := h
+    exact ⟨_, rfl⟩
   | Count a =>
     simp only [eval, Option.map_eq_some_iff] at h
     obtain ⟨xs, _, rfl⟩ := h
     exact ⟨_, rfl⟩
-  | Sum a =>
+  | Sum a | Extreme a _ _ =>
     simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, _, w, _, rfl⟩ := h
-    exact ⟨w, rfl⟩
-  | Extreme a _ _ =>
-    simp only [eval, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨_, _, w, _, rfl⟩ := h
-    exact ⟨w, rfl⟩
-  | Length x =>
+    exact ⟨_, rfl⟩
+  | Length x | PowerOfTwo x | Convert x _ _ =>
     simp only [eval] at h
-    split at h
-    next s _ => simp only [Option.some.injEq] at h; exact ⟨_, h.symm⟩
-    next => cases h
-  | PowerOfTwo x =>
-    simp only [eval] at h
-    split at h
-    next n _ =>
-      split at h
-      next => simp only [Option.some.injEq] at h; exact ⟨_, h.symm⟩
-      next => cases h
-    next => cases h
-  | Convert x _ _ =>
-    simp only [eval] at h
-    split at h
-    next n _ => simp only [Option.some.injEq] at h; exact ⟨_, h.symm⟩
-    next => cases h
+    repeat (split at h)
+    all_goals first | (cases h; done) | (simp only [Option.some.injEq] at h; subst h; exact ⟨_, rfl⟩)
   | Unary op x =>
     cases op with
     | Neg =>
       simp only [eval] at h
       split at h
-      next w _ => simp only [Option.some.injEq] at h; exact ⟨_, h.symm⟩
+      next => simp only [Option.some.injEq] at h; subst h; exact ⟨_, rfl⟩
+      next => simp only [Option.some.injEq] at h; subst h; exact ⟨_, rfl⟩
       next => cases h
-    | Not => simp [isInt] at hi
+    | Not => simp [isNum] at hi
   | Binary op l r =>
+    simp only [eval] at h
     cases op with
-    | Add => exact binop_arith (Or.inl rfl) h
-    | Sub => exact binop_arith (Or.inr (Or.inl rfl)) h
-    | Mul => exact binop_arith (Or.inr (Or.inr rfl)) h
-    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later => simp [isInt] at hi
-  | BoolLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _ | Before _
-  | DerivedRef _ | Invoke _ _ | Repeat _ _ _ _ _ | Accumulate _ _ _ | Contains _ _ | Exists _ _ _ | ForAll _ _ _ | Choice _ _ _ | Member _ _ | Linked _ | LinkedFrom _ _ | LinkedCount _ | LinkedEach _ _ _ _ | LinkedSum _ _ _
-  | Presence _ _ | ElementsOf _ _ _ _ _ | Parts _ _ _ _ | Reachable _ _ _ _ _ | TextTest _ _ | KindTest _ _
-  | Distinct _ _ _ _ _ | Concat _ _ | Slice _ _ _ | Lowercase _ | Spell _ _ _ _ | EndOf _ _
-  | AllDistinct _ | Consecutive _ _ _ _ | EachWord _ _ _ _ | OneOf _ _ _ | Formula _
-  | Apply _ _ _ =>
-    simp [isInt] at hi
+    | Add =>
+      obtain ⟨x, y, _, _, hv⟩ := binop_strict (by decide) (by decide) h
+      obtain ⟨_, _, r, _, _, hr, _⟩ := valOp_arith (.inl rfl) hv
+      exact ⟨r, hr⟩
+    | Sub =>
+      obtain ⟨x, y, _, _, hv⟩ := binop_strict (by decide) (by decide) h
+      obtain ⟨_, _, r, _, _, hr, _⟩ := valOp_arith (.inr (.inl rfl)) hv
+      exact ⟨r, hr⟩
+    | Mul =>
+      obtain ⟨x, y, _, _, hv⟩ := binop_strict (by decide) (by decide) h
+      obtain ⟨_, _, r, _, _, hr, _⟩ := valOp_arith (.inr (.inr rfl)) hv
+      exact ⟨r, hr⟩
+    | Lt | Le | Gt | Ge | Eq | Ne | And | Or | Div | Pow | Earlier | Later => simp [isNum] at hi
+  | _ => simp [isNum] at hi
 
-/-- The comparison reads integers on both sides: an order, or an equality
-with an integer calculation on one side. -/
-def intCmp (op : BinaryOp) (l r : Expr) : Bool :=
+/-- The comparison reads numbers on both sides: an order, or an equality
+with a calculation on one side. -/
+def numCmp (op : BinaryOp) (l r : Expr) : Bool :=
   match op with
   | .Lt | .Le | .Gt | .Ge => true
-  | .Eq | .Ne => isInt l || isInt r
+  | .Eq | .Ne => isNum l || isNum r
   | _ => false
 
-theorem binop_none_l {op : BinaryOp} {b : Option Val} : binop op none b = none := by
-  simp [binop]
-
-theorem binop_none_r {op : BinaryOp} {a : Option Val} : binop op a none = none := by
-  match a with
-  | none => simp [binop]
-  | some (.int _) | some (.bool _) | some (.text _) | some (.enum _) | some (.obj _) =>
-    simp [binop]
-
-theorem intCmp_sound {ρ : Env} {op : BinaryOp} {l r : Expr} {b : Bool} (hc : intCmp op l r = true)
+theorem numCmp_sound {ρ : Env} {op : BinaryOp} {l r : Expr} {b : Bool} (hc : numCmp op l r = true)
     (h : binop op (eval ρ l) (eval ρ r) = some (.bool b)) :
-    ∃ x y, eval ρ l = some (.int x) ∧ eval ρ r = some (.int y) ∧ intOp op x y = some (.bool b) := by
-  cases hl : eval ρ l with
-  | none => rw [hl, binop_none_l] at h; cases h
-  | some vl =>
-  cases hr : eval ρ r with
-  | none => rw [hr, binop_none_r] at h; cases h
-  | some vr =>
-  rw [hl, hr] at h
-  have ints : (∃ x, vl = .int x) ∨ (∃ y, vr = .int y) ∨ (op = .Lt ∨ op = .Le ∨ op = .Gt ∨ op = .Ge) := by
+    ∃ x y, numOf ρ l = some x ∧ numOf ρ r = some y ∧ decOp op x y = some (.bool b) := by
+  have h0 : isCmp op = true ∧ op ≠ .And ∧ op ≠ .Or := by
+    cases op <;> first | exact ⟨rfl, by decide, by decide⟩ | simp [numCmp] at hc
+  obtain ⟨x, y, hx, hy, hv⟩ := binop_strict h0.2.1 h0.2.2 h
+  have nums : ∃ p q, x.num = some p ∧ y.num = some q := by
     cases op with
-    | Lt => exact Or.inr (Or.inr (Or.inl rfl))
-    | Le => exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    | Gt => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-    | Ge => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+    | Lt => exact valOp_order (.inl rfl) hv
+    | Le => exact valOp_order (.inr (.inl rfl)) hv
+    | Gt => exact valOp_order (.inr (.inr (.inl rfl))) hv
+    | Ge => exact valOp_order (.inr (.inr (.inr rfl))) hv
     | Eq | Ne =>
-      simp only [intCmp, Bool.or_eq_true] at hc
+      simp only [numCmp, Bool.or_eq_true] at hc
       rcases hc with hc | hc
-      · exact Or.inl (isInt_sound hc hl)
-      · exact Or.inr (Or.inl (isInt_sound hc hr))
-    | Add | Sub | Mul | And | Or | Div | Pow | Earlier | Later => simp [intCmp] at hc
-  rcases ints with ⟨x, rfl⟩ | ⟨y, rfl⟩ | hop
-  · obtain ⟨y, hy, hxy⟩ := binop_intL h
-    exact ⟨x, y, rfl, hy, hxy⟩
-  · obtain ⟨x, hx, hxy⟩ := binop_intR h
-    exact ⟨x, y, hx, rfl, hxy⟩
-  · match vl, vr with
-    | .int x, .int y => exact ⟨x, y, rfl, rfl, h⟩
-    | .bool _, .bool _ => rcases hop with rfl | rfl | rfl | rfl <;> simp [binop, boolOp] at h
-    | .text _, .text _ => rcases hop with rfl | rfl | rfl | rfl <;> simp [binop, otherOp] at h
-    | .enum _, .enum _ => rcases hop with rfl | rfl | rfl | rfl <;> simp [binop, otherOp] at h
-    | .int _, .bool _ | .int _, .text _ | .int _, .enum _ | .bool _, .int _
-    | .bool _, .text _ | .bool _, .enum _ | .text _, .int _ | .text _, .bool _
-    | .text _, .enum _ | .enum _, .int _ | .enum _, .bool _ | .enum _, .text _ =>
-      simp [binop] at h
+      · obtain ⟨p, hp⟩ := isNum_sound hc hx
+        obtain ⟨q, hq⟩ := valOp_num_l hp hv
+        exact ⟨p, q, hp, hq⟩
+      · obtain ⟨q, hq⟩ := isNum_sound hc hy
+        obtain ⟨p, hp⟩ := valOp_num_r hq hv
+        exact ⟨p, q, hp, hq⟩
+    | Add | Sub | Mul | And | Or | Div | Pow | Earlier | Later => simp [numCmp] at hc
+  obtain ⟨p, q, hp, hq⟩ := nums
+  exact ⟨p, q, by simp only [numOf, hx, Option.bind_some, hp],
+    by simp only [numOf, hy, Option.bind_some, hq], (valOp_num h0.1 hp hq).symm.trans hv⟩
 
 /-- `l op r` holds by linear arithmetic over the intervals of `B`. -/
 def cmpOk (B : Bounds) (op : BinaryOp) (l r : Expr) : Bool :=
   let L := (lin l).add (lin r).neg
-  match tiv B (norm L.terms) with
+  let ts := norm L.terms
+  match tiv B ts with
   | some i => ivOk op ⟨i.lo + L.const, i.hi + L.const⟩
-  | none => false
+  | none =>
+    match tivDec B ts with
+    | some i => divOk op (i.add (.point (.ofInt L.const)))
+    | none => false
 
 theorem cmpOk_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {op : BinaryOp} {l r : Expr}
-    {x y : Int} {b : Bool} (hok : cmpOk B op l r = true) (hx : eval ρ l = some (.int x))
-    (hy : eval ρ r = some (.int y)) (h : intOp op x y = some (.bool b)) : b = true := by
+    {x y : Rat} {b : Bool} (hok : cmpOk B op l r = true) (hx : numOf ρ l = some x)
+    (hy : numOf ρ r = some y) (h : decOp op x y = some (.bool b)) : b = true := by
+  have hL := lval_add (lin_sound ρ l x hx) (lval_neg (lin_sound ρ r y hy))
+  simp only [lval, Option.map_eq_some_iff] at hL
+  obtain ⟨s, hs, hsum⟩ := hL
+  have hsub : x - y = s + (((lin l).add (lin r).neg).const : Rat) := by
+    rw [hsum, Rat.sub_eq_add_neg]
   unfold cmpOk at hok
   simp only at hok
   split at hok
   next i hi =>
-    have hL := lval_add (lin_sound ρ l x hx) (lval_neg (lin_sound ρ r y hy))
-    simp only [lval, Option.map_eq_some_iff] at hL
-    obtain ⟨s, hs, hsum⟩ := hL
-    have hin := tiv_sound hB _ i s hi (norm_sound _ s hs)
-    apply ivOk_sound hok _ h
+    obtain ⟨v, rfl, hin⟩ := tiv_sound hB _ i s hi (norm_sound _ s hs)
+    refine ivOk_sound hok (v := v + ((lin l).add (lin r).neg).const)
+      (by rw [hsub, Rat.intCast_add]) ?_ h
     unfold Iv.has at *
     simp only at *
     omega
-  next => cases hok
+  next =>
+    split at hok
+    next i hi =>
+      have hin := tivDec_sound hB _ i s hi (norm_sound _ s hs)
+      have hc := point_sound (.ofInt ((lin l).add (lin r).neg).const)
+      rw [val_ofInt] at hc
+      refine divOk_sound hok ?_ h
+      rw [hsub]
+      exact add_sound hin hc
+    next => cases hok
 
 /-- A literal's value. -/
 def litVal : Expr → Option Val
   | .IntLit v => some (.int v)
+  | .DecimalLit s => (parseDecimal s).map fun d => .dec d.val
   | .BoolLit b => some (.bool b)
   | .StringLit s => some (.text s)
   | .EnumLit l => some (.enum l)
   | _ => none
 
 theorem litVal_eval {ρ : Env} {e : Expr} {v : Val} (h : litVal e = some v) : eval ρ e = some v := by
-  cases e <;> simp [litVal] at h <;> subst h <;> rfl
+  cases e <;> first | exact h | simp [litVal] at h
 
 /-- A comparison of two literals that holds. -/
 def litOk (op : BinaryOp) (l r : Expr) : Bool :=
@@ -473,16 +632,12 @@ theorem sameOk_sound {op : BinaryOp} {a : Option Val} {b : Bool}
     (hop : (decide (op = .Eq) || decide (op = .Le) || decide (op = .Ge)) = true)
     (h : binop op a a = some (.bool b)) : b = true := by
   simp only [Bool.or_eq_true, decide_eq_true_eq] at hop
-  match a with
-  | none => simp [binop] at h
-  | some (.int x) =>
-    rcases hop with (rfl | rfl) | rfl <;> simp [binop, intOp] at h <;> subst h <;> simp
-  | some (.bool x) =>
-    rcases hop with (rfl | rfl) | rfl <;> simp [binop, boolOp] at h <;> subst h <;> simp
-  | some (.text x) =>
-    rcases hop with (rfl | rfl) | rfl <;> simp [binop, otherOp] at h <;> subst h <;> simp
-  | some (.enum x) =>
-    rcases hop with (rfl | rfl) | rfl <;> simp [binop, otherOp] at h <;> subst h <;> simp
+  have h1 : op ≠ .And ∧ op ≠ .Or := by rcases hop with (rfl | rfl) | rfl <;> exact ⟨by decide, by decide⟩
+  obtain ⟨x, y, hx, hy, hv⟩ := binop_strict h1.1 h1.2 h
+  rw [hx] at hy; cases hy
+  rcases hop with (rfl | rfl) | rfl <;> cases x <;>
+    simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+      reduceCtorEq, Int.le_refl, ge_iff_le, Rat.le_refl, decide_true] at hv <;> exact hv.symm
 
 /-! ## The prover -/
 
@@ -491,7 +646,7 @@ or a comparison shown by the rules above. -/
 def atomOk (B : Bounds) (facts : List Expr) (e : Expr) : Bool :=
   decide (e = .BoolLit true) || facts.any (fun f => decide (f = e)) ||
     match e with
-    | .Binary op l r => litOk op l r || sameOk op l r || (intCmp op l r && cmpOk B op l r)
+    | .Binary op l r => litOk op l r || sameOk op l r || (numCmp op l r && cmpOk B op l r)
     | _ => false
 
 def proves (B : Bounds) (facts : List Expr) : Expr → Bool
@@ -527,29 +682,9 @@ theorem atomOk_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hsame
         obtain ⟨rfl, hop⟩ := hsame
         exact sameOk_sound hop h
-      · obtain ⟨x, y, hx, hy, hxy⟩ := intCmp_sound hint h
+      · obtain ⟨x, y, hx, hy, hxy⟩ := numCmp_sound hint h
         exact cmpOk_sound hB hcmp hx hy hxy
     next => cases hc
-
-theorem binop_logic {op : BinaryOp} (hop : op = .And ∨ op = .Or) {a b : Option Val} {c : Bool}
-    (h : binop op a b = some (.bool c)) :
-    ∃ x y, a = some (.bool x) ∧ b = some (.bool y) ∧ c = (if op = .And then x && y else x || y) := by
-  match a, b with
-  | some (.bool x), some (.bool y) =>
-    rcases hop with rfl | rfl <;> simp only [binop, boolOp, Option.some.injEq, Val.bool.injEq] at h
-      <;> exact ⟨x, y, rfl, rfl, by simp [h]⟩
-  | some (.int x), some (.int y) => rcases hop with rfl | rfl <;> simp [binop, intOp] at h
-  | some (.text x), some (.text y) => rcases hop with rfl | rfl <;> simp [binop, otherOp] at h
-  | some (.enum x), some (.enum y) => rcases hop with rfl | rfl <;> simp [binop, otherOp] at h
-  | none, _ => simp [binop] at h
-  | some (.int _), none | some (.bool _), none | some (.text _), none
-  | some (.enum _), none => simp [binop] at h
-  | some (.int _), some (.bool _) | some (.int _), some (.text _)
-  | some (.int _), some (.enum _) | some (.bool _), some (.int _)
-  | some (.bool _), some (.text _) | some (.bool _), some (.enum _)
-  | some (.text _), some (.int _) | some (.text _), some (.bool _)
-  | some (.text _), some (.enum _) | some (.enum _), some (.int _)
-  | some (.enum _), some (.bool _) | some (.enum _), some (.text _) => simp [binop] at h
 
 theorem proves_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr}
     (hf : ∀ f ∈ facts, eval ρ f = some (.bool true)) :
@@ -564,15 +699,25 @@ theorem proves_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {facts : List Expr
     | And =>
       simp only [proves, Bool.and_eq_true] at hp
       simp only [eval] at h
-      obtain ⟨x, y, hx, hy, rfl⟩ := binop_logic (Or.inl rfl) h
-      simp [ihl x hp.1 hx, ihr y hp.2 hy]
+      rcases binop_some h with ⟨_, hx, _⟩ | ⟨h', _⟩ | ⟨x, y, hx, hy, hv⟩
+      · cases ihl false hp.1 hx
+      · cases h'
+      · cases x <;> cases y <;>
+          simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+            reduceCtorEq] at hv
+        rw [← hv, ihl _ hp.1 hx, ihr _ hp.2 hy]; rfl
     | Or =>
       simp only [proves, Bool.or_eq_true] at hp
       simp only [eval] at h
-      obtain ⟨x, y, hx, hy, rfl⟩ := binop_logic (Or.inr rfl) h
-      rcases hp with hp | hp
-      · simp [ihl x hp hx]
-      · simp [ihr y hp hy]
+      rcases binop_some h with ⟨h', _⟩ | ⟨_, _, hw⟩ | ⟨x, y, hx, hy, hv⟩
+      · cases h'
+      · simpa using hw
+      · cases x <;> cases y <;>
+          simp only [valOp, intOp, decOp, boolOp, otherOp, Option.some.injEq, Val.bool.injEq,
+            reduceCtorEq] at hv
+        rcases hp with hp | hp
+        · rw [← hv, ihl _ hp hx]; rfl
+        · rw [← hv, ihr _ hp hy, Bool.or_true]
     | Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | Div | Pow | Earlier | Later =>
       simp only [proves] at hp; exact atomOk_sound hB hf hp h
   | BoolLit _ | IntLit _ | DecimalLit _ | StringLit _ | EnumLit _ | AttrRef _ | ParamRef _

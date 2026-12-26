@@ -1,0 +1,37 @@
+[
+  {
+    "element": "Box.power",
+    "hint": "keep the exponent at most 30: narrow the range of the values it uses",
+    "message": "2 to the power of a value that may be 40 is beyond 32-bit integers (at most 2147483647)",
+    "rule": "R.Overflow",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.farPower",
+    "hint": "keep the exponent at most 30: narrow the range of the values it uses",
+    "message": "2 to the power of a value that may be 90000 is beyond 32-bit integers (at most 2147483647)",
+    "rule": "R.Overflow",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.cut",
+    "hint": "narrow the ranges of the values it uses, or split the calculation",
+    "message": "a calculation may reach 0 to 8100000000, beyond 32-bit integers (from negative 2147483648 to 2147483647)",
+    "rule": "R.Overflow",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.elements",
+    "hint": "narrow the ranges of the values it uses, or split the calculation",
+    "message": "a calculation may reach 0 to 8100000000, beyond 32-bit integers (from negative 2147483648 to 2147483647)",
+    "rule": "R.Overflow",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.Life[Idle->Idle on scale]",
+    "hint": "narrow the ranges of the values it uses, or split the calculation",
+    "message": "a calculation may reach 0 to 8100000000, beyond 32-bit integers (from negative 2147483648 to 2147483647)",
+    "rule": "R.Overflow",
+    "severity": "Error"
+  }
+]

@@ -10,10 +10,11 @@ attributes and event parameters, narrowed by the facts that the transition's
 the expression can take in a state that respects the ranges lies in the
 interval, and `refine_sound` that a true condition makes its facts hold. So
 the range of a ranged attribute is a proved invariant of every transition:
-values that start in range (initial values, checked) stay in range.
+values that start in range (initial values, checked) stay in range
+(`Qed.Safety`). The same holds of decimals, exactly (`decBound`).
 -/
 import Qed.Report
-import Qed.Gate.Ranges.Bounds
+import Qed.Gate.Ranges.Sites
 
 namespace Qed.Ranges
 open Qed.Diagnostics (ModelRule)
@@ -21,17 +22,20 @@ open Qed Qed.IR Qed.Expressions
 
 /-! ## The bounds of a model -/
 
-/-- The whole numbers a range bounds, for intervals of integers: none for a
-decimal's range with one bound (`at least 0`), which bounds no calculation,
-as a decimal without a range. -/
-def rangeOf (r : Option Range) : Option Iv :=
-  r.bind fun r => if r.unbounded.isSome then none else some (ofRange r)
+/-- The whole numbers a range bounds: none for a decimal, whose values are
+not whole (`decOf`). -/
+def rangeOf (t : TypeRef) (r : Option Range) : Option Iv :=
+  if t = decT then none else r.bind fun r => if r.unbounded.isSome then none else some (ofRange r)
+
+/-- The values a decimal's range holds; none for another type. -/
+def decOf (t : TypeRef) (r : Option Range) : Option DIv :=
+  if t = decT then r.map .ofRange else none
 
 def attrBounds (attrs : List Attribute) (a : Id) : Option Iv :=
-  (attrs.find? (·.id == a)).bind (rangeOf ·.range)
+  (attrs.find? (·.id == a)).bind fun x => rangeOf x.type x.range
 
 def paramBounds (params : List Parameter) (p : String) : Option Iv :=
-  (params.find? (·.name == p)).bind (rangeOf ·.range)
+  (params.find? (·.name == p)).bind fun x => rangeOf x.type x.range
 
 /-- The number of elements of a list with a stated maximum (`list of at most N`). -/
 def countBounds (attrs : List Attribute) (a : Id) : Option Iv :=
@@ -43,7 +47,7 @@ def countBounds (attrs : List Attribute) (a : Id) : Option Iv :=
 /-- The elements of a list of integers with a range. -/
 def elemBounds (attrs : List Attribute) (a : Id) : Option Iv :=
   (attrs.find? (·.id == a)).bind fun x =>
-    if x.multiplicity.upper ≠ some 1 then rangeOf x.range else none
+    if x.multiplicity.upper ≠ some 1 then rangeOf x.type x.range else none
 
 /-- The length of a text with a stated maximum (`text of at most N characters`). -/
 def lenBounds (attrs : List Attribute) (a : Id) : Option Iv :=
@@ -54,7 +58,7 @@ def plenBounds (params : List Parameter) (p : String) : Option Iv :=
 
 /-- The range of each operation's result: what a call gives. -/
 def resultBounds (ops : List Operation) (o : Id) : Option Iv :=
-  (ops.find? (·.id == o)).bind (rangeOf ·.result.range)
+  (ops.find? (·.id == o)).bind fun x => rangeOf x.result.type x.result.range
 
 /-- The range of an attribute of another object (step 28d), from the
 attributes of every class. Every object of a population keeps its values
@@ -62,16 +66,31 @@ within their ranges: what the gate proves of each class's own effects and
 initial values, so assuming it of the other objects is the induction step
 of the population's soundness. -/
 def memberBounds (members : List (Id × List Attribute)) (a : Id) : Option Iv :=
-  (members.findSome? fun p => p.2.find? (·.id == a)).bind (rangeOf ·.range)
+  (members.findSome? fun p => p.2.find? (·.id == a)).bind fun x => rangeOf x.type x.range
 
 /-- The lengths of the texts of other objects, by the same induction. -/
 def memberLenBounds (members : List (Id × List Attribute)) (a : Id) : Option Iv :=
   (members.findSome? fun p => p.2.find? (·.id == a)).bind fun x => x.length.map (⟨0, ·⟩)
 
+def attrDecs (attrs : List Attribute) (a : Id) : Option DIv :=
+  (attrs.find? (·.id == a)).bind fun x => decOf x.type x.range
+
+def paramDecs (params : List Parameter) (p : String) : Option DIv :=
+  (params.find? (·.name == p)).bind fun x => decOf x.type x.range
+
+def elemDecs (attrs : List Attribute) (a : Id) : Option DIv :=
+  (attrs.find? (·.id == a)).bind fun x =>
+    if x.multiplicity.upper ≠ some 1 then decOf x.type x.range else none
+
+def resultDecs (ops : List Operation) (o : Id) : Option DIv :=
+  (ops.find? (·.id == o)).bind fun x => decOf x.result.type x.result.range
+
 def ctxBounds (Γ : Ctx) : Bounds :=
-  ⟨attrBounds Γ.attrs, paramBounds Γ.params, countBounds Γ.attrs, elemBounds Γ.attrs,
-    lenBounds Γ.attrs, plenBounds Γ.params, [], resultBounds Γ.ops, memberBounds Γ.members,
-    memberLenBounds Γ.members⟩
+  { attr := attrBounds Γ.attrs, param := paramBounds Γ.params, count := countBounds Γ.attrs,
+    elem := elemBounds Γ.attrs, len := lenBounds Γ.attrs, plen := plenBounds Γ.params, exprs := [],
+    result := resultBounds Γ.ops, member := memberBounds Γ.members,
+    memberLen := memberLenBounds Γ.members, dattr := attrDecs Γ.attrs, dparam := paramDecs Γ.params,
+    delem := elemDecs Γ.attrs, dresult := resultDecs Γ.ops }
 
 /-- What holds when a transition's effects run: its condition was true. -/
 def GuardHolds (ρ : Env) : Option Expr → Prop
@@ -121,111 +140,6 @@ def caseBounds (B : Bounds) : List Case → List (Bounds × Case)
 def opCases (m : Model) : List (Operation × Bounds × Case) :=
   m.operations.toList.flatMap fun o =>
     (caseBounds (ctxBounds (opCtx m o)) o.cases.toList).map fun p => (o, p.1, p.2)
-
-/-- The intermediate results of an expression: its arithmetic nodes and its
-aggregates (`the number of`, `the sum of`, `the length of`). The conditions of
-quantifiers are sites of their own (`bodies`). -/
-def arithTerms : Expr → List Expr
-  | .Unary op e => (if op = .Neg then [.Unary op e] else []) ++ arithTerms e
-  | .Binary op l r =>
-    (if op = .Add ∨ op = .Sub ∨ op = .Mul then [.Binary op l r] else [])
-      ++ arithTerms l ++ arithTerms r
-  | .Count a => [.Count a]
-  | .Sum a => [.Sum a]
-  | .Length e => [.Length e]
-  | .Convert e u f => [.Convert e u f] ++ arithTerms e
-  | .Choice c a b => arithTerms c ++ arithTerms a ++ arithTerms b
-  -- The step and the stop condition are sites of their own (`bodies`).
-  | .Repeat _ s _ _ _ => arithTerms s
-  -- The sum itself; the value of each element is a site of its own.
-  | .Accumulate v a b => [.Accumulate v a b]
-  -- The positions of texts made from texts (step 35e); the value made for
-  -- each character is a site of its own.
-  | .Concat a b => arithTerms a ++ arithTerms b
-  | .Slice t s e => arithTerms t ++ arithTerms s ++ arithTerms e
-  | .Lowercase t => arithTerms t
-  | .Spell _ _ t _ => arithTerms t
-  | _ => []
-
-/-- The bounds a quantifier's condition sees: its element is named like a
-parameter, within the range of the list's elements. -/
-def bindVar (B : Bounds) (v : String) (a : Id) : Bounds :=
-  { B with param := fun p => if p = v then B.elem a else B.param p,
-           plen := fun p => if p = v then none else B.plen p,
-           -- The facts may name the element's name for something else.
-           exprs := [] }
-
-/-- The intervals of a value computed in rounds, round by round: the
-variable's on entering the round, and where the step runs (the stop
-condition false), as `roundsBound` follows them. -/
-def roundIvs (B : Bounds) (v : String) (step : Bounds → Option Iv) (stop : Expr) :
-    Nat → Iv → List (Iv × Iv)
-  | 0, _ => []
-  | k + 1, S =>
-    let F := varIv (assumeNot (B.enter v S) stop) v S
-    if F.hi < F.lo then [(S, F)]
-    else (S, F) :: match step (assumeNot (B.enter v S) stop) with
-      | some S' => roundIvs B v step stop k S'
-      | none => []
-
-/-- The smallest interval holding all, ignoring empty ones. -/
-def hullAll : List Iv → Option Iv
-  | [] => none
-  | i :: is =>
-    match hullAll is with
-    | none => if i.hi < i.lo then none else some i
-    | some j => if i.hi < i.lo then some j else some (hullIv i j)
-
-/-- The conditions of the quantifiers in an expression, with their bounds;
-the step and the stop condition of a value computed in rounds, with the
-variable in every interval it takes. -/
-def bodies (B : Bounds) : Expr → List (Bounds × Expr)
-  | .Exists v a b => (bindVar B v a, b) :: bodies (bindVar B v a) b
-  | .ForAll v a b => (bindVar B v a, b) :: bodies (bindVar B v a) b
-  | .Accumulate v a b => (bindVar B v a, b) :: bodies (bindVar B v a) b
-  | .Consecutive v n a b =>
-    let B' := bindVar (bindVar B v a) n a
-    (B', b) :: bodies B' b
-  -- A word is a text: it has no interval and no known length.
-  | .EachWord _ v t b =>
-    let B' := { B with param := fun p => if p = v then none else B.param p,
-                       plen := fun p => if p = v then none else B.plen p,
-                       exprs := [] }
-    bodies B t ++ (B', b) :: bodies B' b
-  | .OneOf v o _ => bodies B v ++ bodies B o
-  -- A part is an object: it has no interval.
-  | .Parts _ _ _ b => (B, b) :: bodies B b
-  -- The objects of a far end (step 28d): the object is named, like a part.
-  | .LinkedEach _ _ _ b => (B, b) :: bodies B b
-  | .LinkedSum _ _ b => (B, b) :: bodies B b
-  | .Unary _ e => bodies B e
-  | .Length e => bodies B e
-  | .Convert e _ _ => bodies B e
-  | .Binary _ l r => bodies B l ++ bodies B r
-  | .Contains l r => bodies B l ++ bodies B r
-  | .Choice c a b => bodies B c ++ bodies B a ++ bodies B b
-  | .Concat a b => bodies B a ++ bodies B b
-  | .Slice t s e => bodies B t ++ bodies B s ++ bodies B e
-  | .Lowercase t => bodies B t
-  -- The value made for each character: its position has no interval, so
-  -- the arithmetic on it is bounded by the gate only where it can be.
-  | .Spell v i t b =>
-    let B' := { B with param := fun p => if p = i ∨ p = v then none else B.param p,
-                       plen := fun p => if p = v then some ⟨1, 1⟩
-                                        else if p = i then none else B.plen p,
-                       exprs := [] }
-    bodies B t ++ (B', b) :: bodies B' b
-  | .Repeat v s st u n =>
-    bodies B s ++
-      match bound B s with
-      | none => []
-      | some S =>
-        let ivs := roundIvs B v (fun B' => bound B' st) u n.toNat S
-        let atStop := (hullAll (ivs.map (·.1))).map fun H => B.enter v H
-        let atStep := (hullAll (ivs.map (·.2))).map fun H => B.enter v H
-        (atStop.toList.flatMap fun B' => (B', u) :: bodies B' u)
-          ++ (atStep.toList.flatMap fun B' => (B', st) :: bodies B' st)
-  | _ => []
 
 /-- An expression that runs: a rule, a condition or a value set by an effect,
 with the bounds of its context and the condition that holds when it runs. -/
@@ -281,31 +195,9 @@ def literalIn (r : Range) : Expr → Bool
 
 abbrev LiteralIn (r : Range) (e : Expr) : Prop := literalIn r e = true
 
-def targetRange (Γ : Ctx) (a : Id) : Option Range :=
-  (Γ.attrs.find? (·.id == a)).bind fun x => if x.type = decT then none else x.range
-
-/-- The range of a decimal attribute set by an effect. -/
-def decimalRange (Γ : Ctx) (a : Id) : Option Range :=
-  (Γ.attrs.find? (·.id == a)).bind fun x => if x.type = decT then x.range else none
-
-/-- The values a decimal expression may take, from the numbers written,
-the ranges of the attributes and parameters it reads, sums, differences,
-products and choices (step 49b), written as a formula or not. Its ends are exact; a product keeps its
-ends in, so the interval is never narrower than the values. Conditions do
-not narrow it (an integer's interval is narrowed by `refine`). Decimals
-have no meaning in `eval`, so this interval is checked, not proved. -/
-def decBound (Γ : Ctx) : Expr → Option DIv
-  | .IntLit v => some (.point (.ofInt v))
-  | .DecimalLit s => (parseDecimal s).map .point
-  | .AttrRef a => ((Γ.attrs.find? (·.id == a)).bind (·.range)).map .ofRange
-  | .ParamRef p => ((Γ.params.find? (·.name == p)).bind (·.range)).map .ofRange
-  | .Unary .Neg e => (decBound Γ e).map DIv.neg
-  | .Binary .Add l r => do let i ← decBound Γ l; let j ← decBound Γ r; pure (i.add j)
-  | .Binary .Sub l r => do let i ← decBound Γ l; let j ← decBound Γ r; pure (i.add j.neg)
-  | .Binary .Mul l r => do let i ← decBound Γ l; let j ← decBound Γ r; pure (i.mul j)
-  | .Choice _ a b => do let i ← decBound Γ a; let j ← decBound Γ b; pure (i.hull j)
-  | .Formula e => decBound Γ e
-  | _ => none
+/-- The type and the range of an attribute, or of the elements of a list. -/
+def rangeFor (Γ : Ctx) (a : Id) : Option (TypeRef × Range) :=
+  (Γ.attrs.find? (·.id == a)).bind fun x => x.range.map (x.type, ·)
 
 /-! ## Specification -/
 
@@ -334,24 +226,21 @@ def Spec (m : Model) : Prop :=
       IsLiteral e ∧ a.multiplicity.upper = some 1
       ∧ (∃ σ, HasType (literalCtx m) e σ ∧ Assignable a.type σ)
       ∧ ∀ r, a.range = some r → LiteralIn r e)
-  -- Effects keep ranged attributes within their ranges: integers, proved;
-  -- decimals, by the interval of the value.
-  ∧ (∀ q ∈ classAssignments m, ∀ r,
-      decimalRange (transitionCtx m (q.1, q.2.1)) q.2.2.target = some r →
-      ∃ i, decBound (transitionCtx m (q.1, q.2.1)) q.2.2.value = some i ∧ i.within r = true)
-  ∧ (∀ q ∈ classAssignments m, ∀ r,
-      targetRange (transitionCtx m (q.1, q.2.1)) q.2.2.target = some r →
+  -- Effects keep ranged attributes within their ranges, whole or decimal.
+  ∧ (∀ q ∈ classAssignments m, ∀ t r,
+      rangeFor (transitionCtx m (q.1, q.2.1)) q.2.2.target = some (t, r) →
       ∀ ρ, Fits (ctxBounds (transitionCtx m (q.1, q.2.1))) ρ → GuardHolds ρ q.2.1.guard →
-      ∀ v, eval ρ q.2.2.value = some (.int v) → (ofRange r).has v)
-  -- Intermediate results of bounded calculations fit 32-bit integers.
-  ∧ (∀ s ∈ sites m, ∀ n ∈ arithTerms s.expr, ∀ i, bound (refineOpt s.bounds s.guard) n = some i →
-      ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
-      ∀ v, eval ρ n = some (.int v) → int32.has v)
+      ∀ w, eval ρ q.2.2.value = some w → InRange t r w)
+  -- Every calculation that runs in a rule, a condition, an effect, a call or
+  -- a body, wherever in it, is at one of the sites, whose bounds hold there;
+  -- when they bound it, its result fits 32-bit integers.
+  ∧ (∀ s ∈ baseSites m, ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
+      ∀ ρ' n, Runs ρ s.expr ρ' n → isArithNode n = true →
+      ∃ s' ∈ sites m, Fits (refineOpt s'.bounds s'.guard) ρ' ∧ n ∈ arithTerms s'.expr
+        ∧ ∀ i, bound (refineOpt s'.bounds s'.guard) n = some i →
+          ∀ w, eval ρ' n = some w → w.isIn int32)
 
 /-! ## Checks -/
-
-/-- A number as the model writes it: `negative 40`. -/
-def num (v : Int) : String := if v < 0 then s!"negative {-v}" else toString v
 
 def wellFormedCheck (element what : String) (t : TypeRef) (r : Range) : Option Diagnostic :=
   if WellFormed t r then none
@@ -410,56 +299,82 @@ def initialOk (m : Model) (a : Attribute) : Option Diagnostic :=
   | some e => initialCheck m a e
 
 /-- `what` names the value in messages: "the total", "a value added to the readings". -/
-def effectCheck (what : String) (Γ : Ctx) (t : Transition) (a : Assignment) (r : Range) :
+def effectCheck (what : String) (Γ : Ctx) (t : Transition) (e : Expr) (ty : TypeRef) (r : Range) :
     Option Diagnostic :=
-  match bound (refineOpt (ctxBounds Γ) t.guard) a.value with
-  | none => some (err t.id ModelRule.REffectRange
-      s!"cannot show that {what} stays within its range ({rangeText r}): the value uses a number without a range"
-      "give a range to every integer attribute and parameter the value uses")
-  | some i =>
-    if i.within (ofRange r) then none
-    else some (err t.id ModelRule.REffectRange
-      s!"{what} may become anything from {num i.lo} to {num i.hi}, outside its range ({rangeText r})"
-      "add a condition such as \"if the ... is less than ...\", or narrow the range of a parameter")
+  match fit (refineOpt (ctxBounds Γ) t.guard) ty r e with
+  | .within => none
+  | .unbounded => some (err t.id ModelRule.REffectRange
+      (if ty = decT then
+        s!"cannot show that {what} stays within its range ({rangeText r}): the gate bounds a decimal from numbers, values with a range, sums, differences, products and choices of them"
+      else s!"cannot show that {what} stays within its range ({rangeText r}): the value uses a number without a range")
+      (if ty = decT then "give a range to every value it uses, or set it from a value with a range within this one"
+      else "give a range to every integer attribute and parameter the value uses"))
+  | .outside values => some (err t.id ModelRule.REffectRange
+      s!"{what} may become {values}, outside its range ({rangeText r})"
+      (if ty = decT then "narrow the range of a value it uses, or choose another value when it would leave the range"
+      else "add a condition such as \"if the ... is less than ...\", or narrow the range of a parameter"))
 
-def effectOk (m : Model) (q : Class × Transition × Assignment) : Option Diagnostic :=
+/-- The effects on decimals, or on the others. -/
+def effectOk (m : Model) (decimals : Bool) (q : Class × Transition × Assignment) : Option Diagnostic :=
   let Γ := transitionCtx m (q.1, q.2.1)
-  match targetRange Γ q.2.2.target with
+  match rangeFor Γ q.2.2.target with
   | none => none
-  | some r => effectCheck s!"the {words (lastSegment q.2.2.target)}" Γ q.2.1 q.2.2 r
+  | some (t, r) =>
+    if decide (t = decT) = decimals then
+      effectCheck s!"the {words (lastSegment q.2.2.target)}" Γ q.2.1 q.2.2.value t r
+    else none
 
-/-- A value set to a ranged decimal lies within its range: its interval
-(`decBound`) does. -/
-def decimalCheck (what : String) (Γ : Ctx) (t : Transition) (a : Assignment) (r : Range) :
-    Option Diagnostic :=
-  match decBound Γ a.value with
-  | none => some (err t.id ModelRule.REffectRange
-      s!"cannot show that {what} stays within its range ({rangeText r}): the gate bounds a decimal from numbers, values with a range, sums, differences, products and choices of them"
-      "give a range to every value it uses, or set it from a value with a range within this one")
-  | some i =>
-    if i.within r then none
-    else some (err t.id ModelRule.REffectRange
-      s!"{what} may become {i.text}, outside its range ({rangeText r})"
-      "narrow the range of a value it uses, or choose another value when it would leave the range")
-
-def decimalOk (m : Model) (q : Class × Transition × Assignment) : Option Diagnostic :=
-  let Γ := transitionCtx m (q.1, q.2.1)
-  match decimalRange Γ q.2.2.target with
-  | none => none
-  | some r => decimalCheck s!"the {words (lastSegment q.2.2.target)}" Γ q.2.1 q.2.2 r
-
+/-- The calculation fits 32 bits within the bounds, or they do not bound
+it. The largest power of two that fits is that of 30. -/
 def fitsInt32 (B : Bounds) (n : Expr) : Bool :=
-  match bound B n with
-  | some i => decide (i.within int32)
-  | none => true
+  match n with
+  | .PowerOfTwo e =>
+    match bound B e with
+    | some i => decide (i.hi ≤ 30)
+    | none => true
+  | n =>
+    match bound B n with
+    | some i => decide (i.within int32)
+    | none => true
+
+theorem fitsInt32_sound {B : Bounds} {ρ : Env} (hB : Fits B ρ) {n : Expr} (h : fitsInt32 B n = true)
+    {i : Iv} (hi : bound B n = some i) {w : Val} (hw : eval ρ n = some w) : w.isIn int32 := by
+  unfold fitsInt32 at h
+  split at h
+  next e =>
+    simp only [bound, Option.bind_eq_some_iff] at hi
+    obtain ⟨j, hj, hp⟩ := hi
+    simp only [hj, decide_eq_true_eq] at h
+    simp only [eval] at hw
+    split at hw
+    next n hn =>
+      split at hw
+      next h0 =>
+        simp only [Option.some.injEq] at hw
+        subst hw
+        obtain ⟨u, hu, h1⟩ := bound_sound hB e j _ hj hn
+        cases hu
+        have h2 : (2 : Int) ^ n.toNat ≤ 2 ^ 30 := two_pow_mono (by unfold Iv.has at h1; omega)
+        have h3 : (2 : Int) ^ 0 ≤ 2 ^ n.toNat := two_pow_mono (Nat.zero_le _)
+        exact ⟨_, rfl, by unfold int32 Iv.has; simp only; omega⟩
+      next => cases hw
+    next => cases hw
+  next =>
+    simp only [hi, decide_eq_true_eq] at h
+    exact isIn_within (bound_sound hB _ i w hi hw) h
 
 /-- The diagnostic for a term that may leave 32-bit integers. -/
-def overflowDiag (element : Id) (n : Expr) (i : Iv) : Diagnostic :=
+def overflowDiag (element : Id) (B : Bounds) (n : Expr) : Diagnostic :=
+  let i := (bound B n).getD ⟨0, 0⟩
   match n with
   | .Count _ | .Sum _ | .Length _ =>
     err element ModelRule.RAggregate
       s!"a count, sum or length may reach {num i.lo} to {num i.hi}, beyond 32-bit integers (from negative 2147483648 to 2147483647)"
       "lower the list's maximum (\"list of at most N\"), the range of its elements, or the text's length"
+  | .PowerOfTwo e =>
+    err element ModelRule.ROverflow
+      s!"2 to the power of a value that may be {num ((bound B e).getD ⟨0, 0⟩).hi} is beyond 32-bit integers (at most 2147483647)"
+      "keep the exponent at most 30: narrow the range of the values it uses"
   | _ =>
     err element ModelRule.ROverflow
       s!"a calculation may reach {num i.lo} to {num i.hi}, beyond 32-bit integers (from negative 2147483648 to 2147483647)"
@@ -469,14 +384,14 @@ def overflowOk (s : Site) : Option Diagnostic :=
   let B := refineOpt s.bounds s.guard
   match (arithTerms s.expr).find? (fun n => !fitsInt32 B n) with
   | none => none
-  | some n => some (overflowDiag s.element n ((bound B n).getD ⟨0, 0⟩))
+  | some n => some (overflowDiag s.element B n)
 
 def check (m : Model) : List Diagnostic :=
   report (allAttrs m) rangeOk
   ++ report (eventParams m) paramRangeOk
   ++ report (allAttrs m) (initialOk m)
-  ++ report (classAssignments m) (decimalOk m)
-  ++ report (classAssignments m) (effectOk m)
+  ++ report (classAssignments m) (effectOk m true)
+  ++ report (classAssignments m) (effectOk m false)
   ++ report (sites m) overflowOk
 
 /-! ## Soundness -/
@@ -519,47 +434,28 @@ theorem initialCheck_sound {m : Model} {a : Attribute} {e : Expr} (h : initialCh
           · assumption
           · cases h
 
-theorem effectCheck_sound {w : String} {Γ : Ctx} {t : Transition} {a : Assignment} {r : Range}
-    (h : effectCheck w Γ t a r = none) :
+theorem effectCheck_sound {what : String} {Γ : Ctx} {t : Transition} {e : Expr} {ty : TypeRef}
+    {r : Range} (h : effectCheck what Γ t e ty r = none) :
     ∀ ρ, Fits (ctxBounds Γ) ρ → GuardHolds ρ t.guard →
-      ∀ v, eval ρ a.value = some (.int v) → (ofRange r).has v := by
-  intro ρ hB hg v hv
+      ∀ w, eval ρ e = some w → InRange ty r w := by
+  intro ρ hB hg w hw
   unfold effectCheck at h
   split at h
+  next hf => exact fit_sound (refineOpt_sound hB hg) hf hw
   · cases h
-  next i hi =>
-    split at h
-    next hw =>
-      have := bound_sound (refineOpt_sound hB hg) a.value i v hi hv
-      unfold Iv.within at hw; unfold Iv.has at *
-      omega
-    · cases h
-
-theorem decimalCheck_sound {w : String} {Γ : Ctx} {t : Transition} {a : Assignment} {r : Range}
-    (h : decimalCheck w Γ t a r = none) : ∃ i, decBound Γ a.value = some i ∧ i.within r = true := by
-  unfold decimalCheck at h
-  split at h
   · cases h
-  next i hi =>
-    split at h
-    next hw => exact ⟨i, hi, hw⟩
-    · cases h
 
 theorem overflowOk_sound {s : Site} (h : overflowOk s = none) :
     ∀ n ∈ arithTerms s.expr, ∀ i, bound (refineOpt s.bounds s.guard) n = some i →
       ∀ ρ, Fits s.bounds ρ → GuardHolds ρ s.guard →
-      ∀ v, eval ρ n = some (.int v) → int32.has v := by
-  intro n hn i hi ρ hB hg v hv
+      ∀ w, eval ρ n = some w → w.isIn int32 := by
+  intro n hn i hi ρ hB hg w hw
   unfold overflowOk at h
   simp only at h
   split at h
   next hf =>
     have hn' := List.find?_eq_none.mp hf n hn
-    simp only [fitsInt32, hi, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not,
-      Decidable.not_not] at hn'
-    have := bound_sound (refineOpt_sound hB hg) n i v hi hv
-    unfold Iv.within at hn'; unfold Iv.has at *
-    omega
+    exact fitsInt32_sound (refineOpt_sound hB hg) (by simpa using hn') hi hw
   · cases h
 
 theorem sound (m : Model) (h : check m = []) : Spec m := by
@@ -571,7 +467,7 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
   have h3 := append_eq_nil_right h'
   have h2 := append_eq_nil_right (append_eq_nil_left h')
   have h1 := append_eq_nil_left (append_eq_nil_left h')
-  refine ⟨?_, ?_, ?_, ?_, ?_, fun s hs => overflowOk_sound (report_sound h5 s hs)⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro a ha r hr
     have := report_sound h1 a ha
     unfold rangeOk at this; rw [hr] at this
@@ -584,13 +480,24 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
     have := report_sound h3 a ha
     unfold initialOk at this; rw [he] at this
     exact initialCheck_sound this
-  · intro q hq r hr
-    have := report_sound hd q hq
-    unfold decimalOk at this; simp only at this; rw [hr] at this
-    exact decimalCheck_sound this
-  · intro q hq r hr
-    have := report_sound h4 q hq
-    unfold effectOk at this; simp only at this; rw [hr] at this
-    exact effectCheck_sound this
+  · intro q hq t r hr
+    by_cases ht : t = decT
+    · have := report_sound hd q hq
+      unfold effectOk at this; simp only at this; rw [hr] at this
+      simp only [ht, decide_true, ↓reduceIte] at this
+      exact ht ▸ effectCheck_sound this
+    · have := report_sound h4 q hq
+      unfold effectOk at this; simp only at this; rw [hr] at this
+      simp only [ht, decide_false, ↓reduceIte] at this
+      exact effectCheck_sound this
+  · intro s hs ρ hB hg ρ' n hr hn
+    rcases runs_covered hr hn s.bounds hB with ⟨rfl, hm⟩ | ⟨p, hp, hf, hm⟩
+    · have hsite : s ∈ sites m := List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_self ..⟩
+      exact ⟨s, hsite, refineOpt_sound hB hg, hm, fun i hi w hw =>
+        overflowOk_sound (report_sound h5 _ hsite) n hm i hi ρ' hB hg w hw⟩
+    · have hsite : (⟨s.element, p.1, none, p.2⟩ : Site) ∈ sites m :=
+        List.mem_flatMap.mpr ⟨s, hs, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p, hp, rfl⟩)⟩
+      exact ⟨_, hsite, hf, hm, fun i hi w hw =>
+        overflowOk_sound (report_sound h5 _ hsite) n hm i hi ρ' hf trivial w hw⟩
 
 end Qed.Ranges

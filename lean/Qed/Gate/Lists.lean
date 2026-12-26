@@ -68,10 +68,10 @@ def Spec (m : Model) : Prop :=
       maxOf x = some n → ∀ ρ, Fits (ctxBounds (updateCtx m q)) ρ → GuardHolds ρ q.2.1.guard →
       ∀ xs, ρ.list q.2.2.target = some xs → (xs.length : Int) + adds q.2.1 q.2.2.target ≤ n)
   -- An added element lies within the range of the list's elements.
-  ∧ (∀ q ∈ classUpdates m, ∀ v r, q.2.2.op = .Append → q.2.2.value = some v →
-      infer (updateCtx m q) v = some intT → targetRange (updateCtx m q) q.2.2.target = some r →
+  ∧ (∀ q ∈ classUpdates m, ∀ v t r, q.2.2.op = .Append → q.2.2.value = some v →
+      rangeFor (updateCtx m q) q.2.2.target = some (t, r) →
       ∀ ρ, Fits (ctxBounds (updateCtx m q)) ρ → GuardHolds ρ q.2.1.guard →
-      ∀ k, eval ρ v = some (.int k) → (ofRange r).has k)
+      ∀ w, eval ρ v = some w → InRange t r w)
   -- A text set to an attribute fits its length.
   ∧ (∀ q ∈ classAssignments m, ∀ n, lengthOf (transitionCtx m (q.1, q.2.1)) q.2.2.target = some n →
       ∀ ρ, Fits (ctxBounds (transitionCtx m (q.1, q.2.1))) ρ → GuardHolds ρ q.2.1.guard →
@@ -147,17 +147,14 @@ def fullOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnost
       | none => none
       | some n => fullCheck Γ q.2.1 q.2.2 n
 
+/-- A value whose type is wrong is reported by `updateOk` only. -/
 def elementOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnostic :=
   let Γ := updateCtx m q
-  match q.2.2.op, q.2.2.value with
-  | .Append, some v =>
-    if infer Γ v = some intT then
-      match targetRange Γ q.2.2.target with
-      | none => none
-      | some r => effectCheck s!"a value added to the {words (lastSegment q.2.2.target)}" Γ q.2.1
-          ⟨q.2.2.target, v⟩ r
-    else none
-  | _, _ => none
+  if (updateOk m q).isSome then none else
+  match q.2.2.op, q.2.2.value, rangeFor Γ q.2.2.target with
+  | .Append, some v, some (t, r) =>
+    effectCheck s!"a value added to the {words (lastSegment q.2.2.target)}" Γ q.2.1 v t r
+  | _, _, _ => none
 
 def textCheck (Γ : Ctx) (t : Transition) (a : Assignment) (n : Int) : Option Diagnostic :=
   let what := s!"the {words (lastSegment a.target)}"
@@ -287,11 +284,12 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
     unfold fullOk at this; simp only at this; rw [hop, hx] at this; simp only at this
     rw [hn] at this
     exact fullCheck_sound this
-  · intro q hq v r hop hv hi hr
+  · intro q hq v t r hop hv hr
     have := report_sound h5 q hq
-    unfold elementOk at this; simp only at this; rw [hop, hv] at this; simp only at this
-    simp only [hi, ite_true] at this; rw [hr] at this
-    exact effectCheck_sound (a := ⟨q.2.2.target, v⟩) this
+    unfold elementOk at this
+    simp only [report_sound h3 q hq, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at this
+    rw [hop, hv, hr] at this
+    exact effectCheck_sound this
   · intro q hq n hn
     have := report_sound h6 q hq
     unfold textOk at this; simp only at this; rw [hn] at this
