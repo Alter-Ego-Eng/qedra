@@ -1,0 +1,1 @@
+Describe the questions qed ask reads (step 55): their forms about the objects of a model and about the model itself, so that one printing grammar writes them in their canonical form and reads them.

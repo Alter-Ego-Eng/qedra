@@ -18,6 +18,7 @@ pub mod original;
 mod patch;
 mod print;
 pub mod printed;
+pub mod question;
 mod resolve;
 pub mod syntax;
 pub mod target;
@@ -216,6 +217,12 @@ pub fn parse_located_with(text: &str, used: &[Model]) -> Result<(Model, SourceMa
     let doc = syntax::parse(&lexer::tokenize(text)?)?;
     let model = resolve::resolve_all_with(&doc, used).map_err(|mut e| e.remove(0))?;
     Ok((model, locate::positions(&doc)))
+}
+
+/// The position of every element of a text, its names not resolved: enough
+/// to quote a model whose meaning is known from elsewhere (step 55).
+pub fn positions(text: &str) -> Result<SourceMap, Error> {
+    Ok(locate::positions(&syntax::parse(&lexer::tokenize(text)?)?))
 }
 
 /// Apply a patch, and also return the position of every element of the

@@ -239,5 +239,31 @@
       "type": "object"
     },
     "name": "complete"
+  },
+  {
+    "description": "Answer a question about a model, deterministically: which rules read an attribute, which transitions set it, where a name is used, what refuses an event, who may do what, which objects meet a condition or break a rule, what happens when an event arrives. The answer quotes the model's own sentences with their lines: read it instead of the whole model.",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "description": "the most findings listed (20)",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "model": {
+          "description": "the .tuml model asked",
+          "type": "string"
+        },
+        "question": {
+          "description": "in controlled language, such as `Which rules read the rate of a Pump?`, `Where is Occlusion used?`, `What refuses the event tick of a Pump?`, `Who may change a Project?`, `Which Room is such that the area is less than 10?`; a wrong one is refused with the nearest forms",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "question"
+      ],
+      "type": "object"
+    },
+    "name": "ask"
   }
 ]

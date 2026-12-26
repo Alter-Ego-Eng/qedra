@@ -26,7 +26,15 @@ python-source = "python"
 module-name = "qedra._core"
 features = ["pyo3/extension-module"]
 strip = true
-include = [{ path = "python/qedra/bin/*", format = "wheel" }]
+# What build.sh copies, which Git ignores: maturin leaves out what Git does
+# unless it is named here.
+include = [
+  { path = "python/qedra/bin/*", format = "wheel" },
+  { path = "python/qedra/_errors.py", format = "wheel" },
+  { path = "python/qedra/_core.pyi", format = "wheel" },
+  { path = "python/qedra/library_types/**/*", format = "wheel" },
+  { path = "python/qedra/qed_types/**/*", format = "wheel" },
+]
 
 [tool.ruff]
 # Checked where they are generated (scripts/check-python-types.sh).

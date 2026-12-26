@@ -17,7 +17,9 @@ use std::fmt::Write;
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::rust::{ident as rust_ident, snake};
-use qed_model::grammar::reading::{Atom, Decision, Reading, items, reader, refs, symbol};
+use qed_model::grammar::reading::{
+    Atom, Decision, LOOKAHEAD, Reading, items, reader, refs, symbol,
+};
 use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::structure::{Base, Field, Shape, Structure};
 
@@ -398,8 +400,14 @@ impl<'g> Compiler<'g> {
                 Some(t) => format!("r.at(Tok::{t})"),
                 None => format!("r.is({w:?})"),
             },
-            (k, Atom::Word(w)) => format!("r.is_at({k}, {w:?})"),
+            (k, Atom::Word(w)) => match symbol(w) {
+                Some(t) => format!("r.at_ahead({k}, Tok::{t})"),
+                None => format!("r.is_at({k}, {w:?})"),
+            },
             (0, Atom::Class(c)) => format!("r.starts(class::{c})"),
+            (k, Atom::Class(c)) if reader(self.g).ahead.contains(&c.as_str()) => {
+                format!("r.starts_at({k}, class::{c})")
+            }
             (_, Atom::Class(c)) => {
                 return Err(format!("the class {c} is tested past the next word"));
             }
@@ -412,7 +420,7 @@ impl<'g> Compiler<'g> {
             tests,
             default,
             expected,
-            ..
+            there,
         } = d
         else {
             return match d {
@@ -452,6 +460,11 @@ impl<'g> Compiler<'g> {
                     self.line("}");
                     return Ok(());
                 }
+            }
+            // A reader that looks further ahead says what it expected
+            // where the words stop fitting.
+            None if *offset > 0 && reader(self.g).lookahead > LOOKAHEAD => {
+                self.line(&format!("return Err(r.expected_at({offset}, {there:?}));"));
             }
             None => {
                 let call = format!("return Err(r.expected({expected:?}));");
@@ -657,6 +670,10 @@ impl<'g> Compiler<'g> {
         }
         self.entry = false;
         self.object_functions(&entry)?;
+        // A grammar without punctuation tests no token.
+        if !self.out.contains("Tok::") {
+            self.out = self.out.replacen("use crate::tuml::lexer::Tok;\n", "", 1);
+        }
         Ok(self.out)
     }
 }
@@ -729,4 +746,33 @@ pub fn transformations(metamodel: &qed_model::ir::Model) -> Result<String, Cartr
         "model/grammar/transformation.print.ebnf",
         "transformation",
     )
+}
+
+/// Questions read as `model/grammar/question.print.ebnf` writes them, into
+/// `model/self/questions.tuml`, their conditions left to the model's parser.
+pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let text = include_str!("../../../../model/grammar/question.print.ebnf");
+    read_into(metamodel, "question.print", text, "questions")
+}
+
+/// Answers read back as `model/grammar/answer.print.ebnf` writes them, into
+/// `model/self/answers.tuml`.
+pub fn answers(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let text = include_str!("../../../../model/grammar/answer.print.ebnf");
+    read_into(metamodel, "answer.print", text, "answers")
+}
+
+/// A parser compiled from the grammar `text` of `model/grammar/NAME.ebnf`
+/// into the metamodel `module` holds in Rust.
+fn read_into(
+    metamodel: &qed_model::ir::Model,
+    name: &str,
+    text: &str,
+    module: &str,
+) -> Result<String, CartridgeError> {
+    let grammar = qed_model::grammar::printing::parse_ebnf(name, text)
+        .map_err(CartridgeError::Transformation)?;
+    let structure = qed_cartridge_api::structure::structure(metamodel)?;
+    let source = format!("model/grammar/{name}.ebnf");
+    compile(&grammar, &structure, &source, module)
 }

@@ -343,7 +343,7 @@ pub enum ModelRule {
     IRule,
     /// Element: instance. A warning.
     /// a rule of the instance's class is one the gate cannot evaluate on
-    /// instances yet (decimals, values computed in rounds, operations)
+    /// instances yet (such as a value computed in rounds, or a division)
     IUnevaluated,
     /// Element: rule, transition, derived value.
     /// values added, subtracted, compared or chosen between are of one
@@ -926,7 +926,7 @@ impl ModelRule {
                 "Element: instance.\nevery rule of the instance's class (and of its superclasses) holds\nfor the instance, with the values written and the initial ones"
             }
             Self::IUnevaluated => {
-                "Element: instance. A warning.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (decimals, values computed in rounds, operations)"
+                "Element: instance. A warning.\na rule of the instance's class is one the gate cannot evaluate on\ninstances yet (such as a value computed in rounds, or a division)"
             }
             Self::UMismatch => {
                 "Element: rule, transition, derived value.\nvalues added, subtracted, compared or chosen between are of one\nunit: a number written in the model takes the unit it is used with,\na product has the product of the units, and another integer or\ndecimal is a plain number"

@@ -190,6 +190,13 @@ transformation grammar is compiled the same way
 (`generated/self/rust/transformation_parser.rs`). Read, a grammar
 means:
 
+- questions and answers (step 55, `question.print.ebnf` and
+  `answer.print.ebnf`) are read so too, by `tuml::syntax::asking`: `TUML_CLASS`
+  and `TUML_INSTANCE` are a name with a capital letter, `TUML_A_CLASS` one
+  after its article, `TUML_NAME` lowercase words, `TUML_VALUE` a value, and
+  `TUML_CONDITION` a condition, left to the model's parser; a choice there
+  looks at the next four words at most (`Is it true that`, `Is it true of`),
+  and says what it expected where the words stop fitting;
 - a word or punctuation is read as it is; a layout mark is spacing (as
   the hand-written parser, which reads tokens whatever the lines);
 - a class of words is a part of the model language, read by the model's

@@ -250,7 +250,7 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `I.Required` | instance | an attribute that is neither optional, a list, nor has an initial value is written |
 | `I.Multiplicity` | instance | the instances linked at each end of an association, written at either end, are as many as the end's multiplicity allows |
 | `I.Rule` | instance | every rule of the instance's class (and of its superclasses) holds for the instance, with the values written and the initial ones |
-| `I.Unevaluated` | instance. A warning | a rule of the instance's class is one the gate cannot evaluate on instances yet (decimals, values computed in rounds, operations) |
+| `I.Unevaluated` | instance. A warning | a rule of the instance's class is one the gate cannot evaluate on instances yet (such as a value computed in rounds, or a division) |
 | `U.Mismatch` | rule, transition, derived value | values added, subtracted, compared or chosen between are of one unit: a number written in the model takes the unit it is used with, a product has the product of the units, and another integer or decimal is a plain number |
 | `U.Set` | transition | a value set to an attribute is of the attribute's unit |
 | `P.Name` | preference | no two preferences of a model have the same name |

@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 mod agents;
 mod architecture;
+mod ask;
 mod change;
 mod command;
 mod command_test;
@@ -91,7 +92,7 @@ fn command_line() -> ExitCode {
         }
         ["command-test", rest @ ..] => command_test::run(rest),
         ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
-            Some((more, f)) if more.is_empty() => apply(model, patch, f),
+            Some(([], f)) => apply(model, patch, f),
             Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),
             None => {
                 eprint!("{}", commands::usage());
@@ -144,6 +145,7 @@ fn command_line() -> ExitCode {
             "--procedures",
             "--transformed",
         ] => view(file, target, true, true),
+        ["ask", file, rest @ ..] => ask::run(file, rest),
         ["context", file] => context(file, "full"),
         ["context", file, "--detail", level] => context(file, level),
         ["check", file, flags @ ..] => match parse_flags(flags) {

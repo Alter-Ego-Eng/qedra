@@ -19,13 +19,14 @@ classes and associations (catalogue entries I.*).
   evaluate is a warning (I.Unevaluated), never a pass.
 
 The meaning of a rule on instances is `eval`: two-valued, with links read
-from both ends. It evaluates the expressions of rules over values,
-lists and the ends of associations; decimals, values computed in rounds,
-calls of operations, text shapes and a few others have no value here yet.
+from both ends. It evaluates the expressions of rules over values, lists
+and the ends of associations, decimals exactly (never rounded); formulas
+that divide, values computed in rounds, calls of operations and a few others
+have no value here yet.
 -/
 import Qed.Report
 import Qed.Model
-import Qed.Gate.Ranges.Decimals
+import Qed.Gate.Ranges.Eval
 
 namespace Qed.InstanceGate
 open Qed Qed.IR Qed.Expressions
@@ -36,6 +37,9 @@ open Qed.Diagnostics (ModelRule)
 
 inductive Val where
   | int (n : Int)
+  /-- A decimal that is not a whole number, in its shortest form (`num`), so
+  that equal numbers are equal values. -/
+  | dec (d : Ranges.Dec)
   | bool (b : Bool)
   | text (s : String)
   | lit (id : Id)
@@ -45,10 +49,25 @@ inductive Val where
   | absent
   deriving Repr, BEq, Inhabited
 
-/-- A value written; decimals have no value here yet. -/
+/-- `n` parts of 10 to the power `k` in its shortest form: an integer when it
+is whole. -/
+def shortest (n : Int) : Nat → Val
+  | 0 => .int n
+  | k + 1 => if n % 10 = 0 then shortest (n / 10) k else .dec ⟨n, k + 1⟩
+
+/-- A number as a value. -/
+def num (d : Ranges.Dec) : Val := shortest d.n d.k
+
+/-- A value as a number, if it is one. -/
+def number : Val → Option Ranges.Dec
+  | .int n => some (.ofInt n)
+  | .dec d => some d
+  | _ => none
+
+/-- A value written; a decimal exactly. -/
 partial def ofDatum : Datum → Option Val
   | .IntDatum n => some (.int n)
-  | .DecimalDatum _ => none
+  | .DecimalDatum v => (Ranges.parseDecimal v).map num
   | .TextDatum s => some (.text s)
   | .BoolDatum b => some (.bool b)
   | .LiteralDatum l => some (.lit l)
@@ -132,6 +151,7 @@ def attrValue (m : Model) (n : String) (a : Id) : Option Val :=
       | none => none
       | some attr => match attr.initial with
         | some (.IntLit k) => some (.int k)
+        | some (.DecimalLit d) => (Ranges.parseDecimal d).map num
         | some (.BoolLit b) => some (.bool b)
         | some (.StringLit s) => some (.text s)
         | some (.EnumLit l) => some (.lit l)
@@ -164,7 +184,21 @@ def op2 : BinaryOp → Val → Val → Option Val
   | .Ge, .int a, .int b => some (.bool (decide (a ≥ b)))
   | .And, .bool a, .bool b => some (.bool (a && b))
   | .Or, .bool a, .bool b => some (.bool (a || b))
-  | _, _, _ => none
+  | op, a, b => match number a, number b with
+    | some x, some y => match op with
+      | .Add => some (num (x.add y))
+      | .Sub => some (num (x.add y.neg))
+      | .Mul => some (num (x.mul y))
+      | .Lt => some (.bool (x.lt y))
+      | .Le => some (.bool (x.le y))
+      | .Gt => some (.bool (y.lt x))
+      | .Ge => some (.bool (y.le x))
+      | _ => none
+    | _, _ => none
+
+/-- The sum of numbers, 0 of none. -/
+def total (vs : List Val) : Option Val :=
+  vs.foldlM (init := .int 0) fun a b => op2 .Add a b
 
 def ints : List Val → Option (List Int) :=
   List.mapM fun v => match v with | .int n => some n | _ => none
@@ -179,14 +213,20 @@ def asBool : Option Val → Option Bool
 
 /-- Whether `p` holds for every element (`all`) or some element, the body
 evaluated with the element bound to `v`; none when one has no value. -/
-def quantify (all : Bool) (xs : List Val) (body : Val → Option Bool) : Option Bool :=
+def quantify {α} (all : Bool) (xs : List α) (body : α → Option Bool) : Option Bool :=
   (xs.mapM body).map fun bs => if all then bs.all id else bs.any id
+
+/-- Each element with each of those after it. -/
+def pairs {α} : List α → List (α × α)
+  | [] => []
+  | x :: rest => rest.map (x, ·) ++ pairs rest
 
 /-- The value of an expression for the instance `self`. -/
 partial def eval (m : Model) (self : String) (env : Env) : Expr → Option Val
   | .BoolLit b => some (.bool b)
   | .IntLit n => some (.int n)
   | .StringLit s => some (.text s)
+  | .DecimalLit d => (Ranges.parseDecimal d).map num
   | .EnumLit l => some (.lit l)
   | .AttrRef a => attrValue m self a
   | .ParamRef p => lookup env p
@@ -199,12 +239,13 @@ partial def eval (m : Model) (self : String) (env : Env) : Expr → Option Val
     | _ => none
   | .Unary .Neg x => match eval m self env x with
     | some (.int n) => some (.int (-n))
+    | some (.dec d) => some (.dec d.neg)
     | _ => none
   | .Binary op l r => match eval m self env l, eval m self env r with
     | some a, some b => op2 op a b
     | _, _ => none
   | .Count l => (asList (attrValue m self l)).map fun xs => .int xs.length
-  | .Sum l => ((asList (attrValue m self l)).bind ints).map fun ns => .int ns.sum
+  | .Sum l => (asList (attrValue m self l)).bind total
   | .Extreme l w k => ((asList (attrValue m self l)).bind ints).map fun ns =>
     match ns with
     | [] => .int k
@@ -239,7 +280,7 @@ partial def eval (m : Model) (self : String) (env : Env) : Expr → Option Val
   | .ForAll v l b => (asList (attrValue m self l)).bind fun xs =>
     (quantify true xs fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
   | .Accumulate v l x => (asList (attrValue m self l)).bind fun xs =>
-    ((xs.mapM fun e => eval m self ((v, e) :: env) x).bind ints).map fun ns => .int ns.sum
+    (xs.mapM fun e => eval m self ((v, e) :: env) x).bind total
   | .ElementsOf all v o l b => match eval m self env o with
     | some (.obj n) => (asList (attrValue m n l)).bind fun xs =>
       (quantify all xs fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
@@ -253,8 +294,19 @@ partial def eval (m : Model) (self : String) (env : Env) : Expr → Option Val
   | .LinkedEach all v e b =>
     (quantify all ((linked m self e).map .obj) fun x => asBool (eval m self ((v, x) :: env) b)).map .bool
   | .LinkedSum v e x =>
-    ((((linked m self e).map Val.obj).mapM fun o => eval m self ((v, o) :: env) x).bind ints).map
-      fun ns => .int ns.sum
+    (((linked m self e).map Val.obj).mapM fun o => eval m self ((v, o) :: env) x).bind total
+  | .KindTest v k => match eval m self env v with
+    | some (.obj n) => some (.bool ((instanceOf m n).any fun i => conforms m i.«class» k))
+    | some .absent => some (.bool false)
+    | _ => none
+  | .TextTest t sh => match eval m self env t with
+    | some (.text s) => some (.bool (Ranges.textShape sh s))
+    | _ => none
+  | .Distinct v w l f s => (asList (attrValue m self l)).bind fun xs =>
+    -- Those that meet the filter, then each with those after it.
+    ((xs.mapM fun x => (asBool (eval m self ((v, x) :: env) f)).map (x, ·)).bind fun ys =>
+      quantify true (pairs ((ys.filter (·.2)).map (·.1))) fun (x, y) =>
+        (asBool (eval m self ((w, y) :: (v, x) :: env) s)).map (!·)).map .bool
   | _ => none
 
 /-! ## Obligations -/
@@ -420,7 +472,7 @@ def taskCheck (m : Model) : Task → Option Diagnostic
         "change the values of the instance, or of the instances it is linked to, so that the rule holds")
     | _ => some (warn i.name ModelRule.IUnevaluated
         s!"the rule \"{words r.name}\" cannot be evaluated on {i.name} yet"
-        "the rule uses values the gate does not evaluate on instances (decimals, rounds, operations, text shapes)")
+        "the rule uses values the gate does not evaluate on instances (such as a value computed in rounds, or an operation)")
 
 def check (m : Model) : List Diagnostic := report (tasks m) (taskCheck m)
 
@@ -465,6 +517,7 @@ theorem taskCheck_sound (m : Model) (t : Task) (h : taskCheck m t = none) : Good
         | true => rfl
         | false => simp [taskCheck, hp] at h
       | int _ => simp [taskCheck, hp] at h
+      | dec _ => simp [taskCheck, hp] at h
       | text _ => simp [taskCheck, hp] at h
       | lit _ => simp [taskCheck, hp] at h
       | obj _ => simp [taskCheck, hp] at h

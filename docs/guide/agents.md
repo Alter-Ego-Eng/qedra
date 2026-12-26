@@ -7,14 +7,16 @@ edits generated files. Four pieces make that the easy path:
 
 | Piece | What it is |
 | --- | --- |
-| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `review`, `render`, `generate`, `complete`, each running the matching `qed` command on paths inside the project |
+| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `review`, `render`, `generate`, `complete`, `ask`, each running the matching `qed` command on paths inside the project |
 | Instructions | one source, [`integrations/instructions.md`](../../integrations/instructions.md), sent by the server at start-up and rendered by `qed agent-files` as a Claude Code skill, [`AGENTS.md`](../../integrations/AGENTS.md) and `GEMINI.md` (CI checks they are current) |
 | Guard | `qed guard`, a hook on the agent's file edits: it refuses edits of `generated/` and of existing models, with the reason and the tool to use instead |
 | Change loop | `qed change --command CMD` drives any agent or LLM client as a patch source, round after round, with every problem fed back ([The change loop](change-loop.md)) |
 
 There is no retrieval index (RAG): `qed context` gives the model at the
 detail an agent needs, and the grammar carries the model's own names, so the
-context is complete and deterministic.
+context is complete and deterministic. For one fact, `ask` answers a
+[question](questions.md) (`Which rules read the rate of a Pump?`) with the
+model's own sentences, in a few lines.
 
 ## Claude Code
 

@@ -325,7 +325,7 @@ A ModelRule is one of:
   - IUnevaluated
     > Element: instance. A warning.
     > a rule of the instance's class is one the gate cannot evaluate on
-    > instances yet (decimals, values computed in rounds, operations)
+    > instances yet (such as a value computed in rounds, or a division)
   - UMismatch
     > Element: rule, transition, derived value.
     > values added, subtracted, compared or chosen between are of one

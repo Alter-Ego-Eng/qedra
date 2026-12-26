@@ -117,6 +117,33 @@ pub mod patch_printer;
 #[path = "../../../generated/self/rust/patch_parser.rs"]
 pub(crate) mod patch_parser;
 
+/// Questions asked of a model (step 55), generated from
+/// `model/self/questions.tuml`: the forms `qed ask` reads.
+#[path = "../../../generated/self/rust/questions.rs"]
+pub mod questions;
+/// Questions printed in their canonical form: the printing grammar
+/// `model/grammar/question.print.ebnf`, compiled by the self cartridge.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/question_printer.rs"]
+pub mod question_printer;
+/// Questions read: the same grammar compiled into a parser, its words and
+/// its conditions read by `tuml::syntax::asking`.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/question_parser.rs"]
+pub(crate) mod question_parser;
+/// Answers to questions (step 55), generated from `model/self/answers.tuml`.
+#[path = "../../../generated/self/rust/answers.rs"]
+pub mod answers;
+/// Answers printed: the printing grammar `model/grammar/answer.print.ebnf`,
+/// compiled by the self cartridge.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/answer_printer.rs"]
+pub mod answer_printer;
+/// Answers read back by the same grammar.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/answer_parser.rs"]
+pub(crate) mod answer_parser;
+
 /// Models read: the printing grammar `model/grammar/tuml.print.ebnf`
 /// compiled into a parser by the self cartridge (step 56b), the parts it
 /// leaves to the model's parser read by `tuml::syntax::model_reading`.
