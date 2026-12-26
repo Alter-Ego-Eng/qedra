@@ -1,5 +1,7 @@
 # Copied by build.sh: the generated modules and the gate.
-/python/qedra/_results.py
+/python/qedra/_errors.py
+/python/qedra/library_types/
+/python/qedra/qed_types/
 /python/qedra/_core.pyi
 /python/qedra/bin/
 *.so

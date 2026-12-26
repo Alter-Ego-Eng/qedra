@@ -3,7 +3,7 @@
 
 from collections.abc import Mapping, Sequence
 
-from qedra import _results as results
+from qedra import library_types as results
 
 class Workspace:
     """qed on named texts held in memory: what its commands do, in their words.

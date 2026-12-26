@@ -1,103 +1,31 @@
-//! What the generated binding calls: Python objects made from results, calls
-//! without the interpreter's lock, failures as exceptions, and Ctrl-C.
+//! What the generated binding calls: calls without the interpreter's
+//! lock, failures as exceptions, and Ctrl-C.
 //! Panics, time limits and threads are `qed_core::Library`'s.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyModule, PyTuple};
 use qed_core::Workspace;
 use qed_core::library::{Failure, FailureKind, Library, Operations as _, Settings};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use crate::binding::exception;
 
-pub type Made<'py> = PyResult<Bound<'py, PyAny>>;
-
-/// Makes objects of the classes of `qedra._results`.
-pub struct Maker<'py>(Bound<'py, PyModule>);
-
-impl<'py> Maker<'py> {
-    pub fn make(&self, class: &str, fields: Vec<Bound<'py, PyAny>>) -> Made<'py> {
-        let fields = PyTuple::new(self.0.py(), fields)?;
-        self.0.getattr(class)?.call1(fields)
-    }
-}
-
-fn maker(py: Python<'_>) -> PyResult<Maker<'_>> {
-    py.import("qedra._results").map(Maker)
-}
-
-/// A value of a result as Python has it.
-pub trait ToPython {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py>;
-}
-
-impl ToPython for String {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        Ok(self.into_pyobject(to.0.py())?.into_any())
-    }
-}
-
-impl ToPython for i64 {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        Ok(self.into_pyobject(to.0.py())?.into_any())
-    }
-}
-
-impl ToPython for bool {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        Ok(PyBool::new(to.0.py(), *self).to_owned().into_any())
-    }
-}
-
-impl<T: ToPython> ToPython for Option<T> {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        match self {
-            Some(v) => v.to_python(to),
-            None => Ok(to.0.py().None().into_bound(to.0.py())),
-        }
-    }
-}
-
-impl<T: ToPython> ToPython for Vec<T> {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let items = self
-            .iter()
-            .map(|v| v.to_python(to))
-            .collect::<PyResult<Vec<_>>>()?;
-        Ok(PyTuple::new(to.0.py(), items)?.into_any())
-    }
-}
-
-/// An enumeration, which Python has as its words.
-pub trait Choice: Clone + PartialEq + 'static {
-    const VALUES: &'static [(&'static str, Self)];
-
-    fn read(word: &str) -> Result<Self, Failure> {
-        let found = Self::VALUES.iter().find(|(w, _)| *w == word);
-        found.map(|(_, v)| v.clone()).ok_or_else(|| {
-            let words: Vec<&str> = Self::VALUES.iter().map(|(w, _)| *w).collect();
-            Failure {
-                kind: FailureKind::Misuse,
-                message: format!("{word:?} is not one of: {}", words.join(", ")),
-            }
-        })
-    }
-}
-
-impl<T: Choice> ToPython for T {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let word = T::VALUES.iter().find(|(_, v)| v == self).map(|(w, _)| *w);
-        word.unwrap_or_default().to_string().to_python(to)
-    }
+/// A value of an enumeration, by its name in the model.
+pub fn choice<T: DeserializeOwned>(name: &str) -> Result<T, Failure> {
+    serde_json::from_value(name.into()).map_err(|e| Failure {
+        kind: FailureKind::Misuse,
+        message: format!("{name:?} is no value it may have: {e}"),
+    })
 }
 
 fn raise(py: Python<'_>, failure: &Failure) -> PyErr {
-    let made = maker(py).and_then(|to| {
-        let message = failure.message.to_python(&to)?;
-        to.make(exception(&failure.kind), vec![message])
-    });
+    let made = py
+        .import("qedra._errors")
+        .and_then(|m| m.getattr(exception(&failure.kind)))
+        .and_then(|class| class.call1((&failure.message,)));
     match made {
         Ok(e) => PyErr::from_value(e),
         Err(e) => e,
@@ -125,10 +53,12 @@ pub fn open(
 }
 
 /// Call the library without the interpreter's lock, so other threads go on;
-/// a signal such as Ctrl-C stops the call.
-pub fn call<T: ToPython + Send>(
+/// a signal such as Ctrl-C stops the call. The result becomes an object of
+/// `class`, of the types generated from the same model (`library_types`).
+pub fn call<T: Serialize + Send>(
     py: Python<'_>,
     library: &Library,
+    class: &str,
     work: impl FnOnce(&Library) -> Result<T, Failure> + Send,
 ) -> PyResult<Py<PyAny>> {
     let interrupted: Arc<Mutex<Option<PyErr>>> = Arc::default();
@@ -141,12 +71,23 @@ pub fn call<T: ToPython + Send>(
         }
         stop
     }));
-    let done = py.detach(|| work(&library));
+    let done = py.detach(|| {
+        work(&library).and_then(|result| {
+            serde_json::to_string(&result).map_err(|e| Failure {
+                kind: FailureKind::Fault,
+                message: e.to_string(),
+            })
+        })
+    });
     if let Some(e) = interrupted.lock().ok().and_then(|mut e| e.take()) {
         return Err(e);
     }
     match done {
-        Ok(result) => Ok(result.to_python(&maker(py)?)?.unbind()),
+        Ok(json) => {
+            let types = py.import("qedra.library_types")?;
+            let made = types.call_method1("decode", (types.getattr(class)?, json))?;
+            Ok(made.unbind())
+        }
         Err(failure) => Err(raise(py, &failure)),
     }
 }

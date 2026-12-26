@@ -1,0 +1,108 @@
+Model Profile, version 1.
+> A target profile (`profiles/*.toml`): the platform decisions qed makes the
+> same way for every model it lowers to that target, and the cartridges that
+> generate its artifacts. The lowering transformation
+> (`model/transformations/lowering.tuml`, step 34) reads a profile next to
+> the model; `crates/mda` reads the TOML file into this structure, filling in
+> the defaults the guide states (`docs/guide/lowering.md`).
+
+A DeploymentTarget is one of: Compose, Kubernetes.
+> Where the service runs: Docker Compose on one host, or a Kubernetes
+> cluster.
+
+An Engine is one of: Postgres.
+> The database engine.
+
+An Authentication is one of: StaticToken, Oidc.
+> How callers prove who they are: a bearer token shared with them, or
+> OpenID Connect.
+
+A Policy is one of: Open, DefaultDeny.
+> Which traffic the network lets through: any, or only what is declared.
+
+A SecretOrigin is one of: Generated, External.
+> Whether secrets are created next to the service, or referenced from a
+> secret store and never written.
+
+A LogOutput is one of: JsonStdout.
+> Where logs go: JSON lines on standard output.
+
+An Export is one of: Otlp, Off.
+> Whether traces or metrics are exported over OTLP.
+
+A Rerun is one of: Always, OnCheck.
+> When qed runs a command cartridge a second time to check that it gives
+> the same files: on every generation, or only with `--check`.
+
+A Profile has:
+> One target profile.
+  - name: text
+  - models: list of text
+    > The models the profile generates from when none is named.
+  - output: optional text
+    > The directory generated files go to.
+  - cartridges: list of text
+    > The cartridges that generate the profile's artifacts, by id.
+  - deployment: optional DeploymentSettings
+  - database: optional DatabaseSettings
+  - security: optional SecuritySettings
+  - observability: optional ObservabilitySettings
+  - scaling: optional ScalingSettings
+  - commands: list of CommandSettings
+    > Programs outside qed that generate files from the model, named in
+    > `cartridges` like the cartridges built into qed (step 49).
+
+A DeploymentSettings has:
+> Where and how the service is deployed.
+  - target: DeploymentTarget
+  - service port: integer
+    > The port the service listens on, 1 to 65535 (8080 by default).
+
+A DatabaseSettings has:
+> The database of the service.
+  - engine: Engine
+  - image: text
+    > The container image of the database.
+  - managed: boolean
+    > Provided by the platform and reached through a secret, rather than
+    > started next to the service (false by default).
+
+A SecuritySettings has:
+> How the service is secured.
+  - authentication: Authentication
+  - tls: boolean
+  - network policy: Policy
+    > Open by default.
+  - secrets: SecretOrigin
+
+An ObservabilitySettings has:
+> What the service tells about itself.
+  - logs: LogOutput
+  - traces: Export
+  - metrics: Export
+  - collector image: optional text
+    > Deploy a collector next to the service, with this image.
+
+A ScalingSettings has:
+> How many replicas of the service run, and what each reserves.
+  - min replicas: integer
+  - max replicas: integer
+  - target cpu percent: optional integer
+    > The CPU use, relative to the reserved CPU, at which replicas are
+    > added.
+  - cpu millicores: optional integer
+    > CPU reserved for each replica, in thousandths of a core.
+  - memory mebibytes: optional integer
+    > Memory reserved for each replica (and its limit), in MiB.
+
+A CommandSettings has:
+> A command cartridge: a program that reads the model and the profile as
+> one JSON object on its standard input and writes the files it makes,
+> or what it refuses, as one JSON object on its standard output.
+  - name: text
+    > The name `cartridges` gives it.
+  - program: list of text
+    > The program and its arguments, run from the current directory.
+  - timeout seconds: optional integer
+    > How long a run may take; none: no limit.
+  - rerun: Rerun

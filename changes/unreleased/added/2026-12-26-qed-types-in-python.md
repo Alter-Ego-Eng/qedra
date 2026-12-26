@@ -1,0 +1,1 @@
+- qed's IR has types in Python, generated from its own metamodel (`generated/self/python/qed_types`): `decode(Model, text)` and `encode(model)` keep its canonical JSON byte for byte, and `match` narrows the kinds of an expression.

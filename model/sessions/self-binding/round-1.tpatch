@@ -43,8 +43,6 @@ Add:
   A Value has:
   > One value of an enumeration.
     - name: text
-    - words: text
-      > As data writes it (`not checked`).
     - description: optional text
 
   A Record has:

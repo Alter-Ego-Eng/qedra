@@ -162,7 +162,7 @@ fn library(l: &Library, case: &Case, call: &Value) -> (String, BTreeMap<String, 
             .map_or(String::new(), |d| d.json),
         "render" => l.render(file).unwrap().text.unwrap_or_default(),
         "context" => {
-            assert_eq!(a["detail"], "summary");
+            assert_eq!(a["detail"], "Summary");
             l.context(file, Detail::Summary)
                 .unwrap()
                 .text

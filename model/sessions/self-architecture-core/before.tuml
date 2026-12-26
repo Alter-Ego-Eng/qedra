@@ -147,7 +147,7 @@ The Part Codegen has:
 > The registry of cartridges and the writer of artifacts.
   - path: "crates/codegen"
   - making: Handwritten
-  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/verilog", "crates/cartridges/wasm-component" and "crates/model"
+  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/python-types", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/verilog", "crates/cartridges/wasm-component" and "crates/model"
   - next: "56c"
 
 The Part CartridgeApi has:
@@ -336,3 +336,12 @@ The Part InterpreterPort has:
   - path: "crates/sim/src/port.rs"
   - making: Port
   - models: "model/self/interpreters.tuml"
+
+The Part PythonTypesCartridge has:
+> The types of a model's data in Python, a user's model or qed's own: the
+> inputs of the transformations, and what is the same for every model
+> (personal data, checks, JSON).
+  - path: "crates/cartridges/python-types"
+  - making: Handwritten
+  - models: "model/transformations/data-types.tuml", "model/transformations/python-types.tuml" and "model/grammar/python.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"

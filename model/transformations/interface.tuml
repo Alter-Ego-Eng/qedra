@@ -1,9 +1,8 @@
 Transformation LibraryInterface, version 1, from Qed to Interface.
 > The interface of qed as a library (step 60), made from
 > `model/self/library.tuml` and printed for each language by a grammar
-> (`model/grammar/library.*.print.ebnf`). Names are in snake case, and the
-> values of enumerations in words, as data writes them; each grammar spells
-> the types.
+> (`model/grammar/library.*.print.ebnf`). Names are in snake case;
+> each grammar spells the types.
 
 The base of a PrimTypeRef is ("TruthValue" if the prim of the prim type ref is equal to "Bool", "Integer" if the prim of the prim type ref is equal to "Int", otherwise "TextValue").
 
@@ -34,7 +33,6 @@ Make a Choice from an Enum:
 
 Make a Value from an EnumLiteral:
   - name: the name of the enum literal
-  - words: the words of the camel case of the name of the enum literal
   - description: the description of the enum literal
 
 Make a Record from a Class:

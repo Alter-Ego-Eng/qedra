@@ -34,7 +34,7 @@ A Product has:
 })
 
 checked = workspace.check("shop.tuml")
-assert checked.verdict == "fails"
+assert checked.verdict is qedra.Verdict.Fails
 problem = checked.problems[0]
 assert problem.rule == "R.InitialRange"
 assert problem.element == "Order.quantity"
@@ -42,7 +42,9 @@ assert (problem.location.line, problem.location.column) == (5, 5)
 ```
 
 `uses Catalog` finds `catalog.tuml` among the texts of the same directory, as
-files do. A result is a frozen dataclass; its `json` is what the command
+files do. A result is a frozen dataclass, of the [types](types.md) generated from the
+same model (`qedra.library_types`; those of the IR are `qedra.qed_types`), so a
+type checker knows each. Its `json` is what the command
 prints with `--format json`, byte for byte
 ([the JSON contract](../reference/json-contract.md)); only `check_all` names
 the files as the workspace does, where `qed check DIR` puts `DIR/` first.
@@ -58,11 +60,11 @@ Replace:
     - quantity: integer from 1 to 99, initially 1
 """
 applied = workspace.apply("shop.tuml", patch)
-assert applied.verdict == "passes"
+assert applied.verdict is qedra.Verdict.Passes
 assert "initially 1" in applied.text
 
-model = qedra.load(applied.model)  # the IR as parsed JSON
-assert model["classes"][0]["name"] == "Order"
+model = qedra.load(applied.model)  # the IR, typed
+assert model.classes[0].name == "Order"
 ```
 
 A profile is a text too: `local` is `profiles/local.toml`, and a name that
@@ -128,13 +130,13 @@ why there is no result:
 
 ## The gate
 
-A verdict is `passes`, `fails` or `not checked`, and `gate` says which gate
+A verdict is `Passes`, `Fails` or `NotChecked`, and `gate` says which gate
 answered. The Python package holds the gate it was built with. A Rust
 program finds it as the command does (`$QED_CHECK`, next to the program, on
 the `PATH`), or names it in the settings. It runs as a process, once for each
 question. With `gateless`, or where there is none, texts are still read,
-patched and generated from, and the verdict is `not checked`: it is never
-`passes` without a gate that said so.
+patched and generated from, and the verdict is `NotChecked`: it is never
+`Passes` without a gate that said so.
 
 ## Texts from outside
 

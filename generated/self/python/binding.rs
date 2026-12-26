@@ -4,223 +4,9 @@
 use std::collections::BTreeMap;
 
 use pyo3::prelude::*;
-use qed_core::library::{self, FailureKind, Library, Operations, Settings};
+use qed_core::library::{FailureKind, Library, Operations, Settings};
 
-use crate::runtime::{self, Choice, Made, Maker, ToPython};
-
-impl Choice for library::Verdict {
-    const VALUES: &'static [(&'static str, Self)] = &[
-        ("passes", Self::Passes),
-        ("fails", Self::Fails),
-        ("not checked", Self::NotChecked),
-    ];
-}
-
-impl Choice for library::Severity {
-    const VALUES: &'static [(&'static str, Self)] = &[
-        ("error", Self::Error),
-        ("warning", Self::Warning),
-    ];
-}
-
-impl Choice for library::Detail {
-    const VALUES: &'static [(&'static str, Self)] = &[
-        ("structure", Self::Structure),
-        ("summary", Self::Summary),
-        ("full", Self::Full),
-    ];
-}
-
-impl Choice for library::Metamodel {
-    const VALUES: &'static [(&'static str, Self)] = &[
-        ("qed", Self::Qed),
-        ("target", Self::Target),
-        ("transformation", Self::Transformation),
-        ("platform", Self::Platform),
-    ];
-}
-
-impl ToPython for library::Location {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.file.to_python(to)?,
-            self.line.to_python(to)?,
-            self.column.to_python(to)?,
-        ];
-        to.make("Location", fields)
-    }
-}
-
-impl ToPython for library::Edit {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.line.to_python(to)?,
-            self.column.to_python(to)?,
-            self.length.to_python(to)?,
-            self.text.to_python(to)?,
-        ];
-        to.make("Edit", fields)
-    }
-}
-
-impl ToPython for library::Fix {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.title.to_python(to)?,
-            self.automatic.to_python(to)?,
-            self.edit.to_python(to)?,
-        ];
-        to.make("Fix", fields)
-    }
-}
-
-impl ToPython for library::Problem {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.rule.to_python(to)?,
-            self.severity.to_python(to)?,
-            self.element.to_python(to)?,
-            self.message.to_python(to)?,
-            self.hint.to_python(to)?,
-            self.location.to_python(to)?,
-            self.fixes.to_python(to)?,
-        ];
-        to.make("Problem", fields)
-    }
-}
-
-impl ToPython for library::Document {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.metamodel.to_python(to)?,
-            self.json.to_python(to)?,
-        ];
-        to.make("Document", fields)
-    }
-}
-
-impl ToPython for library::TextFile {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.path.to_python(to)?,
-            self.text.to_python(to)?,
-        ];
-        to.make("TextFile", fields)
-    }
-}
-
-impl ToPython for library::Parsed {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.reads.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.content.to_python(to)?,
-            self.json.to_python(to)?,
-        ];
-        to.make("Parsed", fields)
-    }
-}
-
-impl ToPython for library::Formatted {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.text.to_python(to)?,
-            self.problems.to_python(to)?,
-        ];
-        to.make("Formatted", fields)
-    }
-}
-
-impl ToPython for library::Evaluation {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.class_name.to_python(to)?,
-            self.element.to_python(to)?,
-            self.instance.to_python(to)?,
-            self.preference.to_python(to)?,
-            self.outcome.to_python(to)?,
-            self.weight.to_python(to)?,
-            self.fix.to_python(to)?,
-        ];
-        to.make("Evaluation", fields)
-    }
-}
-
-impl ToPython for library::Checked {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.verdict.to_python(to)?,
-            self.gate.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.evaluations.to_python(to)?,
-            self.json.to_python(to)?,
-        ];
-        to.make("Checked", fields)
-    }
-}
-
-impl ToPython for library::Correction {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.title.to_python(to)?,
-            self.line.to_python(to)?,
-            self.column.to_python(to)?,
-        ];
-        to.make("Correction", fields)
-    }
-}
-
-impl ToPython for library::Applied {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.verdict.to_python(to)?,
-            self.gate.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.text.to_python(to)?,
-            self.texts.to_python(to)?,
-            self.model.to_python(to)?,
-            self.corrections.to_python(to)?,
-            self.json.to_python(to)?,
-        ];
-        to.make("Applied", fields)
-    }
-}
-
-impl ToPython for library::Reviewed {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.verdict.to_python(to)?,
-            self.gate.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.page.to_python(to)?,
-        ];
-        to.make("Reviewed", fields)
-    }
-}
-
-impl ToPython for library::Lowered {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.verdict.to_python(to)?,
-            self.gate.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.content.to_python(to)?,
-        ];
-        to.make("Lowered", fields)
-    }
-}
-
-impl ToPython for library::Generated {
-    fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {
-        let fields = vec![
-            self.verdict.to_python(to)?,
-            self.gate.to_python(to)?,
-            self.problems.to_python(to)?,
-            self.files.to_python(to)?,
-        ];
-        to.make("Generated", fields)
-    }
-}
+use crate::runtime;
 
 /// The class of the exception that tells a failure.
 pub fn exception(kind: &FailureKind) -> &'static str {
@@ -275,7 +61,7 @@ impl Workspace {
         py: Python<'_>,
         file: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Parsed", move |library| {
             library.parse(&file)
         })
     }
@@ -289,7 +75,7 @@ impl Workspace {
         file: String,
         canonical: bool,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Formatted", move |library| {
             library.fmt(&file, canonical)
         })
     }
@@ -303,7 +89,7 @@ impl Workspace {
         file: String,
         profiles: Vec<String>,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Checked", move |library| {
             library.check(&file, &profiles)
         })
     }
@@ -316,7 +102,7 @@ impl Workspace {
         py: Python<'_>,
         profiles: Vec<String>,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Checked", move |library| {
             library.check_all(&profiles)
         })
     }
@@ -331,7 +117,7 @@ impl Workspace {
         patch: String,
         fix: bool,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Applied", move |library| {
             library.apply(&file, &patch, fix)
         })
     }
@@ -345,7 +131,7 @@ impl Workspace {
         patch: String,
         fix: bool,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Reviewed", move |library| {
             library.review(&file, &patch, fix)
         })
     }
@@ -358,7 +144,7 @@ impl Workspace {
         py: Python<'_>,
         file: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Lowered", move |library| {
             library.ir_lower(&file)
         })
     }
@@ -371,7 +157,7 @@ impl Workspace {
         file: String,
         profile: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Lowered", move |library| {
             library.lower(&file, &profile)
         })
     }
@@ -385,7 +171,7 @@ impl Workspace {
         file: String,
         profile: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Generated", move |library| {
             library.generate(&file, &profile)
         })
     }
@@ -397,7 +183,7 @@ impl Workspace {
         py: Python<'_>,
         file: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
+        runtime::call(py, &self.0, "Formatted", move |library| {
             library.render(&file)
         })
     }
@@ -410,8 +196,8 @@ impl Workspace {
         file: String,
         detail: String,
     ) -> PyResult<Py<PyAny>> {
-        runtime::call(py, &self.0, move |library| {
-            library.context(&file, Choice::read(&detail)?)
+        runtime::call(py, &self.0, "Formatted", move |library| {
+            library.context(&file, runtime::choice(&detail)?)
         })
     }
 }

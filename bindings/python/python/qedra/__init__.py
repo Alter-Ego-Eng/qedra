@@ -7,14 +7,21 @@ True
 
 What is wrong with a text is a problem of the result. An exception
 (`QedError`) is a misuse, a time limit, a gate that cannot run, or a fault of
-qed.
+qed. The IR has its types in `qedra.qed_types`.
 """
 
 from __future__ import annotations
 
 from qedra._core import Workspace
-from qedra._documents import load
-from qedra._results import (
+from qedra._documents import data, load
+from qedra._errors import (
+    FaultError,
+    GateFailedError,
+    MisuseError,
+    QedError,
+    TimeLimitError,
+)
+from qedra.library_types import (
     Applied,
     Checked,
     Correction,
@@ -22,22 +29,17 @@ from qedra._results import (
     Document,
     Edit,
     Evaluation,
-    FaultError,
     Fix,
     Formatted,
-    GateFailedError,
     Generated,
     Location,
     Lowered,
     Metamodel,
-    MisuseError,
     Parsed,
     Problem,
-    QedError,
     Reviewed,
     Severity,
     TextFile,
-    TimeLimitError,
     Verdict,
 )
 
@@ -67,5 +69,6 @@ __all__ = [
     "TimeLimitError",
     "Verdict",
     "Workspace",
+    "data",
     "load",
 ]

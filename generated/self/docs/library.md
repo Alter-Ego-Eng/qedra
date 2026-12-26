@@ -94,11 +94,11 @@ Gives [`Formatted`](#results).
 
 ## Failures
 
-- `misuse`: The caller asked for what is not there, such as a text that the
+- `Misuse`: The caller asked for what is not there, such as a text that the
   workspace does not have.
-- `time limit`: The call took longer than the workspace allows.
-- `gate failed`: The gate cannot be run, or is not of this version.
-- `fault`: A fault of qed.
+- `TimeLimit`: The call took longer than the workspace allows.
+- `GateFailed`: The gate cannot be run, or is not of this version.
+- `Fault`: A fault of qed.
 
 ## Results
 
@@ -246,30 +246,30 @@ The files a profile generates from a model.
 
 What a result says of a model.
 
-- `passes`: No error was found, and a gate answered.
-- `fails`: An error was found.
-- `not checked`: No error was found, but no gate was there to look for them.
+- `Passes`: No error was found, and a gate answered.
+- `Fails`: An error was found.
+- `NotChecked`: No error was found, but no gate was there to look for them.
 
 ### `Severity`
 
 How grave a problem is.
 
-- `error`: The text or the model cannot be used as it is.
-- `warning`: It can, and something is worth a look.
+- `Error`: The text or the model cannot be used as it is.
+- `Warning`: It can, and something is worth a look.
 
 ### `Detail`
 
 How much of a model a text for an LLM holds.
 
-- `structure`: Its declarations, without descriptions.
-- `summary`: The first line of each description too.
-- `full`: Everything.
+- `Structure`: Its declarations, without descriptions.
+- `Summary`: The first line of each description too.
+- `Full`: Everything.
 
 ### `Metamodel`
 
 The language of a document, each with a JSON Schema in the reference.
 
-- `qed`: A model: the IR.
-- `target`: The conventions of a target language.
-- `transformation`: A transformation of models.
-- `platform`: A platform-specific model.
+- `Qed`: A model: the IR.
+- `Target`: The conventions of a target language.
+- `Transformation`: A transformation of models.
+- `Platform`: A platform-specific model.

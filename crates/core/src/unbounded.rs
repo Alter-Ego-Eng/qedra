@@ -9,7 +9,12 @@ use qed_model::tuml::names::words;
 pub const RULE: &str = "Gen.TextMaximum";
 
 /// The cartridges whose code takes texts from callers.
-const TAKES: &[&str] = &["rust-axum", "python-mcp", "python-firestore"];
+const TAKES: &[&str] = &[
+    "rust-axum",
+    "python-mcp",
+    "python-firestore",
+    "python-types",
+];
 
 pub fn warnings(model: &Model, cartridges: &[String]) -> Vec<Diagnostic> {
     if !cartridges.iter().any(|c| TAKES.contains(&c.as_str())) {

@@ -8,9 +8,9 @@ patches, and code generated from them. The gate is inside the wheel.
 import qedra
 
 workspace = qedra.Workspace({"box.tuml": "Model Box, version 1.\n"})
-assert workspace.check("box.tuml").verdict == "passes"
+assert workspace.check("box.tuml").verdict is qedra.Verdict.Passes
 ```
 
 The guide: [qed as a library](https://alter-ego-eng.github.io/qedra/guide/library.html).
-Generated from `model/self/library.tuml`; `src/runtime.rs` and
+Generated from `model/self/library.tuml`, types included; `src/runtime.rs` and
 `python/qedra/_documents.py` are the hand-written part.

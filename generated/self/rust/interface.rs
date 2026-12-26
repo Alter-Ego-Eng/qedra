@@ -140,8 +140,6 @@ pub struct Choice {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Value {
     pub name: String,
-    /// As data writes it (`not checked`).
-    pub words: String,
     pub description: Option<String>,
 }
 

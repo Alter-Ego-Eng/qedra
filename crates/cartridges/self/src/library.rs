@@ -10,7 +10,6 @@ use std::sync::LazyLock;
 use qed_cartridge_api::{CartridgeError, Emitter};
 use qed_model::grammar::printing;
 use qed_model::grammar::unparse::print;
-use qed_model::interface::Interface;
 use qed_model::ir::Model;
 use qed_model::metamodels;
 use qed_model::transformation::Transformation;
@@ -35,7 +34,7 @@ const FILES: [(&str, &str, &str); 5] = [
         include_str!("../../../../model/grammar/library.pyo3.print.ebnf"),
     ),
     (
-        "python/_results.py",
+        "python/_errors.py",
         "library.python",
         include_str!("../../../../model/grammar/library.python.print.ebnf"),
     ),
@@ -54,16 +53,13 @@ const FILES: [(&str, &str, &str); 5] = [
 pub(super) fn emit(model: &Model, out: &mut Emitter) -> Result<(), CartridgeError> {
     let fail = CartridgeError::Transformation;
     let input = serde_json::to_value(model).map_err(|e| fail(e.to_string()))?;
-    let made = qed_transform::run(
+    let value = qed_transform::run(
         &TRANSFORMATION,
         &[metamodels::qed()],
         metamodels::interface(),
         &[input],
     )
     .map_err(fail)?;
-    // Typed by the metamodel's own types before anything is printed.
-    let interface: Interface = serde_json::from_value(made).map_err(|e| fail(e.to_string()))?;
-    let value = serde_json::to_value(&interface).map_err(|e| fail(e.to_string()))?;
     for (path, name, text) in FILES {
         let grammar = printing::parse_ebnf(name, text).map_err(|e| fail(format!("{name}: {e}")))?;
         let printed =

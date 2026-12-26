@@ -52,20 +52,7 @@ pub fn sql_string(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }
 
-/// The text of a Python docstring (`"""…"""`), which it cannot close: its
-/// backslashes are kept as they are written, and no three quotes stand
-/// together. A quote at either end is set apart from the docstring's own by
-/// a space, as `ruff format` does.
-pub fn python(text: &str) -> String {
-    let mut out = text.replace('\\', r"\\").replace("\"\"\"", r#"\"\"\""#);
-    if out.starts_with('"') {
-        out.insert(0, ' ');
-    }
-    if out.ends_with('"') {
-        out.push(' ');
-    }
-    out
-}
+pub use qed_model::grammar::python::escaped as python;
 
 /// The first sentence (or first non-empty line, without heading markers) of a
 /// description: for tooltips and other one-line displays.

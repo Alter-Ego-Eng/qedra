@@ -1,7 +1,8 @@
 (* The binding of the library for Python (step 60): the printing grammar of
    model/self/interface.tuml for the Rust that PyO3 makes a module of. It
-   converts and calls; panics, time limits and threads are qed_core's, the
-   making of Python objects is `runtime.rs` of bindings/python. *)
+   converts and calls; panics, time limits and threads are qed_core's. A
+   result goes to Python as JSON, read there by the types the `python-types`
+   cartridge writes from the same model (`library_types`). *)
 
 ? indentation 4 ?
 ? width 100 ?
@@ -12,10 +13,8 @@ interface returns Interface =
     "// Do not edit: change model/self/library.tuml, then run `qed gen self`." ? newline ? ? newline ?
     "use std::collections::BTreeMap;" ? newline ? ? newline ?
     "use pyo3::prelude::*;" ? newline ?
-    "use qed_core::library::{self, FailureKind, Library, Operations, Settings};" ? newline ? ? newline ?
-    "use crate::runtime::{self, Choice, Made, Maker, ToPython};" ? newline ? ? newline ?
-    { choices+=choice ? newline ? }
-    { records+=record ? newline ? }
+    "use qed_core::library::{FailureKind, Library, Operations, Settings};" ? newline ? ? newline ?
+    "use crate::runtime;" ? newline ? ? newline ?
     "/// The class of the exception that tells a failure." ? newline ?
     "pub fn exception(kind: &FailureKind) -> &'static str {" ? newline ? ? indent ?
     "match kind {" ? newline ? ? indent ?
@@ -38,25 +37,6 @@ interface returns Interface =
     "runtime::open(py, texts, settings).map(Self)" ? newline ? ? dedent ? "}" ? newline ?
     { functions+=function }
     ? dedent ? "}" ? newline ? ;
-
-choice returns Choice =
-    "impl Choice for library::" ? glue ? name=WORD "{" ? newline ? ? indent ?
-    "const VALUES: &'static [(&'static str, Self)] = &[" ? newline ? ? indent ?
-    { values+=value } ? dedent ? "];" ? newline ? ? dedent ? "}" ? newline ? ;
-
-value returns Value = '("' ? glue ? words=WORD ? glue ? '", Self::' ? glue ? name=WORD ? glue ? ")," ? newline ? ;
-
-record returns Record =
-    "impl ToPython for library::" ? glue ? name=WORD "{" ? newline ? ? indent ?
-    "fn to_python<'py>(&self, to: &Maker<'py>) -> Made<'py> {" ? newline ? ? indent ?
-    made ? newline ? ? dedent ? "}" ? newline ? ? dedent ? "}" ? newline ? ;
-
-made returns Record =
-    "let fields = vec![" ? newline ? ? indent ?
-    { fields+=field } ? dedent ? "];" ? newline ?
-    'to.make("' ? glue ? name=WORD ? glue ? '", fields)' ;
-
-field returns Field = "self." ? glue ? name=WORD ? glue ? ".to_python(to)?," ? newline ? ;
 
 failure returns Value =
     "FailureKind::" ? glue ? name=WORD '=> "' ? glue ? name=WORD ? glue ? 'Error",' ? newline ? ;
@@ -82,7 +62,7 @@ function returns Function =
     "&self," ? newline ? "py: Python<'_>," ? newline ?
     { parameters+=parameter ? newline ? } ? dedent ?
     ") -> PyResult<Py<PyAny>> {" ? newline ? ? indent ?
-    "runtime::call(py, &self.0, move |library| {" ? newline ? ? indent ?
+    'runtime::call(py, &self.0, "' ? glue ? result=WORD ? glue ? '", move |library| {' ? newline ? ? indent ?
     "library." ? glue ? name=WORD ? glue ? "(" ? glue ? arguments+=argument { ? glue ? "," arguments+=argument } ? glue ? ")"
     ? newline ? ? dedent ? "})" ? newline ? ? dedent ? "}" ? newline ? ;
 
@@ -101,5 +81,5 @@ parameter returns Parameter =
 
 argument returns Parameter =
       "&" ? glue ? base=#TextValue name=WORD
-    | "Choice::read(&" ? glue ? base=#Named name=WORD ? glue ? ")?"
+    | "runtime::choice(&" ? glue ? base=#Named name=WORD ? glue ? ")?"
     | name=WORD ;

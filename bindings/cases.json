@@ -11,7 +11,7 @@
       {"operation": "ir_lower", "arguments": {"file": "{file}"}, "command": ["ir", "lower", "{file}"], "gives": "content"},
       {"operation": "lower", "arguments": {"file": "{file}", "profile": "cloud"}, "command": ["lower", "{file}", "--profile", "cloud"], "gives": "content"},
       {"operation": "render", "arguments": {"file": "{file}"}, "command": ["render", "{file}"], "gives": "text"},
-      {"operation": "context", "arguments": {"file": "{file}", "detail": "summary"}, "command": ["context", "{file}", "--detail", "summary"], "gives": "text"},
+      {"operation": "context", "arguments": {"file": "{file}", "detail": "Summary"}, "command": ["context", "{file}", "--detail", "summary"], "gives": "text"},
       {"operation": "generate", "arguments": {"file": "{file}", "profile": "local"}, "command": ["gen", "local", "--model", "{file}", "--out", "out"], "gives": "files"},
       {"operation": "generate", "arguments": {"file": "{file}", "profile": "embedded"}, "command": ["gen", "embedded", "--model", "{file}", "--out", "out"], "gives": "files"}
     ]

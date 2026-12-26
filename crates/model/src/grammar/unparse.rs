@@ -666,6 +666,14 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        // Python's words (step 60g): a string literal, and docstrings
+        // wrapped to lines of 88 columns, of a member of a class (after
+        // four spaces) and of a module.
+        "PYTHON_STRING" => crate::grammar::python::literal(&text),
+        "PYTHON_DOC" => crate::grammar::python::docstring(&text, 4, crate::grammar::python::WIDTH),
+        "PYTHON_MODULE_DOC" => {
+            crate::grammar::python::docstring(&text, 0, crate::grammar::python::WIDTH)
+        }
         // SystemVerilog comment lines, `//` alone on an empty line.
         "SV_COMMENT" | "RUST_COMMENT" => text
             .lines()
@@ -735,5 +743,26 @@ mod tests {
             print(&g, "list", &list(&["a", "b", "c"])).unwrap(),
             "a, b and c\n"
         );
+    }
+
+    /// A layout inside another counts what follows the outer one on its
+    /// line: `a(b c)` is broken when what comes after it passes the width.
+    #[test]
+    fn an_inner_layout_counts_what_follows_the_outer() {
+        let g = crate::grammar::printing::parse_ebnf(
+            "calls",
+            "? width 20 ?
+             line = call \"=\" end=WORD ;
+             call = name=WORD ? glue ? \"(\" ? glue ? items ? glue ? \")\" ;
+             items = ? fits ? ? group ? items+=WORD { items+=WORD } ? end ?
+                   | ? newline ? ? indent ? { items+=WORD ? newline ? } ? dedent ? ;",
+        )
+        .unwrap();
+        let line = |end: &str| {
+            let value = serde_json::json!({ "name": "aaaaaaaa", "items": ["b", "c"], "end": end });
+            print(&g, "line", &value).unwrap()
+        };
+        assert_eq!(line("d"), "aaaaaaaa(b c) = d");
+        assert_eq!(line("defghi"), "aaaaaaaa(\n  b\n  c\n) = defghi");
     }
 }

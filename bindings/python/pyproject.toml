@@ -15,6 +15,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dynamic = ["version"]
+dependencies = ["annotated-types>=0.6,<1"]
 
 [project.urls]
 Documentation = "https://alter-ego-eng.github.io/qedra/guide/library.html"
@@ -28,11 +29,16 @@ strip = true
 include = [{ path = "python/qedra/bin/*", format = "wheel" }]
 
 [tool.ruff]
+# Checked where they are generated (scripts/check-python-types.sh).
+extend-exclude = ["library_types", "qed_types"]
 target-version = "py310"
 
 [tool.ruff.lint]
 extend-select = ["E", "W", "I", "N", "UP", "B", "S", "SIM", "C4", "PIE", "RET", "RUF"]
 per-file-ignores = { "tests/*" = ["S101", "S603"] }
+
+[tool.ruff.lint.isort]
+known-first-party = ["qedra"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

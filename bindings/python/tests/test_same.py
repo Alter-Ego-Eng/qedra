@@ -70,7 +70,9 @@ def command(
     if call["gives"] == "files":
         # One that refuses after some cartridges has written theirs.
         out = directory / "out"
-        files = [f for f in out.rglob("*") if f.is_file()] if not done.returncode else []
+        files = (
+            [f for f in out.rglob("*") if f.is_file()] if not done.returncode else []
+        )
         return {f.relative_to(out).as_posix(): f.read_text() for f in files}
     if "written" in call:
         # A command that refuses writes nothing.

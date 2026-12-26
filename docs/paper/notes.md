@@ -1558,3 +1558,14 @@ reserved words was older than the language model's).
   by one transformation and one printing grammar per file, with no Rust
   written for the generation but the list of the files; what a grammar lacks
   is writing one list twice, so the model of the interface repeats it.
+- 2026-12-26, what a type protects. Personal data as a type that is not a text
+  was meant to make a leak into a log an error of types. It does not: loggers
+  and f-strings take any object, so mypy accepts them. What it catches is every
+  use as a text (an argument, a concatenation, a join); what protects the rest is
+  that the value prints as a mark. Measured by a file of 23 wrong uses that the
+  checker must report, one line each, beside the lines it is known to accept.
+  The same generator, two transformations of 540 lines in all, writes the types of
+  a user's model and those of qed's own IR, which keep all 61 IR files of the
+  repository byte for byte: the self-application is the test with the most cases,
+  and it found faults (a reference to a class of another model, a class named
+  as one of Python's) that the examples written for the purpose had not.

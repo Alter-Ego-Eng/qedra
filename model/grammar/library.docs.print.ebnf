@@ -42,7 +42,7 @@ setting returns Setting =
     | "(" ? glue ? base=#TruthValue "false" ? glue ? ")"
     | "(" ? glue ? "none" ? glue ? ")" ) ? glue ? ":" ? indent ? description=WORD ? dedent ? ? newline ? ;
 
-value returns Value = "-" "`" ? glue ? words=WORD ? glue ? "`" ? glue ? ":" ? indent ? description=WORD ? dedent ? ? newline ? ;
+value returns Value = "-" "`" ? glue ? name=WORD ? glue ? "`" ? glue ? ":" ? indent ? description=WORD ? dedent ? ? newline ? ;
 
 record returns Record =
     ? newline ? "### `" ? glue ? name=WORD ? glue ? "`" ? newline ? ? newline ?

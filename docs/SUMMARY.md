@@ -36,6 +36,7 @@
 - [WebAssembly components](guide/wasm.md)
 - [MCP servers](guide/mcp.md)
 - [Firestore stores](guide/firestore.md)
+- [Types of a model's data](guide/types.md)
 - [Target models](guide/targets.md)
 - [Model transformations](guide/transformations.md)
 - [qed and OCL](guide/ocl.md)

@@ -1,21 +1,24 @@
-"""The documents of results as data.
-
-The one place where the types of qed's metamodels are to be plugged in (step
-60, level 1): `load` then gives an object of the class that
-`document.metamodel` names, instead of plain JSON.
-"""
+"""The documents of results, read."""
 
 from __future__ import annotations
 
 import json
 from typing import Any
 
-from qedra._results import Document
+from qedra.library_types import Document, Metamodel
+from qedra.qed_types import Model, decode
 
 
-def load(document: Document) -> dict[str, Any]:
-    """The document as parsed JSON (`docs/reference/ir.md` has its schema)."""
-    data = json.loads(document.json)
-    if not isinstance(data, dict):
+def load(document: Document) -> Model:
+    """The model of a document, typed (`qedra.qed_types`)."""
+    if document.metamodel is not Metamodel.Qed:
+        raise ValueError(f"a {document.metamodel} is no model: read it with `data`")
+    return decode(Model, document.json)
+
+
+def data(document: Document) -> dict[str, Any]:
+    """Any document as parsed JSON."""
+    value = json.loads(document.json)
+    if not isinstance(value, dict):
         raise TypeError("a document of qed is a JSON object")
-    return data
+    return value

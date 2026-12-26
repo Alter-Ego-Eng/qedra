@@ -4,9 +4,11 @@ Asked by the maintainer on 2026-12-26: bindings for Python, TypeScript, Java and
 others, so that a program uses qed as a library and not only as a separate
 process.
 
-**Status (2026-12-26): 60a done; 60b done but for `evaluate`, the texts as
-types and the join with the generated types of the IR.** See
-[the guide](../guide/library.md).
+**Status (2026-12-26): in progress.** Done: the core library (60a), the Python
+package (60b, but for `evaluate` and the texts as types), generated from a
+model of the interface and typed by the generated types, and the types of
+the data of a user's model in Python (60g). See
+[qed as a library](../guide/library.md) and [the types](../guide/types.md).
 
 ## Who needs it, and for what
 
@@ -57,14 +59,17 @@ the fixed point of `qed gen self`:
 | --- | --- |
 | `library.rust.print.ebnf` | the trait `qed_core` implements: a missing or different operation does not compile |
 | `library.pyo3.print.ebnf` | the Python binding: the class, its conversions and calls |
-| `library.python.print.ebnf` | the results and the exceptions |
+| `library.python.print.ebnf` | the exceptions |
 | `library.stubs.print.ebnf` | the typed stub |
 | `library.docs.print.ebnf` | the [reference](../reference/library.md) |
 
+The results, the problems and the IR are the types that the `python-types`
+cartridge writes from the same models (`generated/self/python/library_types` and
+`qed_types`, below).
+
 Another language needs its grammars, not another description. Written by hand
 stay the work itself (`crates/core`) and the runtime of each language
-(`bindings/python/src`: objects, the interpreter's lock, exceptions,
-signals), both named in `model/self/architecture.tuml`. Nothing of the
+(`bindings/python/src`: the interpreter's lock, exceptions, signals), both named in `model/self/architecture.tuml`. Nothing of the
 generation is Rust but the list of the files
 (`crates/cartridges/self/src/library.rs`). What a grammar cannot do is write
 one list twice (the parameters of a signature, then those of a call), so the
@@ -163,6 +168,42 @@ class Customer:
   them and reads each (`qed lint src/`), or a plugin of the checker later. This
   is worth its cost only if projects write models inside their programs.
 
+### What was built (2026-12-26)
+
+Levels 1 and 2 for Python, by one cartridge, `python-types`
+([guide](../guide/types.md)):
+
+- The generator is written in qed: a metamodel of the types of data, whatever the
+  language (`model/self/data-types.tuml`), and the transformation that makes them;
+  a metamodel of the Python written (`model/self/python.tuml`), its transformation
+  and its printing grammar. The Rust gives the inputs and two files that are the
+  same for every model.
+- **Level 2**: `qed gen types --model MODEL`. All that is proposed above, and each
+  unit is a type too. An object checks its values and the rules it can evaluate;
+  the others are named with the reason in the generated code (`UNCHECKED_RULES`).
+- **Level 1**: `generated/self/python/qed_types`, part of `qed gen self --check`, by
+  the settings of `profiles/self.toml` alone. `decode(Model, text)` and
+  `encode(model)` keep every IR JSON of the repository byte for byte. The types of
+  any other metamodel come by naming it in `[types] models`.
+
+Found while building it:
+
+- A type checker does **not** see personal data given to a logger or an f-string:
+  both take any object. The value is then protected by how it prints. After
+  `reveal()`, or in the text `encode` gives, nothing protects it.
+- pydantic reads the types as they are. msgspec needs a hook for personal data,
+  Hypothesis a strategy for it, and beartype does not read the bounds of
+  `annotated-types`: "read alike" above says too much.
+- An error of pydantic repeats what it was given, and a dataclass cannot turn that
+  off; `decode` never repeats a value.
+- `rust-axum` and `python-mcp` write some values differently in JSON (decimals,
+  measures with decimals, a name that is a word of Python, owners): the types follow
+  `rust-axum`. The [guide](../guide/types.md#json) has the table.
+
+Left: TypeScript (a metamodel, a transformation from `data-types.tuml` and a
+grammar), level 3, the parameters of events, queries and operations, and more of the
+rules (`is not translated yet`).
+
 ## What must hold
 
 - **The same answer.** Every binding passes one shared set of cases (the
@@ -210,10 +251,10 @@ class Customer:
   With `evaluate`: rules on facts supplied, three-valued.
   Levels 1 and 3 of the types come with it: the data, and the texts as types.
   **Done (2026-12-26):** the package in `bindings/python`, generated from the
-  model, with `scripts/check-python-binding.sh` and a CI job. **Left:**
-  `evaluate`; the IR as typed classes instead of JSON (the place is
-  `qedra._documents.load`), and the results from the same generator; the
-  texts as types; wheels for macOS and Windows, built from the tag;
+  model, with `scripts/check-python-binding.sh` and a CI job; its results and
+  the IR (`qedra.load`) are the generated types. **Left:** `evaluate`; the
+  texts as types; types for the other metamodels (`qedra.data` gives them as
+  parsed JSON); wheels for macOS and Windows, built from the tag;
   `diff`-like review of two texts.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
@@ -221,8 +262,8 @@ class Customer:
 - **60e.** The C interface and Java.
 - **60f.** Command cartridges written against the library: a function in Python
   or TypeScript that takes the model and gives files (step 50).
-- **60g.** Types of a user's model (level 2), a cartridge for Python, then
-  TypeScript. It needs no binding and can come first: the values of the Python
+- **60g.** *Done for Python (2026-12-26).* Types of a user's model (level 2), a
+  cartridge for Python, then TypeScript. It needs no binding and can come first: the values of the Python
   servers and stores are its first users.
 
 Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.

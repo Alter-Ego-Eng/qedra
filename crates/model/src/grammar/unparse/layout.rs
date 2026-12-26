@@ -24,7 +24,7 @@ pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
         flush: false,
         broken: false,
     };
-    st.render(tokens, false, step, max);
+    st.render(tokens, false, step, max, 0);
     st.out
 }
 
@@ -110,13 +110,14 @@ impl Layout {
         self.line_start = true;
     }
 
-    /// Writes `tokens`; in a group written on one line, `flat`.
-    fn render(&mut self, tokens: &[Token], flat: bool, step: usize, max: usize) {
+    /// Writes `tokens`; in a group written on one line, `flat`. `tail` is the
+    /// width of what follows them on their last line.
+    fn render(&mut self, tokens: &[Token], flat: bool, step: usize, max: usize, tail: usize) {
         let mut i = 0;
         while i < tokens.len() {
             let t = &tokens[i];
             if !t.choices.is_empty() {
-                self.choose(&t.choices, &tokens[i + 1..], flat, step, max);
+                self.choose(&t.choices, &tokens[i + 1..], flat, step, max, tail);
                 i += 1;
                 continue;
             }
@@ -137,15 +138,16 @@ impl Layout {
                     let inner = &tokens[i + 1..end];
                     let (mut one, cut) = self.trial();
                     let before = one.column();
-                    one.render(inner, true, step, max);
+                    let after = rest(&tokens[end + 1..], one.glue, tail);
+                    one.render(inner, true, step, max, after);
                     let width = one.column().saturating_sub(before);
                     let fits = !one.out.contains('\n')
                         && t.width.is_none_or(|w| width <= w)
-                        && one.column() + rest(&tokens[end + 1..], one.glue) <= max;
+                        && one.column() + rest(&tokens[end + 1..], one.glue, tail) <= max;
                     if flat || fits {
                         self.adopt(one, cut);
                     } else {
-                        self.render(inner, false, step, max);
+                        self.render(inner, false, step, max, after);
                         self.broken = true;
                     }
                     i = end;
@@ -166,18 +168,19 @@ impl Layout {
         flat: bool,
         step: usize,
         max: usize,
+        tail: usize,
     ) {
         let broken = self.broken;
         for (k, c) in choices.iter().enumerate() {
             let (mut one, cut) = self.trial();
             let from = one.out.len();
             one.broken = false;
-            one.render(c, flat, step, max);
+            one.render(c, flat, step, max, rest(after, false, tail));
             let last = k + 1 == choices.len();
             if last
                 || (!one.broken
                     && one.fits_since(from, max)
-                    && one.column() + rest(after, one.glue) <= max)
+                    && one.column() + rest(after, one.glue, tail) <= max)
             {
                 one.broken |= broken;
                 self.adopt(one, cut);
@@ -207,17 +210,28 @@ fn group_end(tokens: &[Token], at: usize) -> usize {
 
 /// The width of what follows on its line, up to the first place it may
 /// end: a new line or a `? line ?`; groups and choices measured on one
-/// line (their first layout).
-fn rest(tokens: &[Token], glued: bool) -> usize {
+/// line (their first layout). `tail` when nothing of `tokens` ends the line.
+fn rest(tokens: &[Token], glued: bool, tail: usize) -> usize {
+    let (width, ended) = width_of(tokens, glued);
+    if ended { width } else { width + tail }
+}
+
+/// The width of [`rest`], and whether the line may end in `tokens`.
+fn width_of(tokens: &[Token], glued: bool) -> (usize, bool) {
     let mut width = 0;
     let mut glue = glued;
     for t in tokens {
         if let Some(c) = t.choices.first() {
-            width += rest(c, glue);
+            let (inner, ended) = width_of(c, glue);
+            width += inner;
+            if ended {
+                return (width, true);
+            }
+            glue = false;
             continue;
         }
         match t.mark {
-            Some(LayoutKind::Newline | LayoutKind::Line) => break,
+            Some(LayoutKind::Newline | LayoutKind::Line) => return (width, true),
             Some(LayoutKind::Glue) => glue = true,
             Some(_) => {}
             None => {
@@ -232,13 +246,13 @@ fn rest(tokens: &[Token], glued: bool) -> usize {
                     .chars()
                     .count();
                 if t.text.contains('\n') {
-                    break;
+                    return (width, true);
                 }
                 glue = false;
             }
         }
     }
-    width
+    (width, false)
 }
 
 /// Tokens joined into text: a line after `{`, `;`, `}` and a documentation

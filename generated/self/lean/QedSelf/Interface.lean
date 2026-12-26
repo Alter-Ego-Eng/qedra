@@ -94,22 +94,18 @@ def Shape.description : Shape → _root_.String
 /-- One value of an enumeration. -/
 structure Value where
   name : String
-  /-- As data writes it (`not checked`). -/
-  words : String
   description : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Value where
   toJson x := .obj #[
     ("name", toJson x.name),
-    ("words", toJson x.words),
     ("description", (Json.ofOption toJson) x.description)]
 
 instance : FromJson Value where
   fromJson? j := do
     return {
       name := (← j.getWith fromJson? "name"),
-      words := (← j.getWith fromJson? "words"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
 /-- An enumeration. -/
