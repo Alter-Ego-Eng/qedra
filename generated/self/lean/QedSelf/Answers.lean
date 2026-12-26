@@ -67,7 +67,7 @@ inductive Finding where
   | Silence (missing : String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
-partial def Finding.toJsonImpl : Finding → Json
+def Finding.toJsonImpl : Finding → Json
   | .Object name quotes => .obj #[("Object", .obj #[("name", toJson name), ("quotes", (Json.ofArray toJson) quotes)])]
   | .RuleBroken name rule quotes => .obj #[("RuleBroken", .obj #[("name", toJson name), ("rule", toJson rule), ("quotes", (Json.ofArray toJson) quotes)])]
   | .Sentence quotes => .obj #[("Sentence", .obj #[("quotes", (Json.ofArray toJson) quotes)])]

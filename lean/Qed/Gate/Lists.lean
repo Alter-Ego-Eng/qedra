@@ -7,10 +7,13 @@ List and text rules (`list of at most N`, `text of at most N characters`):
 - R.ListFull: adding never exceeds the list's maximum: the transition's
   condition shows that the list has room (`if the number of the L is less
   than N`). So the maximum of every list is a proved invariant, like ranges.
+- R.ListEmptied: `clear the L` is not on a list that always holds a value
+  (`one or more`, `list of at least N and at most M`), unless the transition
+  adds as many after it.
 - R.EffectRange: an added element lies within the range of the list's
   elements, as for `set`.
-- R.TextLength: a text set to an attribute, or its initial value, fits the
-  attribute's length.
+- R.TextLength: a text set to an attribute, added to a list, or an initial
+  value, fits the length of the attribute (of the elements of the list).
 
 Like assignments, list updates read the state from before the event.
 -/
@@ -37,6 +40,16 @@ def updateCtx (m : Model) (q : Class × Transition × ListUpdate) : Ctx :=
 /-- How many values a transition adds to a list. -/
 def adds (t : Transition) (a : Id) : Int :=
   (t.updates.toList.filter fun u => u.target == a && u.op == .Append).length
+
+/-- How many values a transition adds to a list after it last clears it; none
+when it does not. -/
+def refilled (a : Id) (us : List ListUpdate) : Option Int :=
+  us.foldl (fun k u =>
+    if u.target = a then
+      match u.op with
+      | .Clear => some 0
+      | .Append => k.map (· + 1)
+    else k) none
 
 /-- The maximum of a list attribute, if it has one. -/
 def maxOf (x : Attribute) : Option Int := x.multiplicity.upper
@@ -67,15 +80,23 @@ def Spec (m : Model) : Prop :=
   ∧ (∀ q ∈ classUpdates m, q.2.2.op = .Append → ∀ x n, (updateCtx m q).listAttr q.2.2.target = some x →
       maxOf x = some n → ∀ ρ, Fits (ctxBounds (updateCtx m q)) ρ → GuardHolds ρ q.2.1.guard →
       ∀ xs, ρ.list q.2.2.target = some xs → (xs.length : Int) + adds q.2.1 q.2.2.target ≤ n)
+  -- A cleared list holds again as many values as it always does.
+  ∧ (∀ q ∈ classUpdates m, ∀ x k, (updateCtx m q).listAttr q.2.2.target = some x →
+      refilled q.2.2.target q.2.1.updates.toList = some k → x.multiplicity.lower ≤ k)
   -- An added element lies within the range of the list's elements.
-  ∧ (∀ q ∈ classUpdates m, ∀ v r, q.2.2.op = .Append → q.2.2.value = some v →
-      infer (updateCtx m q) v = some intT → targetRange (updateCtx m q) q.2.2.target = some r →
+  ∧ (∀ q ∈ classUpdates m, ∀ v t r, q.2.2.op = .Append → q.2.2.value = some v →
+      rangeFor (updateCtx m q) q.2.2.target = some (t, r) →
       ∀ ρ, Fits (ctxBounds (updateCtx m q)) ρ → GuardHolds ρ q.2.1.guard →
-      ∀ k, eval ρ v = some (.int k) → (ofRange r).has k)
+      ∀ w, eval ρ v = some w → InRange t r w)
   -- A text set to an attribute fits its length.
   ∧ (∀ q ∈ classAssignments m, ∀ n, lengthOf (transitionCtx m (q.1, q.2.1)) q.2.2.target = some n →
       ∀ ρ, Fits (ctxBounds (transitionCtx m (q.1, q.2.1))) ρ → GuardHolds ρ q.2.1.guard →
       ∀ s, eval ρ q.2.2.value = some (.text s) → (s.length : Int) ≤ n)
+  -- So does a text added to a list.
+  ∧ (∀ q ∈ classUpdates m, ∀ v n, q.2.2.op = .Append → q.2.2.value = some v →
+      lengthOf (updateCtx m q) q.2.2.target = some n →
+      ∀ ρ, Fits (ctxBounds (updateCtx m q)) ρ → GuardHolds ρ q.2.1.guard →
+      ∀ s, eval ρ v = some (.text s) → (s.length : Int) ≤ n)
   -- And so does an initial text.
   ∧ (∀ a ∈ allAttrs m, ∀ n s, a.length = some n → a.initial = some (.StringLit s) → (s.length : Int) ≤ n)
 
@@ -147,17 +168,23 @@ def fullOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnost
       | none => none
       | some n => fullCheck Γ q.2.1 q.2.2 n
 
+def emptiedOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnostic :=
+  match (updateCtx m q).listAttr q.2.2.target, refilled q.2.2.target q.2.1.updates.toList with
+  | some x, some k =>
+    if x.multiplicity.lower ≤ k then none
+    else some (err q.2.1.id ModelRule.RListEmptied
+      s!"clearing the {words (lastSegment q.2.2.target)} leaves it with {num k} values, but it always holds at least {num x.multiplicity.lower}"
+      "add the values it must hold after clearing it, or declare it \"list of at most N\"")
+  | _, _ => none
+
+/-- A value whose type is wrong is reported by `updateOk` only. -/
 def elementOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnostic :=
   let Γ := updateCtx m q
-  match q.2.2.op, q.2.2.value with
-  | .Append, some v =>
-    if infer Γ v = some intT then
-      match targetRange Γ q.2.2.target with
-      | none => none
-      | some r => effectCheck s!"a value added to the {words (lastSegment q.2.2.target)}" Γ q.2.1
-          ⟨q.2.2.target, v⟩ r
-    else none
-  | _, _ => none
+  if (updateOk m q).isSome then none else
+  match q.2.2.op, q.2.2.value, rangeFor Γ q.2.2.target with
+  | .Append, some v, some (t, r) =>
+    effectCheck s!"a value added to the {words (lastSegment q.2.2.target)}" Γ q.2.1 v t r
+  | _, _, _ => none
 
 def textCheck (Γ : Ctx) (t : Transition) (a : Assignment) (n : Int) : Option Diagnostic :=
   let what := s!"the {words (lastSegment a.target)}"
@@ -177,6 +204,24 @@ def textOk (m : Model) (q : Class × Transition × Assignment) : Option Diagnost
   | none => none
   | some n => textCheck Γ q.2.1 q.2.2 n
 
+/-- A value whose type is wrong is reported by `updateOk` only. -/
+def addedTextOk (m : Model) (q : Class × Transition × ListUpdate) : Option Diagnostic :=
+  let Γ := updateCtx m q
+  if (updateOk m q).isSome then none else
+  match q.2.2.op, q.2.2.value, lengthOf Γ q.2.2.target with
+  | .Append, some v, some n =>
+    let what := s!"a text added to the {words (lastSegment q.2.2.target)}"
+    match lengthBound (refineOpt (ctxBounds Γ) q.2.1.guard) v with
+    | some i =>
+      if i.hi ≤ n then none
+      else some (err q.2.1.id ModelRule.RTextLength
+        s!"{what} may have {num i.hi} characters, but each holds at most {num n}"
+        "add a text with a stated length no longer than the elements', or a shorter literal")
+    | none => some (err q.2.1.id ModelRule.RTextLength
+        s!"cannot show that {what} fits the {num n} characters each holds"
+        "add a text parameter or attribute with a stated length (\"text of at most N characters\")")
+  | _, _, _ => none
+
 def initialTextOk (a : Attribute) : Option Diagnostic :=
   match a.length, a.initial with
   | some n, some (.StringLit s) =>
@@ -191,8 +236,10 @@ def check (m : Model) : List Diagnostic :=
   ++ report (eventParams m) paramLengthOk
   ++ report (classUpdates m) (updateOk m)
   ++ report (classUpdates m) (fullOk m)
+  ++ report (classUpdates m) (emptiedOk m)
   ++ report (classUpdates m) (elementOk m)
   ++ report (classAssignments m) (textOk m)
+  ++ report (classUpdates m) (addedTextOk m)
   ++ report (allAttrs m) initialTextOk
 
 /-! ## Soundness -/
@@ -262,16 +309,18 @@ theorem textCheck_sound {Γ : Ctx} {t : Transition} {a : Assignment} {n : Int}
 theorem sound (m : Model) (h : check m = []) : Spec m := by
   unfold check at h
   have h7 := append_eq_nil_right h
-  have h6 := append_eq_nil_right (append_eq_nil_left h)
-  have h5 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left h))
-  have h4 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h)))
-  have h3 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left
-    (append_eq_nil_left h))))
-  have h2 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left
-    (append_eq_nil_left (append_eq_nil_left h)))))
-  have h1 := append_eq_nil_left (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left
-    (append_eq_nil_left (append_eq_nil_left h)))))
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have h := append_eq_nil_left h
+  have ht := append_eq_nil_right h
+  have h := append_eq_nil_left h
+  have h6 := append_eq_nil_right h
+  have h5 := append_eq_nil_right (append_eq_nil_left h)
+  have h := append_eq_nil_left (append_eq_nil_left h)
+  have he := append_eq_nil_right h
+  have h4 := append_eq_nil_right (append_eq_nil_left h)
+  have h3 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left h))
+  have h2 := append_eq_nil_right (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h)))
+  have h1 := append_eq_nil_left (append_eq_nil_left (append_eq_nil_left (append_eq_nil_left h)))
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a ha n hn
     have := report_sound h1 a ha
     unfold attrLengthOk at this; rw [hn] at this
@@ -287,15 +336,39 @@ theorem sound (m : Model) (h : check m = []) : Spec m := by
     unfold fullOk at this; simp only at this; rw [hop, hx] at this; simp only at this
     rw [hn] at this
     exact fullCheck_sound this
-  · intro q hq v r hop hv hi hr
+  · intro q hq x k hx hk
+    have := report_sound he q hq
+    unfold emptiedOk at this
+    rw [hx, hk] at this
+    simp only at this
+    split at this
+    · assumption
+    · cases this
+  · intro q hq v t r hop hv hr
     have := report_sound h5 q hq
-    unfold elementOk at this; simp only at this; rw [hop, hv] at this; simp only at this
-    simp only [hi, ite_true] at this; rw [hr] at this
-    exact effectCheck_sound (a := ⟨q.2.2.target, v⟩) this
+    unfold elementOk at this
+    simp only [report_sound h3 q hq, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at this
+    rw [hop, hv, hr] at this
+    exact effectCheck_sound this
   · intro q hq n hn
     have := report_sound h6 q hq
     unfold textOk at this; simp only at this; rw [hn] at this
     exact textCheck_sound this
+  · intro q hq v n hop hv hn ρ hB hg s hs
+    have := report_sound ht q hq
+    unfold addedTextOk at this
+    simp only [report_sound h3 q hq, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at this
+    rw [hop, hv, hn] at this
+    simp only at this
+    split at this
+    next i hi =>
+      split at this
+      next hw =>
+        have := lengthBound_sound (refineOpt_sound hB hg) hi hs
+        unfold Iv.has at this
+        omega
+      · cases this
+    · cases this
   · intro a ha n s hn hs
     have := report_sound h7 a ha
     unfold initialTextOk at this; rw [hn, hs] at this; simp only at this

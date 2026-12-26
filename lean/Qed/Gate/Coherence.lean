@@ -19,7 +19,8 @@ Coherence: what a model says that cannot be meant.
 
 Each warning is a finding, not a doubt: its theorem says that what it
 reports is true (`never_sound`, `stuck_sound`, `progress_sound`). What these
-checks cannot show is not reported.
+checks cannot show is not reported. The states are those of the class: values
+within their ranges, and of their types.
 -/
 import Qed.Gate.Exclusive
 import Qed.Gate.StateMachine
@@ -61,6 +62,58 @@ theorem never_sound {op : BinaryOp} {k x : Int} {i : Iv} (h : never op k i = tru
     simp [intOp] at ht
     omega
 
+/-- No decimal of `i` satisfies `x op k`. -/
+def neverDec (op : BinaryOp) (k : Int) (i : DIv) : Bool :=
+  let above (strict : Bool) := match i.lo.val with
+    | some l => (Dec.ofInt k).lt l || (strict && (Dec.ofInt k).le l)
+    | none => false
+  let below (strict : Bool) := match i.hi.val with
+    | some h => h.lt (.ofInt k) || (strict && h.le (.ofInt k))
+    | none => false
+  match op with
+  | .Lt => above true
+  | .Le => above false
+  | .Gt => below true
+  | .Ge => below false
+  | .Eq => above false || below false
+  | _ => false
+
+theorem neverDec_sound {op : BinaryOp} {k : Int} {q : Rat} {i : DIv} (h : neverDec op k i = true)
+    (hq : i.has q) (ht : decOp op q k = some (.bool true)) : False := by
+  obtain ⟨⟨lo, lout⟩, ⟨hi, hout⟩⟩ := i
+  obtain ⟨h1, h2⟩ := hq
+  have hk := val_ofInt k
+  have low : ∀ l, lo = some l → l.val ≤ q := fun l hl => by subst hl; exact h1.1
+  have high : ∀ u, hi = some u → q ≤ u.val := fun u hu => by subst hu; exact h2.1
+  unfold neverDec at h
+  cases op <;>
+    simp only [decOp, Option.some.injEq, Val.bool.injEq, decide_eq_true_eq,
+      Bool.false_eq_true, Bool.true_and, Bool.false_and, Bool.or_false, Bool.or_eq_true] at h ht
+  case Lt =>
+    split at h
+    next l => have := low l rfl; rw [Bool.or_eq_true, lt_iff, le_iff, hk] at h; grind
+    next => cases h
+  case Le =>
+    split at h
+    next l => have := low l rfl; rw [lt_iff, hk] at h; grind
+    next => cases h
+  case Gt =>
+    split at h
+    next u => have := high u rfl; rw [Bool.or_eq_true, lt_iff, le_iff, hk] at h; grind
+    next => cases h
+  case Ge =>
+    split at h
+    next u => have := high u rfl; rw [lt_iff, hk] at h; grind
+    next => cases h
+  case Eq =>
+    rcases h with h | h
+    · split at h
+      next l => have := low l rfl; rw [lt_iff, hk] at h; grind
+      next => cases h
+    · split at h
+      next u => have := high u rfl; rw [lt_iff, hk] at h; grind
+      next => cases h
+
 /-- A part of the condition compares a calculation with a number that no
 value of the calculation meets, within bounds narrowed by the whole
 condition. -/
@@ -70,7 +123,10 @@ def outOfBounds (B : Bounds) (g : Expr) : Bool :=
     | some (e, op, k) =>
       match bound (refine B g) e with
       | some i => never op k i
-      | none => false
+      | none =>
+        match decBound (refine B g) e with
+        | some i => neverDec op k i
+        | none => false
     | none => false
 
 theorem outOfBounds_sound {B : Bounds} {ρ : Env} {g : Expr} (hB : Fits B ρ)
@@ -82,24 +138,32 @@ theorem outOfBounds_sound {B : Bounds} {ρ : Env} {g : Expr} (hB : Fits B ρ)
   have hB' := refine_sound g B hB hg
   split at hn
   next e op k hcmp =>
+    obtain ⟨w, p, hw, hp, ht⟩ := cmp_sound hcmp hct
     split at hn
     next i hb =>
-      obtain ⟨x, hx, ht⟩ := cmp_sound hcmp hct
-      exact never_sound hn (bound_sound hB' e i x hb hx) ht
-    next => cases hn
+      obtain ⟨x, rfl, hi⟩ := bound_sound hB' e i w hb hw
+      cases hp
+      exact never_sound hn hi (decOp_int ht)
+    next =>
+      split at hn
+      next i hb =>
+        obtain ⟨q, hq, hi⟩ := decBound_sound hB' e i w hb hw
+        rw [hp] at hq; cases hq
+        exact neverDec_sound hn hi ht
+      next => cases hn
   next => cases hn
 
 /-- The condition cannot hold within the bounds: two of its parts exclude
 each other, or one is out of bounds. -/
-def impossible (B : Bounds) (g : Expr) : Bool :=
-  exclusive g g || outOfBounds B g
+def impossible (Γ : Ctx) (g : Expr) : Bool :=
+  exclusive (ofInt Γ) g g || outOfBounds (ctxBounds Γ) g
 
-theorem impossible_sound {B : Bounds} {ρ : Env} {g : Expr} (hB : Fits B ρ)
-    (h : impossible B g = true) (hg : eval ρ g = some (.bool true)) : False := by
+theorem impossible_sound {isA : Nat → Id → Prop} {Γ : Ctx} {ρ : Env} {g : Expr}
+    (hB : Fits (ctxBounds Γ) ρ) (hT : Typed isA Γ ρ) (h : impossible Γ g = true) (hg : eval ρ g = some (.bool true)) : False := by
   unfold impossible at h
   simp only [Bool.or_eq_true] at h
   rcases h with h | h
-  · exact exclusive_sound h hg hg
+  · exact exclusive_sound (ofInt_whole hT) h hg hg
   · exact outOfBounds_sound hB h hg
 
 /-! ## New objects -/
@@ -107,6 +171,7 @@ theorem impossible_sound {B : Bounds} {ρ : Env} {g : Expr} (hB : Fits B ρ)
 /-- The value of a literal. -/
 def literalVal : Expr → Option Val
   | .IntLit v => some (.int v)
+  | .DecimalLit s => (parseDecimal s).map fun d => .dec d.val
   | .BoolLit b => some (.bool b)
   | .StringLit s => some (.text s)
   | .EnumLit l => some (.enum l)
@@ -124,17 +189,32 @@ def newObject (attrs : List Attribute) : Env where
   list a := (attrs.find? (·.id == a)).bind fun x =>
     if single x || x.multiplicity.lower ≥ 1 then none else some []
 
+mutual
 /-- Whether a value reads the objects at the ends of associations
 (`Linked`, `LinkedFrom`, `LinkedCount`, `LinkedEach`, `LinkedSum`). -/
-partial def readsLinks : QedJson.Json → Bool
-  | .obj kvs => kvs.any fun (k, v) => k.startsWith "Linked" || readsLinks v
-  | .arr items => items.any readsLinks
-  | _ => false
+def readsLinks : Expr → Bool
+  | .Linked _ | .LinkedFrom _ _ | .LinkedCount _ | .LinkedEach _ _ _ _ | .LinkedSum _ _ _ => true
+  | .BoolLit _ | .IntLit _ | .DecimalLit _ | .StringLit _ | .EnumLit _ | .AttrRef _
+  | .ParamRef _ | .Before _ | .DerivedRef _ | .Extreme _ _ _ | .EndOf _ _ | .AllDistinct _
+  | .Count _ | .Sum _ => false
+  | .Unary _ e | .Length e | .Convert e _ _ | .PowerOfTwo e | .Member e _ | .Presence e _
+  | .TextTest e _ | .KindTest e _ | .Lowercase e | .Formula e | .Exists _ _ e | .ForAll _ _ e
+  | .Accumulate _ _ e | .Consecutive _ _ _ e => readsLinks e
+  | .Binary _ l r | .Contains l r | .Concat l r | .Reachable l r _ _ _ | .OneOf l r _
+  | .ElementsOf _ _ l _ r | .Parts _ _ l r | .EachWord _ _ l r | .Spell _ _ l r
+  | .Distinct _ _ _ l r => readsLinks l || readsLinks r
+  | .Choice c a b | .Slice c a b | .Repeat _ c a b _ => readsLinks c || readsLinks a || readsLinks b
+  | .Invoke _ args => argsReadLinks args
+  | .Apply _ x others => readsLinks x || argsReadLinks others
+def argsReadLinks : ExprList → Bool
+  | .nil => false
+  | .cons h t => readsLinks h || argsReadLinks t
+end
 
 /-- A new object of a class does not break the rule: it holds, or cannot be
 decided without values or links the object only gets later. -/
 def InitialOk (m : Model) (p : Class × Invariant) : Prop :=
-  readsLinks (QedJson.toJson p.2.expr) = false →
+  readsLinks p.2.expr = false →
     eval (newObject (classCtx m p.1 []).attrs) p.2.expr ≠ some (.bool false)
 
 instance (m : Model) (p : Class × Invariant) : Decidable (InitialOk m p) := by
@@ -155,10 +235,10 @@ theorem sound (m : Model) (h : check m = []) : Spec m :=
 
 /-! ## Warnings -/
 
-def ruleBounds (m : Model) (c : Class) : Bounds := ctxBounds (classCtx m c [])
+def ruleCtx (m : Model) (c : Class) : Ctx := classCtx m c []
 
 def ruleNever (m : Model) (p : Class × Invariant) : Option Diagnostic :=
-  if impossible (ruleBounds m p.1) p.2.expr then
+  if impossible (ruleCtx m p.1) p.2.expr then
     some (warn p.2.id ModelRule.RNever
       s!"the rule \"{words p.2.name}\" cannot hold for values within their ranges: no {p.1.name} can meet it"
       "compare with numbers inside the ranges, or widen a range")
@@ -166,20 +246,18 @@ def ruleNever (m : Model) (p : Class × Invariant) : Option Diagnostic :=
 
 theorem ruleNever_sound {m : Model} {p : Class × Invariant} {d : Diagnostic}
     (h : ruleNever m p = some d) :
-    ∀ ρ, Fits (ruleBounds m p.1) ρ → eval ρ p.2.expr ≠ some (.bool true) := by
-  intro ρ hB hg
+    ∀ isA ρ, Fits (ctxBounds (ruleCtx m p.1)) ρ → Typed isA (ruleCtx m p.1) ρ →
+      eval ρ p.2.expr ≠ some (.bool true) := by
+  intro isA ρ hB hT hg
   unfold ruleNever at h
   split at h
-  next hi => exact impossible_sound hB hi hg
+  next hi => exact impossible_sound hB hT hi hg
   next => cases h
-
-def transitionBounds (m : Model) (p : Class × Transition) : Bounds :=
-  ctxBounds (transitionCtx m p)
 
 def transitionNever (m : Model) (p : Class × Transition) : Option Diagnostic :=
   match p.2.guard with
   | some g =>
-    if impossible (transitionBounds m p) g then
+    if impossible (transitionCtx m p) g then
       some (warn p.2.id ModelRule.SMNever
         s!"{sentence p.2} never happens: its condition cannot hold for values within their ranges"
         "compare with numbers inside the ranges, or remove the transition")
@@ -188,15 +266,16 @@ def transitionNever (m : Model) (p : Class × Transition) : Option Diagnostic :=
 
 theorem transitionNever_sound {m : Model} {p : Class × Transition} {d : Diagnostic}
     (h : transitionNever m p = some d) :
-    ∀ ρ, Fits (transitionBounds m p) ρ → ¬ GuardHolds ρ p.2.guard := by
-  intro ρ hB hg
+    ∀ isA ρ, Fits (ctxBounds (transitionCtx m p)) ρ → Typed isA (transitionCtx m p) ρ →
+      ¬ GuardHolds ρ p.2.guard := by
+  intro isA ρ hB hT hg
   unfold transitionNever at h
   split at h
   next g hgd =>
     split at h
     next hi =>
       rw [hgd] at hg
-      exact impossible_sound hB hi hg
+      exact impossible_sound hB hT hi hg
     next => cases h
   next => cases h
 

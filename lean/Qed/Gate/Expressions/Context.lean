@@ -135,9 +135,11 @@ def Ctx.member (Γ : Ctx) (c a : Id) : Option TypeRef :=
     | none => none
   | none => none
 
-/-- The kinds a kind test has shown the object `o` to be of. -/
+/-- The kinds a kind test has shown the object `o` to be of. Expressions are
+compared by the equality that decides (`=`): the derived `==` is opaque to
+proofs. -/
 def Ctx.kindsOf (Γ : Ctx) (o : Expr) : List Id :=
-  Γ.known.filterMap fun p => if p.1 == o then some p.2 else none
+  Γ.known.filterMap fun p => if p.1 = o then some p.2 else none
 
 /-- `the X of the Y`, the object `o` of class `c`: an attribute of its
 class, or of a kind a kind test has shown it to be of (step 58). -/

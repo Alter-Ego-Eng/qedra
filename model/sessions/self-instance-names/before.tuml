@@ -1,0 +1,87 @@
+Model Instances, version 1, uses Expressions and Machines.
+> Objects written in a model (step 38a): instances of its classes, with the
+> values of their attributes and the objects at the ends of their
+> associations. A package of the IR.
+
+A Class is defined in Qed.
+
+An EnumLiteral is defined in Qed.
+
+An Instance has:
+> An object written in a model (`The House Home has: …`): an instance of
+> one of its classes, with the values written for its attributes and the
+> objects written at the far ends of its associations. The gate checks it
+> against its class (catalogue entries I.*).
+  - name: text
+    > How the model names it; unique among the instances of the model.
+  - class: reference to Class
+  - description: optional text
+  - slots: list of Slot
+    > The values written, in the order of the class: its attributes (its
+    > superclasses' first), then the far ends of its associations, in the
+    > order of the model. An attribute not written has its initial value,
+    > or none; a link may be written at either end.
+
+A Slot has:
+> The value written for one attribute, or the objects written at one far
+> end of an association, of an instance.
+  - feature: text
+    > The id of the attribute (`House.plotArea`) or of the association end
+    > (`Contains.rooms`).
+  - value: Datum
+    > A list for a list attribute or an end that holds several objects.
+
+A Datum is abstract.
+> A value an instance holds.
+
+An IntDatum is a kind of Datum and has:
+  - value: integer
+
+A DecimalDatum is a kind of Datum and has:
+  - value: decimal
+
+A TextDatum is a kind of Datum and has:
+  - value: text
+
+A BoolDatum is a kind of Datum and has:
+  - value: boolean
+
+A LiteralDatum is a kind of Datum and has:
+> A value of an enumeration.
+  - literal: reference to EnumLiteral
+
+An ObjectDatum is a kind of Datum and has:
+> Another instance, by its name.
+  - instance: text
+
+A ListDatum is a kind of Datum and has:
+> The values of a list attribute, or the instances at an end holding a
+> list, in the order written.
+  - items: list of Datum
+
+A Preference has:
+> A weighted condition with its source (`Preference "kitchens on the
+> ground floor" for a Room:`, step 49). Unlike a rule, a preference may not
+> hold: the gate checks that it is well formed and evaluates it on the
+> instances of its class, and the program that uses the model weighs the
+> results. A preference may be written for a class of a model this one
+> uses, so a catalogue of preferences is a model of its own.
+  - id: identifier
+    > The class and the name (`Room.kitchensOnTheGroundFloor`).
+  - name: text
+  - class: reference to Class
+  - condition: Expr
+    > What the preference asks of an instance.
+  - weight: integer from 1 to 100
+    > How much it matters, against the other preferences.
+  - applies: optional Expr
+    > When it applies (`applies if the use is equal to Kitchen`); none:
+    > to every instance of the class.
+  - conflicts: list of text
+    > The names of the preferences it may contradict.
+  - source: text
+    > Where it comes from: a reference, a standard, a person.
+  - fix: list of Assignment
+    > Values that would make it hold, set on an instance that does not
+    > meet it; qed writes them as a patch.
+  - description: optional text

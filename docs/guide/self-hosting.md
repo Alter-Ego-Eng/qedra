@@ -94,7 +94,7 @@ The gate's checker uses the proposition as its specification: `require`
 makes the decidable check and proves it sound, and the checker keeps the
 message and hint of its catalogue entry, which name the element and say how
 to repair it. These checks of the gates are written this way:
-`S.Identifier` (eleven rules, one per kind of named element),
+`S.Identifier` (a rule for each kind of named element),
 `SM.Initial`, `SM.Endpoints`, `SM.Reachable`, `SM.FinalNoExit`, `S.AssociationEnds`,
 `S.Multiplicity`, `S.Superclass`, `S.Inheritance`, `S.AssociationEnd`, `S.UniqueId` (rules of `qed.tuml`), and every check of the
 platform gate: `P.Auth`, `P.Tls`, `P.PrimaryKey`, `P.Replicas`, `P.Column`,
@@ -152,6 +152,7 @@ can say them:
 | `R.RangeBound` | operation `bounds with t (TypeRef) and r (Range)`: any range for a decimal, a whole inclusive one for an integer | `Ranges.Bounded` |
 | `R.Length` | operation `measures with t (TypeRef) and n (integer …)` | `Lists.LengthOk` |
 | `R.ListMinimum` | rule "a list parameter holds at least one value and at most its maximum" | `Formats.ListMinimumOk` |
+| `E.AssignTarget` | rule "an attribute is set once" (`the targets of the effect are distinct`), beside the hand-written check of the target | - |
 
 An operation serves where the rule speaks of a pair that is not one object
 of the metamodel (a type and a range, shared by attributes, event

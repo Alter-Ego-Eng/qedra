@@ -122,8 +122,8 @@ def world (m : Model) (c : Class) (f : Interpreters.Firing) : World where
         | none => if o.refuses then some none else none
         | some v => (answer m o v).map some
       else firstCase ((o.params.toList.zip args).map fun (p, a) => (p.name, a)) o.cases.toList
-  room l before :=
-    match before.get l, (f.start.values.find? (·.attribute == l)).bind (·.capacity) with
+  room l now :=
+    match now.get l, (f.start.values.find? (·.attribute == l)).bind (·.capacity) with
     | some (.list xs), some cap => decide ((xs.length : Int) < cap)
     | _, _ => false
   rules := rulesHold c f.start

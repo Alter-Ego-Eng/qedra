@@ -61,5 +61,12 @@
     "message": "cannot set the paid amount (decimal) to a text",
     "rule": "E.AssignType",
     "severity": "Error"
+  },
+  {
+    "element": "Order.Lifecycle[Placed->Paid on pay]",
+    "hint": "set each attribute once in a transition",
+    "message": "the paid amount is set more than once: only the last value would stay",
+    "rule": "E.AssignTarget",
+    "severity": "Error"
   }
 ]

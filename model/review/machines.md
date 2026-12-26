@@ -203,6 +203,13 @@ Attributes:
   read the model: a `time in state` attribute and a `time passes with
   elapsed` event.
 
+Rules:
+
+- **an attribute is set once**: the targets of the effect are distinct.
+
+  No two effects of a transition set the same attribute: one of them would
+  be lost (catalogue entry E.AssignTarget).
+
 ## Event
 
 *Class.*

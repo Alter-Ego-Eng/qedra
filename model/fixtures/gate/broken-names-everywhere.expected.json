@@ -1,0 +1,72 @@
+[
+  {
+    "element": "Names; drop",
+    "hint": "use a capital letter followed by letters and digits, such as Order",
+    "message": "the name \"Names; drop\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "Box.depth",
+    "hint": "use lowercase words, such as item count",
+    "message": "the name \"depth--\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "widest",
+    "hint": "use lowercase words, such as item count",
+    "message": "the name \"widest()\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "widest",
+    "hint": "use lowercase words, such as item count",
+    "message": "the name \"width; int x\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "query.wideBoxes",
+    "hint": "use lowercase words, such as item count",
+    "message": "the name \"wide<boxes>\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "query.wideBoxes",
+    "hint": "use lowercase words, such as item count",
+    "message": "the name \"least \"x\"\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "Keeper",
+    "hint": "use a capital letter followed by letters and digits, such as Order",
+    "message": "the name \"keeper\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "First Box",
+    "hint": "use a capital letter followed by letters and digits, such as Order",
+    "message": "the name \"First Box\" is not an identifier",
+    "rule": "S.Identifier",
+    "severity": "Error"
+  },
+  {
+    "element": "widest",
+    "hint": "rename one of the elements",
+    "message": "the id widest is used by more than one element",
+    "rule": "S.UniqueId",
+    "severity": "Error"
+  },
+  {
+    "element": "query.wideBoxes",
+    "hint": "write a comparison such as \"the total is at least the minimum\"",
+    "message": "the condition of query \"wide<boxes>\" is not a true/false condition: least is not a parameter of this event",
+    "rule": "Q.Type",
+    "severity": "Error"
+  }
+]
