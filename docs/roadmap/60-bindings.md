@@ -57,7 +57,8 @@ process.
    that every result says which gate answered and its version. A library
    without a gate says "not checked", never "passes".
 4. **Types generated from the metamodels**, not written: the IR as Python
-   dataclasses, TypeScript interfaces and Java records, by the `self` cartridge.
+   dataclasses, TypeScript interfaces and Java records, by the `self` cartridge
+   (see below).
    A change of the metamodel changes every binding, or fails its build.
 
 | Language | Binding | Package |
@@ -72,6 +73,64 @@ process.
 A C interface of a few functions carries every language that has no binding of
 its own. UniFFI is the alternative to compare first: it writes the bindings of
 Python, Kotlin and Swift from one description, at the price of its own runtime.
+
+## Types that tools can check
+
+Asked by the maintainer on 2026-12-26: qed declares its schemas and data types,
+so that static checkers (mypy, ty, `tsc`) and validators at run time (pydantic,
+zod) use them; and the grammars too, if they can be types. There are three levels.
+
+**1. qed's own data**: the IR, the problems, the changes. The JSON Schemas exist;
+the types are generated from the same metamodels.
+
+- Python: frozen dataclasses with `py.typed`, a union of classes for each
+  abstract class, so that `match` and `isinstance` narrow it and a checker says
+  which case is missing. The library itself needs no validator; `qedra[pydantic]`
+  adds the adapters.
+- TypeScript: interfaces with a `kind` to narrow on; zod schemas aside.
+- The IR's JSON names a case by its key (`{"PrimTypeRef": {…}}`), which no checker
+  narrows. The types have the better shape, and the reading and writing of the
+  JSON stays inside the library.
+
+**2. The data of a user's model**: a cartridge gives a `Customer` as a type, with
+what the model says of each value. Bounds are written in `annotated-types`, which
+pydantic, msgspec, beartype and Hypothesis read alike:
+
+```python
+EmailAddress = NewType("EmailAddress", str)
+
+@dataclass(frozen=True)
+class Customer:
+    email: Annotated[EmailAddress, MaxLen(254)]
+```
+
+- A kind of text (step 59) is a type of its own: a checker refuses an
+  `EmailAddress` where a `TaxCode` is asked.
+- Personal data can be a type that is not a `str` (`Personal[EmailAddress]`,
+  read by `.reveal()`): then writing one to a log is an error of types, before
+  the program runs. No generator of qed protects a value that early today.
+- A static checker does not see ranges or rules: those are checked when an object
+  is made, or proved by the gate.
+
+**3. Texts in a language**: a model, a patch, a condition.
+
+- No type system of these languages can say "a text of this grammar": Python's
+  has nothing for it, and TypeScript's template types stop at small regular
+  shapes. A type can say **that a text was read**: `ModelText`, `PatchText` and
+  `ConditionText` are made only by the parser, and a function that asks for one
+  cannot be given a plain string.
+- At run time the type is the parser: a field of a pydantic model declared
+  `PatchText` reads the text when the object is made, and its error holds the
+  line, the column and the hint of the problem.
+- A type may know its model: `ConditionText` for the class `Order` of a workspace
+  accepts `the total is greater than 100` and refuses a name that `Order` lacks.
+- Such a type carries its grammar. JSON Schema has room for a regular pattern
+  only, but some LLM interfaces take a grammar for an argument: the type gives it
+  (`qed grammar` exports it already, with the names of a model), so an agent
+  writes a well-formed patch the first time, and elsewhere is told the problem.
+- Literals in a program can be checked before it runs, by a command that finds
+  them and reads each (`qed lint src/`), or a plugin of the checker later. This
+  is worth its cost only if projects write models inside their programs.
 
 ## What must hold
 
@@ -106,11 +165,15 @@ Python, Kotlin and Swift from one description, at the price of its own runtime.
 - **60b.** Python first, which both projects use: wheels with generated types,
   against the shared cases; the gate as the process it is, inside the wheel.
   With `evaluate`: rules on facts supplied, three-valued.
+  Levels 1 and 3 of the types come with it: the data, and the texts as types.
 - **60c.** The gate in the process, behind the same interface.
 - **60d.** TypeScript for Node, then for the browser, with the playground (step
   53).
 - **60e.** The C interface and Java.
 - **60f.** Command cartridges written against the library: a function in Python
   or TypeScript that takes the model and gives files (step 50).
+- **60g.** Types of a user's model (level 2), a cartridge for Python, then
+  TypeScript. It needs no binding and can come first: the values of the Python
+  servers and stores are its first users.
 
 Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.
