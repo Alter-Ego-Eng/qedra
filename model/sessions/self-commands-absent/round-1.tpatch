@@ -1,0 +1,10 @@
+Patch for Commands, version 1.
+
+Remove from a Flag:
+  - Rule "a choice lists its words"
+
+Add:
+  Rule "a choice lists its words" for a Flag:
+    the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
+  > A flag whose value is a choice lists the words it may be; a flag without a
+  > value has no kind.

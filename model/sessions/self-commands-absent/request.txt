@@ -1,0 +1,1 @@
+A flag without a value has no kind: the rule that a choice lists its words says so, since a comparison with a value not given is false.

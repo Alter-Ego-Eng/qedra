@@ -58,13 +58,14 @@ A Flag has:
     > Given more than once, or followed by several values, each adding
     > one (`--profile P...`).
 
-Rule "a choice lists its words" for a Flag:
-  the kind is not equal to Choice or the number of the choices is greater than 0.
-> A flag whose value is a choice lists the words it may be.
-
 Rule "only a choice lists words" for a Flag:
   the number of the choices is equal to 0 or the kind is equal to Choice.
 > Only a flag whose value is a choice lists words.
+
+Rule "a choice lists its words" for a Flag:
+  the kind is absent or the kind is not equal to Choice or the number of the choices is greater than 0.
+> A flag whose value is a choice lists the words it may be; a flag without a
+> value has no kind.
 
 A Command has:
 > One form of a command of `qed`: its words, then its synopsis, as
