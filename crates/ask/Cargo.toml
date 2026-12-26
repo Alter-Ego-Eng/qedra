@@ -1,0 +1,22 @@
+[package]
+name = "qedra-ask"
+description = "Questions asked of a model in controlled language, answered from the model with its own sentences"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_ask"
+
+[dependencies]
+qed-model.workspace = true
+qed-sim.workspace = true
+qed-cartridge-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true

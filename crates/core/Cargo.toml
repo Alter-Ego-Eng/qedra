@@ -16,6 +16,7 @@ name = "qed_core"
 
 [dependencies]
 qed-model.workspace = true
+qed-ask.workspace = true
 qed-cartridge-api.workspace = true
 qed-codegen.workspace = true
 qed-evaluate.workspace = true

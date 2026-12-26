@@ -78,10 +78,73 @@ metres, and the rule needs at least 72.
 - **55e. Measured.** The benchmark ablation above, offline first, on the
   replayed sessions.
 
+## Done (2026-12-26)
+
+55a, 55b and 55c, in the crate `crates/ask` (`qed_ask::ask`, a function of
+texts and an evaluator, without files or processes), `qed_core::asking::ask`
+over the library's workspace, the command `qed ask`,
+the tool `ask` of `qed mcp` and the guide page [Questions](../guide/questions.md).
+
+- **Questions** are `model/self/questions.tuml` and
+  `model/grammar/question.print.ebnf`; **answers** `model/self/answers.tuml`
+  and `model/grammar/answer.print.ebnf`. The self cartridge compiles each
+  grammar into a printer and a parser. The parser's compiler learnt to look
+  four words ahead, to test a class of one word past the next word, and to
+  say what it expected where the words stop fitting. The forms a refusal
+  offers are the grammar's alternatives.
+- **Evaluator.** No new one. A condition becomes a preference on its class
+  and is evaluated by the gate (`qed-check --evaluate`); so do the rules for
+  `breaks a rule`. For a class of the metamodel, the model is written as
+  instances of `qed.tuml` and the same evaluator reads them. The simulator
+  was not used for conditions: it runs fixed-size models only. The
+  transformation engine was not used: its conditions are another language
+  (it has no arithmetic but `minus`, nor units), and questions are written
+  in the model's. `What happens when` is one call of `Sim::fire`.
+- **The evaluator widened.** Decimals (exact), `is a KIND`, text tests and
+  `no two … have the same …` on instances were `I.Unevaluated` before.
+- **References.** `Where is … used?`, `Which rules read …?` and `Which
+  transitions set …?` walk the model by the metamodel's own references
+  (attributes of kind `Ref`), so a new reference is followed without a
+  change. By hand, in Rust: a transformation names the attributes it reads
+  and cannot range over those of a metamodel. The findings of refusals and
+  rights are made in Rust too (`crates/ask/src/about.rs`, some 200 lines of
+  selection over the IR); they could be a transformation from `Qed` to
+  `Answers`, at the cost of running the engine on the whole model for each
+  question.
+- **Quotes** are the lines of the model from the element's position to the
+  end of its sentence, without its description.
+- **Personal data** may decide an answer and is never shown; **secrets** are
+  not read by any question. An answer travels further than the model's file.
+- **Measured** offline, in bytes (`crates/ask/tests/asking.rs`), an answer
+  against `qed context --detail full`:
+
+  | Model | Question | Answer | Model in full |
+  | --- | --- | --- | --- |
+  | `pump.tuml` | `Which rules read the remaining of a Pump?` | 126 | 4783 |
+  | `pump.tuml` | `What refuses the event tick of a Pump?` | 870 | 4783 |
+  | `shop.tuml` | `Where is the total of an Order used?` | 629 | 2295 |
+  | `workspaces.tuml` | `Who may change a Project?` | 446 | 6581 |
+  | `machines.tuml` | `Which rules read the source of a Transition?` | 998 | 5804 |
+
+  Between 2.6% and 27% of the model, on small models: an answer grows with
+  what is asked, not with the model. Whether an agent then answers as well
+  as with the model in full is 55e, not measured.
+
+Left:
+
+- `Where … used` for a parameter, and the names of the model in the
+  completion of a question (`--complete` gives the words and kinds of names).
+- `What happens when` on models the fixed-size view does not take (links,
+  decimals without a range), and lists as given values.
+- Values computed in rounds, divisions and calls that stay unevaluated on
+  instances.
+- 55d and 55e.
+
 ## Open questions
 
 - How far may a question's phrasing vary before it is refused? Start
   strict and widen it from the corrections people actually need, as
   tolerant reading did (27d).
 - Should questions over many instances page their answers, or summarise
-  them ("12 classrooms, the first three: …")?
+  them ("12 classrooms, the first three: …")? For now the first 20 are
+  listed and the rest counted (`--limit`).

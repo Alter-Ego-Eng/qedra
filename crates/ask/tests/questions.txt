@@ -1,0 +1,671 @@
+# model/domain/pump.tuml
+? Which transitions set the rate of a Pump?
+Found 4.
+- line 29:
+  > - on program with new rate (integer from 1 to 1200) and volume (integer from 1 to 5000), Idle becomes Programmed, then set the rate to the new rate and set the remaining to the volume and set the delivered to 0 and set the alarm count to 0
+- line 35:
+  > - on adjust with new rate (integer from 1 to 1200), Running becomes Running, then set the rate to the new rate
+- line 43:
+  > - on stop, Paused becomes Idle, then set the rate to 0 and set the remaining to 0
+- line 44:
+  > - on finish, Done becomes Idle, then set the rate to 0
+
+? Which transitions set the rate?
+Read as:
+> Which transitions set the rate of a Pump?
+Found 4.
+- line 29:
+  > - on program with new rate (integer from 1 to 1200) and volume (integer from 1 to 5000), Idle becomes Programmed, then set the rate to the new rate and set the remaining to the volume and set the delivered to 0 and set the alarm count to 0
+- line 35:
+  > - on adjust with new rate (integer from 1 to 1200), Running becomes Running, then set the rate to the new rate
+- line 43:
+  > - on stop, Paused becomes Idle, then set the rate to 0 and set the remaining to 0
+- line 44:
+  > - on finish, Done becomes Idle, then set the rate to 0
+
+? Which transitions set the alarm count of a Pump?
+Found 3.
+- line 29:
+  > - on program with new rate (integer from 1 to 1200) and volume (integer from 1 to 5000), Idle becomes Programmed, then set the rate to the new rate and set the remaining to the volume and set the delivered to 0 and set the alarm count to 0
+- line 38:
+  > - on occlusion, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to Occlusion and set the alarm count to the alarm count plus 1
+- line 40:
+  > - on air detected, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to AirInLine and set the alarm count to the alarm count plus 1
+
+? Which rules read the remaining
+Read as:
+> Which rules read the remaining of a Pump?
+Found 1.
+- line 23:
+  > Rule "never more than programmed" for a Pump:
+  >   the delivered plus the remaining is at most 5000.
+
+? which rules read the remainig of a pump
+Read as:
+> Which rules read the remaining of a Pump?
+Found 1.
+- line 23:
+  > Rule "never more than programmed" for a Pump:
+  >   the delivered plus the remaining is at most 5000.
+
+? Where is Occlusion used?
+Found 2.
+- line 38:
+  > - on occlusion, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to Occlusion and set the alarm count to the alarm count plus 1
+- line 39:
+  > - on occlusion, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to Occlusion
+
+? Where is the alarm of a Pump used?
+Found 6.
+- line 38:
+  > - on occlusion, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to Occlusion and set the alarm count to the alarm count plus 1
+- line 39:
+  > - on occlusion, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to Occlusion
+- line 40:
+  > - on air detected, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to AirInLine and set the alarm count to the alarm count plus 1
+- line 41:
+  > - on air detected, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to AirInLine
+- line 42:
+  > - on acknowledge, Alarmed becomes Paused, then set the alarm to None
+- line 70:
+  > Requirement "SRS-3 stop on alarm" for a Pump, refining "SYS-2 alarms":
+  >   - on occlusion, Running becomes Alarmed
+  >   - on air detected, Running becomes Alarmed
+  >   - on acknowledge, Alarmed becomes Paused
+  >   - state Alarmed
+  >   - the alarm
+
+? Where is Running used?
+Found 10.
+- line 30:
+  > - on start, Programmed becomes Running
+- line 31:
+  > - on tick with dose (integer from 1 to 100), Running becomes Running if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose, afterwards the delivered plus the remaining is equal to the delivered before the event plus the remaining before the event
+- line 33:
+  > - on tick with dose (integer from 1 to 100), Running becomes Done if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0, afterwards the remaining is equal to 0 and the delivered is at most 5000
+- line 35:
+  > - on adjust with new rate (integer from 1 to 1200), Running becomes Running, then set the rate to the new rate
+- line 36:
+  > - on pause, Running becomes Paused
+- line 37:
+  > - on resume, Paused becomes Running
+- line 38:
+  > - on occlusion, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to Occlusion and set the alarm count to the alarm count plus 1
+- line 39:
+  > - on occlusion, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to Occlusion
+- line 40:
+  > - on air detected, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to AirInLine and set the alarm count to the alarm count plus 1
+- line 41:
+  > - on air detected, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to AirInLine
+
+? Where is the event tick of a Pump used?
+Found 2.
+- line 31:
+  > - on tick with dose (integer from 1 to 100), Running becomes Running if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose, afterwards the delivered plus the remaining is equal to the delivered before the event plus the remaining before the event
+- line 33:
+  > - on tick with dose (integer from 1 to 100), Running becomes Done if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0, afterwards the remaining is equal to 0 and the delivered is at most 5000
+
+? Where is the rule "never more than programmed" used?
+Found 1.
+- line 54:
+  > Requirement "SRS-1 never more than programmed" for a Pump, refining "SYS-1 safe delivery":
+  >   - Rule "never more than programmed"
+  >   - on tick, Running becomes Running
+  >   - on tick, Running becomes Done
+  >   - the delivered
+  >   - the remaining
+
+? What refuses the event tick of a Pump?
+Found 3.
+- not allowed in Idle, Programmed, Paused, Alarmed, Done, OutOfService.
+- refused in Running unless a condition holds.
+  line 31:
+  > - on tick with dose (integer from 1 to 100), Running becomes Running if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose, afterwards the delivered plus the remaining is equal to the delivered before the event plus the remaining before the event
+  line 33:
+  > - on tick with dose (integer from 1 to 100), Running becomes Done if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0, afterwards the remaining is equal to 0 and the delivered is at most 5000
+- refused when the dose is outside its range.
+
+? What refuses the event stop?
+Read as:
+> What refuses the event stop of a Pump?
+Found 1.
+- not allowed in Idle, Programmed, Running, Alarmed, Done, OutOfService.
+
+? Who may start a Pump?
+- the model names no actors.
+
+? What happens when a Pump in Running with the remaining 500 and the rate 20 receives tick with the dose 5?
+- from Running to Running.
+  line 31:
+  > - on tick with dose (integer from 1 to 100), Running becomes Running if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose, afterwards the delivered plus the remaining is equal to the delivered before the event plus the remaining before the event
+- the remaining becomes 495.
+- the delivered becomes 5.
+
+? What happens when a Pump in Running with the remaining 3 receives tick with the dose 5?
+- from Running to Done.
+  line 33:
+  > - on tick with dose (integer from 1 to 100), Running becomes Done if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0, afterwards the remaining is equal to 0 and the delivered is at most 5000
+- the remaining becomes 0.
+- the delivered becomes 3.
+
+? What happens when a Pump in Running receives tick with the dose 500?
+- refused: out of range.
+  line 31:
+  > - on tick with dose (integer from 1 to 100), Running becomes Running if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose, afterwards the delivered plus the remaining is equal to the delivered before the event plus the remaining before the event
+  line 33:
+  > - on tick with dose (integer from 1 to 100), Running becomes Done if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0, afterwards the remaining is equal to 0 and the delivered is at most 5000
+
+? What happens when a Pump in Idle receives start?
+- refused: no transition takes it.
+
+? What happens when a Pump in Running with the alarm count 9 receives occlusion?
+- from Running to OutOfService.
+  line 39:
+  > - on occlusion, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to Occlusion
+- the alarm becomes Occlusion.
+
+? What happens when a Pump in Running with the remaining 5000 and the delivered 1 receives pause?
+refused: no Pump is so: the rule "never more than programmed" would not hold
+
+
+? What happens when a Pump in Running receives tick?
+refused: tick takes the dose: give it a value
+
+
+? What happens when a Pump in Ready receives start?
+refused: a Pump has no state Ready; it has Idle, Programmed, Running, Paused, Alarmed and 2 more
+
+
+? Which Transition is such that the guard is absent?
+Found 8 of 14.
+- line 29:
+  > - on program with new rate (integer from 1 to 1200) and volume (integer from 1 to 5000), Idle becomes Programmed, then set the rate to the new rate and set the remaining to the volume and set the delivered to 0 and set the alarm count to 0
+- line 30:
+  > - on start, Programmed becomes Running
+- line 35:
+  > - on adjust with new rate (integer from 1 to 1200), Running becomes Running, then set the rate to the new rate
+- line 36:
+  > - on pause, Running becomes Paused
+- line 37:
+  > - on resume, Paused becomes Running
+- line 42:
+  > - on acknowledge, Alarmed becomes Paused, then set the alarm to None
+- line 43:
+  > - on stop, Paused becomes Idle, then set the rate to 0 and set the remaining to 0
+- line 44:
+  > - on finish, Done becomes Idle, then set the rate to 0
+
+? How many State are there such that the final is equal to true?
+Found 1 of 7.
+
+? Which StateMachine is such that the number of the states is greater than 6?
+Found 1 of 1.
+- line 26:
+  > State machine Therapy for a Pump:
+
+? Is it true that every Attribute is such that the range is present or the type is an EnumTypeRef?
+Yes: 5 of 5.
+
+? Is it true that every Transition is such that the description is present?
+No: 2 of 14.
+- line 29:
+  > - on program with new rate (integer from 1 to 1200) and volume (integer from 1 to 5000), Idle becomes Programmed, then set the rate to the new rate and set the remaining to the volume and set the delivered to 0 and set the alarm count to 0
+- line 30:
+  > - on start, Programmed becomes Running
+- line 35:
+  > - on adjust with new rate (integer from 1 to 1200), Running becomes Running, then set the rate to the new rate
+- line 36:
+  > - on pause, Running becomes Paused
+- line 37:
+  > - on resume, Paused becomes Running
+- line 38:
+  > - on occlusion, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to Occlusion and set the alarm count to the alarm count plus 1
+- line 39:
+  > - on occlusion, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to Occlusion
+- line 40:
+  > - on air detected, Running becomes Alarmed if the alarm count is less than 9, then set the alarm to AirInLine and set the alarm count to the alarm count plus 1
+- line 41:
+  > - on air detected, Running becomes OutOfService if the alarm count is at least 9, then set the alarm to AirInLine
+- line 42:
+  > - on acknowledge, Alarmed becomes Paused, then set the alarm to None
+- line 43:
+  > - on stop, Paused becomes Idle, then set the rate to 0 and set the remaining to 0
+- line 44:
+  > - on finish, Done becomes Idle, then set the rate to 0
+
+? Is it true that some State is such that the final is equal to true?
+Yes: 1 of 7.
+- line 28:
+  > - states: Idle (initial), Programmed, Running, Paused, Alarmed, Done, OutOfService (final)
+
+? Is it true that every State is such that no transition leaves it?
+refused: expected a value (a number, text in quotes, true, false, an enumeration value or "the …"), found "no"
+Is it true that every CLASS is such that CONDITION?
+Is it true that some CLASS is such that CONDITION?
+Is it true of OBJECT that CONDITION?
+
+? Which Pump breaks a rule?
+Found 0 of 0.
+
+? Which Pump is such that the rate is greater than 10?
+Found 0 of 0.
+
+? Which Pum is such that the rate is greater than 10?
+Read as:
+> Which Pump is such that the rate is greater than 10?
+Found 0 of 0.
+
+? Which rules read the volume of a Pump?
+refused: a Pump has no volume; it has the rate, remaining, delivered, alarm and alarm count
+
+
+? hello
+refused: expected "Which", "How", "Is", "What", "Where" or "Who", found "hello"
+Which CLASS breaks a rule?
+Which CLASS breaks the rule "RULE"?
+Which CLASS is such that CONDITION?
+
+# model/fixtures/gate/quantities.tuml
+? Which classrooms break a rule?
+Read as:
+> Which Classroom breaks a rule?
+Found 0 of 1.
+
+? Which rules read the floor of a Classroom?
+Found 3.
+- line 10:
+  > Rule "room for every pupil" for a Classroom:
+  >   the floor is at least the pupils times 1.8 square metres.
+- line 13:
+  > Rule "big enough" for a Classroom:
+  >   the floor is at least 9 square metres.
+- line 16:
+  > Rule "room for a teacher and every pupil" for a Classroom:
+  >   the floor is at least 6 square metres plus the pupils times 1.8 square metres.
+
+? Is it true of Studio that the floor is at least 79 square metres?
+No.
+- Studio.
+  line 21:
+  > - floor: 78.00
+
+? Is it true of Studio that the floor is at least the pupils times 1.8 square metres?
+Yes.
+- Studio.
+  line 20:
+  > - pupils: 40
+  line 21:
+  > - floor: 78.00
+
+# model/domain/home.tuml
+? Which Room is such that the area is less than 20?
+Found 2 of 4.
+- Galley.
+  line 14:
+  > - area: 12
+- Den.
+  line 25:
+  > - area: 11
+
+? Which Room such that the area is less than 20?
+Read as:
+> Which Room is such that the area is less than 20?
+Found 2 of 4.
+- Galley.
+  line 14:
+  > - area: 12
+- Den.
+  line 25:
+  > - area: 11
+
+? How many rooms are there?
+Read as:
+> How many Room are there?
+Found 4.
+
+? Which Room is there?
+Found 4.
+- Galley.
+- Lounge.
+- Den.
+- Patio.
+
+? Is it true that every Room is such that the area is at least 11?
+Yes: 4 of 4.
+
+? Is it true that every Room is such that the area is at least 12?
+No: 3 of 4.
+- Den.
+  line 25:
+  > - area: 11
+
+? Is it true that some Room is such that the use is equal to Kitchen?
+Yes: 1 of 4.
+- Galley.
+  line 13:
+  > - use: Kitchen
+
+? What breaks a rule?
+Found 0 of 8.
+
+? Which rules does Den break?
+Found 0.
+
+? Which rules does Cellar break?
+refused: the model writes no object Cellar; it writes Courtyard, Galley, Lounge, Den, Patio and 3 more
+
+
+? Where is Den used?
+Found 2.
+- line 9:
+  > - rooms: Galley, Lounge, Den and Patio
+- line 48:
+  > - first: Den
+
+? Which room has a big area?
+refused: expected "breaks" or "is", found "has"
+Which CLASS breaks a rule?
+Which rules read the NAME of a CLASS?
+Which transitions set the NAME of a CLASS?
+
+# model/domain/shop.tuml
+? Which rules read the credit limit of a Customer?
+Found 2.
+- line 19:
+  > Rule "within total credit" for a Customer:
+  >   (the sum, for each order of the orders, of the total of the order) is at most the credit limit.
+- line 32:
+  > Rule "within credit" for an Order:
+  >   the total is at most the credit limit of the customer.
+
+? Where is the total of an Order used?
+Found 5.
+- line 19:
+  > Rule "within total credit" for a Customer:
+  >   (the sum, for each order of the orders, of the total of the order) is at most the credit limit.
+- line 29:
+  > Rule "non negative total" for an Order:
+  >   the total is at least 0.
+- line 32:
+  > Rule "within credit" for an Order:
+  >   the total is at most the credit limit of the customer.
+- line 39:
+  > - on pay with amount (decimal), Placed becomes Paid if the amount is equal to the total, then set the paid amount to the amount
+- line 48:
+  > Query large orders with minimum (decimal):
+  >   each Order such that the total is at least the minimum.
+
+? Where is Order used?
+Found 4.
+- line 46:
+  > - orders: list of Order
+- line 48:
+  > Query large orders with minimum (decimal):
+  >   each Order such that the total is at least the minimum.
+- line 52:
+  > Query currencies in use:
+  >   the distinct currency of each Order.
+- line 56:
+  > Query orders of blocked customers:
+  >   each Order such that the blocked of the customer is equal to true.
+
+? Where is Placed used?
+Found 3.
+- line 38:
+  > - on place, Draft becomes Placed if the item count is greater than 0 and the blocked of the customer is equal to false
+- line 39:
+  > - on pay with amount (decimal), Placed becomes Paid if the amount is equal to the total, then set the paid amount to the amount
+- line 42:
+  > - on cancel, Placed becomes Cancelled
+
+? Which transitions set the paid amount of an Order?
+Found 1.
+- line 39:
+  > - on pay with amount (decimal), Placed becomes Paid if the amount is equal to the total, then set the paid amount to the amount
+
+? What refuses the event place of an Order?
+Found 2.
+- not allowed in Placed, Paid, Delivered, Cancelled.
+- refused in Draft unless a condition holds.
+  line 38:
+  > - on place, Draft becomes Placed if the item count is greater than 0 and the blocked of the customer is equal to false
+
+? What happens when an Order in Draft receives place?
+refused: the interpreter does not run this model: Places: unsupported: the association Places needs storage for links between objects; not supported on C targets yet
+
+
+# model/fixtures/gate/derived-values.tuml
+? Which rules read the level?
+Read as:
+> Which rules read the level of a Tank?
+Found 1.
+- through the room.
+  line 12:
+  > Rule "room is never negative" for a Tank:
+  >   the room is at least 0.
+
+? Where is the room of a Tank used?
+Found 3.
+- line 10:
+  > The double room of a Tank is the room times 2.
+- line 12:
+  > Rule "room is never negative" for a Tank:
+  >   the room is at least 0.
+- line 17:
+  > - on fill, Open becomes Open if the room is at least 10 and the level is at most 90, then set the level to the level plus 10
+
+# model/fixtures/gate/library-calls.tuml
+? Where is the operation fault margin used?
+Found 1.
+- line 11:
+  > Operation safe margin with raw (integer from 0 to 4095) gives integer from 0 to 2000:
+
+# model/fixtures/patients.tuml
+? Where is the risk of a Patient used?
+Found 2.
+- line 21:
+  > Query patients at risk:
+  >   each Patient such that the risk is equal to High.
+- line 27:
+  > Query frequent patients with least (integer from 0 to 100):
+  >   each Patient such that the visits is at least the least or the risk is equal to High, ordered by the visits, highest first, in pages of at most 3.
+
+? Which Patient is such that the access code is equal to "12345678"?
+refused: the access code is a secret: no question reads it
+
+
+? Which Attribute is such that the sensitivity is equal to Secret?
+Found 2 of 9.
+- line 16:
+  > - access code: text of at least 8 and at most 64 characters, secret
+- line 17:
+  > - recovery phrase: optional text of at most 200 characters, secret
+
+# model/fixtures/workspaces.tuml
+? Who may change a Project?
+Found 3.
+- Editor may.
+  line 124:
+  > An Editor may create, change and delete a Project of its team.
+- Owner may, as a kind of Editor.
+  line 105:
+  > An Owner is an actor and a kind of Editor, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Owner
+  >   - the user of a PersonalSpace
+- Owner may.
+  line 126:
+  > An Owner may create, read, change and delete a Project of its space.
+
+? Who may change a project?
+Read as:
+> Who may change a Project?
+Found 3.
+- Editor may.
+  line 124:
+  > An Editor may create, change and delete a Project of its team.
+- Owner may, as a kind of Editor.
+  line 105:
+  > An Owner is an actor and a kind of Editor, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Owner
+  >   - the user of a PersonalSpace
+- Owner may.
+  line 126:
+  > An Owner may create, read, change and delete a Project of its space.
+
+? Who may paint a Project?
+refused: paint is no action on a Project: they are create, read, change and delete
+
+
+? Who may query the team projects?
+Found 3.
+- Viewer may.
+  line 161:
+  > A Viewer may query the team projects.
+- Editor may, as a kind of Viewer.
+  line 101:
+  > An Editor is an actor and a kind of Viewer, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Editor
+- Owner may, as a kind of Viewer.
+  line 105:
+  > An Owner is an actor and a kind of Editor, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Owner
+  >   - the user of a PersonalSpace
+
+? What may an Editor do?
+Found 14.
+- Editor may.
+  line 124:
+  > An Editor may create, change and delete a Project of its team.
+  line 132:
+  > An Editor may create, change and delete a Revision of its team.
+- Editor may, as a kind of Viewer.
+  line 121:
+  > A Viewer may read a Project of its team.
+  line 129:
+  > A Viewer may read a Revision of its team.
+  line 136:
+  > A Viewer may create and read a Comment of its team.
+  line 143:
+  > A Viewer may read a Member.
+  line 148:
+  > A Viewer may read a Team.
+  line 161:
+  > A Viewer may query the team projects.
+  line 163:
+  > A Viewer may query the revisions noted of its team.
+  line 168:
+  > A Viewer may query the comments in order of its team.
+  line 170:
+  > A Viewer may query the recent projects.
+  line 172:
+  > A Viewer may query the cited revisions of its team.
+  line 174:
+  > A Viewer may query the origins of its team.
+  line 178:
+  > A Viewer may query the revisions by note of its team.
+
+? What may a Visitor do?
+refused: there is no actor Visitor; there are Viewer, Editor, Owner, Author, User and 1 more
+
+
+? Where is the user of a Member used?
+Found 5.
+- line 73:
+  > Query visible projects with wanted (text of at most 40 characters):
+  >   each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first.
+- line 90:
+  > Query seen projects with wanted (text of at most 40 characters):
+  >   each Project such that the user of the space is equal to the wanted or (there is a member of the members of the team such that the user of the member is equal to the wanted), ordered by the updated, highest first, in pages of at most 100.
+- line 97:
+  > A Viewer is an actor, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Viewer
+- line 101:
+  > An Editor is an actor and a kind of Viewer, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Editor
+- line 105:
+  > An Owner is an actor and a kind of Editor, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Owner
+  >   - the user of a PersonalSpace
+
+? Where is Editor used?
+refused: say which: Editor and Editor of a TeamRole
+
+
+? Where is Editor of a TeamRole used?
+Found 1.
+- line 101:
+  > An Editor is an actor and a kind of Viewer, held by:
+  >   - the user of each member of the members of a Team such that the role of the member is equal to Editor
+
+? Which Right is such that there is an action of the actions such that the action is equal to "delete"?
+Found 10 of 26.
+- line 124:
+  > An Editor may create, change and delete a Project of its team.
+- line 126:
+  > An Owner may create, read, change and delete a Project of its space.
+- line 132:
+  > An Editor may create, change and delete a Revision of its team.
+- line 134:
+  > An Owner may create, read, change and delete a Revision of its space.
+- line 139:
+  > An Owner may create, read and delete a Comment of its space.
+- line 141:
+  > An Author may change and delete a Comment.
+- line 145:
+  > An Owner may create, change and delete a Member.
+- line 150:
+  > An Owner may change and delete a Team.
+- line 155:
+  > An Owner may create, read, change and delete a PersonalSpace.
+- line 159:
+  > An Administrator may create, read, change and delete a Team.
+
+# model/self/architecture.tuml
+? Which Part is such that the making is equal to Port?
+Found 6 of 47.
+- LoweringOracle.
+  line 144:
+  > - making: Port
+- Engine.
+  line 276:
+  > - making: Port
+- Interpreter.
+  line 324:
+  > - making: Port
+- InterpreterExecution.
+  line 331:
+  > - making: Port
+- InterpreterPort.
+  line 338:
+  > - making: Port
+- Evaluator.
+  line 386:
+  > - making: Port
+
+? How many Part are there such that the making is equal to Handwritten?
+Found 28 of 47.
+
+? Which Part breaks a rule?
+Found 0 of 47.
+
+# model/self/machines.tuml
+? Which rules read the source of a Transition?
+Found 4.
+- line 20:
+  > Rule "transition ends are states" for a StateMachine:
+  >   for each transition of the transitions, (there is a state of the states such that the id of the state is equal to the source of the transition) and (there is a state of the states such that the id of the state is equal to the target of the transition).
+- line 25:
+  > Rule "no exit from a final state" for a StateMachine:
+  >   for each transition of the transitions, for each state of the states, the id of the state is not equal to the source of the transition or the final of the state is equal to false.
+- line 34:
+  > Rule "every state is reachable" for a StateMachine:
+  >   for each state of the states, the id of the state is reachable from the initial through the transitions from the source to the target.
+- line 44:
+  > Rule "transitions are deterministic" for a StateMachine:
+  >   no two transitions such that the guard of the transition is absent have the same source and the same name of the event.
+
+? Where is Transition used?
+Found 1.
+- line 17:
+  > - transitions: list of Transition
+

@@ -1,8 +1,8 @@
 # The JSON contract (`qed.v1`)
 
 Programs that build on qed (such as ink, editors and coding agents) call the
-`qed` binary and read its result as JSON. `qed parse`, `qed check` and
-`qed apply` with `--format json` (or `--json`) print one object per run, in
+`qed` binary and read its result as JSON. `qed parse`, `qed check`,
+`qed apply` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
 passes and 1 when it does not. The [library](../guide/library.md) gives the
 same object, byte for byte, as the `json` of its results.
@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"`, `"apply"` or `"evaluate"` |
+| `command` | `"parse"`, `"check"`, `"apply"`, `"ask"` or `"evaluate"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -77,6 +77,16 @@ same object, byte for byte, as the `json` of its results.
   [library's results](library.md) in camel case. `problems` and `passes`
   are about the model: the exit status also tells of misfits and of rules
   that fail.
+- `ask`: `question`, the [question](../guide/questions.md) in its canonical
+  form; `corrections`, what was corrected in it, in words; and `answer`, by
+  its [schema](answer.v1.schema.json): `verdict` (`Yes`, `No`, `Unknown` or
+  `null`), `found` and `total`, `findings` (each an object with one key, its
+  kind: `{"Sentence": {"quotes": [{"model", "line", "text"}]}}`; `model` is
+  `null` for the model asked), `leftOut`, `unevaluated`, `hidden` (the
+  attributes whose values are personal data and not shown) and `question`
+  (the canonical form, only when it was not asked so). A refused question
+  has no `answer` and one problem, of rule `Read`, whose `location` has the
+  file `"question"` and whose `hint` gives the nearest forms.
 
 ## Stability
 

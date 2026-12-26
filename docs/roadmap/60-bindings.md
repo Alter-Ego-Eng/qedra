@@ -263,7 +263,7 @@ rules (`is not translated yet`).
   `library.tuml`; `interface.tuml` gained parameters that hold data of the
   caller's language. The evaluator is a crate of its own, `crates/evaluate`,
   which reads facts or instances and depends on the model only, so that
-  questions (step 55) can use it; its contract is `Judging` of
+  questions (step 55), which ask the gate's evaluator, can use it; its contract is `Judging` of
   `interpreters.tuml`. Decided on the way:
 
   - *A second evaluator* beside the simulator's `eval`: that one holds 64-bit

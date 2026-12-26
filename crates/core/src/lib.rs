@@ -14,6 +14,7 @@
 //! than its time limit. See `docs/guide/library.md`.
 
 pub mod applying;
+pub mod asking;
 pub mod checking;
 pub mod contract;
 pub mod evaluating;

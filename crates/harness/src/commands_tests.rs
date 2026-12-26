@@ -29,6 +29,7 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         &["Architecture"],
     ),
     ("evaluate.rs", include_str!("evaluate.rs"), &["Evaluate"]),
+    ("ask.rs", include_str!("ask.rs"), &["Ask"]),
     ("agents.rs", include_str!("agents.rs"), &["AgentFiles"]),
     (
         "tokens/mod.rs",
@@ -243,7 +244,9 @@ fn documents_keep_their_text_around_the_tables() {
     let doc = "# T\n\n<!-- qed tools -->\nold\n<!-- end qed tools -->\n\nafter\n";
     let new = update_docs(doc).unwrap();
     assert!(new.starts_with("# T\n\n<!-- qed tools -->\n| Tool | Does |\n"));
-    assert!(new.ends_with("| `complete` | what the grammar allows at a line and column of a model or patch |\n<!-- end qed tools -->\n\nafter\n"));
+    assert!(
+        new.ends_with("in far fewer tokens than the model |\n<!-- end qed tools -->\n\nafter\n")
+    );
     assert_eq!(update_docs(&new).unwrap(), new);
 }
 

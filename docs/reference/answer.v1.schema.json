@@ -1,0 +1,450 @@
+{
+  "$defs": {
+    "Finding": {
+      "description": "One answer, with the sentences of the model that make it so.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An object of the model, with the values the condition reads.",
+          "properties": {
+            "Object": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Object"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`Studio breaks the rule \"big enough\".`",
+          "properties": {
+            "RuleBroken": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                },
+                "rule": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "rule",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "RuleBroken"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An element of the model, by its own sentence.",
+          "properties": {
+            "Sentence": {
+              "additionalProperties": false,
+              "properties": {
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Sentence"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`through the excess.`: an element that reads what is asked through a\nderived value or an operation.",
+          "properties": {
+            "Indirect": {
+              "additionalProperties": false,
+              "properties": {
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                },
+                "via": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "via",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Indirect"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`not allowed in Idle, Paused and Done.`: the states no transition\nleaves on the event.",
+          "properties": {
+            "Forbidden": {
+              "additionalProperties": false,
+              "properties": {
+                "states": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "states"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Forbidden"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`refused in Running unless a condition holds.`: every transition on the\nevent from the state has a condition.",
+          "properties": {
+            "Conditional": {
+              "additionalProperties": false,
+              "properties": {
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "state",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Conditional"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`refused when the dose is outside its range.`",
+          "properties": {
+            "OutOfRange": {
+              "additionalProperties": false,
+              "properties": {
+                "parameter": {
+                  "type": "string"
+                },
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "parameter",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "OutOfRange"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`Editor.`, `Owner as a kind of Editor.`: an actor, and the actor whose\nright it has.",
+          "properties": {
+            "Permission": {
+              "additionalProperties": false,
+              "properties": {
+                "actor": {
+                  "type": "string"
+                },
+                "general": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "actor",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Permission"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`the remaining becomes 495.`: what an event sets.",
+          "properties": {
+            "Change": {
+              "additionalProperties": false,
+              "properties": {
+                "attribute": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "attribute",
+                "value"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Change"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`Running becomes Running.`: the transition taken.",
+          "properties": {
+            "Outcome": {
+              "additionalProperties": false,
+              "properties": {
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source",
+                "target",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`refused in Running.`: the event changes nothing.",
+          "properties": {
+            "Refused": {
+              "additionalProperties": false,
+              "properties": {
+                "quotes": {
+                  "items": {
+                    "$ref": "#/$defs/Quote"
+                  },
+                  "type": "array"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reason",
+                "quotes"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Refused"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "`the model names no actors.`: the model does not say.",
+          "properties": {
+            "Silence": {
+              "additionalProperties": false,
+              "properties": {
+                "missing": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "missing"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Silence"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Quote": {
+      "additionalProperties": false,
+      "description": "Lines of a model, as they are written there.",
+      "properties": {
+        "line": {
+          "description": "Where they start.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "model": {
+          "description": "The model they are in, when it is not the one asked: one it uses.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://qed.dev/schema/answer/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "description": "For a statement about every object that is not true, the objects\nfor which it is not.",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "found": {
+      "description": "How many objects or elements were found: those for which the\ncondition holds.",
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "hidden": {
+      "description": "The attributes read whose values are personal data or a secret: they\nare named, and their values never shown.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "leftOut": {
+      "description": "How many findings are not listed.",
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "question": {
+      "description": "The question in its canonical form, when it was not asked so.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "total": {
+      "description": "Of how many looked at; none when only the answers are counted.",
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "unevaluated": {
+      "description": "How many objects the gate's evaluator gives no value for (decimals,\noperations and values computed in rounds have none there): they are\nneither found nor excluded.",
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "verdict": {
+      "description": "`Yes`, `No` or `Unknown`, to a question of truth.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "findings",
+    "hidden"
+  ],
+  "title": "qed answer v1",
+  "type": "object"
+}

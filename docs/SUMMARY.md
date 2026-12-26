@@ -22,6 +22,7 @@
 - [Times](guide/times.md)
 - [Preferences](guide/preferences.md)
 - [Rules on facts](guide/evaluate.md)
+- [Questions](guide/questions.md)
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)

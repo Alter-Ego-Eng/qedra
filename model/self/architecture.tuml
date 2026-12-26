@@ -356,7 +356,7 @@ The Part Core has:
   - path: "crates/core"
   - making: Handwritten
   - models: "model/self/library.tuml"
-  - uses: "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:
 > The hand-written runtime of the Python binding (step 60b), which the
@@ -365,6 +365,16 @@ The Part PythonRuntime has:
   - path: "bindings/python/src"
   - making: Handwritten
   - models: "model/self/library.tuml"
+
+The Part Ask has:
+> Questions about a model answered with its own sentences (step 55). Its
+> questions and answers, how they are read and written, come from models
+> and grammars; conditions are evaluated by the gate and events run by
+> the interpreter.
+  - path: "crates/ask"
+  - making: Handwritten
+  - models: "model/self/questions.tuml", "model/self/answers.tuml", "model/grammar/question.print.ebnf" and "model/grammar/answer.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/model" and "crates/sim"
 
 The Part Evaluator has:
 > The evaluator of rules on facts that may be partly unknown (step 60b):

@@ -77,9 +77,13 @@ The Room Nook has:
 
 Rules are evaluated on the instances: `there is a room of the rooms such
 that …`, `the sum, for each room of the rooms, of …` and `the towards is
-absent` follow the links written. A rule the gate cannot evaluate yet
-(decimals, values computed in rounds, calls of operations, text shapes) is
-reported as a warning, never passed silently.
+absent` follow the links written, and decimals are compared exactly, never
+rounded. A rule the gate cannot evaluate yet (one with a value computed in
+rounds or a division) is reported as a warning, never passed silently.
+
+[Questions](questions.md) ask the instances of a model what meets a
+condition and what breaks a rule: `qed ask home.tuml "Which Room is such
+that the area is less than 12?"`.
 
 ## Instances of another model
 

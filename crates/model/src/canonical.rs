@@ -134,6 +134,7 @@ pub fn schema_files() -> serde_json::Result<Vec<(String, String)>> {
     files.push(("target.v1.schema.json".into(), target_schema()?));
     files.push(("view.v1.schema.json".into(), view_schema()?));
     files.push(("profile.v1.schema.json".into(), profile_schema()?));
+    files.push(("answer.v1.schema.json".into(), answer_schema()?));
     files.push((
         "command-input.v1.schema.json".into(),
         to_string(&command_input_schema())?,
@@ -261,6 +262,15 @@ pub fn profile_schema() -> serde_json::Result<String> {
         "https://qed.dev/schema/profile/v1.json".into(),
     );
     schema.insert("title".into(), "qed target profile v1".into());
+    to_string(&schema)
+}
+
+/// JSON Schema of answers to questions (`answer` in the result of `qed ask
+/// --format json`).
+pub fn answer_schema() -> serde_json::Result<String> {
+    let mut schema = schemars::schema_for!(crate::answers::Answer);
+    schema.insert("$id".into(), "https://qed.dev/schema/answer/v1.json".into());
+    schema.insert("title".into(), "qed answer v1".into());
     to_string(&schema)
 }
 

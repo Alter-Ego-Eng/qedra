@@ -22,4 +22,4 @@ Replace:
     - path: "crates/core"
     - making: Handwritten
     - models: "model/self/library.tuml"
-    - uses: "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+    - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"

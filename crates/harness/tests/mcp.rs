@@ -96,7 +96,7 @@ fn an_agent_session() {
         names,
         [
             "context", "grammar", "check", "apply", "review", "render", "generate", "lift",
-            "conform", "complete"
+            "conform", "complete", "ask"
         ]
     );
 
