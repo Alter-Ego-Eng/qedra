@@ -38,6 +38,9 @@ def allIds (m : Model) : List Id :=
   ++ (smTransitions m).map (·.2.id)
   ++ m.associations.toList.map (·.id)
   ++ m.associations.toList.flatMap (fun a => a.ends.toList.map (·.id))
+  ++ m.operations.toList.map (·.id)
+  ++ m.queries.toList.map (·.id)
+  ++ m.classes.toList.flatMap (fun c => c.derived.toList.map (·.id))
 
 /-! ## Quantifiers, as generated code runs them
 

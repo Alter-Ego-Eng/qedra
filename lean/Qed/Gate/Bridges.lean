@@ -181,11 +181,12 @@ instance (s : CallSite) : Decidable (PostOk s) := by
   unfold PostOk; infer_instance
 
 /-- A list argument: a list attribute of the element type, no longer than the
-parameter's capacity, its elements within the parameter's range. -/
+parameter's capacity, its elements within the parameter's range and length. -/
 def ListArgOk (Γ : Ctx) (p : Parameter) (c : Int) : Expr → Prop
   | .AttrRef a => OptSome (fun x => Assignable p.type x.type
       ∧ OptSome (fun n => n ≤ c) (maxOf x)
-      ∧ OptAll (fun r => OptSome (fun rx => rangeWithin x.type rx p.type r = true) x.range) p.range)
+      ∧ OptAll (fun r => OptSome (fun rx => rangeWithin x.type rx p.type r = true) x.range) p.range
+      ∧ OptAll (fun n => OptSome (fun k => k ≤ n) x.length) p.length)
       (Γ.listAttr a)
   | _ => False
 

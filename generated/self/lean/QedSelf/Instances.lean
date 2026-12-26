@@ -4,12 +4,13 @@
 import QedJson
 import QedSelf.Expressions
 import QedSelf.Machines
+import QedRules
 
 namespace Qed.Instances
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
 export Qed.Expressions (Id Decimal UnaryOp BinaryOp Extremum TextShape ListEnd Function Expr Collected)
-export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Event.theNameOfAnEventIsAnIdentifier)
+export Qed.Machines (ListOp StateMachine State Transition Event Assignment ListUpdate Call StateMachine.transitionEndsAreStates StateMachine.noExitFromAFinalState StateMachine.theInitialStateIsAState StateMachine.everyStateIsReachable StateMachine.theNameOfAStateMachineIsAnIdentifier StateMachine.transitionsAreDeterministic State.theNameOfAStateIsAnIdentifier Transition.anAttributeIsSetOnce Event.theNameOfAnEventIsAnIdentifier)
 
 
 mutual
@@ -183,5 +184,17 @@ instance : FromJson Preference where
       source := (← j.getWith fromJson? "source"),
       fix := (← j.getWith (Json.toArray fromJson?) "fix"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-! ## Rules -/
+
+/-- Rule "the name of an instance is an identifier": the name starts with a capital letter and the name has only letters and digits.
+
+  Like `FlatAttic`: no markup or other stray character reaches generated code
+  (catalogue entry S.Identifier). -/
+def Instance.theNameOfAnInstanceIsAnIdentifier (x : Instance) : Prop :=
+  ((QedRules.capitalFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Instance) : Decidable (Instance.theNameOfAnInstanceIsAnIdentifier x) := by
+  unfold Instance.theNameOfAnInstanceIsAnIdentifier; infer_instance
 
 end Qed.Instances

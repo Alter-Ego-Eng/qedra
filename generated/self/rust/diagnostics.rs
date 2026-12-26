@@ -125,7 +125,8 @@ pub enum ModelRule {
     /// the `if` condition is a well-typed true/false condition
     EGuardType,
     /// Element: transition.
-    /// `set` targets a single-valued attribute of the class
+    /// `set` targets a single-valued attribute of the class, and each
+    /// attribute once: of two values one would be lost
     EAssignTarget,
     /// Element: transition.
     /// the value's type fits the attribute (an integer fits a decimal)
@@ -151,7 +152,8 @@ pub enum ModelRule {
     REffectRange,
     /// Element: rule, transition.
     /// every intermediate result of a bounded calculation fits 32-bit
-    /// integers
+    /// integers, wherever it is computed: inside a rounding, a power, a text
+    /// or a condition on the elements of a list
     ROverflow,
     /// Element: transition.
     /// the postcondition (`afterwards …`) is a true/false condition on the
@@ -180,6 +182,11 @@ pub enum ModelRule {
     /// `add … to the L` never exceeds the list's maximum: the condition shows
     /// there is room for every value the transition adds to it
     RListFull,
+    /// Element: transition.
+    /// `clear the L` leaves a list that always holds a value (`one or more`,
+    /// `list of at least N and at most M`) with as many values as it always
+    /// holds: the transition adds them after clearing it
+    RListEmptied,
     /// Element: transition, attribute.
     /// a text set to an attribute, or its initial text, fits the attribute's
     /// length
@@ -502,7 +509,7 @@ pub enum ModelRule {
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 103] = [
+    pub const ALL: [Self; 104] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -538,6 +545,7 @@ impl ModelRule {
         Self::PUnsupported,
         Self::RAggregate,
         Self::RListFull,
+        Self::RListEmptied,
         Self::RTextLength,
         Self::RLength,
         Self::BContract,
@@ -646,6 +654,7 @@ impl ModelRule {
             Self::PUnsupported => "PUnsupported",
             Self::RAggregate => "RAggregate",
             Self::RListFull => "RListFull",
+            Self::RListEmptied => "RListEmptied",
             Self::RTextLength => "RTextLength",
             Self::RLength => "RLength",
             Self::BContract => "BContract",
@@ -775,7 +784,7 @@ impl ModelRule {
                 "Element: transition.\nthe `if` condition is a well-typed true/false condition"
             }
             Self::EAssignTarget => {
-                "Element: transition.\n`set` targets a single-valued attribute of the class"
+                "Element: transition.\n`set` targets a single-valued attribute of the class, and each\nattribute once: of two values one would be lost"
             }
             Self::EAssignType => {
                 "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
@@ -796,7 +805,7 @@ impl ModelRule {
                 "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
             }
             Self::ROverflow => {
-                "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers"
+                "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers, wherever it is computed: inside a rounding, a power, a text\nor a condition on the elements of a list"
             }
             Self::PType => {
                 "Element: transition.\nthe postcondition (`afterwards …`) is a true/false condition on the\nattributes, the event's parameters and the values before the event;\n`the X before the event` appears only there"
@@ -812,6 +821,9 @@ impl ModelRule {
             }
             Self::RListFull => {
                 "Element: transition.\n`add … to the L` never exceeds the list's maximum: the condition shows\nthere is room for every value the transition adds to it"
+            }
+            Self::RListEmptied => {
+                "Element: transition.\n`clear the L` leaves a list that always holds a value (`one or more`,\n`list of at least N and at most M`) with as many values as it always\nholds: the transition adds them after clearing it"
             }
             Self::RTextLength => {
                 "Element: transition, attribute.\na text set to an attribute, or its initial text, fits the attribute's\nlength"

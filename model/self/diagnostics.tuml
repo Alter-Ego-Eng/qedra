@@ -108,7 +108,8 @@ A ModelRule is one of:
     > the `if` condition is a well-typed true/false condition
   - EAssignTarget
     > Element: transition.
-    > `set` targets a single-valued attribute of the class
+    > `set` targets a single-valued attribute of the class, and each
+    > attribute once: of two values one would be lost
   - EAssignType
     > Element: transition.
     > the value's type fits the attribute (an integer fits a decimal)
@@ -134,7 +135,8 @@ A ModelRule is one of:
   - ROverflow
     > Element: rule, transition.
     > every intermediate result of a bounded calculation fits 32-bit
-    > integers
+    > integers, wherever it is computed: inside a rounding, a power, a text
+    > or a condition on the elements of a list
   - PType
     > Element: transition.
     > the postcondition (`afterwards …`) is a true/false condition on the
@@ -162,6 +164,11 @@ A ModelRule is one of:
     > Element: transition.
     > `add … to the L` never exceeds the list's maximum: the condition shows
     > there is room for every value the transition adds to it
+  - RListEmptied
+    > Element: transition.
+    > `clear the L` leaves a list that always holds a value (`one or more`,
+    > `list of at least N and at most M`) with as many values as it always
+    > holds: the transition adds them after clearing it
   - RTextLength
     > Element: transition, attribute.
     > a text set to an attribute, or its initial text, fits the attribute's

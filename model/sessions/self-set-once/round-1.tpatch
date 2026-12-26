@@ -1,0 +1,7 @@
+Patch for Machines, version 1.
+
+Add:
+  Rule "an attribute is set once" for a Transition:
+    the targets of the effect are distinct.
+  > No two effects of a transition set the same attribute: one of them would
+  > be lost (catalogue entry E.AssignTarget).

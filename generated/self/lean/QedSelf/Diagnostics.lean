@@ -112,7 +112,8 @@ inductive ModelRule where
     the `if` condition is a well-typed true/false condition -/
   | EGuardType
   /-- Element: transition.
-    `set` targets a single-valued attribute of the class -/
+    `set` targets a single-valued attribute of the class, and each
+    attribute once: of two values one would be lost -/
   | EAssignTarget
   /-- Element: transition.
     the value's type fits the attribute (an integer fits a decimal) -/
@@ -138,7 +139,8 @@ inductive ModelRule where
   | REffectRange
   /-- Element: rule, transition.
     every intermediate result of a bounded calculation fits 32-bit
-    integers -/
+    integers, wherever it is computed: inside a rounding, a power, a text
+    or a condition on the elements of a list -/
   | ROverflow
   /-- Element: transition.
     the postcondition (`afterwards …`) is a true/false condition on the
@@ -167,6 +169,11 @@ inductive ModelRule where
     `add … to the L` never exceeds the list's maximum: the condition shows
     there is room for every value the transition adds to it -/
   | RListFull
+  /-- Element: transition.
+    `clear the L` leaves a list that always holds a value (`one or more`,
+    `list of at least N and at most M`) with as many values as it always
+    holds: the transition adds them after clearing it -/
+  | RListEmptied
   /-- Element: transition, attribute.
     a text set to an attribute, or its initial text, fits the attribute's
     length -/
@@ -523,6 +530,7 @@ instance : ToJson ModelRule where
     | .PUnsupported => .str "PUnsupported"
     | .RAggregate => .str "RAggregate"
     | .RListFull => .str "RListFull"
+    | .RListEmptied => .str "RListEmptied"
     | .RTextLength => .str "RTextLength"
     | .RLength => .str "RLength"
     | .BContract => .str "BContract"
@@ -629,6 +637,7 @@ instance : FromJson ModelRule where
     | .str "PUnsupported" => .ok .PUnsupported
     | .str "RAggregate" => .ok .RAggregate
     | .str "RListFull" => .ok .RListFull
+    | .str "RListEmptied" => .ok .RListEmptied
     | .str "RTextLength" => .ok .RTextLength
     | .str "RLength" => .ok .RLength
     | .str "BContract" => .ok .BContract
@@ -701,7 +710,7 @@ instance : FromJson ModelRule where
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -740,6 +749,7 @@ def ModelRule.name : ModelRule → _root_.String
   | .PUnsupported => "PUnsupported"
   | .RAggregate => "RAggregate"
   | .RListFull => "RListFull"
+  | .RListEmptied => "RListEmptied"
   | .RTextLength => "RTextLength"
   | .RLength => "RLength"
   | .BContract => "BContract"
@@ -833,19 +843,20 @@ def ModelRule.description : ModelRule → _root_.String
   | .RInitialRule => "Element: rule.\na new object meets the rule: with its initial values, its lists empty,\nthe rule is not false. A rule that reads a value without an initial\nvalue, a list of at least one element (`one or more`), or the objects\nat the ends of an association (linked after the object is made), is\nnot decided here"
   | .ERuleType => "Element: rule.\nthe rule is a well-typed true/false condition"
   | .EGuardType => "Element: transition.\nthe `if` condition is a well-typed true/false condition"
-  | .EAssignTarget => "Element: transition.\n`set` targets a single-valued attribute of the class"
+  | .EAssignTarget => "Element: transition.\n`set` targets a single-valued attribute of the class, and each\nattribute once: of two values one would be lost"
   | .EAssignType => "Element: transition.\nthe value's type fits the attribute (an integer fits a decimal)"
   | .RRangeType => "Element: attribute, transition (parameter), query (parameter).\nonly numbers have ranges: integers (and measures) and decimals"
   | .RRangeEmpty => "Element: attribute, transition (parameter), query (parameter).\nthe range is not empty: `MIN ≤ MAX`, and `MIN < MAX` when a bound is\nexcluded; a decimal's range with one bound (`at least 0`) always\nholds values"
   | .RInitialType => "Element: attribute.\nthe initial value is a literal of the attribute's type, on a\nsingle-valued attribute"
   | .RInitialRange => "Element: attribute.\nan integer or decimal initial value lies within the range"
   | .REffectRange => "Element: transition.\nevery value set to a ranged attribute lies within its range, whenever\nthe transition can happen"
-  | .ROverflow => "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers"
+  | .ROverflow => "Element: rule, transition.\nevery intermediate result of a bounded calculation fits 32-bit\nintegers, wherever it is computed: inside a rounding, a power, a text\nor a condition on the elements of a list"
   | .PType => "Element: transition.\nthe postcondition (`afterwards …`) is a true/false condition on the\nattributes, the event's parameters and the values before the event;\n`the X before the event` appears only there"
   | .PUnproved => "Element: transition.\nthe postcondition holds after the transition, in every state that\nmeets the ranges and the transition's condition: proved by\n`Qed.Post.sound` from linear arithmetic with cancellation, the ranges\nnarrowed by the condition, comparisons of literals and of a value with\nitself, and the condition's own parts. What it cannot prove is\nrefused. The hint is the condition the postcondition needs before the\nevent, or the part of the condition that contradicts it"
   | .PUnsupported => "Element: transition.\nthe postcondition does not read an attribute that an operation's\nresult sets, a list the transition changes more than once, or a list\nthrough `there is` or `for each` (the number and the sum of a list\nchanged once are followed)"
   | .RAggregate => "Element: rule, transition.\nevery count (`the number of`), sum and length fits 32-bit integers"
   | .RListFull => "Element: transition.\n`add … to the L` never exceeds the list's maximum: the condition shows\nthere is room for every value the transition adds to it"
+  | .RListEmptied => "Element: transition.\n`clear the L` leaves a list that always holds a value (`one or more`,\n`list of at least N and at most M`) with as many values as it always\nholds: the transition adds them after clearing it"
   | .RTextLength => "Element: transition, attribute.\na text set to an attribute, or its initial text, fits the attribute's\nlength"
   | .RLength => "Element: attribute, transition.\na length is stated only on a text, and is at least 1"
   | .BContract => "Element: operation.\na contract is bounded: every integer parameter and the result have a\nrange, every text a length, every list parameter a maximum of at least\n2; the result is one value; events take single values"
