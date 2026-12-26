@@ -18,6 +18,7 @@ fn token(text: String, keyword: bool) -> Token {
         keyword,
         mark: None,
         width: None,
+        fitted: None,
         choices: Vec::new(),
     }
 }
@@ -55,6 +56,7 @@ pub fn mark(out: &mut Vec<Token>, kind: LayoutKind, width: Option<usize>) -> boo
         keyword: true,
         mark: Some(kind),
         width,
+        fitted: None,
         choices: Vec::new(),
     });
     true
@@ -71,6 +73,7 @@ pub fn choices(out: &mut Vec<Token>, mut choices: Vec<Vec<Token>>) {
             keyword: true,
             mark: None,
             width: None,
+            fitted: None,
             choices,
         });
     }

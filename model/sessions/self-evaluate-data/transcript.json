@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-evaluate-data/before.tuml",
+  "change": "A parameter of the library may be data of the caller's language, such as the dictionaries that hold facts.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Interface, version 1.\n\nReplace:\n  A Base is one of:\n  > The kind of value a field or a parameter holds: one of the model's\n  > values, or a value of a named choice or record.\n    - TruthValue\n    - Integer\n    - TextValue\n    - Named\n    - Data\n      > A text of a kind of its own, which holds JSON: a binding takes the\n      > lists and dictionaries of its language and writes them so.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

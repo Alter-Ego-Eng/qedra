@@ -1,19 +1,22 @@
 //! Transformations read by the parser compiled from their printing grammar
 //! (step 56b, `generated/self/rust/transformation_parser.rs`), back to back
-//! with the hand-written transformation parser on every transformation of
-//! the repository (`model/`, the documentation's examples, the
-//! transformations written in Rust sources) and on malformed ones. The
-//! compiled parser reads the head, derived attributes, refusals, mappings,
-//! sources and items; the values and conditions are left to the
-//! hand-written parser (`? parsed term, condition, primary ?`).
+//! with the hand-written reader it replaced (the oracle, [`super`]) on every
+//! transformation of the repository (`model/`, the documentation's
+//! examples, the transformations written in Rust sources), on malformed
+//! ones, and on every part of the repository's broken in one word.
 //!
-//! What both read is the same transformation. Their errors are compared
-//! too, and the differences are those the grammar's own words make: they
-//! are listed in [`DIFFERENT`], each with why, so that a new one fails.
+//! What both read is the same transformation. No error of the compiled
+//! parser is worse ([`as_good`]): it is at the same place and says all the
+//! hand-written one's says, or it is further, or it is listed in
+//! [`BETTER`] with why. Recovering, its first error is the same, and every
+//! part and item without an error is read.
 
 use std::path::{Path, PathBuf};
 
-use tuml::tuml::transformation::{is_transformation, parse, reading::read};
+use crate::transformation::Transformation;
+use crate::tuml::lexer::{Token, tokenize};
+use crate::tuml::transformation::{is_transformation, reading};
+use crate::tuml::{Error, transformation};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
@@ -136,7 +139,7 @@ fn corpus() -> Vec<(String, String)> {
     }
     let mut sources = Vec::new();
     files(&root.join("crates"), "rs", &mut sources);
-    sources.retain(|f| !f.ends_with("tests/transformation_read.rs"));
+    sources.retain(|f| !f.ends_with("by_hand/back_to_back.rs"));
     for f in sources {
         let text = std::fs::read_to_string(&f).unwrap();
         for (n, l) in literals(&text).into_iter().enumerate() {
@@ -198,126 +201,200 @@ const ODD: &[&str] = &[
     "Transformation T, version 1, from A to B.\n\nMake an X from a Part.\nMake\n",
 ];
 
-/// The differences the compiled parser's errors are known to have, each
-/// a part of the error message by hand and the compiled one's: where the
-/// hand-written parser says more than the grammar's words, or reads an
-/// order the grammar does not write.
-const DIFFERENT: &[(&str, &str, &str)] = &[
-    // After the head, the hand-written parser names every word that may
-    // come; the grammar reads derived attributes, then refusals, then
-    // mappings until the end, so says what a mapping begins with.
-    (
-        "expected \"The\", \"Refuse\", \"Make\" or the end of the text",
-        "expected \"Make\"",
-        "the parts of a transformation in another order, or junk",
-    ),
-    // The punctuation of a mapping, a refusal and a label: the
-    // hand-written parser says what comes with it.
-    (
-        "expected \":\" (or \".\" when the made class has no attributes)",
-        "expected \":\" or \".\"",
-        "a mapping's colon",
-    ),
-    (
-        "expected \":\" and the reason",
-        "expected \":\"",
-        "a refusal's colon",
-    ),
-    (
-        "expected \",\" after the label",
-        "expected \",\"",
-        "a label's comma",
-    ),
-    (
-        "expected \"-\" and an attribute of the made class",
-        "expected \"-\"",
-        "a mapping with no item",
-    ),
-    // A label is told by its comma and `the`; an optional part is entered
-    // by its first word, so the compiled parser reads a label after any
-    // comma there.
-    (
-        "expected \"from\", found \",\"",
-        "expected \"the\"",
-        "a comma without a label",
-    ),
-];
+/// Where the two say different things, and the compiled parser's is the
+/// better: what each says, and why.
+const BETTER: &[(&str, &str, &str)] = &[(
+    "expected \"from\", found \",\"",
+    "expected \"the\" and the label of the mapping",
+    "after a comma a label is meant, and must begin with `the`",
+)];
 
-/// Whether the compiled parser refuses, where the hand-written parser
-/// reads it, a transformation whose parts are in another order than the
-/// grammar writes them (derived attributes, refusals, then mappings).
-fn out_of_order(e: &tuml::tuml::Error) -> bool {
-    e.message == "expected \"Make\", found \"The\""
-        || e.message == "expected \"Make\", found \"Refuse\""
+/// What an error says it expected (`"a" or "b"`), and what it found.
+fn parts(message: &str) -> (Vec<&str>, &str) {
+    let (expected, found) = message
+        .strip_prefix("expected ")
+        .and_then(|m| m.split_once(", found "))
+        .unwrap_or((message, ""));
+    (expected.split('"').skip(1).step_by(2).collect(), found)
 }
 
-/// The difference between the two parsers on `text`, if any, and whether
-/// it is a known one.
-fn compare(text: &str) -> Option<(String, bool)> {
-    match (parse(text), read(text)) {
-        (Ok(a), Ok(b)) if a == b => None,
-        (Ok(a), Ok(b)) => Some((format!("read otherwise:\n{a:?}\n{b:?}"), false)),
-        (Err(a), Err(b)) if (a.pos, &a.message) == (b.pos, &b.message) => None,
+/// Whether the compiled parser's error is as good as the hand-written one's.
+fn as_good(hand: &Error, compiled: &Error) -> bool {
+    if BETTER
+        .iter()
+        .any(|(h, c, _)| hand.message.contains(h) && compiled.message.contains(c))
+    {
+        return true;
+    }
+    if compiled.pos != hand.pos {
+        return compiled.pos > hand.pos;
+    }
+    let (h, hf) = parts(&hand.message);
+    let (c, cf) = parts(&compiled.message);
+    hand.message == compiled.message || !h.is_empty() && hf == cf && h.iter().all(|w| c.contains(w))
+}
+
+fn read(text: &str) -> Result<Transformation, Error> {
+    reading::parse(&tokenize(text)?)
+}
+
+/// How the compiled parser's reading of `tokens` is worse than the
+/// hand-written one's, if it is; `known` counts the messages that differ.
+fn worse(tokens: &[Token], known: &mut usize) -> Option<String> {
+    let (hand, compiled) = (super::parse(tokens), reading::parse(tokens));
+    let (read, errors) = reading::parse_recovering(tokens);
+    if errors.first() != compiled.as_ref().err() {
+        return Some(format!(
+            "recovering, another first error: {errors:?}\n{:?}",
+            compiled.err()
+        ));
+    }
+    match (&hand, &compiled) {
+        (Ok(a), Ok(b)) if a == b && read.as_ref() == Some(b) => None,
+        (Ok(a), Ok(b)) => Some(format!("read otherwise:\n{a:?}\n{b:?}\n{read:?}")),
         (Err(a), Err(b)) => {
-            let known = (a.pos == b.pos || a.message.starts_with(DIFFERENT[5].0))
-                && DIFFERENT
-                    .iter()
-                    .any(|(h, c, _)| a.message.starts_with(h) && b.message.starts_with(c));
-            Some((format!("errors differ:\n  {a}\n  {b}"), known))
+            *known += usize::from(a != b);
+            (!as_good(a, b)).then(|| format!("a worse error:\n  {a}\n  {b}"))
         }
-        (Ok(_), Err(e)) => Some((
-            format!("refused by the compiled parser only: {e}"),
-            out_of_order(&e),
-        )),
-        (Err(e), Ok(_)) => Some((
-            format!("refused by the hand-written parser only: {e}"),
-            false,
-        )),
+        (Ok(_), Err(e)) => Some(format!("refused by the compiled parser only: {e}")),
+        (Err(e), Ok(_)) => Some(format!("refused by the hand-written parser only: {e}")),
     }
 }
 
 #[test]
-fn the_compiled_parser_reads_every_transformation_as_the_hand_written_one() {
+fn every_transformation_is_read_the_same() {
     let corpus = corpus();
     let models = corpus
         .iter()
         .filter(|(at, _)| at.ends_with(".tuml"))
         .count();
     assert!(models >= 8, "{models} transformation files");
-    let mut differences = Vec::new();
-    let mut known = Vec::new();
-    let mut read_ok = 0;
-    for (at, text) in &corpus {
-        if parse(text).is_ok() {
-            read_ok += 1;
-        }
-        match compare(text) {
-            Some((d, true)) => known.push(format!("{at}: {d}")),
-            Some((d, false)) => differences.push(format!("{at}: {d}")),
-            None => {}
-        }
-    }
-    for (n, text) in ODD.iter().enumerate() {
-        match compare(text) {
-            Some((d, true)) => known.push(format!("odd {}: {d}", n + 1)),
-            Some((d, false)) => differences.push(format!("odd {}: {text:?}: {d}", n + 1)),
-            None => {}
-        }
+    let (mut found, mut known, mut read_ok) = (Vec::new(), 0, 0);
+    let odd = ODD
+        .iter()
+        .enumerate()
+        .map(|(n, t)| (format!("odd {}", n + 1), t.to_string()));
+    for (at, text) in corpus.iter().cloned().chain(odd) {
+        let Ok(tokens) = tokenize(&text) else {
+            continue;
+        };
+        read_ok += usize::from(super::parse(&tokens).is_ok());
+        found.extend(worse(&tokens, &mut known).map(|w| format!("{at}: {w}")));
     }
     eprintln!(
-        "{} transformations ({read_ok} read), {} odd ones; {} known differences:\n{}",
+        "{} transformations, {} odd ones, {read_ok} read; {known} messages differ",
         corpus.len(),
-        ODD.len(),
-        known.len(),
-        known.join("\n")
+        ODD.len()
     );
     assert!(read_ok > 10, "{read_ok} transformations read");
-    assert!(
-        differences.is_empty(),
-        "{} differences:\n{}",
-        differences.len(),
-        differences.join("\n")
+    assert!(found.is_empty(), "{}:\n{}", found.len(), found.join("\n"));
+}
+
+/// The parts of a transformation, each with the head before it.
+fn alone(text: &str) -> Vec<String> {
+    let mut parts = text.split("\n\n");
+    let head = parts.next().unwrap_or("");
+    std::iter::once(format!("{head}\n"))
+        .chain(parts.map(|p| format!("{}\n\n{p}\n", head.lines().next().unwrap_or(""))))
+        .collect()
+}
+
+/// The words and punctuation of `text` outside descriptions, with where
+/// they are.
+fn words(text: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        if !line.trim_start().starts_with('>') {
+            let mut from = None;
+            for (i, c) in line.char_indices() {
+                if c.is_alphanumeric() || c == '"' {
+                    from.get_or_insert(i);
+                    continue;
+                }
+                if let Some(f) = from.take() {
+                    out.push((at + f, &line[f..i]));
+                }
+                if ":,.()-".contains(c) {
+                    out.push((at + i, &line[i..i + 1]));
+                }
+            }
+        }
+        at += line.len();
+    }
+    out
+}
+
+/// Every part of the corpus broken in one word: left out, doubled,
+/// misspelt, or another one in its place.
+#[test]
+fn broken_transformations_are_refused_as_well() {
+    let (mut tried, mut refused, mut known) = (0, 0, 0);
+    let mut found = Vec::new();
+    for (at, text) in corpus() {
+        for part in alone(&text) {
+            let words = words(&part);
+            for (n, (i, w)) in words.iter().enumerate() {
+                let broken = |by: &str| format!("{}{by}{}", &part[..*i], &part[i + w.len()..]);
+                let t = match (n + part.len()) % 6 {
+                    0 | 1 => broken(""),
+                    2 => broken(&format!("{w} {w}")),
+                    3 => broken("foo"),
+                    4 => broken("Foo"),
+                    _ => broken(words[(n * 7 + 3) % words.len()].1),
+                };
+                let Ok(tokens) = tokenize(&t) else { continue };
+                tried += 1;
+                refused += usize::from(super::parse(&tokens).is_err());
+                if let Some(why) = worse(&tokens, &mut known)
+                    && found.len() < 40
+                {
+                    found.push(format!("{at} {w:?}: {why}\n{t}"));
+                }
+            }
+        }
+    }
+    eprintln!("{tried} broken parts, {refused} refused, {known} messages differ");
+    assert!(tried > 5000, "{tried}");
+    assert!(found.is_empty(), "{}", found.join("\n\n"));
+}
+
+/// Every error is reported at once, each at its place, and what has no
+/// error is read.
+#[test]
+fn reading_goes_on_after_an_error() {
+    let text = "Transformation T, version 1, from A to B.\n\n\
+        The n of a Part 1.\n\n\
+        The m of a Part is 2.\n\n\
+        Refuse a Part when the m of the part is equal to 1: \"one\".\n\n\
+        Make an X from a Part:\n  - name the name of the part\n  - size: 3\n  - m:\n  - n: 4\n\n\
+        Junk.\n\n\
+        Make a Y from a Part.\n";
+    let errors: Vec<String> = transformation::parse_all(text)
+        .unwrap_err()
+        .iter()
+        .map(|e| e.to_string())
+        .collect();
+    assert_eq!(
+        errors,
+        [
+            "line 3, column 17: expected \"is\" or \"are\", found 1",
+            "line 7, column 15: expected \"if\", found \"when\"",
+            "line 10, column 10: expected \":\", found \"the\"",
+            "line 13, column 3: expected a value, found \"-\"",
+            "line 15, column 1: expected \"The\", \"Refuse\", \"Make\" or the end of the text, found \"Junk\"",
+        ]
     );
+    let (read, _) = reading::parse_recovering(&tokenize(text).unwrap());
+    let read = read.unwrap();
+    assert_eq!((read.derived.len(), read.refusals.len()), (1, 0));
+    assert_eq!(read.mappings.len(), 2);
+    let fields: Vec<&str> = read.mappings[0]
+        .items
+        .iter()
+        .map(|i| i.field.as_str())
+        .collect();
+    assert_eq!(fields, ["size", "n"]);
 }
 
 /// The grammar is read, with its values and conditions left to the
@@ -328,21 +405,21 @@ fn the_compiled_parser_reads_every_transformation_as_the_hand_written_one() {
 fn the_transformation_grammar_checks_for_reading() {
     let text =
         std::fs::read_to_string(format!("{ROOT}/model/grammar/transformation.print.ebnf")).unwrap();
-    let g = tuml::grammar::printing::parse_ebnf("transformation.print", &text).unwrap();
+    let g = crate::grammar::printing::parse_ebnf("transformation.print", &text).unwrap();
     assert_eq!(g.parsed, ["term", "condition", "primary"]);
-    assert!(tuml::grammar::reading::is_read(&g));
-    assert_eq!(tuml::grammar::reading::check(&g), Vec::<String>::new());
+    assert!(crate::grammar::reading::is_read(&g));
+    assert_eq!(crate::grammar::reading::check(&g), Vec::<String>::new());
     // Left to the grammar, the values cannot be read: a condition begins
     // with a value whose end only the words after it tell.
     let mut whole = g.clone();
     whole.parsed.clear();
-    let found = tuml::grammar::reading::check(&whole);
+    let found = crate::grammar::reading::check(&whole);
     assert!(
         found.iter().any(|f| f.starts_with("condition: ")),
         "{found:?}"
     );
     // Printed, the grammar keeps the mark.
-    assert!(tuml::grammar::printing::to_ebnf(&g).contains("? parsed term, condition, primary ?"));
+    assert!(crate::grammar::printing::to_ebnf(&g).contains("? parsed term, condition, primary ?"));
 }
 
 /// Work to compare the parsers by (instructions: `valgrind
@@ -366,7 +443,7 @@ mod timing {
         let texts = texts();
         for _ in 0..10 {
             for t in &texts {
-                let _ = parse(t);
+                let _ = tokenize(t).map(|t| super::super::parse(&t));
             }
         }
     }

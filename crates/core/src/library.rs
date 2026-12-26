@@ -11,10 +11,10 @@
 //! the reading of one text: it runs to its end on its thread, unheard, which
 //! the limits on size and nesting keep bounded.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{RecvTimeoutError, channel};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use qed_mda::Profile;
@@ -25,6 +25,7 @@ use qed_model::tuml;
 use serde_json::{Value, json};
 
 use crate::contract::Run;
+use crate::evaluating::{self, Prepared};
 use crate::found::{Asked, Found};
 use crate::gate::{Gate, ProcessGate, Tools, canonical_text};
 use crate::reading::Content;
@@ -51,6 +52,9 @@ pub struct Library {
     gate: Option<Arc<dyn Gate>>,
     settings: Settings,
     watch: Option<Watch>,
+    /// The models ready to be evaluated, by name: read and checked once, as
+    /// the texts never change.
+    prepared: Arc<Mutex<BTreeMap<String, Arc<Prepared>>>>,
 }
 
 impl std::fmt::Debug for Library {
@@ -99,6 +103,7 @@ impl Library {
             ("text_bytes", settings.text_bytes, 1 << 26),
             ("total_bytes", settings.total_bytes, 1 << 30),
             ("nesting", settings.nesting, 1000),
+            ("steps", settings.steps, 1_000_000_000),
         ] {
             if !(1..=most).contains(&value) {
                 return Err(misuse(format!("{name} is {value}, not from 1 to {most}")));
@@ -109,6 +114,7 @@ impl Library {
             gate,
             settings,
             watch: None,
+            prepared: Arc::default(),
         })
     }
 
@@ -719,5 +725,72 @@ impl Operations for Library {
             Detail::Full => tuml::Detail::Full,
         };
         self.made(move |ws, _| reading::context(ws, &file, detail))
+    }
+
+    fn evaluate(
+        &self,
+        file: &str,
+        facts: &str,
+        closed: bool,
+        personal: bool,
+    ) -> Result<Evaluated, Failure> {
+        let (name, facts) = (file.to_string(), facts.to_string());
+        let prepared = Arc::clone(&self.prepared);
+        let options = qed_evaluate::Options {
+            steps: self.settings.steps.unsigned_abs(),
+            personal,
+        };
+        // A call that panicked holds nothing half made: a model is put here
+        // once it is ready.
+        let ready = |m: &Mutex<BTreeMap<String, Arc<Prepared>>>, name: &str| {
+            let map = m.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            map.get(name).cloned()
+        };
+        let work = move |ws: &Workspace, tools: &Tools<'_>| {
+            let model = match ready(&prepared, &name) {
+                Some(model) => model,
+                None => {
+                    let model = Arc::new(evaluating::prepare(ws, &name, tools)?);
+                    let mut map = prepared
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    map.insert(name.clone(), Arc::clone(&model));
+                    model
+                }
+            };
+            clock::look();
+            let e = evaluating::evaluate(&model, &facts, closed, options)?;
+            let j = judged(&model.found, tools)?;
+            let json = e.render(&model, &name, crate::report::Format::Json, tools)?;
+            Ok(Evaluated {
+                verdict: j.verdict,
+                gate: j.gate,
+                problems: j.problems,
+                misfits: e.misfits,
+                judgements: e.judgements,
+                json,
+            })
+        };
+        // The texts were read within the limits when the model was.
+        let known = ready(&self.prepared, file).is_some();
+        let done = if known {
+            self.call(work)
+        } else {
+            self.read(&[], work)
+        };
+        match done? {
+            Err(Error::Refused { problems, .. }) => {
+                let (json, problems) = or_fault(refused(&Run::new("evaluate", file), problems))?;
+                Ok(Evaluated {
+                    verdict: Verdict::Fails,
+                    gate: None,
+                    problems,
+                    misfits: Vec::new(),
+                    judgements: Vec::new(),
+                    json,
+                })
+            }
+            done => or_fault(done),
+        }
     }
 }

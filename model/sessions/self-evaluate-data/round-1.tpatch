@@ -1,0 +1,13 @@
+Patch for Interface, version 1.
+
+Replace:
+  A Base is one of:
+  > The kind of value a field or a parameter holds: one of the model's
+  > values, or a value of a named choice or record.
+    - TruthValue
+    - Integer
+    - TextValue
+    - Named
+    - Data
+      > A text of a kind of its own, which holds JSON: a binding takes the
+      > lists and dictionaries of its language and writes them so.

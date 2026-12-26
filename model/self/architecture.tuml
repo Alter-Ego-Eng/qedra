@@ -299,11 +299,14 @@ The Part LanguageGrammar has:
   - models: "model/self/grammars.tuml"
 
 The Part PythonMcpCartridge has:
-> Python MCP servers: a model's library operations served as tools,
-> with their contracts, around a wrapper the team writes.
+> Python MCP servers: a model's library operations served as tools, with
+> their contracts, around a wrapper the team writes. The crate gives the
+> transformations their inputs and checks that the profile's names are
+> Python's; what is the same for every model is in its templates.
   - path: "crates/cartridges/python-mcp"
   - making: Handwritten
-  - uses: "crates/cartridge-api", "crates/mda" and "crates/model"
+  - models: "model/transformations/tool-server.tuml", "model/transformations/python-mcp.tuml" and "model/grammar/python.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"
   - next: "56c"
 
 The Part PythonFirestoreCartridge has:
@@ -356,7 +359,7 @@ The Part Core has:
   - path: "crates/core"
   - making: Handwritten
   - models: "model/self/library.tuml"
-  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:
 > The hand-written runtime of the Python binding (step 60b), which the
@@ -375,3 +378,14 @@ The Part Ask has:
   - making: Handwritten
   - models: "model/self/questions.tuml", "model/self/answers.tuml", "model/grammar/question.print.ebnf" and "model/grammar/answer.print.ebnf"
   - uses: "crates/cartridge-api", "crates/model" and "crates/sim"
+
+The Part Evaluator has:
+> The evaluator of rules on facts that may be partly unknown (step 60b):
+> a port, every answer checked against its contract in debug builds and
+> compared with the gate's evaluator of instances on every model. The
+> interpreter of events is not used: it holds the values of fixed-size
+> targets only, without links, texts, decimals or unknown values.
+  - path: "crates/evaluate"
+  - making: Port
+  - models: "model/self/interpreters.tuml" and "model/self/library.tuml"
+  - uses: "crates/model"

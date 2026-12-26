@@ -89,8 +89,9 @@ no names are recorded, only a participant number and the group.
    with a worked example not used in the tasks.
 2. Six tasks, one at a time, in the booklet's shuffled order. For each:
    accept or reject; if reject, which element and why; confidence from 1 to
-   5. Time is measured from opening the task to the verdict. No time limit;
-   a soft reminder at 8 minutes.
+   5, and how easy the change was to understand from 1 to 5. Time is measured
+   from opening the task to the verdict. No time limit; a soft reminder at 8
+   minutes.
 3. After the tasks: a usability questionnaire per condition (SUS, ten items)
    and NASA-TLX (raw), then an open question on what helped and what got in
    the way.
@@ -106,6 +107,9 @@ renders the Mermaid diagrams), on the same screen size for everyone.
   fixed effect and participant and task as random effects; time: the same
   with log-time. Report each rate with a 95% interval per condition and
   task, not only the test.
+- Calibration: confidence and perceived ease against the correct verdict, per
+  condition. A form that people find clear and are sure of, and are wrong with, is
+  worse than one they find hard: the page must not make a change look understood.
 - H3 and H4 are checked task by task (t5, t4 and t6), with their intervals:
   there are too few such tasks for a pooled test.
 - The analysis plan is fixed before the main study; the pilot's data are

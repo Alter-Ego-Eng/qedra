@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-tools/before.tuml",
+  "change": "The python-mcp cartridge is two transformations and the printing grammar of Python; its crate gives them their inputs (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part PythonMcpCartridge has:\n  > Python MCP servers: a model's library operations served as tools, with\n  > their contracts, around a wrapper the team writes. The crate gives the\n  > transformations their inputs and checks that the profile's names are\n  > Python's; what is the same for every model is in its templates.\n    - path: \"crates/cartridges/python-mcp\"\n    - making: Handwritten\n    - models: \"model/transformations/tool-server.tuml\", \"model/transformations/python-mcp.tuml\" and \"model/grammar/python.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/mda\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

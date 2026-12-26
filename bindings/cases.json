@@ -65,5 +65,14 @@
       {"operation": "apply", "arguments": {"file": "{file}", "patch": "{patch}", "fix": true}, "command": ["apply", "{file}", "patch", "--dry-run", "--fix", "--format", "json"], "gives": "json"},
       {"operation": "review", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--review", "page.md"], "gives": "page", "written": "page.md"}
     ]
+  },
+  {
+    "directory": "bindings/facts",
+    "files": ".tuml",
+    "facts": true,
+    "calls": [
+      {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}"}, "command": ["evaluate", "{file}", "facts.json", "--format", "json"], "gives": "json"},
+      {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}", "closed": true, "personal": true}, "command": ["evaluate", "{file}", "facts.json", "--closed", "--personal", "--format", "json"], "gives": "json"}
+    ]
   }
 ]

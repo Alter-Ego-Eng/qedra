@@ -8,8 +8,8 @@ repository.
 
 The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),
-`apply`, `merge`, `review`, `ir_lower`, `lower`, `generate` (`qed gen`), `render` and
-`context`. They are a model,
+`apply`, `merge`, `review`, `ir_lower`, `lower`, `generate` (`qed gen`), `render`,
+`context` and [`evaluate`](evaluate.md). They are a model,
 [`model/self/library.tuml`](../../model/self/library.tuml), from which come the
 [reference of the library](../reference/library.md) and every
 binding.
@@ -166,6 +166,7 @@ The settings limit what a text may ask for. Each has a default:
 | `text_bytes` | 4 MiB | one text |
 | `total_bytes` | 32 MiB | all the texts together |
 | `nesting` | 300 | the operators and parentheses of one sentence |
+| `steps` | 1000000 | the work of one rule on one object in [`evaluate`](evaluate.md): beyond, it is undecided |
 
 A model whose derived values and calls would take too much memory once
 written out (each twice the one before) is refused with a problem.

@@ -216,6 +216,167 @@ def FailureKind.description : FailureKind → _root_.String
   | .GateFailed => "The gate cannot be run, or is not of this version."
   | .Fault => "A fault of qed."
 
+/-- What a rule or a preference gives on an object. -/
+inductive Outcome where
+  /-- Whatever the unknown values are. -/
+  | Holds
+  /-- Whatever the unknown values are. -/
+  | Fails
+  /-- It depends on a value that is not known, or cannot be computed. -/
+  | Undecided
+  /-- A preference that does not apply to the object. -/
+  | NotApplicable
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Outcome where
+  toJson
+    | .Holds => .str "Holds"
+    | .Fails => .str "Fails"
+    | .Undecided => .str "Undecided"
+    | .NotApplicable => .str "NotApplicable"
+
+instance : FromJson Outcome where
+  fromJson?
+    | .str "Holds" => .ok .Holds
+    | .str "Fails" => .ok .Fails
+    | .str "Undecided" => .ok .Undecided
+    | .str "NotApplicable" => .ok .NotApplicable
+    | _ => .error "expected a Outcome"
+
+/-- Every value, in the order of the model. -/
+def Outcome.all : _root_.List Outcome :=
+  [.Holds, .Fails, .Undecided, .NotApplicable]
+
+/-- The value's name in the model. -/
+def Outcome.name : Outcome → _root_.String
+  | .Holds => "Holds"
+  | .Fails => "Fails"
+  | .Undecided => "Undecided"
+  | .NotApplicable => "NotApplicable"
+
+/-- The value's description in the model (empty if it has none). -/
+def Outcome.description : Outcome → _root_.String
+  | .Holds => "Whatever the unknown values are."
+  | .Fails => "Whatever the unknown values are."
+  | .Undecided => "It depends on a value that is not known, or cannot be computed."
+  | .NotApplicable => "A preference that does not apply to the object."
+
+/-- What a comparison asks of the value measured. -/
+inductive Relation where
+  /-- To be its bound. -/
+  | Equal
+  /-- Not to be its bound. -/
+  | Different
+  /-- To be below its bound; a time, before it. -/
+  | Less
+  /-- To be its bound or below; a time, not after it. -/
+  | AtMost
+  /-- To be above its bound; a time, after it. -/
+  | More
+  /-- To be its bound or above; a time, not before it. -/
+  | AtLeast
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Relation where
+  toJson
+    | .Equal => .str "Equal"
+    | .Different => .str "Different"
+    | .Less => .str "Less"
+    | .AtMost => .str "AtMost"
+    | .More => .str "More"
+    | .AtLeast => .str "AtLeast"
+
+instance : FromJson Relation where
+  fromJson?
+    | .str "Equal" => .ok .Equal
+    | .str "Different" => .ok .Different
+    | .str "Less" => .ok .Less
+    | .str "AtMost" => .ok .AtMost
+    | .str "More" => .ok .More
+    | .str "AtLeast" => .ok .AtLeast
+    | _ => .error "expected a Relation"
+
+/-- Every value, in the order of the model. -/
+def Relation.all : _root_.List Relation :=
+  [.Equal, .Different, .Less, .AtMost, .More, .AtLeast]
+
+/-- The value's name in the model. -/
+def Relation.name : Relation → _root_.String
+  | .Equal => "Equal"
+  | .Different => "Different"
+  | .Less => "Less"
+  | .AtMost => "AtMost"
+  | .More => "More"
+  | .AtLeast => "AtLeast"
+
+/-- The value's description in the model (empty if it has none). -/
+def Relation.description : Relation → _root_.String
+  | .Equal => "To be its bound."
+  | .Different => "Not to be its bound."
+  | .Less => "To be below its bound; a time, before it."
+  | .AtMost => "To be its bound or below; a time, not after it."
+  | .More => "To be above its bound; a time, after it."
+  | .AtLeast => "To be its bound or above; a time, not before it."
+
+/-- Why something is not decided. -/
+inductive Cause where
+  /-- A value the facts say is unknown, with their reason. -/
+  | Unknown
+  /-- A value or a link the facts do not speak of. -/
+  | NotGiven
+  /-- A value given that does not fit the model: a misfit says why. -/
+  | Unfit
+  /-- The rule takes more steps than the settings allow. -/
+  | TooMuchWork
+  /-- What the rule computes has no exact value: a division by zero, a
+    root, a number beyond 128 bits. -/
+  | NoValue
+  /-- The rule calls an operation the model does not define, or takes
+    parameters, which facts do not give. -/
+  | NotDefined
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Cause where
+  toJson
+    | .Unknown => .str "Unknown"
+    | .NotGiven => .str "NotGiven"
+    | .Unfit => .str "Unfit"
+    | .TooMuchWork => .str "TooMuchWork"
+    | .NoValue => .str "NoValue"
+    | .NotDefined => .str "NotDefined"
+
+instance : FromJson Cause where
+  fromJson?
+    | .str "Unknown" => .ok .Unknown
+    | .str "NotGiven" => .ok .NotGiven
+    | .str "Unfit" => .ok .Unfit
+    | .str "TooMuchWork" => .ok .TooMuchWork
+    | .str "NoValue" => .ok .NoValue
+    | .str "NotDefined" => .ok .NotDefined
+    | _ => .error "expected a Cause"
+
+/-- Every value, in the order of the model. -/
+def Cause.all : _root_.List Cause :=
+  [.Unknown, .NotGiven, .Unfit, .TooMuchWork, .NoValue, .NotDefined]
+
+/-- The value's name in the model. -/
+def Cause.name : Cause → _root_.String
+  | .Unknown => "Unknown"
+  | .NotGiven => "NotGiven"
+  | .Unfit => "Unfit"
+  | .TooMuchWork => "TooMuchWork"
+  | .NoValue => "NoValue"
+  | .NotDefined => "NotDefined"
+
+/-- The value's description in the model (empty if it has none). -/
+def Cause.description : Cause → _root_.String
+  | .Unknown => "A value the facts say is unknown, with their reason."
+  | .NotGiven => "A value or a link the facts do not speak of."
+  | .Unfit => "A value given that does not fit the model: a misfit says why."
+  | .TooMuchWork => "The rule takes more steps than the settings allow."
+  | .NoValue => "What the rule computes has no exact value: a division by zero, a\nroot, a number beyond 128 bits."
+  | .NotDefined => "The rule calls an operation the model does not define, or takes\nparameters, which facts do not give."
+
 /-- Why a call gave no result. -/
 structure Failure where
   kind : FailureKind
@@ -248,6 +409,9 @@ structure Settings where
   totalBytes : Int
   /-- How many operators and parentheses one sentence may hold. -/
   nesting : Int
+  /-- The most steps one rule may take on one object; beyond, it is
+    undecided. A step reads one value or one part of a rule. -/
+  steps : Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Settings where
@@ -257,7 +421,8 @@ instance : ToJson Settings where
     ("milliseconds", toJson x.milliseconds),
     ("textBytes", toJson x.textBytes),
     ("totalBytes", toJson x.totalBytes),
-    ("nesting", toJson x.nesting)]
+    ("nesting", toJson x.nesting),
+    ("steps", toJson x.steps)]
 
 instance : FromJson Settings where
   fromJson? j := do
@@ -267,7 +432,8 @@ instance : FromJson Settings where
       milliseconds := (← j.getWith fromJson? "milliseconds"),
       textBytes := (← j.getWith fromJson? "textBytes"),
       totalBytes := (← j.getWith fromJson? "totalBytes"),
-      nesting := (← j.getWith fromJson? "nesting") }
+      nesting := (← j.getWith fromJson? "nesting"),
+      steps := (← j.getWith fromJson? "steps") }
 
 /-- A place in a text. -/
 structure Location where
@@ -757,6 +923,209 @@ instance : FromJson Merged where
       notes := (← j.getWith (Json.toArray fromJson?) "notes"),
       json := (← j.getWith fromJson? "json") }
 
+/-- A fact that does not fit the model. The value is read as unknown. -/
+structure Misfit where
+  object : String
+  /-- The attribute or the end, as the model names it. -/
+  feature : Option String
+  /-- The rule of the diagnostics catalogue it breaks (`I.Range`). -/
+  rule : String
+  message : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Misfit where
+  toJson x := .obj #[
+    ("object", toJson x.object),
+    ("feature", (Json.ofOption toJson) x.feature),
+    ("rule", toJson x.rule),
+    ("message", toJson x.message)]
+
+instance : FromJson Misfit where
+  fromJson? j := do
+    return {
+      object := (← j.getWith fromJson? "object"),
+      feature := (← j.getWith (Json.toOption fromJson?) "feature"),
+      rule := (← j.getWith fromJson? "rule"),
+      message := (← j.getWith fromJson? "message") }
+
+/-- One way out of a choice: a rule that asks for one of several things, as
+  `or` does, is met by any one of them. To put a rule right, take one way of
+  each choice and put right every finding of that way. -/
+structure Way where
+  /-- Which choice of the rule, from 1. -/
+  choice : Int
+  /-- Which way out of it, from 1. -/
+  way : Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Way where
+  toJson x := .obj #[
+    ("choice", toJson x.choice),
+    ("way", toJson x.way)]
+
+instance : FromJson Way where
+  fromJson? j := do
+    return {
+      choice := (← j.getWith fromJson? "choice"),
+      way := (← j.getWith fromJson? "way") }
+
+/-- What failed: a comparison, or a condition that compares nothing. -/
+structure Finding where
+  /-- In the words of the model (`the tread is at least 28`). -/
+  condition : String
+  /-- What it was read on within lists, outermost first: an object by its
+    name, a value by its place (`2`). -/
+  path : Array String
+  /-- The object whose attribute is measured. -/
+  object : Option String
+  /-- The attribute measured, by its identifier (`Step.tread`), when the
+    value is one attribute's. -/
+  feature : Option String
+  /-- The value, as the model writes values; none for no value, and for one
+    that is not shown. -/
+  measured : Option String
+  /-- What was asked of it; none for a condition that compares nothing. -/
+  relation : Option Relation
+  bound : Option String
+  /-- Of the value and its bound (`centimetres`). -/
+  unit : Option String
+  /-- How far the value is from its bound, for numbers. -/
+  difference : Option String
+  /-- The choices it is part of, outermost first; none for a comparison that
+    has to hold whatever else does. -/
+  ways : Array Way
+  /-- Whether the values are personal data or secrets, and not shown. -/
+  hidden : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Finding where
+  toJson x := .obj #[
+    ("condition", toJson x.condition),
+    ("path", (Json.ofArray toJson) x.path),
+    ("object", (Json.ofOption toJson) x.object),
+    ("feature", (Json.ofOption toJson) x.feature),
+    ("measured", (Json.ofOption toJson) x.measured),
+    ("relation", (Json.ofOption toJson) x.relation),
+    ("bound", (Json.ofOption toJson) x.bound),
+    ("unit", (Json.ofOption toJson) x.unit),
+    ("difference", (Json.ofOption toJson) x.difference),
+    ("ways", (Json.ofArray toJson) x.ways),
+    ("hidden", toJson x.hidden)]
+
+instance : FromJson Finding where
+  fromJson? j := do
+    return {
+      condition := (← j.getWith fromJson? "condition"),
+      path := (← j.getWith (Json.toArray fromJson?) "path"),
+      object := (← j.getWith (Json.toOption fromJson?) "object"),
+      feature := (← j.getWith (Json.toOption fromJson?) "feature"),
+      measured := (← j.getWith (Json.toOption fromJson?) "measured"),
+      relation := (← j.getWith (Json.toOption fromJson?) "relation"),
+      bound := (← j.getWith (Json.toOption fromJson?) "bound"),
+      unit := (← j.getWith (Json.toOption fromJson?) "unit"),
+      difference := (← j.getWith (Json.toOption fromJson?) "difference"),
+      ways := (← j.getWith (Json.toArray fromJson?) "ways"),
+      hidden := (← j.getWith fromJson? "hidden") }
+
+/-- What an undecided result depends on. -/
+structure Reason where
+  cause : Cause
+  object : Option String
+  /-- The attribute or the end, as the model names it. -/
+  feature : Option String
+  text : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Reason where
+  toJson x := .obj #[
+    ("cause", toJson x.cause),
+    ("object", (Json.ofOption toJson) x.object),
+    ("feature", (Json.ofOption toJson) x.feature),
+    ("text", toJson x.text)]
+
+instance : FromJson Reason where
+  fromJson? j := do
+    return {
+      cause := (← j.getWith fromJson? "cause"),
+      object := (← j.getWith (Json.toOption fromJson?) "object"),
+      feature := (← j.getWith (Json.toOption fromJson?) "feature"),
+      text := (← j.getWith fromJson? "text") }
+
+/-- A rule or a preference on an object. -/
+structure Judgement where
+  object : String
+  className : String
+  /-- The identifier of the rule or the preference (`Step.deepEnough`). -/
+  element : String
+  /-- As the model writes it (`deep enough`). -/
+  name : String
+  /-- A preference's; none for a rule. -/
+  weight : Option Int
+  outcome : Outcome
+  /-- What failed, when it fails. -/
+  findings : Array Finding
+  /-- What it depends on, when it is undecided. -/
+  reasons : Array Reason
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Judgement where
+  toJson x := .obj #[
+    ("object", toJson x.object),
+    ("className", toJson x.className),
+    ("element", toJson x.element),
+    ("name", toJson x.name),
+    ("weight", (Json.ofOption toJson) x.weight),
+    ("outcome", toJson x.outcome),
+    ("findings", (Json.ofArray toJson) x.findings),
+    ("reasons", (Json.ofArray toJson) x.reasons)]
+
+instance : FromJson Judgement where
+  fromJson? j := do
+    return {
+      object := (← j.getWith fromJson? "object"),
+      className := (← j.getWith fromJson? "className"),
+      element := (← j.getWith fromJson? "element"),
+      name := (← j.getWith fromJson? "name"),
+      weight := (← j.getWith (Json.toOption fromJson?) "weight"),
+      outcome := (← j.getWith fromJson? "outcome"),
+      findings := (← j.getWith (Json.toArray fromJson?) "findings"),
+      reasons := (← j.getWith (Json.toArray fromJson?) "reasons") }
+
+/-- What facts give on the rules of a model. A model that fails is not
+  evaluated: its problems say why. -/
+structure Evaluated where
+  /-- Of the model, not of the facts. -/
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  /-- Of the model. -/
+  problems : Array Problem
+  misfits : Array Misfit
+  /-- By object, in the order of the facts, then in the order of the model. -/
+  judgements : Array Judgement
+  /-- The result as `qed evaluate --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Evaluated where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("misfits", (Json.ofArray toJson) x.misfits),
+    ("judgements", (Json.ofArray toJson) x.judgements),
+    ("json", toJson x.json)]
+
+instance : FromJson Evaluated where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      misfits := (← j.getWith (Json.toArray fromJson?) "misfits"),
+      judgements := (← j.getWith (Json.toArray fromJson?) "judgements"),
+      json := (← j.getWith fromJson? "json") }
+
 /-! ## Rules -/
 
 /-- Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -785,5 +1154,14 @@ def Merged.aMergeThatPassesPassedAGate (x : Merged) : Prop :=
 
 instance (x : Merged) : Decidable (Merged.aMergeThatPassesPassedAGate x) := by
   unfold Merged.aMergeThatPassesPassedAGate; infer_instance
+
+/-- Rule "facts are evaluated on a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Evaluated.factsAreEvaluatedOnAModelThatPassedAGate (x : Evaluated) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Evaluated) : Decidable (Evaluated.factsAreEvaluatedOnAModelThatPassedAGate x) := by
+  unfold Evaluated.factsAreEvaluatedOnAModelThatPassedAGate; infer_instance
 
 end Qed.Library

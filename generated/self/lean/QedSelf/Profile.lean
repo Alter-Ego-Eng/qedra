@@ -290,6 +290,45 @@ def JsonShape.description : JsonShape → _root_.String
   | .Tagged => ""
   | .Canonical => ""
 
+/-- What a tool does to the world, as its annotations say. -/
+inductive ToolEffect where
+  /-- Changes nothing. -/
+  | ReadOnly
+  /-- Adds or changes things, never removing what it did not write. -/
+  | Writer
+  /-- May overwrite or remove what exists. -/
+  | Destructive
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ToolEffect where
+  toJson
+    | .ReadOnly => .str "ReadOnly"
+    | .Writer => .str "Writer"
+    | .Destructive => .str "Destructive"
+
+instance : FromJson ToolEffect where
+  fromJson?
+    | .str "ReadOnly" => .ok .ReadOnly
+    | .str "Writer" => .ok .Writer
+    | .str "Destructive" => .ok .Destructive
+    | _ => .error "expected a ToolEffect"
+
+/-- Every value, in the order of the model. -/
+def ToolEffect.all : _root_.List ToolEffect :=
+  [.ReadOnly, .Writer, .Destructive]
+
+/-- The value's name in the model. -/
+def ToolEffect.name : ToolEffect → _root_.String
+  | .ReadOnly => "ReadOnly"
+  | .Writer => "Writer"
+  | .Destructive => "Destructive"
+
+/-- The value's description in the model (empty if it has none). -/
+def ToolEffect.description : ToolEffect → _root_.String
+  | .ReadOnly => "Changes nothing."
+  | .Writer => "Adds or changes things, never removing what it did not write."
+  | .Destructive => "May overwrite or remove what exists."
+
 /-- Where and how the service is deployed. -/
 structure DeploymentSettings where
   target : DeploymentTarget
@@ -466,6 +505,159 @@ instance : FromJson TypeSettings where
       identity := (← j.getWith fromJson? "identity"),
       checks := (← j.getWith fromJson? "checks") }
 
+/-- A parameter added to every tool, given to the wrapper only: one of a
+  few words, with a default. -/
+structure ToolOptionSettings where
+  name : String
+  description : String
+  values : Array String
+  default : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ToolOptionSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("description", toJson x.description),
+    ("values", (Json.ofArray toJson) x.values),
+    ("default", toJson x.default)]
+
+instance : FromJson ToolOptionSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      description := (← j.getWith fromJson? "description"),
+      values := (← j.getWith (Json.toArray fromJson?) "values"),
+      default := (← j.getWith fromJson? "default") }
+
+/-- A factory `module:function` called once per call of a tool. -/
+structure ContextSettings where
+  module : String
+  function : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ContextSettings where
+  toJson x := .obj #[
+    ("module", toJson x.module),
+    ("function", toJson x.function)]
+
+instance : FromJson ContextSettings where
+  fromJson? j := do
+    return {
+      module := (← j.getWith fromJson? "module"),
+      function := (← j.getWith fromJson? "function") }
+
+structure ToolSetSettings where
+  name : String
+  tools : Array String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ToolSetSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("tools", (Json.ofArray toJson) x.tools)]
+
+instance : FromJson ToolSetSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      tools := (← j.getWith (Json.toArray fromJson?) "tools") }
+
+/-- The library's keyword for a parameter, when it is not its name. -/
+structure ArgumentSettings where
+  parameter : String
+  keyword : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ArgumentSettings where
+  toJson x := .obj #[
+    ("parameter", toJson x.parameter),
+    ("keyword", toJson x.keyword)]
+
+instance : FromJson ArgumentSettings where
+  fromJson? j := do
+    return {
+      parameter := (← j.getWith fromJson? "parameter"),
+      keyword := (← j.getWith fromJson? "keyword") }
+
+structure ToolSettings where
+  name : String
+  effect : ToolEffect
+  /-- Whether it reaches outside the server. -/
+  openWorld : Bool
+  /-- The library's function, when its name is not the tool's. -/
+  function : Option String
+  arguments : Array ArgumentSettings
+  /-- Whether the result may be absent. -/
+  optionalResult : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ToolSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("effect", toJson x.effect),
+    ("openWorld", toJson x.openWorld),
+    ("function", (Json.ofOption toJson) x.function),
+    ("arguments", (Json.ofArray toJson) x.arguments),
+    ("optionalResult", toJson x.optionalResult)]
+
+instance : FromJson ToolSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      effect := (← j.getWith fromJson? "effect"),
+      openWorld := (← j.getWith fromJson? "openWorld"),
+      function := (← j.getWith (Json.toOption fromJson?) "function"),
+      arguments := (← j.getWith (Json.toArray fromJson?) "arguments"),
+      optionalResult := (← j.getWith fromJson? "optionalResult") }
+
+/-- How an MCP server serves the model's operations (`[mcp]`). -/
+structure ToolServerSettings where
+  /-- The Python module that implements the operations. -/
+  library : String
+  /-- A Python module called around every tool. -/
+  wrapper : Option String
+  /-- The server's name, as clients see it; none: the model's name. -/
+  server : Option String
+  options : Array ToolOptionSettings
+  context : Option ContextSettings
+  /-- The library's keyword for the context; `context` by default. -/
+  contextKeyword : Option String
+  sets : Array ToolSetSettings
+  /-- The tools a gateway forwards to a worker process. -/
+  workerTools : Array String
+  /-- What the profile says of a tool, by its name. -/
+  tools : Array ToolSettings
+  /-- The widest line of the generated package; 88 by default. -/
+  lineLength : Option Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ToolServerSettings where
+  toJson x := .obj #[
+    ("library", toJson x.library),
+    ("wrapper", (Json.ofOption toJson) x.wrapper),
+    ("server", (Json.ofOption toJson) x.server),
+    ("options", (Json.ofArray toJson) x.options),
+    ("context", (Json.ofOption toJson) x.context),
+    ("contextKeyword", (Json.ofOption toJson) x.contextKeyword),
+    ("sets", (Json.ofArray toJson) x.sets),
+    ("workerTools", (Json.ofArray toJson) x.workerTools),
+    ("tools", (Json.ofArray toJson) x.tools),
+    ("lineLength", (Json.ofOption toJson) x.lineLength)]
+
+instance : FromJson ToolServerSettings where
+  fromJson? j := do
+    return {
+      library := (← j.getWith fromJson? "library"),
+      wrapper := (← j.getWith (Json.toOption fromJson?) "wrapper"),
+      server := (← j.getWith (Json.toOption fromJson?) "server"),
+      options := (← j.getWith (Json.toArray fromJson?) "options"),
+      context := (← j.getWith (Json.toOption fromJson?) "context"),
+      contextKeyword := (← j.getWith (Json.toOption fromJson?) "contextKeyword"),
+      sets := (← j.getWith (Json.toArray fromJson?) "sets"),
+      workerTools := (← j.getWith (Json.toArray fromJson?) "workerTools"),
+      tools := (← j.getWith (Json.toArray fromJson?) "tools"),
+      lineLength := (← j.getWith (Json.toOption fromJson?) "lineLength") }
+
 /-- One target profile. -/
 structure Profile where
   name : String
@@ -484,6 +676,7 @@ structure Profile where
     `cartridges` like the cartridges built into qed (step 49). -/
   commands : Array CommandSettings
   types : Option TypeSettings
+  toolServer : Option ToolServerSettings
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Profile where
@@ -498,7 +691,8 @@ instance : ToJson Profile where
     ("observability", (Json.ofOption toJson) x.observability),
     ("scaling", (Json.ofOption toJson) x.scaling),
     ("commands", (Json.ofArray toJson) x.commands),
-    ("types", (Json.ofOption toJson) x.types)]
+    ("types", (Json.ofOption toJson) x.types),
+    ("toolServer", (Json.ofOption toJson) x.toolServer)]
 
 instance : FromJson Profile where
   fromJson? j := do
@@ -513,6 +707,7 @@ instance : FromJson Profile where
       observability := (← j.getWith (Json.toOption fromJson?) "observability"),
       scaling := (← j.getWith (Json.toOption fromJson?) "scaling"),
       commands := (← j.getWith (Json.toArray fromJson?) "commands"),
-      types := (← j.getWith (Json.toOption fromJson?) "types") }
+      types := (← j.getWith (Json.toOption fromJson?) "types"),
+      toolServer := (← j.getWith (Json.toOption fromJson?) "toolServer") }
 
 end Qed.Profile

@@ -20,6 +20,9 @@ pub(crate) fn named<'a>(convention: &Naming, value: V<'a>) -> Result<V<'a>, Stri
             Naming::Article => naming::article(&t, false).to_string(),
             Naming::CapitalArticle => naming::article(&t, true).to_string(),
             Naming::FirstLine => naming::first_line(&t).to_string(),
+            Naming::SingleLine => naming::single_line(&t),
+            Naming::SentenceCase => naming::sentence_case(&t),
+            Naming::Phrase => naming::phrase(&t),
         }),
         V::Null => V::Null,
         other => {

@@ -17,11 +17,17 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, NewType
 
 from annotated_types import Ge, Le
 
 from .values import CONFIG
+
+Facts = NewType("Facts", str)
+"""Facts a program knows, as JSON: a list of objects, each with its `class`, its
+`name`, by which the results and the other objects call it, and its `values`, by
+the name of each attribute or end. See the guide for the values.
+"""
 
 
 class Verdict(str, enum.Enum):
@@ -95,6 +101,63 @@ class FailureKind(str, enum.Enum):
     __str__ = str.__str__
 
 
+class Outcome(str, enum.Enum):
+    """What a rule or a preference gives on an object."""
+
+    Holds = "Holds"
+    """Whatever the unknown values are."""
+    Fails = "Fails"
+    """Whatever the unknown values are."""
+    Undecided = "Undecided"
+    """It depends on a value that is not known, or cannot be computed."""
+    NotApplicable = "NotApplicable"
+    """A preference that does not apply to the object."""
+
+    __str__ = str.__str__
+
+
+class Relation(str, enum.Enum):
+    """What a comparison asks of the value measured."""
+
+    Equal = "Equal"
+    """To be its bound."""
+    Different = "Different"
+    """Not to be its bound."""
+    Less = "Less"
+    """To be below its bound; a time, before it."""
+    AtMost = "AtMost"
+    """To be its bound or below; a time, not after it."""
+    More = "More"
+    """To be above its bound; a time, after it."""
+    AtLeast = "AtLeast"
+    """To be its bound or above; a time, not before it."""
+
+    __str__ = str.__str__
+
+
+class Cause(str, enum.Enum):
+    """Why something is not decided."""
+
+    Unknown = "Unknown"
+    """A value the facts say is unknown, with their reason."""
+    NotGiven = "NotGiven"
+    """A value or a link the facts do not speak of."""
+    Unfit = "Unfit"
+    """A value given that does not fit the model: a misfit says why."""
+    TooMuchWork = "TooMuchWork"
+    """The rule takes more steps than the settings allow."""
+    NoValue = "NoValue"
+    """What the rule computes has no exact value: a division by zero, a root, a
+    number beyond 128 bits.
+    """
+    NotDefined = "NotDefined"
+    """The rule calls an operation the model does not define, or takes parameters,
+    which facts do not give.
+    """
+
+    __str__ = str.__str__
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Failure:
     """Why a call gave no result."""
@@ -125,6 +188,10 @@ class Settings:
     """The size of all the texts of the workspace together."""
     nesting: Annotated[int, Ge(1), Le(1000)] = 300
     """How many operators and parentheses one sentence may hold."""
+    steps: Annotated[int, Ge(1), Le(1000000000)] = 1000000
+    """The most steps one rule may take on one object; beyond, it is undecided. A
+    step reads one value or one part of a rule.
+    """
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -407,3 +474,124 @@ class Merged:
     """What was followed (a rename) or found alike, each in a sentence."""
     json: str
     """The result as `qed merge --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Misfit:
+    """A fact that does not fit the model. The value is read as unknown."""
+
+    __pydantic_config__ = CONFIG
+
+    object: str
+    feature: str | None = None
+    """The attribute or the end, as the model names it."""
+    rule: str
+    """The rule of the diagnostics catalogue it breaks (`I.Range`)."""
+    message: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Way:
+    """One way out of a choice: a rule that asks for one of several things, as `or`
+    does, is met by any one of them. To put a rule right, take one way of each choice
+    and put right every finding of that way.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    choice: int
+    """Which choice of the rule, from 1."""
+    way: int
+    """Which way out of it, from 1."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Finding:
+    """What failed: a comparison, or a condition that compares nothing."""
+
+    __pydantic_config__ = CONFIG
+
+    condition: str
+    """In the words of the model (`the tread is at least 28`)."""
+    path: tuple[str, ...] = ()
+    """What it was read on within lists, outermost first: an object by its name, a
+    value by its place (`2`).
+    """
+    object: str | None = None
+    """The object whose attribute is measured."""
+    feature: str | None = None
+    """The attribute measured, by its identifier (`Step.tread`), when the value is
+    one attribute's.
+    """
+    measured: str | None = None
+    """The value, as the model writes values; none for no value, and for one that is
+    not shown.
+    """
+    relation: Relation | None = None
+    """What was asked of it; none for a condition that compares nothing."""
+    bound: str | None = None
+    unit: str | None = None
+    """Of the value and its bound (`centimetres`)."""
+    difference: str | None = None
+    """How far the value is from its bound, for numbers."""
+    ways: tuple[Way, ...] = ()
+    """The choices it is part of, outermost first; none for a comparison that has to
+    hold whatever else does.
+    """
+    hidden: bool
+    """Whether the values are personal data or secrets, and not shown."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Reason:
+    """What an undecided result depends on."""
+
+    __pydantic_config__ = CONFIG
+
+    cause: Cause
+    object: str | None = None
+    feature: str | None = None
+    """The attribute or the end, as the model names it."""
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Judgement:
+    """A rule or a preference on an object."""
+
+    __pydantic_config__ = CONFIG
+
+    object: str
+    class_name: str
+    element: str
+    """The identifier of the rule or the preference (`Step.deepEnough`)."""
+    name: str
+    """As the model writes it (`deep enough`)."""
+    weight: int | None = None
+    """A preference's; none for a rule."""
+    outcome: Outcome
+    findings: tuple[Finding, ...] = ()
+    """What failed, when it fails."""
+    reasons: tuple[Reason, ...] = ()
+    """What it depends on, when it is undecided."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Evaluated:
+    """What facts give on the rules of a model. A model that fails is not evaluated:
+    its problems say why.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    """Of the model, not of the facts."""
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Of the model."""
+    misfits: tuple[Misfit, ...] = ()
+    judgements: tuple[Judgement, ...] = ()
+    """By object, in the order of the facts, then in the order of the model."""
+    json: str
+    """The result as `qed evaluate --format json` prints it."""

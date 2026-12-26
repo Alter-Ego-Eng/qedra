@@ -34,8 +34,10 @@ fn handler_name(view: &View<'_>, op: &Operation) -> Result<String, CartridgeErro
     }
     let c = class_of(view, op)?;
     Ok(match op.kind {
+        // `_on_`: an event may be called `read` or `create`, as the handlers
+        // below are.
         OperationKind::Event => format!(
-            "{}_{}",
+            "{}_on_{}",
             c.var,
             rust::snake(op.event.as_deref().unwrap_or_default())
         ),

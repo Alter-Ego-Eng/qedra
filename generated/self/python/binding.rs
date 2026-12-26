@@ -31,7 +31,7 @@ pub struct Workspace(Library);
 #[pymethods]
 impl Workspace {
     #[new]
-    #[pyo3(signature = (texts, *, gate=None, gateless=false, milliseconds=30000, text_bytes=4194304, total_bytes=33554432, nesting=300))]
+    #[pyo3(signature = (texts, *, gate=None, gateless=false, milliseconds=30000, text_bytes=4194304, total_bytes=33554432, nesting=300, steps=1000000))]
     #[allow(clippy::too_many_arguments)]
     fn new(
         py: Python<'_>,
@@ -42,6 +42,7 @@ impl Workspace {
         text_bytes: i64,
         total_bytes: i64,
         nesting: i64,
+        steps: i64,
     ) -> PyResult<Self> {
         let settings = Settings {
             gate,
@@ -50,6 +51,7 @@ impl Workspace {
             text_bytes,
             total_bytes,
             nesting,
+            steps,
         };
         runtime::open(py, texts, settings).map(Self)
     }
@@ -198,6 +200,25 @@ impl Workspace {
     ) -> PyResult<Py<PyAny>> {
         runtime::call(py, &self.0, "Formatted", move |library| {
             library.context(&file, runtime::choice(&detail)?)
+        })
+    }
+
+    /// Every rule and preference of a checked model on each object of the facts.
+    /// The model is read and checked once for each workspace. With `closed`, the
+    /// facts hold every link there is; without, a link they do not speak of is
+    /// unknown. With `personal`, a result may show values that are personal
+    /// data; a secret is never shown.
+    #[pyo3(signature = (file, facts, closed=false, personal=false))]
+    fn evaluate(
+        &self,
+        py: Python<'_>,
+        file: String,
+        facts: runtime::Data,
+        closed: bool,
+        personal: bool,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Evaluated", move |library| {
+            library.evaluate(&file, &facts.0, closed, personal)
         })
     }
 

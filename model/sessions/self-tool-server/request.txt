@@ -1,0 +1,1 @@
+Describe a server of tools: the operations of a library, each with the contract of what it takes and gives, the objects they hold, and what the profile binds them to, so that a transformation makes it from a model and others write it in a language (step 56c).

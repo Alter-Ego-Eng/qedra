@@ -1,0 +1,1 @@
+The python-mcp cartridge is two transformations and the printing grammar of Python; its crate gives them their inputs (step 56c).

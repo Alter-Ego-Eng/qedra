@@ -1,0 +1,76 @@
+# Proofs that say enough (step 62)
+
+Started on 2026-12-26, after comparing qed with recent work on verified code. A tool
+that answers "every goal proved" says that the code meets its contract. It says nothing
+of whether the contract asks for enough. qed must be able to answer that too.
+
+**Status: planned.**
+
+## What was found
+
+**The contracts of the generated C do not say what an event does.** They say that a
+successful event leaves a valid object, and that a refused one changes nothing. What
+success changes, and what it must leave alone, is said only where the model has an
+`afterwards`. Tried on 2026-12-26 with three wrong versions of the pump's `start`, written
+by hand in the generated C and given to Frama-C with the script's own options:
+
+| Version of `start` | What is wrong | Frama-C |
+| --- | --- | --- |
+| as generated | nothing | 419 of 419 goals proved |
+| also sets the rate to 7 | changes a value it must not touch | 421 of 421 proved |
+| goes to Done, not to Running | the wrong state | 419 of 419 proved |
+| sets no state | does nothing, and says it succeeded | 417 of 417 proved |
+
+The generated code itself is not known to have such a fault: the tests derived from the
+model compare every value and the state after every step (`qed conform`). But a proof
+that accepts these three says less than a reader of "every goal proved" believes. The
+SystemVerilog's assertions have not been tried in the same way.
+
+Other gaps of the same kind:
+
+- **One deliberate fault for each tool.** `check-frama-c.sh` and `check-formal.sh` each
+  weaken one condition of the pump and expect the proof to fail. That shows that the proof
+  is not empty for that condition of that model, and no more.
+- **Each target is proved apart.** The C, the `no_std` Rust and the SystemVerilog come from
+  one procedure model. Tests run them back to back; nothing proves that two of them agree.
+- **The `no_std` Rust has tests, not proofs.** The C has both.
+- **The gate's proofs are checked by the Lean that built them**, and by no other checker.
+
+## Steps
+
+- **62a. Contracts that say what an event does.** First. For each event, on success: which
+  transition fired (its state and condition before, its state after), each value set and to
+  what, and each attribute that is not set equal to what it was. All of it is in the
+  procedure model already. The same for the SystemVerilog assertions and, where they have
+  contracts, the other targets. The three faults above must then fail their proof.
+- **62b. Faults made on purpose, all of them.** A generator of faults over the procedure
+  model, before printing, so that one list serves every target: a condition weakened,
+  negated or dropped; an effect dropped, added, or with another value; a wrong next state; a
+  bound moved by one; a rule left out. Every fault that changes what the model means must be
+  refused by the proof. One that is not is either the same behaviour (and is listed with the
+  reason) or a hole in a contract. The result is a number in the benchmarks: faults the
+  proof finds, faults only the tests find, faults nobody finds. A sample on every change,
+  all of them on a schedule.
+- **62c. The targets agree, proved.** The procedure model written directly as SMT-LIB, a
+  small printer that shares nothing with the others; the SystemVerilog read by Yosys compared
+  with it for one step from any state; the C the same way with a bounded checker. It finds
+  faults of a printer that a proof of one target alone cannot.
+- **62d. Proofs for `no_std` Rust.** Kani first (harnesses and contracts made from the
+  procedure model, no change to the code), Verus or Creusot if Kani's bounds are in the way.
+  Integers, lists and states only, as for C.
+- **62e. A second checker for the gate's proofs.** Lean's own replay (`leanchecker`) in CI,
+  then an independent one (`nanoda_lib`, which reads an export of the proofs) if it reads
+  the Lean version in use. It strengthens the one part of qed that everything else trusts.
+- **62f. Outside judges.** The generated C with its contracts run through other verifiers of
+  SV-COMP; counterexamples written in its witness format, so that other tools replay them; C
+  with published ACSL contracts as a test of `qed translate` and of what 62a writes.
+
+## What must hold
+
+- A document that says "proved" says what: the contract, and the share of faults it finds.
+- The checks stay within minutes on every change; the long ones run on a schedule.
+
+## Related
+
+Step 56 (the audit of the gate's own rules), step 58 (faults of secure code), step 20
+(conformance), step 8c (hardware).

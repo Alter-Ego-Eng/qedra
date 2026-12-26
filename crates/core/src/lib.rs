@@ -18,6 +18,7 @@ pub mod asking;
 pub mod checking;
 pub mod conflicts;
 pub mod contract;
+pub mod evaluating;
 pub mod found;
 pub mod gate;
 mod gatefix;
@@ -79,13 +80,22 @@ impl Error {
 
     /// A text that cannot be read, called `file`, at the place of `e`.
     pub(crate) fn unread_at(file: &str, e: &qed_model::tuml::Error) -> Error {
-        Error::Refused {
-            problems: contract::normalised(json!([{
+        Error::unread_all(file, std::slice::from_ref(e))
+    }
+
+    /// A text that cannot be read, called `file`, for every one of `errors`.
+    pub(crate) fn unread_all(file: &str, errors: &[qed_model::tuml::Error]) -> Error {
+        let problem = |e: &qed_model::tuml::Error| {
+            json!({
                 "rule": "Read",
                 "message": e.message,
                 "location": {"file": file, "line": e.pos.line, "column": e.pos.column},
-            }])),
-            message: format!("{file}: {e}"),
+            })
+        };
+        let lines: Vec<String> = errors.iter().map(|e| format!("{file}: {e}")).collect();
+        Error::Refused {
+            problems: contract::normalised(errors.iter().map(problem).collect()),
+            message: lines.join("\n"),
         }
     }
 }
