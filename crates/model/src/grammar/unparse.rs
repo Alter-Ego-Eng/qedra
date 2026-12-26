@@ -834,7 +834,8 @@ mod tests {
                   | \"f(\" ? newline ? ? indent ? name=WORD ? newline ? ? dedent ? \")\" ? newline ? ;",
         )
         .unwrap();
-        let calls = serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbbbbbbbb" }] });
+        let calls =
+            serde_json::json!({ "items": [{ "name": "a" }, { "name": "bbbbbbbbbbbbbbbbbb" }] });
         assert_eq!(
             print(&g, "calls", &calls).unwrap(),
             "f(a)\nf(\n  bbbbbbbbbbbbbbbbbb\n)\n"
