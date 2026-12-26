@@ -59,8 +59,14 @@ pub fn tokenize(text: &str) -> Result<Vec<Token>, Error> {
     tokenize_in(text, false)
 }
 
-/// Tokenize, marking positions as patch positions when `patch` is true.
+/// Tokenize, marking positions as patch positions when `patch` is true. A
+/// sentence that nests too deep for a stack is refused.
 pub fn tokenize_in(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
+    tokenize_unmeasured(text, patch).and_then(super::nesting::within)
+}
+
+/// The same, however deep a sentence nests.
+pub(super) fn tokenize_unmeasured(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
     tokenize_written(text, patch).map(accept_variants)
 }
 
