@@ -1,6 +1,6 @@
 (* Module `classes` of qed's languages (step 56). Classes and enumerations,
    with their attributes. *)
-? uses article, description, name, small_article, type, range, literal ?
+? uses article, format_body, description, name, small_article, type, range, literal ?
 
 enumeration = article UPPER "is" "one" "of" ":" literals ;
 
@@ -21,8 +21,9 @@ othernames = "also" "called" UPPER { "or" UPPER } ;
    37a). *)
 lowernames = "," "also" "called" name { "or" name } ;
 
-(* `A Customer, also called Client or Patron, has:` (step 37a). *)
-class = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] class_body ;
+(* `A Customer, also called Client or Patron, has:` (step 37a); a kind of
+   text begins alike (`A TaxCode, also called FiscalCode, is text of …`). *)
+class = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] ( class_body | format_body ) ;
 
 class_body =
     "has" ":" [ description ] attributes

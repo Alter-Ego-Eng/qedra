@@ -363,6 +363,12 @@ impl<'t> Parser<'t> {
             },
             false,
         )?;
+        if result.mark.is_some() {
+            return Err(Error::at(
+                pos,
+                "a result has the mark of its kind (\"gives email address\"): only parameters and attributes state one",
+            ));
+        }
         let refuses = if self.eat_word("or") {
             self.word("refuses")?;
             true

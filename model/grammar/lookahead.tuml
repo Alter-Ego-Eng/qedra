@@ -102,7 +102,7 @@ The Choice Declarations has:
 > and a kind of class (`An Editor is an abstract kind of …`) both go on
 > with `is an`: the word after `an` decides.
   - grammars: "model"
-  - rules: "declaration" and "declaration.7"
+  - rules: "declaration" and "declaration.10"
 
 The Choice PatchDeclarations has:
 > As in models, the declarations a patch adds or replaces begin with an

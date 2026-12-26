@@ -17,7 +17,6 @@ code_element = ( article UPPER "is" "defined" "in" UPPER "." | article ( UPPER |
 declaration =
     text_maximum
   | enumeration
-  | format_declaration
   | class
   | rule
   | derived
@@ -95,9 +94,9 @@ bridge_end =
    decreases, first, is the case's kind (step 35e). *)
 case = "-" ( "refuses" | value ) ( "otherwise" | "if" condition ) ;
 
-bridge_parameter = name "(" bridge_type ")" ;
+bridge_parameter = name "(" bridge_type [ "," sensitivity ] ")" ;
 
-bridge_type = [ "list" "of" ( "exactly" NUMBER | [ "at" "least" NUMBER "and" ] "at" "most" NUMBER ) ] ( decimal_measure | typename ) [ range ] [ "," sensitivity ] ;
+bridge_type = [ "list" "of" ( "exactly" NUMBER | [ "at" "least" NUMBER "and" ] "at" "most" NUMBER ) ] ( decimal_measure | typename ) [ range ] ;
 
 small_article = "a" | "an" ;
 
@@ -108,11 +107,11 @@ article = "A" | "An" ;
    `then`. Or a kind of text with a length or a mark (step 59): `A TaxCode,
    also called FiscalCode, is text of exactly 16 characters, personal
    data.` *)
-format_declaration = article UPPER [ "," "also" "called" UPPER { "or" UPPER } "," ] "is" "text" format_facts "." [ description ] ;
+format_body = "is" "text" format_facts "." [ description ] ;
 
 (* `A text has at most 200 characters unless it says otherwise.` (step 59):
    once in a model, for the texts that say nothing themselves. *)
-text_maximum = "A" "text" "has" "at" "most" NUMBER "characters" "unless" "it" "says" "otherwise" "." ;
+text_maximum = article "text" "has" "at" "most" NUMBER "characters" "unless" "it" "says" "otherwise" "." ;
 
 format_facts =
     text_length [ "written" "as" pattern ] [ "," sensitivity ]

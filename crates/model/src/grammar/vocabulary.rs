@@ -127,6 +127,12 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
             r("literals"),
         ]));
     }
+    if m.text_maximum.is_some() {
+        heads.push(r("text_maximum"));
+    }
+    for f in m.formats.iter().filter(|f| !f.shipped) {
+        heads.push(seq(vec![r("article"), lit(&f.name), r("format_body")]));
+    }
     for c in &m.classes {
         heads.push(seq(vec![r("article"), lit(&c.name), r("class_body")]));
         for dv in &c.derived {
