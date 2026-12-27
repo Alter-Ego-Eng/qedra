@@ -7,7 +7,7 @@ edits generated files. Four pieces make that the easy path:
 
 | Piece | What it is |
 | --- | --- |
-| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `apply_all`, `review`, `render`, `generate`, `lift`, `conform`, `complete`, `ask`, `may`, each running the matching `qed` command on paths inside the project |
+| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `apply_all`, `review`, `render`, `generate`, `lift`, `conform`, `complete`, `ask`, `may`, `plan`, each running the matching `qed` command on paths inside the project |
 | Instructions | one source, [`integrations/instructions.md`](../../integrations/instructions.md), sent by the server at start-up and rendered by `qed agent-files` as a Claude Code skill, [`AGENTS.md`](../../integrations/AGENTS.md) and `GEMINI.md` (CI checks they are current) |
 | Guard | `qed guard`, a hook on the agent's file edits: it refuses edits of `generated/` and of existing models, with the reason and the tool to use instead |
 | Change loop | `qed change --command CMD` drives any agent or LLM client as a patch source, round after round, with every problem fed back ([The change loop](change-loop.md)) |
@@ -56,6 +56,12 @@ A project can keep [a policy of who may change what](ownership.md). The tool `ma
 a change, whose approval it needs; `apply` and `review` say it again. No tool takes an
 approval, and an agent never approves its own change. That holds only as far as identities are checked: on a
 developer's machine an agent that may write files may write any of them.
+
+## Before asking a person
+
+The tool `plan` says [what a patch will do](plan.md) before it is applied, and starts with a summary for a
+person. The instructions ask an agent to show that summary as it is when it asks for a decision, not a
+summary of its own.
 
 ## The guard
 

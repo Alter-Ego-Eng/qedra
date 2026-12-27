@@ -277,7 +277,9 @@ pub struct Slot {
 /// (`scripts/check-mcp.sh`). `python-firestore.tuml` and `firestore.tuml` are
 /// checked the same way: by the stores the printers they replaced wrote,
 /// recorded, and by the store they give, run against the Firestore emulator
-/// (`scripts/check-firestore.sh`).
+/// (`scripts/check-firestore.sh`). `plan-summary.tuml` is checked by the
+/// facts of the plan it reads: every name, number, hazard and refusal, on
+/// every recorded session (`crates/core/tests/planning.rs`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {

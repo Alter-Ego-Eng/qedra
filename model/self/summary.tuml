@@ -1,0 +1,195 @@
+Model Summary, version 1, uses Plan.
+> What a person reads of a plan (step 64a): a few sentences, the most serious
+> first, then the lists they come from. The transformation
+> `model/transformations/plan-summary.tuml` makes both from a plan, and
+> `model/grammar/summary.print.ebnf` writes them. Whatever people wrote (a
+> name, a file) is a value here, which the grammar writes in quotes: it
+> cannot pass for qed's words.
+
+A Summary has:
+  - statements: list of Statement
+
+A Name has:
+  - text: text
+  - now: optional text
+    > The new name, for what is renamed.
+
+A Thing has:
+> Elements of one kind and one owner: `the attributes "rate" and "limit" of
+> Pump`, `seven rules of Order (such as "x" and "y")`.
+  - noun: text
+    > What one is called, or several, as the count asks.
+  - count: integer
+  - several: boolean
+    > Whether more are counted than are named.
+  - names: list of Name
+  - owner: optional text
+
+A Statement is abstract.
+> A sentence, or two that belong together.
+
+A NotRead is a kind of Statement and has:
+> The patch does not read, or does not fit the model.
+  - problems: integer
+  - one: boolean
+
+A Clash is a kind of Statement and has:
+> Others have changed the same since the patch was written.
+  - problems: integer
+  - one: boolean
+
+A Broken is a kind of Statement and has:
+> The gate refuses the model the change leaves.
+  - problems: integer
+  - one: boolean
+
+A FirstProblem is a kind of Statement and has:
+  - element: optional text
+  - means: optional text
+    > What the rule asks for, in the words of the catalogue of rules.
+  - message: optional text
+    > What is wrong, as it was found, when the rule does not say it.
+  - rule: text
+  - line: optional integer
+    > Where it is, for a text that does not read.
+  - file: optional text
+  - only: boolean
+    > Whether there is no other.
+
+A SaysNo is a kind of Statement.
+> The answer says that it cannot be done: there is no patch.
+
+An Unjudged is a kind of Statement.
+> No gate was there.
+
+A LeftOut is a kind of Statement and has:
+> Patches that do not hold.
+  - patches: integer
+  - total: integer
+  - one: boolean
+  - names: one or more text
+  - more: optional integer
+
+A PolicyWrong is a kind of Statement.
+> The change leaves a policy that decides nothing.
+
+A Danger is a kind of Statement and has:
+> Hazards alike.
+  - consequence: Consequence
+  - one: boolean
+  - things: one or more Thing
+  - more: optional integer
+    > How many elements are not named.
+  - old: optional text
+    > What of the element changes, when it is the only one.
+  - new: optional text
+
+A MoreDangers is a kind of Statement and has:
+> Hazards that no sentence tells.
+  - count: integer
+  - one: boolean
+
+An Overwritten is a kind of Statement and has:
+> Generated files that hold something else than the model gave.
+  - files: integer
+  - one: boolean
+
+A NotGenerated is a kind of Statement and has:
+> A profile that no longer takes the model.
+  - profiles: one or more text
+  - one: boolean
+
+A NotKnown is a kind of Statement and has:
+  - data: boolean
+  - callers: boolean
+
+A Nothing is a kind of Statement and has:
+> Nothing changes.
+  - wording: boolean
+    > Whether something is written in other words that mean the same.
+
+An Accepted is a kind of Statement and has:
+> What the change does.
+  - new model: optional text
+  - acts: list of Act
+  - also: boolean
+    > Whether the sentences before told a part of it.
+
+An Act has:
+> What is done to elements.
+  - alteration: Alteration
+  - things: one or more Thing
+  - more: optional integer
+
+A Told is a kind of Statement and has:
+> Elements of which only a description changes.
+  - count: integer
+  - one: boolean
+  - all: boolean
+    > Whether nothing else changes.
+
+A Moving is a kind of Statement and has:
+  - names: one or more text
+  - more: optional integer
+  - target: text
+
+A Share has:
+  - profile: text
+  - files: integer
+
+A Files is a kind of Statement and has:
+> Generated files that differ after the change.
+  - files: integer
+  - one: boolean
+  - shares: one or more Share
+
+A Gone is a kind of Statement and has:
+> Generated files that are removed: nothing makes them any more.
+  - files: integer
+  - one: boolean
+
+An Interfaces is a kind of Statement and has:
+> Generated files that other code is built against.
+  - files: integer
+  - one: boolean
+  - names: one or more text
+  - more: optional integer
+
+A Consent has:
+  - count: integer
+  - area: optional text
+    > None: the policy itself.
+  - accounts: list of text
+    > Who could give it.
+  - others: optional integer
+    > How many more accounts could give it.
+  - too few: boolean
+
+An Approvals is a kind of Statement and has:
+  - approvals: one or more Consent
+  - more: optional integer
+  - refuses: boolean
+
+An Evidence is a kind of Statement and has:
+> Requirements to verify again.
+  - requirements: integer
+  - one: boolean
+  - names: one or more text
+  - more: optional integer
+
+A Repeat is a kind of Statement and has:
+> Tests and proofs to run again.
+  - checks: one or more Repeated
+
+A Repeated has:
+  - verification: Verification
+  - profiles: one or more text
+
+A Report has:
+> The lists of a plan.
+  - title: text
+  - sections: list of Section
+
+A Section has:
+  - title: text
+  - items: one or more text

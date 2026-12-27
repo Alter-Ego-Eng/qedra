@@ -1,0 +1,134 @@
+(* The summary of a plan and its lists (step 64a): the printing grammar of
+   model/self/summary.tuml. Every word of qed's own is here. Whatever people
+   wrote is a value, in quotes unless it is one plain word (NAMED). *)
+
+summary returns Summary =
+    { statements+=statement ? newline ? } ;
+
+statement returns Statement =
+    #NotRead "This change is refused: it does not read, or does not fit the model (" ? glue ? problems=COUNT ( one?="problem" | "problems" ) ? glue ? ")."
+  | #Clash "This change is refused: others have changed the same since it was written (" ? glue ? problems=COUNT ( one?="conflict" | "conflicts" ) ? glue ? ")."
+  | #Broken "This change is refused: the gate finds" problems=COUNT ( one?="error" | "errors" ) "in the model it leaves."
+  | #FirstProblem ( only?="It" | "The first" )
+      ( "is about" element=NAMED ( ? glue ? ", where this must hold:" means=PROSE "(" ? glue ? rule=WORD ? glue ? ")" | ? glue ? ":" message=PHRASE )
+      | "is at line" line=NUMBER "of" file=NAMED ? glue ? ":" message=PHRASE
+      | "is this:" ( message=PHRASE | means=PROSE "(" ? glue ? rule=WORD ? glue ? ")" ) ) ? glue ? "."
+  | #SaysNo "This is an answer that says no, and no patch: there is nothing to apply."
+  | #Unjudged "No gate was asked: nothing says that the model is right."
+  | #LeftOut patches=COUNT_FIRST "of the" total=COUNT "patches" ( one?="is" | "are" ) "left out, and not in what follows:" ( names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } "and" names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } names+=END "and" more=COUNT "more" ) ? glue ? "."
+  | #PolicyWrong "The change leaves a policy that decides nothing."
+  | #Danger danger
+  | #MoreDangers count=COUNT_FIRST ( one?="more thing" | "more things" ) "to check" ( one?="is" | "are" ) "in the list below."
+  | #Overwritten files=COUNT_FIRST ( one?="generated file does" | "generated files do" ) "not hold what the model gives now: edits in" ( one?="it" | "them" ) "are lost."
+  | #NotGenerated ( one?="Nothing can be generated any more for the profile" | "Nothing can be generated any more for the profiles" ) ( profiles+=NAMED profiles+=END | profiles+=NAMED { ? glue ? "," profiles+=NAMED } "and" profiles+=NAMED profiles+=END ) ? glue ? ":" ( one?="its files stay as they are." | "their files stay as they are." )
+  | #NotKnown "qed does not know" ( data?="what is stored now, nor" callers?="who calls the system or reads its data" | data?="what is stored now" | callers?="who calls the system or reads its data" ) ? glue ? "."
+  | #Nothing ( wording?="The same is said in other words: nothing changes." | "This change changes nothing." )
+  | #Accepted accepted
+  | #Told ( all?="Only words change, and nothing the model does: those of" count=COUNT ( one?="element" | "elements" ) | "Of" count=COUNT ( one?="more element" | "more elements" ) "only the words change" ) ? glue ? "."
+  | #Moving ( names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } "and" names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } names+=END "and" more=COUNT "more" ) "go to the model" target=NAMED ? glue ? ", as they are."
+  | #Files files=COUNT_FIRST ( one?="generated file is" | "generated files are" ) "written" ( shares+=whole shares+=END | ? glue ? ":" shares ) ? glue ? "."
+  | #Gone files=COUNT_FIRST ( one?="generated file is" | "generated files are" ) "removed: nothing makes" ( one?="it" | "them" ) "any more."
+  | #Interfaces "Other code is built against" ( one?="one of them" | files=COUNT "of them" ) ? glue ? ":" ( names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } "and" names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } names+=END "and" more=COUNT "more" ) ? glue ? "."
+  | #Approvals ( refuses?="It cannot be applied yet. It needs approval:" | "It still needs approval:" ) ( approvals+=consent approvals+=END more=ABSENT | approvals+=consent { ? glue ? "," approvals+=consent } "and" approvals+=consent approvals+=END more=ABSENT | approvals+=consent { ? glue ? "," approvals+=consent } approvals+=END "and" more=COUNT "more" ) ? glue ? "."
+  | #Evidence ( one?="One requirement is concerned, and must be verified again:" | requirements=COUNT_FIRST "requirements are concerned, and must be verified again:" ) ( names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } "and" names+=NAMED names+=END more=ABSENT | names+=NAMED { ? glue ? "," names+=NAMED } names+=END "and" more=COUNT "more" ) ? glue ? "."
+  | #Repeat "Run again" ( checks+=repeated checks+=END | checks+=repeated { ? glue ? "," checks+=repeated } "and" checks+=repeated checks+=END ) ? glue ? "." ;
+
+danger returns Danger =
+    consequence=#RuleGone things_first ( one?="is" | "are" ) "no longer checked" ? glue ? "."
+  | consequence=#ConditionGone things_first ( one?="no longer has a condition: it always happens" | "no longer have a condition: they always happen" ) ? glue ? "."
+  | consequence=#ConditionReversed "The condition of" things "is reversed" [ becomes ] ? glue ? "."
+  | consequence=#ConditionWeaker "The condition of" things "is weaker, and lets more through" [ becomes ] ? glue ? "."
+  | consequence=#Unbounded "Nothing bounds" things "any more" ? glue ? "."
+  | consequence=#Exposed things_first ( one?="is less protected" | "are less protected" ) "than before" [ becomes ] ? glue ? "."
+  | consequence=#MayDoMore "Somebody may be able to do more than before, by" things ? glue ? "."
+  | consequence=#ConditionChanged "The condition of" things "changes, and may be weaker" [ becomes ] ? glue ? "."
+  | consequence=#RuleChanged things_first ( one?="changes" | "change" ) "and may be weaker" ? glue ? "."
+  | consequence=#Lost "Stored data is lost with" things ? glue ? "."
+  | consequence=#Converted "Stored data must be converted for" things [ becomes ] ? glue ? "."
+  | consequence=#Missing "Stored objects have no value for" things ? glue ? ", and need one" ? glue ? "."
+  | consequence=#MayNotFit "Stored data may not fit" things [ becomes ] ? glue ? "."
+  | consequence=#Withdrawn "Callers can no longer use" things ? glue ? "."
+  | consequence=#Renamed "Callers must follow the new" ( one?="name" | "names" ) "of" things ? glue ? "."
+  | consequence=#CallsOtherwise "Callers must follow what changes in" things [ becomes ] ? glue ? "."
+  | consequence=#NoLongerHappens things_first ( one?="no longer happens" | "no longer happen" ) [ becomes ] ? glue ? "."
+  | consequence=#ConditionStricter "The condition of" things "is stricter, and lets less through" [ becomes ] ? glue ? "."
+  | consequence=#BehavesOtherwise things_first ( one?="does something else than before" | "do something else than before" ) [ becomes ] ? glue ? "."
+  | consequence=#StartsOtherwise "New objects start with another value of" things ? glue ? "."
+  | consequence=#AcceptsMore things_first ( one?="accepts" | "accept" ) "values never seen before" [ becomes ] ? glue ? "."
+  | consequence=#NeedsMemory things_first ( one?="needs" | "need" ) "more memory on targets of fixed size" [ becomes ] ? glue ? "." ;
+
+becomes returns Danger =
+    ? glue ? ":" old=QUOTED "becomes" new=QUOTED ;
+
+things returns Danger =
+    ( things+=thing things+=END more=ABSENT | things+=thing { ? glue ? "," things+=thing } "and" things+=thing things+=END more=ABSENT | things+=thing { ? glue ? "," things+=thing } things+=END "and" more=COUNT "more" ) ;
+
+things_first returns Danger =
+    ( things+=thing_first things+=END more=ABSENT | things+=thing_first { ? glue ? "," things+=thing } "and" things+=thing things+=END more=ABSENT | things+=thing_first { ? glue ? "," things+=thing } things+=END "and" more=COUNT "more" ) ;
+
+thing returns Thing =
+    several?=( count=COUNT noun=WORD [ "of" owner=NAMED ] such_as )
+  | "the" noun=WORD names [ "of" owner=NAMED ] ;
+
+thing_first returns Thing =
+    several?=( count=COUNT_FIRST noun=WORD [ "of" owner=NAMED ] such_as )
+  | "The" noun=WORD names [ "of" owner=NAMED ] ;
+
+such_as returns Thing =
+    "(such as" names ? glue ? ")" ;
+
+names returns Thing =
+    ( names+=name names+=END | names+=name { ? glue ? "," names+=name } "and" names+=name names+=END ) ;
+
+name returns Name =
+    text=NAMED [ "(now" now=NAMED ? glue ? ")" ] ;
+
+accepted returns Accepted =
+    "The gate accepts this change"
+    ( ? glue ? ", which creates the model" newModel=NAMED ( acts+=END | "and" acts )
+    | acts+=END
+    | ? glue ? ", which" [ also?="also" ] acts ) ? glue ? "." ;
+
+acts returns Accepted =
+    ( acts+=act acts+=END | acts+=act { ? glue ? "," acts+=act } "and" acts+=act acts+=END ) ;
+
+act returns Act =
+    ( alteration=#Added "adds" | alteration=#Changed "changes" | alteration=#Renamed "renames" | alteration=#Moved "moves" | alteration=#Removed "removes" ) all_things ;
+
+all_things returns Act =
+    ( things+=thing things+=END more=ABSENT | things+=thing { ? glue ? "," things+=thing } "and" things+=thing things+=END more=ABSENT | things+=thing { ? glue ? "," things+=thing } things+=END "and" more=COUNT "more" ) ;
+
+shares returns Files =
+    shares+=share { ? glue ? "," shares+=share } "and" shares+=share shares+=END ;
+
+whole returns Share =
+    "for" profile=NAMED ;
+
+share returns Share =
+    files=COUNT "for" profile=NAMED ;
+
+consent returns Consent =
+    count=COUNT "for" ( area=NAMED | "the policy itself" )
+    "(" ? glue ? ( tooFew?="too few people could give it" | candidates ) ? glue ? ")" ;
+
+candidates returns Consent =
+    accounts+=WORD { ? glue ? "," accounts+=WORD } accounts+=END "or" others=COUNT "more"
+  | accounts+=WORD accounts+=END
+  | accounts+=WORD { ? glue ? "," accounts+=WORD } "or" accounts+=WORD accounts+=END ;
+
+repeated returns Repeated =
+    ( verification=#ConformanceTests "the conformance tests" | verification=#ContractProofs "the proofs of the C contracts" | verification=#CircuitProofs "the proofs of the circuit" ) "of" ( profiles+=NAMED profiles+=END | profiles+=NAMED { ? glue ? "," profiles+=NAMED } "and" profiles+=NAMED profiles+=END ) ;
+
+(* The lists: as text, and as Markdown. *)
+
+lists returns Report =
+    { sections+=section } ;
+
+section returns Section =
+    ? newline ? title=WORD ? glue ? ":" ? newline ? { "-" items+=LINE ? newline ? } ;
+
+markdown_lists returns Report =
+    { sections+=markdown_section } ;
+
+markdown_section returns Section =
+    ? newline ? "**" ? glue ? title=WORD ? glue ? ":**" ? newline ? ? newline ? { "-" items+=MARKDOWN ? newline ? } ;

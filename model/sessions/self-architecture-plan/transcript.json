@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-plan/before.tuml",
+  "change": "Name the models, the transformation and the grammar that the plan of a change and its summary come from (step 64a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Core has:\n  > What the commands do, as a library on texts held in memory (step 60a):\n  > reading, checking, applying patches, lowering, generating, the gate as\n  > a process, and the operations that every binding offers, under limits\n  > of time, size and depth. Its operations and results are generated from\n  > the model of the library; their work is hand-written. Who may change\n  > what is decided here, on a policy written with the model of ownership;\n  > what a change will do is a plan, said by a transformation and a grammar.\n    - path: \"crates/core\"\n    - making: Handwritten\n    - models: \"model/self/library.tuml\", \"model/self/ownership.tuml\", \"model/self/plan.tuml\", \"model/self/summary.tuml\", \"model/transformations/plan-summary.tuml\" and \"model/grammar/summary.print.ebnf\"\n    - uses: \"crates/ask\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/evaluate\", \"crates/mda\", \"crates/model\", \"crates/review\" and \"crates/transform\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

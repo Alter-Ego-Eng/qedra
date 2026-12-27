@@ -1,0 +1,15 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part Core has:
+  > What the commands do, as a library on texts held in memory (step 60a):
+  > reading, checking, applying patches, lowering, generating, the gate as
+  > a process, and the operations that every binding offers, under limits
+  > of time, size and depth. Its operations and results are generated from
+  > the model of the library; their work is hand-written. Who may change
+  > what is decided here, on a policy written with the model of ownership;
+  > what a change will do is a plan, said by a transformation and a grammar.
+    - path: "crates/core"
+    - making: Handwritten
+    - models: "model/self/library.tuml", "model/self/ownership.tuml", "model/self/plan.tuml", "model/self/summary.tuml", "model/transformations/plan-summary.tuml" and "model/grammar/summary.print.ebnf"
+    - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"

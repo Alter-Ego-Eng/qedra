@@ -300,3 +300,37 @@ pub fn sentences() -> &'static Model {
 pub fn sql() -> &'static Model {
     &SQL
 }
+
+/// Plans and their summaries, with the packages they use.
+static PLANS: LazyLock<(Model, Model)> = LazyLock::new(|| {
+    let library = parse(
+        "library",
+        include_str!("../../../model/self/library.tuml"),
+        &[],
+    );
+    let ownership = parse(
+        "ownership",
+        include_str!("../../../model/self/ownership.tuml"),
+        &[],
+    );
+    let mut used = vec![library, ownership];
+    let plan = parse("plan", include_str!("../../../model/self/plan.tuml"), &used);
+    let whole = tuml::workspace::compose(&plan, &used);
+    used.push(plan);
+    let summary = parse(
+        "summary",
+        include_str!("../../../model/self/summary.tuml"),
+        &used,
+    );
+    (whole, tuml::workspace::compose(&summary, &used))
+});
+
+/// What a change will do (`plan.tuml` with its packages, step 64a).
+pub fn plan() -> &'static Model {
+    &PLANS.0
+}
+
+/// The summary of a plan (`summary.tuml` with its packages).
+pub fn summary() -> &'static Model {
+    &PLANS.1
+}

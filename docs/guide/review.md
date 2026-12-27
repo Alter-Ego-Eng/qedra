@@ -42,6 +42,9 @@ qed diff shop.tuml --patch refunds.tpatch > review.md   # without applying it
 qed apply shop.tuml refunds.tpatch --review review.md
 ```
 
+To see at once what a change will do to the models, the generated files, the approvals and the
+requirements, with a summary in a few sentences, use [`qed plan`](plan.md).
+
 `qed diff` compares two models, `.tuml` or IR JSON, element by element. An
 element is a class, an attribute, a rule, a state, a transition, and so on.
 Elements are matched by identifier, so moving text around is not a change.

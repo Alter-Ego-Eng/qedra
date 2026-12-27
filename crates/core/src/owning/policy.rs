@@ -177,6 +177,11 @@ impl Policy {
         read().map_err(refused)
     }
 
+    /// The policy as a model.
+    pub(crate) fn model(&self) -> &Model {
+        &self.model
+    }
+
     /// What `qed apply` does with a change that is not accepted.
     pub fn enforcement(&self) -> Enforcement {
         self.own.is.enforcement.clone()

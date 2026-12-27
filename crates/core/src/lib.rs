@@ -28,6 +28,7 @@ pub mod library;
 pub mod limits;
 pub mod merging;
 pub mod owning;
+pub mod planning;
 pub mod preferences;
 pub mod reading;
 pub mod report;

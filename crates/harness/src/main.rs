@@ -17,6 +17,7 @@ mod lsp;
 mod mcp;
 mod merge;
 mod owners;
+mod plan;
 mod roundtrip;
 mod tokens;
 mod trace;
@@ -92,6 +93,12 @@ fn command_line() -> ExitCode {
             load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
         }
         ["command-test", rest @ ..] => command_test::run(rest),
+        ["apply", file, rest @ ..]
+            if rest.first().is_none_or(|a| a.starts_with("--")) && plan::is_kept(file) =>
+        {
+            plan::apply(file, rest)
+        }
+        ["plan", model, rest @ ..] => plan::run(model, rest),
         ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
             Some(([], f)) => apply(model, patch, f),
             Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),

@@ -333,7 +333,9 @@ instance : FromJson Firing where
   (`scripts/check-mcp.sh`). `python-firestore.tuml` and `firestore.tuml` are
   checked the same way: by the stores the printers they replaced wrote,
   recorded, and by the store they give, run against the Firestore emulator
-  (`scripts/check-firestore.sh`). -/
+  (`scripts/check-firestore.sh`). `plan-summary.tuml` is checked by the
+  facts of the plan it reads: every name, number, hazard and refusal, on
+  every recorded session (`crates/core/tests/planning.rs`). -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/

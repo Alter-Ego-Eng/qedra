@@ -264,7 +264,7 @@ impl Library {
 const PATCH: &str = "patch";
 
 /// The contract's problems as the results hold them.
-fn problems(list: Vec<Value>) -> crate::Result<Vec<Problem>> {
+pub(crate) fn problems(list: Vec<Value>) -> crate::Result<Vec<Problem>> {
     list.into_iter()
         .map(|mut p| {
             // The library's own names of the severities.

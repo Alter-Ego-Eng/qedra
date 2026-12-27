@@ -166,6 +166,7 @@ that renames what the policy names is accepted only if it changes the policy too
 | Way in | What happens |
 | --- | --- |
 | `qed may OLD (NEW \| --patch PATCH)` | says what is needed; models or whole directories; exit status 0 accepted, 4 an approval is missing, 1 the policy or a model is wrong. `--format json`: [the contract](../reference/json-contract.md) |
+| [`qed plan`](plan.md) | says which approvals are missing with all else that a change will do; exit status 4 while one is |
 | `qed apply` | after the gate: says what is needed, and with `enforcement: Refuses` changes nothing and ends with 4. Several patches are judged together |
 | `qed change` | a patch that passes the gate and lacks an approval ends the loop, with 4: the model is unchanged and the patch is printed. With `writes unapproved: true` the model is written, and the status is still 4 |
 | agents | the tool `may` tells an agent early that a change needs a person; `apply`, `apply_all` and `review` say it too. No tool takes an approval |

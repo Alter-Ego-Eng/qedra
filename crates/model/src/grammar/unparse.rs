@@ -736,6 +736,28 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             Some(words) => words.join(" "),
             None => format!("\"{text}\""),
         },
+        // Words of summaries (step 64a): a count in words up to ten, at the
+        // start of a sentence too; a name people gave, in quotes unless it
+        // is one plain word, so that it never reads as a part of the
+        // sentence; prose on one line; a line of a list, and the same in
+        // Markdown.
+        "COUNT" => count_words(&text),
+        "COUNT_FIRST" => {
+            let mut c = count_words(&text);
+            if let Some(first) = c.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            c
+        }
+        "NAMED" => named(&text),
+        "QUOTED" => format!("\"{}\"", shown(&shortened(&text, NAME)).replace('"', "'")),
+        "PHRASE" => {
+            let text = shortened(text.trim_end_matches('.'), 3 * NAME);
+            format!("\"{}\"", shown(&text).replace('"', "'"))
+        }
+        "PROSE" => shown(text.trim_end_matches('.')),
+        "LINE" => shown(&text),
+        "MARKDOWN" => markdown(&shown(&text)),
         // SQL's words (step 54d): a delimited identifier (`"order"`, a
         // reserved word), a string literal, a comment line by line; a quote
         // inside is doubled.
@@ -888,4 +910,78 @@ mod tests {
             "f(a)\nf(\n  bbbbbbbbbbbbbbbbbb\n)\n"
         );
     }
+}
+
+/// A count as prose writes it.
+fn count_words(text: &str) -> String {
+    const WORDS: [&str; 11] = [
+        "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    ];
+    let word = text.parse::<usize>().ok().and_then(|n| WORDS.get(n));
+    word.map_or_else(|| text.to_string(), |w| (*w).to_string())
+}
+
+/// The most characters of a name in a sentence.
+const NAME: usize = 90;
+
+/// A name too long for a sentence, cut, with `…` for the rest.
+fn shortened(text: &str, most: usize) -> String {
+    match text.char_indices().nth(most) {
+        Some((at, _)) => format!("{}…", text[..at].trim_end()),
+        None => text.to_string(),
+    }
+}
+
+/// A name that people gave: as it is when it is one capitalised word of
+/// letters and digits, else in quotes.
+fn named(text: &str) -> String {
+    let plain = text.len() <= 40
+        && text.starts_with(|c: char| c.is_ascii_uppercase())
+        && text.chars().all(|c| c.is_ascii_alphanumeric());
+    match plain {
+        true => text.to_string(),
+        false => format!("\"{}\"", shown(&shortened(text, NAME)).replace('"', "'")),
+    }
+}
+
+/// A text on one line, whose characters that would move the cursor, or turn
+/// the direction of what is read, are written by their numbers.
+fn shown(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        match c {
+            '\n' | '\r' | '\t' => {
+                if !out.ends_with(' ') {
+                    out.push(' ');
+                }
+            }
+            '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2060}'..='\u{206f}'
+            | '\u{feff}' => out.extend(c.escape_unicode()),
+            c if c.is_control() => out.extend(c.escape_unicode()),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// A text as Markdown shows it, whatever it holds: no mark-up, no link, and
+/// nobody called on GitHub (`@name`, `#12`).
+pub fn markdown(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if matches!(
+            c,
+            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '#' | '|' | '~' | '&' | '!' | '$'
+        ) {
+            out.push('\\');
+        }
+        out.push(c);
+        if matches!(c, '@' | '#') {
+            out += "<!-- -->";
+        }
+    }
+    out.replace("://", ":<!-- -->//")
+        .replace("www.", "www<!-- -->.")
 }

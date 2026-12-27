@@ -246,30 +246,9 @@ fn learn_class(
 pub fn coverage(model: &Model, fired: &BTreeSet<String>) -> Vec<String> {
     let mut out = Vec::new();
     for r in &model.requirements {
-        let mut transitions: BTreeSet<&str> = BTreeSet::new();
-        let mut every_step = false;
-        for id in &r.satisfied_by {
-            let mut found = false;
-            for c in &model.classes {
-                let Some(sm) = &c.statemachine else { continue };
-                for t in &sm.transitions {
-                    if t.id == *id
-                        || sm.id == *id
-                        || c.id == *id
-                        || t.source == *id
-                        || t.target == *id
-                    {
-                        transitions.insert(&t.id);
-                        found = true;
-                    }
-                }
-                found |= sm.id == *id || c.id == *id || sm.states.iter().any(|x| x.id == *id);
-            }
-            if !found {
-                every_step = true;
-            }
-        }
-        let n = transitions.iter().filter(|t| fired.contains(**t)).count();
+        let evidence = qed_review::evidence(model, r);
+        let (transitions, every_step) = (evidence.transitions, evidence.every_step);
+        let n = transitions.iter().filter(|t| fired.contains(*t)).count();
         let mut parts = Vec::new();
         if !transitions.is_empty() {
             parts.push(format!(
@@ -278,8 +257,8 @@ pub fn coverage(model: &Model, fired: &BTreeSet<String>) -> Vec<String> {
             ));
             let missed: Vec<String> = transitions
                 .iter()
-                .filter(|t| !fired.contains(**t))
-                .map(|t| (*t).to_string())
+                .filter(|t| !fired.contains(*t))
+                .cloned()
                 .collect();
             if !missed.is_empty() {
                 parts.push(format!("not fired: {}", missed.join(", ")));

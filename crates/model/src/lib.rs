@@ -232,6 +232,16 @@ pub mod systemverilog;
 #[path = "../../../generated/self/rust/library.rs"]
 pub mod library;
 
+/// What a change will do, before it is made (step 64a), generated from
+/// `model/self/plan.tuml`: what `qed plan` makes and keeps.
+#[path = "../../../generated/self/rust/plan.rs"]
+pub mod plan;
+/// What a person reads of a plan, generated from `model/self/summary.tuml`:
+/// made by `model/transformations/plan-summary.tuml`, printed by
+/// `model/grammar/summary.print.ebnf`.
+#[path = "../../../generated/self/rust/summary.rs"]
+pub mod summary;
+
 /// What holds of a value that goes in or out of generated code, generated
 /// from `model/self/contracts.tuml`: a package of the servers of tools and
 /// the stores of documents (step 56c).

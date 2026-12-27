@@ -897,6 +897,14 @@ evaluated by the gate's evaluator of instances, the model written as
 instances of its metamodel, and what names an element is found through the
 metamodel's own references, whatever class holds them.
 
+The summary of [a plan](plan.md) (step 64a) goes one step further: it is prose, and Rust
+words none of it. A plan is an instance of [`plan.tuml`](../../model/self/plan.tuml); a transformation
+([`plan-summary.tuml`](../../model/transformations/plan-summary.tuml)) chooses what to tell,
+groups it, counts it and puts the most serious first, and makes the statements of
+[`summary.tuml`](../../model/self/summary.tuml); a printing grammar
+([`summary.print.ebnf`](../../model/grammar/summary.print.ebnf)) says each, in the singular or
+the plural. Both are run as they are, not compiled.
+
 Transformations are read from their grammar too
 ([`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
 `generated/self/rust/transformation_parser.rs`): their head, derived

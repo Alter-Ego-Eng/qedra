@@ -128,6 +128,10 @@ jobs:
           target/debug/qed commands --docs integrations/instructions.md --check
       - name: The GitHub recipe for owners and approvals, run as GitHub would, gives the right answers
         run: scripts/check-ownership-recipe.sh
+      - name: The GitHub recipe for plans says what a pull request does, and runs nothing of it
+        run: scripts/check-plan-recipe.sh
+      - name: A plan is what applying and generating change, on every recorded session (step 64a)
+        run: scripts/check-plans.sh
       - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
         run: scripts/check-generated.sh
       - name: qed's parts are as its architecture model says; self-hosting measured (job summary)

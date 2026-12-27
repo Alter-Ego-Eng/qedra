@@ -38,6 +38,10 @@ pub fn data(
                 .filter(|h| h.item == k)
                 .map(|h| Hazard {
                     stake: stake(h.category),
+                    consequence: h.fact.consequence.clone(),
+                    property: h.fact.property.map(str::to_string),
+                    old: h.fact.before.clone(),
+                    new: h.fact.after.clone(),
                     sentence: h.sentence.clone(),
                 })
                 .collect(),

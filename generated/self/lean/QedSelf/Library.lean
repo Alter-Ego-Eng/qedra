@@ -678,6 +678,160 @@ def Stake.description : Stake → _root_.String
   | .Behaviour => "What happens on an event changes."
   | .Resources => "Targets of fixed size need more memory."
 
+/-- What may come of a change, so that hazards alike can be told together. It
+  says no more than the sentence of the hazard does. -/
+inductive Consequence where
+  /-- What a rule guaranteed is no longer checked. -/
+  | RuleGone
+  /-- What a condition held back now always happens. -/
+  | ConditionGone
+  /-- A condition lets through what it stopped, and stops what it let through. -/
+  | ConditionReversed
+  /-- A condition lets more through. -/
+  | ConditionWeaker
+  /-- A condition is another one, perhaps weaker. -/
+  | ConditionChanged
+  /-- A rule is another one, perhaps weaker. -/
+  | RuleChanged
+  /-- Nothing bounds a value any more. -/
+  | Unbounded
+  /-- A value is less protected: no longer a secret, or personal data. -/
+  | Exposed
+  /-- Somebody may be able to do more than before. -/
+  | MayDoMore
+  /-- A condition lets less through. -/
+  | ConditionStricter
+  /-- What is stored is lost. -/
+  | Lost
+  /-- What is stored must be converted. -/
+  | Converted
+  /-- What is stored has no value where one is needed now. -/
+  | Missing
+  /-- What is stored may no longer be allowed. -/
+  | MayNotFit
+  /-- Whoever calls the system can no longer use something. -/
+  | Withdrawn
+  /-- Whoever calls the system, or reads its data, must use another name. -/
+  | Renamed
+  /-- Whoever calls or implements it must follow a change. -/
+  | CallsOtherwise
+  /-- An event no longer does what it did in a state. -/
+  | NoLongerHappens
+  /-- What happens, or what is answered, is different. -/
+  | BehavesOtherwise
+  /-- New objects start with another value. -/
+  | StartsOtherwise
+  /-- Values never seen before are accepted. -/
+  | AcceptsMore
+  /-- Targets of fixed size need more memory. -/
+  | NeedsMemory
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Consequence where
+  toJson
+    | .RuleGone => .str "RuleGone"
+    | .ConditionGone => .str "ConditionGone"
+    | .ConditionReversed => .str "ConditionReversed"
+    | .ConditionWeaker => .str "ConditionWeaker"
+    | .ConditionChanged => .str "ConditionChanged"
+    | .RuleChanged => .str "RuleChanged"
+    | .Unbounded => .str "Unbounded"
+    | .Exposed => .str "Exposed"
+    | .MayDoMore => .str "MayDoMore"
+    | .ConditionStricter => .str "ConditionStricter"
+    | .Lost => .str "Lost"
+    | .Converted => .str "Converted"
+    | .Missing => .str "Missing"
+    | .MayNotFit => .str "MayNotFit"
+    | .Withdrawn => .str "Withdrawn"
+    | .Renamed => .str "Renamed"
+    | .CallsOtherwise => .str "CallsOtherwise"
+    | .NoLongerHappens => .str "NoLongerHappens"
+    | .BehavesOtherwise => .str "BehavesOtherwise"
+    | .StartsOtherwise => .str "StartsOtherwise"
+    | .AcceptsMore => .str "AcceptsMore"
+    | .NeedsMemory => .str "NeedsMemory"
+
+instance : FromJson Consequence where
+  fromJson?
+    | .str "RuleGone" => .ok .RuleGone
+    | .str "ConditionGone" => .ok .ConditionGone
+    | .str "ConditionReversed" => .ok .ConditionReversed
+    | .str "ConditionWeaker" => .ok .ConditionWeaker
+    | .str "ConditionChanged" => .ok .ConditionChanged
+    | .str "RuleChanged" => .ok .RuleChanged
+    | .str "Unbounded" => .ok .Unbounded
+    | .str "Exposed" => .ok .Exposed
+    | .str "MayDoMore" => .ok .MayDoMore
+    | .str "ConditionStricter" => .ok .ConditionStricter
+    | .str "Lost" => .ok .Lost
+    | .str "Converted" => .ok .Converted
+    | .str "Missing" => .ok .Missing
+    | .str "MayNotFit" => .ok .MayNotFit
+    | .str "Withdrawn" => .ok .Withdrawn
+    | .str "Renamed" => .ok .Renamed
+    | .str "CallsOtherwise" => .ok .CallsOtherwise
+    | .str "NoLongerHappens" => .ok .NoLongerHappens
+    | .str "BehavesOtherwise" => .ok .BehavesOtherwise
+    | .str "StartsOtherwise" => .ok .StartsOtherwise
+    | .str "AcceptsMore" => .ok .AcceptsMore
+    | .str "NeedsMemory" => .ok .NeedsMemory
+    | _ => .error "expected a Consequence"
+
+/-- Every value, in the order of the model. -/
+def Consequence.all : _root_.List Consequence :=
+  [.RuleGone, .ConditionGone, .ConditionReversed, .ConditionWeaker, .ConditionChanged, .RuleChanged, .Unbounded, .Exposed, .MayDoMore, .ConditionStricter, .Lost, .Converted, .Missing, .MayNotFit, .Withdrawn, .Renamed, .CallsOtherwise, .NoLongerHappens, .BehavesOtherwise, .StartsOtherwise, .AcceptsMore, .NeedsMemory]
+
+/-- The value's name in the model. -/
+def Consequence.name : Consequence → _root_.String
+  | .RuleGone => "RuleGone"
+  | .ConditionGone => "ConditionGone"
+  | .ConditionReversed => "ConditionReversed"
+  | .ConditionWeaker => "ConditionWeaker"
+  | .ConditionChanged => "ConditionChanged"
+  | .RuleChanged => "RuleChanged"
+  | .Unbounded => "Unbounded"
+  | .Exposed => "Exposed"
+  | .MayDoMore => "MayDoMore"
+  | .ConditionStricter => "ConditionStricter"
+  | .Lost => "Lost"
+  | .Converted => "Converted"
+  | .Missing => "Missing"
+  | .MayNotFit => "MayNotFit"
+  | .Withdrawn => "Withdrawn"
+  | .Renamed => "Renamed"
+  | .CallsOtherwise => "CallsOtherwise"
+  | .NoLongerHappens => "NoLongerHappens"
+  | .BehavesOtherwise => "BehavesOtherwise"
+  | .StartsOtherwise => "StartsOtherwise"
+  | .AcceptsMore => "AcceptsMore"
+  | .NeedsMemory => "NeedsMemory"
+
+/-- The value's description in the model (empty if it has none). -/
+def Consequence.description : Consequence → _root_.String
+  | .RuleGone => "What a rule guaranteed is no longer checked."
+  | .ConditionGone => "What a condition held back now always happens."
+  | .ConditionReversed => "A condition lets through what it stopped, and stops what it let through."
+  | .ConditionWeaker => "A condition lets more through."
+  | .ConditionChanged => "A condition is another one, perhaps weaker."
+  | .RuleChanged => "A rule is another one, perhaps weaker."
+  | .Unbounded => "Nothing bounds a value any more."
+  | .Exposed => "A value is less protected: no longer a secret, or personal data."
+  | .MayDoMore => "Somebody may be able to do more than before."
+  | .ConditionStricter => "A condition lets less through."
+  | .Lost => "What is stored is lost."
+  | .Converted => "What is stored must be converted."
+  | .Missing => "What is stored has no value where one is needed now."
+  | .MayNotFit => "What is stored may no longer be allowed."
+  | .Withdrawn => "Whoever calls the system can no longer use something."
+  | .Renamed => "Whoever calls the system, or reads its data, must use another name."
+  | .CallsOtherwise => "Whoever calls or implements it must follow a change."
+  | .NoLongerHappens => "An event no longer does what it did in a state."
+  | .BehavesOtherwise => "What happens, or what is answered, is different."
+  | .StartsOtherwise => "New objects start with another value."
+  | .AcceptsMore => "Values never seen before are accepted."
+  | .NeedsMemory => "Targets of fixed size need more memory."
+
 /-- Why a call gave no result. -/
 structure Failure where
   kind : FailureKind
@@ -1534,18 +1688,33 @@ instance : FromJson Element where
 /-- What someone who reads a change must check. -/
 structure Hazard where
   stake : Stake
+  consequence : Consequence
+  /-- What of the element it is about, by its name in the metamodel, as a
+    difference says it (`range`, `guard`); none: the element as a whole. -/
+  property : Option String
+  /-- What that was, when it can be said in a few words (`0 to 1200`). -/
+  old : Option String
+  new : Option String
   sentence : String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Hazard where
   toJson x := .obj #[
     ("stake", toJson x.stake),
+    ("consequence", toJson x.consequence),
+    ("property", (Json.ofOption toJson) x.property),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new),
     ("sentence", toJson x.sentence)]
 
 instance : FromJson Hazard where
   fromJson? j := do
     return {
       stake := (← j.getWith fromJson? "stake"),
+      consequence := (← j.getWith fromJson? "consequence"),
+      property := (← j.getWith (Json.toOption fromJson?) "property"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new"),
       sentence := (← j.getWith fromJson? "sentence") }
 
 /-- What happens to one element. -/

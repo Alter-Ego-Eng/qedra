@@ -8,6 +8,7 @@ pub mod changes;
 mod data;
 pub mod diff;
 mod differences;
+mod evidence;
 pub mod mermaid;
 pub mod page;
 mod platform;
@@ -19,7 +20,8 @@ pub use changes::{Comparison, Item, Kind, badge, change_set, compare};
 pub use data::{data, written};
 pub use diff::{Change, ChangeKind, diff};
 pub use differences::differences;
-pub use page::{document, review, review_of};
+pub use evidence::{Evidence, evidence};
+pub use page::{concerned, document, review, review_of};
 pub use platform::platform;
 
 /// A review page with `extra` (the rationale, the impact) under its title.

@@ -1,0 +1,229 @@
+# What a change will do
+
+`qed plan` says what a change will do before it is made: to the models, to the generated files, to
+what is stored and to who calls the system, whose approval is missing, and what must be verified
+again. It writes nothing.
+
+```sh
+qed plan model/domain/pump.tuml faster.tpatch
+qed plan model/domain/pump.tuml faster.tpatch --out faster.json   # keep it
+qed apply faster.json                                             # do what it says
+```
+
+It is for the change of a model what Terraform's *plan* is for infrastructure. Nothing in it is a new
+analysis: it puts together what the gate, [`qed diff`](review.md) with its hazards, the generators
+and [`qed may`](ownership.md) find.
+
+## The summary
+
+A plan starts with a few sentences for a person who has one minute. The infusion pump, with a lower
+maximum rate, one alarm fewer before it goes out of service, and a lock:
+
+```text
+The condition of the transitions "on occlusion, Running becomes OutOfService" and "on air detected,
+Running becomes OutOfService" of Pump is weaker, and lets more through.
+Stored data may not fit the attribute "rate" of Pump: "from 0 to 1200" becomes "from 0 to 900".
+Callers must follow what changes in the transitions "on program, Idle becomes Programmed" and "on
+adjust, Running becomes Running" of Pump.
+The condition of the transitions "on occlusion, Running becomes Alarmed" and "on air detected,
+Running becomes Alarmed" of Pump is stricter, and lets less through.
+The gate accepts this change, which also adds the attribute "lock" of Pump.
+Seven generated files are written: three for "embedded", one for "hardware" and three for "wasm".
+Other code is built against two of them: "generated/embedded/pump/c-embedded/pump.h" and
+"generated/wasm/pump/wasm-component/wit/pump.wit".
+qed does not know what is stored now, nor who calls the system or reads its data.
+Three requirements are concerned, and must be verified again: "SRS-2 rate within limits", "SRS-3
+stop on alarm" and "SRS-4 service after repeated alarms".
+Run again the conformance tests of "embedded" and "wasm", the proofs of the C contracts of
+"embedded" and the proofs of the circuit of "hardware".
+```
+
+The most serious comes first: a change that is refused, a rule or a condition that no longer
+protects, stored data that is lost, callers that must follow. Then what the change does otherwise,
+the generated files, who must still approve it, and what must be verified again. In
+[the clinic](ownership.md) of who may change what, somebody lets a clerk read treatments, takes a mark away
+and weakens a rule:
+
+```text
+The attribute "patient name" of Treatment is less protected than before.
+Somebody may be able to do more than before, by the right "A Clerk may read a Treatment" of Clerk.
+The rule "a strong drug runs slowly" of Treatment changes and may be weaker.
+The gate accepts this change, which also adds the right "A Clerk may read a Treatment" of Clerk.
+Two generated files are written for "types".
+It cannot be applied yet. It needs approval: two for Dosing (ada, ben or carla), one for Everything
+(carla or dora) and one for Everything (ada, ben, carla or two more).
+One requirement is concerned, and must be verified again: "SRS-1 strong drugs".
+```
+
+A change that cannot be made has a plan too:
+
+```text
+This change is refused: the gate finds one error in the model it leaves.
+It is about "Pump.Therapy[Running->Running on bolus]", where this must hold: every value set to a
+ranged attribute lies within its range, whenever the transition can happen (R.EffectRange).
+```
+
+A model may be right and yet too much for a target. Here a text is added to a pump without a heap:
+
+```text
+Nothing can be generated any more for the profiles "embedded", "hardware" and "wasm": their files
+stay as they are.
+The gate accepts this change, which adds the attribute "patient" of Pump.
+```
+
+- **qed writes it, without an LLM.** The same plan gives the same words. A
+  [transformation](../../model/transformations/plan-summary.tuml) chooses, groups, counts and orders the facts
+  of the plan, and a [grammar](../../model/grammar/summary.print.ebnf) says them.
+- **It says no more than the lists below it.** Every name and number in it is in the plan. A hazard is
+  told, or counted (`Two more things to check are in the list below.`). At most six kinds of hazard are
+  told, three groups of elements in each, and up to three names of a group.
+- **What qed does not know is said.** Whether a value is stored that the new range refuses, who calls an
+  interface, whether the tests will pass: the plan names them, and guesses nothing.
+- **What people wrote stands in quotes**, cut when it is long: the name of a rule cannot pass for a sentence
+  of qed. Descriptions and reasons are not in the summary at all.
+
+Nothing in a summary says that a change is right. The gate says that the model is well made, and
+whether it is what somebody wanted is for whoever reads it.
+
+## The lists
+
+A change that hurts nobody is one sentence: `The gate accepts this change, which adds the class Lid.`
+
+Under the summary, everything it comes from: the problems, what to check first, every change, every
+generated file, the approvals, the requirements, what to run again, what is not known, and what the plan
+was made from. The end of those of the pump:
+
+```text
+Generated files:
+- changed generated/embedded/pump/c-embedded/pump.c (+31 -29)
+- changed generated/embedded/pump/c-embedded/pump.h (+4 -3), an interface
+- changed generated/embedded/pump/rust-no-std/src/lib.rs (+21 -11)
+- changed generated/hardware/pump/verilog/pump.sv (+74 -51)
+- changed generated/wasm/pump/rust-no-std/src/lib.rs (+21 -11)
+- changed generated/wasm/pump/wasm-component/src/lib.rs (+4 -0)
+- changed generated/wasm/pump/wasm-component/wit/pump.wit (+5 -3), an interface
+
+Requirements to verify again:
+- SRS-2 rate within limits: the rate and 2 more; transitions to fire: 2; checked after every step
+- SRS-3 stop on alarm: on occlusion, Running becomes Alarmed and 1 more; transitions to fire: 3;
+checked after every step
+- SRS-4 service after repeated alarms: on occlusion, Running becomes OutOfService and 1 more;
+transitions to fire: 2; checked after every step
+
+To run again:
+- qed conform generated/embedded/pump --model model/domain/pump.tuml
+- the proofs of the contracts of generated/embedded/pump/c-embedded (Frama-C)
+- qed conform generated/embedded/pump/rust-no-std --model model/domain/pump.tuml
+- the proofs of the circuit in generated/hardware/pump/verilog
+- qed conform generated/wasm/pump/rust-no-std --model model/domain/pump.tuml
+
+Not known:
+- what is stored now
+- who calls the system or reads its data
+- whether the tests and the proofs will pass
+
+Made from:
+- qed 0.2.1, qed-check 0.2.1; change
+259b4f36b8cc5433dba97aa69d9dbdf6d5310bfb26f79c7c7474af4b532f73e7
+```
+
+**Generated files.** qed generates the code of each profile in memory, for the model after the change,
+and compares it with the files that are there. The list has every file that generating writes, and no other.
+Without `--profile`, the profiles are those whose files the project has under `generated/`, qed's own
+profile included. Some things are worth knowing:
+
+- `edited or out of date before`: the file holds something else than the model before the change gives.
+  Whoever edited it loses the edit; [lift it](existing-code.md) first.
+- `not because of this change`: it was out of date already.
+- `removed`: nothing generates it any more. `qed gen` leaves such a file where it is; a plan that is
+  applied removes it.
+- A profile that can no longer take the model is told with the reason, and its files stay as they are.
+- A profile that runs programs of its own (`[commands]`) runs them, as `qed gen` does.
+
+**Requirements.** Those that the change concerns, with what meets them, how many transitions the
+[conformance tests](requirements.md) must fire for each, and whether they check it after every step. `To run
+again` has the tests and the proofs of the files that change, as far as qed knows them.
+
+## A plan that is kept
+
+`--out FILE` keeps the plan as canonical JSON, with the patches in it. `qed apply FILE` then writes
+exactly what the plan lists, the models and the generated files, or nothing:
+
+```text
+$ qed apply p.json
+qed: nothing is written: this is no longer what the plan says
+qed: the model model/infusion.tuml has changed
+qed: plan the change again
+```
+
+- **Nothing in the file is believed.** `qed apply` makes the plan again from the patches it holds, on the
+  project as it is, with the gate, the generators and the policy, and compares the two. If they are the
+  same, it writes what it has just computed. So a plan that somebody edited is refused, whatever the
+  edit, and a plan can come from a colleague, a pull request or an agent.
+- **It says what has changed**: a model, the policy, a profile, the generated files, the version of qed.
+  Plan the change again, and read what is new.
+- **It holds the patches, and does not point at them**, so that what was read is what is applied: a file
+  beside it could change, or be somebody else's by then.
+- **It writes the generated files too**, since they are in the plan. That is where it differs from `qed
+  apply MODEL PATCH`, which writes the model only.
+- **Approvals come later than plans.** The plan says what the policy asks for before anybody has approved.
+  `qed apply FILE --approvals RECORD` counts [the approvals](ownership.md#the-record) given since: the
+  digest of the change in the plan is the one they carry.
+
+`--dry-run` says what would be written. A plan is applied once: after that the model is another one.
+
+## Options and exit status
+
+| Option | Means |
+| --- | --- |
+| `PATCH…` | one patch or several; those that do not hold with the others are told and left out |
+| `NEW.tuml` instead | the plan from one state of the model to another. If it is in another directory, the models beside it are the new ones too |
+| `--profile P` | compare the files of this profile; may be repeated |
+| `--fix` | correct first what has one plausible correction |
+| `--format text`, `markdown`, `json` | JSON is [the contract](../reference/json-contract.md), with the plan and the summary |
+| `--out FILE` | keep the plan |
+
+| Exit status | |
+| --- | --- |
+| 0 | the change can be made |
+| 1 | it is refused, or one of several patches is left out |
+| 3 | the patch is [an answer that says no](patches.md#saying-no) |
+| 4 | an approval is missing |
+
+## For agents
+
+The tool `plan` of [`qed mcp`](agents.md) gives the same text. The instructions tell an agent to show the
+summary as it is before it asks a person to decide, with what is not known, and not to write one of
+its own.
+
+## On a pull request
+
+Copy [`qed-plan.yml`](../../integrations/github/qed-plan.yml) into `.github/workflows/` of the default
+branch, and write the version of qed and the digest of its archive into it. It keeps one comment on the
+pull request, with the plan of each model that changes, and renews it at every push. It goes beside the
+[review](review.md#on-pull-requests), which shows the changed sentences and diagrams, and
+[`qed may`](ownership.md#on-github), which decides.
+
+The workflow runs as it is on the default branch and reads the models of the pull request as data. The
+profiles, their programs and the generated files are those of the branch the change is for: nothing of the
+pull request is run, and a change of a profile is not in the plan. In Markdown, what people wrote is
+shown without mark-up, links or mentions.
+
+## Compared with Terraform
+
+| Terraform | Here |
+| --- | --- |
+| The plan compares the configuration with what is deployed | It compares with the models and the files of the project. What really runs, and which version, qed does not read yet (step 64d) |
+| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of stored data it only warns: that it is lost, must be converted, or may not fit. What happens to each stored element, and what an old client can still send, is step 64b |
+| `apply` changes the infrastructure | `apply` writes models and generated files. Migrations of stored data, and how to go back, are step 64c; deploying is not done by a plan |
+| A saved plan is applied as it is, and refused when the state has moved on | The same. The file is computed again rather than trusted |
+| Changes outside Terraform are found (drift) | Edits of generated files are found, and nothing outside the project |
+
+## Limits
+
+- Hazards are found in the models alone. `Stored data may not fit` is said whether or not anything is stored.
+- Only qed's own tests and proofs are listed. Those that a project writes around the generated code are
+  not known to qed.
+- The plan is of one model, or of a [move](patches.md#moving-declarations) between two. Other models of
+  the project that use it are read by the policy, not planned.
+- `qed apply` of a plan compares, then writes. Do not change the project meanwhile.
