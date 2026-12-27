@@ -129,7 +129,9 @@ jobs:
       - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
         run: scripts/check-generated.sh
       - name: qed's parts are as its architecture model says; self-hosting measured (job summary)
-        run: target/debug/qed architecture --check --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          target/debug/qed architecture --check --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Embedded C and no_std Rust compile cleanly, behave as modelled; MISRA C checker
         run: |
           sudo apt-get update -q && sudo apt-get install -y --no-install-recommends cppcheck
@@ -143,6 +145,7 @@ jobs:
       - name: Resources of the generated code (job summary)
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          set -o pipefail
           { echo "## Resources of the generated code"; echo; bash -x scripts/measure-resources.sh 2>"$RUNNER_TEMP/trace" || { tail -40 "$RUNNER_TEMP/trace" >&2; exit 1; }; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: z3, a pinned release (never Ubuntu's 4.8, which is slow and runs out of memory)
         run: |

@@ -44,6 +44,7 @@ jobs:
           cargo build -p qedra-bench
           mkdir -p results
           # shellcheck disable=SC2086
+          set -o pipefail
           target/debug/qed-bench proofs $PART --out "results/$(tr -c 'a-z' '-' <<<"$PART").json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
