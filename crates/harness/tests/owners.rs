@@ -282,6 +282,24 @@ fn the_change_loop_ends_with_a_patch_that_waits() {
     let (code, _, _) = c.qed(&["may", INFUSION, "--patch", "printed.tpatch"]);
     assert_eq!(code, 4);
 
+    // The policy under another spelling of its path is the policy.
+    c.write(
+        "loosen.tpatch",
+        "Patch for Owners, version 1.\n\nRemove from TwoForDosing:\n  - approvals\n",
+    );
+    let whole = std::fs::canonicalize(c.0.join("owners.tuml")).unwrap();
+    for path in [
+        "owners.tuml",
+        "./model/../owners.tuml",
+        whole.to_str().unwrap(),
+    ] {
+        let (code, _, err) = c.qed(&["apply", path, "loosen.tpatch"]);
+        assert!(
+            code == 4 && err.contains("the policy itself"),
+            "{path}: {err}"
+        );
+    }
+
     // A project may have it written, and it waits all the same.
     let policy = c.read("owners.tuml");
     c.write(
@@ -338,6 +356,18 @@ fn directories_and_reviews_are_judged_as_a_pull_request() {
     );
     let (_, out, _) = base.qed(&["may", ".", to]);
     assert!(out.contains("add the model Extra"), "{out}");
+    // A link to a policy is none: elsewhere it leads elsewhere.
+    #[cfg(unix)]
+    {
+        let policy = head.0.join("owners.tuml");
+        let text = head.read("owners.tuml");
+        std::fs::remove_file(&policy).unwrap();
+        std::os::unix::fs::symlink(base.0.join("owners.tuml"), &policy).unwrap();
+        let (code, out, _) = base.qed(&["may", ".", to]);
+        assert!(code == 4 && out.contains("remove the policy"), "{out}");
+        std::fs::remove_file(&policy).unwrap();
+        head.write("owners.tuml", &text);
+    }
     // The policy that the change brings does not judge it.
     let policy = head.read("owners.tuml");
     head.write("owners.tuml", &policy.replace("  - approvals: 2\n", ""));

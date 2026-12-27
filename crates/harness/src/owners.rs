@@ -60,9 +60,28 @@ fn texts(dir: &Path, work: bool) -> Result<Vec<(String, String)>> {
     Ok(out)
 }
 
+/// A path from where qed runs, in one spelling: the policy is the policy
+/// however it is called.
 fn plain(path: &str) -> String {
-    let path = path.replace('\\', "/");
-    path.trim_start_matches("./").to_string()
+    let here = std::env::current_dir().ok();
+    let path = Path::new(path);
+    let path = here
+        .and_then(|h| path.strip_prefix(h).ok())
+        .unwrap_or(path)
+        .display()
+        .to_string()
+        .replace('\\', "/");
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "." => {}
+            ".." if parts.last().is_some_and(|p| !["", ".."].contains(p)) => {
+                parts.pop();
+            }
+            part => parts.push(part),
+        }
+    }
+    parts.join("/")
 }
 
 /// The project in a directory, with the policy at a path in it.
@@ -72,9 +91,15 @@ fn project(dir: &str, policy: &str, work: bool) -> Result<Project> {
     let at = texts.iter().position(|(p, _)| *p == policy);
     let mut found = at.map(|i| texts.remove(i));
     if found.is_none() {
-        // A policy may be where models are not looked for.
-        let path = Path::new(dir).join(&policy);
-        if path.is_file() {
+        // A policy may be where models are not looked for, but never behind a
+        // link: what it leads to here is not what it leads to once merged.
+        let mut path = Path::new(dir).to_path_buf();
+        let mut linked = false;
+        for part in Path::new(&policy).components() {
+            path.push(part);
+            linked |= path.is_symlink();
+        }
+        if !linked && path.is_file() {
             found = Some((policy, std::fs::read_to_string(path)?));
         }
     }
@@ -114,7 +139,7 @@ pub fn judge(changed: &[(String, String)], approvals: Option<&str>) -> Result<Op
     let outside: Vec<(String, String)> = changed
         .iter()
         .map(|(p, _)| p)
-        .filter(|p| Path::new(p).is_absolute() || p.starts_with(".."))
+        .filter(|p| Path::new(&plain(p)).is_absolute() || plain(p).starts_with(".."))
         .filter_map(|p| Some((plain(p), std::fs::read_to_string(p).ok()?)))
         .collect();
     let before = match outside.is_empty() {
