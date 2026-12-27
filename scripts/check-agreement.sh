@@ -90,6 +90,8 @@ slip "C: a comparison mistaken, in the contract too" embedded $pump $c/pump.c "s
 slip "C: a branch left out" embedded $pump $c/pump.c "} else if ((self->therapy == PUMP_THERAPY_RUNNING) && ((int32_t)self->alarm_count >= 9)) {" "} else if (false) {"
 slip "C: two states with one code" embedded $pump $c/pump.h "PUMP_THERAPY_ALARMED," "PUMP_THERAPY_ALARMED = 2,"
 slip "C: a loop one short" embedded $governor $c/governor.c "position < 4U" "position < 3U"
+slip "C: a loop that does not end" embedded $governor $c/governor.c "position++" "position += 0U"
+slip "C: a null pointer not looked for" embedded $pump $c/pump.c "if (self == NULL) {" "if (false) {"
 slip "SystemVerilog: a cast too narrow" hardware $pump $sv/pump.sv "13'(" "12'("
 slip "SystemVerilog: the sign lost, in the formal section too" hardware $governor $sv/governor.sv '$signed(32'"'"'(offset))' "32'(\$unsigned(offset))"
 slip "SystemVerilog: a register that never loads" hardware $pump $sv/pump.sv "alarm <= alarm_d;" ""

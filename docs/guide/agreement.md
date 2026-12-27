@@ -115,7 +115,7 @@ long lists cost the most ([measured](../benchmarks/proofs.md#the-targets-agree))
 ## Checks
 
 `scripts/check-agreement.sh` runs all this in CI, on @QUICK@;
-`--all` adds @SLOW@, each week in the workflow `proofs`. It ends with a self-test: thirteen slips of a printer,
+`--all` adds @SLOW@, each week in the workflow `proofs`. It ends with a self-test: fifteen slips of a printer,
 made in the text of the code (a cast too narrow, two states with one code, a register that never
 loads, …), must each be refused, with a case.
 `qed-bench agreement` makes hundreds

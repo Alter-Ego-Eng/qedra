@@ -36,6 +36,7 @@
 - [Generated services](guide/services.md)
 - [Embedded targets](guide/embedded.md)
 - [Hardware targets](guide/hardware.md)
+- [The C and the circuit do the same](guide/agreement.md)
 - [WebAssembly components](guide/wasm.md)
 - [MCP servers](guide/mcp.md)
 - [Firestore stores](guide/firestore.md)

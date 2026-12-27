@@ -793,17 +793,31 @@ fn ask_solver(name: &str, script: &str, values: &[String], limits: &Limits) -> A
             eprintln!("{}: {e}", to.display());
         }
     }
-    // A formula of bits alone, as all are but where the integrator provides a
-    // function, is decided much faster as one.
+    // Most formulas are of bits, with arrays at most: a function nothing is
+    // known of is there only where the integrator provides one.
     let functions = script.lines().any(|l| {
         l.strip_prefix("(declare-fun ")
             .and_then(|l| l.split_once(" ("))
             .is_some_and(|(_, l)| !l.starts_with(')'))
     });
-    let script = if functions || script.contains("(Array ") {
+    let script = if functions {
         script.to_string()
     } else {
-        script.replacen("(set-logic QF_AUFBV)", "(set-logic QF_BV)", 1)
+        // These steps: z3's own choice for such formulas reorders the
+        // additions of a sum, and then does not see that two are the same.
+        // Where they do not fit, its own choice after all.
+        let (logic, choice) = if script.contains("(Array ") {
+            ("QF_AUFBV", "qfaufbv")
+        } else {
+            ("QF_BV", "qfbv")
+        };
+        let steps = "simplify propagate-values solve-eqs elim-uncnstr simplify bit-blast sat fail-if-undecided";
+        script
+            .replacen("(set-logic QF_AUFBV)", &format!("(set-logic {logic})"), 1)
+            .replace(
+                "(check-sat)",
+                &format!("(check-sat-using (or-else (then {steps}) {choice}))"),
+            )
     };
     let script = script.as_str();
     let first = solver(script, limits);
