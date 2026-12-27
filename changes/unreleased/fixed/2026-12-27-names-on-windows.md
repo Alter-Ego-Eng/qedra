@@ -1,1 +1,0 @@
-- On Windows, `qed check DIR` and moves to another model name files with `/`, as on the other platforms and as the library does (`./shop.tuml`, not `.\shop.tuml`).

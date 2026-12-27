@@ -1,1 +1,0 @@
-- `qed transform --entry LABEL` and `qed_transform::run_entry` start a transformation from its mapping labelled `the LABEL`, so one transformation makes several outputs sharing its derived attributes; `there is a Loop within V` needs no `such that` (step 54d, slice 5b).

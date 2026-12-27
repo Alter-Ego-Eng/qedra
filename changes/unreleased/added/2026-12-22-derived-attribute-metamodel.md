@@ -1,1 +1,0 @@
-- A derived attribute of a transformation may name the metamodel of its class (`The names of a Value of Procedure are …`) when an earlier source has a class of that name, as a mapping's source and a refusal can (step 54d).

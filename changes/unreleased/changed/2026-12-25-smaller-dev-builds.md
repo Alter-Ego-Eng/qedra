@@ -1,1 +1,0 @@
-- Development builds keep line numbers in backtraces and no other debug information: the `qed` binary and the build folder are much smaller.

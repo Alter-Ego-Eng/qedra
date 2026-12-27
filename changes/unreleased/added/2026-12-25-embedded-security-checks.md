@@ -1,1 +1,0 @@
-- Generated C passes gcc's static analyzer and the address and undefined-behaviour sanitizers, and generated `no_std` Rust passes lints that leave no way to panic, on every change. Accepted findings are listed with their reasons in `scripts/accepted-findings.tsv`.

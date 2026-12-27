@@ -1,1 +1,0 @@
-- `qed apply MODEL PATCH PATCH…` applies every patch that holds with the others and tells the rest, with the patches each does not hold with; `qed rebase MODEL PATCH` writes a patch for the model as it is now, or says why it cannot. Each conflict of `qed merge` lists what can be taken that passes the gate, and `--take ELEMENT=ours|theirs|wider` takes it.

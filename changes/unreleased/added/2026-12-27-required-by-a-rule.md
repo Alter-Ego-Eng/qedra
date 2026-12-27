@@ -1,1 +1,0 @@
-- The gate warns of a rule that makes an optional value required (`R.Required`): `level: optional integer`, and a rule `the level is at least 3`, which no object without a level meets, so that services refuse to create one. The warning is a true finding, proved.

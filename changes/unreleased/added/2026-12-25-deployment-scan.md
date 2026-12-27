@@ -1,1 +1,0 @@
-- Generated Kubernetes manifests and container files are scanned on every change (Checkov, offline).

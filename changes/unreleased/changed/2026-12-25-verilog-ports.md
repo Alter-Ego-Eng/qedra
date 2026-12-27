@@ -1,1 +1,0 @@
-- The SystemVerilog modules are made whole by the transformation `model/transformations/verilog.tuml`; the output is the same.

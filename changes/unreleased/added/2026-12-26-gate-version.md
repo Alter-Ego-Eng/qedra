@@ -1,1 +1,0 @@
-- `qed-check --version` prints the version of the Lean gate.

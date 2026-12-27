@@ -1,1 +1,0 @@
-- The target gate (`T.Fact`, `T.Values`), three checks of the language gate (`L.Grammars`, `L.Types`, `L.Values`) and the trace gate's `X.Lines` are decided by rules of the self models; generated rules translate sums over lists and comparisons of two optional values. A broken-language fixture checks the language gate's diagnostics.

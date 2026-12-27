@@ -1,1 +1,0 @@
-- The transformation printer writes a `there is … such that` condition of several parts in parentheses, so that a later part cannot be read as part of it.

@@ -1,1 +1,0 @@
-- Generated MCP servers are in `ruff format` layout and clean under its rules, as Firestore stores are, at the profile's `[mcp] line_length` (88 by default); their `pyproject.toml` names the library, wrapper and context modules as first party. `ContractBroken` is named `ContractBrokenError`; the first name still works.

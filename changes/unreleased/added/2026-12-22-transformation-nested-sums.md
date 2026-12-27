@@ -1,1 +1,0 @@
-- The embedded C transformation writes loops, sums and rounds inside a sum or rounds, each with its own helper function, and now writes every rule, event, query and library function of embedded C; the cartridge's hand-written printer is kept as its oracle and compared byte for byte on every model of the repository.

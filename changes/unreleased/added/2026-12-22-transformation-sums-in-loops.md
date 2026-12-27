@@ -1,1 +1,0 @@
-- The embedded C transformation writes sums and values computed in rounds inside the condition of a quantifier: their helper functions take the quantifier's element, as a quantifier inside another does.

@@ -1,1 +1,0 @@
-- `qed conform` also calls the generated C's `…_rules_hold` on objects one value away from those the events reach: events never break a rule, so a rule missing from that function was found by no test (found by a deliberate fault, roadmap step 62b).

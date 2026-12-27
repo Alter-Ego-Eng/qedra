@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "qedra"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-adapters",
  "qedra-ask",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-adapters"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-ask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-sim",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-c-embedded",
@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-mda",
  "qedra-transform",
@@ -481,7 +481,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-c-embedded"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-transform",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-deploy-compose"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "tuml",
@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-deploy-k8s"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "tuml",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-python-firestore"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-mda",
@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-python-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-mda",
@@ -529,7 +529,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-python-types"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-mda",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-rust-axum"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-sql-postgres",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-rust-no-std"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "serde_json",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-self"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-transform",
@@ -569,7 +569,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-sql-postgres"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-mda",
@@ -580,7 +580,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-typescript-types"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-mda",
@@ -591,7 +591,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-verilog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-transform",
@@ -601,7 +601,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-cartridge-wasm-component"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-rust-no-std",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-codegen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-c-embedded",
@@ -632,7 +632,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-ask",
  "qedra-cartridge-api",
@@ -648,7 +648,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-evaluate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-sim",
@@ -659,7 +659,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-lift"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -667,7 +667,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-mda"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-transform",
  "serde",
@@ -678,7 +678,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-roundtrip"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-codegen",
@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-sim"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-c-embedded",
@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-transform"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-cartridge-api",
  "serde_json",
@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "qedra-translate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tuml",
 ]
@@ -1013,7 +1013,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tuml"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "schemars",
  "serde",
@@ -1022,14 +1022,14 @@ dependencies = [
 
 [[package]]
 name = "tuml-ocl"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tuml",
 ]
 
 [[package]]
 name = "tuml-review"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qedra-mda",
  "serde_json",

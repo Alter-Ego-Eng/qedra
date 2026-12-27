@@ -1,1 +1,0 @@
-- The `rust-no-std` cartridge prints its queries from the grammar too: the method chain a query returns is a group of rustfmt's chain width (`? group 60 ?`), on one line or one link per line. The generated Rust is unchanged.

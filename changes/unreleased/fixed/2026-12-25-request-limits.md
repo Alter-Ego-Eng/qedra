@@ -1,1 +1,0 @@
-- **Security:** a request to a generated Rust service has limits: a body of at most 1 MiB, an answer within 30 seconds, and 25 for each statement of the database, waiting for locks included; before, a request could wait without end.

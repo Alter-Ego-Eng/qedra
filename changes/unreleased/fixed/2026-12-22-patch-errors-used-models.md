@@ -1,1 +1,0 @@
-- A patch with a syntax error to a model that uses others no longer also reports every class of the used models as unknown.

@@ -1,1 +1,0 @@
-- The self cartridge's mapping from metamodels to data structures (choices, records, unions of kinds, fields with their kind of value and form) is a transformation written in qed (`model/transformations/structure.tuml`, to the new metamodel `model/self/structure.tuml`); the cartridge prints its result in Rust and Lean, with the generated code unchanged.

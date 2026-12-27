@@ -1,1 +1,0 @@
-- Rust services: an event called `read`, `create`, `list`, `update` or `delete` gave a service that did not compile, since its handler had the name of the one every object has. The handler of an event is now `sensor_on_read`; addresses and operations keep their names.

@@ -1,1 +1,0 @@
-- `qed gen hardware` and `qed check --profiles hardware` report every element a circuit cannot hold at once, not only the first.

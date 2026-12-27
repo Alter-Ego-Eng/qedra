@@ -1,1 +1,0 @@
-- The self cartridge lowers state machines with a transformation written in qed (`model/transformations/self.tuml`, from Qed to Qed). Transformations copy input objects when the input and output share a metamodel, take an id for a reference, and have `the camel case of …` (the operation `camel` of `model/self/naming.tuml`).

@@ -1,1 +1,0 @@
-- What the self cartridge does not generate (nested unions, records containing themselves, rules and queries of unions, orderings by optional values or decimals, process transitions with lists, calls or times) is refused by `Refuse` declarations of `model/transformations/self.tuml` instead of Rust; `qed check --profile` reports every refusal of a transformation a cartridge runs.

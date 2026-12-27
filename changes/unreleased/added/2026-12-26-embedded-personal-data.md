@@ -1,1 +1,0 @@
-- Embedded Rust and WebAssembly components take personal data: an object that holds some prints as its type alone (`Wearer { .. }`).

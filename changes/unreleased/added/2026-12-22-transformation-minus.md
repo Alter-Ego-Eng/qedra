@@ -1,1 +1,0 @@
-- Transformations subtract integers: `the capacity of the value minus 1` (step 54d).

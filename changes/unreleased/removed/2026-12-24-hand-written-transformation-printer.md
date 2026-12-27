@@ -1,1 +1,0 @@
-- The hand-written printer of transformations (step 56a): `qed fmt` and every other printing of a transformation now runs the printing grammar `model/grammar/transformation.print.ebnf`, compiled to Rust by the self cartridge, which prints every transformation of the repository and of the documentation as written.

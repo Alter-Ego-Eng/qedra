@@ -1,1 +1,0 @@
-- Generated Rust services forbid `unsafe` code and pass lints that leave no way to panic, on every change.

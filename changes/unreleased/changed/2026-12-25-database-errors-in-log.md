@@ -1,1 +1,0 @@
-- Generated Rust services log a database error with its code, table and constraint; before, only `db error`.

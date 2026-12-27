@@ -1,1 +1,0 @@
-- The description of the transformation metamodel (`model/self/transformation.tuml`), which the patch adding mapping conditions had replaced with its own note, is restored (session `self-transformation-description`).

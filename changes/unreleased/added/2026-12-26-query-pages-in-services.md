@@ -1,1 +1,0 @@
-- Rust services answer queries in pages (`in pages of at most 50`): `{"items", "next"}`, going on with `after` from the value and the id of the last object, so none is skipped or repeated.

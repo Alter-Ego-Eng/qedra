@@ -1,1 +1,0 @@
-- Files printed from a grammar are written with less work: an object that several layouts of what holds it write is written once, and a layout tried on one line stops where the line does. `qed gen mcp` on the Calculator takes 228 million instructions where it took 576 million.

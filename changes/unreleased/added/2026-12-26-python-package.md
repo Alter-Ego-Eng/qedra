@@ -1,1 +1,0 @@
-- A Python package `qedra` (step 60b), in `bindings/python`: `qedra.Workspace` on named texts, results and the IR as the types generated from their models, one wheel for Python 3.10 and later with the Lean gate inside. `bindings/cases.json` holds the cases on which every binding gives what the command prints, byte for byte.

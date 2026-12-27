@@ -1,1 +1,0 @@
-- Publishing the crates resumes where it stopped and waits out crates.io's limit on new crates (`scripts/publish-crates.py`); a tag `vX.Y.Z-crates.N` finishes a release's publishing without rebuilding its archives.

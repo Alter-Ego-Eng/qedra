@@ -1,1 +1,0 @@
-- The embedded C transformation: three conditions written as `there is … or there is …` read the later cases inside the first one's condition (the printer had dropped their parentheses); they are written with explicit parentheses again. No output changed.

@@ -1,1 +1,0 @@
-- A theorem about running objects (`Qed.Safety.accepted_safe`): every transition an accepted model takes from a valid state ends in a valid state, with every range, length and rule kept.

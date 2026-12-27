@@ -1,1 +1,0 @@
-- The embedded C transformation writes queries whose condition sums over a list or computes a value in rounds: their helper functions are named after the query and take its arguments and element.

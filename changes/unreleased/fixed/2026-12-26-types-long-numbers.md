@@ -1,1 +1,0 @@
-- The generated Python types refuse a JSON number of more than 4300 digits, written out or as a power of ten: `1e999999999` was accepted for a decimal and written back as a billion digits.

@@ -1,1 +1,0 @@
-- The generated MCP server passes `mypy --strict` with the `mcp` package installed: its table of functions has a type.

@@ -1,1 +1,0 @@
-- `there is a Repeat within …` in a transformation found no object when another source metamodel also has a class `Repeat`; the class is now read in each object's own metamodel.

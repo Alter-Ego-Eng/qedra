@@ -1,1 +1,0 @@
-- The gate refuses a transition that sets an attribute twice (the generated code kept the last value, a postcondition was proved with the first), that clears a list which always holds a value without filling it (`R.ListEmptied`), or that adds to a list a text longer than its elements may be.

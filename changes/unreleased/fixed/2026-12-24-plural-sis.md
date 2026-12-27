@@ -1,1 +1,0 @@
-- The default plural of a name ending in "sis" or "xis" now ends in "ses" or "xes" (`hypothesis` to `hypotheses`, `axis` to `axes`), in collections, tables and readings generated from class names (self session `self-naming-plural-sis`).

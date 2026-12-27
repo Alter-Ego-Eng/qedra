@@ -1,1 +1,0 @@
-- The service (`rust-axum`), `no_std` Rust and WebAssembly cartridges write the types of values from the Rust and WIT target models (`Values are written:`) instead of hard-coding them; their output is unchanged on every model.

@@ -1,1 +1,0 @@
-- The platform gate is decided entirely by rules of `model/self/psm.tuml`: routes are distinct, foreign keys join what exists, settings name declared secrets, credentials are never written, and services start within the scaling bounds are now rules, with the same diagnostics as before.
