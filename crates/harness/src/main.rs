@@ -260,13 +260,13 @@ fn ir_lower(file: &str) -> Result<()> {
     Ok(())
 }
 
-/// The model with derived values and calls expanded, compactly: what
+/// The model with nested machines made flat, and derived values and calls
+/// expanded, compactly: what
 /// `qed-check --expand` gives (the IR agreement script compares them).
 fn ir_expand(file: &str) -> Result<()> {
     let model = canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?;
-    let model = qed_model::units::expand(&qed_model::invoke::expand(&qed_model::derived::expand(
-        &model,
-    )));
+    let model = qed_model::derived::expand(&qed_model::nested::flatten(&model));
+    let model = qed_model::units::expand(&qed_model::invoke::expand(&model));
     println!("{}", serde_json::to_string(&serde_json::to_value(&model)?)?);
     Ok(())
 }

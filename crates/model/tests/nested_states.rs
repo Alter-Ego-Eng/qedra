@@ -233,3 +233,39 @@ fn a_model_without_nested_machines_is_unchanged() {
     let m = tuml::parse(include_str!("../../../model/domain/pump.tuml")).unwrap();
     assert_eq!(nested::flatten(&m), m);
 }
+
+/// Two changes merge by element: one side adds a state of the machine and
+/// what Bright does, the other a state inside On.
+#[test]
+fn changes_of_both_sides_merge_by_element() {
+    let base = with("on dim, On stays and moves to Dim");
+    let ours = base.replace("Off (initial), On", "Off (initial), On, Broken")
+        + "  - entering Bright, set the level to 9\n  - on hit, On becomes Broken\n";
+    let theirs = base.replace("Dim (initial), Bright", "Dim (initial), Bright, Blinking")
+        + "  - on blink, On stays and moves to Blinking\n";
+    let m = tuml::merging::merge(&base, &ours, &theirs, &[]).unwrap();
+    assert!(m.conflicts.is_empty(), "{}", m.text);
+    let read = tuml::parse(&m.text).unwrap();
+    assert_eq!(read, m.model);
+    let names: Vec<&str> = machine(&read).states.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["Off", "On", "Broken", "Dim", "Bright", "Blinking"]);
+    assert_eq!(machine(&read).transitions.len(), 5);
+}
+
+/// A value that each action doubles, in states nested deep: measured without
+/// writing it out.
+#[test]
+fn growth_is_measured_without_writing_the_values() {
+    let deep = |n: usize| {
+        let mut t = String::from("Model M, version 1.\n\nA Box has:\n  - x: integer from 0 to 1, initially 0\n\nState machine S for a Box:\n  - states: Off (initial), S0\n");
+        for i in 0..n {
+            t += &format!("  - inside S{i}: S{} (initial)\n", i + 1);
+            t += &format!("  - entering S{i}, set the x to the x times the x\n");
+        }
+        t + "  - on go, Off becomes S0\n"
+    };
+    let small = tuml::parse(&deep(3)).unwrap();
+    assert!(nested::growth(&small, 1_000_000) < 100);
+    let large = tuml::parse(&deep(40)).unwrap();
+    assert!(nested::growth(&large, 1_000_000) > 1_000_000);
+}

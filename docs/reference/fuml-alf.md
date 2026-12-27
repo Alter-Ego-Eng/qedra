@@ -112,7 +112,9 @@ several values, then written (directly when it writes one), with
   guards the writes (`if (filteredNext->notEmpty()) { … }`). Entering a
   final state leaves the loop (`break`). A postcondition (`afterwards`) is
   not written: the gate has proved it, so it never refuses an event, and
-  OCL carries it (`qed export --ocl`).
+  OCL carries it (`qed export --ocl`). A machine with states inside others
+  is written flat (`qed ir lower`), since Alf has no state machines: one
+  value of the enumeration for each innermost state.
 
 Alf has no negative literals: a negative number, initial value or bound
 is a negation (`= -18`, `value < -40`).
@@ -206,11 +208,24 @@ customer` (an association end) `this.customer`.
 | PSSM | qed | Status |
 | --- | --- | --- |
 | State, initial and final | `- states: Empty (initial), Loaded`, `(final)` | covered |
+| Composite state, one region | `- inside Running: Priming (initial), Delivering`, nested as deep as wanted | covered; each starts in an initial state |
+| Orthogonal regions, fork, join | none | planned (42a) |
 | Transition, trigger, guard, effect | `on load with amount (…), Empty becomes Loaded if …, then set …` | covered |
-| Completion transitions, time events | time in state: `after 30 seconds` | partly (see the guide, Time in state) |
-| Composite states, regions, history | none | planned (42a) |
-| Entry, exit and do behaviours | none | planned (42a) |
+| Which transition fires | the innermost state's first, then outwards; those of one state exclude each other | covered; no choice is left open |
+| Kinds of transition | external `Running becomes Priming`, internal `Running stays`, local `Running stays and moves to Priming` | covered, but for an external transition from an inner state to the state around it: qed leaves that state and enters it again, PSSM does not (Transition 011-C) |
+| Entry and exit behaviours | `entering Running, set …`, `leaving Running, set …` | partly: assignments and changes of lists, one after the other in PSSM's order; no signals, no event data |
+| Do behaviours | none | planned (42a) |
+| Completion transitions | `when finished, Running becomes Idle`, of a state whose inner final state is entered or that holds none | covered; in the same event, and chains of them end (`SM.Finished`) |
+| Time events | time in state: `after 30 seconds`, also of a state that holds others | partly (see the guide, Time in state) |
+| Entry and exit points, junctions, choices, terminate | none | planned (42a) |
+| History, shallow and deep | none | planned (42a) |
 | Deferred events | none | planned (42a) |
+
+[State machines: what they mean](state-machines.md) says all this exactly,
+and where qed departs from PSSM on purpose. OMG's test suite for PSSM is run
+as far as qed can write its cases: of 104, 16 are written and 15 run as
+published, on the simulator and on the generated C and Rust ([the score, case
+by case](../benchmarks/results/pssm.md)).
 
 ## Alf units
 

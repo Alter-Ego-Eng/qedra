@@ -24,8 +24,10 @@
 //! make others from them, while this one carries values from one action to
 //! the next through expressions of any shape.
 
+use std::collections::BTreeMap;
+
 use crate::ir::{
-    Assignment, BinaryOp, Call, Class, Expr, ListUpdate, Model, State, StateMachine,
+    Assignment, BinaryOp, Call, Class, Expr, ListUpdate, Model, State, StateAction, StateMachine,
     Transition, UnaryOp,
 };
 use crate::tuml::names::{Way, last_segment, move_words, trigger_words};
@@ -35,6 +37,27 @@ pub fn is_nested(sm: &StateMachine) -> bool {
     sm.states.iter().any(|s| {
         s.parent.is_some() || s.inner_initial.is_some() || s.entry.is_some() || s.exit.is_some()
     }) || sm.transitions.iter().any(|t| t.stays || t.completion)
+}
+
+/// States as the IR lists them: those of the machine itself, then those
+/// inside each state listed before. The others keep their place at the end.
+pub fn in_order(states: &mut Vec<State>) {
+    if states.iter().all(|s| s.parent.is_none()) {
+        return;
+    }
+    let mut rest = std::mem::take(states);
+    let mut around: Option<String> = None;
+    let mut next = 0;
+    loop {
+        let (now, later): (Vec<State>, Vec<State>) =
+            rest.into_iter().partition(|s| s.parent == around);
+        states.extend(now);
+        rest = later;
+        let Some(s) = states.get(next) else { break };
+        around = Some(s.id.clone());
+        next += 1;
+    }
+    states.extend(rest);
 }
 
 /// The model with every machine flat. A model without nested machines is
@@ -138,7 +161,12 @@ impl Done {
     }
 
     /// One action: its values are all read before any is set.
-    fn then(&mut self, effect: &[Assignment], updates: &[ListUpdate], calls: &[Call]) {
+    fn then(&mut self, act: &Act) {
+        let Act {
+            effect,
+            updates,
+            calls,
+        } = act;
         let values: Vec<Expr> = effect.iter().map(|a| self.read(&a.value)).collect();
         for u in updates {
             self.updates.push(ListUpdate {
@@ -161,6 +189,24 @@ impl Done {
                     value,
                 }),
             }
+        }
+    }
+}
+
+/// What a state does when it is entered or left, or what a transition does.
+#[derive(Clone, Copy)]
+struct Act<'a> {
+    effect: &'a [Assignment],
+    updates: &'a [ListUpdate],
+    calls: &'a [Call],
+}
+
+impl<'a> Act<'a> {
+    fn of(a: &'a StateAction) -> Self {
+        Act {
+            effect: &a.effect,
+            updates: &a.updates,
+            calls: &[],
         }
     }
 }
@@ -214,47 +260,40 @@ impl<'a> Nest<'a> {
         out
     }
 
-    /// Runs `t` for an object that is in `at`: leaves states from the
-    /// inside out, does what `t` does, and enters states from the outside
-    /// in.
-    fn run(&self, done: &mut Done, at: &str, t: &Transition) -> String {
-        let (from, to) = (self.path(at), self.path(&t.target));
-        let whole = t.stays && t.source == t.target;
+    /// What `t` does to an object that is in `at`, one action after the
+    /// other, and where it is then: it leaves states from the inside out,
+    /// does what it says, and enters states from the outside in.
+    fn acts(&self, at: &str, t: &'a Transition) -> (Vec<Act<'a>>, String) {
+        let own = Act {
+            effect: &t.effect,
+            updates: &t.updates,
+            calls: &t.calls,
+        };
+        if t.stays && t.source == t.target {
+            return (vec![own], at.to_string());
+        }
+        let to = self.path(&t.target);
         // The innermost state that is neither left nor entered: the source
         // when it stays, otherwise the closest one around both ends.
         let kept: Option<&str> = if t.stays {
             Some(&t.source)
         } else {
             let around = self.path(&t.source);
+            let mut around = around.iter().skip(1);
             around
-                .iter()
-                .skip(1)
                 .find(|s| to.iter().skip(1).any(|x| x.id == s.id))
                 .map(|s| s.id.as_str())
         };
-        let beyond = |s: &&&State| Some(s.id.as_str()) != kept;
-        if !whole {
-            for s in from.iter().take_while(beyond) {
-                if let Some(a) = &s.exit {
-                    done.then(&a.effect, &a.updates, &[]);
-                }
-            }
-        }
-        done.then(&t.effect, &t.updates, &t.calls);
-        if whole {
-            return at.to_string();
-        }
-        let mut entered: Vec<&State> = to.iter().take_while(beyond).copied().collect();
+        let beyond = |s: &&'a State| Some(s.id.as_str()) != kept;
+        let left = self.path(at).into_iter().take_while(beyond);
+        let mut acts: Vec<Act> = left.filter_map(|s| s.exit.as_ref()).map(Act::of).collect();
+        acts.push(own);
+        let mut entered: Vec<&State> = to.into_iter().take_while(beyond).collect();
         entered.reverse();
         entered.extend(self.down(&t.target).into_iter().skip(1));
-        for s in &entered {
-            if let Some(a) = &s.entry {
-                done.then(&a.effect, &a.updates, &[]);
-            }
-        }
-        entered
-            .last()
-            .map_or_else(|| t.target.clone(), |s| s.id.clone())
+        acts.extend(entered.iter().filter_map(|s| s.entry.as_ref()).map(Act::of));
+        let goal = entered.last().map_or(&t.target, |s| &s.id);
+        (acts, goal.clone())
     }
 
     /// The transitions `when finished` that may follow when `at` is entered:
@@ -283,7 +322,7 @@ impl<'a> Nest<'a> {
 
     /// What an object in `at` does on the event of `t`, one way for each
     /// chain of transitions `when finished` that may follow.
-    fn ways(&self, t: &Transition, at: &State) -> Vec<Chain> {
+    fn ways(&self, t: &'a Transition, at: &State) -> Vec<Chain> {
         let mut inner = Vec::new();
         for s in self
             .path(&at.id)
@@ -300,8 +339,9 @@ impl<'a> Nest<'a> {
                 }
             }
         }
+        let (acts, end) = self.acts(&at.id, t);
         let mut done = Done::default();
-        let end = self.run(&mut done, &at.id, t);
+        acts.iter().for_each(|a| done.then(a));
         let conditions = t.guard.iter().cloned().chain(none_of(inner)).collect();
         let told = format!(
             "\"{}, {}\"",
@@ -352,7 +392,9 @@ impl<'a> Nest<'a> {
             if let Some(g) = &t.guard {
                 x.conditions.push(w.done.read(g));
             }
-            x.at = self.run(&mut x.done, &w.at, t);
+            let (acts, goal) = self.acts(&w.at, t);
+            acts.iter().for_each(|a| x.done.then(a));
+            x.at = goal;
             x.afterwards.extend(t.afterwards.clone());
             x.id = format!("{}, then {}", x.id, moves(t));
             x.words = format!("{}, then {}", x.words, moves(t));
@@ -461,11 +503,79 @@ impl<'a> Nest<'a> {
         let mut done = Done::default();
         for s in self.down(&self.sm.initial) {
             if let Some(a) = &s.entry {
-                done.then(&a.effect, &a.updates, &[]);
+                done.then(&Act::of(a));
             }
         }
         done
     }
+
+    /// The parts of the flat machine's effects, for those of `t` and what
+    /// follows it: counted without writing them, no further than `most`.
+    fn parts(&self, sizes: &Sizes, at: &str, t: &'a Transition, more: usize, most: u64) -> u64 {
+        let (acts, goal) = self.acts(at, t);
+        let mut sizes = sizes.clone();
+        acts.iter().for_each(|a| sizes.then(a));
+        let mut all = sizes.of.values().fold(1, |a, b| b.saturating_add(a));
+        if more > 0 {
+            for u in self.follow(&goal) {
+                if all > most {
+                    break;
+                }
+                all = all.saturating_add(self.parts(&sizes, &goal, u, more - 1, most - all.min(most)));
+            }
+        }
+        all
+    }
+}
+
+/// How large the values set so far are, in parts.
+#[derive(Clone, Default)]
+struct Sizes {
+    of: BTreeMap<String, u64>,
+}
+
+impl Sizes {
+    fn read(&self, e: &Expr) -> u64 {
+        if let Expr::AttrRef { attr } = e {
+            return self.of.get(attr).copied().unwrap_or(1);
+        }
+        let parts = crate::expr::children(e).into_iter().map(|c| self.read(c));
+        parts.fold(1, u64::saturating_add)
+    }
+
+    fn then(&mut self, act: &Act) {
+        let sizes: Vec<u64> = act.effect.iter().map(|a| self.read(&a.value)).collect();
+        for (a, n) in act.effect.iter().zip(sizes) {
+            self.of.insert(a.target.clone(), n);
+        }
+    }
+}
+
+/// How many parts the effects of the flat machines have, counted no further
+/// than some more than `most`: a value that each of many actions reads
+/// twice doubles with each (step 60a).
+pub fn growth(model: &Model, most: u64) -> u64 {
+    let mut all: u64 = 0;
+    for sm in model.classes.iter().filter_map(|c| c.statemachine.as_ref()) {
+        if !is_nested(sm) {
+            continue;
+        }
+        let nest = Nest { sm };
+        let kept = nest.kept();
+        for t in sm.transitions.iter().filter(|t| !t.completion) {
+            for s in &kept {
+                if all > most {
+                    return all;
+                }
+                if nest.path(&s.id).iter().any(|p| p.id == t.source) {
+                    let more = sm.states.len();
+                    let n = nest.parts(&Sizes::default(), &s.id, t, more, most - all);
+                    all = all.saturating_add(n);
+                }
+            }
+        }
+    }
+    all
 }
 
 fn moves(t: &Transition) -> String {

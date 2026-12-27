@@ -654,3 +654,14 @@ Found 1.
 - line 17:
   > - transitions: list of Transition
 
+# model/fixtures/infusion.tuml
+? Which transitions set the motor of an Infuser?
+
+? What refuses the event tick of an Infuser?
+
+? Where is Running used?
+
+? What happens when an Infuser in Paused with the stops 100 receives occlusion?
+
+? What happens when an Infuser in Running receives occlusion?
+

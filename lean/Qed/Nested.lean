@@ -269,6 +269,20 @@ def moves (t : Transition) : String :=
   else if t.source == t.target then s!"{s} stays"
   else s!"{s} stays and moves to {g}"
 
+/-- A duration in its canonical words: the largest unit that divides it. -/
+def duration (ms : Int) : String :=
+  let units : List (String × Int) :=
+    [("hour", 3600000), ("minute", 60000), ("second", 1000), ("millisecond", 1)]
+  match units.find? fun u => ms % u.2 == 0 with
+  | some (name, size) => s!"{ms / size} {name}{if ms / size == 1 then "" else "s"}"
+  | none => s!"{ms} milliseconds"
+
+/-- How a transition is introduced. -/
+def trigger (t : Transition) : String :=
+  match t.after with
+  | some ms => s!"after {duration ms}"
+  | none => s!"on {words t.event.name}"
+
 /-- The way after a transition `when finished` too. -/
 def Way.next (sm : StateMachine) (w : Way) (t : Transition) : Way where
   done := (acts sm w.at_ t).foldl Done.andThen w.done
@@ -302,7 +316,7 @@ def before (sm : StateMachine) (at_ : Id) (t : Transition) : List Transition :=
   (inner sm at_ t).flatMap fun s => (on sm t.event.name).filter (·.source == s.id)
 
 def start (sm : StateMachine) (at_ : State) (t : Transition) : Way :=
-  let told := s!"\"on {words t.event.name}, {moves t}\""
+  let told := s!"\"{trigger t}, {moves t}\""
   { done := (acts sm at_.id t).foldl Done.andThen .empty
     at_ := goal sm at_.id t
     conditions := t.guard.toList ++ (noneOf ((before sm at_.id t).filterMap (·.guard))).toList

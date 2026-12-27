@@ -1698,3 +1698,13 @@ reserved words was older than the language model's).
   one that both settle (four are not), the 61 that change nothing included. (5) Of 24 mistakes made everywhere, as a
   wrong printer would, 9 pass the proof of their own target, whose contracts come from the same printer. Experiment idea: the same meaning beside the formula of C an LLM wrote for the
   model, to say where it differs, not only that a test fails.
+- 2026-12-27, two meanings of "one after the other". UML runs what states do on the way as steps in time;
+  qed's effects read the object as it was before the event, which is what makes ranges, postconditions and
+  circuits checkable at once. Substitution joins them: each value is written in terms of those before
+  it, and Lean proves that the flat machine so made does what the nested one means, on every event
+  (`flat_fires`). What had to be refused for the proof to go through is short and says something to a
+  person: in one event, nothing reads a list that was changed, nor the result of a call. Writing OMG's own
+  tests in the language found the one place where our reading of a sentence was not theirs: a
+  transition from an inner state to the state around it (Transition 011-C), which PSSM neither leaves nor enters
+  again. Of 104 cases 16 could be written; the rest is a list of what is missing, by how many cases need
+  it, which is a better order for a roadmap than a table of features.

@@ -11,7 +11,7 @@ belongs.
 | Standard | Covered | Missing |
 | --- | --- | --- |
 | UML classes | classes, attributes with ranges and lengths, enumerations, inheritance, abstract classes, associations, containment, derived values, operations with bodies, packages and imports | interfaces and realisation (planned in 40c and 39a), association classes, qualified associations, templates (generic classes), data types as value objects, aggregation as a kind distinct from containment, `isReadOnly` (41a) |
-| UML state machines | flat machines, guards, effects, postconditions, time in state | composite states, orthogonal regions, fork and join, history, entry, exit and do behaviours, deferred events, signals sent between objects, sub-machines |
+| UML state machines | states inside others (one region), entry and exit actions, internal, local and external transitions, completion, guards, effects, postconditions, time in state | orthogonal regions, fork and join, history, do behaviours, deferred events, entry and exit points, signals sent between objects, sub-machines |
 | UML activities | none (loops and operation bodies cover some uses) | activities with actions, decisions, fork and join, object flows, swimlanes by role |
 | UML interactions | Lean counterexamples drawn as sequences (step 15) | sequence diagrams as specifications: scenarios checked against the machines, and turned into tests |
 | UML use cases | planned in step 36 | actors, use cases, include and extend |
@@ -32,6 +32,54 @@ belongs.
   Semantics of UML State Machines* (PSSM), and its test suite is run as
   fixtures. Every target flattens them deterministically (C, Verilog) or
   keeps them nested (services).
+
+  **First part done on 2026-12-27**: states inside others with one region,
+  nested as deep as wanted, and entry and exit actions
+  ([the meaning](../reference/state-machines.md),
+  [the guide](../guide/language.md#states-inside-other-states)).
+  - *Language*: `inside Running: Priming (initial), Delivering`, `entering
+    Running, …`, `leaving Running, …`, `Running stays`, `Running stays and
+    moves to Priming`, `when finished, Running becomes Idle`; read, printed,
+    patched and merged by element.
+  - *Meaning*: PSSM's, written in Lean (`event` in
+    `lean/Qed/NestedMeaning.lean`). The actions of an event run one after the
+    other; qed's effects, which read the values from before the event, meet
+    them by substitution: each value is written in terms of those before.
+  - *Lowering*: one flat machine before the gate's rules on transitions and
+    every generator (`crates/model/src/nested.rs`, and the gate's own in
+    `lean/Qed/Nested.lean`, compared by `scripts/check-ir-agreement.sh`).
+    `flat_fires` proves that the flat machine does what the nested one means.
+    The lowering is in Rust, as the other steps before the gate are: the
+    transformation language makes elements from elements, and has no way to
+    carry values through expressions of any shape. Every service keeps
+    the flat machine too, for now.
+  - *Gate*: `SM.Nested`, `SM.Inside`, `SM.Finished`, `SM.Sequence`,
+    `SM.Entered`, each with its theorem; findings on the flat machine are
+    told of the sentence written.
+
+  **Next**, in the order users would miss them, and how each fits what is
+  there:
+  - *Regions side by side, fork and join*: an object is then in several
+    innermost states. The flat machine would have one state for each
+    combination, which grows as their product; keeping one state attribute a
+    region, with transitions that name the region they are in, does not. The
+    meaning's `path` becomes a tree, `choose` picks one transition in each
+    region, and what each does commutes when they set different attributes,
+    which the gate can ask (as `SM.Sequence` does of actions in turn).
+  - *History*: an attribute that holds the last inner state, set when the
+    state is left and read by a transition to it: one flat transition for each
+    state it may hold, conditions on that attribute.
+  - *Deferred events*: a bounded list of events kept on the object, and a
+    step that takes them when a state is entered that does not defer them.
+  - *Signals between objects*: an effect that sends (42f); the meaning
+    returns what is sent beside the object.
+  - *Do activities*: on fixed-size targets, `after` and `time passes` say most
+    of it; the rest is a call of an operation outside the model, whose
+    end is an event.
+  - *Entry and exit points, junctions and choices*: compound transitions whose
+    parts run between the states left and entered. `acts` already takes a list
+    of actions, so a transition through a point puts one more in it. They
+    are cheap, and a dozen of the suite's cases need no more than these.
 - **42b. User interfaces from state charts.** AndroMDA's `bpm4struts` and
   `bpm4jsf` attached an activity graph to each use case. Front-end view
   states became pages, transitions with signals became form submissions,
@@ -144,7 +192,13 @@ belongs.
     model where the statement says the construct is covered, run by
     `qed-sim`, the gate's semantics and the generated code. The score is
     published with the benchmarks, and a case qed cannot write is a row of
-    the statement.
+    the statement. Done for PSSM on 2026-12-27: 104 cases, 16 written, 15 as
+    published ([the score](../benchmarks/results/pssm.md)), under
+    `model/pssm/`, run by `crates/sim/tests/pssm.rs` on the simulator, the
+    generated C and the generated Rust. omg.org refuses automated downloads,
+    so the cases were read in the copy of the suite that Eclipse Papyrus Moka
+    publishes with its sources; its number and names may differ from OMG's
+    last revision. Left: the fUML tests.
   - **Models exported as Alf.** `qed export --alf` prints a model as Alf
     units (classes, operations, the state machine's effects as Alf
     statements), as the OCL export does for rules. An Alf engine (Moka

@@ -29,6 +29,7 @@ fn committed_pages_are_up_to_date() {
         ("model/self/machines.tuml", "model/review/machines.md"),
         ("model/self/instances.tuml", "model/review/instances.md"),
         ("model/fixtures/described.tuml", "model/review/described.md"),
+        ("model/fixtures/infusion.tuml", "model/review/infusion.md"),
         ("model/kinds/kinds.tuml", "docs/reference/kinds-of-text.md"),
     ] {
         assert_eq!(
@@ -208,4 +209,31 @@ fn a_changed_value_of_an_instance_is_one_sentence() {
         sentences,
         ["change the value area of Corner: \"300\" becomes \"320\""]
     );
+}
+
+/// States inside another one are drawn in its frame, with what it does when
+/// it is entered and left beside it (step 42a); putting states inside one
+/// that held none, or moving a state, is a hazard.
+#[test]
+fn states_inside_others_are_drawn_and_their_hazards_said() {
+    let before = tuml::parse("Model M, version 1.\n\nA Lamp has:\n  - warm: boolean, initially false\n\nState machine Light for a Lamp:\n  - states: Off (initial), On, Dim\n  - on press, Off becomes On\n  - on dim, On becomes Dim\n  - on press, On becomes Off\n").unwrap();
+    let after = tuml::parse("Model M, version 1.\n\nA Lamp has:\n  - warm: boolean, initially false\n\nState machine Light for a Lamp:\n  - states: Off (initial), On\n  - inside On: Bright (initial), Dim\n  - entering On, set the warm to true\n  - on press, Off becomes On\n  - on dim, On stays and moves to Dim\n  - on press, On becomes Off\n").unwrap();
+    let c = &after.classes[0];
+    let sm = c.statemachine.as_ref().unwrap();
+    let drawn = mermaid::state_diagram(c, sm, &mermaid::Marks::new()).unwrap();
+    for part in [
+        "  state S_On {\n    state \"Bright\" as S_Bright\n    state \"Dim\" as S_Dim\n    [*] --> S_Bright\n  }\n",
+        "note right of S_On\n    entering: set the warm to true\n",
+        "S_On --> S_Dim : dim (stays)",
+    ] {
+        assert!(drawn.contains(part), "{part}\n{drawn}");
+    }
+    let page = review(&before, &after).unwrap();
+    for part in [
+        "puts states inside On of Lamp: stored objects in On need to be in one of them",
+        "moves the state Dim of Lamp from the machine itself to On",
+        "changes what entering On does",
+    ] {
+        assert!(page.contains(part), "{part}\n{page}");
+    }
 }

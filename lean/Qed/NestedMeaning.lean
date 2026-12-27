@@ -357,11 +357,10 @@ theorem updates_agree {w : World} (hw : RoomOfList w) {S : Id → Prop} :
         ∃ m', applyUpdates w (Refinement.set o' l v) us = some m' ∧ ∀ a, S a → m'.get a = m.get a :=
       fun v h => updates_agree hw us _ _ m (fun p hp => hs p (List.mem_cons_of_mem _ hp))
         (fun a ha => by simp only [Refinement.set]; split; rfl; exact ho a ha) h
-    match u with
-    | none => simp only [applyUpdates] at h ⊢; exact next _ h
-    | some none => simp [applyUpdates] at h
-    | some (some v) =>
-      simp only [applyUpdates] at h ⊢
+    rcases u with _ | (_ | v)
+    · simp only [applyUpdates] at h ⊢; exact next _ h
+    · simp [applyUpdates] at h
+    · simp only [applyUpdates] at h ⊢
       rw [ho l hl]
       split at h
       · next xs hx =>
@@ -384,11 +383,10 @@ theorem updates_get {w : World} : ∀ (us : List (Id × Option (Option Val))) (o
       refine ⟨h1, fun a ha => ?_⟩
       simp only [List.map_cons, List.mem_cons, not_or] at ha
       rw [h2 a ha.2]; simp [Refinement.set, ha.1]
-    match u with
-    | none => simp only [applyUpdates] at h; exact next _ h
-    | some none => simp [applyUpdates] at h
-    | some (some v) =>
-      simp only [applyUpdates] at h
+    rcases u with _ | (_ | v)
+    · simp only [applyUpdates] at h; exact next _ h
+    · simp [applyUpdates] at h
+    · simp only [applyUpdates] at h
       split at h
       · split at h
         · exact next _ h
@@ -399,11 +397,10 @@ theorem updates_append {w : World} : ∀ (us vs : List (Id × Option (Option Val
     applyUpdates w o (us ++ vs) = (applyUpdates w o us).bind fun m => applyUpdates w m vs
   | [], vs, o => rfl
   | (l, u) :: us, vs, o => by
-    match u with
-    | none => simp only [List.cons_append, applyUpdates]; exact updates_append us vs _
-    | some none => simp [applyUpdates]
-    | some (some v) =>
-      simp only [List.cons_append, applyUpdates]
+    rcases u with _ | (_ | v)
+    · simp only [List.cons_append, applyUpdates]; exact updates_append us vs _
+    · simp [applyUpdates]
+    · simp only [List.cons_append, applyUpdates]
       split
       · split
         · exact updates_append us vs _
@@ -419,34 +416,30 @@ theorem calls_agree {w : World} {S : Id → Prop} :
         ∧ ∀ a, S a → (applyCalls w o' cs).2.get a = (applyCalls w o cs).2.get a
   | [], _, _, h => ⟨rfl, h⟩
   | (t, op, args, r) :: cs, o, o', h => by
-    obtain ⟨h1, h2⟩ := calls_agree cs o o' h
-    match args with
-    | none => simp only [applyCalls]; exact ⟨trivial, h2⟩
-    | some args =>
-      simp only [applyCalls]
-      cases w.call op args with
-      | none => exact ⟨rfl, h2⟩
-      | some v => cases v with
-        | none => exact ⟨by rw [h1], h2⟩
-        | some v => exact ⟨h1, fun a ha => by simp only [Refinement.set]; split; rfl; exact h2 a ha⟩
+    obtain ⟨h1, h2⟩ := calls_agree (w := w) cs o o' h
+    rcases args with _ | args
+    · simp only [applyCalls]; exact ⟨trivial, h2⟩
+    · simp only [applyCalls]
+      rcases w.call op args with _ | (_ | v)
+      · exact ⟨rfl, h2⟩
+      · exact ⟨by rw [h1], h2⟩
+      · exact ⟨h1, fun a ha => by simp only [Refinement.set]; split; rfl; exact h2 a ha⟩
 
 theorem calls_get {w : World} : ∀ (cs : List (Id × Id × Option (List Val) × Bool)) (o : Obj),
     (applyCalls w o cs).2.state = o.state
       ∧ ∀ a, a ∉ cs.map (·.1) → (applyCalls w o cs).2.get a = o.get a
   | [], _ => ⟨rfl, fun _ _ => rfl⟩
   | (t, op, args, r) :: cs, o => by
-    obtain ⟨h1, h2⟩ := calls_get cs o
+    obtain ⟨h1, h2⟩ := calls_get (w := w) cs o
     have rest : ∀ a, a ∉ ((t, op, args, r) :: cs).map (·.1) → a ≠ t ∧ a ∉ cs.map (·.1) := by
       intro a ha; simpa only [List.map_cons, List.mem_cons, not_or] using ha
-    match args with
-    | none => simp only [applyCalls]; exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
-    | some args =>
-      simp only [applyCalls]
-      cases w.call op args with
-      | none => exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
-      | some v => cases v with
-        | none => exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
-        | some v => exact ⟨h1, fun a ha => by
+    rcases args with _ | args
+    · simp only [applyCalls]; exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
+    · simp only [applyCalls]
+      rcases w.call op args with _ | (_ | v)
+      · exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
+      · exact ⟨h1, fun a ha => h2 a (rest a ha).2⟩
+      · exact ⟨h1, fun a ha => by
             simp only [Refinement.set]
             rw [ite_eq_right (by simpa using (rest a ha).1)]; exact h2 a (rest a ha).2⟩
 
@@ -492,7 +485,7 @@ theorem follows_empty (w : World) (env : Env) (o : Obj) : Follows w env o .empty
   refused := rfl
   results := by intro a h; cases h
   keys := List.nodup_nil
-  apart := ⟨fun _ h => by cases h, fun _ h => by cases h⟩
+  apart := ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩
 
 theorem mem_changed {d : Done} {a : Id} : a ∈ d.changed ↔
     a ∈ d.values.map (·.1) ∨ a ∈ d.updates.map (·.target) ∨ a ∈ d.calls.map (·.target) := by
@@ -541,13 +534,16 @@ theorem Follows.andThen {w : World} (hw : RoomOfList w) {env : Env} {o : Obj} {d
     | none => rfl
     | some v =>
       simp only [Option.map_some, Option.some.injEq]
-      exact h.read ((hU u hu).1.1.1 v hv)
+      have := (hU u hu).1.1.1
+      rw [hv] at this
+      exact h.read this
   have hcs : (a.calls.map fun c => (c.target, c.operation, c.args.toList.mapM (evalE s.2 none env), c.refuse))
       = callsOn o env (a.calls.map fun c => { c with args := c.args.map (put d.values) }) := by
     simp only [callsOn, List.map_map]
     refine List.map_congr_left fun c hc => ?_
     simp only [Function.comp_apply, Prod.mk.injEq, true_and, and_true, Array.toList_map]
-    exact mapM_congr_opt _ fun e he => h.read ((hC c hc).1.1.1 e (by simpa using he))
+    exact mapM_congr_opt _ fun e he => h.read
+      (List.all_eq_true.mp (by rw [Array.all_toList]; exact (hC c hc).1.1.1) e he)
   -- What the action does, step by step.
   unfold act at hs
   split at hs
@@ -606,7 +602,7 @@ theorem Follows.andThen {w : World} (hw : RoomOfList w) {env : Env} {o : Obj} {d
       = evalE o none env (put d.values x.value)
       ∧ (evalE o none env (put d.values x.value)).isSome = true := by
     intro x hx
-    have hb := List.mem_map.mpr ⟨x, hx, rfl⟩
+    have hb : x.target ∈ a.effect.map (·.target) := List.mem_map.mpr ⟨x, hx, rfl⟩
     obtain ⟨_, hbu, hbc⟩ := eU _ hb
     have := g3 hN (x.target, evalE s.2 none env x.value) (List.mem_map.mpr ⟨x, hx, rfl⟩)
     rw [c2 _ hbc, u2 _ hbu, this.2, ← hev x hx]
