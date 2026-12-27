@@ -67,6 +67,18 @@ in code.
    | code the generated program calls (a store, a check, a view in the browser) | when that program is built, behind a typed boundary the model declares | the compiler and the generated checks hold both sides to it |
    | Rust in one binary with qed | when compiling, the `Registry` (6) | only for who ships one program |
 
+   The first use of it is IFC, the exchange format of building models (2026-12-27): the entities that
+   an edit needs as a metamodel, the text format (STEP Part 21) as a grammar, reading, and edits applied to
+   the original file, all else byte for byte as it was. It is open source, a package beside qed and not a
+   part of its core: whoever does not build buildings never loads it.
+
+   **Packages of their own** (2026-12-27). What is useful without qed, or only to some of its users, is a package
+   that qed never depends on, checked in CI: the view in 3D (npm, on three.js alone; step 51e); the reader and
+   editor of exchange files described by a grammar (a crate, and the libraries for Python and Node.js; STEP
+   Part 21 serves mechanical engineering as well as buildings); IFC on top of it, mostly data. Each has its own version
+   and, as `tuml` has, its own name, chosen by the maintainer before anything is published. They stay in this
+   repository while their interfaces move, and may leave it when these have held for a release or two.
+
    Loading native libraries into qed at run time is left out: no boundary, no determinism, one build for
    each platform.
 
