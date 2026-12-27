@@ -86,7 +86,7 @@ fn a_refusal_that_is_none_is_invalid() {
         (
             "empty",
             "This cannot be done, because:\n>\n".to_string(),
-            "a refusal says why",
+            "a description needs text",
         ),
         (
             "unknown",

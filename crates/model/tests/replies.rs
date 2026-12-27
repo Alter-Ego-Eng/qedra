@@ -40,7 +40,7 @@ fn a_refusal_gives_a_reason() {
         "This cannot be done, because:\n>   \n>\n",
     ] {
         let e = refusal(empty).unwrap().unwrap_err();
-        assert!(e[0].message.contains("a refusal says why"), "{e:?}");
+        assert!(e[0].message.contains("a description needs text"), "{e:?}");
     }
     let e = refusal("This cannot be done, because:\n")
         .unwrap()

@@ -117,7 +117,10 @@ pub fn parse_patch(tokens: &[Token]) -> Result<Patch, Error> {
     if reply::begins_refusal(tokens) {
         return Err(reply::not_a_patch(tokens).remove(0));
     }
-    reading::parse(tokens).map_err(|e| reply::of_the_first(tokens, vec![e]).remove(0))
+    reading::parse(tokens).map_err(|e| match reply::first_of_two(tokens) {
+        Some((_, mut errors)) => errors.remove(0),
+        None => e,
+    })
 }
 
 /// Parse a patch, recovering after an error in an operation: every error, in
@@ -130,7 +133,7 @@ pub fn parse_patch_recovering(tokens: &[Token]) -> (Option<Patch>, Vec<Error>) {
     }
     match reading::parse_recovering(tokens) {
         (patch, errors) if errors.is_empty() => (patch, errors),
-        (patch, errors) => (patch, reply::of_the_first(tokens, errors)),
+        read => reply::first_of_two(tokens).unwrap_or(read),
     }
 }
 
@@ -235,7 +238,7 @@ fn describe(tok: &Tok) -> String {
     }
 }
 
-fn is_upper(w: &str) -> bool {
+pub(super) fn is_upper(w: &str) -> bool {
     w.starts_with(|c: char| c.is_ascii_uppercase())
 }
 

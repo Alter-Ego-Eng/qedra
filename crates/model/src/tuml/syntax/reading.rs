@@ -217,13 +217,11 @@ impl Made for OperationParts {
     }
 }
 
-/// A refusal read (step 63b): its reason is said, or it is none.
+/// A refusal read (step 63b). Its reason is never blank: the lexer refuses
+/// a description without text.
 impl Made for RefusalParts {
     type Object = Refusal;
-    fn made(self, _r: &mut Reader, at: Pos) -> Result<Option<Refusal>, Error> {
-        if self.reason.as_deref().unwrap_or_default().trim().is_empty() {
-            return Err(crate::tuml::reply::no_reason(at));
-        }
+    fn made(self, _r: &mut Reader, _at: Pos) -> Result<Option<Refusal>, Error> {
         Ok(Some(self.build()))
     }
 }

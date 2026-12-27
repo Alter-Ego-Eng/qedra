@@ -7,9 +7,9 @@
 //! (`grammar::free_text`) let through any free text without a line that
 //! [`is_delimiter`]. The first such line ends the free text for all of them.
 
+use super::Error;
 use super::lexer::{self, Tok, Token};
 use super::syntax::{self, reading};
-use super::{Error, Pos};
 use crate::ir::Model;
 use crate::patches::Refusal;
 
@@ -158,7 +158,16 @@ pub(super) fn not_a_patch(tokens: &[Token]) -> Vec<Error> {
         return vec![e];
     }
     vec![match reading::refusal("", tokens) {
-        Ok(r) => Error::at(tokens[0].pos, says_no(&r)),
+        Ok(mut r) => {
+            // Without the text, a name is known from its token only.
+            let names = tokens.iter().map_while(|t| match &t.tok {
+                Tok::Word(w) => Some(w),
+                _ => None,
+            });
+            let names = names.skip(1).filter(|w| syntax::is_upper(w));
+            r.elements = names.cloned().collect();
+            Error::at(tokens[0].pos, says_no(&r))
+        }
         Err(e) => e,
     }]
 }
@@ -199,31 +208,21 @@ fn another(tokens: &[Token]) -> Option<Error> {
 
 const SECOND: &str = "a second answer begins here: an answer is one patch, or one refusal (`This cannot be done, because:`), never two";
 
-/// The errors of a patch text that does not read, when a second answer is in
-/// it: those of the first alone, then where the second begins.
-pub(super) fn of_the_first(tokens: &[Token], errors: Vec<Error>) -> Vec<Error> {
-    let Some(i) = second(tokens) else {
-        return errors;
-    };
+/// The first of two answers read alone, where a patch text does not read:
+/// its errors, then where the second begins. `None` when there is one only.
+pub(super) fn first_of_two(tokens: &[Token]) -> Option<(Option<syntax::Patch>, Vec<Error>)> {
+    let i = second(tokens)?;
     let mut first = tokens[..i].to_vec();
     first.push(Token {
         tok: Tok::Eof,
         ..tokens[i].clone()
     });
-    let mut out = syntax::reading::parse_recovering(&first).1;
-    out.push(Error::at(tokens[i].pos, SECOND));
-    out
+    let (patch, mut errors) = reading::parse_recovering(&first);
+    errors.push(Error::at(tokens[i].pos, SECOND));
+    Some((patch, errors))
 }
 
 /// The refusal in its canonical form.
 pub fn print(r: &Refusal) -> Option<String> {
     crate::refusal_printer::print(r)
-}
-
-/// An error at the start of a refusal without a reason.
-pub(super) fn no_reason(pos: Pos) -> Error {
-    Error::at(
-        pos,
-        "a refusal says why: write the reason after \"because:\", on lines that begin with \">\"",
-    )
 }
