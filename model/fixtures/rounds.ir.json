@@ -154,9 +154,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Counter.Counting.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -165,6 +169,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -261,6 +266,7 @@
             },
             "id": "Counter.Counting[Open->Open on tick]",
             "source": "Counter.Counting.Open",
+            "stays": false,
             "target": "Counter.Counting.Open",
             "updates": []
           }

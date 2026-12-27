@@ -299,6 +299,7 @@ pub mod lowering;
 pub mod merging;
 pub mod metamodels;
 pub mod naming;
+pub mod nested;
 pub mod objects;
 pub mod owners;
 

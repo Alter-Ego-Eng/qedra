@@ -206,6 +206,8 @@ pub(crate) struct StateMachineDeclarationParts {
     pub(crate) description: Option<read::TumlDescription>,
     pub(crate) listed: bool,
     pub(crate) states: Vec<<StateLineParts as Made>::Object>,
+    pub(crate) groups: Vec<<StateGroupParts as Made>::Object>,
+    pub(crate) actions: Vec<<ActionLineParts as Made>::Object>,
     pub(crate) transitions: Vec<<TransitionLineParts as Made>::Object>,
 }
 
@@ -219,18 +221,21 @@ pub(crate) struct StateLineParts {
     pub(crate) other_names: Vec<read::TumlUpper>,
 }
 
-/// What is read of a part TransitionLine.
+/// What is read of a part StateGroup.
 #[derive(Default)]
-pub(crate) struct TransitionLineParts {
-    pub(crate) after: Option<read::TumlDuration>,
-    pub(crate) source: Option<read::TumlLast>,
-    pub(crate) target: Option<read::TumlLast>,
-    pub(crate) description: Option<read::TumlDescription>,
-    pub(crate) event: Option<read::TumlWords>,
-    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
-    pub(crate) guard: Option<read::Condition>,
+pub(crate) struct StateGroupParts {
+    pub(crate) container: Option<read::TumlLast>,
+    pub(crate) listed: bool,
+    pub(crate) states: Vec<<StateLineParts as Made>::Object>,
+}
+
+/// What is read of a part ActionLine.
+#[derive(Default)]
+pub(crate) struct ActionLineParts {
+    pub(crate) leaving: bool,
+    pub(crate) state: Option<read::TumlLast>,
     pub(crate) effects: Vec<<EffectParts as Made>::Object>,
-    pub(crate) afterwards: Option<read::Condition>,
+    pub(crate) description: Option<read::TumlDescription>,
 }
 
 /// The kinds of Effect read.
@@ -250,6 +255,22 @@ pub(crate) struct EffectParts {
     pub(crate) value: Option<read::SetValue>,
     pub(crate) clear: bool,
     pub(crate) list: Option<read::TumlName>,
+}
+
+/// What is read of a part TransitionLine.
+#[derive(Default)]
+pub(crate) struct TransitionLineParts {
+    pub(crate) after: Option<read::TumlDuration>,
+    pub(crate) completion: bool,
+    pub(crate) source: Option<read::TumlLast>,
+    pub(crate) stays: bool,
+    pub(crate) target: Option<read::TumlLast>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) event: Option<read::TumlWords>,
+    pub(crate) params: Vec<<ParameterTextParts as Made>::Object>,
+    pub(crate) guard: Option<read::Condition>,
+    pub(crate) effects: Vec<<EffectParts as Made>::Object>,
+    pub(crate) afterwards: Option<read::Condition>,
 }
 
 /// What is read of a part AssociationDeclaration.
@@ -1135,7 +1156,13 @@ pub(crate) fn read_state_machine_declaration(r: &mut Reader) -> Result<<StateMac
         return Err(r.error_value("\"-\" and the states"));
     }
     while r.at(&Tok::Dash) {
-        r.item(read_transition_line, &mut p.transitions)?;
+        if r.is_word_at(1, "inside") {
+            r.item(read_state_group, &mut p.groups)?;
+        } else if r.is_word_at(1, "leaving") || r.is_word_at(1, "entering") {
+            r.item(read_action_line, &mut p.actions)?;
+        } else {
+            r.item(read_transition_line, &mut p.transitions)?;
+        }
     }
     parts.made(r, at)
 }
@@ -1208,55 +1235,52 @@ fn r_state_other_name(r: &mut Reader, p: &mut StateLineParts) -> Result<(), Erro
     Ok(())
 }
 
-pub(crate) fn read_transition_line(r: &mut Reader) -> Result<<TransitionLineParts as Made>::Object, Error> {
+pub(crate) fn read_state_group(r: &mut Reader) -> Result<<StateGroupParts as Made>::Object, Error> {
     let at = r.pos();
-    let mut parts = TransitionLineParts::default();
+    let mut parts = StateGroupParts::default();
     let p = &mut parts;
-    if r.is_word("after") {
-        r.bump();
-        p.after = Some(r.tuml_duration()?);
-    } else if r.is_word("on") {
-        r.bump();
-        p.event = Some(r.tuml_words("an event name", NAME_ENDS, &[&[End::Word("with"), End::Class(class::TUML_LOWER)]])?);
-        if r.is_word("with") {
+    r.word("inside")?;
+    p.container = Some(r.tuml_last("a state name")?);
+    if r.at(&Tok::Colon) {
+        if r.at_ahead(1, &Tok::Dash) {
             r.bump();
-            p.params.push(read_named_parameter(r)?);
-            while r.is_word("and") {
+            p.listed = true;
+            r.item(read_listed_state, &mut p.states)?;
+            while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_UPPER, "a state name") {
+                r.item(read_listed_state, &mut p.states)?;
+            }
+        } else {
+            r.bump();
+            p.states.push(read_state_name(r)?);
+            while r.at(&Tok::Comma) {
                 r.bump();
-                p.params.push(read_named_parameter(r)?);
+                p.states.push(read_state_name(r)?);
             }
         }
     } else {
-        return Err(r.error_value("\"after\" or \"on\""));
+        return Err(r.error_value("\":\""));
     }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_action_line(r: &mut Reader) -> Result<<ActionLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ActionLineParts::default();
+    let p = &mut parts;
+    if r.is_word("leaving") {
+        r.bump();
+        p.leaving = true;
+    } else if r.is_word("entering") {
+        r.bump();
+    } else {
+        return Err(r.error_value("\"entering\""));
+    }
+    p.state = Some(r.tuml_last("a state name")?);
     r.punct(Tok::Comma)?;
-    p.source = Some(r.tuml_last("a state name")?);
-    r.word("becomes")?;
-    p.target = Some(r.tuml_last("a state name")?);
-    if r.is_word("if") {
+    p.effects.push(read_effect(r)?);
+    while r.is_word("and") {
         r.bump();
-        p.guard = Some(Reader::condition(r)?);
-    }
-    if r.at(&Tok::Comma) {
-        r.bump();
-        if r.is_word("then") {
-            r.bump();
-            p.effects.push(read_effect(r)?);
-            while r.is_word("and") {
-                r.bump();
-                p.effects.push(read_effect(r)?);
-            }
-            if r.at(&Tok::Comma) {
-                r.bump();
-                r.word("afterwards")?;
-                p.afterwards = Some(Reader::condition(r)?);
-            }
-        } else if r.is_word("afterwards") {
-            r.bump();
-            p.afterwards = Some(Reader::condition(r)?);
-        } else {
-            return Err(r.error_value("\"then\" or \"afterwards\""));
-        }
+        p.effects.push(read_effect(r)?);
     }
     p.description = r.description();
     parts.made(r, at)
@@ -1294,6 +1318,77 @@ pub(crate) fn read_effect(r: &mut Reader) -> Result<<EffectParts as Made>::Objec
     } else {
         return Err(r.error_value("\"set\", \"add\" or \"clear\""));
     }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_transition_line(r: &mut Reader) -> Result<<TransitionLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = TransitionLineParts::default();
+    let p = &mut parts;
+    if r.is_word("after") {
+        r.bump();
+        p.after = Some(r.tuml_duration()?);
+    } else if r.is_word("when") {
+        r.bump();
+        r.word("finished")?;
+        p.completion = true;
+    } else if r.is_word("on") {
+        r.bump();
+        p.event = Some(r.tuml_words("an event name", NAME_ENDS, &[&[End::Word("with"), End::Class(class::TUML_LOWER)]])?);
+        if r.is_word("with") {
+            r.bump();
+            p.params.push(read_named_parameter(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.params.push(read_named_parameter(r)?);
+            }
+        }
+    } else {
+        return Err(r.error_value("\"after\" or \"on\""));
+    }
+    r.punct(Tok::Comma)?;
+    p.source = Some(r.tuml_last("a state name")?);
+    if r.is_word("stays") {
+        r.bump();
+        p.stays = true;
+        if r.is_word("and") {
+            r.bump();
+            r.word("moves")?;
+            r.word("to")?;
+            p.target = Some(r.tuml_last("a state name")?);
+        }
+    } else if r.is_word("becomes") {
+        r.bump();
+        p.target = Some(r.tuml_last("a state name")?);
+    } else {
+        return Err(r.error_value("\"becomes\""));
+    }
+    if r.is_word("if") {
+        r.bump();
+        p.guard = Some(Reader::condition(r)?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        if r.is_word("then") {
+            r.bump();
+            p.effects.push(read_effect(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.effects.push(read_effect(r)?);
+            }
+            if r.at(&Tok::Comma) {
+                r.bump();
+                r.word("afterwards")?;
+                p.afterwards = Some(Reader::condition(r)?);
+            }
+        } else if r.is_word("afterwards") {
+            r.bump();
+            p.afterwards = Some(Reader::condition(r)?);
+        } else {
+            return Err(r.error_value("\"then\" or \"afterwards\""));
+        }
+    }
+    p.description = r.description();
     parts.made(r, at)
 }
 

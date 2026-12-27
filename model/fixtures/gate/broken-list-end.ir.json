@@ -173,9 +173,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Sensor.Life.Watching",
+            "innerInitial": null,
             "name": "Watching",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -184,6 +188,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -243,6 +248,7 @@
             },
             "id": "Sensor.Life[Watching->Watching on read]",
             "source": "Sensor.Life.Watching",
+            "stays": false,
             "target": "Sensor.Life.Watching",
             "updates": [
               {
@@ -260,6 +266,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -279,6 +286,7 @@
             "guard": null,
             "id": "Sensor.Life[Watching->Watching on note]",
             "source": "Sensor.Life.Watching",
+            "stays": false,
             "target": "Sensor.Life.Watching",
             "updates": []
           },
@@ -286,6 +294,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -329,6 +338,7 @@
             "guard": null,
             "id": "Sensor.Life[Watching->Watching on peek]",
             "source": "Sensor.Life.Watching",
+            "stays": false,
             "target": "Sensor.Life.Watching",
             "updates": []
           }

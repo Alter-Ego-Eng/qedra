@@ -573,8 +573,22 @@ state_machine_declaration returns StateMachineDeclaration =
       ? indent ? "-" states+=listed_state { "-" states+=listed_state } ? dedent ?
     | "-" "states" ? glue ? ":" states+=state_name { ? glue ? "," states+=state_name } ? newline ?
     | ? expected "-" and the states ? )
-    { "-" transitions+=transition_line }
+    { "-" groups+=state_group | "-" actions+=action_line | "-" transitions+=transition_line }
     ? dedent ? ;
+
+(* `inside Running: Priming (initial), Delivering`: the states inside
+   another one. *)
+state_group returns StateGroup =
+    "inside" ? expected a state name ? container=TUML_LAST ? glue ?
+    ( listed?=":" ? newline ?
+      ? indent ? "-" states+=listed_state { "-" states+=listed_state } ? dedent ?
+    | ":" states+=state_name { ? glue ? "," states+=state_name } ? newline ? ) ;
+
+(* `entering Running, set the motor to On`. *)
+action_line returns ActionLine =
+    ( leaving?="leaving" | "entering" ) ? expected a state name ? state=TUML_LAST
+    ? glue ? "," effects+=effect { "and" effects+=effect }
+    ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 listed_state returns StateLine =
     state_name ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
@@ -594,15 +608,17 @@ state_other_name returns StateLine = ? expected another name of the state ? othe
 (* `on pay with amount (decimal), Placed becomes Paid if …, then …,
    afterwards …`. *)
 transition_line returns TransitionLine =
-    ( "after" after=TUML_DURATION | "on" transition_event )
-    ? glue ? "," ? expected a state name ? source=TUML_LAST "becomes" ? expected a state name ? target=TUML_LAST
+    ( "after" after=TUML_DURATION | completion?=( "when" "finished" ) | "on" transition_event )
+    ? glue ? "," ? expected a state name ? source=TUML_LAST
+    ( stays?="stays" [ "and" "moves" "to" ? expected a state name ? target=TUML_LAST ]
+    | "becomes" ? expected a state name ? target=TUML_LAST )
     transition_outcome
     ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
 
 (* A transition without its states, also printed alone as the label of a
    diagram: `place if the item count is greater than 0`. *)
 transition_label returns TransitionLine =
-    ( "after" after=TUML_DURATION | transition_event ) transition_outcome ;
+    ( "after" after=TUML_DURATION | completion?=( "when" "finished" ) | transition_event ) transition_outcome ;
 
 transition_event returns TransitionLine =
     ? expected an event name ? event=TUML_WORDS [ "with" params+=named_parameter { "and" params+=named_parameter } ] ;

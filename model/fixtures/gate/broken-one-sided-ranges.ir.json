@@ -222,9 +222,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Member.Steps.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -233,6 +237,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -288,6 +293,7 @@
             "guard": null,
             "id": "Member.Steps[Open->Open on relieve]",
             "source": "Member.Steps.Open",
+            "stays": false,
             "target": "Member.Steps.Open",
             "updates": []
           },
@@ -295,6 +301,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -350,6 +357,7 @@
             "guard": null,
             "id": "Member.Steps[Open->Open on push]",
             "source": "Member.Steps.Open",
+            "stays": false,
             "target": "Member.Steps.Open",
             "updates": []
           },
@@ -357,6 +365,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -402,6 +411,7 @@
             "guard": null,
             "id": "Member.Steps[Open->Open on drain]",
             "source": "Member.Steps.Open",
+            "stays": false,
             "target": "Member.Steps.Open",
             "updates": []
           }

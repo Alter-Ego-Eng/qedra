@@ -1807,6 +1807,18 @@ class State:
     """Other names the state is also called (`Running (also called Active)`), read as
     the state wherever its name is (catalogue entry S.Synonym).
     """
+    parent: StateId | None = None
+    """The state it is inside of (`inside Running: Priming (initial), Delivering`);
+    none for a state of the machine itself.
+    """
+    inner_initial: StateId | None = None
+    """The inner state entered when this one is: every state with inner states has
+    one.
+    """
+    entry: StateAction | None = None
+    """Done when the state is entered, after those of the states around it."""
+    exit: StateAction | None = None
+    """Done when the state is left, before those of the states around it."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1843,6 +1855,16 @@ class Transition:
     milliseconds spent in the source state before it happens; its event is `time
     passes`. qed lowers it before the gate and the generators read the model: a `time
     in state` attribute and a `time passes with elapsed` event.
+    """
+    stays: bool
+    """`on adjust, Running stays`: the source is not left, and nothing is entered
+    (the target is the source); with a target inside it (`on skip, Running stays and
+    moves to Delivering`), only what is inside the source changes.
+    """
+    completion: bool
+    """`when finished, Running becomes Idle`: happens in the event that finishes the
+    source, once it is finished: when a final state inside it is entered or, for a
+    state without inner states, when it is entered itself. Its event is `finished`.
     """
 
 
@@ -1889,6 +1911,21 @@ class Call:
     args: tuple[Expr, ...] = ()
     refuse: bool
     """The call says `or refuse`: if the operation refuses, so does the event."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StateAction:
+    """What a state does when it is entered or left (`entering Running, set the motor
+    to On`). Its values are read when it runs: after the actions of the same event
+    that come before it. An event's parameters are not read here, as a state may be
+    entered by several events.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    effect: tuple[Assignment, ...] = ()
+    updates: tuple[ListUpdate, ...] = ()
+    description: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -1,7 +1,7 @@
 (* Module `declarations` of qed's languages (step 56). Declarations: what a
    model is made of, uses, libraries, queries, requirements, bridges, text
    formats. *)
-? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, condition, value, decimal_measure, typename, range, text_length, sensitivity ?
+? uses name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, move, condition, value, decimal_measure, typename, range, text_length, sensitivity ?
 
 (* A description: lines starting with `>`. *)
 description = DESCLINE { DESCLINE } ;
@@ -61,7 +61,7 @@ trace_item =
     "Rule" STRING
   | "State" "machine" UPPER
   | "state" UPPER
-  | trigger "," UPPER "becomes" UPPER
+  | trigger "," move
   | "operation" name
   | "query" name
   | "the" name

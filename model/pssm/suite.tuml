@@ -1,0 +1,469 @@
+Model Suite, version 1.
+> The cases of the test suite of OMG's Precise Semantics of UML State
+> Machines (PSSM, https://www.omg.org/spec/PSSM/), under the names they are
+> published with, and what qed makes of each: the model written for it, or
+> the constructs qed has not. Read by `crates/sim/tests/pssm.rs`, which runs
+> the models; the score is in `docs/benchmarks/results/pssm.md`.
+
+A Case has:
+> A case of the suite. OMG's files are not copied here: the models are our
+> own, and the traces are said with their attributes.
+  - name: text
+    > As published: `Transition 011-A`.
+  - model: optional text
+    > The file of the model written for it, without `.tuml`.
+  - events: list of text
+    > The events sent, in order.
+  - trace: list of text
+    > What runs, in order: the attributes of the model that say when.
+  - differs: optional text
+    > Why qed's trace is another, when it is.
+  - missing: list of text
+    > The constructs of UML the case needs and qed has not.
+
+The Case PssmBehavior001 has:
+  - name: "Behavior 001"
+  - model: "behavior-001"
+  - events: "start"
+  - trace: "entry s1"
+
+The Case PssmBehavior002 has:
+  - name: "Behavior 002"
+  - model: "behavior-002"
+  - events: "start"
+  - trace: "exit s1"
+
+The Case PssmBehavior003A has:
+  - name: "Behavior 003-A"
+  - missing: "do activities"
+
+The Case PssmBehavior003B has:
+  - name: "Behavior 003-B"
+  - missing: "do activities"
+
+The Case PssmBehavior003C has:
+  - name: "Behavior 003-C"
+  - missing: "do activities"
+
+The Case PssmBehavior004 has:
+  - name: "Behavior 004"
+  - missing: "do activities"
+
+The Case PssmTransition001 has:
+  - name: "Transition 001"
+  - model: "transition-001"
+  - events: "start"
+  - trace: "effect t2"
+
+The Case PssmTransition007 has:
+  - name: "Transition 007"
+  - model: "transition-007"
+  - events: "another signal", "proceed" and "proceed"
+  - trace: "effect t1", "effect t2" and "effect t3"
+
+The Case PssmTransition010 has:
+  - name: "Transition 010"
+  - model: "transition-010"
+  - events: "start", "another signal", "another signal" and "proceed"
+  - trace: "exit waiting", "entry s1", "effect it", "effect it" and "exit s1"
+
+The Case PssmTransition011A has:
+  - name: "Transition 011-A"
+  - model: "transition-011a"
+  - events: "start" and "proceed"
+  - trace: "entry s11", "exit s11", "effect t13", "entry s12" and "exit s1"
+
+The Case PssmTransition011B has:
+  - name: "Transition 011-B"
+  - missing: "entry points"
+
+The Case PssmTransition011C has:
+  - name: "Transition 011-C"
+  - model: "transition-011c"
+  - events: "start" and "proceed"
+  - trace: "entry s1", "entry s11", "exit s11", "entry s12", "effect t13" and "exit s1"
+  - differs: "the state around the source is left and entered again, as its name says; PSSM neither leaves nor enters it, and it is finished"
+
+The Case PssmTransition011D has:
+  - name: "Transition 011-D"
+  - missing: "regions side by side" and "exit points"
+
+The Case PssmTransition011E has:
+  - name: "Transition 011-E"
+  - missing: "entry points" and "exit points"
+
+The Case PssmTransition015 has:
+  - name: "Transition 015"
+  - missing: "do activities"
+
+The Case PssmTransition016 has:
+  - name: "Transition 016"
+  - model: "transition-016"
+  - events: "start"
+  - trace: "effect t2"
+
+The Case PssmTransition017 has:
+  - name: "Transition 017"
+  - missing: "regions side by side" and "do activities"
+
+The Case PssmTransition019 has:
+  - name: "Transition 019"
+  - missing: "regions side by side" and "join"
+
+The Case PssmTransition020 has:
+  - name: "Transition 020"
+  - model: "transition-020"
+  - events: "start" and "proceed"
+  - trace: "entry s1" and "effect t4"
+
+The Case PssmTransition022 has:
+  - name: "Transition 022"
+  - missing: "unbounded chains of finished states"
+
+The Case PssmTransition023 has:
+  - name: "Transition 023"
+  - missing: "regions side by side", "entry points", "exit points", "fork", "junctions" and "event data in entry, exit and later effects"
+
+The Case PssmEvent001 has:
+  - name: "Event 001"
+  - model: "event-001"
+  - events: "start"
+  - trace: "exit wait"
+
+The Case PssmEvent002 has:
+  - name: "Event 002"
+  - model: "event-002"
+  - events: "start", "proceed" and "another signal"
+  - trace: "entry s1", "entry s11" and "exit s1"
+
+The Case PssmEvent008 has:
+  - name: "Event 008"
+  - model: "event-008"
+  - events: "start" and "proceed"
+  - trace: "effect t2" and "effect t3"
+
+The Case PssmEvent009 has:
+  - name: "Event 009"
+  - missing: "regions side by side"
+
+The Case PssmEvent010 has:
+  - name: "Event 010"
+  - missing: "a free choice between transitions"
+
+The Case PssmEvent015 has:
+  - name: "Event 015"
+  - missing: "a free choice between transitions"
+
+The Case PssmEvent016A has:
+  - name: "Event 016-A"
+  - model: "event-016a"
+  - events: "start", "proceed" and "proceed"
+  - trace: "effect t12" and "effect t3"
+
+The Case PssmEvent016B has:
+  - name: "Event 016-B"
+  - missing: "regions side by side"
+
+The Case PssmEvent017A has:
+  - name: "Event 017-A"
+  - missing: "two transitions on one event between the same states"
+
+The Case PssmEvent017B has:
+  - name: "Event 017-B"
+  - missing: "do activities" and "event data in entry, exit and later effects"
+
+The Case PssmEvent018 has:
+  - name: "Event 018"
+  - model: "event-018"
+  - events: "start"
+  - trace: "exit s111", "exit s11", "exit s1", "effect t3", "entry s2" and "entry s12"
+
+The Case PssmEvent019A has:
+  - name: "Event 019-A"
+  - missing: "operations as events"
+
+The Case PssmEvent019B has:
+  - name: "Event 019-B"
+  - missing: "operations as events"
+
+The Case PssmEvent019C has:
+  - name: "Event 019-C"
+  - missing: "operations as events"
+
+The Case PssmEvent019D has:
+  - name: "Event 019-D"
+  - missing: "operations as events"
+
+The Case PssmEvent019E has:
+  - name: "Event 019-E"
+  - missing: "regions side by side" and "operations as events"
+
+The Case PssmEvent019F has:
+  - name: "Event 019-F"
+  - missing: "do activities" and "operations as events"
+
+The Case PssmEntering004 has:
+  - name: "Entering 004"
+  - missing: "inner states without an initial one"
+
+The Case PssmEntering005 has:
+  - name: "Entering 005"
+  - model: "entering-005"
+  - events: "start"
+  - trace: "effect t2", "entry s1", "entry s11" and "entry s111"
+
+The Case PssmEntering009 has:
+  - name: "Entering 009"
+  - missing: "entry points"
+
+The Case PssmEntering010 has:
+  - name: "Entering 010"
+  - missing: "regions side by side"
+
+The Case PssmEntering011 has:
+  - name: "Entering 011"
+  - missing: "regions side by side"
+
+The Case PssmExiting001 has:
+  - name: "Exiting 001"
+  - missing: "regions side by side"
+
+The Case PssmExiting002 has:
+  - name: "Exiting 002"
+  - missing: "do activities"
+
+The Case PssmExiting003 has:
+  - name: "Exiting 003"
+  - missing: "regions side by side"
+
+The Case PssmExiting004 has:
+  - name: "Exiting 004"
+  - missing: "exit points"
+
+The Case PssmExiting005 has:
+  - name: "Exiting 005"
+  - missing: "regions side by side"
+
+The Case PssmEntry002A has:
+  - name: "Entry 002-A"
+  - missing: "regions side by side" and "entry points"
+
+The Case PssmEntry002B has:
+  - name: "Entry 002-B"
+  - missing: "regions side by side" and "entry points"
+
+The Case PssmEntry002C has:
+  - name: "Entry 002-C"
+  - missing: "entry points"
+
+The Case PssmEntry002D has:
+  - name: "Entry 002-D"
+  - missing: "entry points"
+
+The Case PssmEntry002E has:
+  - name: "Entry 002-E"
+  - missing: "regions side by side" and "entry points"
+
+The Case PssmEntry002F has:
+  - name: "Entry 002-F"
+  - missing: "entry points" and "event data in entry, exit and later effects"
+
+The Case PssmExit001 has:
+  - name: "Exit 001"
+  - missing: "exit points"
+
+The Case PssmExit002 has:
+  - name: "Exit 002"
+  - missing: "regions side by side" and "exit points"
+
+The Case PssmExit003 has:
+  - name: "Exit 003"
+  - missing: "exit points"
+
+The Case PssmChoice001 has:
+  - name: "Choice 001"
+  - missing: "choices" and "unbounded chains of finished states"
+
+The Case PssmChoice002 has:
+  - name: "Choice 002"
+  - missing: "choices" and "a free choice between transitions"
+
+The Case PssmChoice003 has:
+  - name: "Choice 003"
+  - missing: "choices"
+
+The Case PssmChoice004 has:
+  - name: "Choice 004"
+  - missing: "choices"
+
+The Case PssmFork001 has:
+  - name: "Fork 001"
+  - missing: "regions side by side", "exit points" and "fork"
+
+The Case PssmFork002 has:
+  - name: "Fork 002"
+  - missing: "regions side by side" and "fork"
+
+The Case PssmJoin001 has:
+  - name: "Join 001"
+  - missing: "regions side by side", "fork" and "join"
+
+The Case PssmJoin002 has:
+  - name: "Join 002"
+  - missing: "regions side by side" and "join"
+
+The Case PssmJoin003 has:
+  - name: "Join 003"
+  - missing: "regions side by side", "join" and "event data in entry, exit and later effects"
+
+The Case PssmJunction001 has:
+  - name: "Junction 001"
+  - missing: "junctions"
+
+The Case PssmJunction002 has:
+  - name: "Junction 002"
+  - missing: "junctions"
+
+The Case PssmJunction003 has:
+  - name: "Junction 003"
+  - missing: "junctions"
+
+The Case PssmJunction004 has:
+  - name: "Junction 004"
+  - missing: "regions side by side" and "junctions"
+
+The Case PssmJunction005 has:
+  - name: "Junction 005"
+  - missing: "regions side by side" and "junctions"
+
+The Case PssmJunction006 has:
+  - name: "Junction 006"
+  - missing: "entry points", "exit points", "junctions" and "event data in entry, exit and later effects"
+
+The Case PssmTerminate001 has:
+  - name: "Terminate 001"
+  - missing: "regions side by side" and "terminate"
+
+The Case PssmTerminate002 has:
+  - name: "Terminate 002"
+  - missing: "regions side by side", "do activities" and "terminate"
+
+The Case PssmTerminate003 has:
+  - name: "Terminate 003"
+  - missing: "terminate"
+
+The Case PssmFinal001 has:
+  - name: "Final 001"
+  - missing: "regions side by side"
+
+The Case PssmDeferred001 has:
+  - name: "Deferred 001"
+  - missing: "deferred events"
+
+The Case PssmDeferred002 has:
+  - name: "Deferred 002"
+  - missing: "deferred events"
+
+The Case PssmDeferred003 has:
+  - name: "Deferred 003"
+  - missing: "deferred events"
+
+The Case PssmDeferred004A has:
+  - name: "Deferred 004-A"
+  - missing: "regions side by side" and "deferred events"
+
+The Case PssmDeferred004B has:
+  - name: "Deferred 004-B"
+  - missing: "regions side by side" and "deferred events"
+
+The Case PssmDeferred005 has:
+  - name: "Deferred 005"
+  - missing: "deferred events"
+
+The Case PssmDeferred006A has:
+  - name: "Deferred 006-A"
+  - missing: "do activities" and "deferred events"
+
+The Case PssmDeferred006B has:
+  - name: "Deferred 006-B"
+  - missing: "do activities" and "deferred events"
+
+The Case PssmDeferred006C has:
+  - name: "Deferred 006-C"
+  - missing: "regions side by side" and "do activities"
+
+The Case PssmDeferred007 has:
+  - name: "Deferred 007"
+  - missing: "deferred events", "event data in entry, exit and later effects" and "operations as events"
+
+The Case PssmHistory001A has:
+  - name: "History 001-A"
+  - missing: "history"
+
+The Case PssmHistory001B has:
+  - name: "History 001-B"
+  - missing: "history"
+
+The Case PssmHistory001C has:
+  - name: "History 001-C"
+  - missing: "regions side by side" and "history"
+
+The Case PssmHistory001D has:
+  - name: "History 001-D"
+  - missing: "history"
+
+The Case PssmHistory002A has:
+  - name: "History 002-A"
+  - missing: "history"
+
+The Case PssmHistory002B has:
+  - name: "History 002-B"
+  - missing: "regions side by side" and "history"
+
+The Case PssmHistory002C has:
+  - name: "History 002-C"
+  - missing: "history"
+
+The Case PssmHistory002D has:
+  - name: "History 002-D"
+  - missing: "history"
+
+The Case PssmRedefinition001 has:
+  - name: "Redefinition 001"
+  - missing: "machines that refine another"
+
+The Case PssmRedefinition002 has:
+  - name: "Redefinition 002"
+  - missing: "machines that refine another"
+
+The Case PssmRedefinition003 has:
+  - name: "Redefinition 003"
+  - missing: "machines that refine another"
+
+The Case PssmRedefinition004 has:
+  - name: "Redefinition 004"
+  - missing: "machines that refine another"
+
+The Case PssmRedefinition005 has:
+  - name: "Redefinition 005"
+  - missing: "do activities" and "machines that refine another"
+
+The Case PssmRedefinition006 has:
+  - name: "Redefinition 006"
+  - missing: "deferred events" and "machines that refine another"
+
+The Case PssmStandalone001 has:
+  - name: "Standalone 001"
+  - missing: "machines of no class"
+
+The Case PssmStandalone002 has:
+  - name: "Standalone 002"
+  - missing: "machines of no class"
+
+The Case PssmStandalone003 has:
+  - name: "Standalone 003"
+  - missing: "machines of no class"
+
+The Case PssmOtherTransitionExecutionAlgorithm has:
+  - name: "Other TransitionExecutionAlgorithm"
+  - missing: "entry points" and "exit points"

@@ -413,10 +413,25 @@ impl Parser<'_> {
             }
         }
         let mut transitions = Vec::new();
+        let mut actions = Vec::new();
         while self.at(&Tok::Dash) {
             let start = self.i;
-            match self.transition() {
-                Ok(t) => transitions.push(t),
+            let read = if self.is_word_at(1, "inside") {
+                self.inner_states().map(|s| {
+                    states.extend(s);
+                    None
+                })
+            } else if self.is_word_at(1, "leaving") || self.is_word_at(1, "entering") {
+                self.state_action().map(|a| {
+                    actions.push(a);
+                    None
+                })
+            } else {
+                self.transition().map(Some)
+            };
+            match read {
+                Ok(None) => {}
+                Ok(Some(t)) => transitions.push(t),
                 // At the end there is nothing to resume at (and what the end
                 // allows stays as the error found it, for completion).
                 Err(e) if self.recover && *self.peek() != Tok::Eof => {
@@ -431,6 +446,7 @@ impl Parser<'_> {
             name,
             context,
             states,
+            actions,
             transitions,
             description,
         })
@@ -471,15 +487,66 @@ impl Parser<'_> {
             is_final,
             description: None,
             synonyms,
+            container: None,
+        })
+    }
+
+    /// `- inside Running: Priming (initial), Delivering` (step 42a).
+    fn inner_states(&mut self) -> Result<Vec<StateDecl>, Error> {
+        self.punct(Tok::Dash)?;
+        self.word("inside")?;
+        let container = self.upper("a state name")?;
+        self.punct(Tok::Colon)?;
+        let mut states = Vec::new();
+        if self.at(&Tok::Dash) {
+            while self.at(&Tok::Dash) && matches!(self.peek_at(1), Tok::Word(w) if is_upper(w)) {
+                self.bump();
+                let mut s = self.state()?;
+                s.description = self.description();
+                states.push(s);
+            }
+        } else {
+            states.push(self.state()?);
+            while self.at(&Tok::Comma) {
+                self.bump();
+                states.push(self.state()?);
+            }
+        }
+        for s in &mut states {
+            s.container = Some(container.clone());
+        }
+        Ok(states)
+    }
+
+    /// `- entering Running, …` and `- leaving Running, …` (step 42a).
+    fn state_action(&mut self) -> Result<ActionDecl, Error> {
+        let pos = self.pos();
+        self.punct(Tok::Dash)?;
+        let leaving = self.is_word("leaving");
+        self.bump();
+        let state = self.upper("a state name")?;
+        self.punct(Tok::Comma)?;
+        let (effects, updates, calls) = self.effects()?;
+        Ok(ActionDecl {
+            leaving,
+            state,
+            effects,
+            updates,
+            calls,
+            pos,
+            description: self.description(),
         })
     }
 
     pub(super) fn transition(&mut self) -> Result<TransitionDecl, Error> {
         let pos = self.pos();
         self.punct(Tok::Dash)?;
-        let (event, after) = self.trigger()?;
+        let (mut event, way) = self.trigger()?;
+        if way.completion {
+            event.pos = pos;
+        }
         let mut params = Vec::new();
-        if after.is_none() && self.eat_word("with") {
+        if way == Way::default() && self.eat_word("with") {
             loop {
                 let p = self.name("a parameter name")?;
                 self.punct(Tok::LParen)?;
@@ -491,50 +558,20 @@ impl Parser<'_> {
             }
         }
         self.punct(Tok::Comma)?;
-        let source = self.upper("a state name")?;
-        self.word("becomes")?;
-        let target = self.upper("a state name")?;
+        let (source, stays, target) = self.moves()?;
         let guard = if self.eat_word("if") {
             Some(self.condition()?)
         } else {
             None
         };
-        let mut effects = Vec::new();
-        let mut updates = Vec::new();
-        let mut calls = Vec::new();
+        let (mut effects, mut updates, mut calls) = (Vec::new(), Vec::new(), Vec::new());
         let mut afterwards = None;
         // After the target and the condition, a comma is `, then` (the
         // effects) or `, afterwards` (the postcondition).
         if self.at(&Tok::Comma) && !self.is_word_at(1, "afterwards") {
             self.bump();
             self.word("then")?;
-            loop {
-                if self.eat_word("add") {
-                    let value = self.value()?;
-                    self.word("to")?;
-                    self.word("the")?;
-                    updates.push((self.name("a list attribute name")?, Some(value)));
-                } else if self.eat_word("clear") {
-                    self.word("the")?;
-                    updates.push((self.name("a list attribute name")?, None));
-                } else {
-                    self.word("set")?;
-                    self.word("the")?;
-                    let target = self.name("an attribute name")?;
-                    self.word("to")?;
-                    if self.is_word("the")
-                        && self.is_word_at(1, "result")
-                        && self.is_word_at(2, "of")
-                    {
-                        calls.push(self.call_by_hand(target)?);
-                    } else {
-                        effects.push((target, self.value()?));
-                    }
-                }
-                if !self.eat_word("and") {
-                    break;
-                }
-            }
+            (effects, updates, calls) = self.effects()?;
         }
         if self.at(&Tok::Comma) {
             self.bump();
@@ -543,9 +580,11 @@ impl Parser<'_> {
         }
         Ok(TransitionDecl {
             event,
-            after,
+            after: way.after,
+            completion: way.completion,
             params,
             source,
+            stays,
             target,
             guard,
             effects,
@@ -555,6 +594,38 @@ impl Parser<'_> {
             pos,
             description: self.description(),
         })
+    }
+
+    /// `set the X to …`, `add … to the L`, `clear the L`, joined by `and`.
+    #[allow(clippy::type_complexity)]
+    fn effects(
+        &mut self,
+    ) -> Result<(Vec<(Name, Expr)>, Vec<(Name, Option<Expr>)>, Vec<CallDecl>), Error> {
+        let (mut effects, mut updates, mut calls) = (Vec::new(), Vec::new(), Vec::new());
+        loop {
+            if self.eat_word("add") {
+                let value = self.value()?;
+                self.word("to")?;
+                self.word("the")?;
+                updates.push((self.name("a list attribute name")?, Some(value)));
+            } else if self.eat_word("clear") {
+                self.word("the")?;
+                updates.push((self.name("a list attribute name")?, None));
+            } else {
+                self.word("set")?;
+                self.word("the")?;
+                let target = self.name("an attribute name")?;
+                self.word("to")?;
+                if self.is_word("the") && self.is_word_at(1, "result") && self.is_word_at(2, "of") {
+                    calls.push(self.call_by_hand(target)?);
+                } else {
+                    effects.push((target, self.value()?));
+                }
+            }
+            if !self.eat_word("and") {
+                return Ok((effects, updates, calls));
+            }
+        }
     }
 
     /// `the result of OPERATION [with (ARG, …)] [or refuse]`, after `set the X to`.

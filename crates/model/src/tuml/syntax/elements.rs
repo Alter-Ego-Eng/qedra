@@ -48,16 +48,12 @@ impl<'t> Parser<'t> {
         if self.eat_word("state") {
             return Ok(TraceItem::State(self.upper("a state name")?));
         }
-        if self.is_word("on") || self.is_word("after") {
+        if self.is_word("on") || self.is_word("after") || self.is_word("when") {
             let pos = self.pos();
-            let (event, after) = self.trigger()?;
-            self.punct(Tok::Comma)?;
-            let source = self.upper("a state name")?;
-            self.word("becomes")?;
-            let target = self.upper("a state name")?;
+            let (event, way, source, target) = self.transition_named()?;
             return Ok(TraceItem::Transition {
                 event,
-                after,
+                way,
                 source,
                 target,
                 pos,

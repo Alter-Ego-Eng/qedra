@@ -52,11 +52,24 @@ pub(crate) fn happens(subject: &Subject, read: &Read) -> Result<Answer, Stop> {
         .iter()
         .position(|s| s.name == *state || s.synonyms.contains(state))
     else {
-        let message = format!(
-            "a {} has no state {state}; it has {}",
-            c.name,
-            listed(&states)
-        );
+        // A state that holds others: an object is in one of those.
+        let written = c.statemachine.iter().flat_map(|m| &m.states);
+        let holds = written
+            .filter(|s| s.name == *state || s.synonyms.contains(state))
+            .any(|s| s.inner_initial.is_some());
+        let message = if holds {
+            format!(
+                "{state} holds other states: say which the {} is in; it has {}",
+                c.name,
+                listed(&states)
+            )
+        } else {
+            format!(
+                "a {} has no state {state}; it has {}",
+                c.name,
+                listed(&states)
+            )
+        };
         return Err(unknown(at(state), state, message, states).into());
     };
     let object = object(&lowered, sim, k, values, read)?;
@@ -129,7 +142,7 @@ pub(crate) fn happens(subject: &Subject, read: &Read) -> Result<Answer, Stop> {
             source: machine.states[k].name.clone(),
             target: target.name.clone(),
             quotes: taken
-                .and_then(|t| quote(subject, &t, &mut hidden))
+                .and_then(|t| quote(subject, qed_model::nested::written(&t).0, &mut hidden))
                 .into_iter()
                 .collect(),
         });

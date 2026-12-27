@@ -125,9 +125,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Calendar.Days.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -136,6 +140,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -203,6 +208,7 @@
             },
             "id": "Calendar.Days[Open->Open on next]",
             "source": "Calendar.Days.Open",
+            "stays": false,
             "target": "Calendar.Days.Open",
             "updates": []
           }

@@ -1,0 +1,758 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.level",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 10,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.high",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "high",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 10,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.marks",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 8
+          },
+          "name": "marks",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Lamp",
+      "invariants": [],
+      "name": "Lamp",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Lamp.Light",
+        "initial": "Lamp.Light.Off",
+        "name": "Light",
+        "states": [
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Off",
+            "innerInitial": null,
+            "name": "Off",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Lamp.level",
+                  "value": {
+                    "Binary": {
+                      "lhs": {
+                        "AttrRef": {
+                          "attr": "Lamp.level"
+                        }
+                      },
+                      "op": "Add",
+                      "rhs": {
+                        "IntLit": {
+                          "value": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "updates": [
+                {
+                  "op": "Append",
+                  "target": "Lamp.marks",
+                  "value": {
+                    "IntLit": {
+                      "value": 1
+                    }
+                  }
+                }
+              ]
+            },
+            "final": false,
+            "id": "Lamp.Light.On",
+            "innerInitial": "Lamp.Light.Dim",
+            "name": "On",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Lamp.high",
+                  "value": {
+                    "Count": {
+                      "list": "Lamp.marks"
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Broken",
+            "innerInitial": null,
+            "name": "Broken",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Dim",
+            "innerInitial": null,
+            "name": "Dim",
+            "parent": "Lamp.Light.On",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Bright",
+            "innerInitial": null,
+            "name": "Bright",
+            "parent": "Lamp.Light.On",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "press",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Count": {
+                        "list": "Lamp.marks"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 2
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Lamp.level"
+                      }
+                    },
+                    "op": "Lt",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 5
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Lamp.Light[Off->On on press]",
+            "source": "Lamp.Light.Off",
+            "stays": false,
+            "target": "Lamp.Light.On",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "press",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Count": {
+                        "list": "Lamp.marks"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 2
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Lamp.level"
+                      }
+                    },
+                    "op": "Lt",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 5
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Lamp.Light[On->Off on press]",
+            "source": "Lamp.Light.On",
+            "stays": false,
+            "target": "Lamp.Light.Off",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "hit",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Count": {
+                        "list": "Lamp.marks"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 2
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Lamp.level"
+                      }
+                    },
+                    "op": "Lt",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 5
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Lamp.Light[On->Broken on hit]",
+            "source": "Lamp.Light.On",
+            "stays": false,
+            "target": "Lamp.Light.Broken",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "step",
+              "params": []
+            },
+            "guard": null,
+            "id": "Lamp.Light[On stays->Off on step]",
+            "source": "Lamp.Light.On",
+            "stays": true,
+            "target": "Lamp.Light.Off",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "up",
+              "params": []
+            },
+            "guard": null,
+            "id": "Lamp.Light[Dim->Bright on up]",
+            "source": "Lamp.Light.Dim",
+            "stays": false,
+            "target": "Lamp.Light.Bright",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Loop.turns",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "turns",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 10,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Loop",
+      "invariants": [],
+      "name": "Loop",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Loop.Round",
+        "initial": "Loop.Round.Idle",
+        "name": "Round",
+        "states": [
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Loop.Round.Idle",
+            "innerInitial": null,
+            "name": "Idle",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Loop.Round.First",
+            "innerInitial": null,
+            "name": "First",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Loop.Round.Second",
+            "innerInitial": null,
+            "name": "Second",
+            "parent": null,
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "start",
+              "params": []
+            },
+            "guard": null,
+            "id": "Loop.Round[Idle->First on start]",
+            "source": "Loop.Round.Idle",
+            "stays": false,
+            "target": "Loop.Round.First",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": true,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "finished",
+              "params": []
+            },
+            "guard": null,
+            "id": "Loop.Round[First->Second when finished]",
+            "source": "Loop.Round.First",
+            "stays": false,
+            "target": "Loop.Round.Second",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": true,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "finished",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Loop.turns"
+                  }
+                },
+                "op": "Lt",
+                "rhs": {
+                  "IntLit": {
+                    "value": 3
+                  }
+                }
+              }
+            },
+            "id": "Loop.Round[Second->First when finished]",
+            "source": "Loop.Round.Second",
+            "stays": false,
+            "target": "Loop.Round.First",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Start.price",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "price",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Start.total",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "total",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Start",
+      "invariants": [],
+      "name": "Start",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Start.Life",
+        "initial": "Start.Life.Fresh",
+        "name": "Life",
+        "states": [
+          {
+            "description": null,
+            "entry": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Start.total",
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Start.price"
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "exit": null,
+            "final": false,
+            "id": "Start.Life.Fresh",
+            "innerInitial": null,
+            "name": "Fresh",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Start.Life.Used",
+            "innerInitial": null,
+            "name": "Used",
+            "parent": null,
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": true,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "finished",
+              "params": []
+            },
+            "guard": null,
+            "id": "Start.Life[Fresh->Used when finished]",
+            "source": "Start.Life.Fresh",
+            "stays": false,
+            "target": "Start.Life.Used",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Nested",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

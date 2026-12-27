@@ -859,16 +859,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Delivery.Route.Waiting",
+            "innerInitial": null,
             "name": "Waiting",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Delivery.Route.Shipped",
+            "innerInitial": null,
             "name": "Shipped",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -901,6 +909,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -991,6 +1000,7 @@
             },
             "id": "Delivery.Route[Waiting->Shipped on ship]",
             "source": "Delivery.Route.Waiting",
+            "stays": false,
             "target": "Delivery.Route.Shipped",
             "updates": []
           }

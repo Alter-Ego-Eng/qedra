@@ -1,0 +1,31 @@
+Model Transition011A, version 1.
+> Written for the case Transition 011-A of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> A local transition from a state to one inside it: what is inside changes,
+> the state is not left.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - exit s1: integer from 0 to 30, initially 0
+    > When `S1(exit)` last ran, counted in steps.
+  - entry s11: integer from 0 to 30, initially 0
+    > When `S1.1(entry)` last ran, counted in steps.
+  - exit s11: integer from 0 to 30, initially 0
+    > When `S1.1(exit)` last ran, counted in steps.
+  - entry s12: integer from 0 to 30, initially 0
+    > When `S1.2(entry)` last ran, counted in steps.
+  - effect t13: integer from 0 to 30, initially 0
+    > When `T1.3(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, Ended (final)
+  - inside S1: S11 (initial), S12, Final1 (final)
+  - leaving S1, set the steps to the steps plus 1 and set the exit s1 to the steps plus 1
+  - entering S11, set the steps to the steps plus 1 and set the entry s11 to the steps plus 1
+  - leaving S11, set the steps to the steps plus 1 and set the exit s11 to the steps plus 1
+  - entering S12, set the steps to the steps plus 1 and set the entry s12 to the steps plus 1
+  - on start, Waiting becomes S1 if the steps is at most 10
+  - on pending, S11 becomes S12 if the steps is at most 10
+  - on proceed, S1 stays and moves to S12 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t13 to the steps plus 1
+  - when finished, S12 becomes Final1
+  - when finished, S1 becomes Ended

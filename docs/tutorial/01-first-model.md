@@ -200,6 +200,24 @@ with a 7-bit register ([Hardware targets](../guide/hardware.md)).
 `qed gen wasm --model counter.tuml` makes it a WebAssembly component
 ([WebAssembly components](../guide/wasm.md)).
 
+## 10. States inside other states
+
+As a machine grows, the same transitions repeat from many states: an alarm
+stops a pump whatever it is doing. A state may hold others, and say what is
+done whenever it is entered or left:
+
+```
+  - states: Idle (initial), Running, Alarmed
+  - inside Running: Priming (initial), Delivering, Paused
+  - entering Running, set the motor to true
+  - leaving Running, set the motor to false
+  - on occlusion, Running becomes Alarmed
+```
+
+`model/fixtures/infusion.tuml` is such a pump, and [the language
+guide](../guide/language.md#states-inside-other-states) explains each
+sentence.
+
 ## Next steps (planned)
 
 - Deploy the same model to Kubernetes with the `cloud` profile.

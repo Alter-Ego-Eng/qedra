@@ -28,7 +28,9 @@ use qed_model::grammars::{AssignOperator, PrintingGrammar, Term};
 use qed_model::tuml::syntax::RESERVED;
 use qed_model::tuml::syntax::model_words::{NO_VALUE, PARSED};
 
+mod lists;
 mod terms;
+use lists::kinds_of_items;
 use terms::{Mode, Parts, alias, assigned, field, kept, left_of_shared, taken};
 
 struct Compiler<'g> {
@@ -54,6 +56,8 @@ struct Compiler<'g> {
     found: Vec<String>,
     /// The functions that read what several kinds share.
     functions: String,
+    /// What may follow the items of a list of several kinds, by their rule.
+    follows: BTreeMap<String, Vec<Term>>,
 }
 
 impl<'g> Compiler<'g> {
@@ -69,25 +73,6 @@ impl<'g> Compiler<'g> {
             .find(|r| r.name == name)
             .and_then(|r| Some((&r.body, r.returns.clone()?)))
             .ok_or_else(|| format!("no rule {name} that returns a class"))
-    }
-
-    /// The kinds a rule chooses between, when each of its alternatives is
-    /// a kind read by a rule of its own (`#Enumeration enumeration`): it
-    /// gives what that rule gives.
-    fn union(&self, name: &str) -> Result<bool, String> {
-        let (body, class) = self.rule(name)?;
-        let Term::Alternatives { options } = body else {
-            return Ok(false);
-        };
-        for o in options {
-            match items(o).as_slice() {
-                [Term::Expectation { .. }] => {}
-                [Term::Case { kind }, Term::RuleRef { rule }]
-                    if *kind != class && self.rule(rule)?.1 == *kind => {}
-                _ => return Ok(false),
-            }
-        }
-        Ok(true)
     }
 
     /// The Rust type of the object `rule` reads.
@@ -341,7 +326,10 @@ impl<'g> Compiler<'g> {
                 self.line(&format!("while {test} {{"));
                 self.depth += 1;
                 self.turns += 1;
-                self.items(&items(term), &again, false)?;
+                match kinds_of_items(term) {
+                    Some(kinds) => self.kinds_of_items(&kinds, &again)?,
+                    None => self.items(&items(term), &again, false)?,
+                }
                 self.turns -= 1;
                 self.depth -= 1;
                 self.line("}");
@@ -892,13 +880,15 @@ impl<'g> Compiler<'g> {
             self.entry = name == entry;
             self.class.clone_from(&class);
             let error = |e: String| format!("rule {name}: {e}");
+            let after = self.follows.get(name).cloned().unwrap_or_default();
             if into > 1 || object && into > 0 {
                 self.line("");
                 self.line(&format!(
                     "fn r_{name}(r: &mut Reader, p: &mut {class}Parts) -> Result<(), Error> {{"
                 ));
                 self.depth += 1;
-                self.items(&items(body), &[], self.entry).map_err(error)?;
+                self.items(&items(body), &after, self.entry)
+                    .map_err(error)?;
                 self.line("Ok(())");
                 self.depth -= 1;
                 self.line("}");
@@ -915,7 +905,8 @@ impl<'g> Compiler<'g> {
                     self.line(&format!("r_{name}(r, &mut parts)?;"));
                 } else {
                     self.line("let p = &mut parts;");
-                    self.items(&items(body), &[], self.entry).map_err(error)?;
+                    self.items(&items(body), &after, self.entry)
+                        .map_err(error)?;
                 }
                 self.line("parts.made(r, at)");
                 self.depth -= 1;
@@ -992,6 +983,7 @@ pub fn models() -> Result<String, CartridgeError> {
         class: String::new(),
         found: Vec::new(),
         functions: String::new(),
+        follows: BTreeMap::new(),
     }
     .compile("model/grammar/tuml.print.ebnf")
     .map_err(|e| CartridgeError::Transformation(format!("tuml.print: {e}")))

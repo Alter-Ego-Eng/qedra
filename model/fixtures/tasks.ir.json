@@ -243,23 +243,35 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Task.Progress.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Task.Progress.Started",
+            "innerInitial": null,
             "name": "Started",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Task.Progress.Done",
+            "innerInitial": null,
             "name": "Done",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -268,6 +280,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -286,6 +299,7 @@
             },
             "id": "Task.Progress[Open->Started on start]",
             "source": "Task.Progress.Open",
+            "stays": false,
             "target": "Task.Progress.Started",
             "updates": []
           },
@@ -293,6 +307,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -302,6 +317,7 @@
             "guard": null,
             "id": "Task.Progress[Started->Done on finish]",
             "source": "Task.Progress.Started",
+            "stays": false,
             "target": "Task.Progress.Done",
             "updates": []
           }

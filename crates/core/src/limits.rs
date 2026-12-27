@@ -40,6 +40,13 @@ pub fn nesting(file: &str, text: &str, patch: bool, most: usize) -> Result<()> {
 
 /// Refuse a model that grows beyond measure when it is written out.
 pub fn growth(model: &Model) -> Result<()> {
+    if qed_model::nested::growth(model, ADDED) > ADDED {
+        return Err(Error::unread(format!(
+            "what an event does in {} is too large when it is written as one effect, more than \
+             {ADDED} parts: let fewer of the actions of one event read what the ones before set",
+            model.name
+        )));
+    }
     match qed_model::expansion::growth(model) {
         Some(g) if g.added > ADDED || g.depth > DEPTH => Err(Error::unread(format!(
             "the derived values and calls of {} are too large when they are written out, {}: \

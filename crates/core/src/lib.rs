@@ -27,6 +27,7 @@ pub mod generating;
 pub mod library;
 pub mod limits;
 pub mod merging;
+mod nested;
 pub mod owning;
 pub mod preferences;
 pub mod reading;

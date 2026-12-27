@@ -96,9 +96,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -107,6 +111,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -186,6 +191,7 @@
             "guard": null,
             "id": "Tank.Use[Open->Open on drain]",
             "source": "Tank.Use.Open",
+            "stays": false,
             "target": "Tank.Use.Open",
             "updates": []
           },
@@ -193,6 +199,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -328,6 +335,7 @@
             "guard": null,
             "id": "Tank.Use[Open->Open on fill]",
             "source": "Tank.Use.Open",
+            "stays": false,
             "target": "Tank.Use.Open",
             "updates": []
           }

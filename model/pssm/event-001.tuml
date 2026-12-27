@@ -1,0 +1,14 @@
+Model Event001, version 1.
+> Written for the case Event 001 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> One event takes the object out of the state it waits in.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - exit wait: integer from 0 to 30, initially 0
+    > When `wait(exit)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), Ended (final)
+  - leaving Waiting, set the steps to the steps plus 1 and set the exit wait to the steps plus 1
+  - on start, Waiting becomes Ended if the steps is at most 10

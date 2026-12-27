@@ -43,50 +43,6 @@ def ListOp.description : ListOp → _root_.String
   | .Append => ""
   | .Clear => ""
 
-structure State where
-  id : Id
-  name : String
-  final : Bool
-  description : Option String
-  /-- Other names the state is also called (`Running (also called
-    Active)`), read as the state wherever its name is (catalogue entry
-    S.Synonym). -/
-  synonyms : Array String
-  deriving Repr, BEq, DecidableEq, Inhabited
-
-instance : ToJson State where
-  toJson x := .obj #[
-    ("id", toJson x.id),
-    ("name", toJson x.name),
-    ("final", toJson x.final),
-    ("description", (Json.ofOption toJson) x.description),
-    ("synonyms", (Json.ofArray toJson) x.synonyms)]
-
-instance : FromJson State where
-  fromJson? j := do
-    return {
-      id := (← j.getWith fromJson? "id"),
-      name := (← j.getWith fromJson? "name"),
-      final := (← j.getWith fromJson? "final"),
-      description := (← j.getWith (Json.toOption fromJson?) "description"),
-      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms") }
-
-structure Event where
-  name : String
-  params : Array Parameter
-  deriving Repr, BEq, DecidableEq, Inhabited
-
-instance : ToJson Event where
-  toJson x := .obj #[
-    ("name", toJson x.name),
-    ("params", (Json.ofArray toJson) x.params)]
-
-instance : FromJson Event where
-  fromJson? j := do
-    return {
-      name := (← j.getWith fromJson? "name"),
-      params := (← j.getWith (Json.toArray fromJson?) "params") }
-
 structure Assignment where
   target : Id
   value : Expr
@@ -122,6 +78,91 @@ instance : FromJson ListUpdate where
       target := (← j.getWith fromJson? "target"),
       op := (← j.getWith fromJson? "op"),
       value := (← j.getWith (Json.toOption fromJson?) "value") }
+
+/-- What a state does when it is entered or left (`entering Running, set
+  the motor to On`). Its values are read when it runs: after the actions
+  of the same event that come before it. An event's parameters are not
+  read here, as a state may be entered by several events. -/
+structure StateAction where
+  effect : Array Assignment
+  updates : Array ListUpdate
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StateAction where
+  toJson x := .obj #[
+    ("effect", (Json.ofArray toJson) x.effect),
+    ("updates", (Json.ofArray toJson) x.updates),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson StateAction where
+  fromJson? j := do
+    return {
+      effect := (← j.getWith (Json.toArray fromJson?) "effect"),
+      updates := (← j.getWith (Json.toArray fromJson?) "updates"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+structure State where
+  id : Id
+  name : String
+  final : Bool
+  description : Option String
+  /-- Other names the state is also called (`Running (also called
+    Active)`), read as the state wherever its name is (catalogue entry
+    S.Synonym). -/
+  synonyms : Array String
+  /-- The state it is inside of (`inside Running: Priming (initial),
+    Delivering`); none for a state of the machine itself. -/
+  parent : Option Id
+  /-- The inner state entered when this one is: every state with inner
+    states has one. -/
+  innerInitial : Option Id
+  /-- Done when the state is entered, after those of the states around it. -/
+  entry : Option StateAction
+  /-- Done when the state is left, before those of the states around it. -/
+  exit : Option StateAction
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson State where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("name", toJson x.name),
+    ("final", toJson x.final),
+    ("description", (Json.ofOption toJson) x.description),
+    ("synonyms", (Json.ofArray toJson) x.synonyms),
+    ("parent", (Json.ofOption toJson) x.parent),
+    ("innerInitial", (Json.ofOption toJson) x.innerInitial),
+    ("entry", (Json.ofOption toJson) x.entry),
+    ("exit", (Json.ofOption toJson) x.exit)]
+
+instance : FromJson State where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      name := (← j.getWith fromJson? "name"),
+      final := (← j.getWith fromJson? "final"),
+      description := (← j.getWith (Json.toOption fromJson?) "description"),
+      synonyms := (← j.getWith (Json.toArray fromJson?) "synonyms"),
+      parent := (← j.getWith (Json.toOption fromJson?) "parent"),
+      innerInitial := (← j.getWith (Json.toOption fromJson?) "innerInitial"),
+      entry := (← j.getWith (Json.toOption fromJson?) "entry"),
+      exit := (← j.getWith (Json.toOption fromJson?) "exit") }
+
+structure Event where
+  name : String
+  params : Array Parameter
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Event where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("params", (Json.ofArray toJson) x.params)]
+
+instance : FromJson Event where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      params := (← j.getWith (Json.toArray fromJson?) "params") }
 
 structure Call where
   target : Id
@@ -176,6 +217,16 @@ structure Transition where
     read the model: a `time in state` attribute and a `time passes with
     elapsed` event. -/
   after : Option Int
+  /-- `on adjust, Running stays`: the source is not left, and nothing is
+    entered (the target is the source); with a target inside it (`on
+    skip, Running stays and moves to Delivering`), only what is inside
+    the source changes. -/
+  stays : Bool
+  /-- `when finished, Running becomes Idle`: happens in the event that
+    finishes the source, once it is finished: when a final state inside
+    it is entered or, for a state without inner states, when it is
+    entered itself. Its event is `finished`. -/
+  completion : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Transition where
@@ -190,7 +241,9 @@ instance : ToJson Transition where
     ("updates", (Json.ofArray toJson) x.updates),
     ("calls", (Json.ofArray toJson) x.calls),
     ("afterwards", (Json.ofOption toJson) x.afterwards),
-    ("after", (Json.ofOption toJson) x.after)]
+    ("after", (Json.ofOption toJson) x.after),
+    ("stays", toJson x.stays),
+    ("completion", toJson x.completion)]
 
 instance : FromJson Transition where
   fromJson? j := do
@@ -205,7 +258,9 @@ instance : FromJson Transition where
       updates := (← j.getWith (Json.toArray fromJson?) "updates"),
       calls := (← j.getWith (Json.toArray fromJson?) "calls"),
       afterwards := (← j.getWith (Json.toOption fromJson?) "afterwards"),
-      after := (← j.getWith (Json.toOption fromJson?) "after") }
+      after := (← j.getWith (Json.toOption fromJson?) "after"),
+      stays := (← j.getWith fromJson? "stays"),
+      completion := (← j.getWith fromJson? "completion") }
 
 /-- The behaviour of a class: states and the events that move between them. -/
 structure StateMachine where
@@ -297,6 +352,35 @@ def StateMachine.transitionsAreDeterministic (x : StateMachine) : Prop :=
 
 instance (x : StateMachine) : Decidable (StateMachine.transitionsAreDeterministic x) := by
   unfold StateMachine.transitionsAreDeterministic; infer_instance
+
+/-- Rule "an inner state is inside a state with inner states": for each state of the states, the parent of the state is absent or (there is a container of the states such that the id of the container is equal to the parent of the state and the inner initial of the container is present).
+
+  The states around a state are states of the machine (catalogue entry
+  SM.Nested). -/
+def StateMachine.anInnerStateIsInsideAStateWithInnerStates (x : StateMachine) (state : State) : Prop :=
+  ((state.parent.isNone = true) ∨ (∃ container ∈ x.states.toList, ((Option.any (fun v => decide (container.id = v)) state.parent = true) ∧ (container.innerInitial.isSome = true))))
+
+instance (x : StateMachine) (state : State) : Decidable (StateMachine.anInnerStateIsInsideAStateWithInnerStates x state) := by
+  unfold StateMachine.anInnerStateIsInsideAStateWithInnerStates; infer_instance
+
+/-- Rule "a state starts in one of its inner states": for each state of the states, the inner initial of the state is absent or (there is a start of the states such that the id of the start is equal to the inner initial of the state and the parent of the start is equal to the id of the state).
+
+  Entering a state always reaches a state without inner states (catalogue
+  entry SM.Nested). -/
+def StateMachine.aStateStartsInOneOfItsInnerStates (x : StateMachine) (state : State) : Prop :=
+  ((state.innerInitial.isNone = true) ∨ (∃ start ∈ x.states.toList, ((Option.any (fun v => decide (start.id = v)) state.innerInitial = true) ∧ (Option.any (fun v => decide (v = state.id)) start.parent = true))))
+
+instance (x : StateMachine) (state : State) : Decidable (StateMachine.aStateStartsInOneOfItsInnerStates x state) := by
+  unfold StateMachine.aStateStartsInOneOfItsInnerStates; infer_instance
+
+/-- Rule "a final state has no inner states": for each state of the states, the final of the state is equal to false or the inner initial of the state is absent.
+
+  It is the end of what goes on around it (catalogue entry SM.Nested). -/
+def StateMachine.aFinalStateHasNoInnerStates (_ : StateMachine) (state : State) : Prop :=
+  ((state.final = false) ∨ (state.innerInitial.isNone = true))
+
+instance (x : StateMachine) (state : State) : Decidable (StateMachine.aFinalStateHasNoInnerStates x state) := by
+  unfold StateMachine.aFinalStateHasNoInnerStates; infer_instance
 
 /-- Rule "the name of a state is an identifier": the name starts with a capital letter and the name has only letters and digits.
 

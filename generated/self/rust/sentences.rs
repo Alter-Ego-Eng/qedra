@@ -31,6 +31,8 @@ pub const DECLARED: &[&str] = &[
     "SlotLine",
     "PatternPhrase",
     "HolderLine",
+    "StateGroup",
+    "ActionLine",
 ];
 
 /// A model as qed's language prints it (step 56a): its head, then its
@@ -136,6 +138,8 @@ pub enum Block {
         listed: bool,
         transitions: Vec<TransitionLine>,
         description: Option<String>,
+        groups: Vec<StateGroup>,
+        actions: Vec<ActionLine>,
     },
     /// `Operation median with values (list of at most 8 integer) gives
     /// integer or refuses.`, then its cases one a line.
@@ -390,17 +394,23 @@ pub struct StateLine {
 }
 
 /// `on pay with amount (decimal), Placed becomes Paid if the amount is
-/// at least the total, then set the paid to the amount`, or `after 30
-/// seconds, Alarmed becomes Idle`.
+/// at least the total, then set the paid to the amount`, `after 30
+/// seconds, Alarmed becomes Idle`, or `when finished, Running becomes
+/// Idle`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TransitionLine {
     /// The delay of a timed transition, in milliseconds.
     pub after: Option<i64>,
+    /// `when finished`.
+    pub completion: bool,
     pub event: Option<String>,
     pub params: Vec<ParameterText>,
     pub source: String,
-    pub target: String,
+    /// `Running stays`, or `Running stays and moves to Delivering`.
+    pub stays: bool,
+    /// None when the source stays and nothing inside it changes.
+    pub target: Option<String>,
     pub guard: Option<Expr>,
     pub effects: Vec<Effect>,
     pub afterwards: Option<Expr>,
@@ -495,6 +505,27 @@ pub struct HolderLine {
     /// The class, after its article.
     pub class_name: Option<String>,
     pub condition: Option<Expr>,
+}
+
+/// `inside Running: Priming (initial), Delivering`, on one line, or one
+/// state a line when a state is described.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StateGroup {
+    pub container: String,
+    pub states: Vec<StateLine>,
+    pub listed: bool,
+}
+
+/// `entering Running, set the motor to On`, or `leaving Running, set the
+/// motor to Off`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ActionLine {
+    pub leaving: bool,
+    pub state: String,
+    pub effects: Vec<Effect>,
+    pub description: Option<String>,
 }
 
 impl PatternPhrase {

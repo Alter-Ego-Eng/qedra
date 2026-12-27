@@ -154,9 +154,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Box.Life.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -183,6 +187,7 @@
                 "target": "Box.level"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -219,6 +224,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on go]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           },
@@ -239,6 +245,7 @@
                 "target": "Box.flag"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -275,6 +282,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on pick]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           },
@@ -300,6 +308,7 @@
                 "target": "Box.level"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -309,6 +318,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on two]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           }

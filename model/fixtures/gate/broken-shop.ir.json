@@ -297,44 +297,68 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Order.Lifecycle.Draft",
+            "innerInitial": null,
             "name": "Draft",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Order.Lifecycle.Placed",
+            "innerInitial": null,
             "name": "Placed",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Order.Lifecycle.Paid",
+            "innerInitial": null,
             "name": "Paid",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Order.Lifecycle.Delivered",
+            "innerInitial": null,
             "name": "Delivered",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Order.Lifecycle.Cancelled",
+            "innerInitial": null,
             "name": "Cancelled",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Order.Lifecycle.Archived",
+            "innerInitial": null,
             "name": "Archived",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -343,6 +367,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -352,6 +377,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Draft->Placed on place]",
             "source": "Order.Lifecycle.Draft",
+            "stays": false,
             "target": "Order.Lifecycle.Placed",
             "updates": []
           },
@@ -359,6 +385,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -409,6 +436,7 @@
             },
             "id": "Order.Lifecycle[Placed->Paid on pay]",
             "source": "Order.Lifecycle.Placed",
+            "stays": false,
             "target": "Order.Lifecycle.Paid",
             "updates": []
           },
@@ -416,6 +444,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -425,6 +454,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Paid->Delivered on deliver]",
             "source": "Order.Lifecycle.Paid",
+            "stays": false,
             "target": "Order.Lifecycle.Delivered",
             "updates": []
           },
@@ -432,6 +462,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -441,6 +472,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Draft->Cancelled on cancel]",
             "source": "Order.Lifecycle.Draft",
+            "stays": false,
             "target": "Order.Lifecycle.Cancelled",
             "updates": []
           },
@@ -448,6 +480,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -457,6 +490,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Placed->Cancelled on cancel]",
             "source": "Order.Lifecycle.Placed",
+            "stays": false,
             "target": "Order.Lifecycle.Cancelled",
             "updates": []
           },
@@ -464,6 +498,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -473,6 +508,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Draft->Cancelled on place]",
             "source": "Order.Lifecycle.Draft",
+            "stays": false,
             "target": "Order.Lifecycle.Cancelled",
             "updates": []
           },
@@ -480,6 +516,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -489,6 +526,7 @@
             "guard": null,
             "id": "Order.Lifecycle[Cancelled->Draft on reopen]",
             "source": "Order.Lifecycle.Cancelled",
+            "stays": false,
             "target": "Order.Lifecycle.Draft",
             "updates": []
           }

@@ -1,0 +1,22 @@
+Model Transition020, version 1.
+> Written for the case Transition 020 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> A transition of a finished state comes before any on an event, even one
+> that was sent already.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - entry s1: integer from 0 to 30, initially 0
+    > When `S1(entry)` last ran, counted in steps.
+  - effect t3: integer from 0 to 30, initially 0
+    > When `T3(effect)` last ran, counted in steps.
+  - effect t4: integer from 0 to 30, initially 0
+    > When `T4(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, Closing, Ended (final)
+  - entering S1, set the steps to the steps plus 1 and set the entry s1 to the steps plus 1
+  - on start, Waiting becomes S1 if the steps is at most 10
+  - on proceed, S1 becomes Closing if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t3 to the steps plus 1
+  - when finished, S1 becomes Closing, then set the steps to the steps plus 1 and set the effect t4 to the steps plus 1
+  - when finished, Closing becomes Ended
