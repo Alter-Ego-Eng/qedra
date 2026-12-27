@@ -301,7 +301,7 @@ asked = qedra.Workspace({"stairs.tuml": stairs}).ask(
 )
 assert asked.answered
 assert "deep enough" in asked.text
-assert asked.corrections  # "of a Step" was left out, and is said
+assert asked.question == "Which rules read the tread of a Step?"  # as it was read
 ```
 
 `ask` answers [a question](questions.md) in sentences (`text`) and as data

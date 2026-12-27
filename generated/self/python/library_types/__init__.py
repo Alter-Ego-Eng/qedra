@@ -22,6 +22,7 @@ from .model import (
     Difference,
     Document,
     Edit,
+    Element,
     ElementKind,
     Evaluated,
     Evaluation,
@@ -56,7 +57,6 @@ from .model import (
     TextFile,
     Verdict,
     Way,
-    Written_,
 )
 from .values import InvalidValueError, Personal
 
@@ -76,6 +76,7 @@ __all__ = [
     "Difference",
     "Document",
     "Edit",
+    "Element",
     "ElementKind",
     "Evaluated",
     "Evaluation",
@@ -112,7 +113,6 @@ __all__ = [
     "TextFile",
     "Verdict",
     "Way",
-    "Written_",
     "decode",
     "encode",
     "from_data",

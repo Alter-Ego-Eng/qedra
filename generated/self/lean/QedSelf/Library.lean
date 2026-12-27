@@ -1501,10 +1501,10 @@ instance : FromJson Difference where
       new := (← j.getWith (Json.toOption fromJson?) "new"),
       effect := (← j.getWith (Json.toOption fromJson?) "effect") }
 
-/-- An element as a model writes it. -/
-structure Written where
+/-- An element of a model, as the model writes it. -/
+structure Element where
   /-- Its identifier (`Step.deepEnough`). -/
-  element : String
+  id : String
   /-- The declaration it is a part of (`Step`); none for a declaration. -/
   owner : Option String
   /-- As the model writes it (`deep enough`). -/
@@ -1514,18 +1514,18 @@ structure Written where
   description : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
-instance : ToJson Written where
+instance : ToJson Element where
   toJson x := .obj #[
-    ("element", toJson x.element),
+    ("id", toJson x.id),
     ("owner", (Json.ofOption toJson) x.owner),
     ("name", toJson x.name),
     ("text", toJson x.text),
     ("description", (Json.ofOption toJson) x.description)]
 
-instance : FromJson Written where
+instance : FromJson Element where
   fromJson? j := do
     return {
-      element := (← j.getWith fromJson? "element"),
+      id := (← j.getWith fromJson? "id"),
       owner := (← j.getWith (Json.toOption fromJson?) "owner"),
       name := (← j.getWith fromJson? "name"),
       text := (← j.getWith fromJson? "text"),
@@ -1553,9 +1553,9 @@ structure Change where
   alteration : Alteration
   kind : ElementKind
   /-- None: it is added. -/
-  old : Option Written
+  old : Option Element
   /-- None: it is removed. -/
-  new : Option Written
+  new : Option Element
   /-- The change in a sentence, as the review page says it. -/
   sentence : String
   /-- Whether only what is told to people changes, and nothing that holds:

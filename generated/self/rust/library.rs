@@ -52,7 +52,7 @@ pub const DECLARED: &[&str] = &[
     "Evaluated",
     "Stated",
     "Difference",
-    "Written",
+    "Element",
     "Hazard",
     "Change",
     "Rewording",
@@ -1116,12 +1116,12 @@ pub struct Difference {
     pub effect: Option<Strictness>,
 }
 
-/// An element as a model writes it.
+/// An element of a model, as the model writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Written {
+pub struct Element {
     /// Its identifier (`Step.deepEnough`).
-    pub element: String,
+    pub id: String,
     /// The declaration it is a part of (`Step`); none for a declaration.
     pub owner: Option<String>,
     /// As the model writes it (`deep enough`).
@@ -1146,9 +1146,9 @@ pub struct Change {
     pub alteration: Alteration,
     pub kind: ElementKind,
     /// None: it is added.
-    pub old: Option<Written>,
+    pub old: Option<Element>,
     /// None: it is removed.
-    pub new: Option<Written>,
+    pub new: Option<Element>,
     /// The change in a sentence, as the review page says it.
     pub sentence: String,
     /// Whether only what is told to people changes, and nothing that holds:

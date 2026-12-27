@@ -972,10 +972,10 @@ export const Difference: Maker<Difference, "old" | "new" | "effect"> = record(
   }),
 );
 
-/** An element as a model writes it. */
-export interface Written {
+/** An element of a model, as the model writes it. */
+export interface Element {
   /** Its identifier (`Step.deepEnough`). */
-  readonly element: string;
+  readonly id: string;
   /** The declaration it is a part of (`Step`); none for a declaration. */
   readonly owner: string | null;
   /** As the model writes it (`deep enough`). */
@@ -985,10 +985,10 @@ export interface Written {
   readonly description: string | null;
 }
 
-export const Written: Maker<Written, "owner" | "description"> = record(
-  "Written",
+export const Element: Maker<Element, "owner" | "description"> = record(
+  "Element",
   () => ({
-    element: text,
+    id: text,
     owner: optional(text),
     name: text,
     text: text,
@@ -1012,9 +1012,9 @@ export interface Change {
   readonly alteration: Alteration;
   readonly kind: ElementKind;
   /** None: it is added. */
-  readonly old: Written | null;
+  readonly old: Element | null;
   /** None: it is removed. */
-  readonly new: Written | null;
+  readonly new: Element | null;
   /** The change in a sentence, as the review page says it. */
   readonly sentence: string;
   /**
@@ -1038,8 +1038,8 @@ export const Change: Maker<
 > = record("Change", () => ({
   alteration: Alteration,
   kind: ElementKind,
-  old: optional(Written),
-  new: optional(Written),
+  old: optional(Element),
+  new: optional(Element),
   sentence: text,
   wording: truth,
   differences: list(Difference),

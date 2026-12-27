@@ -750,12 +750,12 @@ class Difference:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Written_:
-    """An element as a model writes it."""
+class Element:
+    """An element of a model, as the model writes it."""
 
     __pydantic_config__ = CONFIG
 
-    element: str
+    id: str
     """Its identifier (`Step.deepEnough`)."""
     owner: str | None = None
     """The declaration it is a part of (`Step`); none for a declaration."""
@@ -784,9 +784,9 @@ class Change:
 
     alteration: Alteration
     kind: ElementKind
-    old: Written_ | None = None
+    old: Element | None = None
     """None: it is added."""
-    new: Written_ | None = None
+    new: Element | None = None
     """None: it is removed."""
     sentence: str
     """The change in a sentence, as the review page says it."""

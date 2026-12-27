@@ -442,11 +442,11 @@ comparison of its condition, its default value.
 - `new`, optional `Stated`: None: nothing is said any more.
 - `effect`, optional `Strictness`: None: it cannot be told, or the question makes no sense.
 
-### `Written`
+### `Element`
 
-An element as a model writes it.
+An element of a model, as the model writes it.
 
-- `element`, text: Its identifier (`Step.deepEnough`).
+- `id`, text: Its identifier (`Step.deepEnough`).
 - `owner`, optional text: The declaration it is a part of (`Step`); none for a declaration.
 - `name`, text: As the model writes it (`deep enough`).
 - `text`, text: Its sentence, without its description.
@@ -465,8 +465,8 @@ What happens to one element.
 
 - `alteration`, `Alteration`.
 - `kind`, `ElementKind`.
-- `old`, optional `Written`: None: it is added.
-- `new`, optional `Written`: None: it is removed.
+- `old`, optional `Element`: None: it is added.
+- `new`, optional `Element`: None: it is removed.
 - `sentence`, text: The change in a sentence, as the review page says it.
 - `wording`, boolean: Whether only what is told to people changes, and nothing that holds:
   a description, another name.
