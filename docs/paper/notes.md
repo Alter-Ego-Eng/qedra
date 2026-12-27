@@ -1651,7 +1651,7 @@ reserved words was older than the language model's).
   passed 278 of 306. After, 18 of 463 and none. The cost was 205 goals more on
   1,734 and longer contracts, not weaker models. Three lessons. (1) The tests derived from
   the model found most of what the old proof missed, but not 21 faults, on objects far
-  from the start; the proof now finds 23 that they miss: neither replaces the other. (2) Faults that change nothing
+  from the start; the proof now finds 19 that they miss: neither replaces the other. (2) Faults that change nothing
   (38 of 501) must be proved to, by something that shares no code with the generator, or the score
   is a guess. (3) A mutant found by nobody was a real hole in our own tests: a
   rule missing from the generated check cannot show, because events never break

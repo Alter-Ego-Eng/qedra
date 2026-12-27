@@ -64,7 +64,45 @@ does.
 Raw results: [`proofs.json`](results/proofs.json),
 [`proofs-before.json`](results/proofs-before.json).
 
-@@TABLES@@
+| Target | Kind of fault | Faults | No change | Found by the proof | Of these, by the tests too | Found only by the tests | Found by nobody |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | condition weakened | 22 | 6 | 15 | 12 | 1 | 0 |
+| C | condition strengthened | 15 | 3 | 12 | 9 | 0 | 0 |
+| C | condition negated | 22 | 2 | 19 | 19 | 1 | 0 |
+| C | condition dropped | 22 | 5 | 15 | 12 | 2 | 0 |
+| C | bound moved by one | 80 | 11 | 69 | 64 | 0 | 0 |
+| C | effect dropped | 51 | 0 | 45 | 45 | 6 | 0 |
+| C | effect added | 96 | 0 | 93 | 92 | 3 | 0 |
+| C | effect with another value | 71 | 7 | 60 | 59 | 4 | 0 |
+| C | wrong next state | 106 | 0 | 106 | 106 | 0 | 0 |
+| C | rule left out | 6 | 1 | 4 | 4 | 1 | 0 |
+| C | refused answered as not allowed | 10 | 3 | 7 | 4 | 0 | 0 |
+| C | **all** | 501 | 38 | 445 | 426 | 18 | 0 |
+| SystemVerilog | condition weakened | 11 | 3 | 8 | — | — | 0 |
+| SystemVerilog | condition strengthened | 6 | 1 | 5 | — | — | 0 |
+| SystemVerilog | condition negated | 11 | 0 | 11 | — | — | 0 |
+| SystemVerilog | condition dropped | 11 | 3 | 8 | — | — | 0 |
+| SystemVerilog | bound moved by one | 40 | 5 | 35 | — | — | 0 |
+| SystemVerilog | effect dropped | 33 | 0 | 33 | — | — | 0 |
+| SystemVerilog | effect added | 67 | 0 | 67 | — | — | 0 |
+| SystemVerilog | effect with another value | 40 | 0 | 40 | — | — | 0 |
+| SystemVerilog | wrong next state | 96 | 0 | 96 | — | — | 0 |
+| SystemVerilog | rule left out | 3 | 2 | 1 | — | — | 0 |
+| SystemVerilog | refused answered as not allowed | 5 | 3 | 2 | — | — | 0 |
+| SystemVerilog | **all** | 323 | 17 | 306 | — | — | 0 |
+
+| Target | Model | Faults | No change | Found by the proof | Of these, by the tests too | Found only by the tests | Found by nobody |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | pump | 238 | 12 | 226 | 219 | 0 | 0 |
+| C | sampler | 85 | 3 | 69 | 65 | 13 | 0 |
+| C | probe | 94 | 5 | 87 | 83 | 2 | 0 |
+| C | rounds | 13 | 1 | 9 | 9 | 3 | 0 |
+| C | basket | 23 | 1 | 22 | 22 | 0 | 0 |
+| C | pool | 48 | 16 | 32 | 28 | 0 | 0 |
+| C | **all** | 501 | 38 | 445 | 426 | 18 | 0 |
+| SystemVerilog | pump | 238 | 13 | 225 | — | — | 0 |
+| SystemVerilog | sampler | 85 | 4 | 81 | — | — | 0 |
+| SystemVerilog | **all** | 323 | 17 | 306 | — | — | 0 |
 
 **What only the tests find in the C**, 18 faults, each for a reason the
 [guide](../guide/embedded.md#proofs-of-the-c-with-frama-c) names:
@@ -78,10 +116,10 @@ Raw results: [`proofs.json`](results/proofs.json),
   result no contract can name;
 - three in the rounds model are of a value or a rule computed in rounds.
 
-**What the proof finds and the tests do not** are faults that show only on
+**What the proof finds and the tests do not**, 19 faults, are those that show only on
 objects or arguments the derived tests do not reach (a bound of 4,900 after dozens of
-events). The two complement each other: without either, some fault of the
-list would pass.
+events). The two find about as many (445 and 444) and complement
+each other: without either, some faults of the list would pass.
 
 **What looking for faults found.** No test and no proof saw a rule left out of the
 generated `counter_rules_hold`: events never break a rule, so nothing

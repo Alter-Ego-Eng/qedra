@@ -28,6 +28,7 @@
 56976c68b02732a5 ea1168ea12a477af model/sessions/self-diagnostics-sensitivity/result.tuml
 572faa035ef795ae d188e405e8554aeb model/sessions/self-tool-server/before.tuml
 5c6872b56a4c8b44 0245e3b91d688b0e docs/guide/language.md
+613ace8f8b171d44 c21b03b9b7481209 model/sessions/self-diagnostics-merge-proofs/result.tuml
 65990be178a76a63 479246f904b8ade6 model/sessions/self-commands/before.tuml
 6e85bef48190e584 03789347e0ee8822 model/sessions/self-interpreters/before.tuml
 6f0d9c2ea05a9605 4e806936cca795ea model/fixtures/assembly/broken/orders.tuml
@@ -54,10 +55,11 @@ be431b44747d87a5 70716264881805ec model/domain/sampler.tuml
 beaa63973835066c c9e6819a03000a82 docs/guide/language.md
 bfca3f3ba8973908 5ab4c70972cbb547 model/fixtures/translate/door/expected/door.tuml
 c8a0640f01cc5a42 87896bfb6cccb22d model/fixtures/study/t2-rate.tuml
+c909aa6d6e636921 6571ea803da1d2ce model/sessions/self-diagnostics-merge/result.tuml
 cfbb8dc784452e33 a79c9ce68f3c49c0 model/sessions/self-diagnostics-one-sided-ranges/result.tuml
 d2ba242e5a87352e 3e0c272eb50ce518 model/fixtures/gate/post-lists.tuml
 d301e3a018a72305 64b7cd8db87bab62 docs/guide/language.md
-d4278dcd80bc1f90 3ca89c90bf1dc54f model/sessions/self-diagnostics-text-kinds/result.tuml
+d4278dcd80bc1f90 3ca89c90bf1dc54f model/sessions/self-diagnostics-merge/before.tuml
 d871dce9b4a1feb4 0b184e288e423edc model/sessions/self-interface/before.tuml
 da71005d61ffbe60 1807ab59775c1d5f model/sessions/pump-bolus/result.tuml
 dc8ec6febfd93835 2f752482192cf767 model/fixtures/study/t5-stop.tuml
@@ -68,6 +70,7 @@ ec496f5abcaecb87 b11e452d47d949be model/sessions/self-patches/before.tuml
 ecc27db4ac388aed a378ad8e5c26f94d model/sessions/pump-patient/result.tuml
 eeb68b39aa0d654a 056d69195c4580bc model/sessions/self-questions/before.tuml
 ef56c6abdbfb54ac 3ca89c90bf1dc54f model/sessions/self-diagnostics-proofs/before.tuml
+f36c33b9441a93fc c21b03b9b7481209 model/sessions/self-diagnostics-merge-proofs/before.tuml
 f63899e838bd3437 53c6f10bded4c4c8 docs/guide/embedded.md
 f6af5737ca4d0fb2 0963268b141f54b1 docs/guide/language.md
 fac07a1a3c862f2f 670d5a7de56dff6e model/sessions/self-python/before.tuml

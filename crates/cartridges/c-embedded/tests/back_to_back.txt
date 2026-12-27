@@ -33,6 +33,7 @@
 56976c68b02732a5 e945892deba621a2 013154487bee2828 model/sessions/self-diagnostics-sensitivity/result.tuml
 572faa035ef795ae 70b3dca59ea40ecc 8fd2b755dfe54b8f model/sessions/self-tool-server/before.tuml
 5c6872b56a4c8b44 b207d8eafaf259dd 24a8afd42dc50dac docs/guide/language.md
+613ace8f8b171d44 2e978c941bec5ce4 013154487bee2828 model/sessions/self-diagnostics-merge-proofs/result.tuml
 65094972034ef1d0 a215d4e4b4d9d85d a6b74155a362916a docs/guide/mcp.md
 65990be178a76a63 3cb09f42d1a92f81 88c9e2a8e1c23950 model/sessions/self-commands/before.tuml
 6e85bef48190e584 f72cbf1b3846cffa 9d507589eaf752d0 model/sessions/self-interpreters/before.tuml
@@ -57,6 +58,7 @@ a810372efcb6ea12 f263ed02770240c2 62f311bb71bd07e1 model/fixtures/badge.tuml
 ac4e069c56f300b0 de946fc3144c253a 59b2fff405f0f592 model/sessions/self-binding/before.tuml
 aeaded94a68f26fe 1bc7c255c7836403 783d2be6f50cd836 docs/guide/language.md
 b22567d6c2347b1c 13266e8fc8111d79 013154487bee2828 model/sessions/self-diagnostics-decimal-ranges/result.tuml
+b2b12fec80f925e9 80a987f1e6a14c27 c46214c8917e13d0 model/fixtures/locker.tuml
 b513a8e42c554f62 b837403673a06618 170717a460ad1a1b docs/guide/embedded.md
 b9837655cf5de231 83756657f18e900d 13b9a18b4797aa95 model/fixtures/gate/timed-transitions.tuml
 be3e70b9b0ea384b c6fd57f1dd9fe910 4f4e16c08f571c21 model/fixtures/gate/rivals.tuml
@@ -65,10 +67,10 @@ beaa63973835066c 374c1f84ccbdfd42 60ea4944e70455e4 docs/guide/language.md
 bfca3f3ba8973908 c56531be4044a427 ff296ffbae3d7926 model/fixtures/translate/door/expected/door.tuml
 c516dfd8fffd287b 053a7ee4e789b075 24a8afd42dc50dac docs/guide/existing-code.md
 c8a0640f01cc5a42 8e6030c9f3b9655b 5b891036cf7397e3 model/fixtures/study/t2-rate.tuml
+c909aa6d6e636921 764faa5c666c08ef 013154487bee2828 model/sessions/self-diagnostics-merge/result.tuml
 cfbb8dc784452e33 13266e8fc8111d79 013154487bee2828 model/sessions/self-diagnostics-one-sided-ranges/result.tuml
 d301e3a018a72305 d46e33d84d943724 c62e088e26fd5bdf docs/guide/language.md
-d4278dcd80bc1f90 5e08859f036a120c 013154487bee2828 model/sessions/self-diagnostics-text-kinds/result.tuml
-d608dde8887c50f9 80a987f1e6a14c27 c46214c8917e13d0 model/fixtures/locker.tuml
+d4278dcd80bc1f90 5e08859f036a120c 013154487bee2828 model/sessions/self-diagnostics-merge/before.tuml
 d871dce9b4a1feb4 8a0ca4824ff35d82 347e11457464c416 model/sessions/self-interface/before.tuml
 da71005d61ffbe60 20cb1764349f8144 1829b65218663b54 model/sessions/pump-bolus/result.tuml
 dc8ec6febfd93835 3ec1b9a12dc4fdec 9eab66d22d306cfa model/fixtures/study/t5-stop.tuml
@@ -81,6 +83,7 @@ ec496f5abcaecb87 f1c6ad12f2bb50c7 c0b0d48867a5de50 model/sessions/self-patches/b
 ecc27db4ac388aed b130f6a665ba88d4 bec8c8cd49e5ebcc model/sessions/pump-patient/result.tuml
 eeb68b39aa0d654a 7369dbab8abbb404 44eb9063353faec2 model/sessions/self-questions/before.tuml
 ef56c6abdbfb54ac 5e08859f036a120c 013154487bee2828 model/sessions/self-diagnostics-proofs/before.tuml
+f36c33b9441a93fc 2e978c941bec5ce4 013154487bee2828 model/sessions/self-diagnostics-merge-proofs/before.tuml
 f63899e838bd3437 70731dc150869571 d8533f20e67c9d32 docs/guide/embedded.md
 f6af5737ca4d0fb2 bc158eb9f49314c1 79b9b0a332e39baa docs/guide/language.md
 fac07a1a3c862f2f a4ae3b2f7d107d4d 28fba4f78860a768 model/sessions/self-python/before.tuml
