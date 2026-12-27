@@ -6,8 +6,8 @@ name: packages
 #   and the compiled part of the npm package on each platform, then put the
 #   npm package together. Nothing is published; the packages are artifacts.
 # - On a tag vX.Y.Z: the same, then publish, with the trusted publishing of
-#   both registries (no stored secret; docs/packaging.md says what each must
-#   be told once). What a registry has already is skipped, so a run that
+#   both registries (docs/packaging.md says what each must be told once, and
+#   how the first version gets to npm). What a registry has already is skipped, so a run that
 #   stopped is finished by running its failed jobs again.
 on:
   workflow_dispatch:
@@ -195,8 +195,18 @@ jobs:
         with:
           name: npm-package
           path: package
+      # Trusted publishing cannot create a package: for the first version a
+      # maintainer puts a short-lived token in the environment `npm`, and
+      # deletes it afterwards. Without one, trusted publishing is used.
       - name: Publish, unless this version is there
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            # npm reads the variable itself: the token is in no file.
+            echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$RUNNER_TEMP/npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc"
+          fi
           version=${GITHUB_REF_NAME#v}
           if [ "$(npm view "qedra@$version" version 2>/dev/null)" = "$version" ]; then
             echo "qedra $version is on npm"
