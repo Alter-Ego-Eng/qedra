@@ -919,3 +919,39 @@ class Rebased:
     notes: tuple[str, ...] = ()
     """What was followed (a rename) or found done, each in a sentence."""
     conflicts: tuple[Conflict, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DataRead:
+    """What a data file says."""
+
+    __pydantic_config__ = CONFIG
+
+    gate: str | None = None
+    """Which gate checked the grammar and the metamodel, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Why it does not read; or, as warnings, the references that find no record."""
+    records: Annotated[int, Ge(0), Le(4294967295)]
+    """How many the file has."""
+    json: str | None = None
+    """The instance of the metamodel, or the records asked for; none when the file
+    does not read.
+    """
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DataEdited:
+    """A data file as edits would leave it."""
+
+    __pydantic_config__ = CONFIG
+
+    gate: str | None = None
+    """Which gate checked the grammar and the metamodel, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Why the edits cannot be made: then nothing is."""
+    text: str | None = None
+    """The new text; none when there is a problem."""
+    json: str | None = None
+    """The numbers given to new records, the records changed and removed, and those
+    that may no longer hold, as `qed edit --report` writes them.
+    """

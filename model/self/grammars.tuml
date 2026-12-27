@@ -135,6 +135,23 @@ A PrintingGrammar has:
     > begin what its rule reads next (at most two words), so the grammar
     > says where each name ends: `of` after the name of a derived value,
     > `for` and an article after the name of an operation.
+  - classes: list of WordClass
+    > The grammar's own classes of words (step 50), written before the
+    > first rule as `? class TAG written as "#" then one or more digits
+    > ?`.
+  - comments: list of Comment
+    > The comments a text of the format may hold between any two words,
+    > written before the first rule as `? comment from "/*" to "*/" ?`,
+    > or `? comment from "//" ?` when one ends with its line. They are
+    > read as spaces and never printed.
+  - identifiers: optional text
+    > The class of words that names a record and refers to one, written
+    > before the first rule as `? identifiers TAG ?`.
+  - carriers: list of Carrier
+    > The references that carry a change: a record that refers to another
+    > by one of them may no longer hold once the other has changed.
+    > Written before the first rule as `? changes follow Kit.parts,
+    > Offer.kit ?`; every reference when none is named.
 
 Rule "grammar rules are named once" for a PrintingGrammar:
   no two rules have the same name.
@@ -218,3 +235,22 @@ An Expectation is a kind of Term and has:
 > of a choice, what is said when no other alternative begins. It derives
 > no text: printers and the grammar's checking form leave it out.
   - what: text
+
+A WordClass has:
+> A class of words a grammar defines: its words are the texts of a
+> pattern, written as they are.
+  - name: text
+    > In capitals (`TAG`).
+  - pattern: text
+    > In the words of a text format (`"#" then one or more digits`).
+
+A Comment has:
+> How a comment is written.
+  - start: text
+  - end: optional text
+    > What closes it; none: the end of its line.
+
+A Carrier has:
+> A reference that carries a change (`Kit.parts`).
+  - class: text
+  - attribute: text

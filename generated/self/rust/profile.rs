@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "Rerun",
     "JsonShape",
     "ToolEffect",
+    "Mark",
     "Profile",
     "DeploymentSettings",
     "DatabaseSettings",
@@ -37,6 +38,11 @@ pub const DECLARED: &[&str] = &[
     "ToolSetSettings",
     "ToolSettings",
     "ArgumentSettings",
+    "OutsideSettings",
+    "DataSettings",
+    "StepSettings",
+    "PrintedSettings",
+    "CopySettings",
 ];
 
 /// Where the service runs: Docker Compose on one host, or a Kubernetes
@@ -366,6 +372,39 @@ impl ToolEffect {
     }
 }
 
+/// A mark of a value whose promises a cartridge keeps: personal data stays
+/// out of logs, traces and errors; a secret is also never given back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Mark {
+    Personal,
+    Secret,
+}
+
+impl Mark {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::Personal,
+        Self::Secret,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Personal => "Personal",
+            Self::Secret => "Secret",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Personal => "",
+            Self::Secret => "",
+        }
+    }
+}
+
 /// One target profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -387,6 +426,9 @@ pub struct Profile {
     pub commands: Vec<CommandSettings>,
     pub types: Option<TypeSettings>,
     pub tool_server: Option<ToolServerSettings>,
+    /// Cartridges written in qed and kept outside it, named in
+    /// `cartridges` like the cartridges built into qed (step 50).
+    pub outside: Vec<OutsideSettings>,
 }
 
 /// Where and how the service is deployed.
@@ -547,4 +589,90 @@ pub struct ToolSettings {
 pub struct ArgumentSettings {
     pub parameter: String,
     pub keyword: String,
+}
+
+/// A cartridge written in qed and kept outside it (`[outside.NAME]`):
+/// models, transformations and grammars that qed reads and checks when it
+/// generates. Every path is relative to the directory of the profile's
+/// file and stays within it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OutsideSettings {
+    /// The name `cartridges` gives it.
+    pub name: String,
+    /// The models of what its transformations read and make, by path. qed's
+    /// own metamodels are found by their names.
+    pub metamodels: Vec<String>,
+    /// The target model it follows: one of qed's by its name (`c`), or the
+    /// path of one of its own (`.tuml`).
+    pub target: Option<String>,
+    /// Its own settings, as JSON: an instance of the metamodel the
+    /// transformation that takes them names.
+    pub settings: Option<String>,
+    /// The marks its files keep the promises of. A model with another is
+    /// refused.
+    pub protects: Vec<Mark>,
+    pub data: Vec<DataSettings>,
+    /// Its transformations, in the order they run.
+    pub steps: Vec<StepSettings>,
+    pub files: Vec<PrintedSettings>,
+    pub copies: Vec<CopySettings>,
+}
+
+/// A data file the cartridge reads: instances of a metamodel, written by
+/// a grammar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataSettings {
+    /// What the inputs of the steps call it.
+    pub name: String,
+    /// Its path: canonical JSON when no grammar is named.
+    pub file: String,
+    /// The path of the printing grammar it is read by.
+    pub grammar: Option<String>,
+    /// The metamodel of what it holds, by its name.
+    pub metamodel: String,
+}
+
+/// A transformation the cartridge runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StepSettings {
+    /// What the files, and the inputs of later steps, call what it makes.
+    pub name: String,
+    pub transformation: String,
+    /// The label of the mapping it starts from; none: its first mapping.
+    pub entry: Option<String>,
+    /// One for each metamodel it reads, in order: `model`, `bounded`,
+    /// `procedures`, `profile`, `target`, `settings`, or the name of an
+    /// earlier step or of a data file.
+    pub inputs: Vec<String>,
+}
+
+/// A file, or a file for each element of a list, printed by a grammar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PrintedSettings {
+    /// Where it is written, within the cartridge's output: `{model}`
+    /// stands for the model's name in snake case, any other name in braces
+    /// for that text attribute of what is printed.
+    pub path: String,
+    /// The step that makes what is printed.
+    pub of: String,
+    /// The list whose elements are printed, a file for each; none: what the
+    /// step made, whole.
+    pub each: Option<String>,
+    pub grammar: String,
+    /// The rule that prints it; none: the grammar's first.
+    pub rule: Option<String>,
+}
+
+/// A text copied as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CopySettings {
+    /// Where it is written, within the cartridge's output.
+    pub path: String,
+    /// What is copied, by its path beside the profile.
+    pub file: String,
 }

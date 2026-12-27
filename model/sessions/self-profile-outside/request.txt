@@ -1,0 +1,1 @@
+Let a profile name a cartridge written in qed and kept outside it (step 50): the metamodels of what it makes, its transformations with the inputs of each, the grammars that print what they make, the target model it follows, the texts it copies, its own settings and the data files it reads.

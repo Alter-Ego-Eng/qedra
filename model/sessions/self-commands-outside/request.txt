@@ -1,0 +1,1 @@
+A cartridge can be written in qed and kept outside it: name its test among the commands, and the two commands that read a data file by the grammar of its format and edit it without loss.

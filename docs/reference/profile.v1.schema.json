@@ -76,6 +76,56 @@
       ],
       "type": "object"
     },
+    "CopySettings": {
+      "additionalProperties": false,
+      "description": "A text copied as it is.",
+      "properties": {
+        "file": {
+          "description": "What is copied, by its path beside the profile.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where it is written, within the cartridge's output.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "file"
+      ],
+      "type": "object"
+    },
+    "DataSettings": {
+      "additionalProperties": false,
+      "description": "A data file the cartridge reads: instances of a metamodel, written by\na grammar.",
+      "properties": {
+        "file": {
+          "description": "Its path: canonical JSON when no grammar is named.",
+          "type": "string"
+        },
+        "grammar": {
+          "description": "The path of the printing grammar it is read by.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metamodel": {
+          "description": "The metamodel of what it holds, by its name.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the inputs of the steps call it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "file",
+        "metamodel"
+      ],
+      "type": "object"
+    },
     "DatabaseSettings": {
       "additionalProperties": false,
       "description": "The database of the service.",
@@ -156,6 +206,14 @@
       ],
       "type": "string"
     },
+    "Mark": {
+      "description": "A mark of a value whose promises a cartridge keeps: personal data stays\nout of logs, traces and errors; a secret is also never given back.",
+      "enum": [
+        "Personal",
+        "Secret"
+      ],
+      "type": "string"
+    },
     "ObservabilitySettings": {
       "additionalProperties": false,
       "description": "What the service tells about itself.",
@@ -184,6 +242,79 @@
       ],
       "type": "object"
     },
+    "OutsideSettings": {
+      "additionalProperties": false,
+      "description": "A cartridge written in qed and kept outside it (`[outside.NAME]`):\nmodels, transformations and grammars that qed reads and checks when it\ngenerates. Every path is relative to the directory of the profile's\nfile and stays within it.",
+      "properties": {
+        "copies": {
+          "items": {
+            "$ref": "#/$defs/CopySettings"
+          },
+          "type": "array"
+        },
+        "data": {
+          "items": {
+            "$ref": "#/$defs/DataSettings"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/PrintedSettings"
+          },
+          "type": "array"
+        },
+        "metamodels": {
+          "description": "The models of what its transformations read and make, by path. qed's\nown metamodels are found by their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The name `cartridges` gives it.",
+          "type": "string"
+        },
+        "protects": {
+          "description": "The marks its files keep the promises of. A model with another is\nrefused.",
+          "items": {
+            "$ref": "#/$defs/Mark"
+          },
+          "type": "array"
+        },
+        "settings": {
+          "description": "Its own settings, as JSON: an instance of the metamodel the\ntransformation that takes them names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "steps": {
+          "description": "Its transformations, in the order they run.",
+          "items": {
+            "$ref": "#/$defs/StepSettings"
+          },
+          "type": "array"
+        },
+        "target": {
+          "description": "The target model it follows: one of qed's by its name (`c`), or the\npath of one of its own (`.tuml`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "metamodels",
+        "protects",
+        "data",
+        "steps",
+        "files",
+        "copies"
+      ],
+      "type": "object"
+    },
     "Policy": {
       "description": "Which traffic the network lets through: any, or only what is declared.",
       "enum": [
@@ -191,6 +322,43 @@
         "DefaultDeny"
       ],
       "type": "string"
+    },
+    "PrintedSettings": {
+      "additionalProperties": false,
+      "description": "A file, or a file for each element of a list, printed by a grammar.",
+      "properties": {
+        "each": {
+          "description": "The list whose elements are printed, a file for each; none: what the\nstep made, whole.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grammar": {
+          "type": "string"
+        },
+        "of": {
+          "description": "The step that makes what is printed.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where it is written, within the cartridge's output: `{model}`\nstands for the model's name in snake case, any other name in braces\nfor that text attribute of what is printed.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule that prints it; none: the grammar's first.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "of",
+        "grammar"
+      ],
+      "type": "object"
     },
     "Rerun": {
       "description": "When qed runs a command cartridge a second time to check that it gives\nthe same files: on every generation, or only with `--check`.",
@@ -274,6 +442,39 @@
         "tls",
         "networkPolicy",
         "secrets"
+      ],
+      "type": "object"
+    },
+    "StepSettings": {
+      "additionalProperties": false,
+      "description": "A transformation the cartridge runs.",
+      "properties": {
+        "entry": {
+          "description": "The label of the mapping it starts from; none: its first mapping.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputs": {
+          "description": "One for each metamodel it reads, in order: `model`, `bounded`,\n`procedures`, `profile`, `target`, `settings`, or the name of an\nearlier step or of a data file.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "What the files, and the inputs of later steps, call what it makes.",
+          "type": "string"
+        },
+        "transformation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "transformation",
+        "inputs"
       ],
       "type": "object"
     },
@@ -565,6 +766,13 @@
         "null"
       ]
     },
+    "outside": {
+      "description": "Cartridges written in qed and kept outside it, named in\n`cartridges` like the cartridges built into qed (step 50).",
+      "items": {
+        "$ref": "#/$defs/OutsideSettings"
+      },
+      "type": "array"
+    },
     "scaling": {
       "anyOf": [
         {
@@ -610,7 +818,8 @@
     "name",
     "models",
     "cartridges",
-    "commands"
+    "commands",
+    "outside"
   ],
   "title": "qed target profile v1",
   "type": "object"

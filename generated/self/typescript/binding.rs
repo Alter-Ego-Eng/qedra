@@ -287,4 +287,54 @@ impl Workspace {
             library.rebase(&file, &patch, &base)
         })
     }
+
+    /// A data file, read by the printing grammar of its format into an instance
+    /// of its metamodel, as `qed read`. All three are texts of the workspace.
+    /// The file is read once for each workspace.
+    #[napi_derive::napi]
+    pub fn read_data(
+        &self,
+        stop: &Stop,
+        file: String,
+        grammar: String,
+        metamodel: String,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.read_data(&file, &grammar, &metamodel)
+        })
+    }
+
+    /// The records of these identifiers alone, each with its place and those
+    /// who refer to it. A large file takes less this way than whole.
+    #[napi_derive::napi]
+    pub fn read_records(
+        &self,
+        stop: &Stop,
+        file: String,
+        grammar: String,
+        metamodel: String,
+        ids: Vec<String>,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.read_records(&file, &grammar, &metamodel, &ids)
+        })
+    }
+
+    /// A data file with records changed, copied, added or removed, every other
+    /// byte left as it is, as `qed edit`. The guide gives the shape of the
+    /// edits, a JSON object whose values are those of the metamodel. Nothing is
+    /// written.
+    #[napi_derive::napi]
+    pub fn edit_data(
+        &self,
+        stop: &Stop,
+        file: String,
+        grammar: String,
+        metamodel: String,
+        edits: String,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.edit_data(&file, &grammar, &metamodel, &edits)
+        })
+    }
 }

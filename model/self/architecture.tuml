@@ -128,7 +128,7 @@ The Part Harness has:
   - path: "crates/harness"
   - making: Handwritten
   - models: "model/self/commands.tuml"
-  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
+  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/records", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
 
 The Part Lowering has:
 > Runs the lowering to platforms written in qed.
@@ -365,7 +365,7 @@ The Part Core has:
   - path: "crates/core"
   - making: Handwritten
   - models: "model/self/library.tuml" and "model/self/ownership.tuml"
-  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:
 > The hand-written runtime of the Python binding (step 60b), which the
@@ -412,4 +412,14 @@ The Part Evaluator has:
   - path: "crates/evaluate"
   - making: Port
   - models: "model/self/interpreters.tuml" and "model/self/library.tuml"
+  - uses: "crates/model"
+
+The Part Records has:
+> Text formats of numbered records, read by the grammar that prints them
+> and edited with every other byte left as it is (step 50). A package of
+> its own, on the models and grammars alone: qed's library takes it only
+> as a feature, which the command and the bindings ask for.
+  - path: "crates/records"
+  - making: Handwritten
+  - models: "model/self/grammars.tuml"
   - uses: "crates/model"
