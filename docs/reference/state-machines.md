@@ -133,13 +133,16 @@ makes the machine flat, once for all of them
 a transition from a state that holds others becomes one from each state inside
 it. `qed ir lower MODEL.tuml` shows it. So the C `switch`, the Rust
 enumeration, the registers of a circuit and the column of a database hold the
-innermost states, under the names written, and a comment on each says what it
-is inside of and which sentence each transition comes from.
+innermost states, under the names written, and the generated code names the
+sentence each transition comes from, with the state it happens in
+(`Infuser.Therapy[Running->Alarmed on occlusion] in Priming`). What a
+requirement names becomes what it stands for: a state, those inside it.
 
 - The gate judges both machines. On the machine as written, that states nest
   well (`SM.Nested`, `SM.Inside`), that what follows `when finished` ends
   (`SM.Finished`), and that actions have one meaning (`SM.Sequence`,
-  `SM.Entered`). On the flat machine, everything it judges of any machine:
+  `SM.Entered`); and it warns of a transition that never happens because its
+  source is always left at once (`SM.Passed`). On the flat machine, everything it judges of any machine:
   ranges, rules, postconditions, reachable states, transitions that exclude
   each other. What it finds there is reported on the sentence written, with the
   states it was found in.
@@ -148,9 +151,9 @@ is inside of and which sentence each transition comes from.
 - `flat_fires` (`lean/Qed/NestedProof.lean`) proves that the flat machine does
   on every event exactly what the nested one means, for every object in a
   state between two events, all arguments, and whatever operations outside
-  the model answer. It says nothing of events whose meaning is undefined, where
-  a value read has none or a list is full; the gate refuses models that have
-  them.
+  the model answer. It says nothing of an event on whose way a value has no
+  meaning or a list has no room: of the flat machine the gate asks that this
+  never happens, of a value set on the way and set again it does not.
 - What time does (the counters of `time passes`) is lowered before, in Rust
   only, and tested.
 

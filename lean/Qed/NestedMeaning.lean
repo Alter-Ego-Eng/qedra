@@ -22,8 +22,8 @@ in every state around it. On an event:
    a call refused, the event changes nothing.
 
 The meaning is a partial function: `none` where a value read has none, or a
-list has no room. An accepted model has no such event (the gate proves of the
-flat machine that its values are defined and its lists have room).
+list has no room. Of the flat machine the gate asks that this never happens;
+a value set on the way and set again is not part of it.
 -/
 import Qed.Nested
 import Qed.Refinement
