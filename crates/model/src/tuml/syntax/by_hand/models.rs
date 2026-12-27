@@ -205,6 +205,11 @@ const BETTER: &[(&str, &str, &str)] = &[
         "expected a state name",
         "after `- states:` a state is due, not a transition",
     ),
+    (
+        "expected \".\", found \"a\"",
+        "expected \"and\", found \"a\"",
+        "`is an actor a kind of Viewer`: the `and` left out is the repair",
+    ),
 ];
 
 /// Whether the compiled parser's error is as good as the hand-written
