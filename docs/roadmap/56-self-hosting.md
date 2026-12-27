@@ -438,6 +438,19 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   enter `model/self/profile.tuml` first, and the mapping of an attribute to a
   `ContractValue` is worth sharing between the two transformations, which the
   language cannot do yet.
+  **`no_std` Rust (2026-12-27):** `rust-no-std.tuml` makes the crate's
+  source and `rust.print.ebnf` prints it (step 54d, 5); what it shares with
+  C and SystemVerilog is in `bounded-reading.tuml`, which the three use: the
+  transformation language can now use another transformation. Measure
+  (`qed architecture`): the crate 2,958 to 265 hand-written lines,
+  `model/transformations` 5,759 to 6,621, the engine 2,397 to 2,548; 31% to
+  32% generated or written in qed, 55% to 54% hand-written. Left in the
+  crate: the names used twice (a refusal of the transformation could say it,
+  as C's and SystemVerilog's could: one of each file's names), `Cargo.toml`,
+  whose language has no metamodel here (as `pyproject.toml`), and what
+  `wasm-component` asks of the core: its types and its refusals, until its own
+  wrapper is a transformation. Next: `rust-axum`, with what step 54d (6)
+  lists.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

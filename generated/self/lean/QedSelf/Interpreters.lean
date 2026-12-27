@@ -308,7 +308,7 @@ instance : FromJson Firing where
   and the target metamodel; it gives an instance of the target, or
   refuses the inputs with the reasons the transformation states. It is
   deterministic and bounded: derived attributes are computed within one
-  another at most 64 deep, on a thread of its own. What each
+  another at most 256 deep, on a thread of its own. What each
   transformation gives is checked against an oracle: `procedures.tuml`
   by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
   the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
@@ -572,12 +572,12 @@ def Run.aRefusalGivesItsReasons (x : Run) : Prop :=
 instance (x : Run) : Decidable (Run.aRefusalGivesItsReasons x) := by
   unfold Run.aRefusalGivesItsReasons; infer_instance
 
-/-- Rule "a run stays within its depth": the depth is at most 64.
+/-- Rule "a run stays within its depth": the depth is at most 256.
 
-  Bound: derived attributes are computed within one another at most 64
+  Bound: derived attributes are computed within one another at most 256
   deep (`qed_transform::DEPTH`); deeper is a failure, not an overflow. -/
 def Run.aRunStaysWithinItsDepth (x : Run) : Prop :=
-  (x.depth ≤ (64 : Int))
+  (x.depth ≤ (256 : Int))
 
 instance (x : Run) : Decidable (Run.aRunStaysWithinItsDepth x) := by
   unfold Run.aRunStaysWithinItsDepth; infer_instance

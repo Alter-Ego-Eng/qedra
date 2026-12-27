@@ -163,7 +163,7 @@ A Run has:
 > and the target metamodel; it gives an instance of the target, or
 > refuses the inputs with the reasons the transformation states. It is
 > deterministic and bounded: derived attributes are computed within one
-> another at most 64 deep, on a thread of its own. What each
+> another at most 256 deep, on a thread of its own. What each
 > transformation gives is checked against an oracle: `procedures.tuml`
 > by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
 > the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
@@ -232,8 +232,8 @@ Rule "a refusal gives its reasons" for a Run:
   the ending is not equal to Refusal or the number of the refusals is at least 1.
 
 Rule "a run stays within its depth" for a Run:
-  the depth is at most 64.
-> Bound: derived attributes are computed within one another at most 64
+  the depth is at most 256.
+> Bound: derived attributes are computed within one another at most 256
 > deep (`qed_transform::DEPTH`); deeper is a failure, not an overflow.
 
 A Judging has:

@@ -1698,3 +1698,10 @@ reserved words was older than the language model's).
   one that both settle (four are not), the 61 that change nothing included. (5) Of 24 mistakes made everywhere, as a
   wrong printer would, 9 pass the proof of their own target, whose contracts come from the same printer. Experiment idea: the same meaning beside the formula of C an LLM wrote for the
   model, to say where it differs, not only that a test fails.
+- 2026-12-27, agreement is not correctness, a second time. The transformation that writes the `no_std` Rust
+  gave the printer's bytes on every model at hand at its first complete run (114 of 114, then 122, then 581 distinct crates
+  of the tests). The model written to break it found, in both, nothing the other had not: compiling what it
+  gave found three kinds of model whose crate had never compiled and three lints. Two generators that
+  agree on a corpus share its blind spots; the corpus has to grow by what is hard to name, order and nest,
+  and its outputs be compiled, not compared. The transformation was right sooner than the printer because
+  it asks about values (does this read the object?) where the printer searched its own text for `self.`.

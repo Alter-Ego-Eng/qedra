@@ -252,7 +252,7 @@ pub struct Slot {
 /// and the target metamodel; it gives an instance of the target, or
 /// refuses the inputs with the reasons the transformation states. It is
 /// deterministic and bounded: derived attributes are computed within one
-/// another at most 64 deep, on a thread of its own. What each
+/// another at most 256 deep, on a thread of its own. What each
 /// transformation gives is checked against an oracle: `procedures.tuml`
 /// by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
 /// the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
@@ -454,9 +454,9 @@ impl Run {
 
 #[rustfmt::skip]
 impl Run {
-    /// Rule "a run stays within its depth": the depth is at most 64.
+    /// Rule "a run stays within its depth": the depth is at most 256.
     pub fn a_run_stays_within_its_depth(&self) -> bool {
-        self.depth <= 64
+        self.depth <= 256
     }
 }
 

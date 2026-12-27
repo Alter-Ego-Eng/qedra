@@ -719,7 +719,7 @@ none, an event not taken changes nothing). The engine's has six: it runs
 only on the metamodels the transformation names, with one instance of
 each; its output is an object of a class of the target metamodel and has no
 refusals; a refusal gives its reasons; derived attributes are computed
-within one another at most 64 deep.
+within one another at most 256 deep.
 
 **Checked at the boundary.** The self cartridge generates the rules as
 Rust methods (`qed_model::interpreters`, `Firing::values_end_within_their_bounds`)

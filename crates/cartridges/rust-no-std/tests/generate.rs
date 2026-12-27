@@ -223,13 +223,43 @@ A Tray has:
     let nested = lib("Rule \"threefold\" for a Tray:
   (the sum, for each cell of the cells, of (the sum, for each other of the spares, of (the other plus the cell plus (1 if there is a third of the cells such that the third is greater than the other, otherwise 0)))) is at most 900.
 ");
-    assert!(nested.contains("total += sum_1(&this.spares, this, cell);"), "{nested}");
+    assert!(
+        nested.contains("total += sum_1(&this.spares, this, cell);"),
+        "{nested}"
+    );
     let chosen = lib("Rule \"chosen\" for a Tray:
   ((the amount plus the number of the spares if the number of the cells is greater than the number of the spares, otherwise 7) if (the number of the cells plus 1 if the amount is greater than the number of the spares, otherwise the amount) is greater than 3, otherwise 0) is at most 900.
 ");
-    assert!(chosen.contains("if choice_1(cells, spares, amount) > 3 {"), "{chosen}");
+    assert!(
+        chosen.contains("if choice_1(cells, spares, amount) > 3 {"),
+        "{chosen}"
+    );
     let asked = lib("Query low cells for a Tray:
   each cell of the cells such that there is a spare of the spares such that the spare is equal to the cell.
 ");
-    assert!(asked.contains("fn any_int(&self, f: impl Fn(i32) -> bool) -> bool {"), "{asked}");
+    assert!(
+        asked.contains("fn any_int(&self, f: impl Fn(i32) -> bool) -> bool {"),
+        "{asked}"
+    );
+}
+
+/// A table written as a choice of many cases, or a sum of many values, is
+/// no cycle.
+#[test]
+fn long_values_are_written() {
+    let model = |rule: &str| {
+        format!(
+            "Model Deep, version 1.\n\nA Box has:\n  - size: integer from 0 to 100, initially 99\n\nRule \"deep\" for a Box:\n  {rule} is at most 900.\n"
+        )
+    };
+    let cases: String = (0..40)
+        .map(|n| format!("{n} if the size is equal to {n}, "))
+        .collect();
+    let out = generate_text(&model(&format!("({cases}otherwise 0)"))).unwrap();
+    let lib = &out.files()["src/lib.rs"];
+    assert_eq!(lib.matches("} else if size == ").count(), 39, "{lib}");
+    let sum = format!("(the size{})", " plus 1".repeat(60));
+    let out = generate_text(&model(&sum)).unwrap();
+    let lib = &out.files()["src/lib.rs"];
+    assert_eq!(lib.matches(" + 1").count(), 60, "{lib}");
 }

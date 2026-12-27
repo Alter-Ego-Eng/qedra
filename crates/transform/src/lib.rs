@@ -109,8 +109,9 @@ struct Run<'a> {
     globals: Scope<'a>,
 }
 
-/// The deepest derived attributes may call one another.
-pub const DEPTH: usize = 64;
+/// The deepest derived attributes may call one another: a choice of forty
+/// cases, or a sum of sixty values, takes a few for each.
+pub const DEPTH: usize = 256;
 
 type Scope<'a> = Vec<(String, V<'a>)>;
 

@@ -179,7 +179,7 @@ The names of a Value of Procedure are nothing.
 for the kinds without names of their own, written after them (the first
 attribute whose class the object is of is taken).
 
-A cycle (a kind that is its own ancestor) stops with an error after 64
+A cycle (a kind that is its own ancestor) stops with an error after 256
 derived attributes computed within one another, rather than running
 forever.
 
@@ -454,7 +454,7 @@ Five checks keep the procedure transformation honest:
   [targets](targets.md)) need positions and arithmetic, so they are written
   in Rust (`qed_cartridge_api::rewrite`) and checked back to back by
   `qed-sim`.
-- Recursion is bounded by depth (64), not proved to terminate: step 35b
+- Recursion is bounded by depth (256), not proved to terminate: step 35b
   plans structural recursion checked by the gate.
 - Printers are Rust: they translate procedures, values included, to C,
   Rust and SystemVerilog (steps 21b and 21c), and decide nothing about what
