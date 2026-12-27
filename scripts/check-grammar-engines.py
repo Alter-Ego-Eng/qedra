@@ -374,6 +374,8 @@ def main():
     texts = corpus + WRONG + [b for p in corpus if len(p.text) < 6000 for b in broken(p, count)]
     errors = json.loads(subprocess.run([reads], input=json.dumps([t.text for t in texts]), check=True,
                                        capture_output=True, text=True).stdout)
+    # An answer that says no is read too, and is not a patch.
+    errors = [None if e and "an answer that says no" in e else e for e in errors]
 
     # The work, cut in parts of one engine, one grammar and some texts.
     every = list(range(len(texts)))

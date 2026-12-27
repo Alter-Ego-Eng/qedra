@@ -104,9 +104,9 @@ accept every patch of the repository that qed reads, with the general grammar
 and with the names of the model it changes, and refuse a list of wrong ones;
 on patches broken at random, all engines must say the same, and none may refuse
 what qed reads. It prints how many texts the grammar allows and qed refuses, by
-reason. On 2026-12-27, of 988 patches with a word dropped, doubled, exchanged or
-replaced, or their end cut off, qed read 140 and the grammar allowed 180, 41 of
-which qed refused; of 188 with a space dropped, 4. In most, the grammar reads as
+reason. On 2026-12-27, of 1,043 patches with a word dropped, doubled, exchanged
+or replaced, or their end cut off, qed read 146 and the grammar allowed 190, 45 of
+which qed refused; of 199 with a space dropped, 4. In most, the grammar reads as
 the name of a kind of text words that are none. The grammar of models is loaded
 too, and must accept every model of the repository.
 
