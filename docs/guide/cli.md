@@ -69,6 +69,7 @@ parser accepts.
 | `qed setup git [--check]` | Let Git merge models with `qed merge`, and generated files by making them again, [in this repository](merging.md#with-git): two settings of its configuration, and lines of its `.gitattributes`. `--check` says whether it is set up, and changes nothing |
 | `qed rebase MODEL.tuml PATCH.tpatch [--base FILE] [--out PATCH]` | Write a patch for the model as it is now: `--base` is the model it was written against, when it does not say ([Patches](patches.md#several-patches)). The author's words are kept where they still do what they did; otherwise the patch is written anew. If it cannot be, the conflicts are told and the exit status is 1 |
 | `qed patch PATCH.tpatch [--format text\|json]` | Print a [patch](patches.md) as text, its operations laid out as qed writes them, or [as JSON](patches.md#a-patch-as-json); the file holds either form |
+| `qed agree DIR... --model MODEL [--work N] [--jobs N] [--keep QUESTIONS]` | [Prove](agreement.md) that the generated C and the generated SystemVerilog in the folders do what the model says, from any object it allows and any arguments, and so do the same as each other: the C read by CBMC, the circuit by Yosys, each compared with one meaning of the model by an SMT solver (needs cbmc, gcc, yosys and z3). A difference is shown as a case. `--work`: the most work of the solver for one case, in its own steps; `--keep`: write every question as SMT-LIB, for another solver |
 <!-- end qed commands -->
 
 `qed-check IR.json` is the Lean gate itself: diagnostics as JSON; exit 1 if

@@ -4,7 +4,7 @@ Started on 2026-12-26, after comparing qed with recent work on verified code. A 
 that answers "every goal proved" says that the code meets its contract. It says nothing
 of whether the contract asks for enough. qed must be able to answer that too.
 
-**Status: 62a, 62b and 62e done (2026-12-26); 62c, 62d and 62f planned.**
+**Status: 62a, 62b, 62c and 62e done (2026-12-27); 62d and 62f planned.**
 
 ## What was found
 
@@ -79,6 +79,19 @@ Other gaps of the same kind:
   small printer that shares nothing with the others; the SystemVerilog read by Yosys compared
   with it for one step from any state; the C the same way with a bounded checker. It finds
   faults of a printer that a proof of one target alone cannot.
+  **Done, 2026-12-27** ([The C and the circuit do the same](../guide/agreement.md)):
+  `qed agree`. The meaning of an event is `crates/sim/src/meaning.rs`, over whole numbers and over 32
+  bits, back to back with the interpreter, and now also what `equivalence.rs` compares two versions of the
+  procedures by. A fault in it alone shows as a difference of both targets; one it shares with
+  `equivalence.rs` would make a deliberate fault look harmless in both, which the interpreter and the
+  derived tests would show. It is Rust by hand, not a transformation: the
+  engine and the grammar printer make both targets, so a judge made by them would share their faults.
+  CBMC keeps a call of an undefined function as a function of its formula, whose
+  definition is then the meaning, so the meaning is never translated to C. The same text
+  can be put to the `no_std` Rust (62d): Kani is made of CBMC. No disagreement between
+  the targets was found on the models tried; the search found a hole in the proof itself (two answers with one
+  code, which the derived tests show) and one in `qed conform` (names that C reserves).
+  Left: operations and sums over a list in the circuit, which that target refuses; a second solver in CI.
 - **62d. Proofs for `no_std` Rust.** Kani first (harnesses and contracts made from the
   procedure model, no change to the code), Verus or Creusot if Kani's bounds are in the way.
   Integers, lists and states only, as for C.

@@ -34,15 +34,6 @@ State machine Reg for a Governor:
   - on shift with gear (Gear) and value (boolean), Held becomes Idle if the gear is equal to Neutral or the value is equal to false, then set the open to false and set the status to (the gear if the value is equal to true, otherwise High) and clear the gears and clear the trims and clear the signed
   - on lower with value (integer from negative 100 to negative 5), Held becomes Running if (there is a held of the signed such that the held is equal to true) and the value is at most the floor, then set the floor to the value and set the register to the sum of the trims
 
-Query deep trims for a Governor with value (integer from negative 60 to 0):
-  each trim of the trims such that the trim is less than the value.
-
-Query chosen gears for a Governor with gear (Gear) and value (boolean):
-  each held of the gears such that the held is equal to the gear or the value is equal to true.
-
-Query kept signs for a Governor:
-  each held of the signed such that the held is equal to true.
-
 A Latch has:
 > A second machine, with a name of its own for the same state.
   - count: integer from 1 to 3, initially 1
@@ -52,3 +43,12 @@ State machine Hold for a Latch:
   - states: Idle (initial), Running
   - on start, Idle becomes Running if the count is less than 3, then set the count to the count plus 1 and set the accepted to true
   - on start, Running becomes Idle, then set the accepted to false
+
+Query deep trims for a Governor with value (integer from negative 60 to 0):
+  each trim of the trims such that the trim is less than the value.
+
+Query chosen gears for a Governor with gear (Gear) and value (boolean):
+  each held of the gears such that the held is equal to the gear or the value is equal to true.
+
+Query kept signs for a Governor:
+  each held of the signed such that the held is equal to true.

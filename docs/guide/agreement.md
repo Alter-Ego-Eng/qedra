@@ -15,7 +15,12 @@ generated or edited: only what it does counts. A difference is shown as a
 case, here for a pump whose C casts the remaining volume to 8 bits:
 
 ```text
-@CASE@
+Pump: C: NOT proved (550750 steps of the solver, 28 MB)
+  tick: differs
+    from state Running, rate 7, remaining 2089, delivered 2888, alarm AirInLine, alarm_count 8
+    with dose 32
+    the model gives remaining 2057
+    the code gives remaining 9
 ```
 
 The [proofs with Frama-C](embedded.md#proofs-of-the-c-with-frama-c) and
@@ -115,8 +120,11 @@ long lists cost the most ([measured](../benchmarks/proofs.md#the-targets-agree))
 
 ## Checks
 
-`scripts/check-agreement.sh` runs all this in CI, on @QUICK@;
-`--all` adds @SLOW@, each week in the workflow `proofs`. It ends with a self-test: sixteen slips of a printer,
+`scripts/check-agreement.sh` runs all this in CI, on the
+pump, the badge and the governor (`model/fixtures/governor.tuml`: values below zero, lists of truth
+values, names the languages reserve, two machines) for both targets, and the probe and the pool,
+which only the C accepts;
+`--all` adds the sampler for both, and four more models for the C, each week in the workflow `proofs`. It ends with a self-test: sixteen slips of a printer,
 made in the text of the code (a cast too narrow, two states with one code, a register that never
 loads, …), must each be refused, with a case.
 `qed-bench agreement` makes hundreds
