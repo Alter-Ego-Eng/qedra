@@ -673,7 +673,7 @@ Found 3.
 - refused when the dose is outside its range.
 
 ? Where is Running used?
-Found 9.
+Found 10.
 - line 28:
   > - Priming (initial)
 - line 30:
@@ -692,6 +692,11 @@ Found 9.
   > - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion, afterwards the motor is equal to false
 - line 52:
   > - after 30 minutes, Running becomes Alarmed, then set the alarm to AirInLine
+- line 55:
+  > Requirement "SRS-1 no delivery after an alarm" for an Infuser:
+  >   - on occlusion, Running becomes Alarmed
+  >   - state Running
+  >   - state Alarmed
 
 ? What happens when an Infuser in Paused with the stops 100 receives occlusion?
 - from Paused to OutOfService.

@@ -51,3 +51,17 @@ State machine Therapy for an Infuser:
   - after 5 minutes, Alarmed becomes OutOfService
   - after 30 minutes, Running becomes Alarmed, then set the alarm to AirInLine
   - on acknowledge, Alarmed becomes Idle, then set the alarm to None
+
+Requirement "SRS-1 no delivery after an alarm" for an Infuser:
+> Whatever the pump is doing, a blocked line stops the motor and shuts the
+> valve.
+  - on occlusion, Running becomes Alarmed
+  - state Running
+  - state Alarmed
+
+Requirement "SRS-2 one infusion" for an Infuser:
+> The motor turns from the start of an infusion to its end.
+  - on start, Idle becomes Running
+  - on tick, Delivering stays
+  - on flush, Running stays and moves to Priming
+  - when finished, Running becomes Idle

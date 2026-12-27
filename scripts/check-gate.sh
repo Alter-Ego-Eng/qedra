@@ -124,7 +124,7 @@ trap 'rm -rf "$work"' EXIT
 agree=0
 for f in model/domain/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml $(find model/sessions -name '*.tuml' | sort); do
   head -c 6 "$f" | grep -q '^Model' || continue
-  "$qed" parse "$f" >"$work/m.json" 2>/dev/null || continue
+  "$qed" ir lower "$f" >"$work/m.json" 2>/dev/null || continue
   for t in c rust systemverilog; do
     "$qed" view "$f" --target "$t" >"$work/v.json" 2>/dev/null || continue
     "$qed" view "$f" --target "$t" --procedures --transformed >"$work/p.json"
@@ -183,7 +183,7 @@ done
 views=0
 for f in model/domain/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml $(find model/sessions -name '*.tuml' | sort); do
   head -c 6 "$f" | grep -q '^Model' || continue
-  "$qed" parse "$f" >"$work/m.json" 2>/dev/null || continue
+  "$qed" ir lower "$f" >"$work/m.json" 2>/dev/null || continue
   for t in c rust systemverilog wit; do
     "$qed" view "$f" --target "$t" >"$work/v.json" 2>/dev/null || continue
     if "$gate" --view "$work/v.json" "$work/m.json" >"$work/d.json"; then

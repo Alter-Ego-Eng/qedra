@@ -192,9 +192,22 @@ fn reported(expected: &Path, covered: &BTreeSet<String>) -> BTreeSet<(String, St
         .collect()
 }
 
+/// The fixtures but those of states nested wrongly, where the gate stops first.
+fn fixtures() -> Vec<std::path::PathBuf> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../model/fixtures");
+    let mut files: Vec<_> = std::fs::read_dir(&root)
+        .unwrap()
+        .chain(std::fs::read_dir(root.join("gate")).unwrap())
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.to_string_lossy().ends_with(".ir.json"))
+        .filter(|p| !p.to_string_lossy().contains("broken-nest"))
+        .collect();
+    files.sort();
+    files
+}
+
 #[test]
 fn generated_rules_agree_with_the_gate_on_every_fixture() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../model/fixtures");
     let covered: BTreeSet<String> = [
         "S.Identifier",
         "S.Superclass",
@@ -212,16 +225,7 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
     .into_iter()
     .map(String::from)
     .collect();
-    let mut files: Vec<_> = std::fs::read_dir(&root)
-        .unwrap()
-        .chain(std::fs::read_dir(root.join("gate")).unwrap())
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.to_string_lossy().ends_with(".ir.json"))
-        // The gate stops at what is wrong with states inside others, before
-        // it asks these rules of the flat machine.
-        .filter(|p| !p.to_string_lossy().contains("broken-nest"))
-        .collect();
-    files.sort();
+    let files = fixtures();
     let (mut compared, mut failing) = (0, BTreeSet::new());
     let mut problems = Vec::new();
     for f in &files {
@@ -231,7 +235,6 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
         };
         let name = f.to_string_lossy().replace(".ir.json", ".expected.json");
         let gate = reported(Path::new(&name), &covered);
-        // The gate asks these rules of the machine it has made flat.
         let rust = failures(&tuml::nested::flatten(&m));
         if gate != rust {
             problems.push(format!(
@@ -411,17 +414,7 @@ fn generated_walks_agree_with_the_hand_written_ones() {
             names(c, out);
         }
     }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../model/fixtures");
-    let mut files: Vec<_> = std::fs::read_dir(&root)
-        .unwrap()
-        .chain(std::fs::read_dir(root.join("gate")).unwrap())
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.to_string_lossy().ends_with(".ir.json"))
-        // The gate stops at what is wrong with states inside others, before
-        // it asks these rules of the flat machine.
-        .filter(|p| !p.to_string_lossy().contains("broken-nest"))
-        .collect();
-    files.sort();
+    let files = fixtures();
     let (mut compared, mut held) = ([0usize; 5], [0usize; 5]);
     for f in &files {
         let v: serde_json::Value =

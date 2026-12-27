@@ -170,3 +170,38 @@ Transitions:
 
 - **on acknowledge, Alarmed becomes Idle, then set the alarm to None**
 
+## Requirements
+
+### SRS-1 no delivery after an alarm
+
+*For [Infuser](#infuser).*
+
+Whatever the pump is doing, a blocked line stops the motor and shuts the
+valve.
+
+Met by:
+
+- on occlusion, Running becomes Alarmed
+- state Running
+- state Alarmed
+
+### SRS-2 one infusion
+
+*For [Infuser](#infuser).*
+
+The motor turns from the start of an infusion to its end.
+
+Met by:
+
+- on start, Idle becomes Running
+- on tick, Delivering stays
+- on flush, Running stays and moves to Priming
+- when finished, Running becomes Idle
+
+### Traceability
+
+| Requirement | Refines | Met by |
+| --- | --- | --- |
+| SRS-1 no delivery after an alarm | — | on occlusion, Running becomes Alarmed<br>state Running<br>state Alarmed |
+| SRS-2 one infusion | — | on start, Idle becomes Running<br>on tick, Delivering stays<br>on flush, Running stays and moves to Priming<br>when finished, Running becomes Idle |
+

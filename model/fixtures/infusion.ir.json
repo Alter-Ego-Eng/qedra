@@ -1045,7 +1045,33 @@
   "operations": [],
   "preferences": [],
   "queries": [],
-  "requirements": [],
+  "requirements": [
+    {
+      "context": "Infuser",
+      "description": "Whatever the pump is doing, a blocked line stops the motor and shuts the\nvalve.",
+      "id": "requirement.SRS-1 no delivery after an alarm",
+      "name": "SRS-1 no delivery after an alarm",
+      "refines": [],
+      "satisfiedBy": [
+        "Infuser.Therapy[Running->Alarmed on occlusion]",
+        "Infuser.Therapy.Running",
+        "Infuser.Therapy.Alarmed"
+      ]
+    },
+    {
+      "context": "Infuser",
+      "description": "The motor turns from the start of an infusion to its end.",
+      "id": "requirement.SRS-2 one infusion",
+      "name": "SRS-2 one infusion",
+      "refines": [],
+      "satisfiedBy": [
+        "Infuser.Therapy[Idle->Running on start]",
+        "Infuser.Therapy[Delivering stays on tick]",
+        "Infuser.Therapy[Running stays->Priming on flush]",
+        "Infuser.Therapy[Running->Idle when finished]"
+      ]
+    }
+  ],
   "rights": [],
   "textMaximum": null,
   "uses": [],
