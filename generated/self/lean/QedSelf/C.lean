@@ -252,6 +252,16 @@ inductive Expression where
     step further in: a long conjunction, as a contract states every value
     an event leaves unchanged. -/
   | Continuation (terms : ExpressionList)
+  /-- ACSL's `\exists integer i; body`. -/
+  | Existential (binder : String) (body : Expression)
+  /-- ACSL's `\let reading = value; body`. -/
+  | Let (name : String) (value : Expression) (body : Expression)
+  /-- ACSL's `{base \with .rate = x, .alarm = y}`: a structure equal to
+    another but for some members. -/
+  | Revision (base : Expression) (changes : ExpressionList)
+  /-- `.readings[0] = x`, only in a revision: a member, or an element of
+    one, and its value. -/
+  | Change (place : Expression) (value : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -290,6 +300,10 @@ def Expression.toJsonImpl : Expression → Json
   | .Joined left right => .obj #[("Joined", .obj #[("left", Expression.toJsonImpl left), ("right", Expression.toJsonImpl right)])]
   | .Disjunction terms => .obj #[("Disjunction", .obj #[("terms", .arr (ExpressionList.toJsonItems terms).toArray)])]
   | .Continuation terms => .obj #[("Continuation", .obj #[("terms", .arr (ExpressionList.toJsonItems terms).toArray)])]
+  | .Existential binder body => .obj #[("Existential", .obj #[("binder", toJson binder), ("body", Expression.toJsonImpl body)])]
+  | .Let name value body => .obj #[("Let", .obj #[("name", toJson name), ("value", Expression.toJsonImpl value), ("body", Expression.toJsonImpl body)])]
+  | .Revision base changes => .obj #[("Revision", .obj #[("base", Expression.toJsonImpl base), ("changes", .arr (ExpressionList.toJsonItems changes).toArray)])]
+  | .Change place value => .obj #[("Change", .obj #[("place", Expression.toJsonImpl place), ("value", Expression.toJsonImpl value)])]
 termination_by structural x => x
 def ExpressionList.toJsonItems : ExpressionList → List Json
   | .nil => []
@@ -319,6 +333,10 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Joined" => return .Joined (← body.getWith Expression.fromJsonImpl "left") (← body.getWith Expression.fromJsonImpl "right")
   | "Disjunction" => return .Disjunction (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
   | "Continuation" => return .Continuation (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "terms")
+  | "Existential" => return .Existential (← body.getWith fromJson? "binder") (← body.getWith Expression.fromJsonImpl "body")
+  | "Let" => return .Let (← body.getWith fromJson? "name") (← body.getWith Expression.fromJsonImpl "value") (← body.getWith Expression.fromJsonImpl "body")
+  | "Revision" => return .Revision (← body.getWith Expression.fromJsonImpl "base") (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "changes")
+  | "Change" => return .Change (← body.getWith Expression.fromJsonImpl "place") (← body.getWith Expression.fromJsonImpl "value")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -538,6 +556,11 @@ inductive TopLevel where
   /-- An ACSL predicate, after the comments that say what it leaves out:
     its conjuncts, one a line. -/
   | Predicate (notes : Array String) (name : String) (parameter : String) (conjuncts : Array Expression)
+  /-- An ACSL definition of its own, `/*@ predicate … = …; */` or
+    `/*@ logic integer … = …; */`: what a function of the C computes, as
+    contracts read it. It may have the function's name: ACSL and C keep
+    theirs apart. -/
+  | LogicDefinition (result : Option String) (name : String) (parameters : Array String) (body : Expression)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def TopLevel.toJsonImpl : TopLevel → Json
@@ -548,6 +571,7 @@ def TopLevel.toJsonImpl : TopLevel → Json
   | .Prototype documentation contract returnType name parameters => .obj #[("Prototype", .obj #[("documentation", (Json.ofOption toJson) documentation), ("contract", (Json.ofOption toJson) contract), ("returnType", toJson returnType), ("name", toJson name), ("parameters", (Json.ofArray toJson) parameters)])]
   | .Definition notes function => .obj #[("Definition", .obj #[("notes", (Json.ofArray toJson) notes), ("function", toJson function)])]
   | .Predicate notes name parameter conjuncts => .obj #[("Predicate", .obj #[("notes", (Json.ofArray toJson) notes), ("name", toJson name), ("parameter", toJson parameter), ("conjuncts", (Json.ofArray toJson) conjuncts)])]
+  | .LogicDefinition result name parameters body => .obj #[("LogicDefinition", .obj #[("result", (Json.ofOption toJson) result), ("name", toJson name), ("parameters", (Json.ofArray toJson) parameters), ("body", toJson body)])]
 
 instance : ToJson TopLevel := ⟨TopLevel.toJsonImpl⟩
 
@@ -561,6 +585,7 @@ partial def TopLevel.fromJsonImpl (j : Json) : Except String TopLevel := do
   | "Prototype" => return .Prototype (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toOption fromJson?) "contract") (← body.getWith fromJson? "returnType") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters")
   | "Definition" => return .Definition (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith fromJson? "function")
   | "Predicate" => return .Predicate (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith fromJson? "name") (← body.getWith fromJson? "parameter") (← body.getWith (Json.toArray fromJson?) "conjuncts")
+  | "LogicDefinition" => return .LogicDefinition (← body.getWith (Json.toOption fromJson?) "result") (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith fromJson? "body")
   | t => throw s!"unknown TopLevel variant {t}"
 
 instance : FromJson TopLevel := ⟨TopLevel.fromJsonImpl⟩

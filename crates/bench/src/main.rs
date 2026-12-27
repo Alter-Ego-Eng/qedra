@@ -102,6 +102,7 @@ fn qed() -> PathBuf {
 mod faults;
 mod gate;
 mod phrases;
+mod proofs;
 mod speed;
 mod swe;
 
@@ -275,6 +276,7 @@ fn main() {
         ["gate", rest @ ..] => gate_cmd(rest),
         ["speed", rest @ ..] => speed_cmd(rest),
         ["phrases", rest @ ..] => phrases_cmd(rest),
+        ["proofs", rest @ ..] => proofs::run(rest),
         ["swe", rest @ ..] => swe::run(rest).map_err(|e| e.to_string().into()),
         _ => Err(
             "usage: qed-bench run SUITE.toml --source replay|command:CMD [--runs N] \
@@ -283,6 +285,7 @@ fn main() {
                   qed-bench gate [--qed PATH] [--out FILE]\n       \
                   qed-bench speed [--qed PATH] [--runs N] [--out FILE] [--markdown]\n       \
                   qed-bench phrases [--out FILE]\n       \
+                  qed-bench proofs [--target c|hardware] [--model NAME] [--sample N] [--seed N] [--jobs N] [--timeout S] [--out FILE] | --report FILE...\n       \
                   qed-bench swe TASKS.jsonl --repos DIR [--split dev|test] [--only REPO] [--limit N] --out FILE"
                 .into(),
         ),

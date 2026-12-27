@@ -175,3 +175,8 @@ A CaseItem is a kind of Statement and has:
 A Design has:
 > The files of one model: its package, then the module of each class.
   - units: list of Unit
+
+A Conjunction is a kind of Expression and has:
+> `a && b && c`: several terms that all hold, on one line, without
+> parentheses between them.
+  - terms: one or more Expression

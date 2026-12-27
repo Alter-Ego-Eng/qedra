@@ -96,6 +96,7 @@
 - [Benchmarks at a glance](benchmarks/summary.md)
 - [Benchmarks: plan](benchmarks/plan.md)
   - [Fault injection](benchmarks/faults.md)
+  - [Faults and proofs](benchmarks/proofs.md)
   - [Speed](benchmarks/speed.md)
   - [Resources of the generated code](benchmarks/resources.md)
   - [SWE-bench and Multi-SWE-bench: the deterministic ceiling](benchmarks/swe-ceiling.md)

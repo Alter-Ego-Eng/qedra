@@ -7,6 +7,9 @@
 
 #include <stddef.h>
 
+/*@ logic status_t probe_classify(int32_t raw) =
+    ((raw < 50) || (raw > 4000)) ? (STATUS_FAULTY) : (STATUS_STABLE); */
+
 /**
  * An open or shorted sensor reads near the ends of the ADC's range.
  *
@@ -14,7 +17,8 @@
  * body meets the contract, so its results are not checked again.
  */
 /*@ requires 0 <= raw <= 4095;
-    assigns \nothing; */
+    assigns \nothing;
+    ensures \result == probe_classify(raw); */
 static status_t probe_classify(int32_t raw)
 {
     status_t result = STATUS_MEASURING;
@@ -26,6 +30,9 @@ static status_t probe_classify(int32_t raw)
     return result;
 }
 
+/*@ logic integer probe_fault_margin(int32_t raw) =
+    ((raw < 50) || (raw > 4000)) ? (0) : ((raw < 2050) ? (raw - 50) : (4000 - raw)); */
+
 /**
  * How far a reading is from the nearer fault limit.
  *
@@ -34,7 +41,8 @@ static status_t probe_classify(int32_t raw)
  */
 /*@ requires 0 <= raw <= 4095;
     assigns \nothing;
-    ensures 0 <= \result <= 2000; */
+    ensures 0 <= \result <= 2000;
+    ensures \result == probe_fault_margin(raw); */
 static int32_t probe_fault_margin(int32_t raw)
 {
     int32_t result = 0;
@@ -95,7 +103,14 @@ bool probe_rules_hold(const probe_t *self)
 /*@ requires self == \null || \valid(self);
     assigns *self;
     ensures self == \null ==> \result == PROBE_INVALID_ARGUMENT;
-    ensures \result == PROBE_OK ==> probe_valid(self); */
+    ensures \result == PROBE_OK ==> probe_valid(self);
+    ensures self != \null ==> (self->samples_count == 0
+        && self->filtered == 0U
+        && self->temperature == 0
+        && self->status == STATUS_MEASURING
+        && self->margin == 0U
+        && self->drift == 0
+        && self->reading == PROBE_READING_SAMPLING); */
 probe_status_t probe_init(probe_t *self)
 {
     probe_status_t status = PROBE_OK;
@@ -127,15 +142,23 @@ probe_status_t probe_init(probe_t *self)
 /*@ requires self == \null || (\valid(self) && probe_valid(self));
     assigns *self;
     ensures self == \null ==> \result == PROBE_INVALID_ARGUMENT;
-    ensures self != \null ==> probe_valid(self);
-    ensures (self != \null && \result != PROBE_OK) ==> (self->samples_count == \old(self->samples_count)
-        && (\forall integer i; 0 <= i < 5 ==> self->samples[i] == \old(self->samples[i]))
-        && self->filtered == \old(self->filtered)
-        && self->temperature == \old(self->temperature)
-        && self->status == \old(self->status)
-        && self->margin == \old(self->margin)
-        && self->drift == \old(self->drift)
-        && self->reading == \old(self->reading)); */
+    ensures (self != \null && \result == PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> *self == \old(*self);
+    ensures \result != PROBE_RULE_BROKEN;
+    ensures (self != \null && ((raw < 0) || (raw > 4095))) ==> \result == PROBE_OUT_OF_RANGE;
+    ensures (self != \null && !((raw < 0) || (raw > 4095)) && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count < 4)) ==> (\result == PROBE_OK || \result == PROBE_RULE_BROKEN);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count < 4)) ==> (self->reading == PROBE_READING_SAMPLING
+        && self->samples_count == \old(self->samples_count) + 1
+        && self->samples[\old(self->samples_count)] == raw);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count < 4)) ==> *self == {\old(*self) \with .reading = self->reading, .samples_count = self->samples_count, .samples[\old(self->samples_count)] = self->samples[\old(self->samples_count)]};
+    ensures (self != \null && !((raw < 0) || (raw > 4095)) && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count == 4) && !\old((int32_t)self->samples_count < 4)) ==> (\result == PROBE_OK || \result == PROBE_RULE_BROKEN);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count == 4) && !\old((int32_t)self->samples_count < 4)) ==> (self->reading == PROBE_READING_FILTERING
+        && self->samples_count == \old(self->samples_count) + 1
+        && self->samples[\old(self->samples_count)] == raw);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_SAMPLING) && \old((int32_t)self->samples_count == 4) && !\old((int32_t)self->samples_count < 4)) ==> *self == {\old(*self) \with .reading = self->reading, .samples_count = self->samples_count, .samples[\old(self->samples_count)] = self->samples[\old(self->samples_count)]};
+    ensures (self != \null && !((raw < 0) || (raw > 4095)) && \old(self->reading == PROBE_READING_SAMPLING) && !\old((int32_t)self->samples_count < 4) && !\old((int32_t)self->samples_count == 4)) ==> \result == PROBE_REFUSED;
+    ensures (self != \null && !((raw < 0) || (raw > 4095)) && !\old(self->reading == PROBE_READING_SAMPLING)) ==> \result == PROBE_NOT_ALLOWED; */
 probe_status_t probe_sample(probe_t *self, int32_t raw)
 {
     probe_status_t status = PROBE_NOT_ALLOWED;
@@ -189,18 +212,19 @@ probe_status_t probe_sample(probe_t *self, int32_t raw)
     return status;
 }
 
+/* Probe.Reading[Filtering->Converting on filter]: Probe.filtered is what median gives, which the integrator provides: the contract gives only its range. */
 /*@ requires self == \null || (\valid(self) && probe_valid(self));
     assigns *self;
     ensures self == \null ==> \result == PROBE_INVALID_ARGUMENT;
-    ensures self != \null ==> probe_valid(self);
-    ensures (self != \null && \result != PROBE_OK) ==> (self->samples_count == \old(self->samples_count)
-        && (\forall integer i; 0 <= i < 5 ==> self->samples[i] == \old(self->samples[i]))
-        && self->filtered == \old(self->filtered)
-        && self->temperature == \old(self->temperature)
-        && self->status == \old(self->status)
-        && self->margin == \old(self->margin)
-        && self->drift == \old(self->drift)
-        && self->reading == \old(self->reading)); */
+    ensures (self != \null && \result == PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> *self == \old(*self);
+    ensures (self != \null && \old(self->reading == PROBE_READING_FILTERING)) ==> (\result == PROBE_OK || \result == PROBE_RULE_BROKEN || \result == PROBE_REFUSED);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_FILTERING)) ==> (self->reading == PROBE_READING_CONVERTING
+        && self->drift == \old((((int32_t)self->samples_count > 0) ? ((((0U < self->samples_count) && (self->samples_count <= 5U)) ? (int32_t)self->samples[self->samples_count - 1U] : 0) - (((0U < self->samples_count) && (self->samples_count <= 5U)) ? (int32_t)self->samples[0U] : 0)) : 0))
+        && self->samples_count == 0);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_FILTERING)) ==> *self == {\old(*self) \with .reading = self->reading, .filtered = self->filtered, .drift = self->drift, .samples_count = self->samples_count};
+    ensures (self != \null && !\old(self->reading == PROBE_READING_FILTERING)) ==> \result == PROBE_NOT_ALLOWED; */
 probe_status_t probe_filter(probe_t *self)
 {
     probe_status_t status = PROBE_NOT_ALLOWED;
@@ -252,15 +276,16 @@ probe_status_t probe_filter(probe_t *self)
 /*@ requires self == \null || (\valid(self) && probe_valid(self));
     assigns *self;
     ensures self == \null ==> \result == PROBE_INVALID_ARGUMENT;
-    ensures self != \null ==> probe_valid(self);
-    ensures (self != \null && \result != PROBE_OK) ==> (self->samples_count == \old(self->samples_count)
-        && (\forall integer i; 0 <= i < 5 ==> self->samples[i] == \old(self->samples[i]))
-        && self->filtered == \old(self->filtered)
-        && self->temperature == \old(self->temperature)
-        && self->status == \old(self->status)
-        && self->margin == \old(self->margin)
-        && self->drift == \old(self->drift)
-        && self->reading == \old(self->reading)); */
+    ensures (self != \null && \result == PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> *self == \old(*self);
+    ensures \result != PROBE_RULE_BROKEN;
+    ensures (self != \null && \old(self->reading == PROBE_READING_FILTERING)) ==> (\result == PROBE_OK || \result == PROBE_RULE_BROKEN);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_FILTERING)) ==> (self->reading == PROBE_READING_SAMPLING
+        && self->status == STATUS_FAULTY
+        && self->samples_count == 0);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_FILTERING)) ==> *self == {\old(*self) \with .reading = self->reading, .status = self->status, .samples_count = self->samples_count};
+    ensures (self != \null && !\old(self->reading == PROBE_READING_FILTERING)) ==> \result == PROBE_NOT_ALLOWED; */
 probe_status_t probe_fail(probe_t *self)
 {
     probe_status_t status = PROBE_NOT_ALLOWED;
@@ -292,18 +317,19 @@ probe_status_t probe_fail(probe_t *self)
     return status;
 }
 
+/* Probe.Reading[Converting->Sampling on convert]: Probe.temperature is what celsius gives, which the integrator provides: the contract gives only its range. */
 /*@ requires self == \null || (\valid(self) && probe_valid(self));
     assigns *self;
     ensures self == \null ==> \result == PROBE_INVALID_ARGUMENT;
-    ensures self != \null ==> probe_valid(self);
-    ensures (self != \null && \result != PROBE_OK) ==> (self->samples_count == \old(self->samples_count)
-        && (\forall integer i; 0 <= i < 5 ==> self->samples[i] == \old(self->samples[i]))
-        && self->filtered == \old(self->filtered)
-        && self->temperature == \old(self->temperature)
-        && self->status == \old(self->status)
-        && self->margin == \old(self->margin)
-        && self->drift == \old(self->drift)
-        && self->reading == \old(self->reading)); */
+    ensures (self != \null && \result == PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> probe_valid(self);
+    ensures (self != \null && \result != PROBE_OK) ==> *self == \old(*self);
+    ensures (self != \null && \old(self->reading == PROBE_READING_CONVERTING)) ==> (\result == PROBE_OK || \result == PROBE_RULE_BROKEN);
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_CONVERTING)) ==> (self->reading == PROBE_READING_SAMPLING
+        && self->status == \old(probe_classify((int32_t)self->filtered))
+        && self->margin == \old(probe_fault_margin((int32_t)self->filtered)));
+    ensures (self != \null && \result == PROBE_OK && \old(self->reading == PROBE_READING_CONVERTING)) ==> *self == {\old(*self) \with .reading = self->reading, .temperature = self->temperature, .status = self->status, .margin = self->margin};
+    ensures (self != \null && !\old(self->reading == PROBE_READING_CONVERTING)) ==> \result == PROBE_NOT_ALLOWED; */
 probe_status_t probe_convert(probe_t *self)
 {
     probe_status_t status = PROBE_NOT_ALLOWED;

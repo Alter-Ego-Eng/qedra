@@ -1,0 +1,1 @@
+Let the contracts of the generated C say what an event does: logic functions and predicates that state what a sum or a quantifier over a list computes, existential formulas, a value named within a formula, and an object equal to another but for some of its members.

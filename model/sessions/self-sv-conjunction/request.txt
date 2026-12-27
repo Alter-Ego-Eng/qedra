@@ -1,0 +1,1 @@
+Let the formal section of the generated SystemVerilog say when each transition is taken: a conjunction of several terms, `a && b && c`, as the C has.

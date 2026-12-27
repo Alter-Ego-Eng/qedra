@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-c-logic/before.tuml",
+  "change": "Let the contracts of the generated C say what an event does: logic functions and predicates that state what a sum or a quantifier over a list computes, existential formulas, a value named within a formula, and an object equal to another but for some of its members.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for C, version 1.\n> The part of C (C99, with ACSL annotations) that qed writes for embedded\n> targets (step 54d), printed by the printing grammar\n> `model/grammar/c.print.ebnf`: whole header and source files. Its\n> parentheses are written nodes, not derived from precedence: the C qed\n> writes keeps MISRA C's explicit ones (rule 12.1). ACSL's terms are its\n> expressions, with ACSL's own operators. Names and literals are already\n> spelled for C (`self->remaining`, `0U`).\n\nAdd:\n  A LogicDefinition is a kind of TopLevel and has:\n  > An ACSL definition of its own, `/*@ predicate … = …; */` or\n  > `/*@ logic integer … = …; */`: what a function of the C computes, as\n  > contracts read it. It may have the function's name: ACSL and C keep\n  > theirs apart.\n    - result: optional text\n      > The type of what it gives (`integer`); none for a predicate.\n    - name: text\n    - parameters: list of text\n    - body: Expression\n\n  An Existential is a kind of Expression and has:\n  > ACSL's `\\exists integer i; body`.\n    - binder: text\n    - body: Expression\n\n  A Let is a kind of Expression and has:\n  > ACSL's `\\let reading = value; body`.\n    - name: text\n    - value: Expression\n    - body: Expression\n\n  A Revision is a kind of Expression and has:\n  > ACSL's `{base \\with .rate = x, .alarm = y}`: a structure equal to\n  > another but for some members.\n    - base: Expression\n    - changes: one or more Expression\n      > Each a Change.\n\n  A Change is a kind of Expression and has:\n  > `.readings[0] = x`, only in a revision: a member, or an element of\n  > one, and its value.\n    - place: Expression\n    - value: Expression\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

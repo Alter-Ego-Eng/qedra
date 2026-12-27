@@ -49,6 +49,21 @@ module sampler (
 `ifdef FORMAL
     // The transition taken in this cycle (0: none), for the covers.
     logic [2:0] f_transition;
+    // What the event gives each register, before a broken rule takes it back.
+    logic [3:0] f_next_readings_count;
+    logic [9:0] f_next_readings_0;
+    logic [9:0] f_next_readings_1;
+    logic [9:0] f_next_readings_2;
+    logic [9:0] f_next_readings_3;
+    logic [9:0] f_next_readings_4;
+    logic [9:0] f_next_readings_5;
+    logic [9:0] f_next_readings_6;
+    logic [9:0] f_next_readings_7;
+    logic [9:0] f_next_limit;
+    sampler_pkg::level_t f_next_level;
+    logic [12:0] f_next_total;
+    logic [9:0] f_next_peak;
+    sampler_pkg::sampler_sampling_t f_next_sampling;
 `endif
 
     always_comb begin
@@ -308,6 +323,22 @@ module sampler (
         rules_ok = rules_ok && ((level_d == sampler_pkg::LEVEL_NORMAL) || (((((((((32'sd0 < $signed(32'(readings_count_d))) && ($signed(32'(readings_0_d)) > $signed(32'(limit_d)))) || ((32'sd1 < $signed(32'(readings_count_d))) && ($signed(32'(readings_1_d)) > $signed(32'(limit_d))))) || ((32'sd2 < $signed(32'(readings_count_d))) && ($signed(32'(readings_2_d)) > $signed(32'(limit_d))))) || ((32'sd3 < $signed(32'(readings_count_d))) && ($signed(32'(readings_3_d)) > $signed(32'(limit_d))))) || ((32'sd4 < $signed(32'(readings_count_d))) && ($signed(32'(readings_4_d)) > $signed(32'(limit_d))))) || ((32'sd5 < $signed(32'(readings_count_d))) && ($signed(32'(readings_5_d)) > $signed(32'(limit_d))))) || ((32'sd6 < $signed(32'(readings_count_d))) && ($signed(32'(readings_6_d)) > $signed(32'(limit_d))))) || ((32'sd7 < $signed(32'(readings_count_d))) && ($signed(32'(readings_7_d)) > $signed(32'(limit_d))))));
         // Sampler.theTotalIsTheSum: rule "the total is the sum"
         rules_ok = rules_ok && ($signed(32'(total_d)) == (((((((((32'sd0 < $signed(32'(readings_count_d))) ? $signed(32'(readings_0_d)) : 32'sd0) + ((32'sd1 < $signed(32'(readings_count_d))) ? $signed(32'(readings_1_d)) : 32'sd0)) + ((32'sd2 < $signed(32'(readings_count_d))) ? $signed(32'(readings_2_d)) : 32'sd0)) + ((32'sd3 < $signed(32'(readings_count_d))) ? $signed(32'(readings_3_d)) : 32'sd0)) + ((32'sd4 < $signed(32'(readings_count_d))) ? $signed(32'(readings_4_d)) : 32'sd0)) + ((32'sd5 < $signed(32'(readings_count_d))) ? $signed(32'(readings_5_d)) : 32'sd0)) + ((32'sd6 < $signed(32'(readings_count_d))) ? $signed(32'(readings_6_d)) : 32'sd0)) + ((32'sd7 < $signed(32'(readings_count_d))) ? $signed(32'(readings_7_d)) : 32'sd0)));
+`ifdef FORMAL
+        f_next_readings_count = readings_count_d;
+        f_next_readings_0 = readings_0_d;
+        f_next_readings_1 = readings_1_d;
+        f_next_readings_2 = readings_2_d;
+        f_next_readings_3 = readings_3_d;
+        f_next_readings_4 = readings_4_d;
+        f_next_readings_5 = readings_5_d;
+        f_next_readings_6 = readings_6_d;
+        f_next_readings_7 = readings_7_d;
+        f_next_limit = limit_d;
+        f_next_level = level_d;
+        f_next_total = total_d;
+        f_next_peak = peak_d;
+        f_next_sampling = sampling_d;
+`endif
         if (accepted && !rules_ok) begin
             readings_count_d = readings_count;
             readings_0_d = readings_0;
@@ -410,6 +441,178 @@ module sampler (
             cover (f_transition == 3'd5); // Sampler.Sampling[Full->Collecting on reset]
             cover (f_transition == 3'd6); // Sampler.Sampling[Alarmed->Collecting on reset]
         end
+    end
+    // What each event does: the transition that applies and what it leaves in
+    // every register, and when the event is refused, changing nothing.
+    always_comb begin
+        if (!rst) begin
+            if (ev == sampler_pkg::SAMPLER_EV_SAMPLE) begin
+                if ((sample_value < 32'sd0) || (sample_value > 32'sd1000)) begin
+                    assert (status_d == sampler_pkg::SAMPLER_OUT_OF_RANGE); // an argument is out of range
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+                // Sampler.Sampling[Collecting->Collecting on sample]
+                if (!((sample_value < 32'sd0) || (sample_value > 32'sd1000)) && (sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING) && ($signed(32'(readings_count)) < 32'sd7)) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING); // the state after
+                    assert ($signed(32'(f_next_total)) == ((((((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) + ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) + ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0)) + ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) + ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0)) + ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) + ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0)) + ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) + sample_value)); // what total becomes
+                    assert ($signed(32'(f_next_readings_0)) == (($signed(32'(readings_count)) == 32'sd0) ? (sample_value) : $signed(32'(readings_0)))); // what readings_0 becomes
+                    assert ($signed(32'(f_next_readings_1)) == (($signed(32'(readings_count)) == 32'sd1) ? (sample_value) : $signed(32'(readings_1)))); // what readings_1 becomes
+                    assert ($signed(32'(f_next_readings_2)) == (($signed(32'(readings_count)) == 32'sd2) ? (sample_value) : $signed(32'(readings_2)))); // what readings_2 becomes
+                    assert ($signed(32'(f_next_readings_3)) == (($signed(32'(readings_count)) == 32'sd3) ? (sample_value) : $signed(32'(readings_3)))); // what readings_3 becomes
+                    assert ($signed(32'(f_next_readings_4)) == (($signed(32'(readings_count)) == 32'sd4) ? (sample_value) : $signed(32'(readings_4)))); // what readings_4 becomes
+                    assert ($signed(32'(f_next_readings_5)) == (($signed(32'(readings_count)) == 32'sd5) ? (sample_value) : $signed(32'(readings_5)))); // what readings_5 becomes
+                    assert ($signed(32'(f_next_readings_6)) == (($signed(32'(readings_count)) == 32'sd6) ? (sample_value) : $signed(32'(readings_6)))); // what readings_6 becomes
+                    assert ($signed(32'(f_next_readings_7)) == (($signed(32'(readings_count)) == 32'sd7) ? (sample_value) : $signed(32'(readings_7)))); // what readings_7 becomes
+                    assert ($signed(32'(f_next_readings_count)) == ($signed(32'(readings_count)) + 32'sd1)); // what readings_count becomes
+                    assert (f_next_limit == limit); // limit is unchanged
+                    assert (f_next_level == level); // level is unchanged
+                    assert (f_next_peak == peak); // peak is unchanged
+                end
+                // Sampler.Sampling[Collecting->Full on sample]
+                if (!((sample_value < 32'sd0) || (sample_value > 32'sd1000)) && (sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING) && ($signed(32'(readings_count)) == 32'sd7) && !($signed(32'(readings_count)) < 32'sd7)) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_FULL); // the state after
+                    assert ($signed(32'(f_next_total)) == ((((((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) + ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) + ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0)) + ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) + ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0)) + ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) + ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0)) + ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) + sample_value)); // what total becomes
+                    assert ($signed(32'(f_next_readings_0)) == (($signed(32'(readings_count)) == 32'sd0) ? (sample_value) : $signed(32'(readings_0)))); // what readings_0 becomes
+                    assert ($signed(32'(f_next_readings_1)) == (($signed(32'(readings_count)) == 32'sd1) ? (sample_value) : $signed(32'(readings_1)))); // what readings_1 becomes
+                    assert ($signed(32'(f_next_readings_2)) == (($signed(32'(readings_count)) == 32'sd2) ? (sample_value) : $signed(32'(readings_2)))); // what readings_2 becomes
+                    assert ($signed(32'(f_next_readings_3)) == (($signed(32'(readings_count)) == 32'sd3) ? (sample_value) : $signed(32'(readings_3)))); // what readings_3 becomes
+                    assert ($signed(32'(f_next_readings_4)) == (($signed(32'(readings_count)) == 32'sd4) ? (sample_value) : $signed(32'(readings_4)))); // what readings_4 becomes
+                    assert ($signed(32'(f_next_readings_5)) == (($signed(32'(readings_count)) == 32'sd5) ? (sample_value) : $signed(32'(readings_5)))); // what readings_5 becomes
+                    assert ($signed(32'(f_next_readings_6)) == (($signed(32'(readings_count)) == 32'sd6) ? (sample_value) : $signed(32'(readings_6)))); // what readings_6 becomes
+                    assert ($signed(32'(f_next_readings_7)) == (($signed(32'(readings_count)) == 32'sd7) ? (sample_value) : $signed(32'(readings_7)))); // what readings_7 becomes
+                    assert ($signed(32'(f_next_readings_count)) == ($signed(32'(readings_count)) + 32'sd1)); // what readings_count becomes
+                    assert (f_next_limit == limit); // limit is unchanged
+                    assert (f_next_level == level); // level is unchanged
+                    assert (f_next_peak == peak); // peak is unchanged
+                end
+                if (!((sample_value < 32'sd0) || (sample_value > 32'sd1000)) && (sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING) && !($signed(32'(readings_count)) < 32'sd7) && !($signed(32'(readings_count)) == 32'sd7)) begin
+                    assert (status_d == sampler_pkg::SAMPLER_REFUSED); // no condition holds
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+                if (!((sample_value < 32'sd0) || (sample_value > 32'sd1000)) && !(sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING)) begin
+                    assert (status_d == sampler_pkg::SAMPLER_NOT_ALLOWED); // not allowed in this state
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+            end
+            if (ev == sampler_pkg::SAMPLER_EV_CHECK) begin
+                // Sampler.Sampling[Full->Alarmed on check]
+                if ((sampling == sampler_pkg::SAMPLER_SAMPLING_FULL) && (((((((((32'sd0 < $signed(32'(readings_count))) && ($signed(32'(readings_0)) > $signed(32'(limit)))) || ((32'sd1 < $signed(32'(readings_count))) && ($signed(32'(readings_1)) > $signed(32'(limit))))) || ((32'sd2 < $signed(32'(readings_count))) && ($signed(32'(readings_2)) > $signed(32'(limit))))) || ((32'sd3 < $signed(32'(readings_count))) && ($signed(32'(readings_3)) > $signed(32'(limit))))) || ((32'sd4 < $signed(32'(readings_count))) && ($signed(32'(readings_4)) > $signed(32'(limit))))) || ((32'sd5 < $signed(32'(readings_count))) && ($signed(32'(readings_5)) > $signed(32'(limit))))) || ((32'sd6 < $signed(32'(readings_count))) && ($signed(32'(readings_6)) > $signed(32'(limit))))) || ((32'sd7 < $signed(32'(readings_count))) && ($signed(32'(readings_7)) > $signed(32'(limit)))))) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_ALARMED); // the state after
+                    assert (f_next_level == (sampler_pkg::LEVEL_ALARM)); // what level becomes
+                    assert ($signed(32'(f_next_peak)) == (((((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) >= ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) ? ((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) : ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) >= ((((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) >= ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0))) ? ((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) : ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)))) ? ((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) >= ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) ? ((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) : ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) : ((((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) >= ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0))) ? ((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) : ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)))))); // what peak becomes
+                    assert (f_next_readings_count == readings_count); // readings_count is unchanged
+                    assert (f_next_readings_0 == readings_0); // readings_0 is unchanged
+                    assert (f_next_readings_1 == readings_1); // readings_1 is unchanged
+                    assert (f_next_readings_2 == readings_2); // readings_2 is unchanged
+                    assert (f_next_readings_3 == readings_3); // readings_3 is unchanged
+                    assert (f_next_readings_4 == readings_4); // readings_4 is unchanged
+                    assert (f_next_readings_5 == readings_5); // readings_5 is unchanged
+                    assert (f_next_readings_6 == readings_6); // readings_6 is unchanged
+                    assert (f_next_readings_7 == readings_7); // readings_7 is unchanged
+                    assert (f_next_limit == limit); // limit is unchanged
+                    assert (f_next_total == total); // total is unchanged
+                end
+                // Sampler.Sampling[Full->Full on check]
+                if ((sampling == sampler_pkg::SAMPLER_SAMPLING_FULL) && (((((((((32'sd0 >= $signed(32'(readings_count))) || ($signed(32'(readings_0)) <= $signed(32'(limit)))) && ((32'sd1 >= $signed(32'(readings_count))) || ($signed(32'(readings_1)) <= $signed(32'(limit))))) && ((32'sd2 >= $signed(32'(readings_count))) || ($signed(32'(readings_2)) <= $signed(32'(limit))))) && ((32'sd3 >= $signed(32'(readings_count))) || ($signed(32'(readings_3)) <= $signed(32'(limit))))) && ((32'sd4 >= $signed(32'(readings_count))) || ($signed(32'(readings_4)) <= $signed(32'(limit))))) && ((32'sd5 >= $signed(32'(readings_count))) || ($signed(32'(readings_5)) <= $signed(32'(limit))))) && ((32'sd6 >= $signed(32'(readings_count))) || ($signed(32'(readings_6)) <= $signed(32'(limit))))) && ((32'sd7 >= $signed(32'(readings_count))) || ($signed(32'(readings_7)) <= $signed(32'(limit))))) && !(((((((((32'sd0 < $signed(32'(readings_count))) && ($signed(32'(readings_0)) > $signed(32'(limit)))) || ((32'sd1 < $signed(32'(readings_count))) && ($signed(32'(readings_1)) > $signed(32'(limit))))) || ((32'sd2 < $signed(32'(readings_count))) && ($signed(32'(readings_2)) > $signed(32'(limit))))) || ((32'sd3 < $signed(32'(readings_count))) && ($signed(32'(readings_3)) > $signed(32'(limit))))) || ((32'sd4 < $signed(32'(readings_count))) && ($signed(32'(readings_4)) > $signed(32'(limit))))) || ((32'sd5 < $signed(32'(readings_count))) && ($signed(32'(readings_5)) > $signed(32'(limit))))) || ((32'sd6 < $signed(32'(readings_count))) && ($signed(32'(readings_6)) > $signed(32'(limit))))) || ((32'sd7 < $signed(32'(readings_count))) && ($signed(32'(readings_7)) > $signed(32'(limit)))))) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_FULL); // the state after
+                    assert ($signed(32'(f_next_peak)) == (((((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) >= ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) ? ((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) : ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) >= ((((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) >= ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0))) ? ((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) : ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)))) ? ((((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) >= ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) ? ((((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) >= ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) ? ((32'sd0 < $signed(32'(readings_count))) ? $signed(32'(readings_0)) : 32'sd0) : ((32'sd1 < $signed(32'(readings_count))) ? $signed(32'(readings_1)) : 32'sd0)) : ((((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) >= ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0)) ? ((32'sd2 < $signed(32'(readings_count))) ? $signed(32'(readings_2)) : 32'sd0) : ((32'sd3 < $signed(32'(readings_count))) ? $signed(32'(readings_3)) : 32'sd0))) : ((((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) >= ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0))) ? ((((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) >= ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) ? ((32'sd4 < $signed(32'(readings_count))) ? $signed(32'(readings_4)) : 32'sd0) : ((32'sd5 < $signed(32'(readings_count))) ? $signed(32'(readings_5)) : 32'sd0)) : ((((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) >= ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)) ? ((32'sd6 < $signed(32'(readings_count))) ? $signed(32'(readings_6)) : 32'sd0) : ((32'sd7 < $signed(32'(readings_count))) ? $signed(32'(readings_7)) : 32'sd0)))))); // what peak becomes
+                    assert (f_next_readings_count == readings_count); // readings_count is unchanged
+                    assert (f_next_readings_0 == readings_0); // readings_0 is unchanged
+                    assert (f_next_readings_1 == readings_1); // readings_1 is unchanged
+                    assert (f_next_readings_2 == readings_2); // readings_2 is unchanged
+                    assert (f_next_readings_3 == readings_3); // readings_3 is unchanged
+                    assert (f_next_readings_4 == readings_4); // readings_4 is unchanged
+                    assert (f_next_readings_5 == readings_5); // readings_5 is unchanged
+                    assert (f_next_readings_6 == readings_6); // readings_6 is unchanged
+                    assert (f_next_readings_7 == readings_7); // readings_7 is unchanged
+                    assert (f_next_limit == limit); // limit is unchanged
+                    assert (f_next_level == level); // level is unchanged
+                    assert (f_next_total == total); // total is unchanged
+                end
+                if ((sampling == sampler_pkg::SAMPLER_SAMPLING_FULL) && !(((((((((32'sd0 < $signed(32'(readings_count))) && ($signed(32'(readings_0)) > $signed(32'(limit)))) || ((32'sd1 < $signed(32'(readings_count))) && ($signed(32'(readings_1)) > $signed(32'(limit))))) || ((32'sd2 < $signed(32'(readings_count))) && ($signed(32'(readings_2)) > $signed(32'(limit))))) || ((32'sd3 < $signed(32'(readings_count))) && ($signed(32'(readings_3)) > $signed(32'(limit))))) || ((32'sd4 < $signed(32'(readings_count))) && ($signed(32'(readings_4)) > $signed(32'(limit))))) || ((32'sd5 < $signed(32'(readings_count))) && ($signed(32'(readings_5)) > $signed(32'(limit))))) || ((32'sd6 < $signed(32'(readings_count))) && ($signed(32'(readings_6)) > $signed(32'(limit))))) || ((32'sd7 < $signed(32'(readings_count))) && ($signed(32'(readings_7)) > $signed(32'(limit))))) && !(((((((((32'sd0 >= $signed(32'(readings_count))) || ($signed(32'(readings_0)) <= $signed(32'(limit)))) && ((32'sd1 >= $signed(32'(readings_count))) || ($signed(32'(readings_1)) <= $signed(32'(limit))))) && ((32'sd2 >= $signed(32'(readings_count))) || ($signed(32'(readings_2)) <= $signed(32'(limit))))) && ((32'sd3 >= $signed(32'(readings_count))) || ($signed(32'(readings_3)) <= $signed(32'(limit))))) && ((32'sd4 >= $signed(32'(readings_count))) || ($signed(32'(readings_4)) <= $signed(32'(limit))))) && ((32'sd5 >= $signed(32'(readings_count))) || ($signed(32'(readings_5)) <= $signed(32'(limit))))) && ((32'sd6 >= $signed(32'(readings_count))) || ($signed(32'(readings_6)) <= $signed(32'(limit))))) && ((32'sd7 >= $signed(32'(readings_count))) || ($signed(32'(readings_7)) <= $signed(32'(limit)))))) begin
+                    assert (status_d == sampler_pkg::SAMPLER_REFUSED); // no condition holds
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+                if (!(sampling == sampler_pkg::SAMPLER_SAMPLING_FULL)) begin
+                    assert (status_d == sampler_pkg::SAMPLER_NOT_ALLOWED); // not allowed in this state
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+            end
+            if (ev == sampler_pkg::SAMPLER_EV_RESET) begin
+                // Sampler.Sampling[Full->Collecting on reset]
+                if ((sampling == sampler_pkg::SAMPLER_SAMPLING_FULL)) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING); // the state after
+                    assert ($signed(32'(f_next_total)) == (32'sd0)); // what total becomes
+                    assert ($signed(32'(f_next_peak)) == (32'sd0)); // what peak becomes
+                    assert ($signed(32'(f_next_readings_count)) == (32'sd0)); // what readings_count becomes
+                    assert (f_next_readings_0 == readings_0); // readings_0 is unchanged
+                    assert (f_next_readings_1 == readings_1); // readings_1 is unchanged
+                    assert (f_next_readings_2 == readings_2); // readings_2 is unchanged
+                    assert (f_next_readings_3 == readings_3); // readings_3 is unchanged
+                    assert (f_next_readings_4 == readings_4); // readings_4 is unchanged
+                    assert (f_next_readings_5 == readings_5); // readings_5 is unchanged
+                    assert (f_next_readings_6 == readings_6); // readings_6 is unchanged
+                    assert (f_next_readings_7 == readings_7); // readings_7 is unchanged
+                    assert (f_next_limit == limit); // limit is unchanged
+                    assert (f_next_level == level); // level is unchanged
+                end
+                // Sampler.Sampling[Alarmed->Collecting on reset]
+                if ((sampling == sampler_pkg::SAMPLER_SAMPLING_ALARMED)) begin
+                    assert (status_d == (rules_ok ? sampler_pkg::SAMPLER_OK : sampler_pkg::SAMPLER_RULE_BROKEN)); // the event succeeds unless its result breaks a rule
+                    assert (f_next_sampling == sampler_pkg::SAMPLER_SAMPLING_COLLECTING); // the state after
+                    assert ($signed(32'(f_next_total)) == (32'sd0)); // what total becomes
+                    assert (f_next_level == (sampler_pkg::LEVEL_NORMAL)); // what level becomes
+                    assert ($signed(32'(f_next_peak)) == (32'sd0)); // what peak becomes
+                    assert ($signed(32'(f_next_readings_count)) == (32'sd0)); // what readings_count becomes
+                    assert (f_next_readings_0 == readings_0); // readings_0 is unchanged
+                    assert (f_next_readings_1 == readings_1); // readings_1 is unchanged
+                    assert (f_next_readings_2 == readings_2); // readings_2 is unchanged
+                    assert (f_next_readings_3 == readings_3); // readings_3 is unchanged
+                    assert (f_next_readings_4 == readings_4); // readings_4 is unchanged
+                    assert (f_next_readings_5 == readings_5); // readings_5 is unchanged
+                    assert (f_next_readings_6 == readings_6); // readings_6 is unchanged
+                    assert (f_next_readings_7 == readings_7); // readings_7 is unchanged
+                    assert (f_next_limit == limit); // limit is unchanged
+                end
+                if (!(sampling == sampler_pkg::SAMPLER_SAMPLING_FULL) && !(sampling == sampler_pkg::SAMPLER_SAMPLING_ALARMED)) begin
+                    assert (status_d == sampler_pkg::SAMPLER_NOT_ALLOWED); // not allowed in this state
+                    assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+                end
+            end
+            if (ev == sampler_pkg::SAMPLER_EV_NONE) begin
+                assert ((readings_count_d == readings_count) && (readings_0_d == readings_0) && (readings_1_d == readings_1) && (readings_2_d == readings_2) && (readings_3_d == readings_3) && (readings_4_d == readings_4) && (readings_5_d == readings_5) && (readings_6_d == readings_6) && (readings_7_d == readings_7) && (limit_d == limit) && (level_d == level) && (total_d == total) && (peak_d == peak) && (sampling_d == sampling)); // nothing changes
+            end
+            assert (readings_count_d == (rules_ok ? f_next_readings_count : readings_count)); // readings_count is kept only if the rules hold
+            assert (readings_0_d == (rules_ok ? f_next_readings_0 : readings_0)); // readings_0 is kept only if the rules hold
+            assert (readings_1_d == (rules_ok ? f_next_readings_1 : readings_1)); // readings_1 is kept only if the rules hold
+            assert (readings_2_d == (rules_ok ? f_next_readings_2 : readings_2)); // readings_2 is kept only if the rules hold
+            assert (readings_3_d == (rules_ok ? f_next_readings_3 : readings_3)); // readings_3 is kept only if the rules hold
+            assert (readings_4_d == (rules_ok ? f_next_readings_4 : readings_4)); // readings_4 is kept only if the rules hold
+            assert (readings_5_d == (rules_ok ? f_next_readings_5 : readings_5)); // readings_5 is kept only if the rules hold
+            assert (readings_6_d == (rules_ok ? f_next_readings_6 : readings_6)); // readings_6 is kept only if the rules hold
+            assert (readings_7_d == (rules_ok ? f_next_readings_7 : readings_7)); // readings_7 is kept only if the rules hold
+            assert (limit_d == (rules_ok ? f_next_limit : limit)); // limit is kept only if the rules hold
+            assert (level_d == (rules_ok ? f_next_level : level)); // level is kept only if the rules hold
+            assert (total_d == (rules_ok ? f_next_total : total)); // total is kept only if the rules hold
+            assert (peak_d == (rules_ok ? f_next_peak : peak)); // peak is kept only if the rules hold
+            assert (sampling_d == (rules_ok ? f_next_sampling : sampling)); // sampling is kept only if the rules hold
+        end
+    end
+    // What each query answers.
+    always_comb begin
+        assert (high_readings[0] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd0 < $signed(32'(readings_count))) && ($signed(32'(readings_0)) > high_readings_floor)))); // position 0 of the query `high readings`
+        assert (high_readings[1] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd1 < $signed(32'(readings_count))) && ($signed(32'(readings_1)) > high_readings_floor)))); // position 1 of the query `high readings`
+        assert (high_readings[2] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd2 < $signed(32'(readings_count))) && ($signed(32'(readings_2)) > high_readings_floor)))); // position 2 of the query `high readings`
+        assert (high_readings[3] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd3 < $signed(32'(readings_count))) && ($signed(32'(readings_3)) > high_readings_floor)))); // position 3 of the query `high readings`
+        assert (high_readings[4] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd4 < $signed(32'(readings_count))) && ($signed(32'(readings_4)) > high_readings_floor)))); // position 4 of the query `high readings`
+        assert (high_readings[5] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd5 < $signed(32'(readings_count))) && ($signed(32'(readings_5)) > high_readings_floor)))); // position 5 of the query `high readings`
+        assert (high_readings[6] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd6 < $signed(32'(readings_count))) && ($signed(32'(readings_6)) > high_readings_floor)))); // position 6 of the query `high readings`
+        assert (high_readings[7] == (!((high_readings_floor < 32'sd0) || (high_readings_floor > 32'sd1000)) && ((32'sd7 < $signed(32'(readings_count))) && ($signed(32'(readings_7)) > high_readings_floor)))); // position 7 of the query `high readings`
     end
     // Postconditions of transitions, on the values they leave.
     always_comb begin

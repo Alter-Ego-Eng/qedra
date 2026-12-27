@@ -307,6 +307,9 @@ reference. The tests come from the model alone, in four ways:
   of search-based testing). For the pump, that takes 28 events: nine
   alarms before the tenth puts it out of service.
 - **Random walks**, seeded, so the tests are the same on every run.
+- **The rules, on objects no event makes.** Events never break a rule, so a
+  rule missing from the generated `pump_rules_hold` would show nowhere: the function is
+  also called on objects one value away from those the events reach.
 
 An integrator's function (one the model names but does not define, such as
 the probe's `median`) is an input of the test. The driver's version of it
@@ -331,12 +334,12 @@ Pump: the C differs from the model after:
   C:     rule_broken 2 1 101 0 0 9
 ```
 
-The tests are checked against mutants, in `crates/sim/tests/back_to_back.rs`.
-Every comparison in a condition of the generated C is weakened in turn, and
-the tests must tell most mutants apart. On the pump and the sampler they
-tell every one apart. On the probe, two survive. They are equivalent: at a
-raw value of 50 or 4000, the two cases of `fault margin` they swap give the
-same 0.
+The tests are checked against mutants, in `crates/sim/tests/back_to_back.rs`:
+every condition made weaker or stronger, every bound moved by one and
+every rule left out must fail a test, or be proved to change nothing; a
+few (five of the pump's 45) show only on objects the tests do not reach, and
+the proof of the C finds them. All kinds of mistakes, and what the proofs of the C find of them, are measured in
+[Faults and proofs](../benchmarks/proofs.md).
 
 `qed conform` is the first part of the conformance ladder: tests derived
 from the model, run back to back, and checked against mutants. Learning a

@@ -278,43 +278,84 @@ them with Frama-C's WP plug-in and the Alt-Ergo prover. Frama-C comes from
 `PATH`, or else from the official Docker image `framac/frama-c:33.0`. The
 proofs are about the C itself, independently of the gate:
 
+- **What an event does.** For every event, whatever the object and the
+  arguments, the contract says which answer it gives: `OUT_OF_RANGE` when an
+  argument is outside its range; the transition that applies, by its state
+  and its condition (and none of the conditions tried before it);
+  `REFUSED` where every transition from the state has a condition and none
+  holds; `NOT_ALLOWED` in every other state. Of the transition it says all it
+  leaves: the state, each value set and to what, of a list how many values
+  it holds and those added, and that **everything else is as it was**
+  (`*self == {\old(*self) \with …}` names the members that may change).
+  An event that does not succeed leaves the object as it was.
+- **`pump_init`** gives each value its initial value, in the initial state.
+- **Sums and quantifiers are stated too.** Each function with a loop has
+  a logic definition of the same name (`/*@ predicate sampler_exists_1 …`,
+  `/*@ logic integer sampler_readings_sum …`); its contract says that it
+  computes that, its loop invariant shows it, and the contracts of events
+  use it. So has a library operation (`probe_classify`).
 - **A predicate per class**, `pump_valid`, states the ranges and the rules
-  that are plain arithmetic. A rule that calls a sum or a quantifier is left
-  out, and a comment says so: `pump_rules_hold` still checks it at run time.
-- **`pump_rules_hold` is right.** It returns true only for a valid object,
-  and for every valid one when the predicate states every rule.
-- **Every event keeps a valid object valid,** and leaves it unchanged when it
-  does not succeed.
+  that are plain arithmetic: every event keeps a valid object valid. The
+  rules that read a list in a loop have a predicate of their own
+  (`sampler_rules`).
+- **`pump_rules_hold` is right.** It returns true exactly when the
+  predicates hold.
 - **No event ever fails its own rule check** (`\result != PUMP_RULE_BROKEN`)
-  when the predicate states every rule and no integrator's function is
-  called. This is the gate's proof done again, by another tool, on the
+  when every rule is plain arithmetic and the event calls no integrator's
+  function. This is the gate's proof done again, by another tool, on the
   generated C.
 - **No run-time error:** no signed overflow, no unsigned wrap, no narrowing
   cast that loses a value, no access outside an array. Every loop has an
   invariant, a frame and a variant, so it terminates.
 
-**What the proofs do not say.** The contract of an event does not state which values
-a successful event changes, nor that it leaves the others alone, unless the model
-says so with `afterwards`: C that set a wrong value within its range, or a wrong
-state, would still be proved. The tests derived from the model find such faults (`qed
-conform`), the proofs do not yet ([step 62](../roadmap/62-proofs-that-say-enough.md)).
+```c
+/*@ …
+    ensures (self != \null && ((dose < 1) || (dose > 100))) ==> \result == PUMP_OUT_OF_RANGE;
+    ensures (self != \null && \result == PUMP_OK && \old(self->therapy == PUMP_THERAPY_RUNNING) && \old(((int32_t)self->remaining > 100) && ((int32_t)self->delivered <= 4900))) ==> (self->therapy == PUMP_THERAPY_RUNNING
+        && self->remaining == \old((int32_t)self->remaining - dose)
+        && self->delivered == \old((int32_t)self->delivered + dose));
+    ensures (… the same …) ==> *self == {\old(*self) \with .therapy = self->therapy, .remaining = self->remaining, .delivered = self->delivered};
+    … */
+pump_status_t pump_tick(pump_t *self, int32_t dose)
+```
+
+**What the proofs do not say.** A comment before the function names each of
+these in the generated C:
+
+- **what an integrator's function gives**: the contract says only that the
+  value it sets is in its range;
+- **values computed in rounds** (`starting at …, the x becomes …`): their
+  function's contract gives their bounds, not their value;
+- a list emptied after values were added to it in the same transition.
+
+Two more things have no comment:
+
+- where a rule reads a list, or the event calls an integrator's function,
+  the contract lets the event answer `RULE_BROKEN` instead of `OK`: that it
+  never does is the gate's proof, not this one;
+- a query's contract says that it writes at most as many values as the list
+  can hold, and not which.
+
+The tests derived from the model (`qed conform`) compare all of these with the
+model after every step.
+
+**How much the contracts ask for is measured**, not claimed: `qed-bench
+proofs` makes every small mistake of a fixed list in the code, one at a time
+(a condition weakened, an effect dropped or added, a wrong next state, a
+bound moved by one, …), and counts those the proof finds, those only
+the tests find, and those nobody finds
+([Faults and proofs](../benchmarks/proofs.md)).
 
 Library operations get their contract as ACSL `requires` and `ensures`, and
 WP proves their bodies meet it. An integrator's function gets `requires` and
 `assigns` only: its result is still checked at run time.
 
-The pump, the sampler and the probe prove in full: 1,051 goals, in about a
-minute and a half on 16 cores. A self-test loosens a guard, so that a tick
-can take the remaining volume below zero, and the proof must then fail.
-
-```c
-/*@ predicate pump_valid(pump_t *self) =
-    ((int32_t)self->rate <= 1200)
-    && ((int32_t)self->remaining <= 5000)
-    && ((int32_t)self->delivered <= 5000)
-    && ((int32_t)self->alarm_count <= 9)
-    && (((int32_t)self->delivered + (int32_t)self->remaining) <= 5000); */
-```
+Every model of the script proves in full: some 2,300 goals for seven
+models, in about five minutes on the project's 32-core machine. The six
+models proved before the contracts said what events do went from 1,734 goals
+to 1,939. A self-test
+loosens a guard, so that a tick can take the remaining volume below zero, and
+the proof must then fail.
 
 ### MISRA C:2012 deviations
 
@@ -369,9 +410,9 @@ state machine), not only to the class:
 
 | Generated file | pump | sampler | probe |
 | --- | ---: | ---: | ---: |
-| C (`.c`) | 98% | 100% | 81% |
+| C (`.c`) | 97% | 100% | 81% |
 | no_std Rust | 87% | 55% | 50% |
-| SystemVerilog (`.sv`) | 87% | — | — |
+| SystemVerilog (`.sv`) | 91% | 86% | — |
 
 What is left in the Rust is mostly the shared list type and conversions
 (`List`, `fit`), which come from no model element. The WASM component

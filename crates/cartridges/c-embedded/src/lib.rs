@@ -82,15 +82,29 @@ impl Cartridge for CEmbedded {
         let procedures = procedure::procedures(model, target)?;
         check_names(model, &classes, &bridges)?;
         check_library(model, &bridges, &procedures)?;
-        let inputs = inputs(model, &procedures)?;
         let prefix = snake(&model.name);
-        out.emit(format!("{prefix}.h"), print(&made(None, &inputs)?)?)?;
+        out.emit(
+            format!("{prefix}.h"),
+            print(&file(model, &procedures, None)?)?,
+        )?;
         out.emit(
             format!("{prefix}.c"),
-            print(&made(Some("source"), &inputs)?)?,
+            print(&file(model, &procedures, Some("source"))?)?,
         )?;
         Ok(())
     }
+}
+
+/// The header, or, asked for `source`, the source of a model, as an
+/// instance of the metamodel of C, from procedures already rewritten for
+/// the C target: the model's own, or, for the deliberate faults of step
+/// 62b, procedures with a mistake.
+pub fn file(
+    model: &Model,
+    procedures: &procedure::Procedures,
+    entry: Option<&str>,
+) -> Result<serde_json::Value, CartridgeError> {
+    made(entry, &inputs(model, procedures)?)
 }
 
 fn fail(e: impl std::fmt::Display) -> CartridgeError {
@@ -144,7 +158,7 @@ fn made(
 
 /// A file as text, by the printing grammar `model/grammar/c.print.ebnf`: as
 /// the engine made it, which checked it against the metamodel of C.
-fn print(file: &serde_json::Value) -> Result<String, CartridgeError> {
+pub fn print(file: &serde_json::Value) -> Result<String, CartridgeError> {
     static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
         parse_ebnf(
             "c.print",

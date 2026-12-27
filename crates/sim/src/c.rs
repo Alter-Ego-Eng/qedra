@@ -94,10 +94,11 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
             s.push_str("    return v;\n}\n\n");
         }
     }
+    s.push_str(&rules_driver(sim, &obj));
     s.push_str("int main(void) {\n");
     let _ = writeln!(
         s,
-        "    {obj}_t o;\n    char line[512];\n    memset(&o, 0, sizeof o);\n    while (fgets(line, sizeof line, stdin)) {{\n        char *w = strtok(line, \" \\n\");\n        long a[8] = {{0}};\n        int n = 0;\n        char *t;\n        if (!w) continue;\n        queued = 0; taken = 0;\n        int results = 0;\n        while ((t = strtok(NULL, \" \\n\"))) {{\n            if (strcmp(t, \"|\") == 0) results = 1;\n            else if (results && queued < 16) queue[queued++] = strcmp(t, \"refuse\") == 0 ? REFUSE : strtol(t, NULL, 10);\n            else if (n < 8) a[n++] = strtol(t, NULL, 10);\n        }}\n        (void)a;\n        if (strcmp(w, \"init\") == 0) show({obj}_init(&o), &o);"
+        "    {obj}_t o;\n    char line[4096];\n    memset(&o, 0, sizeof o);\n    while (fgets(line, sizeof line, stdin)) {{\n        char *w = strtok(line, \" \\n\");\n        long a[8] = {{0}};\n        int n = 0;\n        char *t;\n        if (!w) continue;\n        if (strcmp(w, \"holds\") == 0) {{ holds(); continue; }}\n        queued = 0; taken = 0;\n        int results = 0;\n        while ((t = strtok(NULL, \" \\n\"))) {{\n            if (strcmp(t, \"|\") == 0) results = 1;\n            else if (results && queued < 16) queue[queued++] = strcmp(t, \"refuse\") == 0 ? REFUSE : strtol(t, NULL, 10);\n            else if (n < 8) a[n++] = strtol(t, NULL, 10);\n        }}\n        (void)a;\n        if (strcmp(w, \"init\") == 0) show({obj}_init(&o), &o);"
     );
     for (name, params) in sim.events() {
         let f = snake(&name);
@@ -111,6 +112,55 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
     }
     s.push_str("    }\n    return 0;\n}\n");
     Ok(s)
+}
+
+/// The driver's function that reads an object (`holds STATE VALUE…`, a list
+/// as its count and its values) and prints whether the C says that the
+/// rules hold of it.
+fn rules_driver(sim: &Sim<'_>, obj: &str) -> String {
+    let mut s = format!(
+        "static long next_value(void) {{\n    char *t = strtok(NULL, \" \\n\");\n    return t ? strtol(t, NULL, 10) : 0;\n}}\n\n\
+         static void holds(void) {{\n    {obj}_t o;\n    memset(&o, 0, sizeof o);\n    o.{} = next_value();\n",
+        snake(sim.machine_name())
+    );
+    for (name, list) in sim.values() {
+        let f = snake(&name);
+        let _ = if list {
+            writeln!(
+                s,
+                "    o.{f}_count = next_value();\n    for (unsigned i = 0; i < (unsigned)o.{f}_count; i++) o.{f}[i] = next_value();"
+            )
+        } else {
+            writeln!(s, "    o.{f} = next_value();")
+        };
+    }
+    let _ = writeln!(
+        s,
+        "    puts({obj}_rules_hold(&o) ? \"holds\" : \"broken\");\n}}\n"
+    );
+    s
+}
+
+/// Objects near those the events reach, given to the function that checks
+/// the rules: events keep every rule (the gate proved it), so only objects
+/// no event makes tell whether each rule is checked.
+pub fn rule_cases(sim: &Sim<'_>, limits: Limits) -> Vec<(String, Vec<String>)> {
+    let line = |o: &crate::Object| {
+        let mut s = format!("holds {}", o.state);
+        for v in &o.values {
+            s.push(' ');
+            s.push_str(&crate::show_val(v).replace(['[', ']'], ""));
+        }
+        s.push('\n');
+        s
+    };
+    crate::neighbours(sim, limits)
+        .iter()
+        .map(|o| {
+            let word = if sim.rules_hold(o) { "holds" } else { "broken" };
+            (line(o), vec![word.to_string()])
+        })
+        .collect()
 }
 
 /// Where the code and the model first differ.
@@ -262,10 +312,12 @@ pub fn conform(sim: &Sim<'_>, dir: &Path, prefix: &str, limits: Limits) -> Resul
     let header = read(format!("{prefix}.h"))?;
     let c = read(format!("{prefix}.c"))?;
     let t = tests(sim, limits);
+    let mut cases = t.cases.clone();
+    cases.extend(rule_cases(sim, limits));
     let work = std::env::temp_dir().join(format!("qed-conform-{}-{prefix}", std::process::id()));
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let result = compile(&work, dir, prefix, &c, &driver(sim, prefix, &header)?)
-        .and_then(|exe| first_difference(&exe, &t.cases));
+        .and_then(|exe| first_difference(&exe, &cases));
     let _ = std::fs::remove_dir_all(&work);
     Ok(Report {
         tests: t.cases.len(),

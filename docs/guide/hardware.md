@@ -114,6 +114,16 @@ synthesised nor simulated) states, from reset:
   proof, checked on the hardware: the truncation in `13'(...)` never loses a
   bit. The transactional rollback cannot hide a wrap here, because the check
   is made where the value is computed;
+- **what each event does**: for every event, register and argument, the
+  transition that applies (its state, its condition, and none of the
+  conditions tried before it), the value it gives each register, and every
+  other register unchanged; the status of an event out of range, refused
+  or not allowed, which changes nothing; and with no event, nothing changes.
+  These are written from the procedure, apart from the logic that does it.
+  Where the class has a rule on a list, the assertions let a broken rule
+  take the event back, and still check what it computed (`f_next_…`, the
+  values before that);
+- **queries**: each bit of the mask;
 - **covers**: every transition can happen and is kept (no rule undoes it),
   the hardware counterpart of the gate's reachability rule.
 
@@ -127,15 +137,25 @@ if (!rst) assert ($signed(32'(remaining_d)) == ($signed(32'(remaining)) - tick_d
 `scripts/check-formal.sh` proves them with Yosys and `yosys-smtbmc` (the
 engine SymbiYosys drives) and an SMT solver (z3 by default,
 `QED_SMT_SOLVER`): the base case from reset, then k-induction, which makes the
-proof hold for runs of any length, then the covers. For the pump, the 16
-assertions are proved in under a second by induction (they are 1-inductive:
-the design keeps them by construction), and the 14 transitions are reached
+proof hold for runs of any length, then the covers. For the pump, the 157
+assertions are proved by induction (they are 1-inductive: one step from any
+registers that keep them), and the 14 transitions are reached
 within 30 cycles (the deepest is the ninth alarm, which puts the pump out of
 service).
 
 The script ends with a self-test: it weakens the condition of a tick (only 50
 left instead of more than 100), and the proof must fail. It does, on the
 lossless cast of `remaining`, which the rollback would otherwise have hidden.
+One fault shows only that the proof is not empty. `qed-bench proofs --target
+hardware` makes 323 of them in the logic of the pump and the sampler, of every kind, and
+the proof finds each one that changes what the circuit does
+([Faults and proofs](../benchmarks/proofs.md)).
+
+**What the proofs do not say.** The assertions are about the next value of
+each register (`rate_d`); that the clock then loads it is one line a
+register, checked in simulation, as are the values after reset beyond the
+ranges and the rules. A rule left out of the check that takes a broken event
+back is found only where some event can break it.
 
 ## Checks
 

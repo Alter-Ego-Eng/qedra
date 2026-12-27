@@ -36,14 +36,28 @@ faults, and gate faults at every site of the domain models:
 | Models `qed fix` restores alone | 99%; never a different valid model |
 | Gate faults repaired by applying the hints as written | 37 of 37 in one round, with no warning left; 0 with generic hints |
 
+## Proofs that ask for enough
+
+[Faults and proofs](proofs.md): every small mistake of a fixed list made in the
+generated code of the models, the contracts left as the model gives them.
+Of those that change the behaviour:
+
+| Measure | C, 463 faults | SystemVerilog, 306 faults |
+| --- | ---: | ---: |
+| Found by the proof | 445 (96%) | 306 (100%) |
+| Found only by the tests derived from the model | 18 | — |
+| Found by nobody | 0 | 0 |
+| Found by the proof before the contracts said what events do | 90 (19%) | 28 (9%) |
+
 ## Tokens
 
-Bytes / 4, as in the SWE-bench measure below.
+Bytes / 4, as in the SWE-bench measure below. The C and the SystemVerilog
+include the contracts and assertions that their proofs check.
 
 | Model | Model | Generated |
 | --- | ---: | ---: |
 | shop (`model/domain/shop.tuml`) | 268 | 11,314 (`local`), 12,612 (`cloud`) |
-| pump (`model/domain/pump.tuml`) | 800 | 11,418 (C and `no_std` Rust), 5,242 (SystemVerilog), 9,089 (WebAssembly) |
+| pump (`model/domain/pump.tuml`) | 800 | 13,860 (C and `no_std` Rust), 10,651 (SystemVerilog), 9,089 (WebAssembly) |
 | qed's metamodels (`model/self/`) | 9,742 | 41,711 (Rust and Lean) |
 
 An LLM working through qed reads and writes the model column: a patch is

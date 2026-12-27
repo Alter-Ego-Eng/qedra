@@ -4,7 +4,10 @@
 # every input sequence of any length:
 #   - prove (base case and k-induction): the ranges, the rules and the
 #     encodings of enumerated registers hold in every cycle, and every cast
-#     that narrows a value to its register loses nothing;
+#     that narrows a value to its register loses nothing; every event takes
+#     the transition the model says, which gives each register the value the
+#     model says and leaves the others alone, or is refused and changes
+#     nothing; every query answers what the model says;
 #   - cover: every transition can happen and is kept (no rule undoes it).
 # Then a self-test: a weakened condition must make the proof fail, so the
 # proof cannot pass vacuously.
@@ -60,9 +63,10 @@ done
 
 # Self-test: let a tick start with only 50 left (instead of more than 100):
 # the subtraction can wrap, which the rollback hides from the registers but
-# not from the check of the cast.
+# not from the check of the cast. Only the logic is changed, not what the
+# formal section says of it. (More faults, of every kind: `qed-bench proofs`.)
 src=$work/pump/verilog
-sed 's/32'"'"'(remaining)) > 32'"'"'sd100)/32'"'"'(remaining)) > 32'"'"'sd50)/' "$src/pump.sv" >"$work/mutant.sv"
+sed '0,/32'"'"'(remaining)) > 32'"'"'sd100)/s//32'"'"'(remaining)) > 32'"'"'sd50)/' "$src/pump.sv" >"$work/mutant.sv"
 if cmp -s "$src/pump.sv" "$work/mutant.sv"; then
   echo "FAIL: self-test: the mutation did not apply"; exit 1
 fi
