@@ -1,0 +1,15 @@
+Model Transition016, version 1.
+> Written for the case Transition 016 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> A state that holds no others and does nothing is finished as soon as it is
+> entered.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - effect t2: integer from 0 to 30, initially 0
+    > When `T2(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, Ended (final)
+  - on start, Waiting becomes S1 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t2 to the steps plus 1
+  - when finished, S1 becomes Ended

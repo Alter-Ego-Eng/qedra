@@ -1,0 +1,15 @@
+Model Transition001, version 1.
+> Written for the case Transition 001 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> The effect of a transition on an event; the state it leads to is finished
+> at once.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - effect t2: integer from 0 to 30, initially 0
+    > When `T2(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: S1 (initial), S2, Ended (final)
+  - on start, S1 becomes S2 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t2 to the steps plus 1
+  - when finished, S2 becomes Ended

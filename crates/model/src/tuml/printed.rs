@@ -60,6 +60,30 @@ pub fn transition_label(t: &Transition) -> Result<String, PrintError> {
     )
 }
 
+/// What an action of a state does, as it is written after `entering
+/// Running, `: the effects of a transition are printed the same way.
+pub fn action_text(id: &str, a: &crate::ir::StateAction) -> Result<String, PrintError> {
+    let label = transition_label(&Transition {
+        id: id.to_string(),
+        source: String::new(),
+        target: String::new(),
+        event: crate::ir::Event {
+            name: "it".into(),
+            params: Vec::new(),
+        },
+        guard: None,
+        effect: a.effect.clone(),
+        updates: a.updates.clone(),
+        calls: Vec::new(),
+        afterwards: None,
+        after: None,
+        description: None,
+        stays: false,
+        completion: false,
+    })?;
+    Ok(label.trim_start_matches("it, then ").to_string())
+}
+
 /// A query as written: its head, then its result on the next line.
 pub fn query_text(q: &Query) -> Result<String, PrintError> {
     part(
@@ -274,8 +298,21 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
                 &sm.description,
             );
             for (st, b) in sm.states.iter().zip(&bm.states) {
-                let t = part(&st.id, w.state_line(b, bm), crate::printer::state_name)?;
+                let mut t = part(&st.id, w.state_line(b, bm), crate::printer::state_name)?;
+                if let Some(p) = &st.parent {
+                    t += &format!(", inside {}", last_segment(p));
+                }
                 push(&st.id, &c.name, ElementKind::State, t, &st.description);
+            }
+            for st in &sm.states {
+                for (leaving, action) in [(false, &st.entry), (true, &st.exit)] {
+                    let Some(a) = action else { continue };
+                    let words = super::syntax::action_words(leaving, &st.name);
+                    let id = format!("{}[{words}]", sm.id);
+                    let does = action_text(&id, a)?;
+                    let text = format!("{words}, {does}");
+                    push(&id, &c.name, ElementKind::Action, text, &a.description);
+                }
             }
             for (t, b) in sm.transitions.iter().zip(&bm.transitions) {
                 let text = part(&t.id, w.transition_line(b), crate::printer::transition_line)?;

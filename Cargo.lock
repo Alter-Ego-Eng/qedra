@@ -693,6 +693,7 @@ version = "0.2.1"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-c-embedded",
+ "qedra-cartridge-rust-no-std",
  "serde_json",
  "tuml",
 ]

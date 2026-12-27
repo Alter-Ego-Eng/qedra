@@ -1,0 +1,20 @@
+Model Event016A, version 1.
+> Written for the case Event 016-A of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> The same event on an inner state and on the state around it: the innermost
+> comes first.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - effect t12: integer from 0 to 30, initially 0
+    > When `T1.2(effect)` last ran, counted in steps.
+  - effect t3: integer from 0 to 30, initially 0
+    > When `T3(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, S2, Ended (final)
+  - inside S1: S11 (initial), Final11 (final)
+  - on start, Waiting becomes S1 if the steps is at most 10
+  - on proceed, S11 becomes Final11 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t12 to the steps plus 1
+  - on proceed, S1 becomes S2 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t3 to the steps plus 1
+  - when finished, S2 becomes Ended

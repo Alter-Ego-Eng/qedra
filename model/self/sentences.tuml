@@ -222,6 +222,10 @@ A StateMachineDeclaration is a kind of Block and has:
   - listed: boolean
   - transitions: list of TransitionLine
   - description: optional text
+  - groups: list of StateGroup
+    > The states inside other states, after the states of the machine.
+  - actions: list of ActionLine
+    > What states do when entered and left, before the transitions.
 
 A StateLine has:
 > `Draft (initial)`, `Running (also called Active)`, `Idle (initial,
@@ -234,14 +238,20 @@ A StateLine has:
 
 A TransitionLine has:
 > `on pay with amount (decimal), Placed becomes Paid if the amount is
-> at least the total, then set the paid to the amount`, or `after 30
-> seconds, Alarmed becomes Idle`.
+> at least the total, then set the paid to the amount`, `after 30
+> seconds, Alarmed becomes Idle`, or `when finished, Running becomes
+> Idle`.
   - after: optional integer
     > The delay of a timed transition, in milliseconds.
+  - completion: boolean
+    > `when finished`.
   - event: optional text
   - params: list of ParameterText
   - source: text
-  - target: text
+  - stays: boolean
+    > `Running stays`, or `Running stays and moves to Delivering`.
+  - target: optional text
+    > None when the source stays and nothing inside it changes.
   - guard: optional Expr
   - effects: list of Effect
   - afterwards: optional Expr
@@ -469,3 +479,18 @@ A RightDeclaration is a kind of Block and has:
 A TextMaximum is a kind of Block and has:
 > `A text has at most 200 characters unless it says otherwise.`
   - length: integer
+
+A StateGroup has:
+> `inside Running: Priming (initial), Delivering`, on one line, or one
+> state a line when a state is described.
+  - container: text
+  - states: one or more StateLine
+  - listed: boolean
+
+An ActionLine has:
+> `entering Running, set the motor to On`, or `leaving Running, set the
+> motor to Off`.
+  - leaving: boolean
+  - state: text
+  - effects: one or more Effect
+  - description: optional text

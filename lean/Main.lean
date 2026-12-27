@@ -101,7 +101,9 @@ def run (args : List String) : IO UInt32 := do
       IO.eprintln s!"qed-check: cannot decode IR from {path}: {err}"
       return 2
     | .ok raw =>
-      match (Json.parse text |>.map (Qed.Derived.expand raw)).bind fromJson? with
+      match (Json.parse text |>.map fun json =>
+          let (m, j) := Qed.Run.unnested raw json
+          Qed.Derived.expand m j).bind fromJson? with
       | .error err =>
         IO.eprintln s!"qed-check: cannot expand {path}: {err}"
         return 2

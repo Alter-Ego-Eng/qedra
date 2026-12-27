@@ -3,13 +3,15 @@ The whole run of the gate on a model (`qed-check IR.json`), as one function,
 and what it means when it reports no error.
 
 Some rules are checked before the others, on the model as written: derived
-values use only earlier ones, no timed transition is left, calls end and
-pass what their operations take. Then derived values and calls are expanded,
-and `Qed.gate` checks the model the generators read. `run_sound` is about all
+values use only earlier ones, no timed transition is left, states inside
+others nest well and their actions have one meaning, calls end and pass what
+their operations take. Then nested machines are made flat, derived values and
+calls are expanded, and `Qed.gate` checks the model the generators read. `run_sound` is about all
 of them: nothing `qed-check` reports is outside it.
 -/
 import Qed.Gate
 import Qed.Derived
+import Qed.Nested
 import Qed.Calls
 import Qed.Gate.Exclusive
 import Qed.Gate.Coherence
@@ -37,11 +39,16 @@ def expanded (m : Model) : Except String Model := fromJson? (Calls.expand m (toJ
 def advice (m : Model) : List Diagnostic :=
   Exclusive.advice m ++ Coherence.advice m ++ Optional.advice m ++ Requirements.advice m
 
+/-- The model with its nested machines made flat, and its JSON: as given when
+it has none. -/
+def unnested (raw : Model) (json : Json) : Model × Json :=
+  if Nested.anyNested raw then (Nested.flatten raw, toJson (Nested.flatten raw)) else (raw, json)
+
 /-- Every check, on the model `raw` decoded from `json`. -/
 def run (raw : Model) (json : Json) : Outcome :=
-  let order := Derived.order raw ++ Derived.untimed raw
+  let order := Derived.order raw ++ Derived.untimed raw ++ Nested.check raw
   if !order.isEmpty then .reported order else
-  match called raw json with
+  match called (unnested raw json).1 (unnested raw json).2 with
   | .error e => .failed s!"cannot expand the derived values of the model: {e}"
   | .ok c =>
     let shape := Calls.shape c ++ Calls.followed c

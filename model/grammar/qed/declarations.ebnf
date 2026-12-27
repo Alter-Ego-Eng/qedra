@@ -61,7 +61,7 @@ trace_item =
     "Rule" STRING
   | "State" "machine" UPPER
   | "state" UPPER
-  | trigger "," UPPER "becomes" UPPER
+  | trigger "," move
   | "operation" name
   | "query" name
   | "the" name

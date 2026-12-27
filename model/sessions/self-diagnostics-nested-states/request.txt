@@ -1,0 +1,1 @@
+The gate judges states inside other states and their entry and exit actions (roadmap step 42a): that they nest well, that a state that is finished as soon as it is entered does not go on for ever, and that the actions of one event have one meaning.

@@ -1,0 +1,1 @@
+Print and read states inside other states, what is done on entering and leaving them, and transitions that stay in their source or happen when it is finished (roadmap step 42a).

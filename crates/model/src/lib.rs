@@ -295,6 +295,7 @@ pub mod inheritance;
 pub mod invoke;
 pub mod kinds;
 pub mod lexicon;
+pub mod nested;
 pub mod lowering;
 pub mod merging;
 pub mod metamodels;

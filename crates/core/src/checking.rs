@@ -336,6 +336,7 @@ pub fn profile_diagnostics(
     p: &Profile,
     tools: &Tools<'_>,
 ) -> Result<Vec<Diagnostic>> {
+    let whole = model;
     let model = &qed_model::lowering::lower(model);
     let mut out = unbounded::warnings(model, &p.cartridges);
     let error = |element: &str, rule: String, message: String| Diagnostic {
@@ -398,5 +399,5 @@ pub fn profile_diagnostics(
             _ => {}
         }
     }
-    Ok(out)
+    Ok(crate::nested::told(whole, out))
 }

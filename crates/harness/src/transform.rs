@@ -50,11 +50,13 @@ pub fn run(file: &str, args: &[&str]) -> Result<()> {
 /// the transformation `model/transformations/alf.tuml` and printed by the
 /// printing grammar `model/grammar/alf.print.ebnf`, both read from the
 /// repository. The result is checked against Alf's metamodel before it is
-/// printed.
+/// printed. Alf has no state machines: the classifier behaviour is a loop
+/// over the states an object may be in, so a machine with states inside
+/// others is written flat.
 pub fn export_alf(file: &str) -> Result<()> {
     const TRANSFORMATION: &str = "model/transformations/alf.tuml";
     const GRAMMAR: &str = "model/grammar/alf.print.ebnf";
-    let model = crate::load_model(file)?;
+    let model = qed_model::nested::flat_as_written(&crate::load_model(file)?);
     let (t, sources, target) = load(TRANSFORMATION)?;
     let refs: Vec<&Model> = sources.iter().collect();
     let input = serde_json::to_value(&model)?;

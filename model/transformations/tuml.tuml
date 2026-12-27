@@ -251,24 +251,46 @@ Make a StateMachineDeclaration from a StateMachine and a Class:
   - name: the name of the state machine
   - article: the article of the name of the class
   - class name: the name of the class
-  - states: a StateLine from each state of the states of the state machine, and the state machine
-  - listed: whether there is a state of the states of the state machine such that the state has a description
+  - states: a StateLine from each state of the states of the state machine such that the state has no parent, and the state machine
+  - listed: whether there is a state of the states of the state machine such that (the state has a description and the state has no parent)
+  - groups: a StateGroup from each state of the states of the state machine such that the state has an inner initial, and the state machine
+  - actions: for each state of the states of the state machine, ((an ActionLine, the entering, from the state if the state has an entry, otherwise nothing) followed by (an ActionLine, the leaving, from the state if the state has an exit, otherwise nothing))
   - transitions: a TransitionLine from each transition of the transitions of the state machine
   - description: the description of the state machine
 
 Make a StateLine from a State and a StateMachine:
   - name: the name of the state
-  - initial: whether the id of the state is equal to the initial of the state machine
+  - initial: whether the id of the state is equal to the initial of the state machine or there is a container of the states of the state machine such that the inner initial of the container is equal to the id of the state
   - final: the final of the state
   - other names: the synonyms of the state
   - description: the description of the state
 
+Make a StateGroup from a State and a StateMachine:
+> The states inside another one.
+  - container: the id of the state
+  - states: a StateLine from each inner of the states of the state machine such that the parent of the inner is equal to the id of the state, and the state machine
+  - listed: whether there is an inner of the states of the state machine such that (the parent of the inner is equal to the id of the state and the inner has a description)
+
+Make an ActionLine, the entering, from a State:
+  - leaving: false
+  - state: the id of the state
+  - effects: a SetEffect from each assignment of the effect of the entry of the state followed by an UpdateEffect from each update of the updates of the entry of the state
+  - description: the description of the entry of the state
+
+Make an ActionLine, the leaving, from a State:
+  - leaving: true
+  - state: the id of the state
+  - effects: a SetEffect from each assignment of the effect of the exit of the state followed by an UpdateEffect from each update of the updates of the exit of the state
+  - description: the description of the exit of the state
+
 Make a TransitionLine from a Transition:
   - after: the after of the transition
-  - event: (nothing if the transition has an after, otherwise the name of the event of the transition)
+  - completion: the completion of the transition
+  - event: (nothing if the transition has an after or the completion of the transition is equal to true, otherwise the name of the event of the transition)
   - params: (nothing if the transition has an after, otherwise a ParameterText from each parameter of the params of the event of the transition)
   - source: the source of the transition
-  - target: the target of the transition
+  - stays: the stays of the transition
+  - target: (nothing if the stays of the transition is equal to true and the source of the transition is equal to the target of the transition, otherwise the target of the transition)
   - guard: the guard of the transition
   - effects: a SetEffect from each assignment of the effect of the transition followed by a CallEffect from each call of the calls of the transition followed by an UpdateEffect from each update of the updates of the transition
     > Assignments, then calls, then the changes of lists.

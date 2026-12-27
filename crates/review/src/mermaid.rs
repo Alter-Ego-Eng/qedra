@@ -184,6 +184,67 @@ fn state_node(name: &str) -> String {
     format!("S_{name}")
 }
 
+/// A state with what it does and, in a frame, the states inside it.
+fn state(
+    s: &mut String,
+    sm: &StateMachine,
+    st: &qed_model::ir::State,
+    depth: usize,
+) -> Result<(), PrintError> {
+    let pad = "  ".repeat(depth);
+    let node = state_node(&st.name);
+    let inner = sm
+        .states
+        .iter()
+        .filter(|x| x.parent.as_ref() == Some(&st.id));
+    let inner: Vec<_> = inner.collect();
+    s.push_str(&format!("{pad}state \"{}\" as {node}\n", text(&st.name)));
+    let mut notes = Vec::new();
+    notes.extend(st.description.as_ref().map(|d| tuml::summary(d)));
+    for (word, action) in [("entering", &st.entry), ("leaving", &st.exit)] {
+        if let Some(a) = action {
+            notes.push(format!("{word}: {}", tuml::action_text(&st.id, a)?));
+        }
+    }
+    if inner.is_empty() {
+        for n in &notes {
+            s.push_str(&format!("{pad}{node} : {}\n", text(n)));
+        }
+        return Ok(());
+    }
+    s.push_str(&format!("{pad}state {node} {{\n"));
+    for x in &inner {
+        state(s, sm, x, depth + 1)?;
+    }
+    if let Some(first) = &st.inner_initial {
+        let first = tuml::names::last_segment(first);
+        s.push_str(&format!("{pad}  [*] --> {}\n", state_node(first)));
+    }
+    for x in inner.iter().filter(|x| x.r#final) {
+        s.push_str(&format!("{pad}  {} --> [*]\n", state_node(&x.name)));
+    }
+    s.push_str(&format!("{pad}}}\n"));
+    // A frame shows no text of its own.
+    if !notes.is_empty() {
+        s.push_str(&format!("{pad}note right of {node}\n"));
+        for n in &notes {
+            s.push_str(&format!("{pad}  {}\n", text(n)));
+        }
+        s.push_str(&format!("{pad}end note\n"));
+    }
+    Ok(())
+}
+
+/// The label of a transition, which says when its source is not left.
+fn transition_text(t: &qed_model::ir::Transition) -> Result<String, PrintError> {
+    let label = tuml::transition_label(t)?;
+    Ok(if t.stays {
+        format!("{label} (stays)")
+    } else {
+        label
+    })
+}
+
 /// The state diagram of one state machine. State descriptions are shown in
 /// the states (first sentence), transitions carry their event, guard and
 /// effects.
@@ -205,20 +266,11 @@ pub fn state_diagram_with(
     edges: &Marks,
 ) -> Result<String, PrintError> {
     let mut s = String::from("stateDiagram-v2\n  direction LR\n");
-    for st in &sm.states {
-        s.push_str(&format!(
-            "  state \"{}\" as {}\n",
-            text(&st.name),
-            state_node(&st.name)
-        ));
-        if let Some(d) = &st.description {
-            s.push_str(&format!(
-                "  {} : {}\n",
-                state_node(&st.name),
-                text(&tuml::summary(d))
-            ));
-        }
+    let mut states = String::new();
+    for st in sm.states.iter().filter(|st| st.parent.is_none()) {
+        state(&mut states, sm, st, 1)?;
     }
+    s.push_str(&states);
     let name_of = |id: &str| tuml::names::last_segment(id).to_string();
     s.push_str(&format!(
         "  [*] --> {}\n",
@@ -235,10 +287,14 @@ pub fn state_diagram_with(
             "  {} --> {} : {sign}{}\n",
             state_node(&name_of(&t.source)),
             state_node(&name_of(&t.target)),
-            text(&tuml::transition_label(t)?)
+            text(&transition_text(t)?)
         ));
     }
-    for st in sm.states.iter().filter(|st| st.r#final) {
+    for st in sm
+        .states
+        .iter()
+        .filter(|st| st.r#final && st.parent.is_none())
+    {
         s.push_str(&format!("  {} --> [*]\n", state_node(&st.name)));
     }
     let used: Vec<Mark> = [Mark::Added, Mark::Changed, Mark::Renamed, Mark::Removed]

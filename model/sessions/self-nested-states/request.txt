@@ -1,0 +1,1 @@
+States hold other states, and do something when they are entered and when they are left (roadmap step 42a). A state names the state it is inside of and the inner state it starts in; it may have an action on entry and one on exit. A transition may stay in its source, changing only what is inside it, and may happen when its source is finished.

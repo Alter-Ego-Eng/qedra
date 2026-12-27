@@ -215,7 +215,7 @@ impl Resolver {
             }
             T::Transition {
                 event,
-                after,
+                way,
                 source,
                 target,
                 pos,
@@ -226,7 +226,7 @@ impl Resolver {
                     &source.text,
                     &target.text,
                     &self.name(event)?,
-                    *after,
+                    *way,
                 );
                 let states: Vec<String> = sm.states.iter().map(|x| x.name.clone()).collect();
                 if sm.transitions.iter().any(|t| t.id == id) {
@@ -254,11 +254,10 @@ impl Resolver {
                     Err(Error::at(
                         *pos,
                         format!(
-                            "{} has no transition \"on {}, {} becomes {}\"",
+                            "{} has no transition \"{}, {}\"",
                             sm.name,
-                            event.words.join(" "),
-                            source.text,
-                            target.text
+                            trigger_words(&camel(&event.words), *way),
+                            move_words(&source.text, &target.text, *way)
                         ),
                     ))
                 }

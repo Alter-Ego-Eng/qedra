@@ -56,6 +56,35 @@ struct Compiler<'g> {
     functions: String,
 }
 
+/// The attributes and rules of a choice between items of lists (`"-"
+/// attribute+=rule` each).
+fn kinds_of_items(t: &Term) -> Option<Vec<(&str, &str)>> {
+    let Term::Alternatives { options } = t else {
+        return None;
+    };
+    let one = |o| -> Option<(&str, &str)> {
+        let all: Vec<&Term> = items(o)
+            .into_iter()
+            .filter(|t| !matches!(t, Term::Layout { .. }))
+            .collect();
+        match all.as_slice() {
+            [
+                Term::Literal { text },
+                Term::Assignment {
+                    attribute,
+                    operator: AssignOperator::AddItem,
+                    term,
+                },
+            ] if text == "-" => match &**term {
+                Term::RuleRef { rule } => Some((attribute, rule)),
+                _ => None,
+            },
+            _ => None,
+        }
+    };
+    options.iter().map(one).collect()
+}
+
 impl<'g> Compiler<'g> {
     fn line(&mut self, text: &str) {
         let pad = "    ".repeat(self.depth);
@@ -241,6 +270,30 @@ impl<'g> Compiler<'g> {
         Ok(())
     }
 
+    /// Code that reads one item of a list of several kinds (`{ "-"
+    /// groups+=state_group | "-" transitions+=transition_line }`): the word
+    /// after the `-` says which, and the last kind is read when none of the
+    /// others begins, so that its reader says what it expected.
+    fn kinds_of_items(&mut self, kinds: &[(&str, &str)]) -> Result<(), String> {
+        for (k, (attribute, rule)) in kinds.iter().enumerate() {
+            let last = k + 1 == kinds.len();
+            if last {
+                self.line("} else {");
+            } else {
+                let rule = rule.to_string();
+                let starts = self.reading.starts(&Term::RuleRef { rule })?;
+                let test = self.tests(1, &starts)?;
+                let or = if k == 0 { "" } else { "} else " };
+                self.line(&format!("{or}if {test} {{"));
+            }
+            let read = self.object_read(rule)?;
+            let to = field(attribute);
+            self.line(&format!("    r.item({read}, &mut p.{to})?;"));
+        }
+        self.line("}");
+        Ok(())
+    }
+
     /// Code that reads the word or punctuation `text`: a word a test found
     /// there is only passed.
     fn word_read(&mut self, text: &str, called: Option<&str>, article: bool) {
@@ -341,7 +394,10 @@ impl<'g> Compiler<'g> {
                 self.line(&format!("while {test} {{"));
                 self.depth += 1;
                 self.turns += 1;
-                self.items(&items(term), &again, false)?;
+                match kinds_of_items(term) {
+                    Some(kinds) => self.kinds_of_items(&kinds)?,
+                    None => self.items(&items(term), &again, false)?,
+                }
                 self.turns -= 1;
                 self.depth -= 1;
                 self.line("}");

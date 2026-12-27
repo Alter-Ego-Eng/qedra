@@ -20,6 +20,11 @@ pub(super) fn import_event(
         .statemachine
         .as_ref()
         .ok_or_else(|| format!("line {line}: {class_name} has no state machine, so no events"))?;
+    if qed_model::nested::is_nested(sm) {
+        return Err(format!(
+            "line {line}: the state machine of {class_name} has states inside others or actions on entering and leaving them, which its OCL says event by event only: change the events in the model"
+        ));
+    }
     let decl = cs[0].context.params.clone().unwrap_or_default();
     let old_ts: Vec<&Transition> = sm
         .transitions
@@ -306,6 +311,8 @@ pub(super) fn import_event(
                 qed_model::tuml::names::last_segment(&target)
             ),
             after: None,
+            stays: false,
+            completion: false,
             source,
             target,
             event: Event {

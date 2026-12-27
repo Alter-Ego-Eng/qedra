@@ -1134,6 +1134,77 @@ interface, the `time_passes_elapsed` input in SystemVerilog. `time passes` and `
 state` are therefore reserved in a machine with timed transitions. Services
 (`local`, `cloud`) have no clock yet and refuse timed transitions.
 
+### States inside other states
+
+A state may hold others, for what an object does while it is in it. An
+infusion pump primes its line, delivers or is paused, all while running; an
+alarm stops it whatever it is doing:
+
+```tuml
+Model Infusion, version 1.
+
+An Alarm is one of: None, Occlusion.
+
+An Infuser has:
+  - motor: boolean, initially false
+  - alarm: Alarm, initially None
+  - remaining: integer from 0 to 5000, initially 0
+
+State machine Therapy for an Infuser:
+  - states: Idle (initial), Running, Alarmed
+  - inside Running: Priming (initial), Delivering, Paused, Emptied (final)
+  - entering Running, set the motor to true
+  - leaving Running, set the motor to false
+  - on start with volume (integer from 1 to 5000), Idle becomes Running, then set the remaining to the volume
+  - on primed, Priming becomes Delivering
+  - on pause, Delivering becomes Paused
+  - on resume, Paused becomes Delivering
+  - on tick, Delivering stays if the remaining is greater than 100, then set the remaining to the remaining minus 100
+  - on tick, Delivering becomes Emptied if the remaining is at most 100, then set the remaining to 0
+  - on flush, Running stays and moves to Priming
+  - when finished, Running becomes Idle
+  - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion
+  - on acknowledge, Alarmed becomes Idle, then set the alarm to None
+```
+
+- `inside Running:` lists the states Running holds, one of them `(initial)`.
+  They may hold others in turn. Each state has one name in the whole machine,
+  used wherever it is meant. Like `states:`, the list takes one state a line
+  when states are described.
+- **A transition of Running happens in every state inside it**, unless the
+  state inside has one of its own for the event whose condition holds: the
+  innermost comes first.
+- `entering Running, …` and `leaving Running, …` say what is done whenever
+  Running is entered or left, by whatever transition: assignments and changes
+  of lists, joined by `and`. Whatever stops the pump, the motor is off. States
+  are left from the inside out, then the transition does what it says, then
+  states are entered from the outside in; each reads what the one before it
+  has set.
+- `Delivering stays` does not leave Delivering, so nothing is done on leaving
+  and entering it; `Delivering becomes Delivering` leaves it and enters it
+  again. `Running stays and moves to Priming` changes only what is inside
+  Running: the motor keeps turning.
+- `when finished, Running becomes …` happens in the event that enters a final
+  state inside Running. Above, the last `tick` empties the pump and brings it
+  to Idle, motor off, all at once. A state that holds no others is finished as
+  soon as it is entered, so `when finished` with conditions on it chooses
+  where an event leads from the values it has set.
+- `after 30 minutes, Running becomes Alarmed` counts the time since Running
+  was entered, whatever happens inside.
+
+These lines may come in any order after `states:`; `qed fmt` puts the states
+inside others first, then what states do, then the transitions. A patch adds
+them to a machine as it adds transitions, and removes them by what tells them
+apart: `state Paused` (with the states inside it, and everything that names
+them), `entering Running`, `on tick, Delivering stays`.
+
+The state of an object, for its callers and in a database, is the innermost
+one (`Delivering`). Every target gets the machine made flat, so nothing in
+the generated code is new. [State machines: what they
+mean](../reference/state-machines.md) gives the exact meaning, what the gate
+checks and proves of it, and what changing the nesting does to stored
+objects.
+
 ## Associations
 
 ```tuml

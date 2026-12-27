@@ -1,0 +1,26 @@
+Model Entering005, version 1.
+> Written for the case Entering 005 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> A transition into the innermost of nested states enters those around it
+> first.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - entry s1: integer from 0 to 30, initially 0
+    > When `S1(entry)` last ran, counted in steps.
+  - entry s11: integer from 0 to 30, initially 0
+    > When `S1.1(entry)` last ran, counted in steps.
+  - entry s111: integer from 0 to 30, initially 0
+    > When `S1.1.1(entry)` last ran, counted in steps.
+  - effect t2: integer from 0 to 30, initially 0
+    > When `T2(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1
+  - inside S1: S11 (initial)
+  - inside S11: S111 (initial), Final111 (final)
+  - entering S1, set the steps to the steps plus 1 and set the entry s1 to the steps plus 1
+  - entering S11, set the steps to the steps plus 1 and set the entry s11 to the steps plus 1
+  - entering S111, set the steps to the steps plus 1 and set the entry s111 to the steps plus 1
+  - on start, Waiting becomes S111 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t2 to the steps plus 1
+  - when finished, S111 becomes Final111

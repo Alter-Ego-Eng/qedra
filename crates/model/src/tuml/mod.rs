@@ -390,7 +390,7 @@ pub use print::{Detail, Element, ElementKind, PrintError, article, summary};
 /// grammar of the language (step 56a).
 pub(crate) use printed::collected;
 pub use printed::{
-    attribute_type, code_line, condition_text, elements, end_line, format_text, guard_condition,
+    action_text, attribute_type, code_line, condition_text, elements, end_line, format_text, guard_condition,
     header, instance_text, query_text, rule_condition, text_maximum, trace_item, transition_label,
     value_text,
 };

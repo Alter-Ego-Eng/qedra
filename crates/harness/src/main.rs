@@ -597,9 +597,11 @@ fn explain_model(found: &Found, run: &Run) -> Result<()> {
     show(found, Format::Text, run)
 }
 
-/// `qed export --ocl FILE.tuml`.
+/// `qed export --ocl FILE.tuml`: OCL's contracts are of one event each, so a
+/// machine with states inside others is written flat.
 fn export_ocl(file: &str) -> Result<()> {
-    print!("{}", qed_ocl::export(&load_model(file)?)?);
+    let model = qed_model::nested::flat_as_written(&load_model(file)?);
+    print!("{}", qed_ocl::export(&model)?);
     Ok(())
 }
 

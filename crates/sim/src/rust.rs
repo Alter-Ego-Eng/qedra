@@ -12,7 +12,7 @@ use std::process::Command;
 
 use qed_cartridge_api::rust::{ident, pascal, snake};
 
-use crate::c::{Report, first_difference, tests};
+use crate::c::{Difference, Report, first_difference, tests};
 use crate::process::{COMPILE_LIMIT, run_within};
 use crate::{Limits, Sim};
 
@@ -85,10 +85,28 @@ pub fn driver(sim: &Sim<'_>, krate: &str) -> Result<String, String> {
 /// Run the tests derived from the model on the generated `no_std` Rust
 /// crate in `dir` (its `Cargo.toml` and `src/lib.rs`).
 pub fn conform(sim: &Sim<'_>, dir: &Path, limits: Limits) -> Result<Report, String> {
+    let t = tests(sim, limits);
+    let difference = run(sim, dir, &t.cases)?;
+    Ok(Report {
+        tests: t.cases.len(),
+        steps: t.cases.iter().map(|(_, e)| e.len()).sum(),
+        fired: t.fired,
+        fired_ids: t.fired_ids.clone(),
+        transitions: t.transitions,
+        difference,
+    })
+}
+
+/// Run these tests ([`crate::script`]) on the generated `no_std` Rust crate
+/// in `dir`: the first step where it differs.
+pub fn run(
+    sim: &Sim<'_>,
+    dir: &Path,
+    cases: &[(String, Vec<String>)],
+) -> Result<Option<Difference>, String> {
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml"))
         .map_err(|e| format!("{}: {e}", dir.join("Cargo.toml").display()))?;
     let krate = crate_name(&manifest).ok_or("Cargo.toml names no package")?;
-    let t = tests(sim, limits);
     let work =
         std::env::temp_dir().join(format!("qed-conform-rust-{}-{krate}", std::process::id()));
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
@@ -128,17 +146,10 @@ pub fn conform(sim: &Sim<'_>, dir: &Path, limits: Limits) -> Result<Report, Stri
                 String::from_utf8_lossy(&out.stderr)
             ));
         }
-        first_difference(&exe, &t.cases)
+        first_difference(&exe, cases)
     })();
     let _ = std::fs::remove_dir_all(&work);
-    Ok(Report {
-        tests: t.cases.len(),
-        steps: t.cases.iter().map(|(_, e)| e.len()).sum(),
-        fired: t.fired,
-        fired_ids: t.fired_ids.clone(),
-        transitions: t.transitions,
-        difference: result?,
-    })
+    result
 }
 
 #[cfg(test)]

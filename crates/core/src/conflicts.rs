@@ -203,7 +203,10 @@ pub fn unrecorded(
             .iter()
             .filter(|c| c.kind != Kind::Added && c.element().owner == owner)
             .filter(|c| match c.element().kind {
-                ElementKind::StateMachine | ElementKind::State | ElementKind::Transition => machine,
+                ElementKind::StateMachine
+                | ElementKind::State
+                | ElementKind::Action
+                | ElementKind::Transition => machine,
                 ElementKind::Rule | ElementKind::Derived => false,
                 _ => !machine,
             })

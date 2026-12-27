@@ -100,6 +100,7 @@ pub fn positions(doc: &Document) -> SourceMap {
                 name,
                 context,
                 states,
+                actions,
                 transitions,
                 ..
             } => {
@@ -108,13 +109,16 @@ pub fn positions(doc: &Document) -> SourceMap {
                 for s in states {
                     put(format!("{sm}.{}", s.name.text), s.name.pos);
                 }
+                for a in actions {
+                    put(format!("{sm}[{}]", a.words()), a.pos);
+                }
                 for t in transitions {
                     let id = super::names::transition_id(
                         &sm,
                         &t.source.text,
                         &t.target.text,
                         &camel(&t.event.words),
-                        t.after,
+                        t.way(),
                     );
                     put(id, t.pos);
                 }

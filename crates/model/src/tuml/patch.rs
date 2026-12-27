@@ -8,8 +8,10 @@
 
 use super::Error;
 use super::lexer::Pos;
-use super::names::{camel, trigger_words};
-use super::syntax::{Decl, Document, Ident, MachineItem, Name, Op, Patch, TraceItem, TypeItem};
+use super::names::{camel, move_words, trigger_words};
+use super::syntax::{
+    self, Decl, Document, Ident, MachineItem, Name, Op, Patch, StateDecl, TraceItem, TypeItem,
+};
 
 mod instances;
 mod kinds;
@@ -434,11 +436,12 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             name,
             context,
             states,
+            actions,
             transitions,
             description,
         } => match find_machine_of(doc, &context.text) {
             None => {
-                if states.is_empty() {
+                if !own_states(states) {
                     return Err(Error::at(
                         name.pos,
                         format!(
@@ -453,6 +456,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
                 let Decl::StateMachine {
                     name: old_name,
                     states: old_states,
+                    actions: old_actions,
                     transitions: old_transitions,
                     description: old_description,
                     ..
@@ -479,28 +483,46 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
                             format!("{} is already a state of {}", s.name.text, name.text),
                         ));
                     }
-                    if s.initial && old_states.iter().any(|o| o.initial) {
+                    let around = |s: &StateDecl| s.container.as_ref().map(|c| c.text.clone());
+                    if s.initial
+                        && old_states
+                            .iter()
+                            .any(|o| o.initial && around(o) == around(s))
+                    {
                         return Err(Error::at(
                             s.name.pos,
                             format!(
                                 "{} already has an initial state; use \"Replace:\" to change it",
-                                name.text
+                                around(s).unwrap_or_else(|| name.text.clone())
                             ),
                         ));
                     }
                     old_states.push(s.clone());
                 }
+                for a in actions {
+                    if old_actions.iter().any(|o| o.words() == a.words()) {
+                        return Err(Error::at(
+                            a.pos,
+                            format!(
+                                "\"{}\" already says what is done; remove it first (\"Remove from state machine {} for …\") to change it",
+                                a.words(),
+                                name.text
+                            ),
+                        ));
+                    }
+                    old_actions.push(a.clone());
+                }
                 for t in transitions {
                     let key = (
                         camel(&t.event.words),
-                        t.after,
+                        t.way(),
                         &t.source.text,
                         &t.target.text,
                     );
                     if old_transitions.iter().any(|o| {
                         (
                             camel(&o.event.words),
-                            o.after,
+                            o.way(),
                             &o.source.text,
                             &o.target.text,
                         ) == key
@@ -508,10 +530,9 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
                         return Err(Error::at(
                             t.pos,
                             format!(
-                                "\"{}, {} becomes {}\" already exists; use \"Replace:\" to change it",
-                                trigger_words(&camel(&t.event.words), t.after),
-                                t.source.text,
-                                t.target.text
+                                "\"{}, {}\" already exists; use \"Replace:\" to change it",
+                                trigger_words(&camel(&t.event.words), t.way()),
+                                move_words(&t.source.text, &t.target.text, t.way())
                             ),
                         ));
                     }
@@ -694,7 +715,7 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             states,
             ..
         } => {
-            if states.is_empty() {
+            if !own_states(states) {
                 return Err(Error::at(
                     name.pos,
                     "a replacing state machine needs its \"- states:\" line",
@@ -881,6 +902,7 @@ fn remove_from_machine(decl: &mut Decl, item: &MachineItem) -> Result<(), Error>
     let Decl::StateMachine {
         name,
         states,
+        actions,
         transitions,
         ..
     } = decl
@@ -894,41 +916,69 @@ fn remove_from_machine(decl: &mut Decl, item: &MachineItem) -> Result<(), Error>
                 return Err(not_found_state(s, &name.text, names));
             };
             states.remove(k);
-            // Transitions cannot exist without both of their states.
-            transitions.retain(|t| t.source.text != s.text && t.target.text != s.text);
+            // The states inside it go with it, and so do theirs. Neither
+            // transitions nor what a state does can exist without the state.
+            let mut gone = vec![s.text.clone()];
+            let mut i = 0;
+            while let Some(around) = gone.get(i).cloned() {
+                i += 1;
+                states.retain(|o| {
+                    let inside = o.container.as_ref().is_some_and(|c| c.text == around);
+                    if inside {
+                        gone.push(o.name.text.clone());
+                    }
+                    !inside
+                });
+            }
+            transitions
+                .retain(|t| !gone.contains(&t.source.text) && !gone.contains(&t.target.text));
+            actions.retain(|a| !gone.contains(&a.state.text));
+        }
+        MachineItem::Action { leaving, state } => {
+            let wanted = syntax::action_words(*leaving, &state.text);
+            let Some(k) = actions.iter().position(|a| a.words() == wanted) else {
+                let names = actions.iter().map(|a| format!("\"{}\"", a.words()));
+                return Err(Error::at(
+                    state.pos,
+                    format!(
+                        "{} says nothing for \"{wanted}\"; it says what is done for: {}",
+                        name.text,
+                        list(names)
+                    ),
+                ));
+            };
+            actions.remove(k);
         }
         MachineItem::Transition {
             event,
-            after,
+            way,
             source,
             target,
             pos,
         } => {
-            let key = (camel(&event.words), *after, &source.text, &target.text);
+            let key = (camel(&event.words), *way, &source.text, &target.text);
             let Some(k) = transitions.iter().position(|o| {
                 (
                     camel(&o.event.words),
-                    o.after,
+                    o.way(),
                     &o.source.text,
                     &o.target.text,
                 ) == key
             }) else {
                 let names = transitions.iter().map(|o| {
                     format!(
-                        "\"{}, {} becomes {}\"",
-                        trigger_words(&camel(&o.event.words), o.after),
-                        o.source.text,
-                        o.target.text
+                        "\"{}, {}\"",
+                        trigger_words(&camel(&o.event.words), o.way()),
+                        move_words(&o.source.text, &o.target.text, o.way())
                     )
                 });
                 return Err(Error::at(
                     *pos,
                     format!(
-                        "{} has no transition \"{}, {} becomes {}\"; its transitions are: {}",
+                        "{} has no transition \"{}, {}\"; its transitions are: {}",
                         name.text,
-                        trigger_words(&camel(&event.words), *after),
-                        source.text,
-                        target.text,
+                        trigger_words(&camel(&event.words), *way),
+                        move_words(&source.text, &target.text, *way),
                         list(names)
                     ),
                 ));
@@ -937,6 +987,12 @@ fn remove_from_machine(decl: &mut Decl, item: &MachineItem) -> Result<(), Error>
         }
     }
     Ok(())
+}
+
+/// Whether the states of the machine itself are given, not only some inside
+/// others.
+fn own_states(states: &[StateDecl]) -> bool {
+    states.iter().any(|s| s.container.is_none())
 }
 
 fn not_found_state(s: &Ident, machine: &str, names: impl Iterator<Item = String>) -> Error {

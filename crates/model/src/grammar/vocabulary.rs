@@ -2,6 +2,7 @@
 //! heads of what it may replace.
 
 use super::*;
+use crate::tuml::names::{Way, move_words, trigger_words};
 
 /// Removal and replacement targets restricted to the elements of `m`.
 pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
@@ -48,23 +49,19 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
                 .collect();
             for t in &sm.transitions {
                 let mut g = Vec::new();
-                match t.after {
-                    Some(ms) => {
-                        g.push(lit("after"));
-                        g.extend(crate::tuml::names::duration_words(ms).split(' ').map(lit));
-                    }
-                    None => {
-                        g.push(lit("on"));
-                        g.extend(words(&t.event.name).split(' ').map(lit));
-                    }
-                }
-                g.extend([
-                    lit(","),
-                    lit(last_segment(&t.source)),
-                    lit("becomes"),
-                    lit(last_segment(&t.target)),
-                ]);
+                let way = Way::of(t);
+                let trigger = trigger_words(&t.event.name, way);
+                g.extend(trigger.split(' ').map(lit));
+                g.push(lit(","));
+                let (source, target) = (last_segment(&t.source), last_segment(&t.target));
+                g.extend(move_words(source, target, way).split(' ').map(lit));
                 sm_items.push(seq(g));
+            }
+            for s in &sm.states {
+                let does = [("entering", &s.entry), ("leaving", &s.exit)];
+                for (when, _) in does.iter().filter(|d| d.1.is_some()) {
+                    sm_items.push(seq(vec![lit(when), lit(&s.name)]));
+                }
             }
             removals.push(seq(vec![
                 phrase("state machine"),
@@ -177,7 +174,7 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
                 lit(":"),
                 d(),
                 r("states"),
-                star(r("transition")),
+                star(r("machine_part")),
             ]));
         }
     }

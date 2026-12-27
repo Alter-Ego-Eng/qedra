@@ -107,6 +107,14 @@ pub(crate) fn id_of(class: &str, fields: &Value, within: &[String]) -> Option<St
     }
 }
 
+/// The id of what a state does when it is entered or left, an attribute of
+/// the state (`Pump.Therapy[entering Running]`).
+pub(crate) fn action_id(attribute: &str, state: &str) -> String {
+    let (machine, name) = state.rsplit_once('.').unwrap_or(("", state));
+    let words = qed_model::tuml::syntax::action_words(attribute == "exit", name);
+    format!("{machine}[{words}]")
+}
+
 /// Every reference of the model, in the order it is written.
 pub(crate) fn references(subject: &Subject) -> Vec<Reference> {
     let model = serde_json::to_value(&subject.all).unwrap_or(Value::Null);
@@ -189,7 +197,19 @@ fn collect(
             }));
         } else if let TypeRef::ClassTypeRef { target } = &a.r#type {
             for x in here {
+                let action = (target == "StateAction")
+                    .then(|| fields.get("id").and_then(Value::as_str))
+                    .flatten()
+                    .map(|state| action_id(&a.name, state))
+                    .filter(|id| located(id));
+                let inside = action.is_some();
+                if let Some(id) = action {
+                    within.insert(0, id);
+                }
                 collect(meta, target, x, located, within, out);
+                if inside {
+                    within.remove(0);
+                }
             }
         }
     }

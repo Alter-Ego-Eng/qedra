@@ -15,7 +15,7 @@ status=0
 
 scripts/check-proofs.sh || { echo "FAIL: the proofs of the Lean gate"; status=1; }
 
-for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/gate/*.tuml; do
+for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/infusion.tuml model/pssm/*.tuml model/fixtures/gate/*.tuml; do
   if QED_CHECK=$gate "$qed" check "$f" >/dev/null; then echo "pass: $f"
   else echo "FAIL (expected to pass): $f"; status=1; fi
 done

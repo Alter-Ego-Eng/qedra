@@ -620,12 +620,43 @@ pub enum ModelRule {
     /// `R.InitialRule`; one that reads the value in a quantifier, a sum or a
     /// call is not looked into. A true finding (`Optional.required_sound`)
     RRequired,
+    /// Element: state.
+    /// Proof: sound.
+    /// an inner state is inside a state of the machine that starts in one
+    /// of its inner states, no state is inside itself, and a final state
+    /// has no inner states
+    SMNested,
+    /// Element: transition.
+    /// Proof: sound.
+    /// the state a transition moves to without leaving its source (`Running
+    /// stays and moves to Delivering`) is inside the source
+    SMInside,
+    /// Element: transition.
+    /// Proof: sound.
+    /// the transitions `when finished` that follow an event come to an end:
+    /// the states they pass through never come back to one passed before,
+    /// and a new object does not start in a finished state that a
+    /// transition leaves
+    SMFinished,
+    /// Element: transition or state.
+    /// Proof: sound.
+    /// what an event does in turn (leaving states, the transition, entering
+    /// states) reads only values it knows: no action reads or changes an
+    /// attribute that an earlier action of the same event set to the
+    /// result of an operation outside the model or one that may refuse, or
+    /// reads a list that an earlier action changed
+    SMSequence,
+    /// Element: state.
+    /// Proof: sound.
+    /// entering the states a new object starts in only gives its attributes
+    /// values known beforehand: an object is made with them
+    SMEntered,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 105] = [
+    pub const ALL: [Self; 110] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -731,6 +762,11 @@ impl ModelRule {
         Self::QWith,
         Self::RKind,
         Self::RRequired,
+        Self::SMNested,
+        Self::SMInside,
+        Self::SMFinished,
+        Self::SMSequence,
+        Self::SMEntered,
     ];
 
     /// The value's name in the model.
@@ -841,6 +877,11 @@ impl ModelRule {
             Self::QWith => "QWith",
             Self::RKind => "RKind",
             Self::RRequired => "RRequired",
+            Self::SMNested => "SMNested",
+            Self::SMInside => "SMInside",
+            Self::SMFinished => "SMFinished",
+            Self::SMSequence => "SMSequence",
+            Self::SMEntered => "SMEntered",
         }
     }
 
@@ -1159,6 +1200,21 @@ impl ModelRule {
             }
             Self::RRequired => {
                 "Element: rule; a warning.\nProof: true finding.\nan object without an optional value of its class can meet the rule: a\ncomparison that reads a value not given does not hold, so `the level is\nat least 3` makes an optional level required, and a service refuses to\ncreate an object without one. Say `the level is absent or …`, or leave\nout `optional`. A rule that no new object meets at all is\n`R.InitialRule`; one that reads the value in a quantifier, a sum or a\ncall is not looked into. A true finding (`Optional.required_sound`)"
+            }
+            Self::SMNested => {
+                "Element: state.\nProof: sound.\nan inner state is inside a state of the machine that starts in one\nof its inner states, no state is inside itself, and a final state\nhas no inner states"
+            }
+            Self::SMInside => {
+                "Element: transition.\nProof: sound.\nthe state a transition moves to without leaving its source (`Running\nstays and moves to Delivering`) is inside the source"
+            }
+            Self::SMFinished => {
+                "Element: transition.\nProof: sound.\nthe transitions `when finished` that follow an event come to an end:\nthe states they pass through never come back to one passed before,\nand a new object does not start in a finished state that a\ntransition leaves"
+            }
+            Self::SMSequence => {
+                "Element: transition or state.\nProof: sound.\nwhat an event does in turn (leaving states, the transition, entering\nstates) reads only values it knows: no action reads or changes an\nattribute that an earlier action of the same event set to the\nresult of an operation outside the model or one that may refuse, or\nreads a list that an earlier action changed"
+            }
+            Self::SMEntered => {
+                "Element: state.\nProof: sound.\nentering the states a new object starts in only gives its attributes\nvalues known beforehand: an object is made with them"
             }
         }
     }
