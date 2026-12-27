@@ -1,292 +1,33 @@
-//! Python expressions laid out as `ruff format` lays them out (88 columns,
-//! or the profile's `line_length`), for the Python cartridges,
-//! so the generated package is already formatted: no formatter runs when
-//! generating, and the output is the same everywhere.
-//!
-//! An expression that fits on its line stays there. Otherwise its last
-//! brackets open a block: the arguments of a call or a subscript on one
-//! indented line when they fit, else (and always for the items of a tuple
-//! or a list) one item per line with a trailing comma, each laid out the
-//! same way. A single item gets no comma (except a one-item tuple's own),
-//! and a comprehension puts its `for` clause on a line of its own. A long
-//! text is split at its spaces, in parentheses.
+//! The Python the cartridges still lay out themselves, as `ruff format` does
+//! at 88 columns: imports, a list and a docstring, for the modules that are
+//! not made by a transformation. Everything else is printed by the grammar
+//! `model/grammar/python.print.ebnf` (step 56c).
 
-use std::cell::Cell;
 use std::fmt::Write as _;
 
 /// The widest line of ruff's default layout.
 pub const WIDTH: usize = 88;
 
-thread_local! {
-    static LINE: Cell<usize> = const { Cell::new(WIDTH) };
-}
-
-/// The widest line of the package being generated.
-pub fn width() -> usize {
-    LINE.with(Cell::get)
-}
-
-/// Runs `f` with lines of at most `w` characters (the profile's
-/// `line_length`), then restores the width: the output depends on the
-/// input only.
-pub fn with_width<T>(w: usize, f: impl FnOnce() -> T) -> T {
-    let old = LINE.with(|l| l.replace(w));
-    let out = f();
-    LINE.with(|l| l.set(old));
-    out
-}
-
-/// An expression, as far as its layout goes.
-#[derive(Clone, Debug)]
-pub enum Py {
-    /// Text that is never broken: a name, a literal.
-    Atom(String),
-    /// `head(items)`, `head[items]`, `(items)`: `open` ends with the bracket.
-    Group {
-        open: String,
-        items: Vec<Py>,
-        close: &'static str,
-        /// A one-item tuple: its comma stays.
-        tuple: bool,
-        /// A tuple or a list: never its items on one indented line.
-        literal: bool,
-    },
-    /// `name=value`, `key: value`: the words before the value end with
-    /// their `=` or `: `.
-    Keyword(String, Box<Py>),
-    /// A text, given unescaped: split at its spaces when it is too long.
-    Text(String),
-    /// `element for x in xs`, the contents of a comprehension.
-    For(Box<Py>, String),
-}
-
-impl From<String> for Py {
-    fn from(s: String) -> Py {
-        Py::Atom(s)
-    }
-}
-
-impl From<&str> for Py {
-    fn from(s: &str) -> Py {
-        Py::Atom(s.to_string())
-    }
-}
-
-/// `head(a, b)`.
-pub fn call(head: &str, items: Vec<Py>) -> Py {
-    Py::Group {
-        open: format!("{head}("),
-        items,
-        close: ")",
-        tuple: false,
-        literal: false,
-    }
-}
-
-/// `(a, b)`, `(a,)`.
-pub fn tuple(items: Vec<Py>) -> Py {
-    Py::Group {
-        tuple: items.len() == 1,
-        open: "(".into(),
-        items,
-        close: ")",
-        literal: true,
-    }
-}
-
-/// `head[a, b]`.
-pub fn subscript(head: &str, items: Vec<Py>) -> Py {
-    Py::Group {
-        open: format!("{head}["),
-        items,
-        close: "]",
-        tuple: false,
-        literal: false,
-    }
-}
-
-/// `{a, b}`: a set, or a dictionary of [`pair`]s.
-pub fn set(items: Vec<Py>) -> Py {
-    Py::Group {
-        open: "{".into(),
-        items,
-        close: "}",
-        tuple: false,
-        literal: true,
-    }
-}
-
-/// `[a, b]`.
-pub fn list(items: Vec<Py>) -> Py {
-    Py::Group {
-        open: "[".into(),
-        items,
-        close: "]",
-        tuple: false,
-        literal: true,
-    }
-}
-
-/// `name=value`.
-pub fn keyword(name: &str, value: impl Into<Py>) -> Py {
-    Py::Keyword(format!("{name}="), Box::new(value.into()))
-}
-
-/// `key: value`, an item of a dictionary or a parameter with its type.
-pub fn pair(key: &str, value: impl Into<Py>) -> Py {
-    Py::Keyword(format!("{key}: "), Box::new(value.into()))
-}
-
-/// A text as a literal, split when it is too long.
-pub fn text(s: &str) -> Py {
-    Py::Text(s.to_string())
-}
-
 /// A Python string literal, as `ruff format` quotes it.
 pub use qed_model::grammar::python::literal as lit;
 
-/// `[element for clause]`.
-pub fn list_for(element: Py, clause: &str) -> Py {
-    Py::Group {
-        open: "[".into(),
-        items: vec![Py::For(Box::new(element), clause.to_string())],
-        close: "]",
-        tuple: false,
-        literal: false,
-    }
-}
-
-/// `head(element for clause)`: a generator, the only argument.
-pub fn call_for(head: &str, element: Py, clause: &str) -> Py {
-    call(head, vec![Py::For(Box::new(element), clause.to_string())])
-}
-
-impl Py {
-    /// On one line.
-    pub fn flat(&self) -> String {
-        match self {
-            Py::Atom(s) => s.clone(),
-            Py::Group {
-                open,
-                items,
-                close,
-                tuple,
-                ..
-            } => format!(
-                "{open}{}{}{close}",
-                join(items),
-                if *tuple { "," } else { "" }
-            ),
-            Py::Text(s) => lit(s),
-            Py::Keyword(name, value) => format!("{name}{}", value.flat()),
-            Py::For(element, clause) => format!("{} for {clause}", element.flat()),
-        }
-    }
-}
-
-fn join(items: &[Py]) -> String {
-    items.iter().map(Py::flat).collect::<Vec<_>>().join(", ")
-}
-
 fn fits(line: &str) -> bool {
-    line.chars().count() <= width()
+    line.chars().count() <= WIDTH
 }
 
-/// The lines of `prefix` + the expression + `suffix` at `indent`, each
-/// ending with a newline.
-pub fn lines(e: &Py, indent: &str, prefix: &str, suffix: &str) -> String {
-    let one = format!("{indent}{prefix}{}{suffix}", e.flat());
+/// `head[a, b]`: on one line when it fits, else one item a line (a lone
+/// item without a comma).
+pub fn list(head: &str, items: &[String]) -> String {
+    let one = format!("{head}[{}]", items.join(", "));
     if fits(&one) {
         return one + "\n";
     }
-    match e {
-        Py::Atom(_) => one + "\n",
-        Py::Keyword(name, value) => lines(value, indent, &format!("{prefix}{name}"), suffix),
-        Py::Text(s) => split(s, indent, prefix, suffix),
-        Py::For(element, clause) => {
-            let mut s = lines(element, indent, prefix, "");
-            let _ = writeln!(s, "{indent}for {clause}{suffix}");
-            s
-        }
-        Py::Group {
-            open,
-            items,
-            close,
-            tuple,
-            literal,
-        } => {
-            let inner = format!("{indent}    ");
-            let mut s = format!("{indent}{prefix}{open}\n");
-            match &items[..] {
-                [] => {}
-                [only] => s.push_str(&lines(only, &inner, "", if *tuple { "," } else { "" })),
-                _ => {
-                    let body = format!("{inner}{}", join(items));
-                    if !literal && fits(&body) {
-                        let _ = writeln!(s, "{body}");
-                    } else {
-                        for item in items {
-                            s.push_str(&lines(item, &inner, "", ","));
-                        }
-                    }
-                }
-            }
-            let _ = writeln!(s, "{indent}{close}{suffix}");
-            s
-        }
+    let mut s = format!("{head}[\n");
+    let comma = if items.len() == 1 { "" } else { "," };
+    for i in items {
+        let _ = writeln!(s, "    {i}{comma}");
     }
-}
-
-/// A text too long for its line: in parentheses on one line, or on several,
-/// each ending with the space it was split at.
-fn split(s: &str, indent: &str, prefix: &str, suffix: &str) -> String {
-    let inner = format!("{indent}    ");
-    let mut out = format!("{indent}{prefix}(\n");
-    for part in qed_model::grammar::python::literals(s, inner.len(), width()).lines() {
-        let _ = writeln!(out, "{inner}{part}");
-    }
-    let _ = writeln!(out, "{indent}){suffix}");
-    out
-}
-
-/// `name: type = default` at `indent`, a field of a class: when only the
-/// default passes the end of the line, it is what goes in parentheses.
-pub fn field(indent: &str, name: &str, ty: Py, default: Option<&str>) -> String {
-    let typed = pair(name, ty);
-    let Some(default) = default else {
-        return statement(indent, "", &typed);
-    };
-    let head = format!("{indent}{} = ", typed.flat());
-    if !fits(&format!("{head}{default}")) && fits(&format!("{head}(")) {
-        return format!("{head}(\n{indent}    {default}\n{indent})\n");
-    }
-    lines(&typed, indent, "", &format!(" = {default}"))
-}
-
-/// A function's `def` line at `indent`: on one line when it fits, else its
-/// parameters on one indented line, else one per line with a trailing
-/// comma, each with its default (empty: none) after its type.
-pub fn def(indent: &str, name: &str, params: &[(Py, String)], result: &str) -> String {
-    let flat: Vec<String> = params
-        .iter()
-        .map(|(p, default)| p.flat() + default)
-        .collect();
-    let one = format!("{indent}def {name}({}) -> {result}:", flat.join(", "));
-    if fits(&one) {
-        return one + "\n";
-    }
-    let inner = format!("{indent}    ");
-    let body = format!("{inner}{}", flat.join(", "));
-    let mut s = format!("{indent}def {name}(\n");
-    // A lone parameter keeps its comma.
-    if fits(&body) && params.len() > 1 {
-        let _ = writeln!(s, "{body}");
-    } else {
-        for (p, default) in params {
-            s.push_str(&lines(p, &inner, "", &format!("{default},")));
-        }
-    }
-    let _ = writeln!(s, "{indent}) -> {result}:");
+    s.push_str("]\n");
     s
 }
 
@@ -308,7 +49,7 @@ pub fn import_from(module: &str, names: &[String]) -> String {
 /// A docstring at `indent`, wrapped to the line width
 /// ([`qed_model::grammar::python::docstring`]).
 pub fn doc(text: &str, indent: &str) -> String {
-    let lines = qed_model::grammar::python::docstring(text, indent.len(), width());
+    let lines = qed_model::grammar::python::docstring(text, indent.len(), WIDTH);
     lines
         .lines()
         .map(|l| match l {
@@ -318,54 +59,9 @@ pub fn doc(text: &str, indent: &str) -> String {
         .collect()
 }
 
-/// A statement: `prefix` + the expression at `indent`.
-pub fn statement(indent: &str, prefix: &str, e: &Py) -> String {
-    lines(e, indent, prefix, "")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_long_set_has_one_item_per_line() {
-        let names: Vec<Py> = (1..=9).map(|n| Py::from(format!("\"Class{n}\""))).collect();
-        let set = call("frozenset", vec![self::set(names)]);
-        let out = lines(&set, "        ", "", ",");
-        assert!(
-            out.starts_with("        frozenset(\n            {\n                \"Class1\",\n"),
-            "{out}"
-        );
-        assert!(out.ends_with("            }\n        ),\n"), "{out}");
-        // Wider lines: on one line.
-        let wide = with_width(200, || lines(&set, "        ", "", ","));
-        assert_eq!(wide.lines().count(), 1, "{wide}");
-        assert_eq!(width(), WIDTH);
-    }
-
-    #[test]
-    fn a_long_text_is_split_at_its_spaces() {
-        let field = |s: &str| lines(&keyword("description", text(s)), "        ", "", ",");
-        assert_eq!(field("Short."), "        description=\"Short.\",\n");
-        // It fits alone on its line: one literal.
-        let one = "Rounding: how a label rounds its value; one of Down, Nearest, Up, x.";
-        assert_eq!(
-            field(one),
-            format!("        description=(\n            \"{one}\"\n        ),\n")
-        );
-        let long = format!("{one} It \"never\" rounds twice.");
-        let out = field(&long);
-        assert!(out.lines().all(|l| l.chars().count() <= WIDTH), "{out}");
-        let joined: String = out
-            .lines()
-            .filter_map(|l| {
-                let l = l.trim();
-                let quote = l.chars().next().filter(|c| "'\"".contains(*c))?;
-                l.strip_prefix(quote)?.strip_suffix(quote)
-            })
-            .collect();
-        assert_eq!(joined, long);
-    }
 
     #[test]
     fn a_literal_escapes_as_few_quotes_as_it_can() {
@@ -399,68 +95,5 @@ mod tests {
             assert!(!plain.contains("\"\"\""), "{out}");
             assert!(!plain.ends_with(['"', '\\']), "{out}");
         }
-    }
-
-    #[test]
-    fn as_ruff_lays_them_out() {
-        let filter = |field: &str, value: &str| {
-            call(
-                "query.where",
-                vec![keyword(
-                    "filter",
-                    call(
-                        "FieldFilter",
-                        vec![field.into(), "\">=\"".into(), value.into()],
-                    ),
-                )],
-            )
-        };
-        assert_eq!(
-            statement("        ", "query = ", &filter("\"seconds\"", "minimum")),
-            "        query = query.where(filter=FieldFilter(\"seconds\", \">=\", minimum))\n"
-        );
-        assert_eq!(
-            statement(
-                "        ",
-                "query = ",
-                &filter("\"observed\"", "another_quite_long_parameter_name_too_lo")
-            ),
-            "        query = query.where(\n            filter=FieldFilter(\n                \"observed\", \">=\", another_quite_long_parameter_name_too_lo\n            )\n        )\n"
-        );
-        assert_eq!(
-            statement(
-                "        ",
-                "query = ",
-                &filter(
-                    "\"measured_value_in_some_unit\"",
-                    "very_long_parameter_name_for_testing"
-                )
-            ),
-            "        query = query.where(\n            filter=FieldFilter(\n                \"measured_value_in_some_unit\",\n                \">=\",\n                very_long_parameter_name_for_testing,\n            )\n        )\n"
-        );
-        let wrap = list_for(
-            call(
-                "_wrap",
-                vec![
-                    "model.EXPERIMENTAL_OBSERVATION".into(),
-                    "ExperimentalObservation".into(),
-                    "snap".into(),
-                ],
-            ),
-            "snap in query.stream()",
-        );
-        assert_eq!(
-            statement("        ", "return ", &wrap),
-            "        return [\n            _wrap(model.EXPERIMENTAL_OBSERVATION, ExperimentalObservation, snap)\n            for snap in query.stream()\n        ]\n"
-        );
-        assert_eq!(
-            lines(
-                &tuple(vec!["Value(name=\"a\")".into()]),
-                "    ",
-                "\"q\": ",
-                ","
-            ),
-            "    \"q\": (Value(name=\"a\"),),\n"
-        );
     }
 }

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-tool-server-contracts/before.tuml",
+  "change": "Take what holds of a value from the package Contracts, which stores of documents use too (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for ToolServer, version 1.\n\nUse Contracts.\n\nRemove ValueKind.\n\nRemove ContractValue.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

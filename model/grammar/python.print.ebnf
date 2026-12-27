@@ -6,8 +6,9 @@
    it fits, else one item a line. PYTHON_DOC is a docstring wrapped to the
    line (as after four spaces at least), PYTHON_MODULE_DOC that of a module;
    neither can be closed by its text. PYTHON_STRING is a text in quotes, and
-   PYTHON_PARTS one in several texts, one a line, split at its spaces; WORD
-   is written as it is. *)
+   PYTHON_PARTS one in several texts, one a line, split at its spaces;
+   PYTHON_PATTERN is a regular expression, in a raw text when it holds no
+   quote; WORD is written as it is. *)
 
 ? indentation 4 ?
 ? width 88 ?
@@ -46,9 +47,29 @@ item returns Item =
         ? newline ? ? indent ? [ documentation=PYTHON_DOC ? newline ? ] { body+=item } ? dedent ?
     | #StatementItem [ keyword=WORD ] value=expression ? newline ?
     | #BlockItem head=WORD ? newline ? ? indent ? { body+=item } ? dedent ?
+    | #RoutineItem signature ? indent ? [ documentation=PYTHON_DOC ? newline ? ] { body+=item } ? dedent ?
+    | #EitherItem either
     | #LineItem text=WORD ? newline ?
     | #FixedPart text=WORD ? newline ?
     | #BlankLine ? newline ? ;
+
+(* The first line of a function whose parameters are given as written: on
+   its line when it fits, else its parameters on one line of their own, else
+   one a line. *)
+signature returns RoutineItem =
+      ? fits ? "def" name=WORD ? glue ? "(" ? glue ?
+        [ parameters+=WORD { ? glue ? "," parameters+=WORD } ]
+        ? glue ? ")" "->" result=WORD ? glue ? ":" ? newline ?
+    | ? fits ? "def" name=WORD ? glue ? "(" ? newline ?
+        ? indent ? parameters+=WORD { ? glue ? "," parameters+=WORD } ? newline ? ? dedent ?
+        ")" "->" result=WORD ? glue ? ":" ? newline ?
+    | "def" name=WORD ? glue ? "(" ? newline ?
+        ? indent ? { parameters+=WORD ? glue ? "," ? newline ? } ? dedent ?
+        ")" "->" result=WORD ? glue ? ":" ? newline ? ;
+
+either returns EitherItem =
+      ? fits ? preferred=item
+    | { others+=item } ;
 
 (* The parameters of a function: on its line when they fit, else on one
    line of their own, else one a line. *)
@@ -92,10 +113,12 @@ outside returns Expression =
 expression returns Expression =
       #Name text=WORD
     | #TextLiteral text=PYTHON_STRING
+    | #PatternLiteral text=PYTHON_PATTERN
     | #Prose prose
     | #Keyword name=WORD ? glue ? "=" ? glue ? value=expression
     | #TupleDisplay "(" ? glue ? tuple_items ? glue ? ")"
     | #ListDisplay "[" ? glue ? list_items ? glue ? "]"
+    | #SetDisplay "{" ? glue ? set_items ? glue ? "}"
     | #Subscript head=WORD ? glue ? "[" ? glue ? subscript_items ? glue ? "]"
     | #Call function=WORD ? glue ? "(" ? glue ? call_arguments ? glue ? ")"
     | #Paren "(" ? glue ? paren_inner ? glue ? ")"
@@ -104,7 +127,38 @@ expression returns Expression =
     | #Chain chain
     | #Conditional conditional
     | #Comprehension comprehension
-    | #Table "{" ? glue ? table_entries ? glue ? "}" ;
+    | #Table "{" ? glue ? table_entries ? glue ? "}"
+    | #OpenTable "{" ? newline ? ? indent ? { entries+=pair ? glue ? "," ? newline ? } ? dedent ? "}"
+    | #Plain inner=plain ;
+
+pair returns Pair = key=expression ? glue ? ":" value=expression ;
+
+(* An expression on its line, whatever its width. *)
+plain returns Expression =
+      #Name text=WORD
+    | #TextLiteral text=PYTHON_STRING
+    | #PatternLiteral text=PYTHON_PATTERN
+    | #Keyword name=WORD ? glue ? "=" ? glue ? value=plain
+    | #TupleDisplay "(" ? glue ? plain_tuple ? glue ? ")"
+    | #ListDisplay "[" ? glue ? plain_list ? glue ? "]"
+    | #Call function=WORD ? glue ? "(" ? glue ? plain_arguments ? glue ? ")"
+    | #Minus "-" ? glue ? operand=plain
+    | #Chain start=plain { links+=plain_link }
+    | #Table "{" ? glue ? plain_entries ? glue ? "}" ;
+
+plain_tuple returns TupleDisplay =
+      items+=plain ? glue ? "," items+=END
+    | [ items+=plain { ? glue ? "," items+=plain } ] ;
+
+plain_list returns ListDisplay = [ items+=plain { ? glue ? "," items+=plain } ] ;
+
+plain_arguments returns Call = [ arguments+=plain { ? glue ? "," arguments+=plain } ] ;
+
+plain_link returns Link = operator=operator operand=plain ;
+
+plain_entries returns Table = [ entries+=plain_entry { ? glue ? "," entries+=plain_entry } ] ;
+
+plain_entry returns Entry = key=PYTHON_STRING ? glue ? ":" value=plain ;
 
 prose returns Prose =
       ? fits ? ? group ? text=PYTHON_STRING ? end ?
@@ -120,6 +174,11 @@ tuple_items returns TupleDisplay =
 
 list_items returns ListDisplay =
       ? fits ? ? group ? [ items+=expression { ? glue ? "," items+=expression } ] ? end ?
+    | ? newline ? ? indent ? items+=expression items+=END ? newline ? ? dedent ?
+    | ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? } ? dedent ? ;
+
+set_items returns SetDisplay =
+      ? fits ? ? group ? items+=expression { ? glue ? "," items+=expression } ? end ?
     | ? newline ? ? indent ? items+=expression items+=END ? newline ? ? dedent ?
     | ? newline ? ? indent ? { items+=expression ? glue ? "," ? newline ? } ? dedent ? ;
 

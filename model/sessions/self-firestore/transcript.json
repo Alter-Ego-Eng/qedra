@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-firestore/before.tuml",
+  "change": "Describe the two files that Firestore reads beside a store, its security rules and its indexes, so that a grammar prints them whatever the language of the store (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Firestore, version 1.\n> The files that Google Cloud Firestore reads beside a store (roadmap step\n> 56c): who may read it directly (`firestore.rules`) and the indexes its\n> queries need (`firestore.indexes.json`), the same whatever the language of\n> the store. The transformation `model/transformations/firestore.tuml` makes\n> them from a store of documents (`document-store.tuml`), and\n> `model/grammar/firestore.print.ebnf` prints them.\n\nAdd:\n  A FirestoreFiles has:\n    - rules: RulesFile\n    - indexes: IndexFile\n\n  A RulesFile has:\n  > Which client may read which documents; no client ever writes.\n    - header: text\n    - model: text\n    - readable: boolean\n      > Whether clients read at all.\n    - claim: text\n      > The claim of a client's token that lists its roles.\n    - rules: list of RuleMatch\n\n  A RuleMatch has:\n  > The documents of a class, wherever they are.\n    - class name: text\n    - path: text\n      > Where they are, for the reader.\n    - collection: text\n    - variable: text\n    - readers: list of text\n      > The roles that may read them.\n\n  An IndexFile has:\n    - composites: list of CompositeIndex\n    - overrides: list of FieldOverride\n\n  An IndexScope is one of:\n    - Collection\n      > The documents of one collection.\n    - CollectionGroup\n      > Those of every collection of the same name.\n\n  A Direction is one of: Ascending, Descending.\n\n  A CompositeIndex has:\n  > An index of several fields.\n    - collection: text\n    - scope: IndexScope\n    - fields: list of IndexedField\n\n  An IndexedField has:\n    - path: text\n    - direction: Direction\n\n  A FieldOverride has:\n  > The indexes of one field, which take the place of its automatic ones.\n    - collection: text\n    - field: text\n    - directions: list of Direction\n      > In which directions it is read across every collection of the name,\n      > besides the automatic indexes, which stay.\n\n  A FieldRead has:\n  > A field read across every collection of a name, in one direction.\n    - collection: text\n    - field: text\n    - direction: Direction\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

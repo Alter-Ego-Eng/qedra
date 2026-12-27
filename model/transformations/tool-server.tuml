@@ -80,6 +80,10 @@ The chosen of an EnumTypeRef are the name of the literals of the Enum identified
 
 The chosen of a TypeRef are nothing.
 
+The enumeration of an EnumTypeRef is the name of the Enum identified by the target of the enum type ref.
+
+The enumeration of a TypeRef is nothing.
+
 The subject of an EnumTypeRef is the single line of the description of the Enum identified by the target of the enum type ref.
 
 The subject of a ClassTypeRef is the single line of the description of the Class identified by the target of the class type ref.
@@ -204,6 +208,7 @@ Make a ContractValue from a Parameter and an Operation:
   - fewest: the fewest of the parameter
   - capacity: the capacity of the parameter
   - choices: the chosen of the type of the parameter
+  - enumeration: the enumeration of the type of the parameter
   - optional: whether the parameter is equal to the result of the operation and the operation has a binding and the optional result of the binding of the operation is equal to true
   - holds: the held of the type of the parameter
   - kinds: the held kinds of the type of the parameter
@@ -231,6 +236,7 @@ Make a ContractValue from an Attribute:
   - fewest: (the lower of the multiplicity of the attribute if the listed of the attribute is equal to true and the lower of the multiplicity of the attribute is greater than 0, otherwise nothing)
   - capacity: (the upper of the multiplicity of the attribute if the listed of the attribute is equal to true, otherwise nothing)
   - choices: the chosen of the type of the attribute
+  - enumeration: the enumeration of the type of the attribute
   - optional: whether the listed of the attribute is equal to false and the lower of the multiplicity of the attribute is equal to 0
   - holds: (the held of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)
   - kinds: (the held kinds of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)

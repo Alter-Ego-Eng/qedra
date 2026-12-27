@@ -37,6 +37,16 @@ pub fn literal(text: &str) -> String {
     out
 }
 
+/// A regular expression as a Python literal: a raw text when it holds no
+/// quote or line break and does not end in a backslash, else an escaped one.
+pub fn pattern(text: &str) -> String {
+    if text.contains(['"', '\n']) || text.ends_with('\\') {
+        literal(text)
+    } else {
+        format!("r\"{text}\"")
+    }
+}
+
 /// A text as string literals one a line, split at its spaces so that each
 /// line, after `indent` spaces that are not written, takes at most `width`
 /// columns; Python joins them. Without a line break at its end.

@@ -1,0 +1,102 @@
+Model ToolServer, version 1, uses Contracts.
+> A server that serves the operations of a library as tools (roadmap step
+> 56c): what the Model Context Protocol calls tools, whatever the language
+> of the server. The transformation `model/transformations/tool-server.tuml`
+> makes it from a model and a profile; a second one writes it in Python
+> (`model/transformations/python-mcp.tuml`).
+
+An Effect is one of:
+> What a tool does to the world.
+  - ReadOnly
+    > Changes nothing.
+  - Writer
+    > Adds or changes things, never removing what it did not write.
+  - Destructive
+    > May overwrite or remove what exists.
+
+A ToolServer has:
+> The server of a model. Names are as the server's clients see them:
+> spelled, and escaped when reserved, for the language of the library.
+  - model: text
+  - version: integer
+  - name: text
+    > The server's name, as clients see it.
+  - instructions: text
+    > What the model says of itself, on one line.
+  - package: text
+    > The package generated (`calculator_mcp`).
+  - library: text
+    > The module that implements the operations.
+  - wrapper: optional text
+    > A module called around every tool.
+  - context: optional ContextSource
+  - options: list of ToolOption
+  - tools: list of Tool
+  - sets: list of ToolSet
+  - parts: list of ObjectPart
+    > The classes of the objects the tools take and give, a class after
+    > those it holds.
+  - unions: list of UnionPart
+
+A ContextSource has:
+> What each call of a tool is given besides its arguments: the caller's
+> workspace, say.
+  - module: text
+  - factory: text
+    > The function that makes it, called once per call of a tool.
+  - keyword: text
+    > The library's keyword for it.
+
+A ToolOption has:
+> A parameter every tool takes, given to the wrapper only.
+  - name: text
+  - description: text
+  - values: list of text
+  - default: text
+
+A ToolSet has:
+> Tools a server may be built for.
+  - name: text
+  - tools: list of text
+
+A Tool has:
+> An operation of the library.
+  - element: text
+    > The operation's id in the model.
+  - name: text
+  - title: text
+  - operation: text
+    > The operation's name in the model.
+  - description: text
+  - function: text
+    > The library's function.
+  - parameters: list of ContractValue
+  - result: ContractValue
+  - refuses: boolean
+    > Whether the library may refuse the arguments.
+  - effect: Effect
+  - open world: boolean
+    > Whether it reaches outside the server.
+  - forwarded: boolean
+    > Run by a worker the server forwards it to, rather than in the
+    > server.
+
+An ObjectPart has:
+> A class whose objects the tools take or give.
+  - element: text
+    > The class's id in the model.
+  - name: text
+  - description: optional text
+  - tagged: boolean
+    > Whether it is a kind of a union, which its objects name.
+  - fields: list of ContractValue
+    > Every value of an object, those of the classes it is a kind of
+    > first.
+  - owners: list of text
+    > The fields that name an owner of the object, of which exactly one
+    > is given.
+
+A UnionPart has:
+> An abstract class: an object is of one of its kinds.
+  - name: text
+  - kinds: list of text

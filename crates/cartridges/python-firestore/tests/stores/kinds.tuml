@@ -1,0 +1,45 @@
+Model Kinds, version 1.
+> Objects inside documents, of several kinds, in an order that makes every
+> class wait for others.
+
+A TallLid is a kind of RoundLid and has:
+  - height: integer from 1 to 9, initially 4
+
+A RoundLid is a kind of Lid and has:
+  - width: integer from 0 to 9, personal data
+  - maker: Maker
+
+A SquareLid is a kind of Lid.
+
+A Lid is abstract.
+> What closes a box.
+
+An Empty is a kind of Filling.
+
+A Liquid is a kind of Filling and has:
+> A filling
+> that flows.
+  - tags: list of at most 4 text of at most 8 characters
+  - poured: optional date
+
+A Filling is abstract.
+
+A Maker has:
+  - name: text of at most 40 characters, initially "the \"best\" maker", personal data
+  - since: optional moment
+
+A Box has:
+  - code: identifier
+  - lid: Lid
+  - spare: optional RoundLid
+  - filling: optional Filling
+  - lambda: decimal less than 1
+
+Query boxes of tall lids:
+  each Box such that the lid is a TallLid.
+
+Query boxes of round lids with least (decimal less than 1):
+  each Box such that the lid is a RoundLid and the lambda is at least the least.
+
+Query light boxes:
+  each Box such that the lambda is less than 0.5 or the lid is a SquareLid.

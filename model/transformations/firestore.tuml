@@ -1,0 +1,78 @@
+Transformation FirestoreBeside, version 1, from DocumentStore to Firestore.
+> The files Firestore reads beside a store of documents (step 56c): the rules
+> for the clients that read it directly, from the roles, and the indexes its
+> queries and its own lookups need, and no others (`docs/guide/firestore.md`).
+
+The path of a Collection is (the path of the Collection identified by the parent of the collection followed by "/" if the collection has a parent, otherwise "") followed by the collection of the collection followed by "/{" followed by the variable of the collection followed by "}".
+
+The ranged of a StoreFilter is whether the operator of the store filter is not equal to "Equal" and the operator of the store filter is not equal to "OneOf".
+
+The alike of a StoreQuery are each filter of the filters of the store query such that the ranged of the filter is equal to false.
+
+The alike of a QueryBranch are each filter of the filters of the query branch such that the ranged of the filter is equal to false.
+
+The compared of a StoreQuery are each field of the distinct field of the alike of the store query sorted by the field.
+> The fields it finds one value of, by name.
+
+The compared of a QueryBranch are each field of the distinct field of the alike of the query branch sorted by the field.
+
+The key of a StoreQuery is (the field of the order of the store query if the store query has an order, otherwise nothing).
+
+The ordered of a StoreQuery are (nothing if the store query has no order, (an IndexedField with path the key of the store query and direction "Descending") followed by an IndexedField with path "__name__" and direction "Ascending" if the descending of the order of the store query is equal to true, otherwise an IndexedField with path the key of the store query and direction "Ascending").
+> The order as an index has it: from the highest, equal keys keep the order
+> of the documents.
+
+The asked of a StoreQuery is the collection of the Collection identified by the target of the store query.
+
+The reach of a StoreQuery is ("CollectionGroup" if the scope of the store query is equal to "Group", otherwise "Collection").
+
+The reach of a StoreLookup is ("CollectionGroup" if the scope of the store lookup is equal to "Group", otherwise "Collection").
+
+The merged of a StoreQuery is whether the store query has a branches.
+
+The arranged of a StoreQuery is whether the store query has an order and (the store query has no branches or the store query has a page).
+> Whether Firestore puts its answers in order: those of a query merged from
+> several are sorted afterwards, unless each gives the first of a page.
+
+The looked for of a QueryBranch are (the reference of the lookup of the query branch if the query branch has a lookup, otherwise the compared of the query branch).
+> The fields of the queried documents it finds one value of.
+
+The arranged reads of a StoreQuery are (nothing if the arranged of the store query is equal to false, for each branch of the branches of the store query, a CompositeIndex with collection the asked of the store query, scope the reach of the store query and fields ((for each field of the looked for of the branch such that the field is not equal to the key of the store query, an IndexedField with path the field and direction "Ascending") followed by the ordered of the store query) if the store query has a branches, otherwise a CompositeIndex with collection the asked of the store query, scope the reach of the store query and fields ((for each field of the compared of the store query such that the field is not equal to the key of the store query, an IndexedField with path the field and direction "Ascending") followed by the ordered of the store query)).
+> What Firestore reads in an order.
+
+The loose reads of a StoreQuery are (for each branch of the branches of the store query such that the branch has a lookup, a CompositeIndex with collection the collection of the Collection identified by the source of the lookup of the branch, scope the reach of the lookup of the branch and fields (for each field of the compared of the branch, an IndexedField with path the field and direction "Ascending")) followed by (nothing if the arranged of the store query is equal to true, for each branch of the branches of the store query, a CompositeIndex with collection the asked of the store query, scope the reach of the store query and fields (for each field of the looked for of the branch, an IndexedField with path the field and direction "Ascending") if the store query has a branches, otherwise a CompositeIndex with collection the asked of the store query, scope the reach of the store query and fields (for each field of the compared of the store query, an IndexedField with path the field and direction "Ascending")).
+> What it reads in no order.
+
+The composites of a DocumentStore are each read of the arranged reads of the queries of the document store such that the number of the fields of the read is greater than 1.
+> An equality with an order, or several orders: equalities alone are answered
+> by merging the indexes of single fields.
+
+The single reads of a DocumentStore are (for each read of ((each read of the arranged reads of the queries of the document store such that the number of the fields of the read is equal to 1) followed by the loose reads of the queries of the document store) such that the scope of the read is equal to "CollectionGroup", for each field of the fields of the read, a FieldRead with collection the collection of the read, field the path of the field and direction the direction of the field) followed by (for each collection of the collections of the document store such that the collection has a parent, for each field of the fields of the collection such that the field has a refers, a FieldRead with collection the collection of the collection, field the name of the contract of the field and direction "Ascending").
+> The fields read across every collection of a name, which no automatic index
+> serves: those of queries, and the references inside other documents, which
+> the store looks up when a document is deleted and when a copied value
+> changes.
+
+The overridden of a DocumentStore are for each read of the single reads of the document store, (the collection of the read followed by " " followed by the field of the read).
+
+Make a FirestoreFiles from a DocumentStore:
+  - rules: a RulesFile from the document store
+  - indexes: an IndexFile from the document store
+
+Make a RulesFile from a DocumentStore:
+  - header: "Generated by qed (cartridge `python-firestore`) from the model; do not edit."
+  - model: the model of the document store
+  - readable: the readable of the document store
+  - claim: the claim of the document store
+  - rules: (a RuleMatch from each collection of the collections of the document store if the readable of the document store is equal to true, otherwise nothing)
+
+Make a RuleMatch from a Collection:
+  - class name: the id of the collection
+  - path: the path of the collection
+  - collection: the collection of the collection
+  - variable: the variable of the collection
+  - readers: the name of (each role of the roles of the document store such that there is a class of the reads of the role such that the class is equal to the id of the collection)
+
+Make an IndexFile from a DocumentStore:
+  - composites: each index of the distinct composites of the document store sorted by (the collection of the index followed by " " followed by the scope of the index followed by " " followed by the concatenation of (for each field of the fields of the index, (the path of the field followed by " " followed by the direction of the field followed by " ")))
+  - overrides: for each name of each name of the distinct overridden of the document store sorted by the name, a FieldOverride with collection the collection of the first of (each read of the single reads of the document store such that the collection of the read followed by " " followed by the field of the read is equal to the name), field the field of the first of (each read of the single reads of the document store such that the collection of the read followed by " " followed by the field of the read is equal to the name) and directions (each direction of the texts "Ascending" and "Descending" such that there is a read of the single reads of the document store such that (the collection of the read followed by " " followed by the field of the read is equal to the name and the direction of the read is equal to the direction))

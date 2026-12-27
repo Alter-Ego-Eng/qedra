@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-stores/before.tuml",
+  "change": "Record that every file of a Firestore store is written by transformations, and what they run on (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part PythonFirestoreCartridge has:\n  > Firestore stores: Python repositories of a model's classes, composition\n  > as subcollections, queries with their indexes, checked writes, tenants\n  > and rules from roles. The crate says what the store of a model is and\n  > refuses what Firestore cannot hold; transformations write every file of\n  > it, and what is the same for every model is in its templates.\n    - path: \"crates/cartridges/python-firestore\"\n    - making: Handwritten\n    - models: \"model/self/document-store.tuml\", \"model/transformations/python-firestore.tuml\", \"model/transformations/firestore.tuml\", \"model/grammar/python.print.ebnf\" and \"model/grammar/firestore.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/mda\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

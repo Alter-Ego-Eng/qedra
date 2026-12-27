@@ -722,6 +722,7 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // Python's words (step 60g): a string literal; a docstring and a
         // long text are fitted to their lines by the layout ([`Fitted`]).
         "PYTHON_STRING" => crate::grammar::python::literal(&text),
+        "PYTHON_PATTERN" => crate::grammar::python::pattern(&text),
         // TypeScript's words (step 60g): a name of several words, given in
         // snake case (`check_all`), as JavaScript writes it; a string literal, and documentation
         // comments wrapped to lines of 80 columns, of a definition and of a

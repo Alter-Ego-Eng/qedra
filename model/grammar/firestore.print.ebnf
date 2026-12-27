@@ -1,0 +1,81 @@
+(* The files Firestore reads beside a store (step 56c): the printing grammar
+   of model/self/firestore.tuml, laid out by its marks. `rules` is
+   firestore.rules, `indexes` is firestore.indexes.json, whose keys are in
+   the order of their names. STRING is a text in quotes; WORD is written as
+   it is. *)
+
+rules returns RulesFile =
+    "rules_version = '2';" ? newline ?
+    "//" header=WORD ? newline ?
+    ( readable?=( "// The store of the model" ) model=WORD ? glue ? ": a client reads what one of its roles may" ? newline ?
+        "// read, its roles listed in the custom claim `" ? glue ? claim=WORD ? glue ? "` of its token." ? newline ?
+        "// Clients never write: a server does, with a service account." ? newline ?
+        "service cloud.firestore {" ? newline ? ? indent ?
+        "match /databases/{database}/documents {" ? newline ? ? indent ?
+        "function hasRole(role) {" ? newline ? ? indent ?
+        "return request.auth != null" ? newline ? ? indent ?
+        "&& request.auth.token." ? glue ? claim=WORD "is list" ? newline ?
+        "&& role in request.auth.token." ? glue ? claim=WORD ? glue ? ";" ? newline ? ? dedent ? ? dedent ?
+        "}" ? newline ?
+        { rules+=match } ? dedent ? "}" ? newline ? ? dedent ? "}" ? newline ?
+    | "// The store of the model" model=WORD ? glue ? ": clients never read or write it; a server" ? newline ?
+        "// does, with a service account." ? newline ?
+        "service cloud.firestore {" ? newline ? ? indent ?
+        "match /databases/{database}/documents {" ? newline ? ? indent ?
+        "match /{document=**} {" ? newline ? ? indent ?
+        "allow read, write: if false;" ? newline ? ? dedent ?
+        "}" ? newline ? ? dedent ? "}" ? newline ? ? dedent ? "}" ? newline ? ) ;
+
+match returns RuleMatch =
+    ? newline ? "//" className=WORD ? glue ? ":" path=WORD ? newline ?
+    "match /{path=**}/" ? glue ? collection=WORD ? glue ? "/{" ? glue ? variable=WORD ? glue ? "} {" ? newline ? ? indent ?
+    "allow read: if" readers ? glue ? ";" ? newline ?
+    "allow write: if false;" ? newline ? ? dedent ? "}" ? newline ? ;
+
+readers returns RuleMatch =
+      "hasRole('" ? glue ? readers+=WORD ? glue ? "')" { "|| hasRole('" ? glue ? readers+=WORD ? glue ? "')" }
+    | "false" ;
+
+indexes returns IndexFile =
+    "{" ? newline ? ? indent ?
+    '"fieldOverrides": [' ( ? glue ? overrides+=END "]" | overrides ) ? glue ? "," ? newline ?
+    '"indexes": [' ( ? glue ? composites+=END "]" | composites ) ? newline ? ? dedent ?
+    "}" ? newline ? ;
+
+overrides returns IndexFile =
+    ? newline ? ? indent ? overrides+=override { ? glue ? "," ? newline ? overrides+=override } ? newline ? ? dedent ? "]" ;
+
+composites returns IndexFile =
+    ? newline ? ? indent ? composites+=composite { ? glue ? "," ? newline ? composites+=composite } ? newline ? ? dedent ? "]" ;
+
+(* An override takes the place of the field's automatic indexes, so it names
+   them first. *)
+override returns FieldOverride =
+    "{" ? newline ? ? indent ?
+    '"collectionGroup":' collection=STRING ? glue ? "," ? newline ?
+    '"fieldPath":' field=STRING ? glue ? "," ? newline ?
+    '"indexes": [' ? newline ? ? indent ?
+    "{" ? newline ? ? indent ? '"order": "ASCENDING",' ? newline ? '"queryScope": "COLLECTION"' ? newline ? ? dedent ? "}," ? newline ?
+    "{" ? newline ? ? indent ? '"order": "DESCENDING",' ? newline ? '"queryScope": "COLLECTION"' ? newline ? ? dedent ? "}," ? newline ?
+    "{" ? newline ? ? indent ? '"arrayConfig": "CONTAINS",' ? newline ? '"queryScope": "COLLECTION"' ? newline ? ? dedent ? "}"
+    { ? glue ? "," ? newline ? directions+=across } ? newline ? ? dedent ? "]" ? newline ? ? dedent ? "}" ;
+
+across returns Direction =
+      #Ascending "{" ? newline ? ? indent ? '"order": "ASCENDING",' ? newline ? '"queryScope": "COLLECTION_GROUP"' ? newline ? ? dedent ? "}"
+    | #Descending "{" ? newline ? ? indent ? '"order": "DESCENDING",' ? newline ? '"queryScope": "COLLECTION_GROUP"' ? newline ? ? dedent ? "}" ;
+
+composite returns CompositeIndex =
+    "{" ? newline ? ? indent ?
+    '"collectionGroup":' collection=STRING ? glue ? "," ? newline ?
+    '"fields": [' ? newline ? ? indent ?
+    fields+=field { ? glue ? "," ? newline ? fields+=field } ? newline ? ? dedent ? "]," ? newline ?
+    '"queryScope":' scope=scope ? newline ? ? dedent ? "}" ;
+
+field returns IndexedField =
+    "{" ? newline ? ? indent ?
+    '"fieldPath":' path=STRING ? glue ? "," ? newline ?
+    '"order":' direction=direction ? newline ? ? dedent ? "}" ;
+
+scope returns IndexScope = #Collection '"COLLECTION"' | #CollectionGroup '"COLLECTION_GROUP"' ;
+
+direction returns Direction = #Ascending '"ASCENDING"' | #Descending '"DESCENDING"' ;

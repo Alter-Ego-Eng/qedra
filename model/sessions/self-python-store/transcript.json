@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-python-store/before.tuml",
+  "change": "Write what a store of documents needs of Python: sets, dictionaries kept open or with values as keys, raw texts, expressions kept on one line, functions whose parameters are written as they are, and items that give way to others when they do not fit (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Python, version 1.\n\nAdd:\n  A PatternLiteral is a kind of Expression and has:\n  > `r\"[0-9]+\"`: a regular expression, in a raw text when it can be.\n    - text: text\n\n  A SetDisplay is a kind of Expression and has:\n  > `{\"a\", \"b\"}`: too long for its line, one item a line.\n    - items: one or more Expression\n\n  An OpenTable is a kind of Expression and has:\n  > A dictionary written with one entry a line, even when it is short.\n    - entries: list of Expression\n      > Each a `Pair`.\n\n  A Pair is a kind of Expression and has:\n  > `(\"a\", 1): b`, in an open table only.\n    - key: Expression\n    - value: Expression\n\n  A Plain is a kind of Expression and has:\n  > An expression kept on its line, however long it is.\n    - inner: Expression\n\n  A RoutineItem is a kind of Item and has:\n  > A function or a method whose parameters are given as they are written\n  > (`path: str`, `*`).\n    - name: text\n    - parameters: list of text\n    - result: text\n    - documentation: optional text\n    - body: one or more Item\n\n  An EitherItem is a kind of Item and has:\n  > An item when its lines fit, else others in its place.\n    - preferred: Item\n    - others: list of Item\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

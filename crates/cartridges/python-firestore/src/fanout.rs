@@ -26,9 +26,7 @@ use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
 use qed_model::ir::{BinaryOp, Expr, Model, TypeRef};
 
-use crate::layout::{self, Py};
-use crate::python::{lit, wrapped};
-use crate::queries::{Filter, Query, Scope, check_filterable, conjuncts, filter, op, operand};
+use crate::queries::{Filter, Scope, check_filterable, conjuncts, filter, op, operand};
 use crate::{Collection, Schema};
 
 /// One branch of a disjunction.
@@ -289,114 +287,4 @@ fn lookup_filter(
         op,
         operand: operand(model, q, &f.value, value)?,
     })
-}
-
-/// The body of the repository method of a merged query, after its
-/// parameters are checked.
-pub(crate) fn body(s: &Schema, q: &Query) -> String {
-    let t = &s.collections[q.target];
-    let mut out = String::from("        found: dict[str, Any] = {}\n");
-    let from = |c: &Collection, scope: Scope| -> String {
-        let head = if scope == Scope::Group {
-            "query = client.collection_group"
-        } else {
-            "query = client.collection"
-        };
-        wrapped("        ", head, &[lit(&c.name)])
-    };
-    let wheres = |filters: &[Filter], indent: &str| -> String {
-        let mut out = String::new();
-        for f in filters {
-            let filter = layout::call(
-                "FieldFilter",
-                vec![
-                    lit(&f.field).into(),
-                    lit(f.op).into(),
-                    f.operand.clone().into(),
-                ],
-            );
-            let call = layout::call("query.where", vec![layout::keyword("filter", filter)]);
-            out.push_str(&layout::statement(indent, "query = ", &call));
-        }
-        out
-    };
-    let keep = |indent: &str| -> String {
-        let ordered = crate::store::first(s, q, indent);
-        let pairs = layout::call_for(
-            "found.update",
-            Py::from("(snap.reference.path, snap)".to_string()),
-            "snap in query.stream()",
-        );
-        ordered + &layout::statement(indent, "", &pairs)
-    };
-    for b in &q.branches {
-        match &b.lookup {
-            None => {
-                out.push_str(&client(t));
-                out.push_str(&from(t, q.scope));
-                out.push_str(&wheres(&b.filters, "        "));
-                out.push_str(&keep("        "));
-            }
-            Some(l) => {
-                let c = &s.collections[l.collection];
-                out.push_str(&client(c));
-                out.push_str(&from(c, l.scope));
-                out.push_str(&wheres(&b.filters, "        "));
-                let path = if l.parent {
-                    "snap.reference.parent.parent.path"
-                } else {
-                    "snap.reference.path"
-                };
-                let owners = layout::list_for(Py::from(path.to_string()), "snap in query.stream()");
-                out.push_str(&layout::statement("        ", "owners = ", &owners));
-                out.push_str(&client(t));
-                out.push_str("        for chunk in contract.chunks(owners):\n");
-                let head = if q.scope == Scope::Group {
-                    "query = client.collection_group"
-                } else {
-                    "query = client.collection"
-                };
-                out.push_str(&wrapped("            ", head, &[lit(&t.name)]));
-                let chunk = Filter {
-                    field: l.reference.clone(),
-                    op: "in",
-                    operand: "chunk".into(),
-                };
-                out.push_str(&wheres(&[chunk], "            "));
-                out.push_str(&keep("            "));
-            }
-        }
-    }
-    let (key, descending) = match &q.order {
-        Some((key, descending)) => (lit(key), *descending),
-        None => ("None".to_string(), false),
-    };
-    let flag = if descending { "True" } else { "False" };
-    let args = vec!["found".to_string(), key, format!("descending={flag}")];
-    let merged = layout::call("contract.merged", args.into_iter().map(Py::from).collect());
-    out.push_str(&layout::statement("        ", "answers = ", &merged));
-    if q.page.is_some() {
-        out.push_str(&crate::store::page(s, q, "answers"));
-        return out;
-    }
-    let wrap = layout::call(
-        "_wrap",
-        vec![
-            format!("model.{}", t.shape).into(),
-            t.class.clone().into(),
-            "snap".into(),
-        ],
-    );
-    let values = layout::list_for(wrap, "snap in answers");
-    out.push_str(&layout::statement("        ", "return ", &values));
-    out
-}
-
-/// The client of the database, once the caller may read the class.
-fn client(c: &Collection) -> String {
-    wrapped(
-        "        ",
-        "client = self._store.client",
-        &[lit(&c.class), lit("read")],
-    )
 }

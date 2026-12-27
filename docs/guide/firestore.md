@@ -515,6 +515,10 @@ one-to-one and many-to-many associations.
   `generated/firestore/observatory/python-firestore/` (`QED_BLESS=1`
   records it) and `generated/firestore/workspaces/python-firestore/`, and
   checks the mapping, indexes, rules and refusals.
+- The stores of every model of the repository, of this documentation and of
+  the tests, under four profiles, are compared with a record of what the
+  cartridge wrote (`tests/back_to_back.txt`; `QED_BLESS=1` records a change
+  that is meant).
 - `scripts/check-firestore.sh` checks the plain-Python parts with `python3`
   alone (`tests/python/check_pure.py`: writes inside and outside the model,
   paths, roles, tenants, the chunks and the merge of merged queries),
@@ -528,6 +532,20 @@ one-to-one and many-to-many associations.
   teams (two chunks), each once, in order. Without the variable it is skipped. It
   uses a `demo-` project and anonymous credentials, so it never reaches
   production; it starts no emulator itself.
+
+## How it is made
+
+The cartridge says what the store of a model is, an instance of
+[`document-store.tuml`](../../model/self/document-store.tuml) that names
+nothing of Python nor of the client library, and refuses what Firestore
+cannot hold. Two transformations written in qed make the files from it: the
+package ([`python-firestore.tuml`](../../model/transformations/python-firestore.tuml)),
+and the rules and indexes
+([`firestore.tuml`](../../model/transformations/firestore.tuml)). Code that
+is the same for every model is in
+`crates/cartridges/python-firestore/templates/`. A store in another language
+needs a transformation of its own, not another reading of the model
+([Self-hosting](self-hosting.md)).
 
 ## Next: a TypeScript client and change feeds
 

@@ -167,6 +167,19 @@ pub enum Expression {
     TupleDisplay { items: Vec<Expression> },
     /// `["a", "b"]`: too long for its line, one item a line.
     ListDisplay { items: Vec<Expression> },
+    /// `r"[0-9]+"`: a regular expression, in a raw text when it can be.
+    PatternLiteral { text: String },
+    /// `{"a", "b"}`: too long for its line, one item a line.
+    SetDisplay { items: Vec<Expression> },
+    /// A dictionary written with one entry a line, even when it is short.
+    OpenTable { entries: Vec<Expression> },
+    /// `("a", 1): b`, in an open table only.
+    Pair {
+        key: Box<Expression>,
+        value: Box<Expression>,
+    },
+    /// An expression kept on its line, however long it is.
+    Plain { inner: Box<Expression> },
 }
 
 /// A file: what it says of itself, its imports, then its definitions.
@@ -257,6 +270,20 @@ pub enum Item {
     /// Lines that are the same for every model, kept in a file of the
     /// cartridge.
     FixedPart { name: String, text: String },
+    /// A function or a method whose parameters are given as they are written
+    /// (`path: str`, `*`).
+    RoutineItem {
+        name: String,
+        parameters: Vec<String>,
+        result: String,
+        documentation: Option<String>,
+        body: Vec<Item>,
+    },
+    /// An item when its lines fit, else others in its place.
+    EitherItem {
+        preferred: Box<Item>,
+        others: Vec<Item>,
+    },
 }
 
 /// The modules of a package that a transformation makes together.
@@ -302,6 +329,10 @@ impl Expression {
             Expression::Keyword { value, .. } => vec![&**value],
             Expression::TupleDisplay { items, .. } => items.iter().collect(),
             Expression::ListDisplay { items, .. } => items.iter().collect(),
+            Expression::SetDisplay { items, .. } => items.iter().collect(),
+            Expression::OpenTable { entries, .. } => entries.iter().collect(),
+            Expression::Pair { key, value, .. } => vec![&**key, &**value],
+            Expression::Plain { inner, .. } => vec![&**inner],
             _ => Vec::new(),
         }
     }
@@ -324,6 +355,10 @@ impl Expression {
             Expression::Keyword { value, .. } => vec![&mut **value],
             Expression::TupleDisplay { items, .. } => items.iter_mut().collect(),
             Expression::ListDisplay { items, .. } => items.iter_mut().collect(),
+            Expression::SetDisplay { items, .. } => items.iter_mut().collect(),
+            Expression::OpenTable { entries, .. } => entries.iter_mut().collect(),
+            Expression::Pair { key, value, .. } => vec![&mut **key, &mut **value],
+            Expression::Plain { inner, .. } => vec![&mut **inner],
             _ => Vec::new(),
         }
     }
@@ -337,6 +372,8 @@ impl Item {
             Item::ClassItem { body, .. } => body.iter().collect(),
             Item::FunctionItem { body, .. } => body.iter().collect(),
             Item::BlockItem { body, .. } => body.iter().collect(),
+            Item::RoutineItem { body, .. } => body.iter().collect(),
+            Item::EitherItem { preferred, others, .. } => std::iter::once(&**preferred).chain(others.iter()).collect(),
             _ => Vec::new(),
         }
     }
@@ -348,6 +385,8 @@ impl Item {
             Item::ClassItem { body, .. } => body.iter_mut().collect(),
             Item::FunctionItem { body, .. } => body.iter_mut().collect(),
             Item::BlockItem { body, .. } => body.iter_mut().collect(),
+            Item::RoutineItem { body, .. } => body.iter_mut().collect(),
+            Item::EitherItem { preferred, others, .. } => std::iter::once(&mut **preferred).chain(others.iter_mut()).collect(),
             _ => Vec::new(),
         }
     }

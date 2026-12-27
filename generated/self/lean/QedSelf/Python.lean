@@ -144,6 +144,16 @@ inductive Expression where
   | TupleDisplay (items : ExpressionList)
   /-- `["a", "b"]`: too long for its line, one item a line. -/
   | ListDisplay (items : ExpressionList)
+  /-- `r"[0-9]+"`: a regular expression, in a raw text when it can be. -/
+  | PatternLiteral (text : String)
+  /-- `{"a", "b"}`: too long for its line, one item a line. -/
+  | SetDisplay (items : ExpressionList)
+  /-- A dictionary written with one entry a line, even when it is short. -/
+  | OpenTable (entries : ExpressionList)
+  /-- `("a", 1): b`, in an open table only. -/
+  | Pair (key : Expression) (value : Expression)
+  /-- An expression kept on its line, however long it is. -/
+  | Plain (inner : Expression)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -182,6 +192,11 @@ def Expression.toJsonImpl : Expression → Json
   | .Prose text => .obj #[("Prose", .obj #[("text", toJson text)])]
   | .TupleDisplay items => .obj #[("TupleDisplay", .obj #[("items", .arr (ExpressionList.toJsonItems items).toArray)])]
   | .ListDisplay items => .obj #[("ListDisplay", .obj #[("items", .arr (ExpressionList.toJsonItems items).toArray)])]
+  | .PatternLiteral text => .obj #[("PatternLiteral", .obj #[("text", toJson text)])]
+  | .SetDisplay items => .obj #[("SetDisplay", .obj #[("items", .arr (ExpressionList.toJsonItems items).toArray)])]
+  | .OpenTable entries => .obj #[("OpenTable", .obj #[("entries", .arr (ExpressionList.toJsonItems entries).toArray)])]
+  | .Pair key value => .obj #[("Pair", .obj #[("key", Expression.toJsonImpl key), ("value", Expression.toJsonImpl value)])]
+  | .Plain inner => .obj #[("Plain", .obj #[("inner", Expression.toJsonImpl inner)])]
 termination_by structural x => x
 def ExpressionList.toJsonItems : ExpressionList → List Json
   | .nil => []
@@ -211,6 +226,11 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Prose" => return .Prose (← body.getWith fromJson? "text")
   | "TupleDisplay" => return .TupleDisplay (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "items")
   | "ListDisplay" => return .ListDisplay (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "items")
+  | "PatternLiteral" => return .PatternLiteral (← body.getWith fromJson? "text")
+  | "SetDisplay" => return .SetDisplay (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "items")
+  | "OpenTable" => return .OpenTable (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "entries")
+  | "Pair" => return .Pair (← body.getWith Expression.fromJsonImpl "key") (← body.getWith Expression.fromJsonImpl "value")
+  | "Plain" => return .Plain (← body.getWith Expression.fromJsonImpl "inner")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -285,6 +305,11 @@ inductive Item where
   /-- Lines that are the same for every model, kept in a file of the
     cartridge. -/
   | FixedPart (name : String) (text : String)
+  /-- A function or a method whose parameters are given as they are written
+    (`path: str`, `*`). -/
+  | RoutineItem (name : String) (parameters : Array String) (result : String) (documentation : Option String) (body : ItemList)
+  /-- An item when its lines fit, else others in its place. -/
+  | EitherItem (preferred : Item) (others : ItemList)
 /-- A list of an Item, defined with it. -/
 inductive ItemList where
   | nil
@@ -316,6 +341,8 @@ def Item.toJsonImpl : Item → Json
   | .BlockItem head body => .obj #[("BlockItem", .obj #[("head", toJson head), ("body", .arr (ItemList.toJsonItems body).toArray)])]
   | .LineItem text => .obj #[("LineItem", .obj #[("text", toJson text)])]
   | .FixedPart name text => .obj #[("FixedPart", .obj #[("name", toJson name), ("text", toJson text)])]
+  | .RoutineItem name parameters result documentation body => .obj #[("RoutineItem", .obj #[("name", toJson name), ("parameters", (Json.ofArray toJson) parameters), ("result", toJson result), ("documentation", (Json.ofOption toJson) documentation), ("body", .arr (ItemList.toJsonItems body).toArray)])]
+  | .EitherItem preferred others => .obj #[("EitherItem", .obj #[("preferred", Item.toJsonImpl preferred), ("others", .arr (ItemList.toJsonItems others).toArray)])]
 termination_by structural x => x
 def ItemList.toJsonItems : ItemList → List Json
   | .nil => []
@@ -338,6 +365,8 @@ partial def Item.fromJsonImpl (j : Json) : Except String Item := do
   | "BlockItem" => return .BlockItem (← body.getWith fromJson? "head") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
   | "LineItem" => return .LineItem (← body.getWith fromJson? "text")
   | "FixedPart" => return .FixedPart (← body.getWith fromJson? "name") (← body.getWith fromJson? "text")
+  | "RoutineItem" => return .RoutineItem (← body.getWith fromJson? "name") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith fromJson? "result") (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "body")
+  | "EitherItem" => return .EitherItem (← body.getWith Item.fromJsonImpl "preferred") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "others")
   | t => throw s!"unknown Item variant {t}"
 
 instance : FromJson Item := ⟨Item.fromJsonImpl⟩

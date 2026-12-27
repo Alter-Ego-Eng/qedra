@@ -45,7 +45,13 @@ through inputs only;
 and the [MCP server](mcp.md) of a library, in two steps too: what it serves
 ([`tool-server.tuml`](../../model/transformations/tool-server.tuml)), then
 the package in Python
-([`python-mcp.tuml`](../../model/transformations/python-mcp.tuml)).
+([`python-mcp.tuml`](../../model/transformations/python-mcp.tuml)). The
+[store of documents](firestore.md) of a model, whatever its language
+([`document-store.tuml`](../../model/self/document-store.tuml)), is read by
+two: one writes the package in Python
+([`python-firestore.tuml`](../../model/transformations/python-firestore.tuml)),
+one the rules and the indexes Firestore reads beside it
+([`firestore.tuml`](../../model/transformations/firestore.tuml)).
 
 ## A first look
 
@@ -92,8 +98,8 @@ Make a Branch from a Transition:
 | `the source of the transition` | an attribute; over a list, the attribute of each element, flattened |
 | `the distinct source of ...` | the same, keeping the first of equal values |
 | `the distinct of ...` | an attribute named `distinct` (a query's): `distinct` followed by `of` is a name |
-| `the first of ...` | the first element of a list, or nothing |
-| `the last of ...`, `the number of ...` | the last element of a list; how many elements it has |
+| `the first of ...`, `the last of ...` | the first and the last element of a list; an error when it is empty, since no value would be right: say first what an empty list gives (`(the first of the bindings of the operation if the operation has a bindings, otherwise nothing)`) |
+| `the number of ...` | how many elements a list has |
 | `the last of the item`, `the first of the range` | of an object rather than a list, its attribute `last` or `first` (a procedure's `Item` has one) |
 | `the part of the values of the class before the value` | the elements of a list before the first equal to a value, in order; an error when the value is not in the list. A loop invariant repeats this way what the checks before the loop found (`for each earlier value of the part of ... before the value, the conjuncts of the earlier value`) |
 | `for each machine of the machines of the class, an Operation from ...` | the value for each element, with the element named, as one list (a `such that` may come before the comma) |

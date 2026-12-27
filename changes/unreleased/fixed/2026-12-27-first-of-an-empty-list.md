@@ -1,0 +1,1 @@
+- The guide of transformations says what `the first of` and `the last of` an empty list do: they are errors, not nothing.

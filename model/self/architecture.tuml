@@ -312,10 +312,13 @@ The Part PythonMcpCartridge has:
 The Part PythonFirestoreCartridge has:
 > Firestore stores: Python repositories of a model's classes, composition
 > as subcollections, queries with their indexes, checked writes, tenants
-> and rules from roles.
+> and rules from roles. The crate says what the store of a model is and
+> refuses what Firestore cannot hold; transformations write every file of
+> it, and what is the same for every model is in its templates.
   - path: "crates/cartridges/python-firestore"
   - making: Handwritten
-  - uses: "crates/cartridge-api", "crates/mda" and "crates/model"
+  - models: "model/self/document-store.tuml", "model/transformations/python-firestore.tuml", "model/transformations/firestore.tuml", "model/grammar/python.print.ebnf" and "model/grammar/firestore.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/mda", "crates/model" and "crates/transform"
   - next: "56c"
 
 The Part Interpreter has:
