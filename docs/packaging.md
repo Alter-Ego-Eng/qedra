@@ -182,7 +182,8 @@ the repository `Alter-Ego-Eng/qedra` and the workflow `packages.yml`:
   access token that may publish without a second factor, short-lived. npm
   then holds the version back (*staged*, with a placeholder `0.0.0-stage` in
   its place) until a maintainer approves it with the second factor, on npmjs.com
-  or with `npm stage approve`; 0.2.0 went this way. Do not run the job again
+  or with `npm stage approve`; 0.2.0 went this way, and 0.2.1, with the
+  package there, appeared by itself after a while. Do not run the job again
   meanwhile: the number is taken. After the release: delete the secret and the token, and in the settings of the
   package add the *Trusted publisher*: GitHub Actions, the same owner and
   repository, `packages.yml`, environment `npm`.
