@@ -18,7 +18,7 @@ npm ci --ignore-scripts --no-audit --no-fund --silent
 npx --no-install tsc
 # Everything the browser receives, as an application would bundle it. The
 # worker lies beside the page's script, where the package looks for it.
-npx --no-install esbuild example/page.ts example/component.ts tests/browser/large.ts \
+npx --no-install esbuild example/page.ts example/component.ts example/trial.ts tests/browser/large.ts \
   --bundle --minify --format=esm --target=es2022 --outdir=example/built \
   --entry-names='[name]' --log-level=warning
 npx --no-install esbuild dist/tree-worker.js --bundle --minify --format=esm \
