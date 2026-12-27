@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-nested-states/before.tuml",
+  "change": "Print and read states inside other states, what is done on entering and leaving them, and transitions that stay in their source or happen when it is finished (roadmap step 42a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nReplace:\n  A TransitionLine has:\n  > `on pay with amount (decimal), Placed becomes Paid if the amount is\n  > at least the total, then set the paid to the amount`, `after 30\n  > seconds, Alarmed becomes Idle`, or `when finished, Running becomes\n  > Idle`.\n    - after: optional integer\n      > The delay of a timed transition, in milliseconds.\n    - completion: boolean\n      > `when finished`.\n    - event: optional text\n    - params: list of ParameterText\n    - source: text\n    - stays: boolean\n      > `Running stays`, or `Running stays and moves to Delivering`.\n    - target: optional text\n      > None when the source stays and nothing inside it changes.\n    - guard: optional Expr\n    - effects: list of Effect\n    - afterwards: optional Expr\n    - description: optional text\n\nAdd:\n  A StateMachineDeclaration is a kind of Block and has:\n    - groups: list of StateGroup\n      > The states inside other states, after the states of the machine.\n    - actions: list of ActionLine\n      > What states do when entered and left, before the transitions.\n\n  A StateGroup has:\n  > `inside Running: Priming (initial), Delivering`, on one line, or one\n  > state a line when a state is described.\n    - container: text\n    - states: one or more StateLine\n    - listed: boolean\n\n  An ActionLine has:\n  > `entering Running, set the motor to On`, or `leaving Running, set the\n  > motor to Off`.\n    - leaving: boolean\n    - state: text\n    - effects: one or more Effect\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
