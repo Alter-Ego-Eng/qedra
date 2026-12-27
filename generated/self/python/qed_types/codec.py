@@ -234,7 +234,7 @@ def from_data(kind: Any, data: object) -> Any:
     """The object of a class, or of one of the kinds of a union, that JSON data
     stands for. Raises DecodeError."""
     try:
-        return _reader(kind)(data, getattr(kind, "__name__", "value"))
+        return _reader(kind)(data, kind.__name__ if isinstance(kind, type) else "value")
     except RecursionError:
         pass
     raise DecodeError("the data is nested too deeply")
