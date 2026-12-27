@@ -158,6 +158,8 @@ A SceneInputs has:
   - isolated: optional ElementSet
     > Only these are drawn as they are, the others as ghosts.
   - groups: list of GroupLook
+  - surroundings: list of group name
+    > Left out when the view shows everything, at first and when it is asked to: the ground around a building.
   - planes: list of at most 6 SectionPlane
   - box: optional SectionBox
   - colouring: optional Colouring
@@ -181,6 +183,8 @@ A Picked is a kind of SceneEvent and has:
   - primitive: optional integer from 0 to 4294967295
     > Which triangle, segment or point of the part.
   - instance: optional integer from 0 to 4294967295
+  - cap: boolean, initially false
+    > Whether a section plane cuts a solid there.
   - across: decimal
     > In pixels from the left edge of the view.
   - down: decimal
@@ -208,6 +212,7 @@ A Hovered is a kind of SceneEvent and has:
   - part: optional text
   - primitive: optional integer from 0 to 4294967295
   - instance: optional integer from 0 to 4294967295
+  - cap: boolean, initially false
 
 A CameraMoved is a kind of SceneEvent and has:
   - viewpoint: Viewpoint
@@ -278,7 +283,8 @@ A SceneCommand is abstract.
 > What the view is asked to do once.
 
 A ShowAll is a kind of SceneCommand.
-> Moves the camera so that everything that is not hidden is seen.
+> Moves the camera so that everything is seen that is neither hidden nor of the
+> surroundings.
 
 A ShowSelected is a kind of SceneCommand.
 
@@ -286,7 +292,7 @@ A ShowElements is a kind of SceneCommand and has:
   - elements: list of element id
 
 A ShowAllBut is a kind of SceneCommand and has:
-> Everything but some groups, such as the ground around a building.
+> Everything but some groups; none: really everything.
   - groups: list of group name
 
 A LookFrom is a kind of SceneCommand and has:

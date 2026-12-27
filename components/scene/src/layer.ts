@@ -3,6 +3,9 @@
  * arrays of numbers, and the elements they belong to. The view draws them,
  * finds what is under the pointer, shows, hides and fades. It knows meshes,
  * identifiers, groups and numbers, and nothing of what they stand for.
+ *
+ * The view keeps the arrays it is given and never writes to them or changes
+ * their order. Whoever gave them changes them only through `change`.
  */
 
 /** Three numbers: a point or a direction, in the units of the content. */
@@ -19,12 +22,16 @@ export interface SceneElement {
   /**
    * Unlike that of any other element of the view. Two layers that draw the
    * same element (its body, its results) name it alike: it is then selected
-   * and hidden in both.
+   * and hidden in both. It may hold any character but a new line.
    */
   readonly id: string;
   /** What a person calls it; read as text, never as HTML. The id if left out. */
   readonly name?: string;
-  /** The groups it is shown, hidden and faded with, besides its layer's name. */
+  /**
+   * The groups it is shown, hidden and faded with. Of an element that several
+   * layers name, the groups of all count, wherever it is drawn; the name of a
+   * layer is a group of what that layer draws only.
+   */
   readonly groups?: readonly string[];
   readonly colour?: Colour;
 }
@@ -35,7 +42,10 @@ export interface Field {
   /** For the legend. The name if left out. */
   readonly label?: string;
   readonly unit?: string;
-  /** One for each element of the layer; what is not finite has no value. */
+  /**
+   * One for each element of the layer. What is not finite has no value, and is
+   * drawn grey while the field is shown.
+   */
   readonly elements?: Float32Array;
 }
 
@@ -59,7 +69,12 @@ export interface PartField {
 interface Drawn {
   /** Unlike that of any other part of the layer: it names what `change` changes. */
   readonly key: string;
-  /** Three numbers for each vertex, from the origin of the layer. */
+  /**
+   * Three numbers for each vertex, from the origin of the layer. Parts given
+   * the same array (and the same `normals` and `displacement`) share it on the
+   * graphics card: a part for each material over the same vertices costs its
+   * indices.
+   */
   readonly positions: Float32Array;
   /**
    * For each triangle, segment or point, the index of its element in the
@@ -67,7 +82,11 @@ interface Drawn {
    */
   readonly owners?: Uint32Array;
   readonly instances?: Instances;
-  /** Instead of the colours of the elements. */
+  /**
+   * Instead of the colours of the elements. What wins, first to last: a field
+   * that is shown and has a value there, a colour given with `paint`, this
+   * one, the element's.
+   */
   readonly colour?: Colour;
   /** From 0 to 1; the opacity of groups comes on top. */
   readonly opacity?: number;
@@ -75,26 +94,39 @@ interface Drawn {
   readonly pickable?: boolean;
   /**
    * Three numbers for each vertex, added to its position times the factor
-   * given to `displace`: a shape that moves without being sent again.
+   * given to `displace`: a shape that moves without being sent again. The
+   * pointer finds it where it is drawn. The factor is of the layer: what moves
+   * by itself is a layer of its own.
    */
   readonly displacement?: Float32Array;
   /** By the name of the field. */
   readonly fields?: { readonly [field: string]: PartField };
 }
 
+/**
+ * Triangles, drawn and found from both sides; a `solid` that is faint, only
+ * from outside.
+ */
 export interface MeshPart extends Drawn {
   readonly kind: "mesh";
   /** Three vertices for each triangle, counterclockwise from outside. */
   readonly indices?: Uint32Array;
   /** Three numbers for each vertex. Left out, each triangle is flat. */
   readonly normals?: Float32Array;
-  /** Closed surfaces, filled where a section plane cuts them. */
+  /**
+   * Closed surfaces, filled where a section plane cuts them. An element is
+   * closed when each edge of its triangles has its opposite in another one;
+   * vertices at one place count as one, and the solid parts of the layer count
+   * together. One that is not closed is not filled, and the others are.
+   */
   readonly solid?: boolean;
 }
 
 /** Segments, each between two vertices. */
 export interface LinePart extends Drawn {
   readonly kind: "lines";
+  /** Two vertices for each segment. */
+  readonly indices?: Uint32Array;
 }
 
 export interface PointPart extends Drawn {
@@ -137,7 +169,10 @@ export interface Layer extends LayerContent {
   readonly origin?: Vec3;
 }
 
-/** New numbers for a part, each array as long as the one it replaces. */
+/**
+ * New numbers for a part, each array as long as the one it replaces. Parts that
+ * share their vertices change together.
+ */
 export interface PartChange {
   readonly positions?: Float32Array;
   readonly matrices?: Float32Array;
@@ -156,7 +191,10 @@ export interface LayerHandle {
   change(part: string, change: PartChange): void;
   /** How much of the displacement is added to the positions: 0 at first. */
   displace(factor: number): void;
-  /** Colours by element id; `null` gives an element its own back. */
+  /**
+   * Colours by element id, over those of the parts; `null` gives an element
+   * back the colour it has without.
+   */
   paint(colours: ReadonlyMap<string, Colour | null>): void;
   /** Takes the layer from the view, and gives back its memory. */
   dispose(): void;
@@ -166,7 +204,7 @@ export interface LayerHandle {
 export interface Hit {
   readonly layer: string;
   readonly part: string;
-  /** Which triangle, segment or point of the part. */
+  /** Which triangle, segment or point of the part, in the order given. */
   readonly primitive: number;
   /** Which instance, or `null` for a part drawn once. */
   readonly instance: number | null;

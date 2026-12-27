@@ -447,6 +447,11 @@ export interface SceneInputs extends CheckedObject<"SceneInputs"> {
   /** Only these are drawn as they are, the others as ghosts. */
   readonly isolated: ElementSet | null;
   readonly groups: readonly GroupLook[];
+  /**
+   * Left out when the view shows everything, at first and when it is asked to:
+   * the ground around a building.
+   */
+  readonly surroundings: readonly GroupName[];
   readonly planes: readonly SectionPlane[];
   readonly box: SectionBox | null;
   readonly colouring: Colouring | null;
@@ -469,6 +474,7 @@ export const SceneInputs: Maker<
   | "hidden"
   | "isolated"
   | "groups"
+  | "surroundings"
   | "planes"
   | "box"
   | "colouring"
@@ -493,6 +499,7 @@ export const SceneInputs: Maker<
   hidden: list(limited(ElementId, shortest(1), longest(200))),
   isolated: optional(ElementSet),
   groups: list(GroupLook),
+  surroundings: list(limited(GroupName, shortest(1), longest(200))),
   planes: limited(list(SectionPlane), longest(6)),
   box: optional(SectionBox),
   colouring: optional(Colouring),
@@ -514,6 +521,8 @@ export interface Picked extends CheckedObject<"Picked"> {
   /** Which triangle, segment or point of the part. */
   readonly primitive: number | null;
   readonly instance: number | null;
+  /** Whether a section plane cuts a solid there. */
+  readonly cap: boolean;
   /** In pixels from the left edge of the view. */
   readonly across: Decimal;
   readonly down: Decimal;
@@ -534,6 +543,7 @@ export const Picked: Maker<
   | "part"
   | "primitive"
   | "instance"
+  | "cap"
 > = variant("Picked", () => ({
   element: optional(limited(ElementId, shortest(1), longest(200))),
   point: optional(Position),
@@ -542,6 +552,7 @@ export const Picked: Maker<
   part: optional(limited(text, longest(200))),
   primitive: optional(limited(integer, atLeast(0), atMost(4294967295))),
   instance: optional(limited(integer, atLeast(0), atMost(4294967295))),
+  cap: initially(truth, false),
   across: decimal,
   down: decimal,
   button: limited(integer, atLeast(0), atMost(4)),
@@ -590,11 +601,19 @@ export interface Hovered extends CheckedObject<"Hovered"> {
   readonly part: string | null;
   readonly primitive: number | null;
   readonly instance: number | null;
+  readonly cap: boolean;
 }
 
 export const Hovered: Maker<
   Hovered,
-  "kind" | "element" | "point" | "layer" | "part" | "primitive" | "instance"
+  | "kind"
+  | "element"
+  | "point"
+  | "layer"
+  | "part"
+  | "primitive"
+  | "instance"
+  | "cap"
 > = variant("Hovered", () => ({
   element: optional(limited(ElementId, shortest(1), longest(200))),
   point: optional(Position),
@@ -602,6 +621,7 @@ export const Hovered: Maker<
   part: optional(limited(text, longest(200))),
   primitive: optional(limited(integer, atLeast(0), atMost(4294967295))),
   instance: optional(limited(integer, atLeast(0), atMost(4294967295))),
+  cap: initially(truth, false),
 }));
 
 /** A CameraMoved. */
@@ -794,7 +814,10 @@ export const ViewFailed: Maker<ViewFailed, "kind"> = variant(
   }),
 );
 
-/** Moves the camera so that everything that is not hidden is seen. */
+/**
+ * Moves the camera so that everything is seen that is neither hidden nor of the
+ * surroundings.
+ */
 export interface ShowAll extends CheckedObject<"ShowAll"> {
   readonly kind: "ShowAll";
 }
@@ -824,7 +847,7 @@ export const ShowElements: Maker<ShowElements, "kind" | "elements"> = variant(
   }),
 );
 
-/** Everything but some groups, such as the ground around a building. */
+/** Everything but some groups; none: really everything. */
 export interface ShowAllBut extends CheckedObject<"ShowAllBut"> {
   readonly kind: "ShowAllBut";
   readonly groups: readonly GroupName[];

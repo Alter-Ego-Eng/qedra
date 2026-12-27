@@ -1,23 +1,28 @@
 # qedra-scene
 
-A view in three dimensions for the browser: turning, moving, coming closer to the
-pointer; picking and selecting; groups shown, hidden and faded; sections with
-filled cuts; measuring, pins, saved viewpoints, pictures. It draws what **layers**
-give it, and knows meshes, identifiers, groups and numbers, never what they stand
-for. Part of [qed](https://github.com/Alter-Ego-Eng/qedra), usable without it.
+A view in three dimensions for web pages: a building, a machine, the measurements of a site.
+People turn it, come closer to what they point at, select, hide, cut it open, measure, leave
+pins and save viewpoints, with a mouse, with fingers or with keys.
+
+It is not a scene graph and not a file viewer. You give it **layers**, which are plain
+arrays of numbers with the identifiers of the elements they belong to, and it tells you
+what somebody did, by the same identifiers. It knows meshes, groups and numbers, never
+what they stand for.
 
 ```typescript
-import { SceneView } from "qedra-scene";
+import { type Inputs, SceneView } from "qedra-scene";
 
-const view = new SceneView(document.querySelector("#view")!, {
-  inputs: { description: "Two shelves of boxes" },
+let state: Partial<Inputs> = { description: "A floor", unit: "m" };
+const view = new SceneView(document.querySelector<HTMLElement>("#view")!, {
+  inputs: state,
   onEvent: (event) => {
     if (event.kind === "SelectionChanged") {
-      view.update({ ...view.inputs, selected: event.selected });
+      state = { ...state, selected: event.selected };
+      view.update(state);
     }
   },
 });
-const layer = view.add({
+const floor = view.add({
   name: "floor",
   elements: [{ id: "slab", name: "Floor" }],
   parts: [
@@ -30,11 +35,28 @@ const layer = view.add({
     },
   ],
 });
-layer.dispose();
+floor.dispose();
 view.dispose();
 ```
 
-Its one dependency is [three.js](https://threejs.org) (MIT). It asks nothing of any
-host, and works under a content security policy without `unsafe-eval` or
-`unsafe-inline`. The guide: [a view in three
-dimensions](https://alter-ego-eng.github.io/qedra/guide/scene.html).
+- **Your state, not its own.** What is selected, hidden or cut is an input that you hold. The
+  view says what somebody wants, and draws what you give it next.
+- **Made for many elements.** Showing, hiding and selecting send no geometry; picking looks
+  at a few triangles of many, in a tree that a worker builds.
+- **Exact far from zero.** Each layer has an origin in 64 bits: a building 500 km from
+  where its coordinates start does not tremble.
+- **For everybody.** Keys for everything, a description for screen readers, nothing said by
+  colour alone, no travelling camera for who does not want one.
+- **For strict pages.** It asks nothing of any host, and works with `script-src 'self';
+  worker-src 'self'`: no `eval`, no WebAssembly, no style in the markup.
+
+The element needs a size: the view fills it. The worker is the file `tree-worker.js` of this
+package. Bundlers that know `new Worker(new URL(…, import.meta.url))` take it along;
+otherwise put it beside your script, or give the option `worker`.
+
+It needs [three.js](https://threejs.org) (MIT), and is itself under the Apache License 2.0. The
+guide is [here](https://alter-ego-eng.github.io/qedra/guide/scene.html), and `example/` in the
+repository is a whole page.
+
+It is developed with [qed](https://github.com/Alter-Ego-Eng/qedra), which generates the types
+of its inputs, events and commands from `contract/scene.tuml`. You need no qed to use it.
