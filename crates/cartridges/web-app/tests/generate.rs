@@ -206,7 +206,7 @@ fn what_an_application_gets_wrong_is_refused() {
             Ok(_) => assert_eq!(said, "", "{from} -> {to} is accepted"),
             Err(e) => {
                 let e = e.to_string();
-                assert!(said != "" && e.contains(said), "{from} -> {to}: {e}");
+                assert!(!said.is_empty() && e.contains(said), "{from} -> {to}: {e}");
             }
         }
     }
