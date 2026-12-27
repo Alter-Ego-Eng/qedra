@@ -48,7 +48,7 @@ view.dispose();
 - **For everybody.** Keys for everything, a description for screen readers, nothing said by
   colour alone, no travelling camera for who does not want one.
 - **For strict pages.** It asks nothing of any host, and works with `script-src 'self';
-  worker-src 'self'`: no `eval`, no WebAssembly, no style in the markup.
+worker-src 'self'`: no `eval`, no WebAssembly, no style in the markup.
 
 The element needs a size: the view fills it. The worker is the file `tree-worker.js` of this
 package. Bundlers that know `new Worker(new URL(…, import.meta.url))` take it along;
