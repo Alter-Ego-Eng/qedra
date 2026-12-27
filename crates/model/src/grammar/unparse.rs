@@ -197,6 +197,10 @@ fn fields(v: &Value) -> Option<&serde_json::Map<String, Value>> {
     }
 }
 
+/// The tokens of an object by the addresses of its rule and of itself; none
+/// when the rule does not fit it.
+type Written = HashMap<(usize, usize), Option<Rc<[Token]>>>;
+
 struct Printer<'a> {
     rules: BTreeMap<&'a str, &'a Term>,
     /// Rules whose printing reads the object (an assignment or a case,
@@ -209,7 +213,7 @@ struct Printer<'a> {
     /// addresses, or that the rule does not fit: the layouts of what holds
     /// an object each write it, and so on inside, which would double the
     /// work at every level.
-    written: std::cell::RefCell<HashMap<(usize, usize), Option<Rc<[Token]>>>>,
+    written: std::cell::RefCell<Written>,
 }
 
 /// How deep terms nest on one object: a grammar that recurses without
