@@ -1,0 +1,22 @@
+# A generator of a project's own, written in qed and kept beside its models:
+# nothing of it is compiled into qed. Paths start from this file's directory.
+#   qed gen --profile-file exchange.toml --model models/market.tuml --out generated
+name = "exchange"
+cartridges = ["catalogue"]
+
+[outside.catalogue]
+metamodels = ["metamodels/catalogue.tuml", "metamodels/options.tuml"]
+copy = { "FORMAT.txt" = "fixed/FORMAT.txt" }
+
+[outside.catalogue.settings]
+release = 1
+title = "The market's stock"
+
+[[outside.catalogue.steps]]
+name = "catalogue"
+transformation = "transformations/to-catalogue.tuml"
+inputs = ["model", "settings"]
+
+[[outside.catalogue.files]]
+path = "{model}.cat"
+grammar = "grammars/catalogue.print.ebnf"

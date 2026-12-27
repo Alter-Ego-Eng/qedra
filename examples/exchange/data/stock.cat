@@ -1,0 +1,23 @@
+EXCHANGE 1;
+/* The stock of a shop, written by another program
+   (its layout is its own). */
+TITLE 'Ada''s stock';
+
+#1=SUPPLIER('n-01','North & Sons','Oslo');
+#2 = SUPPLIER( 'g-07', 'Glaze; colours', $ );   // no city yet
+
+#10=PART('lid',1,250,(120,120,30));
+#11=PART('body, ''blue''',1,900,$);
+#12=PART('spoon',6,$,(20,140));
+
+/* products */
+#20=PRODUCT('p-tea','Tea pot',1250,#1,(#10,#11),('blue','it''s new'));
+#21=PRODUCT('p-bowl','Sugar bowl',*,#2,(#10,#12),());
+	#22 = PRODUCT ( 'p-old' , 'Old jug' , $ , $ , ( ) , ( 'sale' ) ) ;
+
+#30=OFFER('spring', #20, (0.9, 'until 1 May; ''maybe'' #21'), .ON.);
+#31=SHELF_PLAN((#20, #21), $, {row: #32});
+#32=ROW(4);
+
+#40=PRODUCT('p-set','Tea set',*,#1,(#10,#11,#12),('set')); // everything
+END;

@@ -185,3 +185,40 @@ cartridges: lines written, mistakes caught, time to the first file.
   object; the factory receives the `Tool`. Open: optional results in the
   language (`gives … or nothing`, a metamodel and gate change), tools that
   take no context, and these settings in the profile metamodel.
+- 2026-12-27: item 7 done ([guide](../guide/own-cartridge.md)), with the
+  reader and editor of exchange files as a package of its own
+  (`crates/records`, working name `qedra-records`). Example:
+  `examples/exchange`, run in CI from a copy away from the repository.
+  Decisions:
+  - A cartridge is a table of the profile, `[outside.NAME]`, in the metamodel
+    of profiles: metamodels, target, settings, data, steps, files, copies.
+    Every part is named; none is found by looking through a directory. An
+    outside project's profile is the one file that says what it needs.
+  - Steps rather than one transformation: a second one reads what the
+    first made, as `python-mcp` does. One transformation using the mappings of another
+    (a library of parts) is left to the step that brings it to the language.
+  - Printing is interpreted, as built-in cartridges already do (only qed's own
+    language and patches have compiled printers).
+  - A mark (`personal data`, `secret`) that the profile does not say is protected
+    refuses the model, as in a built-in cartridge.
+  - Reading at run time shares the decisions of the compiled parsers
+    (`grammar::reading`), over words of the text instead of qed's tokens. The
+    classes of words are text formats, matched by an automaton, so that two that
+    share a word are found before any text is read.
+  - The first rule's lists hold the records: each is passed over and noted (its
+    place, identifier, class and references), and made into an instance when
+    asked for. Memory is the text and an index.
+  - An edit prints a record anew, takes from it only the values that change, puts
+    these in place of the old, and reads the result: when it is not the record
+    meant, the smallest choice of the grammar around the value is tried,
+    then the whole record. So no rule of the grammar has to say how it is edited.
+  - qed's core does not depend on the package: `qedra-core` takes it as the
+    feature `records`, which the command and the bindings ask for, and
+    `scripts/check-exchange.sh` checks it.
+  - The shape of the edits is Rust and the guide, not a model: its values are of
+    whatever metamodel the file has, which the language cannot say.
+
+  Open: adding records between others that a word separates (`, `); a
+  class of words with escapes of its own; files in another encoding than UTF-8; a
+  format whose line ends matter; views and starter kits (items 3 and 4) for
+  this kind; refusals inside the outside parts shown in the editor.

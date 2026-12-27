@@ -23,6 +23,7 @@
 - [Preferences](guide/preferences.md)
 - [Rules on facts](guide/evaluate.md)
 - [Questions](guide/questions.md)
+- [A cartridge of your own, in qed](guide/own-cartridge.md)
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)

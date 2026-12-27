@@ -7,6 +7,11 @@ written, and qed treats its output as it treats any cartridge's: written
 under the output directory, compared by `qed gen --check`, and refused when
 two runs on the same model differ (step 49).
 
+A generator that only turns what the model says into texts needs no program: it can be
+[written in qed](own-cartridge.md) and kept outside it too, checked by qed's
+own gates. A command cartridge is for what must be computed, run or written as
+bytes.
+
 ## The profile
 
 ```toml

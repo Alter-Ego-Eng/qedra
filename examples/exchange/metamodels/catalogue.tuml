@@ -1,0 +1,52 @@
+Model Catalogue, version 1.
+> A file by which shops exchange what they sell: numbered records, one
+> after the other, that refer to each other by number.
+
+A Catalogue has:
+> One file.
+  - release: integer from 1 to 99
+    > The release of the format it is written in.
+  - title: text
+  - records: list of Record
+
+A Record is abstract and has:
+> A line of the file.
+  - number: identifier
+    > `#12`: what the other records of the file call it. It may change from
+    > one file to the next.
+
+A Supplier is a kind of Record and has:
+  - key: text
+    > What the shop calls it in every file.
+  - name: text
+  - city: optional text
+
+A Product is a kind of Record and has:
+  - key: text
+  - name: text
+  - price: optional integer
+    > In cents.
+  - computed: boolean
+    > Whether the price is not written because it is the sum of its parts'.
+  - supplier: optional reference to Supplier
+  - parts: list of references to Part
+  - labels: list of text
+
+A Part is a kind of Record and has:
+> A part may be shared by several products.
+  - name: text
+  - quantity: integer
+  - price: optional integer
+  - size: optional Size
+
+A Size has:
+> In millimetres.
+  - width: integer
+  - height: integer
+  - depth: optional integer
+
+An Other is a kind of Record and has:
+> A record of a type this model does not describe: it is kept as it is
+> written, and the numbers in it are known all the same.
+  - type: text
+  - content: text

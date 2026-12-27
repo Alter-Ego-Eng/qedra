@@ -1,0 +1,48 @@
+Model Market, version 1.
+> What a small shop sells.
+
+A Maker has:
+  - name: text
+  - city: optional text
+
+A Component has:
+  - name: text
+  - pieces: integer from 1 to 100, initially 1
+  - cents: integer from 0 to 100000
+
+An Article has:
+  - name: text
+  - cents: integer from 0 to 100000
+
+Association Making:
+  - maker: Maker
+  - articles: list of Article
+
+Association Assembly:
+> A component may be used in several articles.
+  - uses: list of Article
+  - components: list of Component
+
+The Maker North has:
+  - name: "North & Sons"
+  - city: "Oslo"
+
+The Component Lid has:
+  - name: "lid"
+  - cents: 250
+
+The Component Body has:
+  - name: "body, 'blue'"
+  - cents: 900
+
+The Article Teapot has:
+  - name: "Tea pot"
+  - cents: 1250
+  - maker: North
+  - components: Lid and Body
+
+The Article Bowl has:
+  - name: "Sugar bowl"
+  - cents: 700
+  - maker: North
+  - components: Lid
