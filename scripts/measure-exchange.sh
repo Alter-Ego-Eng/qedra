@@ -22,7 +22,8 @@ measure() { # NAME ARGS...
 }
 echo '| MB | Work | Million instructions | Instructions per byte | Most memory (MB) | CPU (s) |'
 echo '| --- | --- | --- | --- | --- | --- |'
-for mb in "${@:-1 10 50}"; do for mb in $mb; do
+[ $# -gt 0 ] || set -- 1 10 50
+for mb in "$@"; do
   python3 - "$mb" >"$work/file.cat" <<'PY'
 import sys
 most = int(sys.argv[1]) * 1_000_000
@@ -46,4 +47,4 @@ PY
   measure "read into JSON" read "$work/file.cat" "${format[@]}"
   measure "read one record and who refers to it" read "$work/file.cat" "${format[@]}" --record '#10'
   measure "edit three records" edit "$work/file.cat" "${format[@]}" --edits "$work/edits.json"
-done; done
+done

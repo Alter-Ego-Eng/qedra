@@ -337,3 +337,81 @@ grammar = "c.print.ebnf"
         }
     }
 }
+
+/// A data file read by its grammar, a second step that reads what the first
+/// made, and a file for each element of a list.
+#[cfg(feature = "records")]
+#[test]
+fn a_step_reads_a_data_file_and_writes_a_file_for_each_part_of_it() {
+    let texts = [
+        (
+            "tags.toml",
+            r#"
+name = "tags"
+cartridges = ["tags"]
+[outside.tags]
+metamodels = ["tags.tuml"]
+[[outside.tags.data]]
+name = "stock"
+file = "stock.txt"
+grammar = "tags.print.ebnf"
+metamodel = "Tags"
+[[outside.tags.steps]]
+name = "copy"
+transformation = "copy.tuml"
+inputs = ["stock"]
+[[outside.tags.steps]]
+name = "again"
+transformation = "copy.tuml"
+inputs = ["copy"]
+[[outside.tags.files]]
+path = "{model}/{name}.txt"
+each = "tags"
+grammar = "tags.print.ebnf"
+rule = "tag"
+"#,
+        ),
+        (
+            "tags.tuml",
+            "Model Tags, version 1.\n\nA Sheet has:\n  - tags: list of Tag\n\nA Tag has:\n  - name: text\n  - cents: integer\n",
+        ),
+        (
+            "tags.print.ebnf",
+            "sheet returns Sheet = { tags+=tag ? newline ? } ;\ntag returns Tag = name=WORD cents=INTEGER ;\n",
+        ),
+        (
+            "copy.tuml",
+            "Transformation Copy, version 1, from Tags to Tags.\n\nMake a Sheet from a Sheet:\n  - tags: each tag of the tags of the sheet such that the cents of the tag is greater than 0\n",
+        ),
+        ("stock.txt", "jug 1250\nfree 0\nbowl 700\n"),
+        (
+            "shop.tuml",
+            "Model Shop, version 1.\n\nA Thing has:\n  - name: text\n",
+        ),
+    ];
+    let texts: Vec<_> = texts.map(|(n, t)| (n.to_string(), t.to_string())).into();
+    let g = library(texts.clone())
+        .generate("shop.tuml", "tags.toml")
+        .unwrap();
+    let made: Vec<(&str, &str)> = g
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.text.as_str()))
+        .collect();
+    assert_eq!(
+        made,
+        [
+            ("tags/shop/bowl.txt", "bowl 700"),
+            ("tags/shop/jug.txt", "jug 1250")
+        ],
+        "{:?}",
+        g.problems
+    );
+    // A data file that does not read is told at its line.
+    let mut wrong = texts;
+    wrong[4].1 = "jug 1250\nbowl much\n".into();
+    let g = library(wrong).generate("shop.tuml", "tags.toml").unwrap();
+    let p = &g.problems[0];
+    let at = p.location.as_ref().unwrap();
+    assert_eq!((at.file.as_str(), at.line, at.column), ("stock.txt", 2, 6));
+}
