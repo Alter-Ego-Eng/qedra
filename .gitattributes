@@ -1,0 +1,2 @@
+*.tuml merge=qed
+generated/** merge=qed-generated

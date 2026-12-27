@@ -89,8 +89,10 @@ qed setup git --check  # says whether it does
 ```
 
 This writes two lines in `.gitattributes`, to commit, and settings in the clone's
-own configuration, which Git does not share: each clone runs it once. In a clone that
-has not, Git merges the lines as before. `qed` never does this unasked.
+own configuration, which Git does not share: each clone runs it once. Where `qed` is not
+on `PATH`, Git is told where the `qed` you ran is; if it is not found later, Git merges the
+lines and says so. In a clone that has not run it, Git merges the lines as before. `qed`
+never does this unasked.
 
 `git merge`, `git rebase` and `git cherry-pick` then call `qed merge` for each
 `.tuml` file changed on both sides, and stop where something is asked. Two limits:
