@@ -182,7 +182,7 @@ pub fn css(model: &Model) -> Result<String, CartridgeError> {
                 .by_path
                 .contains_key(format!("color.{t}.{c}").as_str())
         };
-        COLOURS.iter().any(|c| named(&c))
+        COLOURS.iter().any(|c| named(c))
     });
     let palette = if coloured { &theirs } else { &ours };
     let mut lacking = Vec::new();

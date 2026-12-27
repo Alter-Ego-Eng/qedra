@@ -201,7 +201,7 @@ An OutlineList is a kind of ViewComponent and has:
 > by its name.
   - elements: reference to ElementList
 
-An DetailsView is a kind of ViewComponent and has:
+A DetailsView is a kind of ViewComponent and has:
 > Every value of what is selected.
   - empty: text, initially "Nothing is selected."
     > What the page says when nothing is.
