@@ -95,8 +95,18 @@ fn an_agent_session() {
     assert_eq!(
         names,
         [
-            "context", "grammar", "check", "apply", "review", "render", "generate", "lift",
-            "conform", "complete", "ask"
+            "context",
+            "grammar",
+            "check",
+            "apply",
+            "review",
+            "render",
+            "generate",
+            "lift",
+            "conform",
+            "complete",
+            "ask",
+            "apply_all"
         ]
     );
 
@@ -221,6 +231,25 @@ fn an_agent_session() {
     call(&mut request, "context", json!({"model": "lamp.tuml"}));
     let (text, err) = call(&mut request, "apply", args);
     assert!(!err && !text.contains("M.Property"), "{text}");
+
+    // Several patches at once: one the gate refuses holds up no other.
+    let add =
+        |line: &str| format!("Patch for Lamp, version 1.\n\nAdd:\n  A Lamp has:\n    - {line}\n");
+    let (text, err) = call(
+        &mut request,
+        "apply_all",
+        json!({"model": "lamp.tuml", "patches": [
+            add("weight: integer from 0 to 900, initially 1"),
+            add("warmth: integer from 1 to 9, initially 0"),
+        ]}),
+    );
+    assert!(!err && text.contains("patch 1: applied"), "{text}");
+    assert!(
+        text.contains("patch 2: not applied") && text.contains("R.InitialRange"),
+        "{text}"
+    );
+    let now = std::fs::read_to_string(dir.join("lamp.tuml")).unwrap();
+    assert!(now.contains("weight") && !now.contains("warmth"), "{now}");
 
     let (text, err) = call(
         &mut request,

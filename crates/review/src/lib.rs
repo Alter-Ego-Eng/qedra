@@ -5,16 +5,20 @@
 //! read-only: they never feed back into the model.
 
 pub mod changes;
+mod data;
 pub mod diff;
+mod differences;
 pub mod mermaid;
 pub mod page;
 mod platform;
 pub mod risk;
 pub mod term;
 
-pub use changes::{Item, Kind, badge, change_set};
+pub use changes::{Comparison, Item, Kind, badge, change_set, compare};
+pub use data::data;
 pub use diff::{Change, ChangeKind, diff};
-pub use page::{document, review};
+pub use differences::differences;
+pub use page::{document, review, review_of};
 pub use platform::platform;
 
 /// A review page with `extra` (the rationale, the impact) under its title.

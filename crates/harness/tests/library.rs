@@ -57,6 +57,10 @@ fn cases(group: &Value) -> Vec<Case> {
     if let Some(with) = group["with"].as_str() {
         all.extend(texts(with, ".tuml"));
     }
+    for name in group["texts"].as_array().into_iter().flatten() {
+        let name = name.as_str().unwrap();
+        all.insert(name.to_string(), read(&format!("{directory}/{name}")));
+    }
     if group["profiles"].as_bool() == Some(true) {
         let profiles = texts("profiles", ".toml");
         all.extend(
@@ -149,6 +153,14 @@ fn library(l: &Library, case: &Case, call: &Value) -> (String, BTreeMap<String, 
         .map(|p| p.as_str().unwrap().to_string())
         .collect();
     let fix = a["fix"].as_bool().unwrap_or(false);
+    // `text:NAME` is the text of that name.
+    let named = |v: &Value| match v.as_str().unwrap() {
+        "{patch}" => patch.to_string(),
+        s => match s.strip_prefix("text:") {
+            Some(name) => case.texts[name].clone(),
+            None => s.to_string(),
+        },
+    };
     let mut files = BTreeMap::new();
     let said = match call["operation"].as_str().unwrap() {
         "parse" => l.parse(file).unwrap().json,
@@ -183,6 +195,34 @@ fn library(l: &Library, case: &Case, call: &Value) -> (String, BTreeMap<String, 
         }
         "apply" => l.apply(file, patch, fix).unwrap().json,
         "review" => l.review(file, patch, fix).unwrap().page.unwrap_or_default(),
+        "diff" | "diff_patch" => {
+            let c = match a["text"].is_string() {
+                true => l.diff(file, &named(&a["text"])),
+                false => l.diff_patch(file, &named(&a["patch"]), fix),
+            };
+            let c = c.unwrap();
+            match call["gives"].as_str() {
+                Some("page") => c.page.unwrap_or_default(),
+                _ => c.json,
+            }
+        }
+        "ask" => {
+            let limit = a["limit"].as_i64().unwrap_or(0);
+            let asked = l.ask(file, &named(&a["question"]), limit).unwrap();
+            match call["gives"].as_str() {
+                Some("text") => asked.text.unwrap_or_default(),
+                _ => asked.json,
+            }
+        }
+        "apply_all" => {
+            let patches = a["patches"].as_array().unwrap().iter().map(named);
+            let patches: Vec<String> = patches.collect();
+            l.apply_all(file, &patches, fix).unwrap().json
+        }
+        "rebase" => {
+            let done = l.rebase(file, &named(&a["patch"]), &named(&a["base"]));
+            done.unwrap().patch.unwrap_or_default()
+        }
         "evaluate" => {
             let set = |name: &str| a[name].as_bool().unwrap_or(false);
             let facts = &case.texts["facts.json"];

@@ -63,7 +63,8 @@
     "calls": [
       {"operation": "apply", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--format", "json"], "gives": "json"},
       {"operation": "apply", "arguments": {"file": "{file}", "patch": "{patch}", "fix": true}, "command": ["apply", "{file}", "patch", "--dry-run", "--fix", "--format", "json"], "gives": "json"},
-      {"operation": "review", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--review", "page.md"], "gives": "page", "written": "page.md"}
+      {"operation": "review", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["apply", "{file}", "patch", "--dry-run", "--review", "page.md"], "gives": "page", "written": "page.md"},
+      {"operation": "diff_patch", "arguments": {"file": "{file}", "patch": "{patch}"}, "command": ["diff", "{file}", "--patch", "patch", "--format", "json"], "gives": "json"}
     ]
   },
   {
@@ -73,6 +74,22 @@
     "calls": [
       {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}"}, "command": ["evaluate", "{file}", "facts.json", "--format", "json"], "gives": "json"},
       {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}", "closed": true, "personal": true}, "command": ["evaluate", "{file}", "facts.json", "--closed", "--personal", "--format", "json"], "gives": "json"}
+    ]
+  },
+  {
+    "directory": "bindings/changes",
+    "files": "stairs.tuml",
+    "with": "bindings/changes",
+    "texts": ["patch-1", "patch-2", "patch-3"],
+    "calls": [
+      {"operation": "diff", "arguments": {"file": "{file}", "text": "text:stairs.after.tuml"}, "command": ["diff", "{file}", "stairs.after.tuml", "--format", "json"], "gives": "json"},
+      {"operation": "diff", "arguments": {"file": "{file}", "text": "text:stairs.after.tuml"}, "command": ["diff", "{file}", "stairs.after.tuml"], "gives": "page"},
+      {"operation": "diff_patch", "arguments": {"file": "{file}", "patch": "text:patch-1"}, "command": ["diff", "{file}", "--patch", "patch-1"], "gives": "page"},
+      {"operation": "ask", "arguments": {"file": "{file}", "question": "Which rules read the tread?"}, "command": ["ask", "{file}", "Which rules read the tread?", "--format", "json"], "gives": "json"},
+      {"operation": "ask", "arguments": {"file": "{file}", "question": "Which rules read the tread of a Step?", "limit": 1}, "command": ["ask", "{file}", "Which rules read the tread of a Step?", "--limit", "1"], "gives": "text"},
+      {"operation": "ask", "arguments": {"file": "{file}", "question": "Which step has a deep tread?"}, "command": ["ask", "{file}", "Which step has a deep tread?", "--format", "json"], "gives": "json"},
+      {"operation": "apply_all", "arguments": {"file": "{file}", "patches": ["text:patch-1", "text:patch-2", "text:patch-3"]}, "command": ["apply", "{file}", "patch-1", "patch-2", "patch-3", "--dry-run", "--format", "json"], "gives": "json"},
+      {"operation": "rebase", "arguments": {"file": "{file}", "patch": "text:patch-2", "base": "text:stairs.after.tuml"}, "command": ["rebase", "{file}", "patch-2", "--base", "stairs.after.tuml"], "gives": "patch"}
     ]
   }
 ]

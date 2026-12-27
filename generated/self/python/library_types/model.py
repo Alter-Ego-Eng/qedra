@@ -78,6 +78,8 @@ class Metamodel(str, enum.Enum):
     """A transformation of models."""
     Platform = "Platform"
     """A platform-specific model."""
+    Answer = "Answer"
+    """The answer to a question."""
 
     __str__ = str.__str__
 
@@ -154,6 +156,104 @@ class Cause(str, enum.Enum):
     """The rule calls an operation the model does not define, or takes parameters,
     which facts do not give.
     """
+
+    __str__ = str.__str__
+
+
+class Alteration(str, enum.Enum):
+    """What a change does to an element."""
+
+    Added = "Added"
+    """It was not there."""
+    Changed = "Changed"
+    """It says something else."""
+    Renamed = "Renamed"
+    """The same element under another name. What only mentions it follows."""
+    Moved = "Moved"
+    """The same element in another class."""
+    Removed = "Removed"
+    """It is no longer there."""
+
+    __str__ = str.__str__
+
+
+class ElementKind(str, enum.Enum):
+    """What kind of element of a model a change is about."""
+
+    WholeModel = "WholeModel"
+    """Its name, its version, the models it uses, or a rule for all its texts."""
+    Enumeration = "Enumeration"
+    """An enumeration (`A Level is one of: …`)."""
+    TextKind = "TextKind"
+    """A kind of text (`A RunId is text written as …`)."""
+    Choice = "Choice"
+    """A value of an enumeration."""
+    Class = "Class"
+    """A class (`A Step has:`), or how it is declared."""
+    Attribute = "Attribute"
+    """An attribute (`- tread: …`)."""
+    DerivedValue = "DerivedValue"
+    """A value computed from others (`The area of a Room is …`)."""
+    Rule = "Rule"
+    """A rule."""
+    StateMachine = "StateMachine"
+    """A state machine."""
+    State = "State"
+    """A state."""
+    Transition = "Transition"
+    """What an event does in a state."""
+    Association = "Association"
+    """An association, or how it is read."""
+    AssociationEnd = "AssociationEnd"
+    """An end of an association."""
+    Operation = "Operation"
+    """An operation."""
+    Query = "Query"
+    """A query."""
+    Requirement = "Requirement"
+    """A requirement."""
+    CodeElement = "CodeElement"
+    """An element defined in code."""
+    Instance = "Instance"
+    """An object the model gives (`The Room Galley has:`)."""
+    InstanceValue = "InstanceValue"
+    """A value or a link written for an instance."""
+    Preference = "Preference"
+    """A preference."""
+    Actor = "Actor"
+    """Who has rights."""
+    Right = "Right"
+    """What an actor may do."""
+
+    __str__ = str.__str__
+
+
+class Strictness(str, enum.Enum):
+    """What a change of a bound or a condition does to what it lets through."""
+
+    Stricter = "Stricter"
+    """Fewer values pass."""
+    Looser = "Looser"
+    """More values pass."""
+    Opposite = "Opposite"
+    """What passed no longer does, and what did not does."""
+
+    __str__ = str.__str__
+
+
+class Stake(str, enum.Enum):
+    """What a hazard puts at stake, the most serious first."""
+
+    Safety = "Safety"
+    """A rule, a condition or a right that protected something is changed."""
+    Data = "Data"
+    """Stored values must be converted, or are lost."""
+    Interface = "Interface"
+    """Whoever calls the system sees another interface."""
+    Behaviour = "Behaviour"
+    """What happens on an event changes."""
+    Resources = "Resources"
+    """Targets of fixed size need more memory."""
 
     __str__ = str.__str__
 
@@ -595,3 +695,227 @@ class Evaluated:
     """By object, in the order of the facts, then in the order of the model."""
     json: str
     """The result as `qed evaluate --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Stated:
+    """What a model says of one thing: a bound, a comparison or a value. Of `the
+    tread is at least 28`, the subject is `the tread`, the relation `AtLeast` and the
+    value `28`.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    text: str
+    """In the words of the model."""
+    subject: str | None = None
+    """What is compared or bounded, in the words of the model; none for what compares
+    nothing.
+    """
+    feature: str | None = None
+    """The attribute, the derived value or the end the subject is, by its identifier
+    (`Step.tread`), when it is one.
+    """
+    relation: Relation | None = None
+    """What is asked of the subject; none for what compares nothing."""
+    value: str | None = None
+    """The value, or the bound: a number in digits (`-4.5`), a text without its
+    quotes, a value of an enumeration by its name, or a computation in the words of
+    the model. None for a condition that compares nothing.
+    """
+    unit: str | None = None
+    """The unit of the value (`centimetres`)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Difference:
+    """One thing said otherwise of an element: a bound of its range, a comparison of
+    its condition, its default value.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    property: str
+    """What is said, by its name in the metamodel (`range`, `initial`,
+    `multiplicity`, `expr`, `description`); the guide lists them.
+    """
+    name: str
+    """The same in words (`condition` for `expr`)."""
+    old: Stated | None = None
+    """None: nothing was said."""
+    new: Stated | None = None
+    """None: nothing is said any more."""
+    effect: Strictness | None = None
+    """None: it cannot be told, or the question makes no sense."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Written_:
+    """An element as a model writes it."""
+
+    __pydantic_config__ = CONFIG
+
+    element: str
+    """Its identifier (`Step.deepEnough`)."""
+    owner: str | None = None
+    """The declaration it is a part of (`Step`); none for a declaration."""
+    name: str
+    """As the model writes it (`deep enough`)."""
+    text: str
+    """Its sentence, without its description."""
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Hazard:
+    """What someone who reads a change must check."""
+
+    __pydantic_config__ = CONFIG
+
+    stake: Stake
+    sentence: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Change:
+    """What happens to one element."""
+
+    __pydantic_config__ = CONFIG
+
+    alteration: Alteration
+    kind: ElementKind
+    old: Written_ | None = None
+    """None: it is added."""
+    new: Written_ | None = None
+    """None: it is removed."""
+    sentence: str
+    """The change in a sentence, as the review page says it."""
+    wording: bool
+    """Whether only what is told to people changes, and nothing that holds: a
+    description, another name.
+    """
+    differences: tuple[Difference, ...] = ()
+    """What is said otherwise. Of an element added or removed, what it says."""
+    follows: tuple[str, ...] = ()
+    """The elements that change only because they mention one that is renamed, by
+    identifier.
+    """
+    hazards: tuple[Hazard, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Rewording:
+    """A declaration written in other words that mean the same."""
+
+    __pydantic_config__ = CONFIG
+
+    declaration: str
+    """Its first line in the canonical form (`A Pump has:`)."""
+    old: str
+    new: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Compared:
+    """What changes between two states of a model."""
+
+    __pydantic_config__ = CONFIG
+
+    reads: bool
+    """Whether both read, and the patch applies."""
+    problems: tuple[Problem, ...] = ()
+    changes: tuple[Change, ...] = ()
+    """The most serious first, those that concern one another together. Moving text
+    around is no change.
+    """
+    reworded: tuple[Rewording, ...] = ()
+    """What is written otherwise, and is no change."""
+    corrections: tuple[Correction, ...] = ()
+    """What was corrected in the patch before, when asked."""
+    page: str | None = None
+    """The review page, in Markdown; none when something does not read."""
+    json: str
+    """The result as `qed diff --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Asked:
+    """The answer to a question."""
+
+    __pydantic_config__ = CONFIG
+
+    answered: bool
+    """Whether it is; otherwise the problems say why, and their hints the nearest
+    questions.
+    """
+    question: str | None = None
+    """The question as it was read, in the canonical form."""
+    corrections: tuple[str, ...] = ()
+    """What was corrected in it, each in a sentence."""
+    problems: tuple[Problem, ...] = ()
+    answer: Document | None = None
+    """The answer as data."""
+    text: str | None = None
+    """The answer in sentences, as `qed ask` prints it."""
+    json: str
+    """The result as `qed ask --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Held:
+    """A patch that was not applied with the others."""
+
+    __pydantic_config__ = CONFIG
+
+    patch: Annotated[int, Ge(0), Le(4294967295)]
+    """Its place among the patches given, from 0."""
+    together: tuple[Annotated[int, Ge(0), Le(4294967295)], ...] = ()
+    """The places of the patches it cannot be held with; none when it fails on its
+    own.
+    """
+    problems: tuple[Problem, ...] = ()
+    conflicts: tuple[Conflict, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AppliedAll:
+    """A model as several patches would leave it. Nothing is written."""
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    """Of the model with the patches that hold."""
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Of that model."""
+    text: str | None = None
+    """The new text; none when a text does not read."""
+    model: Document | None = None
+    applied: tuple[Annotated[int, Ge(0), Le(4294967295)], ...] = ()
+    """The places of the patches applied, from 0, each after those it needs."""
+    held: tuple[Held, ...] = ()
+    json: str
+    """The result as `qed apply --dry-run --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Rebased:
+    """A patch for the model of today."""
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    """Of the model once the patch is applied."""
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    patch: str | None = None
+    """None when it does not hold on the model of today."""
+    kept: bool
+    """Whether its operations are its author's own; otherwise they are what is left
+    to do.
+    """
+    notes: tuple[str, ...] = ()
+    """What was followed (a rename) or found done, each in a sentence."""
+    conflicts: tuple[Conflict, ...] = ()

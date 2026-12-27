@@ -38,4 +38,29 @@ export interface NativeWorkspace {
     theirs: string,
     takes: readonly string[],
   ): Promise<Answer>;
+  diff(stop: Stop, file: string, text: string): Promise<Answer>;
+  diffPatch(
+    stop: Stop,
+    file: string,
+    patch: string,
+    fix: boolean,
+  ): Promise<Answer>;
+  ask(
+    stop: Stop,
+    file: string,
+    question: string,
+    limit: number,
+  ): Promise<Answer>;
+  applyAll(
+    stop: Stop,
+    file: string,
+    patches: readonly string[],
+    fix: boolean,
+  ): Promise<Answer>;
+  rebase(
+    stop: Stop,
+    file: string,
+    patch: string,
+    base: string,
+  ): Promise<Answer>;
 }

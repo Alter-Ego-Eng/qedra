@@ -3,9 +3,10 @@
 
 use std::collections::HashSet;
 
-use qed_model::ir::{BinaryOp, Expr, Function, Sensitivity, UnaryOp};
+use qed_model::ir::{BinaryOp, Expr, Sensitivity, UnaryOp};
 use qed_model::library::{Finding, Relation, Way};
-use qed_model::tuml;
+use qed_model::units::{self, Declared as _};
+use qed_model::{comparisons::comparison, tuml};
 
 use crate::eval::{Env, Eval, Range, Stop, Truth};
 use crate::lists::Pair;
@@ -236,22 +237,11 @@ impl<'w, 'p> Explain<'w, 'p> {
                 }
             }
         }
-        let relation = match op {
-            BinaryOp::Eq => Relation::Equal,
-            BinaryOp::Ne => Relation::Different,
-            BinaryOp::Lt | BinaryOp::Earlier => Relation::Less,
-            BinaryOp::Le => Relation::AtMost,
-            BinaryOp::Gt | BinaryOp::Later => Relation::More,
-            BinaryOp::Ge => Relation::AtLeast,
-            _ => return self.say(env, e, wanted, ways),
+        // What is measured is what the facts say.
+        let Some(c) = comparison(e, wanted) else {
+            return self.say(env, e, wanted, ways);
         };
-        let relation = if wanted { relation } else { opposite(relation) };
-        // What is measured is what the facts say, on the left if both do.
-        let (x, y, relation) = if constant(lhs) && !constant(rhs) {
-            (rhs, lhs, turned(relation))
-        } else {
-            (lhs, rhs, relation)
-        };
+        let (x, y, relation) = (c.measured, c.bound, c.relation);
         let mut f = self.finding(env, e, wanted, ways);
         let (measured, bound) = (self.eval.eval(env, x)?, self.eval.eval(env, y)?);
         let hides = |this: &Self, e| this.shown.hides(this.mark(env, e));
@@ -272,12 +262,7 @@ impl<'w, 'p> Explain<'w, 'p> {
             f.difference = low.neg().and_then(|l| high.add(l)).map(|d| d.text());
         }
         f.relation = Some(relation);
-        f.unit = match (self.unit(env, x), self.unit(env, y)) {
-            // The shorter name of one unit: `square metres`, not `metres
-            // times metres`.
-            (Some(a), Some(b)) => Some(if b.len() < a.len() { b } else { a }),
-            (a, b) => a.or(b),
-        };
+        f.unit = units::shorter(self.unit(env, x), self.unit(env, y));
         (f.object, f.feature) = self.place(env, x)?;
         self.findings.push(f);
         Ok(())
@@ -322,46 +307,9 @@ impl<'w, 'p> Explain<'w, 'p> {
 
     /// The name of the unit of a value.
     fn unit(&self, env: &Env<'p>, e: &'p Expr) -> Option<String> {
-        if let Some(u) = self.eval.unit_of(env, e) {
-            return Some(u.name.clone()).filter(|n| !n.is_empty());
-        }
-        let two = |a: &'p Expr, b: &'p Expr| self.unit(env, a).or_else(|| self.unit(env, b));
-        match e {
-            Expr::Formula { body: x }
-            | Expr::Unary { operand: x, .. }
-            | Expr::Accumulate { value: x, .. }
-            | Expr::LinkedSum { value: x, .. } => self.unit(env, x),
-            Expr::DerivedRef { derived } => self.unit(
-                &Vec::new(),
-                &self.eval.world.program.derived(derived)?.value,
-            ),
-            Expr::Invoke { operation, .. } => {
-                let op = self.eval.world.program.operation(operation)?;
-                op.result.unit.as_ref().map(|u| u.name.clone())
-            }
-            Expr::Choice { chosen, other, .. } => two(chosen, other),
-            Expr::Apply {
-                function:
-                    Function::Abs | Function::Min | Function::Max | Function::Floor | Function::Ceiling,
-                argument,
-                ..
-            } => self.unit(env, argument),
-            Expr::Binary { op, lhs, rhs } => match op {
-                BinaryOp::Add | BinaryOp::Sub => two(lhs, rhs),
-                BinaryOp::Mul => match (self.unit(env, lhs), self.unit(env, rhs)) {
-                    (Some(a), Some(b)) => Some(format!("{a} times {b}")),
-                    (a, b) => a.or(b),
-                },
-                BinaryOp::Div => match (self.unit(env, lhs), self.unit(env, rhs)) {
-                    (Some(a), Some(b)) if a == b => None,
-                    (Some(a), Some(b)) => Some(format!("{a} divided by {b}")),
-                    (None, Some(b)) => Some(format!("one divided by {b}")),
-                    (a, None) => a,
-                },
-                _ => None,
-            },
-            _ => None,
-        }
+        units::name_of(e, self.eval.world.program, &|name| {
+            env.iter().rev().find(|b| b.name == name)?.unit
+        })
     }
 }
 
@@ -383,47 +331,6 @@ impl Ways {
         }
         out
     }
-}
-
-fn opposite(r: Relation) -> Relation {
-    match r {
-        Relation::Equal => Relation::Different,
-        Relation::Different => Relation::Equal,
-        Relation::Less => Relation::AtLeast,
-        Relation::AtMost => Relation::More,
-        Relation::More => Relation::AtMost,
-        Relation::AtLeast => Relation::Less,
-    }
-}
-
-/// The relation read from the other side: `28 is less than the tread`.
-fn turned(r: Relation) -> Relation {
-    match r {
-        Relation::Less => Relation::More,
-        Relation::AtMost => Relation::AtLeast,
-        Relation::More => Relation::Less,
-        Relation::AtLeast => Relation::AtMost,
-        same => same,
-    }
-}
-
-/// Whether a value is written in the model, and reads no fact.
-fn constant(e: &Expr) -> bool {
-    matches!(
-        e,
-        Expr::BoolLit { .. }
-            | Expr::IntLit { .. }
-            | Expr::DecimalLit { .. }
-            | Expr::StringLit { .. }
-            | Expr::EnumLit { .. }
-            | Expr::Unary { .. }
-            | Expr::Binary { .. }
-            | Expr::Formula { .. }
-            | Expr::Apply { .. }
-            | Expr::Convert { .. }
-            | Expr::Choice { .. }
-            | Expr::PowerOfTwo { .. }
-    ) && e.children().into_iter().all(constant)
 }
 
 /// Whether a condition is a value a fact gives.

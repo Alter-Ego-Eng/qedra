@@ -29,12 +29,17 @@ impl Asked {
         }
     }
 
-    /// The contract's object, as printed.
-    pub fn json(&self) -> String {
-        self.run.render(match &self.outcome {
+    /// Why it is not answered, as problems of the contract.
+    pub fn problems(&self) -> serde_json::Value {
+        match &self.outcome {
             Ok(_) => json!([]),
             Err(r) => json!([problem(r)]),
-        })
+        }
+    }
+
+    /// The contract's object, as printed.
+    pub fn json(&self) -> String {
+        self.run.render(self.problems())
     }
 }
 

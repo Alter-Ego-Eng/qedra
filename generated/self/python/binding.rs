@@ -239,4 +239,80 @@ impl Workspace {
             library.merge(&file, &base, &theirs, &takes)
         })
     }
+
+    /// What changes from the model of that name to the one in `text`, which finds
+    /// the models it uses beside it too. The gate is not asked.
+    #[pyo3(signature = (file, text))]
+    fn diff(
+        &self,
+        py: Python<'_>,
+        file: String,
+        text: String,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Compared", move |library| {
+            library.diff(&file, &text)
+        })
+    }
+
+    /// What a patch changes in a model, without applying it. The gate is not
+    /// asked: `apply` says whether it accepts the result.
+    #[pyo3(signature = (file, patch, fix=false))]
+    fn diff_patch(
+        &self,
+        py: Python<'_>,
+        file: String,
+        patch: String,
+        fix: bool,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Compared", move |library| {
+            library.diff_patch(&file, &patch, fix)
+        })
+    }
+
+    /// The answer to a question about a model, in the language of models. It
+    /// lists at most `limit` findings; with 0, as many as `qed ask` does.
+    #[pyo3(signature = (file, question, limit=0))]
+    fn ask(
+        &self,
+        py: Python<'_>,
+        file: String,
+        question: String,
+        limit: i64,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Asked", move |library| {
+            library.ask(&file, &question, limit)
+        })
+    }
+
+    /// Patches written against one model, or each saying what it was written
+    /// against, applied together as `qed apply` does with several. One that
+    /// cannot be held with those before it is told and holds nothing up.
+    #[pyo3(signature = (file, patches=Vec::new(), fix=false))]
+    fn apply_all(
+        &self,
+        py: Python<'_>,
+        file: String,
+        patches: Vec<String>,
+        fix: bool,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "AppliedAll", move |library| {
+            library.apply_all(&file, &patches, fix)
+        })
+    }
+
+    /// A patch written for an earlier model, rewritten for the model of that
+    /// name as it is. `base` is the model it was written against; empty when
+    /// the patch says it (`Written against:`).
+    #[pyo3(signature = (file, patch, base))]
+    fn rebase(
+        &self,
+        py: Python<'_>,
+        file: String,
+        patch: String,
+        base: String,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Rebased", move |library| {
+            library.rebase(&file, &patch, &base)
+        })
+    }
 }

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::flat::{Flat, ROOT, flat, subtree};
+use super::flat::{Flat, Node, ROOT, flat, subtree};
 use super::shape::{Holds, references};
 use super::weave::{Block, Meaning, settle};
 use crate::ir::Model;
@@ -24,8 +24,11 @@ pub(super) struct Rename {
 }
 
 /// The elements renamed from `base` to `side`: outermost ones only, so that a
-/// caller asks again once these are followed.
-pub(super) fn find(base: &Flat, side: &Flat) -> Vec<Rename> {
+/// caller asks again once these are followed. With `said`, an element without
+/// parts is renamed only if it is described as before: a merge may follow a
+/// name whose description changed too, but who reads a change would miss that
+/// one thing took the place of another.
+pub(super) fn find(base: &Flat, side: &Flat, said: bool) -> Vec<Rename> {
     let outer = |a: &Flat, b: &Flat| -> Vec<String> {
         a.iter()
             .filter(|(k, n)| {
@@ -42,7 +45,7 @@ pub(super) fn find(base: &Flat, side: &Flat) -> Vec<Rename> {
         let (a, b) = (&base[g], &side[n]);
         a.class == b.class
             && (&a.parent, &a.list) == (&b.parent, &b.list)
-            && alike(base, side, g, n)
+            && alike(base, side, g, n, said)
     };
     let mut out = Vec::new();
     for g in &gone {
@@ -65,7 +68,7 @@ pub(super) fn find(base: &Flat, side: &Flat) -> Vec<Rename> {
 /// Whether an element gone and a new one are one element renamed: without
 /// parts, the same but for the name; with parts, at least half of
 /// them kept.
-fn alike(base: &Flat, side: &Flat, gone: &str, new: &str) -> bool {
+fn alike(base: &Flat, side: &Flat, gone: &str, new: &str, said: bool) -> bool {
     let (g, n) = (&base[gone], &side[new]);
     let own = |v: &BTreeMap<String, Value>, to: Option<(&str, &str)>| {
         let mut v = v.clone();
@@ -83,6 +86,7 @@ fn alike(base: &Flat, side: &Flat, gone: &str, new: &str) -> bool {
     let kept: Vec<&String> = g.parts.values().flatten().collect();
     if kept.is_empty() || n.parts.values().all(Vec::is_empty) {
         return own(&g.properties, Some((&g.element, &n.element))) == own(&n.properties, None)
+            && (!said || told(g, n))
             && (g.element.is_empty() == n.element.is_empty())
             && !g.properties.iter().all(|(_, v)| v.is_null());
     }
@@ -98,6 +102,19 @@ fn alike(base: &Flat, side: &Flat, gone: &str, new: &str) -> bool {
         .filter(|k| there.contains(&last(base, k)))
         .count();
     same * 2 >= kept.len().max(there.len())
+}
+
+/// Whether two elements are described alike, each by its own name.
+fn told(g: &Node, n: &Node) -> bool {
+    let text = |x: &Node| match x.properties.get("description") {
+        Some(Value::String(d)) => {
+            let name = names::last_segment(&x.element);
+            let d = names::replace_word(d, name, "\0");
+            names::replace_word(&d, words(name).trim(), "\0")
+        }
+        _ => String::new(),
+    };
+    text(g) == text(n)
 }
 
 /// The id once `old` is `new`: itself or what is named after it.
@@ -351,22 +368,31 @@ pub(super) fn in_text(
     settle(&w.header, &blocks, |t| expected.of_text(t, used))
 }
 
-/// Every rename from `base` to `side`, following each before the next is
-/// looked for, and the base with them all.
-pub(super) fn all(base: &Model, side: &Flat) -> serde_json::Result<(Vec<Rename>, Model)> {
+/// Every rename from `base` to `side`, each with the base once it and those
+/// before it are followed: the next is looked for there.
+pub(super) fn each(
+    base: &Model,
+    side: &Flat,
+    said: bool,
+) -> serde_json::Result<Vec<(Rename, Model)>> {
     let (mut found, mut base) = (Vec::new(), base.clone());
     // Classes first, then their parts, then what is in these.
     for _ in 0..4 {
-        let new = find(&flat(&base)?, side);
+        let new = find(&flat(&base)?, side, said);
         if new.is_empty() {
             break;
         }
         for r in new {
             base = follow(&base, &r)?;
-            found.push(r);
+            found.push((r, base.clone()));
         }
     }
-    Ok((found, base))
+    Ok(found)
+}
+
+/// Every rename from `base` to `side`.
+pub(super) fn all(base: &Model, side: &Flat) -> serde_json::Result<Vec<Rename>> {
+    Ok(each(base, side, false)?.into_iter().map(|r| r.0).collect())
 }
 
 /// Whether the model has an element of that id already.

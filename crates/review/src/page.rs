@@ -7,9 +7,10 @@ use std::collections::BTreeMap;
 use qed_model::ir::{Class, Model, Sensitivity, Transition};
 use qed_model::tuml::{self, Element, ElementKind, PrintError, names::words};
 
-use crate::changes::{self, Kind, badge, change_set};
+use crate::changes::{self, Comparison, Kind, badge, compare};
 use crate::diff::{Change, ChangeKind, diff};
 use crate::mermaid::{self, Mark, Marks};
+use crate::risk::Hazard;
 
 /// A description as Markdown blocks: headings shifted down by `shift` levels
 /// (at most 6) so they nest under the page's own headings, every line
@@ -454,9 +455,12 @@ fn section(kind: ElementKind) -> u8 {
         | ElementKind::Query
         | ElementKind::Requirement
         | ElementKind::Code
-        | ElementKind::Instance => 0,
+        | ElementKind::Instance
+        | ElementKind::Actor => 0,
         ElementKind::Literal | ElementKind::Attribute | ElementKind::End | ElementKind::Slot => 1,
-        ElementKind::Derived | ElementKind::Rule => 2,
+        ElementKind::Derived | ElementKind::Rule | ElementKind::Preference | ElementKind::Right => {
+            2
+        }
         ElementKind::StateMachine => 3,
         ElementKind::State => 4,
         ElementKind::Transition => 5,
@@ -560,21 +564,26 @@ fn merged_machine(
 }
 
 /// The new model with the enumerations, classes and associations the change
-/// removed: what one merged diagram shows.
-fn union(old: &Model, new: &Model) -> Model {
+/// removed: what one merged diagram shows. One that is renamed is there
+/// already.
+fn union(old: &Model, new: &Model, items: &[changes::Item]) -> Model {
     let mut m = new.clone();
+    let there = |id: &str| {
+        let was = |i: &&changes::Item| i.before.as_ref().is_some_and(|b| b.id == id);
+        items.iter().filter(was).any(|i| i.kind == Kind::Renamed)
+    };
     for e in &old.enums {
-        if !m.enums.iter().any(|x| x.name == e.name) {
+        if !there(&e.id) && !m.enums.iter().any(|x| x.name == e.name) {
             m.enums.push(e.clone());
         }
     }
     for c in &old.classes {
-        if !m.classes.iter().any(|x| x.name == c.name) {
+        if !there(&c.id) && !m.classes.iter().any(|x| x.name == c.name) {
             m.classes.push(c.clone());
         }
     }
     for a in &old.associations {
-        if !m.associations.iter().any(|x| x.name == a.name) {
+        if !there(&a.id) && !m.associations.iter().any(|x| x.name == a.name) {
             m.associations.push(a.clone());
         }
     }
@@ -677,6 +686,13 @@ fn state_marks(changes: &[Change], model: &Model, class: &str, after: bool) -> M
 /// a diff in the words of the language, then the class diagram and each
 /// affected state machine before and after, with changes highlighted.
 pub fn review(old: &Model, new: &Model) -> Result<String, PrintError> {
+    let c = compare(old, new)?;
+    review_of(&c, &crate::risk::hazards(&c))
+}
+
+/// [`review`] of states compared already, with their hazards.
+pub fn review_of(c: &Comparison<'_>, hazards: &[Hazard]) -> Result<String, PrintError> {
+    let (old, new, items) = (c.old, c.new, &c.items);
     let changes = diff(old, new)?;
     let title = if old.version == new.version {
         format!("{}, version {}", new.name, new.version)
@@ -693,17 +709,15 @@ pub fn review(old: &Model, new: &Model) -> Result<String, PrintError> {
         return Ok(s);
     }
     // In short: the badge and one sentence per change.
-    let items = change_set(old, new)?;
-    s.push_str(&format!("**`{}`**\n\n", badge(&items)));
+    s.push_str(&format!("**`{}`**\n\n", badge(items)));
     // Hazards first: what to check, named and counted, never a score.
-    let hazards = crate::risk::hazards(old, new, &items)?;
     if !crate::risk::off() {
         s.push_str(&format!(
             "**Hazards:** {}\n\n",
-            crate::risk::summary(&hazards)
+            crate::risk::summary(hazards)
         ));
     }
-    for h in &hazards {
+    for h in hazards {
         s.push_str(&format!(
             "- {} **{}**: {}\n",
             h.category.icon(),
@@ -723,7 +737,7 @@ pub fn review(old: &Model, new: &Model) -> Result<String, PrintError> {
     } else {
         "**Changes** (most significant first, related changes together)**:**\n\n"
     });
-    for i in crate::risk::review_order(&items, &hazards)
+    for i in crate::risk::review_order(items, hazards)
         .into_iter()
         .map(|k| &items[k])
     {
@@ -803,10 +817,10 @@ pub fn review(old: &Model, new: &Model) -> Result<String, PrintError> {
         "## Class diagram\n\nThe model after the change, with what was removed: \
          🟩 added, 🟨 changed, 🟦 renamed or moved members, 🟥 (dashed) removed.\n\n",
     );
-    let merged = union(old, new);
+    let merged = union(old, new, items);
     mermaid_block(
         &mut s,
-        &mermaid::class_diagram(&merged, &merged_marks(&items, &merged))?,
+        &mermaid::class_diagram(&merged, &merged_marks(items, &merged))?,
     );
     s.push_str("<details><summary>Before and after</summary>\n\n### Before\n\n");
     mermaid_block(
@@ -844,8 +858,7 @@ pub fn review(old: &Model, new: &Model) -> Result<String, PrintError> {
             .map(|sm| sm.name.clone())
             .unwrap_or_default();
         s.push_str(&format!("## State machine {name} of {owner}\n\n"));
-        if let Some((c, sm, states, edges)) =
-            merged_machine(&items, before.as_ref(), after.as_ref())
+        if let Some((c, sm, states, edges)) = merged_machine(items, before.as_ref(), after.as_ref())
         {
             s.push_str(
                 "The machine after the change, with what was removed; transitions are \

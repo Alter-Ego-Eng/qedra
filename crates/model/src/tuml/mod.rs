@@ -34,6 +34,7 @@ pub use resolve::{code_id, code_words};
 pub use syntax::Expected;
 
 use crate::ir::Model;
+use crate::library::Rewording;
 
 /// A parse or resolution error at a source position (1-based).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -531,6 +532,12 @@ pub fn reworded(old_text: &str, new_text: &str) -> Vec<String> {
 
 /// [`reworded`] for a model that uses others (step 32a).
 pub fn reworded_with(old_text: &str, new_text: &str, used: &[Model]) -> Vec<String> {
+    let all = rewordings(old_text, new_text, used).into_iter();
+    all.map(|r| r.declaration).collect()
+}
+
+/// The declarations [`reworded_with`] names, each as it was and is written.
+pub fn rewordings(old_text: &str, new_text: &str, used: &[Model]) -> Vec<Rewording> {
     // Each declaration by identity: (its canonical form, as written).
     let meanings = |text: &str| -> Option<Vec<(String, String, String)>> {
         let printed = print(&parse_with(text, used).ok()?).ok()?;
@@ -549,9 +556,16 @@ pub fn reworded_with(old_text: &str, new_text: &str, used: &[Model]) -> Vec<Stri
     let (Some(old), Some(new)) = (meanings(old_text), meanings(new_text)) else {
         return Vec::new();
     };
-    new.iter()
-        .filter(|(k, c, w)| old.iter().any(|(l, d, v)| l == k && d == c && v != w))
-        .map(|(_, c, _)| c.lines().next().unwrap_or_default().to_string())
+    new.into_iter()
+        .filter_map(|(k, c, after)| {
+            let was = |(l, d, v): &&(String, String, String)| *l == k && *d == c && *v != after;
+            let (_, _, before) = old.iter().find(was)?;
+            Some(Rewording {
+                declaration: c.lines().next().unwrap_or_default().to_string(),
+                old: before.clone(),
+                new: after,
+            })
+        })
         .collect()
 }
 

@@ -102,8 +102,8 @@ has: the gate, and who reads and writes each element.
   the others. `qed rebase PATCH` rewrites a patch for the model of today, or says why
   it cannot.
   *Done:* both commands. The patches that hold are applied in the order given, the others told
-  with the smallest set of patches they do not hold with. *Left:* the same over MCP and
-  in the library.
+  with the smallest set of patches they do not hold with. Since 2026-12-27 both are in the
+  library (`apply_all`, `rebase`), and agents have the first as the tool `apply_all`.
 - **61d. Resolving.** For each conflict: the base, the two sentences, the two reasons
   (`--because`, the requirements each serves), and the candidates qed can make that
   pass the gate (one, the other, both under two names, the wider range). A choice is

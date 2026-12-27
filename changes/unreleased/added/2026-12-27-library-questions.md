@@ -1,0 +1,1 @@
+- Questions about a model (`ask`), several patches at once (`apply_all`) and a patch rewritten for the model of today (`rebase`) are operations of the library, in Rust, Python and JavaScript. Agents can send several patches at once with the MCP tool `apply_all`: one that the gate refuses is told, and holds up no other.

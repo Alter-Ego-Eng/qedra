@@ -1,0 +1,5 @@
+Patch for Stairs, version 1.
+
+Add:
+  Rule "short enough" for a Step:
+    the riser is at most 18.

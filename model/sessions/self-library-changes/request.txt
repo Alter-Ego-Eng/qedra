@@ -1,0 +1,1 @@
+Give what a patch or a second text changes in a model as data, enough to say each change in one sentence without reading a text (step 60b).

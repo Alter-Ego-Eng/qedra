@@ -71,3 +71,22 @@ class Workspace:
         model, as `qed merge`. The models it uses are those beside it. `takes`
         decides conflicts, each by the name of its element:
         `Order.quantity=theirs`."""
+    def diff(self, file: str, text: str) -> results.Compared:
+        """What changes from the model of that name to the one in `text`, which finds
+        the models it uses beside it too. The gate is not asked."""
+    def diff_patch(self, file: str, patch: str, fix: bool = False) -> results.Compared:
+        """What a patch changes in a model, without applying it. The gate is not
+        asked: `apply` says whether it accepts the result."""
+    def ask(self, file: str, question: str, limit: int = 0) -> results.Asked:
+        """The answer to a question about a model, in the language of models. It
+        lists at most `limit` findings; with 0, as many as `qed ask` does."""
+    def apply_all(
+        self, file: str, patches: Sequence[str] = (), fix: bool = False
+    ) -> results.AppliedAll:
+        """Patches written against one model, or each saying what it was written
+        against, applied together as `qed apply` does with several. One that
+        cannot be held with those before it is told and holds nothing up."""
+    def rebase(self, file: str, patch: str, base: str) -> results.Rebased:
+        """A patch written for an earlier model, rewritten for the model of that
+        name as it is. `base` is the model it was written against; empty when
+        the patch says it (`Written against:`)."""

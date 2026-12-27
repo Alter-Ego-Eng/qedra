@@ -4,12 +4,13 @@
 //! matrix or a single number mis-ranks (Cox 2008) and colour alone biases;
 //! so each hazard is a sentence with a category word, counted per category.
 
-use qed_model::ir::{
-    Attribute, BinaryOp, Class, Expr, Model, Range, Sensitivity, Transition, TypeRef,
-};
+use qed_model::ir::{Attribute, Class, Expr, Model, Range, Sensitivity, Transition, TypeRef};
+use qed_model::library::Strictness;
+use qed_model::tuml::names::replace_word;
 use qed_model::tuml::{ElementKind, names};
 
-use crate::changes::{Item, Kind, name, replace_word};
+use crate::changes::{Comparison, Item, Kind, name};
+use crate::differences::of_conditions;
 
 /// What a hazard puts at stake, most serious first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,6 +53,8 @@ impl Category {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hazard {
     pub category: Category,
+    /// The change it is of, by its place in the change set.
+    pub item: usize,
     /// The element, as its IR identifier.
     pub element: String,
     pub sentence: String,
@@ -161,165 +164,79 @@ fn removed_transition(old: &Model, new: &Model, owner: &str, t: &Transition) -> 
     }
 }
 
-/// How a condition changed when one comparison in it did: reversed, or a
-/// number moved so that more (weaker) or fewer (stronger) values pass.
-/// None when more changed, or a comparison sits under `not`.
+/// How a condition changed when one comparison in it did: reversed, or so
+/// that more (weaker) or fewer (stronger) values pass. None when more
+/// changed, or another value is compared.
 fn guard_change(before: &Expr, after: &Expr) -> Option<String> {
-    fn diff<'e>(a: &'e Expr, b: &'e Expr, out: &mut Vec<(&'e Expr, &'e Expr)>) -> bool {
-        match (a, b) {
-            _ if a == b => true,
-            (
-                Expr::Binary {
-                    op: o1,
-                    lhs: l1,
-                    rhs: r1,
-                },
-                Expr::Binary {
-                    op: o2,
-                    lhs: l2,
-                    rhs: r2,
-                },
-            ) if o1 == o2 && matches!(o1, BinaryOp::And | BinaryOp::Or) => {
-                diff(l1, l2, out) && diff(r1, r2, out)
-            }
-            // Both quantifiers are monotone in their body: weaker inside
-            // is weaker outside.
-            (
-                Expr::Exists {
-                    var: v1,
-                    list: l1,
-                    body: b1,
-                },
-                Expr::Exists {
-                    var: v2,
-                    list: l2,
-                    body: b2,
-                },
-            )
-            | (
-                Expr::ForAll {
-                    var: v1,
-                    list: l1,
-                    body: b1,
-                },
-                Expr::ForAll {
-                    var: v2,
-                    list: l2,
-                    body: b2,
-                },
-            ) if v1 == v2 && l1 == l2 => diff(b1, b2, out),
-            (Expr::Binary { op, .. }, Expr::Binary { .. }) if is_comparison(op) => {
-                out.push((a, b));
-                true
-            }
-            _ => false,
-        }
-    }
-    let mut changed = Vec::new();
-    if !diff(before, after, &mut changed) {
-        return None;
-    }
-    let [(x, y)] = changed.as_slice() else {
+    let all = of_conditions(before, after);
+    let [d] = all.as_slice() else {
         return None;
     };
-    let (
-        Expr::Binary {
-            op: o1,
-            lhs: l1,
-            rhs: r1,
-        },
-        Expr::Binary {
-            op: o2,
-            lhs: l2,
-            rhs: r2,
-        },
-    ) = (x, y)
-    else {
-        return None;
-    };
-    if l1 != l2 {
+    let (b, a) = (d.old.as_ref()?, d.new.as_ref()?);
+    if b.subject.is_none() || b.subject != a.subject || b.relation.is_none() {
         return None;
     }
-    let (old, new) = (
-        qed_model::tuml::condition_text(x).ok()?,
-        qed_model::tuml::condition_text(y).ok()?,
-    );
-    if r1 == r2 && negated(o1) == Some(o2.clone()) {
-        return Some(format!("reversed: \"{new}\" instead of \"{old}\""));
-    }
-    if let (Expr::IntLit { value: k1 }, Expr::IntLit { value: k2 }) = (&**r1, &**r2)
-        && o1 == o2
-        && k1 != k2
-    {
-        // More values pass a bound `at most`/`less than` when it rises, a
-        // bound `at least`/`greater than` when it falls.
-        let weaker = match o1 {
-            BinaryOp::Lt | BinaryOp::Le => k2 > k1,
-            BinaryOp::Gt | BinaryOp::Ge => k2 < k1,
-            _ => return Some(format!("\"{new}\" instead of \"{old}\"")),
-        };
-        return Some(if weaker {
-            format!("weaker: \"{new}\" instead of \"{old}\" lets more values through")
-        } else {
-            format!("stronger: \"{new}\" instead of \"{old}\" lets fewer values through")
-        });
-    }
-    Some(format!("\"{new}\" instead of \"{old}\""))
-}
-
-fn is_comparison(op: &BinaryOp) -> bool {
-    matches!(
-        op,
-        BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
-    )
-}
-
-fn negated(op: &BinaryOp) -> Option<BinaryOp> {
-    Some(match op {
-        BinaryOp::Eq => BinaryOp::Ne,
-        BinaryOp::Ne => BinaryOp::Eq,
-        BinaryOp::Lt => BinaryOp::Ge,
-        BinaryOp::Ge => BinaryOp::Lt,
-        BinaryOp::Gt => BinaryOp::Le,
-        BinaryOp::Le => BinaryOp::Gt,
-        _ => return None,
+    let texts = format!("\"{}\" instead of \"{}\"", a.text, b.text);
+    Some(match d.effect {
+        Some(Strictness::Opposite) => format!("reversed: {texts}"),
+        Some(Strictness::Looser) => format!("weaker: {texts} lets more values through"),
+        Some(Strictness::Stricter) => format!("stronger: {texts} lets fewer values through"),
+        None => texts,
     })
 }
 
 /// The hazards of a change set, most serious category first, in the order
 /// of the change set within a category.
-pub fn hazards(
-    old: &Model,
-    new: &Model,
-    items: &[Item],
-) -> Result<Vec<Hazard>, qed_model::tuml::PrintError> {
+pub fn hazards(c: &Comparison<'_>) -> Vec<Hazard> {
+    // An element of both states has one identifier in these two.
+    let (old, new) = (&c.followed, c.new);
     // An ablation for studies and benchmarks: the review without hazards
     // (and so in change-set order), as `QED_HINTS=generic` is for hints.
     if off() {
-        return Ok(Vec::new());
+        return Vec::new();
     }
-    let mut out = Vec::new();
-    let mut put = |category, element: &str, sentence: String| {
+    let mut out: Vec<Hazard> = Vec::new();
+    let item = std::cell::Cell::new(0);
+    let mut put = |category, sentence: String| {
         out.push(Hazard {
             category,
-            element: element.to_string(),
+            item: item.get(),
+            element: c.items[item.get()].element().id.clone(),
             sentence,
             ranges: None,
         });
     };
     let mut ranges = Vec::new();
-    for i in items {
-        let e = i.element();
+    for (at, i) in c.items.iter().enumerate() {
+        item.set(at);
+        let e = i.current();
         let owner = e.owner.as_str();
         match (e.kind, i.kind) {
             (ElementKind::Class, Kind::Removed) => put(
                 Category::Data,
-                &e.id,
                 format!("removes the class {}: its stored objects are lost", e.id),
+            ),
+            (ElementKind::Class, Kind::Renamed) => put(
+                Category::Interface,
+                format!(
+                    "renames the class {}: its API and its table change too",
+                    i.before.as_ref().map_or("", |b| b.id.as_str())
+                ),
+            ),
+            (ElementKind::Right, Kind::Added | Kind::Changed) => put(
+                Category::Safety,
+                format!("changes what {owner} may do: check that it is not more than it needs"),
+            ),
+            (ElementKind::Right, Kind::Removed) => put(
+                Category::Interface,
+                format!("takes a right from {owner}: what it could do is refused"),
+            ),
+            (ElementKind::Actor, Kind::Changed) => put(
+                Category::Safety,
+                format!("changes who is {owner}, and so who has its rights"),
             ),
             (ElementKind::Attribute, Kind::Removed) if stored(old, owner) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "removes {} of {owner}: its stored values are lost",
                     the(&e.id)
@@ -333,7 +250,6 @@ pub fn hazards(
                 {
                     put(
                         Category::Data,
-                        &e.id,
                         format!(
                             "adds {} to {owner} without an initial value: existing {owner} objects need one",
                             the(&e.id)
@@ -343,7 +259,6 @@ pub fn hazards(
             }
             (ElementKind::Attribute, Kind::Renamed | Kind::Moved) => put(
                 Category::Interface,
-                &e.id,
                 format!(
                     "{} {} of {}: the API field and the stored column change too",
                     if i.kind == Kind::Renamed {
@@ -363,17 +278,15 @@ pub fn hazards(
                 if b.r#type != a.r#type || b.kind != a.kind {
                     put(
                         Category::Data,
-                        &e.id,
                         format!("changes the type of {what}: stored values need converting"),
                     );
                 }
                 if let Some((category, sentence)) = marks(b, a, &what) {
-                    put(category, &e.id, sentence);
+                    put(category, sentence);
                 }
                 if b.multiplicity != a.multiplicity || b.length != a.length {
                     put(
                         Category::Data,
-                        &e.id,
                         format!(
                             "changes how many values or characters {what} holds: stored values may not fit"
                         ),
@@ -390,7 +303,6 @@ pub fn hazards(
                         {
                             put(
                                 Category::Data,
-                                &e.id,
                                 format!(
                                     "narrows the range of {what}: stored values outside it need converting, and events with them are refused"
                                 ),
@@ -403,7 +315,6 @@ pub fn hazards(
                         {
                             put(
                                 Category::Behaviour,
-                                &e.id,
                                 format!(
                                     "widens the range of {what}: values never seen before are accepted"
                                 ),
@@ -412,7 +323,6 @@ pub fn hazards(
                         if width(ra) > width(rb) {
                             put(
                                 Category::Resources,
-                                &e.id,
                                 format!(
                                     "{what} needs {} bytes instead of {} on fixed-size targets",
                                     width(ra),
@@ -420,11 +330,10 @@ pub fn hazards(
                                 ),
                             );
                         }
-                        ranges.push((e.id.clone(), rb.clone(), ra.clone()));
+                        ranges.push((at, rb.clone(), ra.clone()));
                     }
                     (Some(_), None) => put(
                         Category::Safety,
-                        &e.id,
                         format!("removes the range of {what}: nothing bounds its values any more"),
                     ),
                     _ => {}
@@ -432,7 +341,6 @@ pub fn hazards(
                 if b.initial != a.initial {
                     put(
                         Category::Behaviour,
-                        &e.id,
                         format!(
                             "changes the initial value of {what}: new objects start differently"
                         ),
@@ -441,7 +349,6 @@ pub fn hazards(
             }
             (ElementKind::Rule, Kind::Removed) => put(
                 Category::Safety,
-                &e.id,
                 format!(
                     "removes the rule {} of {owner}: what it guaranteed is no longer checked",
                     name(e)
@@ -449,7 +356,6 @@ pub fn hazards(
             ),
             (ElementKind::Rule, Kind::Changed) => put(
                 Category::Safety,
-                &e.id,
                 format!(
                     "changes the rule {} of {owner}: check that it is not weaker",
                     name(e)
@@ -457,7 +363,6 @@ pub fn hazards(
             ),
             (ElementKind::Rule, Kind::Added) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "adds the rule {} to {owner}: stored objects may break it",
                     name(e)
@@ -465,7 +370,6 @@ pub fn hazards(
             ),
             (ElementKind::State, Kind::Removed) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "removes the state {} of {owner}: stored objects in it need another state",
                     names::last_segment(&e.id)
@@ -473,7 +377,6 @@ pub fn hazards(
             ),
             (ElementKind::State, Kind::Renamed) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "renames the state {} of {owner}: stored states need converting",
                     i.before.as_ref().map_or("", |b| names::last_segment(&b.id))
@@ -481,11 +384,7 @@ pub fn hazards(
             ),
             (ElementKind::Transition, Kind::Removed) => {
                 if let Some(t) = transition(old, &e.id) {
-                    put(
-                        Category::Behaviour,
-                        &e.id,
-                        removed_transition(old, new, owner, t),
-                    );
+                    put(Category::Behaviour, removed_transition(old, new, owner, t));
                 }
             }
             (ElementKind::Transition, Kind::Changed) => {
@@ -501,12 +400,10 @@ pub fn hazards(
                 match (&b.guard, &a.guard) {
                     (Some(_), None) => put(
                         Category::Safety,
-                        &e.id,
                         format!("removes the condition of {what}: it now happens always"),
                     ),
                     (Some(x), Some(y)) if x != y => put(
                         Category::Safety,
-                        &e.id,
                         match guard_change(x, y) {
                             Some(how) => format!("changes the condition of {what}: {how}"),
                             None => format!(
@@ -517,16 +414,11 @@ pub fn hazards(
                     _ => {}
                 }
                 if b.effect != a.effect || b.updates != a.updates || b.calls != a.calls {
-                    put(
-                        Category::Behaviour,
-                        &e.id,
-                        format!("changes what {what} does"),
-                    );
+                    put(Category::Behaviour, format!("changes what {what} does"));
                 }
                 if b.event.params != a.event.params {
                     put(
                         Category::Interface,
-                        &e.id,
                         format!(
                             "changes the parameters of the event {}: clients send other values",
                             names::words(&a.event.name)
@@ -536,7 +428,6 @@ pub fn hazards(
             }
             (ElementKind::Literal, Kind::Removed | Kind::Renamed) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "{} the value {} of {owner}: stored values need converting",
                     if i.kind == Kind::Removed {
@@ -550,7 +441,6 @@ pub fn hazards(
             (ElementKind::Operation, Kind::Changed | Kind::Removed) => {
                 put(
                     Category::Interface,
-                    &e.id,
                     format!(
                         "{} the operation {}: every library that implements it must follow",
                         if i.kind == Kind::Removed {
@@ -578,7 +468,6 @@ pub fn hazards(
                                 .map_or_else(|| "refuses".to_string(), |v| format!("gives {v}"));
                             put(
                                 Category::Safety,
-                                &e.id,
                                 format!("changes when the operation {} {gives}: {how}", name(e)),
                             );
                         }
@@ -587,7 +476,6 @@ pub fn hazards(
             }
             (ElementKind::Query, Kind::Removed) => put(
                 Category::Interface,
-                &e.id,
                 format!(
                     "removes the query {}: whoever calls it no longer gets an answer",
                     names::words(names::last_segment(&e.id))
@@ -606,7 +494,6 @@ pub fn hazards(
                     {
                         put(
                             Category::Interface,
-                            &e.id,
                             format!(
                                 "the query {} accepts the {} {} instead of {}",
                                 names::words(names::last_segment(&e.id)),
@@ -624,7 +511,6 @@ pub fn hazards(
                 {
                     put(
                         Category::Behaviour,
-                        &e.id,
                         format!(
                             "the query {} answers differently: {how}",
                             names::words(names::last_segment(&e.id))
@@ -635,7 +521,6 @@ pub fn hazards(
                 if !said {
                     put(
                         Category::Interface,
-                        &e.id,
                         format!(
                             "changes the query {}: whoever calls it gets other answers",
                             names::words(names::last_segment(&e.id))
@@ -645,7 +530,6 @@ pub fn hazards(
             }
             (ElementKind::Association | ElementKind::End, Kind::Removed | Kind::Changed) => put(
                 Category::Data,
-                &e.id,
                 format!(
                     "{} the association {}: stored links may not fit",
                     if i.kind == Kind::Removed {
@@ -659,13 +543,13 @@ pub fn hazards(
             _ => {}
         }
     }
-    for (id, rb, ra) in ranges {
-        if let Some(h) = out.iter_mut().find(|h| h.element == id) {
+    for (at, rb, ra) in ranges {
+        if let Some(h) = out.iter_mut().find(|h| h.item == at) {
             h.ranges = Some((rb, ra));
         }
     }
     out.sort_by_key(|h| h.category);
-    Ok(out)
+    out
 }
 
 /// The order to review changes in: by significance (the most serious
@@ -674,10 +558,10 @@ pub fn hazards(
 /// on it), as review studies recommend (Fluri 2007, Baum 2019). Returns
 /// indexes into `items`; every change appears once.
 pub fn review_order(items: &[Item], hazards: &[Hazard]) -> Vec<usize> {
-    let rank = |i: &Item| {
+    let rank = |i: usize| {
         hazards
             .iter()
-            .filter(|h| h.element == i.element().id)
+            .filter(|h| h.item == i)
             .map(|h| h.category as usize)
             .min()
             .unwrap_or(usize::MAX)
@@ -713,10 +597,10 @@ pub fn review_order(items: &[Item], hazards: &[Hazard]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..items.len()).collect();
     let roots: Vec<usize> = (0..items.len()).map(|i| root(&mut group, i)).collect();
     let mut best = vec![usize::MAX; items.len()];
-    for (i, item) in items.iter().enumerate() {
-        best[roots[i]] = best[roots[i]].min(rank(item));
+    for i in 0..items.len() {
+        best[roots[i]] = best[roots[i]].min(rank(i));
     }
-    order.sort_by_key(|&i| (best[roots[i]], roots[i], rank(&items[i]), i));
+    order.sort_by_key(|&i| (best[roots[i]], roots[i], rank(i), i));
     order
 }
 
@@ -782,7 +666,7 @@ pub fn number_line(before: &Range, after: &Range, width: usize) -> [String; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::changes::change_set;
+    use crate::changes::compare;
     use qed_model::tuml;
 
     /// The pump without its requirements: these tests edit its text, and
@@ -795,7 +679,7 @@ mod tests {
 
     fn of(new: &str) -> Vec<Hazard> {
         let (o, n) = (tuml::parse(&PUMP).unwrap(), tuml::parse(new).unwrap());
-        hazards(&o, &n, &change_set(&o, &n).unwrap()).unwrap()
+        hazards(&compare(&o, &n).unwrap())
     }
 
     #[test]
@@ -846,9 +730,9 @@ mod tests {
         let shop = include_str!("../../../model/domain/shop.tuml");
         let refunds = include_str!("../../../model/fixtures/shop-refunds.tuml");
         let (o, n) = (tuml::parse(shop).unwrap(), tuml::parse(refunds).unwrap());
-        let items = change_set(&o, &n).unwrap();
-        let h = hazards(&o, &n, &items).unwrap();
-        let order: Vec<&str> = review_order(&items, &h)
+        let c = compare(&o, &n).unwrap();
+        let items = &c.items;
+        let order: Vec<&str> = review_order(items, &hazards(&c))
             .into_iter()
             .map(|i| items[i].sentence.as_str())
             .collect();
@@ -910,8 +794,7 @@ mod tests {
         };
         let of = |a: &str, b: &str| {
             let (old, new) = (model(a), model(b));
-            let set = change_set(&old, &new).unwrap();
-            let found = hazards(&old, &new, &set).unwrap();
+            let found = hazards(&compare(&old, &new).unwrap());
             found.first().map(|h| h.category)
         };
         let (personal, secret) = (", personal data", ", secret");

@@ -21,6 +21,10 @@ pub const DECLARED: &[&str] = &[
     "Outcome",
     "Relation",
     "Cause",
+    "Alteration",
+    "ElementKind",
+    "Strictness",
+    "Stake",
     "Failure",
     "Settings",
     "Location",
@@ -46,6 +50,17 @@ pub const DECLARED: &[&str] = &[
     "Reason",
     "Judgement",
     "Evaluated",
+    "Stated",
+    "Difference",
+    "Written",
+    "Hazard",
+    "Change",
+    "Rewording",
+    "Compared",
+    "Asked",
+    "Held",
+    "AppliedAll",
+    "Rebased",
 ];
 
 /// What a result says of a model.
@@ -171,16 +186,19 @@ pub enum Metamodel {
     Transformation,
     /// A platform-specific model.
     Platform,
+    /// The answer to a question.
+    Answer,
 }
 
 impl Metamodel {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Qed,
         Self::Target,
         Self::Transformation,
         Self::Platform,
+        Self::Answer,
     ];
 
     /// The value's name in the model.
@@ -190,6 +208,7 @@ impl Metamodel {
             Self::Target => "Target",
             Self::Transformation => "Transformation",
             Self::Platform => "Platform",
+            Self::Answer => "Answer",
         }
     }
 
@@ -200,6 +219,7 @@ impl Metamodel {
             Self::Target => "The conventions of a target language.",
             Self::Transformation => "A transformation of models.",
             Self::Platform => "A platform-specific model.",
+            Self::Answer => "The answer to a question.",
         }
     }
 }
@@ -406,6 +426,280 @@ impl Cause {
             Self::NotDefined => {
                 "The rule calls an operation the model does not define, or takes\nparameters, which facts do not give."
             }
+        }
+    }
+}
+
+/// What a change does to an element.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Alteration {
+    /// It was not there.
+    Added,
+    /// It says something else.
+    Changed,
+    /// The same element under another name. What only mentions it follows.
+    Renamed,
+    /// The same element in another class.
+    Moved,
+    /// It is no longer there.
+    Removed,
+}
+
+impl Alteration {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::Added,
+        Self::Changed,
+        Self::Renamed,
+        Self::Moved,
+        Self::Removed,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Added => "Added",
+            Self::Changed => "Changed",
+            Self::Renamed => "Renamed",
+            Self::Moved => "Moved",
+            Self::Removed => "Removed",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Added => "It was not there.",
+            Self::Changed => "It says something else.",
+            Self::Renamed => "The same element under another name. What only mentions it follows.",
+            Self::Moved => "The same element in another class.",
+            Self::Removed => "It is no longer there.",
+        }
+    }
+}
+
+/// What kind of element of a model a change is about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ElementKind {
+    /// Its name, its version, the models it uses, or a rule for all its
+    /// texts.
+    WholeModel,
+    /// An enumeration (`A Level is one of: …`).
+    Enumeration,
+    /// A kind of text (`A RunId is text written as …`).
+    TextKind,
+    /// A value of an enumeration.
+    Choice,
+    /// A class (`A Step has:`), or how it is declared.
+    Class,
+    /// An attribute (`- tread: …`).
+    Attribute,
+    /// A value computed from others (`The area of a Room is …`).
+    DerivedValue,
+    /// A rule.
+    Rule,
+    /// A state machine.
+    StateMachine,
+    /// A state.
+    State,
+    /// What an event does in a state.
+    Transition,
+    /// An association, or how it is read.
+    Association,
+    /// An end of an association.
+    AssociationEnd,
+    /// An operation.
+    Operation,
+    /// A query.
+    Query,
+    /// A requirement.
+    Requirement,
+    /// An element defined in code.
+    CodeElement,
+    /// An object the model gives (`The Room Galley has:`).
+    Instance,
+    /// A value or a link written for an instance.
+    InstanceValue,
+    /// A preference.
+    Preference,
+    /// Who has rights.
+    Actor,
+    /// What an actor may do.
+    Right,
+}
+
+impl ElementKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 22] = [
+        Self::WholeModel,
+        Self::Enumeration,
+        Self::TextKind,
+        Self::Choice,
+        Self::Class,
+        Self::Attribute,
+        Self::DerivedValue,
+        Self::Rule,
+        Self::StateMachine,
+        Self::State,
+        Self::Transition,
+        Self::Association,
+        Self::AssociationEnd,
+        Self::Operation,
+        Self::Query,
+        Self::Requirement,
+        Self::CodeElement,
+        Self::Instance,
+        Self::InstanceValue,
+        Self::Preference,
+        Self::Actor,
+        Self::Right,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::WholeModel => "WholeModel",
+            Self::Enumeration => "Enumeration",
+            Self::TextKind => "TextKind",
+            Self::Choice => "Choice",
+            Self::Class => "Class",
+            Self::Attribute => "Attribute",
+            Self::DerivedValue => "DerivedValue",
+            Self::Rule => "Rule",
+            Self::StateMachine => "StateMachine",
+            Self::State => "State",
+            Self::Transition => "Transition",
+            Self::Association => "Association",
+            Self::AssociationEnd => "AssociationEnd",
+            Self::Operation => "Operation",
+            Self::Query => "Query",
+            Self::Requirement => "Requirement",
+            Self::CodeElement => "CodeElement",
+            Self::Instance => "Instance",
+            Self::InstanceValue => "InstanceValue",
+            Self::Preference => "Preference",
+            Self::Actor => "Actor",
+            Self::Right => "Right",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::WholeModel => {
+                "Its name, its version, the models it uses, or a rule for all its\ntexts."
+            }
+            Self::Enumeration => "An enumeration (`A Level is one of: …`).",
+            Self::TextKind => "A kind of text (`A RunId is text written as …`).",
+            Self::Choice => "A value of an enumeration.",
+            Self::Class => "A class (`A Step has:`), or how it is declared.",
+            Self::Attribute => "An attribute (`- tread: …`).",
+            Self::DerivedValue => "A value computed from others (`The area of a Room is …`).",
+            Self::Rule => "A rule.",
+            Self::StateMachine => "A state machine.",
+            Self::State => "A state.",
+            Self::Transition => "What an event does in a state.",
+            Self::Association => "An association, or how it is read.",
+            Self::AssociationEnd => "An end of an association.",
+            Self::Operation => "An operation.",
+            Self::Query => "A query.",
+            Self::Requirement => "A requirement.",
+            Self::CodeElement => "An element defined in code.",
+            Self::Instance => "An object the model gives (`The Room Galley has:`).",
+            Self::InstanceValue => "A value or a link written for an instance.",
+            Self::Preference => "A preference.",
+            Self::Actor => "Who has rights.",
+            Self::Right => "What an actor may do.",
+        }
+    }
+}
+
+/// What a change of a bound or a condition does to what it lets through.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Strictness {
+    /// Fewer values pass.
+    Stricter,
+    /// More values pass.
+    Looser,
+    /// What passed no longer does, and what did not does.
+    Opposite,
+}
+
+impl Strictness {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::Stricter,
+        Self::Looser,
+        Self::Opposite,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Stricter => "Stricter",
+            Self::Looser => "Looser",
+            Self::Opposite => "Opposite",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Stricter => "Fewer values pass.",
+            Self::Looser => "More values pass.",
+            Self::Opposite => "What passed no longer does, and what did not does.",
+        }
+    }
+}
+
+/// What a hazard puts at stake, the most serious first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Stake {
+    /// A rule, a condition or a right that protected something is changed.
+    Safety,
+    /// Stored values must be converted, or are lost.
+    Data,
+    /// Whoever calls the system sees another interface.
+    Interface,
+    /// What happens on an event changes.
+    Behaviour,
+    /// Targets of fixed size need more memory.
+    Resources,
+}
+
+impl Stake {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::Safety,
+        Self::Data,
+        Self::Interface,
+        Self::Behaviour,
+        Self::Resources,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Safety => "Safety",
+            Self::Data => "Data",
+            Self::Interface => "Interface",
+            Self::Behaviour => "Behaviour",
+            Self::Resources => "Resources",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Safety => "A rule, a condition or a right that protected something is changed.",
+            Self::Data => "Stored values must be converted, or are lost.",
+            Self::Interface => "Whoever calls the system sees another interface.",
+            Self::Behaviour => "What happens on an event changes.",
+            Self::Resources => "Targets of fixed size need more memory.",
         }
     }
 }
@@ -780,6 +1074,196 @@ pub struct Evaluated {
     pub json: String,
 }
 
+/// What a model says of one thing: a bound, a comparison or a value. Of
+/// `the tread is at least 28`, the subject is `the tread`, the relation
+/// `AtLeast` and the value `28`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Stated {
+    /// In the words of the model.
+    pub text: String,
+    /// What is compared or bounded, in the words of the model; none for what
+    /// compares nothing.
+    pub subject: Option<String>,
+    /// The attribute, the derived value or the end the subject is, by its
+    /// identifier (`Step.tread`), when it is one.
+    pub feature: Option<String>,
+    /// What is asked of the subject; none for what compares nothing.
+    pub relation: Option<Relation>,
+    /// The value, or the bound: a number in digits (`-4.5`), a text without
+    /// its quotes, a value of an enumeration by its name, or a computation in
+    /// the words of the model. None for a condition that compares nothing.
+    pub value: Option<String>,
+    /// The unit of the value (`centimetres`).
+    pub unit: Option<String>,
+}
+
+/// One thing said otherwise of an element: a bound of its range, a
+/// comparison of its condition, its default value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Difference {
+    /// What is said, by its name in the metamodel (`range`, `initial`,
+    /// `multiplicity`, `expr`, `description`); the guide lists them.
+    pub property: String,
+    /// The same in words (`condition` for `expr`).
+    pub name: String,
+    /// None: nothing was said.
+    pub old: Option<Stated>,
+    /// None: nothing is said any more.
+    pub new: Option<Stated>,
+    /// None: it cannot be told, or the question makes no sense.
+    pub effect: Option<Strictness>,
+}
+
+/// An element as a model writes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Written {
+    /// Its identifier (`Step.deepEnough`).
+    pub element: String,
+    /// The declaration it is a part of (`Step`); none for a declaration.
+    pub owner: Option<String>,
+    /// As the model writes it (`deep enough`).
+    pub name: String,
+    /// Its sentence, without its description.
+    pub text: String,
+    pub description: Option<String>,
+}
+
+/// What someone who reads a change must check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Hazard {
+    pub stake: Stake,
+    pub sentence: String,
+}
+
+/// What happens to one element.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Change {
+    pub alteration: Alteration,
+    pub kind: ElementKind,
+    /// None: it is added.
+    pub old: Option<Written>,
+    /// None: it is removed.
+    pub new: Option<Written>,
+    /// The change in a sentence, as the review page says it.
+    pub sentence: String,
+    /// Whether only what is told to people changes, and nothing that holds:
+    /// a description, another name.
+    pub wording: bool,
+    /// What is said otherwise. Of an element added or removed, what it says.
+    pub differences: Vec<Difference>,
+    /// The elements that change only because they mention one that is
+    /// renamed, by identifier.
+    pub follows: Vec<String>,
+    pub hazards: Vec<Hazard>,
+}
+
+/// A declaration written in other words that mean the same.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Rewording {
+    /// Its first line in the canonical form (`A Pump has:`).
+    pub declaration: String,
+    pub old: String,
+    pub new: String,
+}
+
+/// What changes between two states of a model.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Compared {
+    /// Whether both read, and the patch applies.
+    pub reads: bool,
+    pub problems: Vec<Problem>,
+    /// The most serious first, those that concern one another together.
+    /// Moving text around is no change.
+    pub changes: Vec<Change>,
+    /// What is written otherwise, and is no change.
+    pub reworded: Vec<Rewording>,
+    /// What was corrected in the patch before, when asked.
+    pub corrections: Vec<Correction>,
+    /// The review page, in Markdown; none when something does not read.
+    pub page: Option<String>,
+    /// The result as `qed diff --format json` prints it.
+    pub json: String,
+}
+
+/// The answer to a question.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Asked {
+    /// Whether it is; otherwise the problems say why, and their hints the
+    /// nearest questions.
+    pub answered: bool,
+    /// The question as it was read, in the canonical form.
+    pub question: Option<String>,
+    /// What was corrected in it, each in a sentence.
+    pub corrections: Vec<String>,
+    pub problems: Vec<Problem>,
+    /// The answer as data.
+    pub answer: Option<Document>,
+    /// The answer in sentences, as `qed ask` prints it.
+    pub text: Option<String>,
+    /// The result as `qed ask --format json` prints it.
+    pub json: String,
+}
+
+/// A patch that was not applied with the others.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Held {
+    /// Its place among the patches given, from 0.
+    pub patch: i64,
+    /// The places of the patches it cannot be held with; none when it fails
+    /// on its own.
+    pub together: Vec<i64>,
+    pub problems: Vec<Problem>,
+    pub conflicts: Vec<Conflict>,
+}
+
+/// A model as several patches would leave it. Nothing is written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppliedAll {
+    /// Of the model with the patches that hold.
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    /// Of that model.
+    pub problems: Vec<Problem>,
+    /// The new text; none when a text does not read.
+    pub text: Option<String>,
+    pub model: Option<Document>,
+    /// The places of the patches applied, from 0, each after those it needs.
+    pub applied: Vec<i64>,
+    pub held: Vec<Held>,
+    /// The result as `qed apply --dry-run --format json` prints it.
+    pub json: String,
+}
+
+/// A patch for the model of today.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Rebased {
+    /// Of the model once the patch is applied.
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    pub problems: Vec<Problem>,
+    /// None when it does not hold on the model of today.
+    pub patch: Option<String>,
+    /// Whether its operations are its author's own; otherwise they are what
+    /// is left to do.
+    pub kept: bool,
+    /// What was followed (a rename) or found done, each in a sentence.
+    pub notes: Vec<String>,
+    pub conflicts: Vec<Conflict>,
+}
+
 #[rustfmt::skip]
 impl Checked {
     /// Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -808,6 +1292,22 @@ impl Merged {
 impl Evaluated {
     /// Rule "facts are evaluated on a model that passed a gate": the verdict is not equal to Passes or the gate is present.
     pub fn facts_are_evaluated_on_a_model_that_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl AppliedAll {
+    /// Rule "patches that pass passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn patches_that_pass_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Rebased {
+    /// Rule "a patch that passes passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn a_patch_that_passes_passed_a_gate(&self) -> bool {
         (self.verdict != Verdict::Passes) || self.gate.is_some()
     }
 }

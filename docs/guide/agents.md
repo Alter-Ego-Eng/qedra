@@ -7,7 +7,7 @@ edits generated files. Four pieces make that the easy path:
 
 | Piece | What it is |
 | --- | --- |
-| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `review`, `render`, `generate`, `complete`, `ask`, each running the matching `qed` command on paths inside the project |
+| MCP server | `qed mcp`: tools `context`, `grammar`, `check`, `apply`, `apply_all`, `review`, `render`, `generate`, `lift`, `conform`, `complete`, `ask`, each running the matching `qed` command on paths inside the project |
 | Instructions | one source, [`integrations/instructions.md`](../../integrations/instructions.md), sent by the server at start-up and rendered by `qed agent-files` as a Claude Code skill, [`AGENTS.md`](../../integrations/AGENTS.md) and `GEMINI.md` (CI checks they are current) |
 | Guard | `qed guard`, a hook on the agent's file edits: it refuses edits of `generated/` and of existing models, with the reason and the tool to use instead |
 | Change loop | `qed change --command CMD` drives any agent or LLM client as a patch source, round after round, with every problem fed back ([The change loop](change-loop.md)) |

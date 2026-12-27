@@ -163,5 +163,25 @@ def test_a_patch_gives_the_new_text_and_its_review() -> None:
     assert "note" in (workspace.review("shop.tuml", patch).page or "")
 
 
+def test_a_patch_for_the_model_of_today() -> None:
+    patch = (
+        "Patch for Shop, version 1.\n\nAdd:\n  An Order has:\n"
+        "    - note: text of at most 9 characters\n"
+    )
+    workspace = qedra.Workspace(TEXTS)
+    rebased = workspace.rebase("shop.tuml", patch, SHOP)
+    assert rebased.kept
+    assert "Written against:" in (rebased.patch or "")
+    # Nobody says what it was written against.
+    unknown = workspace.rebase("shop.tuml", patch, "")
+    assert unknown.patch is None
+    assert "written against" in unknown.problems[0].message
+    asked = workspace.ask("shop.tuml", "Which products are nice?")
+    assert not asked.answered
+    assert asked.problems[0].hint is not None
+    with pytest.raises(qedra.MisuseError):
+        workspace.ask("shop.tuml", "Where is Product used?", limit=-1)
+
+
 def test_choices_are_enumerations() -> None:
     assert [v.value for v in qedra.Detail] == ["Structure", "Summary", "Full"]

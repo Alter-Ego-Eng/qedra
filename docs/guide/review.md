@@ -46,11 +46,13 @@ qed apply shop.tuml refunds.tpatch --review review.md
 element is a class, an attribute, a rule, a state, a transition, and so on.
 Elements are matched by identifier, so moving text around is not a change.
 A patch only adds, replaces and removes, so qed finds **renames and moves**
-itself: a removed and an added element of the same kind whose lines are the
-same once the name is set aside are one rename (same owner) or one move
-(same name, another owner). What changed only because it mentions the
+itself. Renames are found as [a merge](merging.md) finds them: a removed and an
+added element of the same kind, in the same place, that say the same once
+the name is set aside, or for one with parts (a class, an enumeration), that share
+at least half of them. A removed and an added element with the same name and the same
+line in two declarations are one move. What changed only because it mentions the
 renamed element (the transitions of a renamed state, a rule using a renamed
-attribute) is folded under the rename. `qed apply --review` writes the
+attribute, in any class) is folded under the rename. `qed apply --review` writes the
 review page of the patch it applies, but only when the patch passes the
 gate.
 
@@ -107,9 +109,9 @@ each icon keeps the meaning when colour is lost.
 
 | Category | Found when the change |
 | --- | --- |
-| 🛡 safety | removes or changes a rule; removes or changes the condition of a transition or of a case of an operation; removes the range of an attribute |
+| 🛡 safety | removes or changes a rule; removes or changes the condition of a transition or of a case of an operation; removes the range of an attribute; gives or changes a right, or who an actor is |
 | 🗄 data | removes a class, an attribute, a state or an enumeration value; changes a type, a multiplicity or a length; narrows a range; adds an attribute without an initial value, or a rule stored objects may break; renames a state or a value |
-| 🔌 interface | renames or moves an attribute (API field and column); changes an event's parameters or an operation's contract |
+| 🔌 interface | renames or moves an attribute (API field and column); renames a class; takes a right away; changes an event's parameters or an operation's contract |
 | ⚙ behaviour | removes a transition (the event is no longer accepted there, or no longer leads to that state); sends an event to another state; changes what a transition does; widens a range; changes an initial value |
 | 📦 resources | makes a value need more bytes on fixed-size targets |
 
@@ -209,7 +211,13 @@ Pump, version 1  ~1 ⇄1 -1
 or removal, the element kind, its sentence, its identifier, owner and text
 before and after, and the elements folded under it), `hazards` (category,
 element, sentence), `impact` (with `--impact` or `--profile`) and
-`because`.
+`because`. A model or a patch that does not read gives an object of
+[the JSON contract](../reference/json-contract.md), with its problems.
+
+A program that tells a person what changed in its own words uses the
+[library](library.md#what-a-change-does): there a change also says what differs,
+from what to what, with units (`the tread`, `AtLeast`, `28` to `30`,
+`centimetres`), so that nothing has to be read from a sentence.
 
 ## On pull requests
 

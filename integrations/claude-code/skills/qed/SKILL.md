@@ -79,4 +79,5 @@ deterministic generators after a Lean gate has verified the model.
 | `conform` | whether edited embedded C still behaves as the model, with the shortest test where it does not |
 | `complete` | what the grammar allows at a line and column of a model or patch |
 | `ask` | a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model |
+| `apply_all` | apply several patches at once; those that do not hold are told and hold up no other |
 <!-- end qed tools -->

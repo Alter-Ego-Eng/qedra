@@ -16,6 +16,7 @@
 pub mod applying;
 pub mod asking;
 pub mod checking;
+pub mod comparing;
 pub mod conflicts;
 pub mod contract;
 pub mod evaluating;

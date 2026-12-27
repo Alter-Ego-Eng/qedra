@@ -44,6 +44,29 @@ pub fn last_segment(id: &str) -> &str {
     id.rsplit('.').next().unwrap_or(id)
 }
 
+/// `text` with the word (or words) `from` replaced by `to`, on word
+/// boundaries.
+pub fn replace_word(text: &str, from: &str, to: &str) -> String {
+    let b = text.as_bytes();
+    let mut out = String::new();
+    let mut last = 0;
+    for (i, _) in text.match_indices(from) {
+        let e = i + from.len();
+        if i < last {
+            continue;
+        }
+        let bounded = (i == 0 || !b[i - 1].is_ascii_alphanumeric())
+            && (e == b.len() || !b[e].is_ascii_alphanumeric());
+        if bounded {
+            out.push_str(&text[last..i]);
+            out.push_str(to);
+            last = e;
+        }
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
 /// The event of timed transitions (`after 30 seconds, …`), as an IR name:
 /// `time passes`, with the milliseconds elapsed.
 pub const TICK: &str = "timePasses";

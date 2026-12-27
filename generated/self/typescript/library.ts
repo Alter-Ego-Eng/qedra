@@ -194,4 +194,80 @@ export class Workspace {
       this.#native.merge(stop, file, base, theirs, takes),
     );
   }
+
+  /**
+   * What changes from the model of that name to the one in `text`, which finds
+   * the models it uses beside it too. The gate is not asked.
+   */
+  diff(
+    file: string,
+    text: string,
+    options: runtime.Options = {},
+  ): Promise<results.Compared> {
+    return runtime.call(results.Compared, options, (stop) =>
+      this.#native.diff(stop, file, text),
+    );
+  }
+
+  /**
+   * What a patch changes in a model, without applying it. The gate is not
+   * asked: `apply` says whether it accepts the result.
+   */
+  diffPatch(
+    file: string,
+    patch: string,
+    fix: boolean = false,
+    options: runtime.Options = {},
+  ): Promise<results.Compared> {
+    return runtime.call(results.Compared, options, (stop) =>
+      this.#native.diffPatch(stop, file, patch, fix),
+    );
+  }
+
+  /**
+   * The answer to a question about a model, in the language of models. It lists
+   * at most `limit` findings; with 0, as many as `qed ask` does.
+   */
+  ask(
+    file: string,
+    question: string,
+    limit: number = 0,
+    options: runtime.Options = {},
+  ): Promise<results.Asked> {
+    return runtime.call(results.Asked, options, (stop) =>
+      this.#native.ask(stop, file, question, limit),
+    );
+  }
+
+  /**
+   * Patches written against one model, or each saying what it was written
+   * against, applied together as `qed apply` does with several. One that cannot
+   * be held with those before it is told and holds nothing up.
+   */
+  applyAll(
+    file: string,
+    patches: readonly string[] = [],
+    fix: boolean = false,
+    options: runtime.Options = {},
+  ): Promise<results.AppliedAll> {
+    return runtime.call(results.AppliedAll, options, (stop) =>
+      this.#native.applyAll(stop, file, patches, fix),
+    );
+  }
+
+  /**
+   * A patch written for an earlier model, rewritten for the model of that name
+   * as it is. `base` is the model it was written against; empty when the patch
+   * says it (`Written against:`).
+   */
+  rebase(
+    file: string,
+    patch: string,
+    base: string,
+    options: runtime.Options = {},
+  ): Promise<results.Rebased> {
+    return runtime.call(results.Rebased, options, (stop) =>
+      this.#native.rebase(stop, file, patch, base),
+    );
+  }
 }

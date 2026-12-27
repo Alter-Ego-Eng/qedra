@@ -1,0 +1,1 @@
+Let an agent send several patches at once, so that one the gate refuses does not hold up the others (step 61c).

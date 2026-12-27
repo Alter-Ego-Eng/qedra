@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-several/before.tuml",
+  "change": "Let an agent send several patches at once, so that one the gate refuses does not hold up the others (step 61c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Parameter ApplyAllModel has:\n    - name: \"model\"\n    - shape: JsonPath\n    - description: \"the .tuml model to change\"\n    - required: true\n\n  The Parameter ApplyAllPatches has:\n    - name: \"patches\"\n    - shape: JsonTexts\n    - description: \"the texts of the patches, each starting with `Patch for NAME, version N.` and written on the model as you read it, in the order of their importance: of two that cannot be held together, the first is applied\"\n    - required: true\n\n  The Parameter ApplyAllDryRun has:\n    - name: \"dry_run\"\n    - shape: JsonTruth\n    - default: \"false\"\n\n  The Tool ApplyAllTool has:\n    - name: \"apply_all\"\n    - description: \"Apply several patches written on the same model at once: they are merged by element, and one that cannot be held with the others, or that the gate refuses, is told with its problems and holds nothing up. The model file is rewritten with those that hold; send the others again, corrected. One patch, or patches that need one another, go with apply.\"\n    - summary: \"apply several patches at once; those that do not hold are told and hold up no other\"\n    - parameters: ApplyAllModel, ApplyAllPatches and ApplyAllDryRun\n    - runs: Apply\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

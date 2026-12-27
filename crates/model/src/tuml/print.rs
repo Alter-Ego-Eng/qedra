@@ -74,6 +74,12 @@ pub enum ElementKind {
     Instance,
     /// A value or link written for an instance: `plot area: 300`.
     Slot,
+    /// `Preference "south light" for a Room:`.
+    Preference,
+    /// `An Editor is an actor …`.
+    Actor,
+    /// `An Editor may change a Project of its team.`
+    Right,
 }
 
 impl ElementKind {
@@ -99,6 +105,9 @@ impl ElementKind {
             ElementKind::Code => "element defined in code",
             ElementKind::Instance => "instance",
             ElementKind::Slot => "value",
+            ElementKind::Preference => "preference",
+            ElementKind::Actor => "actor",
+            ElementKind::Right => "right",
         }
     }
 }

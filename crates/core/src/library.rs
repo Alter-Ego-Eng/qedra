@@ -24,13 +24,15 @@ pub use qed_model::library::*;
 use qed_model::tuml;
 use serde_json::{Value, json};
 
+use crate::comparing::After;
 use crate::contract::Run;
 use crate::evaluating::{self, Prepared};
-use crate::found::{Asked, Found};
+use crate::found::{self, Found};
 use crate::gate::{Gate, ProcessGate, Tools, canonical_text};
 use crate::reading::Content;
 use crate::{Error, Workspace, applying, checking, contract, generating, limits, merging, reading};
 
+mod changing;
 /// The trait of the operations, generated from `model/self/library.tuml`:
 /// an operation missing here, or of another shape, does not compile.
 #[path = "../../../generated/self/rust/operations.rs"]
@@ -289,7 +291,7 @@ const ITSELF: &str = concat!("qed ", env!("CARGO_PKG_VERSION"));
 
 fn judged(found: &Found, tools: &Tools<'_>) -> crate::Result<Judged> {
     let gate = match (found.asked, tools.gate) {
-        (Asked::Answered, Some(g)) => Some(g.name()),
+        (found::Asked::Answered, Some(g)) => Some(g.name()),
         _ => None,
     };
     Ok(Judged {
@@ -348,7 +350,7 @@ fn profiles(ws: &Workspace, names: &[String]) -> crate::Result<Vec<(String, Prof
 
 fn checked(c: &checking::Checked, tools: &Tools<'_>) -> crate::Result<Checked> {
     let mut j = judged(&c.found, tools)?;
-    if c.found.asked == Asked::Not && c.found.no_error() {
+    if c.found.asked == found::Asked::Not && c.found.no_error() {
         (j.verdict, j.gate) = (Verdict::Passes, Some(ITSELF.to_string()));
     }
     Ok(Checked {
@@ -463,6 +465,26 @@ impl Library {
 }
 
 impl Operations for Library {
+    fn diff(&self, file: &str, text: &str) -> Result<Compared, Failure> {
+        self.compared(file, ("text", text), |t| After::Text(t))
+    }
+
+    fn diff_patch(&self, file: &str, patch: &str, fix: bool) -> Result<Compared, Failure> {
+        self.compared(file, (PATCH, patch), move |p| After::Patch(PATCH, p, fix))
+    }
+
+    fn ask(&self, file: &str, question: &str, limit: i64) -> Result<Asked, Failure> {
+        self.asked(file, question, limit)
+    }
+
+    fn apply_all(&self, file: &str, patches: &[String], fix: bool) -> Result<AppliedAll, Failure> {
+        self.applied_all(file, patches, fix)
+    }
+
+    fn rebase(&self, file: &str, patch: &str, base: &str) -> Result<Rebased, Failure> {
+        self.rebased(file, patch, base)
+    }
+
     fn parse(&self, file: &str) -> Result<Parsed, Failure> {
         let name = file.to_string();
         let done = self.read(&[], move |ws, tools| {

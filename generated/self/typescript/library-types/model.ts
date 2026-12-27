@@ -90,6 +90,8 @@ export const Metamodel = choice("Metamodel", {
   Transformation: "Transformation",
   /** A platform-specific model. */
   Platform: "Platform",
+  /** The answer to a question. */
+  Answer: "Answer",
 });
 
 /**
@@ -166,6 +168,100 @@ export const Cause = choice("Cause", {
    * which facts do not give.
    */
   NotDefined: "NotDefined",
+});
+
+/** What a change does to an element. */
+export type Alteration = OneOf<typeof Alteration>;
+
+export const Alteration = choice("Alteration", {
+  /** It was not there. */
+  Added: "Added",
+  /** It says something else. */
+  Changed: "Changed",
+  /** The same element under another name. What only mentions it follows. */
+  Renamed: "Renamed",
+  /** The same element in another class. */
+  Moved: "Moved",
+  /** It is no longer there. */
+  Removed: "Removed",
+});
+
+/** What kind of element of a model a change is about. */
+export type ElementKind = OneOf<typeof ElementKind>;
+
+export const ElementKind = choice("ElementKind", {
+  /** Its name, its version, the models it uses, or a rule for all its texts. */
+  WholeModel: "WholeModel",
+  /** An enumeration (`A Level is one of: …`). */
+  Enumeration: "Enumeration",
+  /** A kind of text (`A RunId is text written as …`). */
+  TextKind: "TextKind",
+  /** A value of an enumeration. */
+  Choice: "Choice",
+  /** A class (`A Step has:`), or how it is declared. */
+  Class: "Class",
+  /** An attribute (`- tread: …`). */
+  Attribute: "Attribute",
+  /** A value computed from others (`The area of a Room is …`). */
+  DerivedValue: "DerivedValue",
+  /** A rule. */
+  Rule: "Rule",
+  /** A state machine. */
+  StateMachine: "StateMachine",
+  /** A state. */
+  State: "State",
+  /** What an event does in a state. */
+  Transition: "Transition",
+  /** An association, or how it is read. */
+  Association: "Association",
+  /** An end of an association. */
+  AssociationEnd: "AssociationEnd",
+  /** An operation. */
+  Operation: "Operation",
+  /** A query. */
+  Query: "Query",
+  /** A requirement. */
+  Requirement: "Requirement",
+  /** An element defined in code. */
+  CodeElement: "CodeElement",
+  /** An object the model gives (`The Room Galley has:`). */
+  Instance: "Instance",
+  /** A value or a link written for an instance. */
+  InstanceValue: "InstanceValue",
+  /** A preference. */
+  Preference: "Preference",
+  /** Who has rights. */
+  Actor: "Actor",
+  /** What an actor may do. */
+  Right: "Right",
+});
+
+/** What a change of a bound or a condition does to what it lets through. */
+export type Strictness = OneOf<typeof Strictness>;
+
+export const Strictness = choice("Strictness", {
+  /** Fewer values pass. */
+  Stricter: "Stricter",
+  /** More values pass. */
+  Looser: "Looser",
+  /** What passed no longer does, and what did not does. */
+  Opposite: "Opposite",
+});
+
+/** What a hazard puts at stake, the most serious first. */
+export type Stake = OneOf<typeof Stake>;
+
+export const Stake = choice("Stake", {
+  /** A rule, a condition or a right that protected something is changed. */
+  Safety: "Safety",
+  /** Stored values must be converted, or are lost. */
+  Data: "Data",
+  /** Whoever calls the system sees another interface. */
+  Interface: "Interface",
+  /** What happens on an event changes. */
+  Behaviour: "Behaviour",
+  /** Targets of fixed size need more memory. */
+  Resources: "Resources",
 });
 
 /** Why a call gave no result. */
@@ -801,4 +897,319 @@ export const Evaluated: Maker<
   misfits: list(Misfit),
   judgements: list(Judgement),
   json: text,
+}));
+
+/**
+ * What a model says of one thing: a bound, a comparison or a value. Of `the
+ * tread is at least 28`, the subject is `the tread`, the relation `AtLeast` and
+ * the value `28`.
+ */
+export interface Stated {
+  /** In the words of the model. */
+  readonly text: string;
+  /**
+   * What is compared or bounded, in the words of the model; none for what
+   * compares nothing.
+   */
+  readonly subject: string | null;
+  /**
+   * The attribute, the derived value or the end the subject is, by its
+   * identifier (`Step.tread`), when it is one.
+   */
+  readonly feature: string | null;
+  /** What is asked of the subject; none for what compares nothing. */
+  readonly relation: Relation | null;
+  /**
+   * The value, or the bound: a number in digits (`-4.5`), a text without its
+   * quotes, a value of an enumeration by its name, or a computation in the
+   * words of the model. None for a condition that compares nothing.
+   */
+  readonly value: string | null;
+  /** The unit of the value (`centimetres`). */
+  readonly unit: string | null;
+}
+
+export const Stated: Maker<
+  Stated,
+  "subject" | "feature" | "relation" | "value" | "unit"
+> = record("Stated", () => ({
+  text: text,
+  subject: optional(text),
+  feature: optional(text),
+  relation: optional(Relation),
+  value: optional(text),
+  unit: optional(text),
+}));
+
+/**
+ * One thing said otherwise of an element: a bound of its range, a comparison of
+ * its condition, its default value.
+ */
+export interface Difference {
+  /**
+   * What is said, by its name in the metamodel (`range`, `initial`,
+   * `multiplicity`, `expr`, `description`); the guide lists them.
+   */
+  readonly property: string;
+  /** The same in words (`condition` for `expr`). */
+  readonly name: string;
+  /** None: nothing was said. */
+  readonly old: Stated | null;
+  /** None: nothing is said any more. */
+  readonly new: Stated | null;
+  /** None: it cannot be told, or the question makes no sense. */
+  readonly effect: Strictness | null;
+}
+
+export const Difference: Maker<Difference, "old" | "new" | "effect"> = record(
+  "Difference",
+  () => ({
+    property: text,
+    name: text,
+    old: optional(Stated),
+    new: optional(Stated),
+    effect: optional(Strictness),
+  }),
+);
+
+/** An element as a model writes it. */
+export interface Written {
+  /** Its identifier (`Step.deepEnough`). */
+  readonly element: string;
+  /** The declaration it is a part of (`Step`); none for a declaration. */
+  readonly owner: string | null;
+  /** As the model writes it (`deep enough`). */
+  readonly name: string;
+  /** Its sentence, without its description. */
+  readonly text: string;
+  readonly description: string | null;
+}
+
+export const Written: Maker<Written, "owner" | "description"> = record(
+  "Written",
+  () => ({
+    element: text,
+    owner: optional(text),
+    name: text,
+    text: text,
+    description: optional(text),
+  }),
+);
+
+/** What someone who reads a change must check. */
+export interface Hazard {
+  readonly stake: Stake;
+  readonly sentence: string;
+}
+
+export const Hazard: Maker<Hazard> = record("Hazard", () => ({
+  stake: Stake,
+  sentence: text,
+}));
+
+/** What happens to one element. */
+export interface Change {
+  readonly alteration: Alteration;
+  readonly kind: ElementKind;
+  /** None: it is added. */
+  readonly old: Written | null;
+  /** None: it is removed. */
+  readonly new: Written | null;
+  /** The change in a sentence, as the review page says it. */
+  readonly sentence: string;
+  /**
+   * Whether only what is told to people changes, and nothing that holds: a
+   * description, another name.
+   */
+  readonly wording: boolean;
+  /** What is said otherwise. Of an element added or removed, what it says. */
+  readonly differences: readonly Difference[];
+  /**
+   * The elements that change only because they mention one that is renamed, by
+   * identifier.
+   */
+  readonly follows: readonly string[];
+  readonly hazards: readonly Hazard[];
+}
+
+export const Change: Maker<
+  Change,
+  "old" | "new" | "differences" | "follows" | "hazards"
+> = record("Change", () => ({
+  alteration: Alteration,
+  kind: ElementKind,
+  old: optional(Written),
+  new: optional(Written),
+  sentence: text,
+  wording: truth,
+  differences: list(Difference),
+  follows: list(text),
+  hazards: list(Hazard),
+}));
+
+/** A declaration written in other words that mean the same. */
+export interface Rewording {
+  /** Its first line in the canonical form (`A Pump has:`). */
+  readonly declaration: string;
+  readonly old: string;
+  readonly new: string;
+}
+
+export const Rewording: Maker<Rewording> = record("Rewording", () => ({
+  declaration: text,
+  old: text,
+  new: text,
+}));
+
+/** What changes between two states of a model. */
+export interface Compared {
+  /** Whether both read, and the patch applies. */
+  readonly reads: boolean;
+  readonly problems: readonly Problem[];
+  /**
+   * The most serious first, those that concern one another together. Moving
+   * text around is no change.
+   */
+  readonly changes: readonly Change[];
+  /** What is written otherwise, and is no change. */
+  readonly reworded: readonly Rewording[];
+  /** What was corrected in the patch before, when asked. */
+  readonly corrections: readonly Correction[];
+  /** The review page, in Markdown; none when something does not read. */
+  readonly page: string | null;
+  /** The result as `qed diff --format json` prints it. */
+  readonly json: string;
+}
+
+export const Compared: Maker<
+  Compared,
+  "problems" | "changes" | "reworded" | "corrections" | "page"
+> = record("Compared", () => ({
+  reads: truth,
+  problems: list(Problem),
+  changes: list(Change),
+  reworded: list(Rewording),
+  corrections: list(Correction),
+  page: optional(text),
+  json: text,
+}));
+
+/** The answer to a question. */
+export interface Asked {
+  /**
+   * Whether it is; otherwise the problems say why, and their hints the nearest
+   * questions.
+   */
+  readonly answered: boolean;
+  /** The question as it was read, in the canonical form. */
+  readonly question: string | null;
+  /** What was corrected in it, each in a sentence. */
+  readonly corrections: readonly string[];
+  readonly problems: readonly Problem[];
+  /** The answer as data. */
+  readonly answer: Document | null;
+  /** The answer in sentences, as `qed ask` prints it. */
+  readonly text: string | null;
+  /** The result as `qed ask --format json` prints it. */
+  readonly json: string;
+}
+
+export const Asked: Maker<
+  Asked,
+  "question" | "corrections" | "problems" | "answer" | "text"
+> = record("Asked", () => ({
+  answered: truth,
+  question: optional(text),
+  corrections: list(text),
+  problems: list(Problem),
+  answer: optional(Document),
+  text: optional(text),
+  json: text,
+}));
+
+/** A patch that was not applied with the others. */
+export interface Held {
+  /** Its place among the patches given, from 0. */
+  readonly patch: number;
+  /**
+   * The places of the patches it cannot be held with; none when it fails on its
+   * own.
+   */
+  readonly together: readonly number[];
+  readonly problems: readonly Problem[];
+  readonly conflicts: readonly Conflict[];
+}
+
+export const Held: Maker<Held, "together" | "problems" | "conflicts"> = record(
+  "Held",
+  () => ({
+    patch: limited(integer, atLeast(0), atMost(4294967295)),
+    together: list(limited(integer, atLeast(0), atMost(4294967295))),
+    problems: list(Problem),
+    conflicts: list(Conflict),
+  }),
+);
+
+/** A model as several patches would leave it. Nothing is written. */
+export interface AppliedAll {
+  /** Of the model with the patches that hold. */
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  /** Of that model. */
+  readonly problems: readonly Problem[];
+  /** The new text; none when a text does not read. */
+  readonly text: string | null;
+  readonly model: Document | null;
+  /** The places of the patches applied, from 0, each after those it needs. */
+  readonly applied: readonly number[];
+  readonly held: readonly Held[];
+  /** The result as `qed apply --dry-run --format json` prints it. */
+  readonly json: string;
+}
+
+export const AppliedAll: Maker<
+  AppliedAll,
+  "gate" | "problems" | "text" | "model" | "applied" | "held"
+> = record("AppliedAll", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  text: optional(text),
+  model: optional(Document),
+  applied: list(limited(integer, atLeast(0), atMost(4294967295))),
+  held: list(Held),
+  json: text,
+}));
+
+/** A patch for the model of today. */
+export interface Rebased {
+  /** Of the model once the patch is applied. */
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  readonly problems: readonly Problem[];
+  /** None when it does not hold on the model of today. */
+  readonly patch: string | null;
+  /**
+   * Whether its operations are its author's own; otherwise they are what is
+   * left to do.
+   */
+  readonly kept: boolean;
+  /** What was followed (a rename) or found done, each in a sentence. */
+  readonly notes: readonly string[];
+  readonly conflicts: readonly Conflict[];
+}
+
+export const Rebased: Maker<
+  Rebased,
+  "gate" | "problems" | "patch" | "notes" | "conflicts"
+> = record("Rebased", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  patch: optional(text),
+  kept: truth,
+  notes: list(text),
+  conflicts: list(Conflict),
 }));
