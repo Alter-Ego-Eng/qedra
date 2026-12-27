@@ -224,6 +224,22 @@ exactly the patched model; otherwise the whole model is printed in
 canonical form. Moves, review pages and `qed fmt` pair declarations the same
 way.
 
+## Saying no
+
+Whoever is asked for a patch may answer that the change cannot be done, in
+the language of patches (step 63b):
+
+```tpatch
+This cannot be done to Order and Customer, because:
+> The model does not say who approves a refund: a customer or a clerk?
+```
+
+`This cannot be done, because:` names nothing in particular; the names, if
+any, are classes, enumerations, associations or instances of the model. It is
+an answer for [the change loop](change-loop.md#saying-no), not a patch: `qed
+apply` changes nothing, says what it is with its reason, and exits with
+status 3.
+
 ## Errors
 
 Errors in a patch point into the patch (`patch line 4, column 5`). When a
@@ -246,4 +262,5 @@ engine that supports grammar-constrained decoding. With
 `--vocabulary shop.tuml`, the header must name the model and its version, and
 everything a patch removes or replaces must be an element of the model: the
 grammar itself rules out targets that do not exist. New names (in `Add:`) stay
-free. See the [command line](cli.md).
+free. `--free-text` lets the LLM [think first](../reference/grammar.md#free-text-first).
+See the [command line](cli.md).

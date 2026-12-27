@@ -44,6 +44,13 @@ deterministic generators after a Lean gate has verified the model.
    `conform` tool) says whether the edited code still behaves as the model,
    with the shortest test where it does not.
 
+8. **Say no when no patch is right.** If the change contradicts what the
+   model must keep, needs what the language cannot say, or does not say enough
+   to choose, do not write a patch that does something else: tell the person
+   why, and what to decide. Asked for an answer in the patch language, write
+   `This cannot be done, because:` and the reason on `>` lines. A long patch or
+   a refused one is no reason: repair it.
+
 ## Writing patches
 
 - Sentences are canonical: one spelling per construct (`qed fmt` prints it).
