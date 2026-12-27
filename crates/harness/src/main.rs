@@ -17,6 +17,7 @@ mod lift;
 mod lsp;
 mod mcp;
 mod merge;
+mod openapi;
 mod owners;
 mod roundtrip;
 mod tokens;
@@ -132,6 +133,7 @@ fn command_line() -> ExitCode {
         ["diff", old, rest @ ..] => diff_command(old, rest),
         ["trace", model, places @ ..] => trace::run(model, places).map_err(Into::into),
         ["lift", "--tokens", rest @ ..] => tokens::run(rest),
+        ["lift", "--openapi", rest @ ..] => openapi::run(rest),
         ["lift", dir, rest @ ..] if rest.contains(&"--model") => roundtrip::run(dir, rest),
         ["agree", rest @ ..] => agree::run(rest),
         ["conform", dir, rest @ ..] => conform::run(dir, rest),

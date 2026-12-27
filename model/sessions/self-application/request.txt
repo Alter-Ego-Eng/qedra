@@ -1,0 +1,1 @@
+An interactive web application is a model: its screens and what they show and do, the flow between them, the operations it asks of a service, and the view components somebody else writes, over a versioned document changed by a closed set of typed commands (steps 51a and 51b).

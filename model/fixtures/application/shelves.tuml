@@ -1,0 +1,59 @@
+Model Shelves, version 1, uses Application.
+> Operations and types of Shelves, lifted from its description (`qed lift --openapi`).
+
+A ShelfWood is one of: Oak, ScotsPine.
+
+A ShelvesChangeRequest has:
+  - change: Change
+  - reason: optional text of at least 3 and at most 200 characters
+  - shelf: text of at most 40 characters
+
+A Change is abstract.
+> What may be done to a shelf.
+
+A MoveUp is a kind of Change and has:
+  - by mm: integer from 1 to 499
+    > How far.
+
+A Load is a kind of Change and has:
+  - t max: decimal greater than 0 and at most 12.5
+
+A Shelf has:
+  - boards: list of at most 9 Board
+  - id: text
+  - made: optional date
+  - tox: optional decimal
+  - wood: ShelfWood
+
+A Board has:
+  - thick: integer from 5 to 9007199254740991
+
+The ServiceOperation ShelvesChange has:
+> Changes the shelves of a room.
+  - path: "/shelves/change"
+  - accepts: "ShelvesChangeRequest"
+  - answers: "Shelf"
+
+The WireName Name1 has:
+  - element: "Load"
+  - name: "load"
+
+The WireName Name2 has:
+  - element: "Load.tMax"
+  - name: "T_max"
+
+The WireName Name3 has:
+  - element: "MoveUp"
+  - name: "move-up"
+
+The WireName Name4 has:
+  - element: "Shelf.tox"
+  - name: "to"
+
+The WireName Name5 has:
+  - element: "ShelfWood.Oak"
+  - name: "oak"
+
+The WireName Name6 has:
+  - element: "ShelfWood.ScotsPine"
+  - name: "scots-pine"

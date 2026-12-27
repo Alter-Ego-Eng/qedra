@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-web-app/before.tuml",
+  "change": "A cartridge writes web applications (step 51d).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Codegen has:\n  > The registry of cartridges and the writer of artifacts.\n    - path: \"crates/codegen\"\n    - making: Handwritten\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/c-embedded\", \"crates/cartridges/deploy-compose\", \"crates/cartridges/deploy-k8s\", \"crates/cartridges/python-firestore\", \"crates/cartridges/python-mcp\", \"crates/cartridges/python-types\", \"crates/cartridges/rust-axum\", \"crates/cartridges/rust-no-std\", \"crates/cartridges/self\", \"crates/cartridges/sql-postgres\", \"crates/cartridges/typescript-types\", \"crates/cartridges/verilog\", \"crates/cartridges/wasm-component\", \"crates/cartridges/web-app\" and \"crates/model\"\n    - next: \"56c\"\n\nAdd:\n  The Part WebAppCartridge has:\n  > Web applications over a service, in TypeScript: the inputs of the\n  > transformation, the classes an application reaches, its design tokens\n  > as CSS, and the runtime, the same for every application, which shows\n  > what the transformation writes.\n    - path: \"crates/cartridges/web-app\"\n    - making: Handwritten\n    - models: \"model/self/application.tuml\", \"model/transformations/web-app.tuml\" and \"model/grammar/typescript.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/typescript-types\", \"crates/mda\", \"crates/model\" and \"crates/transform\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

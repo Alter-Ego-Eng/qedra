@@ -23,10 +23,16 @@ pub fn declared_name(text: &str) -> Option<String> {
 
 /// The models qed brings itself, each with its text: a model may use one
 /// though no file beside it declares it; a file that does is taken instead.
-const SHIPPED: &[(&str, &str)] = &[(
-    "Ownership",
-    include_str!("../../../../model/self/ownership.tuml"),
-)];
+const SHIPPED: &[(&str, &str)] = &[
+    (
+        "Application",
+        include_str!("../../../../model/self/application.tuml"),
+    ),
+    (
+        "Ownership",
+        include_str!("../../../../model/self/ownership.tuml"),
+    ),
+];
 
 /// The text of a model that qed brings itself.
 pub fn shipped(name: &str) -> Option<&'static str> {

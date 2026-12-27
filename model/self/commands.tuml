@@ -615,7 +615,9 @@ The Command Gen has:
 > indexes and rules, to `generated/firestore/<model>/python-firestore/`.
 > `types` writes the [types of the model's data in Python and in
 > TypeScript](types.md) to `generated/types/<model>/python-types/` and
-> `typescript-types/`. A profile can also run [command
+> `typescript-types/`. `web` writes a [web
+> application](web-applications.md) to `generated/web/<model>/web-app/`.
+> A profile can also run [command
 > cartridges](commands.md), programs outside qed named under
 > `[commands.NAME]`. `--check` fails if the committed output differs
   - words: "gen"
@@ -1661,3 +1663,29 @@ The Tool MayTool has:
   - summary: "whose approval a patch needs by the project's policy, and why"
   - parameters: MayModel and MayPatch
   - runs: May
+
+The Flag FlagOpenApi has:
+  - spelling: "--openapi"
+  - placeholder: "FILE.json"
+  - kind: Path
+
+The Flag FlagOperations has:
+  - spelling: "--operations"
+  - placeholder: "NAME..."
+  - kind: Name
+
+The Flag FlagTypes has:
+  - spelling: "--types"
+  - placeholder: "NAME..."
+  - kind: Name
+
+The Command LiftOpenApi has:
+> [Operations of a service](web-applications.md#a-service-described-by-openapi)
+> described by OpenAPI 3.1, and types of a JSON Schema, only those named,
+> as a model: a class for each object, and an instance of
+> `ServiceOperation` for each operation. What a model cannot say is
+> refused or listed, with its place in the file
+  - words: "lift"
+  - synopsis: "--openapi FILE.json [--operations NAME...] [--types NAME...] [--model NAME] [--out MODEL.tuml]"
+  - summary: "the named operations of a service described by OpenAPI 3.1, or types of a JSON Schema, as a model a web application uses; what a model cannot say is refused or listed"
+  - flags: FlagOpenApi, FlagOperations, FlagTypes, FlagModelName and FlagOutModel

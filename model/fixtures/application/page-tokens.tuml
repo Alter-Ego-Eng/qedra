@@ -1,0 +1,404 @@
+Model PageTokens, version 1, uses Design.
+> Design tokens lifted by `qed lift --tokens` from model/fixtures/application/page.tokens.json.
+
+The DesignSystem PageTokensSystem has:
+  - name: "PageTokens"
+  - origin: "model/fixtures/application/page.tokens.json"
+  - themes: Dark and Light
+
+The Theme Dark has:
+  - name: "dark"
+
+The Theme Light has:
+  - name: "light"
+
+The Token ColorDarkAccent has:
+  - path: "color.dark.accent"
+  - kind: Colour
+  - value: "#93b4ff"
+  - red: 147
+  - green: 180
+  - blue: 255
+  - theme: Dark
+
+The Token ColorDarkCard has:
+  - path: "color.dark.card"
+  - kind: Colour
+  - value: "#1b2026"
+  - red: 27
+  - green: 32
+  - blue: 38
+  - theme: Dark
+
+The Token ColorDarkEdge has:
+  - path: "color.dark.edge"
+  - kind: Colour
+  - value: "#8b95a1"
+  - red: 139
+  - green: 149
+  - blue: 161
+  - theme: Dark
+
+The Token ColorDarkFocus has:
+  - path: "color.dark.focus"
+  - kind: Colour
+  - value: "#fbbf24"
+  - red: 251
+  - green: 191
+  - blue: 36
+  - theme: Dark
+
+The Token ColorDarkInk has:
+  - path: "color.dark.ink"
+  - kind: Colour
+  - value: "#f1f3f5"
+  - red: 241
+  - green: 243
+  - blue: 245
+  - theme: Dark
+
+The Token ColorDarkLine has:
+  - path: "color.dark.line"
+  - kind: Colour
+  - value: "#39414b"
+  - red: 57
+  - green: 65
+  - blue: 75
+  - theme: Dark
+
+The Token ColorDarkOnAccent has:
+  - path: "color.dark.on-accent"
+  - kind: Colour
+  - value: "#0b1220"
+  - red: 11
+  - green: 18
+  - blue: 32
+  - theme: Dark
+
+The Token ColorDarkPaper has:
+  - path: "color.dark.paper"
+  - kind: Colour
+  - value: "#111418"
+  - red: 17
+  - green: 20
+  - blue: 24
+  - theme: Dark
+
+The Token ColorDarkQuiet has:
+  - path: "color.dark.quiet"
+  - kind: Colour
+  - value: "#b3bcc7"
+  - red: 179
+  - green: 188
+  - blue: 199
+  - theme: Dark
+
+The Token ColorDarkWrong has:
+  - path: "color.dark.wrong"
+  - kind: Colour
+  - value: "#fca5a5"
+  - red: 252
+  - green: 165
+  - blue: 165
+  - theme: Dark
+
+The Token ColorLightAccent has:
+  - path: "color.light.accent"
+  - kind: Colour
+  - value: "#1d4ed8"
+  - red: 29
+  - green: 78
+  - blue: 216
+  - description: "What can be pressed, what is chosen."
+  - theme: Light
+
+The Token ColorLightCard has:
+  - path: "color.light.card"
+  - kind: Colour
+  - value: "#f6f7f9"
+  - red: 246
+  - green: 247
+  - blue: 249
+  - description: "Behind a part of a screen."
+  - theme: Light
+
+The Token ColorLightEdge has:
+  - path: "color.light.edge"
+  - kind: Colour
+  - value: "#6b7280"
+  - red: 107
+  - green: 114
+  - blue: 128
+  - description: "Around what somebody writes in or presses."
+  - theme: Light
+
+The Token ColorLightFocus has:
+  - path: "color.light.focus"
+  - kind: Colour
+  - value: "#b45309"
+  - red: 180
+  - green: 83
+  - blue: 9
+  - description: "Around what has the keyboard."
+  - theme: Light
+
+The Token ColorLightInk has:
+  - path: "color.light.ink"
+  - kind: Colour
+  - value: "#1a1c1e"
+  - red: 26
+  - green: 28
+  - blue: 30
+  - description: "Text."
+  - theme: Light
+
+The Token ColorLightLine has:
+  - path: "color.light.line"
+  - kind: Colour
+  - value: "#d5d9de"
+  - red: 213
+  - green: 217
+  - blue: 222
+  - description: "Between things, for order only."
+  - theme: Light
+
+The Token ColorLightOnAccent has:
+  - path: "color.light.on-accent"
+  - kind: Colour
+  - value: "#ffffff"
+  - red: 255
+  - green: 255
+  - blue: 255
+  - description: "Text on the accent."
+  - theme: Light
+
+The Token ColorLightPaper has:
+  - path: "color.light.paper"
+  - kind: Colour
+  - value: "#ffffff"
+  - red: 255
+  - green: 255
+  - blue: 255
+  - description: "The page, and what is written in."
+  - theme: Light
+
+The Token ColorLightQuiet has:
+  - path: "color.light.quiet"
+  - kind: Colour
+  - value: "#4b5563"
+  - red: 75
+  - green: 85
+  - blue: 99
+  - description: "Help, and the names of values."
+  - theme: Light
+
+The Token ColorLightWrong has:
+  - path: "color.light.wrong"
+  - kind: Colour
+  - value: "#b91c1c"
+  - red: 185
+  - green: 28
+  - blue: 28
+  - description: "What is not right."
+  - theme: Light
+
+The Token FontBody has:
+  - path: "font.body"
+  - kind: FontFamily
+  - value: "system-ui, sans-serif"
+
+The Token RadiusCard has:
+  - path: "radius.card"
+  - kind: Dimension
+  - value: "0.5rem"
+
+The Token RadiusControl has:
+  - path: "radius.control"
+  - kind: Dimension
+  - value: "0.375rem"
+
+The Token SizeHeading has:
+  - path: "size.heading"
+  - kind: Dimension
+  - value: "1.125rem"
+
+The Token SizeText has:
+  - path: "size.text"
+  - kind: Dimension
+  - value: "1rem"
+
+The Token SizeTitle has:
+  - path: "size.title"
+  - kind: Dimension
+  - value: "1.5rem"
+
+The Token SpaceLarge has:
+  - path: "space.large"
+  - kind: Dimension
+  - value: "2rem"
+
+The Token SpaceMedium has:
+  - path: "space.medium"
+  - kind: Dimension
+  - value: "1rem"
+
+The Token SpaceSmall has:
+  - path: "space.small"
+  - kind: Dimension
+  - value: "0.5rem"
+
+The ContrastPair DarkColorInkOnColorPaper has:
+  - ratio: 1660
+  - foreground: ColorDarkInk
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorInkOnColorPaper has:
+  - ratio: 1709
+  - foreground: ColorLightInk
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorInkOnColorCard has:
+  - ratio: 1473
+  - foreground: ColorDarkInk
+  - background: ColorDarkCard
+  - shown in: Dark
+
+The ContrastPair LightColorInkOnColorCard has:
+  - ratio: 1594
+  - foreground: ColorLightInk
+  - background: ColorLightCard
+  - shown in: Light
+
+The ContrastPair DarkColorQuietOnColorPaper has:
+  - ratio: 961
+  - foreground: ColorDarkQuiet
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorQuietOnColorPaper has:
+  - ratio: 755
+  - foreground: ColorLightQuiet
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorQuietOnColorCard has:
+  - ratio: 853
+  - foreground: ColorDarkQuiet
+  - background: ColorDarkCard
+  - shown in: Dark
+
+The ContrastPair LightColorQuietOnColorCard has:
+  - ratio: 705
+  - foreground: ColorLightQuiet
+  - background: ColorLightCard
+  - shown in: Light
+
+The ContrastPair DarkColorAccentOnColorPaper has:
+  - ratio: 898
+  - foreground: ColorDarkAccent
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorAccentOnColorPaper has:
+  - ratio: 670
+  - foreground: ColorLightAccent
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorAccentOnColorCard has:
+  - ratio: 797
+  - foreground: ColorDarkAccent
+  - background: ColorDarkCard
+  - shown in: Dark
+
+The ContrastPair LightColorAccentOnColorCard has:
+  - ratio: 625
+  - foreground: ColorLightAccent
+  - background: ColorLightCard
+  - shown in: Light
+
+The ContrastPair DarkColorOnAccentOnColorAccent has:
+  - ratio: 910
+  - foreground: ColorDarkOnAccent
+  - background: ColorDarkAccent
+  - shown in: Dark
+
+The ContrastPair LightColorOnAccentOnColorAccent has:
+  - ratio: 670
+  - foreground: ColorLightOnAccent
+  - background: ColorLightAccent
+  - shown in: Light
+
+The ContrastPair DarkColorWrongOnColorPaper has:
+  - ratio: 973
+  - foreground: ColorDarkWrong
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorWrongOnColorPaper has:
+  - ratio: 647
+  - foreground: ColorLightWrong
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorWrongOnColorCard has:
+  - ratio: 863
+  - foreground: ColorDarkWrong
+  - background: ColorDarkCard
+  - shown in: Dark
+
+The ContrastPair LightColorWrongOnColorCard has:
+  - ratio: 603
+  - foreground: ColorLightWrong
+  - background: ColorLightCard
+  - shown in: Light
+
+The ContrastPair DarkColorEdgeOnColorPaper has:
+  - large: true
+  - minimum: 300
+  - ratio: 607
+  - foreground: ColorDarkEdge
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorEdgeOnColorPaper has:
+  - large: true
+  - minimum: 300
+  - ratio: 483
+  - foreground: ColorLightEdge
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorFocusOnColorPaper has:
+  - large: true
+  - minimum: 300
+  - ratio: 1106
+  - foreground: ColorDarkFocus
+  - background: ColorDarkPaper
+  - shown in: Dark
+
+The ContrastPair LightColorFocusOnColorPaper has:
+  - large: true
+  - minimum: 300
+  - ratio: 502
+  - foreground: ColorLightFocus
+  - background: ColorLightPaper
+  - shown in: Light
+
+The ContrastPair DarkColorFocusOnColorCard has:
+  - large: true
+  - minimum: 300
+  - ratio: 981
+  - foreground: ColorDarkFocus
+  - background: ColorDarkCard
+  - shown in: Dark
+
+The ContrastPair LightColorFocusOnColorCard has:
+  - large: true
+  - minimum: 300
+  - ratio: 468
+  - foreground: ColorLightFocus
+  - background: ColorLightCard
+  - shown in: Light
