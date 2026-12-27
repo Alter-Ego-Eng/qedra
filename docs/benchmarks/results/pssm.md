@@ -5,7 +5,11 @@ The test suite of OMG's [Precise Semantics of UML State Machines](https://www.om
 construct it uses has one in qed; the models are our own (`model/pssm/`), and none of OMG's
 files is copied. Each written case is sent the events of the suite, and what runs, in
 order, is compared with the trace the suite expects: on the simulator, on the generated
-C and on the generated `no_std` Rust. Written by `crates/sim/tests/pssm.rs`.
+C and on the generated `no_std` Rust. An event that no transition names is not sent.
+The cases and their traces were read in the copy of the suite that
+[Eclipse Papyrus Moka](https://eclipse.googlesource.com/papyrus/org.eclipse.papyrus-moka/)
+publishes with its sources, as omg.org refuses automated downloads: OMG's last revision
+may count otherwise. Written by `crates/sim/tests/pssm.rs`.
 
 | Cases | Written in qed | Run as published | Run otherwise | Not written |
 | ---: | ---: | ---: | ---: | ---: |
