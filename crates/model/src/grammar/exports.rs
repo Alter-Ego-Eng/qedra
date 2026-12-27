@@ -232,7 +232,9 @@ pub fn lark(rules: &[(&'static str, G)]) -> String {
             other => other.into(),
         },
         open: "_open",
-        may: "WS?",
+        // A rule: Lark writes each `WS?` out as two alternatives, and a
+        // sequence of ten would be a thousand.
+        may: "ws",
         must: "WS",
     };
     out += &spaced.text();
@@ -244,6 +246,7 @@ pub fn lark(rules: &[(&'static str, G)]) -> String {
     out += "DIGITS: /[0-9]+/\n";
     out += "STRING: /\"([^\"\\\\\\n]|\\\\[\"\\\\])*\"/\n";
     out += "DESCLINE: /[ \\t\\r]*\\n[ \\t\\r\\n]*>[^\\n]*/\n";
+    out += "ws: WS?\n";
     out += "WS: /[ \\t\\r\\n]+/\n";
     out
 }

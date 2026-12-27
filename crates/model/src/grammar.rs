@@ -234,7 +234,7 @@ mod tests {
         let text = lark(&rules(Start::Patch, Some(&m)));
         let names = "( WS \"Currency\" | WS \"Customer\" | WS \"Order\" | WS \"Places\" )";
         assert!(text.contains(&format!("removable: {names}\n")), "{text}");
-        let head = "WS? \"Patch\" WS \"for\" WS \"Shop\" WS? \",\" WS \"version\" WS \"1\"";
+        let head = "ws \"Patch\" WS \"for\" WS \"Shop\" ws \",\" WS \"version\" WS \"1\"";
         assert!(text.contains(&format!("patch_open: {head}")), "{text}");
     }
 
