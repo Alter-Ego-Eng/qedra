@@ -48,7 +48,51 @@ serves the C and the SystemVerilog. Each place of each kind is tried:
   test that found such a fault would stop the run.
 - **Nobody**: a hole. The run fails.
 
-@@RESULTS@@
+## Results (2026-12-27)
+
+Six models in C, two in SystemVerilog. Before: the contracts as they were
+until 2026-12-26, which said that an object stays valid and that a refused
+event changes nothing. After: the contracts of
+[step 62a](../roadmap/62-proofs-that-say-enough.md), which say what each event
+does.
+
+| Faults that change the behaviour | Before: found by the proof | After: found by the proof | Before: found by nobody | After: found by nobody |
+| --- | ---: | ---: | ---: | ---: |
+| C, 463 | 90 (19%) | 445 (96%) | 21 | 0 |
+| SystemVerilog, 306 | 28 (9%) | 306 (100%) | 278 | 0 |
+
+Raw results: [`proofs.json`](results/proofs.json),
+[`proofs-before.json`](results/proofs-before.json).
+
+@@TABLES@@
+
+**What only the tests find in the C**, 18 faults, each for a reason the
+[guide](../guide/embedded.md#proofs-of-the-c-with-frama-c) names:
+
+- ten in the sampler make every such event break a rule on a list (the total no
+  longer the sum), so it answers `RULE_BROKEN` and changes nothing. The
+  contract allows that answer where a rule reads a list;
+- three change which values the sampler's query gives: a query's contract states only
+  how many it can give;
+- two in the probe leave out the call of an integrator's function, whose
+  result no contract can name;
+- three in the rounds model are of a value or a rule computed in rounds.
+
+**What the proof finds and the tests do not** are faults that show only on
+objects or arguments the derived tests do not reach (a bound of 4,900 after dozens of
+events). The two complement each other: without either, some fault of the
+list would pass.
+
+**What looking for faults found.** No test and no proof saw a rule left out of the
+generated `counter_rules_hold`: events never break a rule, so nothing
+showed that one was missing, and that rule is computed in rounds, which no
+contract states. `qed conform` now also calls the function on
+objects no event makes.
+
+**One fault that changes nothing is still refused** by Frama-C: the basket's
+rule left out follows from the ranges (8 items of at most 50 weigh at most 400), a
+proof over a sum that it does not find. A proof that fails says that
+something may be wrong, not that it is.
 
 ## In CI
 

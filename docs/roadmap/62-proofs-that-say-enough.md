@@ -67,6 +67,14 @@ Other gaps of the same kind:
   reason) or a hole in a contract. The result is a number in the benchmarks: faults the
   proof finds, faults only the tests find, faults nobody finds. A sample on every change,
   all of them on a schedule.
+  **Done, 2026-12-27** ([Faults and proofs](../benchmarks/proofs.md)): `qed-bench proofs`,
+  with the faults in `crates/sim/src/faults.rs` and the proof that a fault changes nothing in
+  `crates/sim/src/equivalence.rs` (z3, from the procedures alone; a first piece of 62c). In
+  the C the proof finds 445 of the 463 faults that change the behaviour, 90 before 62a; in
+  the SystemVerilog all 306. The other 18 are found by the derived tests, none by nobody.
+  A sample runs in CI, all of them in the workflow `proofs`. Left: the `no_std` Rust's tests on
+  the same faults; a query's contract that says which values it gives; a contract that
+  says when a rule on a list is broken, in place of allowing it.
 - **62c. The targets agree, proved.** The procedure model written directly as SMT-LIB, a
   small printer that shares nothing with the others; the SystemVerilog read by Yosys compared
   with it for one step from any state; the C the same way with a bounded checker. It finds

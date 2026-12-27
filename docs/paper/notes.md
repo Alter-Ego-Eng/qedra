@@ -1632,3 +1632,20 @@ reserved words was older than the language model's).
   first: eleven characters that Python's reader accepted and would write as a
   billion digits. Experiment idea: a third language with
   another object model (Java), to see whether the first step holds.
+- 2026-12-27, a proof measured by what it refuses. The same list of small mistakes,
+  made in the procedures before any printer, goes into the C and the SystemVerilog,
+  under contracts generated from the unchanged model. Before the contracts said what an
+  event does, Frama-C proved 81% of the C that behaves otherwise (373 of 463 faults
+  passed, all with "every goal proved"), and the formal check of the circuits
+  passed 278 of 306. After, 18 of 463 and none. The cost was 205 goals more on
+  1,734 and longer contracts, not weaker models. Three lessons. (1) The tests derived from
+  the model found most of what the old proof missed, but not 21 faults, on objects far
+  from the start; the proof now finds 23 that they miss: neither replaces the other. (2) Faults that change nothing
+  (38 of 501) must be proved to, by something that shares no code with the generator, or the score
+  is a guess. (3) A mutant found by nobody was a real hole in our own tests: a
+  rule missing from the generated check cannot show, because events never break
+  rules. Technique worth a line: an ACSL logic function may have the name of the C
+  function it specifies, so one translation of expressions serves the code and its
+  contract, and `*self == {\old(*self) \with ...}` states the whole frame in one line, lists
+  included, where an equation for each element kept timed out. Experiment idea: the same faults under
+  contracts an LLM writes for the same C, scored the same way.
