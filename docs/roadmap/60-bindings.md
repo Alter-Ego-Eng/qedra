@@ -290,9 +290,9 @@ rules (`is not translated yet`).
   - *One source.* Renames are those a merge finds, which knows from the metamodel what names
     an element; the review had rules of its own, which missed a renamed class. It asks for one
     thing more than a merge: a renamed element without parts is described as before, or a
-    person would not be told that one thing took the place of another. On the 183 pairs of
-    models of the repository's sessions the review stayed the same, byte for byte, but for one, where a class
-    is now renamed.
+    person would not be told that one thing took the place of another. On 188 pairs of models
+    (every session of the repository, and the refunds of the shop) the review stayed the same, byte for byte, but
+    for one, where a class is now renamed, and the words "of X of X" of a declaration described otherwise.
   - *What differs* is found by the properties of the metamodel, and each has words of its own
     or those of the sentence, so nothing is forgotten. That test found what `qed diff` never told: rights,
     actors, preferences and readings.
@@ -305,6 +305,13 @@ rules (`is not translated yet`).
 
   Left of it: the impact on generated code (`--impact`), the reason of the requester, and how
   many changes there are of each kind (a program counts them).
+
+  **What `optional` gives and a rule takes back (2026-12-27).** A program that fills a model
+  learnt from the service, not from the gate, that a value was required: `level: optional integer`
+  with a rule `the level is at least 3`. The gate now warns (`R.Required`), by a finding proved
+  true: the rule holds on no object without the value, by the evaluator of instances. No model of
+  the repository or of the documentation is warned of. *Left:* values read in quantifiers, sums and calls; a
+  rule of a class about a value that a class above it leaves optional is let be on purpose.
 
   **`evaluate` done (2026-12-26):** [Rules on facts](../guide/evaluate.md), in
   the library, in Python and as `qed evaluate`. The interface is
