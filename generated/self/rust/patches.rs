@@ -81,13 +81,17 @@ pub struct Reply {
     pub patch: Option<Patch>,
 }
 
-/// Why what was asked cannot be done to the model.
+/// The answer that says no, instead of a patch (step 63b): `This cannot be
+/// done, because:` and the reason. It is an answer, not an error: whoever is
+/// asked for a patch may say that no patch does what is asked. Printed and
+/// read by `model/grammar/refusal.print.ebnf`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Refusal {
-    /// The classes, enumerations and associations of the model it is about,
-    /// by name; none when it is about no one of them.
+    /// The classes, enumerations, associations and instances of the model it
+    /// is about (`This cannot be done to Pump and Alarm, because:`), if it
+    /// names any.
     pub elements: Vec<String>,
-    /// In plain words, for whoever asked.
+    /// Why, for the person who asked: free text, never blank.
     pub reason: String,
 }
