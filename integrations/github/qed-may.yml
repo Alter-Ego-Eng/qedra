@@ -15,6 +15,12 @@ on:
     workflows: ["qed reviewed"]
     types: [completed]
 
+# One run for a commit at a time: an older one, which read older reviews, never
+# has the last word.
+concurrency:
+  group: qed-may-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: read
@@ -34,30 +40,13 @@ jobs:
       # Taken as values, never written into the scripts.
       HEAD: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
     steps:
-      - name: The pull request, and both states
-        id: states
+      # The status is one for the commit, whatever pull requests it is in. So it
+      # is taken back first, and an answer that fails to come leaves it so.
+      - name: Nothing is accepted yet
         run: |
-          set -euo pipefail
-          pr=$(gh pr list --state open --limit 1000 --json number,headRefOid \
-            --jq "[.[] | select(.headRefOid == \"$HEAD\")][0].number // empty")
-          if [ -z "$pr" ]; then echo "no open pull request at $HEAD"; exit 0; fi
-          echo "pr=$pr" >>"$GITHUB_OUTPUT"
-          # The merge that GitHub made: its first parent is the branch as it
-          # is now, its second the pull request.
-          git init -q repo && cd repo
-          git remote add origin "$GITHUB_SERVER_URL/$GH_REPO"
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
-            fetch -q --depth 2 origin "refs/pull/$pr/merge"
-          merge=$(git rev-parse FETCH_HEAD)
-          test "$(git rev-parse "$merge^2")" = "$HEAD" || { echo "the merge is not of $HEAD"; exit 1; }
-          # Not `git archive`, which leaves out what `.gitattributes` says.
-          mkdir ../base ../head
-          git --work-tree=../base checkout -q "$merge^1" -- .
-          rm -f .git/index
-          git --work-tree=../head checkout -q "$merge" -- .
+          gh api "repos/$GH_REPO/statuses/$HEAD" -f context="qed may" -f state=pending \
+            -f description="Reading the policy" >/dev/null
       - name: qed
-        if: steps.states.outputs.pr
         run: |
           set -euo pipefail
           name="qedra-$QED_VERSION-x86_64-unknown-linux-gnu"
@@ -65,31 +54,61 @@ jobs:
           echo "$QED_SHA256  $name.tar.gz" | sha256sum -c -
           tar -xzf "$name.tar.gz"
           echo "$PWD/$name" >>"$GITHUB_PATH"
+      # Every open pull request of this commit, for whatever branch: the same
+      # commit offered to a branch without a policy must not be accepted for
+      # the others. The worst answer is the one given.
       - name: May it be merged?
-        if: steps.states.outputs.pr
-        env:
-          PR: ${{ steps.states.outputs.pr }}
         run: |
-          set -uo pipefail
-          say() {
-            gh api "repos/$GH_REPO/statuses/$HEAD" -f context="qed may" -f state="$1" \
-              -f description="$2" -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID" >/dev/null
-          }
-          say pending "Reading the policy"
-          # Who opened it, and every account GitHub knows behind its commits:
-          # none of them approves it.
-          if ! { gh api "repos/$GH_REPO/pulls/$PR" --jq .user.login &&
-                 gh api --paginate "repos/$GH_REPO/pulls/$PR/commits" \
-                   --jq '.[] | .author.login, .committer.login | select(. != null and . != "web-flow")'
-               } >who || ! gh api --paginate --slurp "repos/$GH_REPO/pulls/$PR/reviews" >reviews.json
-          then say error "GitHub did not answer"; exit 1; fi
-          by=()
-          while read -r login; do by+=(--by "$login"); done < <(sort -u who)
-          qed may base head "${by[@]}" --reviews reviews.json --at "$HEAD" >said 2>&1
-          status=$?
-          { echo '```text'; sed 's/```/`` `/g' said; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
-          case $status in
-            0) say success "Accepted by the policy" ;;
-            4) say failure "An approval is still needed: see the summary" ;;
-            *) say error "The policy or a model is wrong: see the summary" ;;
+          # GitHub runs this with -e: a refusal must reach the end and be told.
+          # (`judge || …` would take -e from inside judge too.)
+          set +e -uo pipefail
+          judge() ( # PR: 0 accepted, 4 an approval is missing, anything else wrong
+            set -euo pipefail
+            pr=$1
+            mkdir "pr-$pr" && cd "pr-$pr"
+            # The merge that GitHub made: its first parent is the branch as it
+            # is now, its second the pull request.
+            git init -q repo && cd repo
+            git remote add origin "$GITHUB_SERVER_URL/$GH_REPO"
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+              fetch -q --depth 2 origin "refs/pull/$pr/merge"
+            merge=$(git rev-parse FETCH_HEAD)
+            test "$(git rev-parse "$merge^2")" = "$HEAD" || { echo "the merge is not of $HEAD"; exit 1; }
+            # Not `git archive`, which leaves out what `.gitattributes` says.
+            mkdir ../base ../head
+            git --work-tree=../base checkout -q "$merge^1" -- .
+            rm -f .git/index
+            git --work-tree=../head checkout -q "$merge" -- .
+            cd ..
+            # Who opened it, and every account GitHub knows behind its commits:
+            # none of them approves it.
+            gh api "repos/$GH_REPO/pulls/$pr" --jq .user.login >who
+            gh api --paginate "repos/$GH_REPO/pulls/$pr/commits" \
+              --jq '.[] | .author.login, .committer.login | select(. != null and . != "web-flow")' >>who
+            gh api --paginate --slurp "repos/$GH_REPO/pulls/$pr/reviews" >reviews.json
+            by=()
+            while read -r login; do by+=(--by "$login"); done < <(sort -u who)
+            qed may base head "${by[@]}" --reviews reviews.json --at "$HEAD"
+          )
+          worst=0
+          prs=$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.sha == \"$HEAD\") | .number") || worst=1
+          if [ "$worst" = 0 ] && [ -z "$prs" ]; then echo "no open pull request at $HEAD"; exit 0; fi
+          for pr in $prs; do
+            judge "$pr" >"said-$pr" 2>&1
+            status=$?
+            { echo "#$pr"; echo '```text'; sed 's/```/`` `/g' "said-$pr"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+            case $status in
+              0) ;;
+              4) [ "$worst" = 0 ] && worst=4 ;;
+              *) worst=1 ;;
+            esac
+          done
+          case $worst in
+            0) state=success said="Accepted by the policy" ;;
+            4) state=failure said="An approval is still needed: see the summary" ;;
+            *) state=error said="No answer, or a wrong policy or model: see the summary" ;;
           esac
+          gh api "repos/$GH_REPO/statuses/$HEAD" -f context="qed may" -f state="$state" -f description="$said" \
+            -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID" >/dev/null

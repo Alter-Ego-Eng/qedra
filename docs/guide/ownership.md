@@ -222,6 +222,10 @@ of the pull request, compares it with the branch as it is now, reads the reviews
 and reports the status `qed may`. An approval of an earlier commit does not count. Who opened the
 pull request, and the accounts GitHub links to its commits, count as proposers.
 
+GitHub keeps a status for a commit, not for a pull request. The same commit can be offered to
+several branches at once, one of them without a policy, so the workflow judges every open pull
+request of the commit and reports the worst answer.
+
 Rules that the branch needs, in the settings of the repository (qed changes none):
 
 - a pull request is required, the status `qed may` is required, and nobody may bypass them;
