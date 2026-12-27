@@ -407,10 +407,37 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   Measure: the crate 1,959 to 383 hand-written lines, with 495 of
   transformations and 285 lines of fixed Python in templates; with the
   library of step 60 merged in, 32% generated or written in qed, 58%
-  hand-written. Next: `python-firestore` (5,535 lines), whose values have
-  the same contract (`ContractValue`) and whose files are laid out by the
-  same grammar; its `model.py` first. Its queries and rights hold fixed
-  Python among what the model decides, which needs `FixedPart`s as here.
+  hand-written.
+  **Firestore stores (2026-12-27):** every file of `python-firestore` is
+  made by a transformation. `model/self/document-store.tuml` is a store of
+  documents whatever its language: collections, the contract of each field,
+  queries as filters, orders, lookups and branches, rights.
+  `python-firestore.tuml` writes the six modules of the package from it, and
+  `firestore.tuml` the security rules and the indexes, which name nothing of
+  Python (`model/self/firestore.tuml`, `firestore.print.ebnf`). The contract
+  of a value is a package both kinds of servers share
+  (`model/self/contracts.tuml`). Compared with the printers they replaced in
+  one process on 1,429 stores, then retired them for a record. The
+  transformation language needed nothing new; the grammar of Python gained
+  sets, open dictionaries, raw texts, expressions that never break, and items
+  that give way to others.
+  Measure (`qed architecture`): the crate 5,535 to 3,125 hand-written
+  lines of Rust, besides 887 lines of fixed Python in templates (443 were
+  already apart); 30% to 32% generated or written in
+  qed, 54% to 53% hand-written. `qed gen firestore` costs 168 million
+  instructions on the Observatory where it cost 36 (callgrind, release
+  build), 217 where it cost 39 on the Workspaces. It was 299 and 508 at
+  first: the printer wrote every object again for each layout of what holds
+  it, and so on inside. What remains is the printing itself, and reading the
+  transformation at each start.
+  Left in the crate: the reading of a model as a store (keys, references and
+  their patterns, conditions as filters, copies, branches, where a right is
+  held) with its refusals, and `pyproject.toml`. Next: that reading as a
+  transformation `document-store.tuml` from the model, the profile and the
+  target, as `tool-server.tuml` is; the profile's `[firestore]` settings must
+  enter `model/self/profile.tuml` first, and the mapping of an attribute to a
+  `ContractValue` is worth sharing between the two transformations, which the
+  language cannot do yet.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

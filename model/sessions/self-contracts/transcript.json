@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-contracts/before.tuml",
+  "change": "Say what holds of a value once, in a package of its own, for the servers of tools and the stores of documents alike (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Contracts, version 1.\n> What holds of a value that goes in or out of generated code, whatever its\n> language (roadmap step 56c): a package the metamodels of servers of tools\n> (`tool-server.tuml`) and of stores of documents (`document-store.tuml`)\n> share.\n\nAdd:\n  A ValueKind is one of:\n  > What a value is, as JSON carries it.\n    - Integer\n    - Number\n      > A number with decimals.\n    - Boolean\n    - Text\n    - Choice\n      > A value of an enumeration, by its name.\n    - Moment\n      > An instant in UTC.\n    - Date\n      > A day of the calendar.\n    - Identity\n      > An identifier.\n    - Reference\n      > The identifier, or the path, of an object kept elsewhere.\n    - Object\n      > An object of a class.\n    - Union\n      > An object of one of several kinds, which names its kind.\n\n  A ContractValue has:\n  > The contract of a value: what a tool takes or gives, a field of an\n  > object or of a document, the parameter of a query. What holds of it, in\n  > its unit.\n    - element: text\n      > The element of the model it is of: an operation or an attribute.\n    - role: text\n      > What a refusal calls it (`the result`).\n    - title: text\n      > Its name in words (`flow rate`).\n    - name: text\n    - keyword: text\n      > The name another program gives it: a library's keyword.\n    - kind: ValueKind\n    - unit: optional text\n    - minimum: optional text\n      > A bound as a number is written (`0.05`).\n    - maximum: optional text\n    - minimum excluded: boolean\n    - maximum excluded: boolean\n    - decimals: optional integer\n    - minimum length: optional integer\n    - length: optional integer\n    - format: optional text\n      > The name of the format of a text.\n    - pattern: optional text\n      > The regular expression the whole text matches.\n    - listed: boolean\n      > Whether it is a list of values.\n    - fewest: optional integer\n      > The fewest values of a list.\n    - capacity: optional integer\n      > The most values of a list, which it needs.\n    - choices: list of text\n    - enumeration: optional text\n      > The enumeration the choices are of.\n    - optional: boolean\n      > Whether it may be absent.\n    - holds: optional text\n      > The class of an object, or the abstract class of an object of one\n      > of several kinds.\n    - kinds: list of text\n      > The classes such an object may be of.\n    - subject: optional text\n      > What the model says of its enumeration or its class, on one line.\n    - marked: boolean\n      > Personal data: no error and no printed object repeats it.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

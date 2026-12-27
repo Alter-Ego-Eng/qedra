@@ -1,0 +1,1 @@
+Say what the transformations of stores of documents are checked against (step 56c).

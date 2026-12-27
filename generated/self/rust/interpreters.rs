@@ -274,7 +274,10 @@ pub struct Slot {
 /// (`scripts/check-python-binding.sh`). `tool-server.tuml` and
 /// `python-mcp.tuml` are checked by the outputs of the Python printer they
 /// replaced, recorded, and by the server they give, run
-/// (`scripts/check-mcp.sh`).
+/// (`scripts/check-mcp.sh`). `python-firestore.tuml` and `firestore.tuml` are
+/// checked the same way: by the stores the printers they replaced wrote,
+/// recorded, and by the store they give, run against the Firestore emulator
+/// (`scripts/check-firestore.sh`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {

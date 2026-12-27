@@ -1,0 +1,1 @@
+Describe a store of documents: the collections of a model's classes, the contract of what each document holds, the queries as filters and orders, and who may do what, so that a transformation writes the store in a language (step 56c).

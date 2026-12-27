@@ -394,6 +394,25 @@ printing grammar the types use. The Rust printer these replaced (step 56c)
 was compared with them, byte for byte, on more than 7,000 packages, then retired; what it wrote is recorded
 (`crates/cartridges/python-mcp/tests/back_to_back.txt`).
 
+[`model/self/document-store.tuml`](../../model/self/document-store.tuml) is
+a store that keeps a model's objects as documents, whatever its database
+client and its language: the collections with what holds of each field, the
+queries as filters, orders and lookups, and who may do what. It shares with
+the server of tools the contract of a value
+([`contracts.tuml`](../../model/self/contracts.tuml)). The
+`python-firestore` cartridge makes it in Rust, which also says what is
+refused, and two transformations write every file from it:
+[`python-firestore.tuml`](../../model/transformations/python-firestore.tuml)
+the package in Python, and
+[`firestore.tuml`](../../model/transformations/firestore.tuml) the rules and
+the indexes ([`model/self/firestore.tuml`](../../model/self/firestore.tuml),
+printed by
+[`firestore.print.ebnf`](../../model/grammar/firestore.print.ebnf)), which a
+store in another language would share. The printers they replaced were
+compared with them in one process on 1,429 stores, then retired; what they
+wrote is recorded
+(`crates/cartridges/python-firestore/tests/back_to_back.txt`).
+
 [`model/self/grammars.tuml`](../../model/self/grammars.tuml) holds a
 grammar in plain BNF (step 54a). qed's own grammars are its instances
 (`qed grammar KIND --format bnf`), and its rules, generated into Lean, are

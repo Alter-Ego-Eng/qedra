@@ -1,0 +1,1 @@
+Describe the two files that Firestore reads beside a store, its security rules and its indexes, so that a grammar prints them whatever the language of the store (step 56c).

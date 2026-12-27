@@ -1,0 +1,109 @@
+Model Shops, version 1.
+> Who may do what on documents one, two and three levels down, with the
+> creators of some; pairs of every kind.
+
+A Shop has:
+  - code: identifier
+  - owner: text of at most 40 characters
+  - open: boolean, initially true
+  - shelves: list of Shelf
+  - clerks: list of Clerk
+
+A Clerk has:
+  - code: identifier
+  - user: text of at most 40 characters
+  - senior: boolean
+  - grade: integer from negative 3 to 9
+  - badge: text of at most 9 characters
+
+A Shelf has:
+  - number: integer from 1 to 99
+  - items: list of Item
+
+An Item has:
+  - code: identifier
+  - author: text of at most 40 characters, the caller who creates it
+  - price: decimal at least 0
+  - since: date
+  - notes: list of Note
+
+A Note has:
+  - code: identifier
+  - author: text of at most 40 characters, the caller who creates it
+  - second: text of at most 40 characters, the caller who creates it
+
+A Supplier has:
+  - code: identifier
+  - name: text of at most 40 characters
+  - contact: text of at most 40 characters
+
+Association Supplies:
+  - items: list of Item
+  - supplier: Supplier
+
+Association Replaces:
+  - replaced: list of Item
+  - substitute: optional Supplier
+
+An Owner is an actor, held by:
+  - the owner of a Shop
+
+A Senior is an actor and a kind of Assistant, held by:
+  - the user of each clerk of the clerks of a Shop such that the senior of the clerk is equal to true and the grade of the clerk is equal to negative 1 and the badge of the clerk is equal to "a \"b\""
+
+An Assistant is an actor, held by:
+  - the user of each clerk of the clerks of a Shop
+
+A Contact is an actor, held by:
+  - the contact of a Supplier
+
+An Anyone is an actor, held by:
+  - every caller
+
+An Auditor is an actor.
+
+An Owner may read, change and delete a Shop.
+
+An Anyone may create and read a Shop.
+
+An Owner may create, read, change and delete a Shelf.
+
+An Assistant may create, read and change an Item.
+
+A Contact may read an Item of its supplier.
+
+A Senior may delete an Item.
+
+An Assistant may create and read a Note.
+
+A Contact may read a Note of its supplier.
+
+An Auditor may read a Supplier.
+
+A Contact may change a Supplier.
+
+An Assistant may query the supplied stock.
+
+An Anyone may query the shops named with the caller as the wanted.
+
+An Auditor may query the supplied items.
+
+A Contact may query the supplied items.
+
+Query supplied stock for a Shelf with cheapest (decimal at least 0) and earliest (date):
+  each item of the items with its supplier such that the price of the item is at least the cheapest and the code of the item is equal to "x", ordered by the name of the supplier.
+
+Query replaced stock for a Shelf:
+  each item of the items with its substitute, ordered by the price, highest first.
+
+Query substitutes by name for a Shelf with most (decimal at least 0):
+  each item of the items with its substitute such that the price of the item is less than the most, ordered by the name of the substitute, highest first.
+
+Query shops named with wanted (text of at most 40 characters):
+  each Shop such that the owner is equal to the wanted or (there is a clerk of the clerks such that the user of the clerk is equal to the wanted).
+
+Query supplied items with wanted (Supplier):
+  each Item such that the supplier is equal to the wanted.
+
+Query stock pages with wanted (Supplier) and day (date):
+  each Item such that the supplier is equal to the wanted, ordered by the since, in pages of at most 7.

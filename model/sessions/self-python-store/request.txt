@@ -1,0 +1,1 @@
+Write what a store of documents needs of Python: sets, dictionaries kept open or with values as keys, raw texts, expressions kept on one line, functions whose parameters are written as they are, and items that give way to others when they do not fit (step 56c).

@@ -1,0 +1,7 @@
+Patch for ToolServer, version 1.
+
+Use Contracts.
+
+Remove ValueKind.
+
+Remove ContractValue.

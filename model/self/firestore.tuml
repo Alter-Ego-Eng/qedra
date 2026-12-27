@@ -1,0 +1,67 @@
+Model Firestore, version 1.
+> The files that Google Cloud Firestore reads beside a store (roadmap step
+> 56c): who may read it directly (`firestore.rules`) and the indexes its
+> queries need (`firestore.indexes.json`), the same whatever the language of
+> the store. The transformation `model/transformations/firestore.tuml` makes
+> them from a store of documents (`document-store.tuml`), and
+> `model/grammar/firestore.print.ebnf` prints them.
+
+An IndexScope is one of:
+  - Collection
+    > The documents of one collection.
+  - CollectionGroup
+    > Those of every collection of the same name.
+
+A Direction is one of: Ascending, Descending.
+
+A FirestoreFiles has:
+  - rules: RulesFile
+  - indexes: IndexFile
+
+A RulesFile has:
+> Which client may read which documents; no client ever writes.
+  - header: text
+  - model: text
+  - readable: boolean
+    > Whether clients read at all.
+  - claim: text
+    > The claim of a client's token that lists its roles.
+  - rules: list of RuleMatch
+
+A RuleMatch has:
+> The documents of a class, wherever they are.
+  - class name: text
+  - path: text
+    > Where they are, for the reader.
+  - collection: text
+  - variable: text
+  - readers: list of text
+    > The roles that may read them.
+
+An IndexFile has:
+  - composites: list of CompositeIndex
+  - overrides: list of FieldOverride
+
+A CompositeIndex has:
+> An index of several fields.
+  - collection: text
+  - scope: IndexScope
+  - fields: list of IndexedField
+
+An IndexedField has:
+  - path: text
+  - direction: Direction
+
+A FieldOverride has:
+> The indexes of one field, which take the place of its automatic ones.
+  - collection: text
+  - field: text
+  - directions: list of Direction
+    > In which directions it is read across every collection of the name,
+    > besides the automatic indexes, which stay.
+
+A FieldRead has:
+> A field read across every collection of a name, in one direction.
+  - collection: text
+  - field: text
+  - direction: Direction

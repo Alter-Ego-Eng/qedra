@@ -204,3 +204,39 @@ A FixedPart is a kind of Item and has:
   - name: text
   - text: text
     > Filled by the cartridge.
+
+A PatternLiteral is a kind of Expression and has:
+> `r"[0-9]+"`: a regular expression, in a raw text when it can be.
+  - text: text
+
+A SetDisplay is a kind of Expression and has:
+> `{"a", "b"}`: too long for its line, one item a line.
+  - items: one or more Expression
+
+An OpenTable is a kind of Expression and has:
+> A dictionary written with one entry a line, even when it is short.
+  - entries: list of Expression
+    > Each a `Pair`.
+
+A Pair is a kind of Expression and has:
+> `("a", 1): b`, in an open table only.
+  - key: Expression
+  - value: Expression
+
+A Plain is a kind of Expression and has:
+> An expression kept on its line, however long it is.
+  - inner: Expression
+
+A RoutineItem is a kind of Item and has:
+> A function or a method whose parameters are given as they are written
+> (`path: str`, `*`).
+  - name: text
+  - parameters: list of text
+  - result: text
+  - documentation: optional text
+  - body: one or more Item
+
+An EitherItem is a kind of Item and has:
+> An item when its lines fit, else others in its place.
+  - preferred: Item
+  - others: list of Item

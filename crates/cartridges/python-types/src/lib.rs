@@ -15,7 +15,7 @@
 use std::sync::LazyLock;
 
 use qed_cartridge_api::data_types::{self, DataTypes};
-use qed_cartridge_api::python_layout::{import_from, list, lit, statement};
+use qed_cartridge_api::python_layout::{import_from, list, lit};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, targets};
 use qed_mda::profile::{Json, Types};
 use qed_model::grammar::printing::parse_ebnf;
@@ -172,8 +172,8 @@ fn init(model: &Model, module: &Value, types: &Types) -> String {
         all.extend(names);
     }
     all.sort_by_key(|n| (order(n), n.clone()));
-    let names = all.iter().map(|n| lit(n).into()).collect();
-    text + "\n" + &statement("", "__all__ = ", &list(names))
+    let names: Vec<String> = all.iter().map(|n| lit(n)).collect();
+    text + "\n" + &list("__all__ = ", &names)
 }
 
 /// Where ruff sorts a name: constants, then classes, then functions.

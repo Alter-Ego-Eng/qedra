@@ -23,6 +23,7 @@ pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
         glue: false,
         flush: false,
         broken: false,
+        past: false,
     };
     st.render(tokens, false, step, max, 0);
     st.out
@@ -38,6 +39,9 @@ struct Layout {
     /// Whether a group was broken: an alternative that must fit then does
     /// not.
     broken: bool,
+    /// Whether what is tried on one line passed its end: nothing more of it
+    /// matters.
+    past: bool,
 }
 
 impl Layout {
@@ -52,6 +56,7 @@ impl Layout {
             glue: self.glue,
             flush: self.flush,
             broken: self.broken,
+            past: self.past,
         };
         (one, cut)
     }
@@ -65,6 +70,7 @@ impl Layout {
         self.glue = one.glue;
         self.flush = one.flush;
         self.broken = one.broken;
+        self.past = one.past;
     }
 
     /// The column the next character is written at.
@@ -112,19 +118,23 @@ impl Layout {
         self.line_start = true;
     }
 
-    /// Writes `tokens`; in a group written on one line, `flat`. `tail` is the
-    /// width of what follows them on their last line.
+    /// Writes `tokens`; in a group tried on one line, `flat`, which ends
+    /// where that line does. `tail` is the width of what follows them on
+    /// their last line.
     fn render(&mut self, tokens: &[Token], flat: bool, step: usize, max: usize, tail: usize) {
         let mut i = 0;
-        while i < tokens.len() {
+        while i < tokens.len() && !self.past {
             let t = &tokens[i];
-            if !t.choices.is_empty() {
-                self.choose(&t.choices, &tokens[i + 1..], flat, step, max, tail);
+            if let Some(choices) = &t.choices {
+                self.choose(choices, &tokens[i + 1..], flat, step, max, tail);
                 i += 1;
                 continue;
             }
             match &t.mark {
-                Some(LayoutKind::Newline) => self.newline(),
+                Some(LayoutKind::Newline) => {
+                    self.newline();
+                    self.past = flat;
+                }
                 Some(LayoutKind::Indent) => self.indent += 1,
                 Some(LayoutKind::Dedent) => self.indent = self.indent.saturating_sub(1),
                 Some(LayoutKind::Glue) => self.glue = true,
@@ -143,7 +153,8 @@ impl Layout {
                     let after = rest(&tokens[end + 1..], one.glue, tail);
                     one.render(inner, true, step, max, after);
                     let width = one.column().saturating_sub(before);
-                    let fits = !one.out.contains('\n')
+                    let fits = !one.past
+                        && !one.out.contains('\n')
                         && t.width.is_none_or(|w| width <= w)
                         && one.column() + rest(&tokens[end + 1..], one.glue, tail) <= max;
                     if flat || fits {
@@ -154,7 +165,11 @@ impl Layout {
                     }
                     i = end;
                 }
-                None => self.word(t, step, max),
+                None => {
+                    self.word(t, step, max);
+                    // Bytes are no fewer than columns, and faster to count.
+                    self.past = flat && self.out.len() > max && self.column() > max;
+                }
             }
             i += 1;
         }
@@ -180,6 +195,7 @@ impl Layout {
             one.render(c, flat, step, max, rest(after, false, tail));
             let last = k + 1 == choices.len();
             if last
+                || one.past
                 || (!one.broken
                     && one.fits_since(from, max)
                     // What ended its line has nothing after it there.
@@ -224,7 +240,7 @@ fn width_of(tokens: &[Token], glued: bool) -> (usize, bool) {
     let mut width = 0;
     let mut glue = glued;
     for t in tokens {
-        if let Some(c) = t.choices.first() {
+        if let Some(c) = t.choices.as_deref().and_then(<[_]>::first) {
             let (inner, ended) = width_of(c, glue);
             width += inner;
             if ended {

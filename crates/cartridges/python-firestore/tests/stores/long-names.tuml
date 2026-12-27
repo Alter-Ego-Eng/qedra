@@ -1,0 +1,69 @@
+Model LongNames, version 1.
+> Names as long as they get, so that every statement breaks somewhere: the
+> layout of what does not fit its line.
+
+A MeasurementCampaignOrganisation is one of: UniversityOfTheNorthernProvinces, InternationalAstronomicalConsortium, PrivateFoundationForLongNames.
+
+A CampaignIdentificationNumber is text written as "C\"-\\" then 2 to 6 digits then "'" then 1 to 9 characters of "\"abc".
+> Quotes of both kinds and a backslash.
+
+An InternationalMeasurementCampaign has:
+> A campaign whose name leaves no room on its line, and whose description is long enough that it goes on over several of them, "in quotes" too.
+  - campaign identification number: identifier
+  - responsible organisation campaign: MeasurementCampaignOrganisation, initially PrivateFoundationForLongNames
+  - secondary organisations: list of at least 1 and at most 3 MeasurementCampaignOrganisation
+  - temperature cooling liquid inlet: measure in kelvins with 3 decimals from negative 0.5 to 400, initially 1.25
+  - remarks responsible scientist: optional text of at least 3 and at most 2000 characters, personal data
+  - nickname responsible scientist: text of at most 40 characters, initially "the \"boss\" of it", personal data
+  - lowest: integer from negative 5 to 5, initially negative 3
+  - open everyone: boolean, initially false
+  - calibration measurements campaign: list of InternationalCalibrationMeasurementTakenBeforeTheCampaign
+
+An InternationalCalibrationMeasurementTakenBeforeTheCampaign has:
+  - calibration measurement identification number: identifier
+  - day: date
+  - instant: moment
+  - code: text written as a CampaignIdentificationNumber
+  - replicated measurements same quantity: list of ReplicatedMeasurementOfTheSameQuantityWithAnotherInstrument
+
+A ReplicatedMeasurementOfTheSameQuantityWithAnotherInstrument has:
+  - replicated measurement identification number: identifier
+  - value: decimal at least 0
+
+A LaboratoryInstrumentWithAVeryLongAndUnwieldyName has:
+  - serial: identifier
+  - manufacturer laboratory instrument: text of at most 80 characters
+  - commissioned: date
+
+Association TakenWithTheInstrument:
+  - calibration measurements: list of InternationalCalibrationMeasurementTakenBeforeTheCampaign
+  - laboratory instrument used calibration: LaboratoryInstrumentWithAVeryLongAndUnwieldyName
+
+Association PerhapsRepeats:
+  - repeated replicated measurements: list of ReplicatedMeasurementOfTheSameQuantityWithAnotherInstrument
+  - original calibration measurement repeats: optional InternationalCalibrationMeasurementTakenBeforeTheCampaign
+
+Query manufactured calibration measurements instant campaign with manufacturer instrument (text of at most 80 characters) and earliest instant measurement (moment):
+  each InternationalCalibrationMeasurementTakenBeforeTheCampaign such that the manufacturer laboratory instrument of the laboratory instrument used calibration is equal to the manufacturer instrument and the instant is after the earliest instant measurement, ordered by the instant, highest first.
+> The calibration measurements of one manufacturer...
+
+Query paged calibration measurements one campaign for an InternationalMeasurementCampaign with latest day measurement (date):
+  each measurement of the calibration measurements campaign such that the day of the measurement is before the latest day measurement, ordered by the day, in pages of at most 25.
+
+Query paged calibration measurements one campaign condition for an InternationalMeasurementCampaign:
+  each measurement of the calibration measurements campaign, ordered by the instant, highest first, in pages of at most 25.
+
+Query replicated measurements repeat for an InternationalCalibrationMeasurementTakenBeforeTheCampaign:
+  each repetition of the replicated measurements same quantity with its original calibration measurement repeats, ordered by the instant of the original calibration measurement repeats, highest first.
+
+Query measurements their instrument for an InternationalMeasurementCampaign with earliest instant measurement (moment):
+  each calibration measurement of the calibration measurements campaign with its laboratory instrument used calibration such that the instant of the calibration measurement is after the earliest instant measurement, ordered by the manufacturer laboratory instrument of the laboratory instrument used calibration.
+
+Query organisations responsible campaign northern provinces:
+  the distinct responsible organisation campaign of each InternationalMeasurementCampaign.
+
+Query days calibration measurements campaign:
+  the distinct day of each InternationalCalibrationMeasurementTakenBeforeTheCampaign.
+
+Query cold campaigns those responsible organisation with coldest temperature cooling liquid (measure in kelvins with 3 decimals from negative 0.5 to 400) and responsible organisation wanted (MeasurementCampaignOrganisation):
+  each InternationalMeasurementCampaign such that the temperature cooling liquid inlet is at most the coldest temperature cooling liquid or the responsible organisation campaign is equal to the responsible organisation wanted or the lowest is equal to negative 4.

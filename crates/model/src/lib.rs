@@ -217,11 +217,28 @@ pub mod systemverilog;
 #[path = "../../../generated/self/rust/library.rs"]
 pub mod library;
 
+/// What holds of a value that goes in or out of generated code, generated
+/// from `model/self/contracts.tuml`: a package of the servers of tools and
+/// the stores of documents (step 56c).
+#[path = "../../../generated/self/rust/contracts.rs"]
+pub mod contracts;
 /// The types of a model's data, independent of the language that writes
 /// them, generated from `model/self/data-types.tuml`: what
 /// `model/transformations/data-types.tuml` makes (step 60g).
 #[path = "../../../generated/self/rust/datatypes.rs"]
 pub mod datatypes;
+/// A store of a model's objects as documents, whatever the language of its
+/// code, generated from `model/self/document-store.tuml`: what
+/// `model/transformations/python-firestore.tuml` writes in Python (step
+/// 56c).
+#[path = "../../../generated/self/rust/documentstore.rs"]
+pub mod documentstore;
+/// The rules and the indexes that Google Cloud Firestore reads beside a
+/// store, generated from `model/self/firestore.tuml`: what
+/// `model/transformations/firestore.tuml` makes and
+/// `model/grammar/firestore.print.ebnf` prints (step 56c).
+#[path = "../../../generated/self/rust/firestore.rs"]
+pub mod firestore;
 /// The interface of a library, independent of the language that offers it,
 /// generated from `model/self/interface.tuml`: what the grammars of the
 /// bindings print.

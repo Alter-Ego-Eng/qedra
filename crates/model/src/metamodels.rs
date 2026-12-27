@@ -158,18 +158,54 @@ pub fn python() -> &'static Model {
     &PYTHON
 }
 
+/// A metamodel composed with the package `contracts.tuml`.
+fn with_contracts(name: &str, text: &str) -> Model {
+    let contracts = parse(
+        "contracts",
+        include_str!("../../../model/self/contracts.tuml"),
+        &[],
+    );
+    let packages = [contracts];
+    tuml::workspace::compose(&parse(name, text, &packages), &packages)
+}
+
 static TOOL_SERVER: LazyLock<Model> = LazyLock::new(|| {
-    parse(
+    with_contracts(
         "tool-server",
         include_str!("../../../model/self/tool-server.tuml"),
-        &[],
     )
 });
+
+static DOCUMENT_STORE: LazyLock<Model> = LazyLock::new(|| {
+    with_contracts(
+        "document-store",
+        include_str!("../../../model/self/document-store.tuml"),
+    )
+});
+
+/// A store of a model's objects as documents (`document-store.tuml`, step
+/// 56c).
+pub fn document_store() -> &'static Model {
+    &DOCUMENT_STORE
+}
 
 /// A server that serves the operations of a library as tools
 /// (`tool-server.tuml`, step 56c).
 pub fn tool_server() -> &'static Model {
     &TOOL_SERVER
+}
+
+static FIRESTORE: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "firestore",
+        include_str!("../../../model/self/firestore.tuml"),
+        &[],
+    )
+});
+
+/// The files Firestore reads beside a store (`firestore.tuml`, step 56c).
+pub fn firestore() -> &'static Model {
+    &FIRESTORE
 }
 
 static TYPESCRIPT: LazyLock<Model> = LazyLock::new(|| {

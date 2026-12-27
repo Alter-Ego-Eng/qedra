@@ -10,9 +10,10 @@
 
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
+use qed_model::documentstore::{Constant, ConstantKind};
 use qed_model::ir::{Attribute, Expr, Model};
 
-use crate::{Field, Schema, python};
+use crate::Schema;
 
 pub(crate) fn check(s: &Schema) -> Result<(), CartridgeError> {
     for c in &s.collections {
@@ -43,32 +44,8 @@ pub(crate) fn check(s: &Schema) -> Result<(), CartridgeError> {
     Ok(())
 }
 
-/// Whether a dataclass needs `field`.
-pub(crate) fn any(s: &Schema) -> bool {
-    let parts = s.parts.iter().flat_map(|p| &p.own);
-    let own = s.collections.iter().flat_map(|c| &c.fields);
-    parts.chain(own).any(|f| f.marked)
-}
-
-/// What follows the type of a dataclass's field: its default, and that a
-/// marked value is not printed with its object.
-pub(crate) fn default(f: &Field) -> String {
-    let value = match (&f.initial, f.value.list, f.value.optional) {
-        (Some(init), _, _) => Some(init.as_str()),
-        (None, true, _) => Some("()"),
-        (None, false, true) => Some("None"),
-        _ => None,
-    };
-    match (value, f.marked) {
-        (None, false) => String::new(),
-        (Some(v), false) => format!(" = {v}"),
-        (None, true) => " = _field(repr=False)".into(),
-        (Some(v), true) => format!(" = _field(default={v}, repr=False)"),
-    }
-}
-
-/// The Python literal of an attribute's initial value.
-pub(crate) fn initial(model: &Model, a: &Attribute) -> Result<Option<String>, CartridgeError> {
+/// The initial value of an attribute.
+pub(crate) fn initial(model: &Model, a: &Attribute) -> Result<Option<Constant>, CartridgeError> {
     let Some(e) = &a.initial else {
         return Ok(None);
     };
@@ -78,28 +55,32 @@ pub(crate) fn initial(model: &Model, a: &Attribute) -> Result<Option<String>, Ca
         .ok_or_else(|| unsupported(&a.id, "its initial value is not a literal"))
 }
 
-/// The Python literal of a literal of the model.
-pub(crate) fn literal(model: &Model, e: &Expr, decimals: Option<u32>) -> Option<String> {
-    Some(match e {
-        Expr::BoolLit { value } => if *value { "True" } else { "False" }.into(),
-        Expr::IntLit { value } => match decimals {
-            Some(d) => qed_model::decimals::text(*value, d),
-            None => value.to_string(),
-        },
-        Expr::DecimalLit { value } => value.to_string(),
-        Expr::StringLit { value } => python::lit(value),
-        Expr::EnumLit { literal } => python::lit(
-            &model
-                .enums
-                .iter()
-                .flat_map(|e| &e.literals)
-                .find(|l| &l.id == literal)?
-                .name,
+/// The value of a literal of the model.
+pub(crate) fn literal(model: &Model, e: &Expr, decimals: Option<u32>) -> Option<Constant> {
+    let (kind, text) = match e {
+        Expr::BoolLit { value } => (ConstantKind::Truth, value.to_string()),
+        Expr::IntLit { value } => (
+            ConstantKind::Number,
+            match decimals {
+                Some(d) => qed_model::decimals::text(*value, d),
+                None => value.to_string(),
+            },
         ),
+        Expr::DecimalLit { value } => (ConstantKind::Number, value.to_string()),
+        Expr::StringLit { value } => (ConstantKind::Text, value.clone()),
+        Expr::EnumLit { literal } => {
+            let mut literals = model.enums.iter().flat_map(|e| &e.literals);
+            let named = literals.find(|l| &l.id == literal)?;
+            (ConstantKind::Text, named.name.clone())
+        }
         Expr::Unary {
             op: qed_model::ir::UnaryOp::Neg,
             operand,
-        } => format!("-{}", literal(model, operand, decimals)?),
+        } => {
+            let c = literal(model, operand, decimals)?;
+            (c.kind, format!("-{}", c.text))
+        }
         _ => return None,
-    })
+    };
+    Some(Constant { kind, text })
 }

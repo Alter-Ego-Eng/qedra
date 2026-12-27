@@ -1,0 +1,290 @@
+Model DocumentStore, version 1, uses Contracts.
+> A store that keeps the objects of a model's classes as documents in
+> collections (roadmap step 56c): the collections, what holds of each
+> document, the queries as filters and orders, who may do what, whatever
+> the language of the code. The cartridge `python-firestore` makes it from
+> a model and a profile, and the transformation
+> `model/transformations/python-firestore.tuml` writes it in Python. Names
+> are spelled, and escaped when reserved, for the language of the code.
+
+A Concurrency is one of:
+> How an update proves that it saw the latest document.
+  - UpdateTime
+    > It gives the time of the update it read.
+  - Version
+    > It gives the number of the version it read.
+  - LastWrite
+    > It does not: the last write wins.
+
+A QueryScope is one of:
+> Where a query looks.
+  - Whole
+    > A collection at the top.
+  - Group
+    > Every collection of that name, wherever its parents are.
+  - Parent
+    > The collection inside one document of the query's owner.
+
+A FilterOperator is one of:
+> How a filter compares a field with a value.
+  - Equal
+  - NotEqual
+  - Less
+  - LessOrEqual
+  - Greater
+  - GreaterOrEqual
+  - OneOf
+    > The field has one of several values.
+
+A ConstantKind is one of: Truth, Number, Text.
+
+A DocumentStore has:
+> The store of a model.
+  - model: text
+  - version: integer
+  - package: text
+    > The package generated (`observatory_firestore`).
+  - database: text
+    > The database of a call that names none.
+  - context: optional StoreContext
+    > None: every call goes to the store's own database.
+  - readable: boolean
+    > Whether clients may read the database directly, under rules made
+    > from the roles; no client ever writes it.
+  - claim: text
+    > The claim of a client's token that lists its roles.
+  - collections: list of Collection
+  - parts: list of StoredPart
+    > The classes of the objects inside documents, a class after those
+    > whose objects it holds.
+  - queries: list of StoreQuery
+  - roles: list of StoreRole
+  - rights: optional StoreRights
+    > None: the model does not say who may do what.
+  - copy limit: integer
+    > The most documents one write may change besides its own.
+
+A StoreContext has:
+> The function called on every call of the store, which says which
+> database it goes to and who makes it.
+  - module: text
+  - function: text
+
+A Collection has:
+> The documents of a class.
+  - id: identifier
+    > The class.
+  - constant: text
+    > The name of its contract (`EXPOSURE`).
+  - collection: text
+    > Its name in the database (`personal_spaces`).
+  - title: text
+    > The same in words (`personal spaces`).
+  - variable: text
+    > The name of its key in paths and parameters (`exposure`).
+  - description: optional text
+    > On one line.
+  - parent: optional reference to Collection
+    > The collection whose documents it is inside.
+  - parts: list of references to Collection
+    > The collections inside its documents.
+  - key: optional text
+    > The field whose value is the document's identifier; none: the
+    > database makes one.
+  - immutable: boolean
+    > Whether documents are made once and never changed.
+  - concurrency: Concurrency
+  - fields: list of StoredField
+  - copies: list of CopiedValue
+  - owners: list of OwnerReference
+    > When its documents belong to one of several others: the references
+    > of which exactly one is set.
+
+A StoredField has:
+> A value that a document, or an object inside one, holds.
+  - contract: ContractValue
+  - initial: optional Constant
+    > The value of a new object.
+  - refers: optional reference to Collection
+    > The collection of the document whose path it holds.
+
+A Constant has:
+> A value known when the code is written.
+  - kind: ConstantKind
+  - text: text
+    > `true` or `false`, a number as it is written, or the text.
+
+A CopiedValue has:
+> A value of another document that a query reads, kept in the queried one
+> (`instrument__kind`).
+  - field: text
+  - reference: text
+    > The field that refers to the other document.
+  - source: reference to Collection
+  - copied: text
+    > The field of the other document.
+
+An OwnerReference has:
+  - field: text
+  - owner: reference to Collection
+
+A StoredPart has:
+> A class whose objects are inside documents, or inside other parts.
+  - name: text
+  - constant: text
+  - description: optional text
+  - general: optional text
+    > The part it is a kind of.
+  - abstract: boolean
+    > Whether an object of it is always one of its kinds.
+  - own: list of StoredField
+    > Its own values.
+  - fields: list of StoredField
+    > Every value of its objects, those of the classes it is a kind of
+    > first.
+
+A StoreQuery has:
+> A query of the model.
+  - name: text
+  - title: text
+    > Its name in words.
+  - description: optional text
+    > What it gives, on one line, without its last period.
+  - owner: reference to Collection
+    > The class it is asked of.
+  - target: reference to Collection
+    > The documents it gives.
+  - scope: QueryScope
+  - parameters: list of ContractValue
+  - filters: list of StoreFilter
+  - order: optional StoreOrder
+  - page: optional integer
+    > The most answers given at once.
+  - beside: optional BesideDocument
+  - projection: optional StoredField
+    > The value given instead of the document.
+  - distinct: boolean
+    > Whether each value is given once.
+  - branches: list of QueryBranch
+    > The queries whose answers are merged into its own; its filters are
+    > then theirs.
+
+A StoreFilter has:
+> A comparison of a field with a parameter, or with one or more constants.
+  - field: text
+    > Its path in the document (`settings.level`).
+  - operator: FilterOperator
+  - parameter: optional text
+  - constants: list of Constant
+  - day: boolean
+    > Whether the field is a day of the calendar, stored as its text.
+
+A StoreOrder has:
+  - field: text
+  - descending: boolean
+
+A BesideDocument has:
+> The document that a reference of each answer leads to, given with it.
+  - row: text
+    > What an answer with that document is called (`RunsUsingRow`).
+  - answer: text
+    > What an answer is called beside it.
+  - field: text
+    > The reference, which names the document.
+  - source: reference to Collection
+  - optional: boolean
+    > Whether an answer may have none.
+  - order: optional StoreOrder
+    > The value of that document the answers are ordered by.
+
+A QueryBranch has:
+> One of the queries a merged query runs.
+  - lookup: optional StoreLookup
+    > The documents looked up first; none: the filters are on the
+    > documents queried.
+  - filters: list of StoreFilter
+
+A StoreLookup has:
+> The documents whose paths a reference of the queried documents holds.
+  - reference: text
+  - source: reference to Collection
+  - scope: QueryScope
+  - parent: boolean
+    > Whether the reference holds the paths of the documents that those
+    > found are inside.
+
+A StoreRole has:
+> A role of the profile, and the classes it reads and writes.
+  - name: text
+  - reads: list of text
+  - writes: list of text
+
+A StoreRights has:
+> The model's actors and rights, checked on every call.
+  - holders: list of ActorHolders
+  - generals: list of ActorKinds
+  - rights: list of ActionRights
+  - queries: list of QueryRights
+  - creators: list of CreatorFields
+
+An ActorHolders has:
+  - actor: text
+  - holders: list of StoreHolder
+    > None: the callers whose credentials name it.
+
+A StoreHolder has:
+> Who holds an actor.
+  - source: optional reference to Collection
+    > On whose documents it is held; none: every caller holds it.
+  - user: optional text
+    > The field that names the caller.
+  - parts: optional text
+    > The collection inside the document whose documents name the callers.
+  - values: list of HolderValue
+
+A HolderValue has:
+  - field: text
+  - value: Constant
+
+An ActorKinds has:
+  - actor: text
+  - kinds: list of text
+    > The actors that have its rights: itself and its kinds.
+
+An ActionRights has:
+> Who may do an action on a class.
+  - target: reference to Collection
+  - action: text
+  - rights: list of StoreRight
+
+A StoreRight has:
+> An actor, and where the caller holds it.
+  - actor: text
+  - source: optional reference to Collection
+    > The class of the document it is held on; none: everywhere.
+  - via: optional text
+    > The reference that leads there; none: the document itself, or one
+    > it is inside.
+  - up: integer
+    > How many documents up the reference is, or the actor is held.
+
+A QueryRights has:
+> Who may ask a query.
+  - query: text
+  - rights: list of AskedRight
+
+An AskedRight has:
+  - actor: text
+  - objects: list of AskedObject
+  - caller: optional text
+    > The parameter that is the caller's own identity.
+
+An AskedObject has:
+> A document the query is asked about, and the right needed there.
+  - parameter: text
+  - right: StoreRight
+
+A CreatorFields has:
+> The fields of a class that hold the caller who made the document.
+  - source: reference to Collection
+  - fields: list of text

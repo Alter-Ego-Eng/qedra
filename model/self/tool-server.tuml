@@ -1,31 +1,9 @@
-Model ToolServer, version 1.
+Model ToolServer, version 1, uses Contracts.
 > A server that serves the operations of a library as tools (roadmap step
 > 56c): what the Model Context Protocol calls tools, whatever the language
 > of the server. The transformation `model/transformations/tool-server.tuml`
 > makes it from a model and a profile; a second one writes it in Python
 > (`model/transformations/python-mcp.tuml`).
-
-A ValueKind is one of:
-> What a value is, as JSON carries it.
-  - Integer
-  - Number
-    > A number with decimals.
-  - Boolean
-  - Text
-  - Choice
-    > A value of an enumeration, by its name.
-  - Moment
-    > An instant in UTC.
-  - Date
-    > A day of the calendar.
-  - Identity
-    > An identifier: not served yet, and refused.
-  - Reference
-    > The identifier of an object kept elsewhere: refused too.
-  - Object
-    > An object of a class.
-  - Union
-    > An object of one of several kinds, which names its kind.
 
 An Effect is one of:
 > What a tool does to the world.
@@ -102,51 +80,6 @@ A Tool has:
   - forwarded: boolean
     > Run by a worker the server forwards it to, rather than in the
     > server.
-
-A ContractValue has:
-> The contract of a value a tool takes or gives, or of a field of an
-> object: what holds of it, in its unit.
-  - element: text
-    > The element of the model it is of: an operation or an attribute.
-  - role: text
-    > What a refusal calls it (`the result`).
-  - title: text
-    > Its name in words (`flow rate`).
-  - name: text
-  - keyword: text
-    > The library's name for it.
-  - kind: ValueKind
-  - unit: optional text
-  - minimum: optional text
-    > A bound as a number is written (`0.05`).
-  - maximum: optional text
-  - minimum excluded: boolean
-  - maximum excluded: boolean
-  - decimals: optional integer
-  - minimum length: optional integer
-  - length: optional integer
-  - format: optional text
-    > The name of the format of a text.
-  - pattern: optional text
-    > The regular expression the whole text matches.
-  - listed: boolean
-    > Whether it is a list of values.
-  - fewest: optional integer
-    > The fewest values of a list.
-  - capacity: optional integer
-    > The most values of a list, which it needs.
-  - choices: list of text
-  - optional: boolean
-    > Whether it may be absent.
-  - holds: optional text
-    > The class of an object, or the abstract class of an object of one
-    > of several kinds.
-  - kinds: list of text
-    > The classes such an object may be of.
-  - subject: optional text
-    > What the model says of its enumeration or its class, on one line.
-  - marked: boolean
-    > Personal data: no error and no printed object repeats it.
 
 An ObjectPart has:
 > A class whose objects the tools take or give.

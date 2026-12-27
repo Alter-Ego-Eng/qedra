@@ -19,7 +19,7 @@ fn token(text: String, keyword: bool) -> Token {
         mark: None,
         width: None,
         fitted: None,
-        choices: Vec::new(),
+        choices: None,
     }
 }
 
@@ -57,7 +57,7 @@ pub fn mark(out: &mut Vec<Token>, kind: LayoutKind, width: Option<usize>) -> boo
         mark: Some(kind),
         width,
         fitted: None,
-        choices: Vec::new(),
+        choices: None,
     });
     true
 }
@@ -74,7 +74,7 @@ pub fn choices(out: &mut Vec<Token>, mut choices: Vec<Vec<Token>>) {
             mark: None,
             width: None,
             fitted: None,
-            choices,
+            choices: Some(choices.into()),
         });
     }
 }

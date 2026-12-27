@@ -1,0 +1,242 @@
+Model Python, version 1.
+> The part of Python that qed writes from a grammar (roadmap steps 60g and
+> 56c): the modules of a package, printed by
+> `model/grammar/python.print.ebnf`. Names are already spelled for Python
+> (`class_`, `Currency.EUR`).
+
+An Operator is one of: Or, And, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, Add, Sub, Mul, In, NotIn, Either.
+> `Either` is the `|` between two types.
+
+An Expression is abstract.
+> A value or a type: Python writes both the same way.
+
+A Name is a kind of Expression and has:
+> A name, a number or a name after others, written as it is
+> (`self.credit_limit`).
+  - text: text
+
+A TextLiteral is a kind of Expression and has:
+> A text, in quotes.
+  - text: text
+
+A Subscript is a kind of Expression and has:
+> `tuple[int, ...]`.
+  - head: text
+  - items: one or more Expression
+
+A Call is a kind of Expression and has:
+> `Decimal("0.05")`.
+  - function: text
+  - arguments: list of Expression
+
+A Paren is a kind of Expression and has:
+> `(x)`, where qed puts it.
+  - inner: Expression
+
+A Negation is a kind of Expression and has:
+> `not x`.
+  - operand: Expression
+
+A Minus is a kind of Expression and has:
+> `-x`.
+  - operand: Expression
+
+A Chain is a kind of Expression and has:
+> `a and b and c`, `a + b`: an operand, then each operator with the next
+> one. Too long for its line, it is written one operand a line.
+  - start: Expression
+  - links: one or more Expression
+    > Each a `Link`.
+
+A Link is a kind of Expression and has:
+> An operator and the operand after it, in a chain only.
+  - operator: Operator
+  - operand: Expression
+
+A Conditional is a kind of Expression and has:
+> `a if c else b`.
+  - chosen: Expression
+  - condition: Expression
+  - other: Expression
+
+A Comprehension is a kind of Expression and has:
+> `x > 0 for x in xs`, the argument of `all`, `any` or `sum`.
+  - element: Expression
+  - variable: text
+  - source: text
+
+A Table is a kind of Expression and has:
+> `{"a": "b"}`: a dictionary whose keys are texts.
+  - entries: list of Expression
+    > Each an `Entry`.
+
+A Module has:
+> A file: what it says of itself, its imports, then its definitions.
+  - documentation: optional text
+  - future: boolean
+    > Whether its annotations are not evaluated (`from __future__ import
+    > annotations`).
+  - standard: list of Import
+    > Of Python's own library.
+  - outside: list of Import
+    > Of packages that are installed.
+  - team: list of Import
+    > Of the modules of the team that uses the package.
+  - inside: list of Import
+    > Of the package itself.
+  - items: list of Item
+
+An Import is abstract.
+
+A WholeImport is a kind of Import and has:
+> `import datetime as dt`.
+  - name: text
+  - alias: optional text
+
+A NameImport is a kind of Import and has:
+> `from decimal import Decimal`: the names on one line when they fit, else
+> one a line.
+  - origin: text
+  - names: one or more text
+
+An Item is abstract.
+> A definition of a module, or a line of a class or a function.
+
+A Definition is a kind of Item and has:
+> `EmailAddress = NewType("EmailAddress", str)` after an empty line, then
+> what it is.
+  - target: text
+  - annotation: optional Expression
+  - value: Expression
+  - documentation: optional text
+
+A ClassItem is a kind of Item and has:
+> `class Speed(str, enum.Enum):`, after its decorators and an empty line,
+> with its docstring.
+  - decorators: list of Expression
+  - name: text
+  - bases: list of text
+  - documentation: text
+  - body: list of Item
+
+A FieldItem is a kind of Item and has:
+> `email: Personal[EmailAddress]`, then what it is.
+  - name: text
+  - annotation: Expression
+  - initial: optional Expression
+  - documentation: optional text
+
+An AssignmentItem is a kind of Item and has:
+> `EUR = "EUR"`, in a class; `ROUTES: dict[str, str] = {}`.
+  - target: text
+  - annotation: optional text
+  - value: Expression
+  - documentation: optional text
+
+A FunctionItem is a kind of Item and has:
+> A function or a method: its decorators, its first line, what it says of
+> itself, then its statements.
+  - decorators: list of Expression
+  - name: text
+  - parameters: list of FunctionParameter
+  - result: text
+  - documentation: optional text
+  - body: one or more Item
+
+A StatementItem is a kind of Item and has:
+> A call; `return` or `raise` and a value.
+  - keyword: optional text
+  - value: Expression
+
+A BlankLine is a kind of Item.
+> An empty line.
+
+An Entry is a kind of Expression and has:
+> `"a": b`, in a table only.
+  - key: text
+  - value: Expression
+
+A Package has:
+> The modules of a package that a transformation makes together.
+  - files: list of PackageFile
+
+A PackageFile has:
+  - path: text
+    > From the package's root (`calculator_mcp/server.py`).
+  - content: Module
+
+A Keyword is a kind of Expression and has:
+> `name=value`, an argument.
+  - name: text
+  - value: Expression
+
+A Prose is a kind of Expression and has:
+> A text, in quotes: split at its spaces, in parentheses, when it is too
+> long for its line.
+  - text: text
+
+A TupleDisplay is a kind of Expression and has:
+> `("a", "b")`, `("a",)`: too long for its line, one item a line.
+  - items: list of Expression
+
+A ListDisplay is a kind of Expression and has:
+> `["a", "b"]`: too long for its line, one item a line.
+  - items: list of Expression
+
+A FunctionParameter has:
+> `self`, `width: int`, `detail: str = "brief"`.
+  - name: text
+  - annotation: optional Expression
+  - initial: optional Expression
+
+A BlockItem is a kind of Item and has:
+> `with exact():`, `for x in xs:` or `if x:` and its statements.
+  - head: text
+  - body: one or more Item
+
+A LineItem is a kind of Item and has:
+> A line that is the same for every model.
+  - text: text
+
+A FixedPart is a kind of Item and has:
+> Lines that are the same for every model, kept in a file of the
+> cartridge.
+  - name: text
+  - text: text
+    > Filled by the cartridge.
+
+A PatternLiteral is a kind of Expression and has:
+> `r"[0-9]+"`: a regular expression, in a raw text when it can be.
+  - text: text
+
+A SetDisplay is a kind of Expression and has:
+> `{"a", "b"}`: too long for its line, one item a line.
+  - items: one or more Expression
+
+An OpenTable is a kind of Expression and has:
+> A dictionary written with one entry a line, even when it is short.
+  - entries: list of Expression
+    > Each a `Pair`.
+
+A Pair is a kind of Expression and has:
+> `("a", 1): b`, in an open table only.
+  - key: Expression
+  - value: Expression
+
+A Plain is a kind of Expression and has:
+> An expression kept on its line, however long it is.
+  - inner: Expression
+
+A RoutineItem is a kind of Item and has:
+> A function or a method whose parameters are given as they are written
+> (`path: str`, `*`).
+  - name: text
+  - parameters: list of text
+  - result: text
+  - documentation: optional text
+  - body: one or more Item
+
+An EitherItem is a kind of Item and has:
+> An item when its lines fit, else others in its place.
+  - preferred: Item
+  - others: list of Item

@@ -1,0 +1,1 @@
+Record that every file of a Firestore store is written by transformations, and what they run on (step 56c).
