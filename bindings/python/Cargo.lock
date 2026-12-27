@@ -282,6 +282,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-cartridge-web-app"
+version = "0.2.1"
+dependencies = [
+ "qedra-cartridge-api",
+ "qedra-cartridge-typescript-types",
+ "qedra-mda",
+ "qedra-transform",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-codegen"
 version = "0.2.1"
 dependencies = [
@@ -299,6 +311,7 @@ dependencies = [
  "qedra-cartridge-typescript-types",
  "qedra-cartridge-verilog",
  "qedra-cartridge-wasm-component",
+ "qedra-cartridge-web-app",
  "tuml",
 ]
 
