@@ -214,7 +214,7 @@ export class Overlay {
   }
 
   setLabels(labels: readonly OverlayLabel[]): void {
-    this.#labels = [...labels].sort((a, b) => b.weight - a.weight);
+    this.#labels = labels.toSorted((a, b) => b.weight - a.weight);
     this.#retag();
   }
 

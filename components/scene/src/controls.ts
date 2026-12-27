@@ -94,8 +94,7 @@ export function control(
     }
     if (down.size > 1) {
       // Two fingers move the view and come closer to where they are.
-      const others = [...down].filter(([id]) => id !== event.pointerId);
-      const other = others[0]![1];
+      const [, other] = [...down].find(([id]) => id !== event.pointerId)!;
       down.set(event.pointerId, now);
       const apart = (p: Point): number =>
         Math.hypot(p[0] - other[0], p[1] - other[1]) || 1;

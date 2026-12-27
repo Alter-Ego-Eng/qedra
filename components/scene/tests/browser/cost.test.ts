@@ -31,16 +31,18 @@ for (const own of [false, true]) {
       await start(apart);
       await picture();
       const plain = view.statistics;
-      // Forty rays all over the view.
+      // A hundred rays over the middle of the view.
       const tries: number[] = [];
-      let hits = 0;
       const { clientWidth, clientHeight } = document.querySelector("canvas")!;
-      for (let i = 0; i < 40; i += 1) {
-        const x = (((i * 13) % 40) / 40) * clientWidth;
-        if (view.pick(x, (i / 40) * clientHeight)) hits += 1;
-        tries.push(view.statistics.primitivesTried);
+      for (let i = 0; i < 100; i += 1) {
+        const x = (0.25 + 0.05 * (i % 10)) * clientWidth;
+        const y = (0.25 + 0.05 * Math.floor(i / 10)) * clientHeight;
+        if (view.pick(x, y)) tries.push(view.statistics.primitivesTried);
       }
-      const selected = Array.from({ length: 1000 }, (_, i) => `box:1-${1 + (i % 50)}-${1 + (i % 20)}`);
+      const selected = Array.from(
+        { length: 1000 },
+        (_, i) => `box:1-${1 + (i % 50)}-${1 + (i % 20)}`,
+      );
       view.update({ selected });
       await picture();
       const chosen = view.statistics;
@@ -49,12 +51,28 @@ for (const own of [false, true]) {
       const ghosts = view.statistics;
       const at = view.viewpoint.target;
       view.update({
-        planes: [{ key: "c", point: at, normal: { x: 0, y: 1, z: 0 }, enabled: true, filled: true }],
+        planes: [
+          {
+            key: "c",
+            point: at,
+            normal: { x: 0, y: 1, z: 0 },
+            enabled: true,
+            filled: true,
+          },
+        ],
       });
       await picture();
       const cut = view.statistics;
       tries.sort((a, b) => a - b);
-      return { plain, chosen, ghosts, cut, hits, median: tries[20]!, most: tries[39]! };
+      return {
+        plain,
+        chosen,
+        ghosts,
+        cut,
+        hits: tries.length,
+        median: tries[Math.floor(tries.length / 2)]!,
+        most: tries.at(-1)!,
+      };
     }, own);
     const { plain, chosen, ghosts, cut, hits, median, most } = cost;
     console.log(
@@ -73,7 +91,9 @@ for (const own of [false, true]) {
     assert.ok(ghosts.drawCalls <= 2 * plain.drawCalls);
     assert.ok(cut.drawCalls <= 3 * plain.drawCalls + 1);
     assert.ok(median < 200 && most < 2000, `${median}, at most ${most} tried`);
-    assert.ok(hits > 10);
+    assert.ok(hits > 60);
+    // The trees were built beside the page.
+    assert.equal(page.workers().length, 1);
     assert.deepEqual(problems, []);
   });
 }

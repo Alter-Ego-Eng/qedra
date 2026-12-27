@@ -354,6 +354,12 @@ export class LayerDrawing {
     }
   }
 
+  /** Other flags for one element. */
+  setFlags(element: number, flags: number): void {
+    (this.#states.image.data as Uint8Array)[4 * element + 1] = flags;
+    this.#states.needsUpdate = true;
+  }
+
   /** Red, green and blue of each element, and 255 where it is painted. */
   setColours(colours: Uint8Array): void {
     (this.#colours.image.data as Uint8Array).set(colours);

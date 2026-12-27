@@ -171,8 +171,10 @@ the contract are exact decimals there and plain numbers inside the view.
 - It asks nothing of any host. With `script-src 'self'` it needs `worker-src 'self'` for one
   worker, `tree-worker.js`, which has to lie beside the script of the page or be given with
   the option `worker`. Without it the page prepares the picking itself, and waits meanwhile.
-- No `eval`, no WebAssembly, no style or script in the markup. The tests run with trusted
-  types and `default-src 'none'`.
+- Under `require-trusted-types-for 'script'` a browser starts a worker only by a policy of the
+  page: give one with the option `worker`.
+- No `eval`, no WebAssembly, no style or script in the markup. The tests run with
+  `default-src 'none'`.
 - Names and labels are set as texts, never as HTML.
 
 ## What it costs
@@ -181,7 +183,19 @@ How an element looks is a texel in a texture, so selecting, hiding and fading se
 geometry and add no draw call. What is under the pointer is found by a tree of boxes, built
 by the worker. Nothing is drawn while nothing changes.
 
-COST_TABLE
+Fifty thousand boxes on shelves, counted by `tests/browser/cost.test.ts`:
+
+| | One shape, drawn 50,000 times | Each with its own twelve triangles |
+| --- | --- | --- |
+| Draw calls | 3 | 9 |
+| with a thousand selected | 3 | 9 |
+| with the others as ghosts | 4 | 16 |
+| cut, and filled | 8 | 26 |
+| Triangles | 642,648 | 642,648 |
+| On the graphics card | 5.1 MB | 12.5 MB |
+| Tried by a search: median, most | 12, 42 | 12, 42 |
+
+A cut draws the solids it goes through twice more, to count what is inside.
 
 These are counts, the same on every machine. **How many pictures a second a graphics card
 draws has not been measured**: the tests draw with the processor. `view.statistics` gives

@@ -44,7 +44,10 @@ export function digitsOf(value: number): string {
   const text = String(value);
   if (!text.includes("e")) return text;
   if (Math.abs(value) >= 1) return BigInt(value).toString();
-  return value.toFixed(100).replace(/0+$/, "");
+  const [digits = "", power = ""] = text.split("e-");
+  const places = "0".repeat(Number(power) - 1);
+  const sign = value < 0 ? "-" : "";
+  return `${sign}0.${places}${digits.replace(/[-.]/g, "")}`;
 }
 
 const isNumberLike = (value: object): value is { toNumber(): number } =>

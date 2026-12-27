@@ -351,7 +351,7 @@ test("closed is what has no edge of its own", () => {
           mesh({
             solid: true,
             owners: owners(0),
-            indices: shape.indices.slice().reverse(),
+            indices: shape.indices.toReversed(),
           }),
         ],
         1,
@@ -359,12 +359,12 @@ test("closed is what has no edge of its own", () => {
     ],
     [1, 0],
   );
-  const turned = shape.indices.slice();
-  [turned[0], turned[1]] = [turned[1]!, turned[0]!];
+  const wrong = shape.indices.slice();
+  [wrong[0], wrong[1]] = [wrong[1]!, wrong[0]!];
   assert.deepEqual(
     [
       ...closedOf(
-        [mesh({ solid: true, owners: owners(0), indices: turned })],
+        [mesh({ solid: true, owners: owners(0), indices: wrong })],
         1,
       ),
     ],
@@ -386,7 +386,7 @@ test("looks: groups, layers, ghosts, and elements of two layers", () => {
     content = one as typeof one | typeof two,
   ) => {
     const looks = looksOf(inputsOf(given, { given: {}, inputs: NO_INPUTS }));
-    const states = statesOf({ name, content }, looks, common, null, null);
+    const states = statesOf({ name, content }, looks, common, null);
     return [...states].filter((_, i) => i % 4 === 0);
   };
   const group = (g: string, opacity: number, shown = true) => ({

@@ -5,5 +5,14 @@
     "perf": "error"
   },
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "rules": {
+    "eslint/no-await-in-loop": "off",
+    "eslint/no-shadow": ["error", { "allow": ["_"] }],
+    "oxc/no-map-spread": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "unicorn/prefer-add-event-listener": "off"
+  },
   "ignorePatterns": ["src/generated", "example/built"]
 }

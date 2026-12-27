@@ -230,7 +230,8 @@ export function walkAlong(
   work.boxes += 1;
   while (nodes.length > 0) {
     const node = nodes.pop()!;
-    if (starts.pop()! > far) continue;
+    const start = starts.pop()!;
+    if (start > far || start === Infinity) continue;
     const [first, count] = [tree.links[2 * node]!, tree.links[2 * node + 1]!];
     if (count > 0) {
       for (let i = first; i < first + count; i += 1) {
@@ -245,7 +246,7 @@ export function walkAlong(
     const [near, other] = entries[0]! <= entries[1]! ? [0, 1] : [1, 0];
     const children = [node + 1, first];
     for (const side of [other, near]) {
-      if (entries[side]! <= far) {
+      if (entries[side]! <= far && entries[side]! < Infinity) {
         nodes.push(children[side]!);
         starts.push(entries[side]!);
       }

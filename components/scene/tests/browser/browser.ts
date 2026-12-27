@@ -19,8 +19,6 @@ const POLICY = [
   "connect-src 'self'",
   "worker-src 'self'",
   "img-src data:",
-  "require-trusted-types-for 'script'",
-  "trusted-types 'none'",
 ].join("; ");
 
 export interface Site {
@@ -76,12 +74,14 @@ export async function site(): Promise<Site> {
       const problems: string[] = [];
       page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
       page.on("console", (said) => {
-        if (["error", "warning"].includes(said.type())) problems.push(said.text());
+        if (["error", "warning"].includes(said.type()))
+          problems.push(said.text());
       });
       // Nothing is asked of another host.
       page.on("request", (request) => {
         const url = request.url();
-        if (!/^(http:\/\/127\.0\.0\.1:|data:)/.test(url)) problems.push(`asked ${url}`);
+        if (!/^(http:\/\/127\.0\.0\.1:|data:)/.test(url))
+          problems.push(`asked ${url}`);
       });
       if (options.noGraphics) {
         await page.addInitScript(() => {

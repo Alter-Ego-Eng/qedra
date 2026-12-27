@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright";
 import type { Command, Event, Inputs, Kind } from "../../src/index.ts";
 import { SITE } from "../../example/warehouse.ts";
@@ -24,7 +24,9 @@ const drawn = (page: Page): Promise<void> =>
   page.evaluate(
     () =>
       new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)));
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(done)),
+        );
       }),
   );
 
@@ -60,11 +62,16 @@ const pick = (page: Page, across: number, down: number) =>
   page.evaluate(([x, y]) => window.example.view.pick(x!, y!), [across, down]);
 
 /** Red, green, blue and opacity in the middle of a cell of 5 × 5 pixels. */
-const colourAt = (page: Page, across: number, down: number): Promise<number[]> =>
+const colourAt = (
+  page: Page,
+  across: number,
+  down: number,
+): Promise<number[]> =>
   page.evaluate(
     async ([x, y]) => {
       const { view } = window.example;
-      const { clientWidth: w, clientHeight: h } = document.getElementById("view")!;
+      const { clientWidth: w, clientHeight: h } =
+        document.getElementById("view")!;
       const image = new Image();
       image.src = view.picture(w, h)!;
       await image.decode();
@@ -80,7 +87,9 @@ const colourAt = (page: Page, across: number, down: number): Promise<number[]> =
     [across, down],
   );
 
-const middle = async (page: Page): Promise<{ x: number; y: number; left: number; top: number }> => {
+const middle = async (
+  page: Page,
+): Promise<{ x: number; y: number; left: number; top: number }> => {
   const box = (await page.locator("canvas").boundingBox())!;
   return {
     x: Math.round(box.width / 2),
@@ -93,7 +102,8 @@ const middle = async (page: Page): Promise<{ x: number; y: number; left: number;
 const open = async (options?: Parameters<Site["open"]>[1]) => {
   const opened = await pages.open("index.html", options);
   await opened.page.waitForFunction(
-    () => window.example.events.filter((e) => e.kind === "LayerReady").length === 3,
+    () =>
+      window.example.events.filter((e) => e.kind === "LayerReady").length === 3,
   );
   await drawn(opened.page);
   return opened;
@@ -122,10 +132,11 @@ test("the first picture shows the building, not all the land around it", async (
   assert.equal(Math.round(opacity!), 255);
   assert.deepEqual(problems, []);
   // Nothing is drawn while nothing changes.
-  const pictures = () => page.evaluate(() => window.example.view.statistics.pictures);
-  const before = await pictures();
+  const pictures = () =>
+    page.evaluate(() => window.example.view.statistics.pictures);
+  const earlier = await pictures();
   await page.waitForTimeout(300);
-  assert.equal(await pictures(), before);
+  assert.equal(await pictures(), earlier);
 });
 
 test("a press selects, with Shift and Control more; the page decides", async () => {
@@ -138,27 +149,43 @@ test("a press selects, with Shift and Control more; the page decides", async () 
       if (hit?.element?.startsWith("box:")) found[hit.element] ??= [x, y];
     }
   }
-  const [[a, at], [b, other]] = Object.entries(found) as [[string, readonly [number, number]], [string, readonly [number, number]]];
+  const [[a, at], [b, other]] = Object.entries(found) as [
+    [string, readonly [number, number]],
+    [string, readonly [number, number]],
+  ];
   await page.mouse.click(left + at[0], top + at[1]);
   const [picked] = await heard(page, "Picked");
   assert.equal(picked!.element, a);
   assert.equal(picked!.layer, "boxes");
   assert.equal(picked!.cap, false);
-  assert.deepEqual((await heard(page, "SelectionChanged"))[0], { kind: "SelectionChanged", selected: [a], cause: "Press" });
+  assert.deepEqual((await heard(page, "SelectionChanged"))[0], {
+    kind: "SelectionChanged",
+    selected: [a],
+    cause: "Press",
+  });
   await page.keyboard.down("Shift");
   await page.mouse.click(left + other[0], top + other[1]);
   await page.keyboard.up("Shift");
-  assert.deepEqual((await heard(page, "SelectionChanged"))[0]!.selected, [a, b]);
+  assert.deepEqual((await heard(page, "SelectionChanged"))[0]!.selected, [
+    a,
+    b,
+  ]);
   await page.keyboard.down("Control");
   await page.mouse.click(left + at[0], top + at[1]);
   await page.keyboard.up("Control");
   assert.deepEqual((await heard(page, "SelectionChanged"))[0]!.selected, [b]);
-  assert.match((await page.getByRole("status").textContent())!, /Box .* is selected/);
+  assert.match(
+    (await page.getByRole("status").textContent())!,
+    /Box .* is selected/,
+  );
   // Selected is drawn otherwise.
   const now = await colourAt(page, ...other);
   await show(page, { selected: [] });
   const then = await colourAt(page, ...other);
-  assert.ok(Math.abs(now[0]! - then[0]!) + Math.abs(now[2]! - then[2]!) > 40, `${now} ${then}`);
+  assert.ok(
+    Math.abs(now[0]! - then[0]!) + Math.abs(now[2]! - then[2]!) > 40,
+    `${now} ${then}`,
+  );
   await page.keyboard.press("Escape");
   assert.deepEqual(await heard(page, "SelectionChanged"), []);
   assert.deepEqual(problems, []);
@@ -167,8 +194,13 @@ test("a press selects, with Shift and Control more; the page decides", async () 
 test("hidden is not found, faint only where nothing is behind", async () => {
   const { page } = await open();
   await command(page, { kind: "LookFrom", from: "Front" });
-  await show(page, { groups: [{ group: "shelves", shown: false, opacity: 1 }] });
-  await command(page, { kind: "ShowElements", elements: ["box:1-3-1", "box:2-3-1", "box:3-3-1"] });
+  await show(page, {
+    groups: [{ group: "shelves", shown: false, opacity: 1 }],
+  });
+  await command(page, {
+    kind: "ShowElements",
+    elements: ["box:1-3-1", "box:2-3-1", "box:3-3-1"],
+  });
   const { x, y } = await middle(page);
   const first = await pick(page, x, y);
   assert.equal(first?.element, "box:1-3-1");
@@ -188,12 +220,16 @@ test("hidden is not found, faint only where nothing is behind", async () => {
 test("a cut is filled: drawn and found as the solid it goes through", async () => {
   const { page, problems } = await open();
   await command(page, { kind: "LookFrom", from: "Top" });
-  await command(page, { kind: "ShowElements", elements: ["wall:west", "wall:east"] });
+  await show(page, { projection: "Orthographic" });
+  await command(page, {
+    kind: "ShowElements",
+    elements: ["wall:west", "wall:east"],
+  });
   // The west wall is 200 wide: look at it from above.
   const wall = await page.evaluate(() => {
     for (let x = 0; x < 700; x += 1) {
       const hit = window.example.view.pick(x, 200);
-      if (hit?.element === "wall:west") return x + 2;
+      if (hit?.element === "wall:west") return x + 10;
     }
     return -1;
   });
@@ -205,14 +241,17 @@ test("a cut is filled: drawn and found as the solid it goes through", async () =
   assert.ok(Math.abs(cut.point[2] - 1800) < 0.01, String(cut.point[2]));
   assert.deepEqual(cut.normal!.map(Math.abs), [0, 0, 1]);
   const filled = await colourAt(page, wall, 200);
-  assert.ok(Math.max(...filled.slice(0, 3)) < 130, `the fill is dark: ${filled}`);
+  assert.ok(
+    Math.max(...filled.slice(0, 3)) < 130,
+    `the fill is dark: ${filled}`,
+  );
   await show(page, cutAt(1800, false));
   const hollow = await pick(page, wall, 200);
   assert.equal(hollow?.cap, false);
   assert.ok(hollow.point[2] < 1799);
   // Inside a solid that is not cut there is no fill: the floor is below.
   await show(page, cutAt(1800));
-  const between = await pick(page, wall + 14, 200);
+  const between = await pick(page, wall + 30, 200);
   assert.equal(between?.cap, false);
   assert.deepEqual(problems, []);
 });
@@ -231,7 +270,11 @@ test("a box keeps its inside, and its cuts are filled", async () => {
   });
   await command(page, { kind: "ShowElements", elements: ["floor"] });
   const found = await page.evaluate(() => {
-    const seen: { element: string | null; point: readonly number[]; cap: boolean }[] = [];
+    const seen: {
+      element: string | null;
+      point: readonly number[];
+      cap: boolean;
+    }[] = [];
     for (let x = 0; x < 740; x += 12) {
       for (let y = 0; y < 640; y += 12) {
         const hit = window.example.view.pick(x, y);
@@ -251,10 +294,19 @@ test("a box keeps its inside, and its cuts are filled", async () => {
 test("a rectangle to the right takes what is inside, to the left what it touches", async () => {
   const { page } = await open();
   await command(page, { kind: "LookFrom", from: "Front" });
-  await show(page, { tool: "BoxSelect", groups: [{ group: "building", shown: false, opacity: 1 }, { group: "land", shown: false, opacity: 1 }] });
+  await show(page, {
+    tool: "BoxSelect",
+    groups: [
+      { group: "building", shown: false, opacity: 1 },
+      { group: "land", shown: false, opacity: 1 },
+    ],
+  });
   await command(page, { kind: "ShowAll" });
   const { left, top, x, y } = await middle(page);
-  const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+  const drag = async (
+    from: readonly [number, number],
+    to: readonly [number, number],
+  ) => {
     await page.mouse.move(left + from[0], top + from[1]);
     await page.mouse.down();
     await page.mouse.move(left + to[0], top + to[1], { steps: 4 });
@@ -301,12 +353,12 @@ test("turning, moving and coming closer, by mouse and by keys", async () => {
   assert.notEqual((await viewpoint()).position.x, near.position.x);
   assert.deepEqual(await heard(page, "Picked"), []);
   // The other button moves.
-  const before = await viewpoint();
+  const earlier = await viewpoint();
   await page.mouse.down({ button: "right" });
   await page.mouse.move(left + x + 60, top + y + 40, { steps: 3 });
   await page.mouse.up({ button: "right" });
   await drawn(page);
-  assert.notDeepEqual((await viewpoint()).target, before.target);
+  assert.notDeepEqual((await viewpoint()).target, earlier.target);
   // Keys: turn, move, closer, everything.
   await page.locator("canvas").focus();
   for (const key of ["ArrowLeft", "Shift+ArrowUp", "+", "f"]) {
@@ -325,10 +377,17 @@ test("fingers turn, move and come closer", async () => {
   const { page } = await open({ touch: true });
   const { left, top, x, y } = await middle(page);
   const devtools = await page.context().newCDPSession(page);
-  const touch = (type: string, ...points: readonly (readonly [number, number])[]) =>
+  const touch = (
+    type: string,
+    ...points: readonly (readonly [number, number])[]
+  ) =>
     devtools.send("Input.dispatchTouchEvent", {
       type: type as "touchStart",
-      touchPoints: points.map(([a, b], id) => ({ x: left + a, y: top + b, id })),
+      touchPoints: points.map(([a, b], id) => ({
+        x: left + a,
+        y: top + b,
+        id,
+      })),
     });
   const viewpoint = () => page.evaluate(() => window.example.view.viewpoint);
   const start = await viewpoint();
@@ -338,7 +397,10 @@ test("fingers turn, move and come closer", async () => {
   await touch("touchEnd");
   await drawn(page);
   const near = await viewpoint();
-  assert.ok(near.height < 0.6 * start.height, `${near.height} of ${start.height}`);
+  assert.ok(
+    near.height < 0.6 * start.height,
+    `${near.height} of ${start.height}`,
+  );
   await touch("touchStart", [x, y]);
   await touch("touchMove", [x + 40, y]);
   await touch("touchMove", [x + 90, y + 5]);
@@ -361,7 +423,11 @@ test("a camera goes there in steps, unless motion is unwanted", async () => {
     await page.waitForTimeout(500);
     const moves = await heard(page, "CameraMoved");
     assert.equal(moves.at(-1)!.moving, false);
-    assert.equal(moves.some(({ moving }) => moving), !still, `still: ${still}`);
+    assert.equal(
+      moves.some(({ moving }) => moving),
+      !still,
+      `still: ${still}`,
+    );
     assert.ok(moves.at(-1)!.viewpoint.up.y > 0.999);
   }
 });
@@ -369,37 +435,59 @@ test("a camera goes there in steps, unless motion is unwanted", async () => {
 test("measures: between corners, and the clearance of two elements", async () => {
   const { page } = await open();
   await command(page, { kind: "LookFrom", from: "Front" });
-  await show(page, { projection: "Orthographic", tool: "MeasureClearance", groups: [{ group: "shelves", shown: false, opacity: 1 }] });
-  await command(page, { kind: "ShowElements", elements: ["box:1-2-1", "box:1-3-1"] });
+  await show(page, {
+    projection: "Orthographic",
+    tool: "MeasureClearance",
+    groups: [{ group: "shelves", shown: false, opacity: 1 }],
+  });
+  await command(page, {
+    kind: "ShowElements",
+    elements: ["box:1-2-1", "box:1-3-1"],
+  });
   const { left, top } = await middle(page);
   const centres = await page.evaluate(() => {
     const at: { [id: string]: number[] } = {};
     for (let x = 0; x < 740; x += 8) {
-      const hit = window.example.view.pick(x, Math.round(document.querySelector("canvas")!.clientHeight / 2));
+      const hit = window.example.view.pick(
+        x,
+        Math.round(document.querySelector("canvas")!.clientHeight / 2) + 30,
+      );
       if (hit?.element) (at[hit.element] ??= []).push(x);
     }
     return at;
   });
-  const y = Math.round((await middle(page)).y);
-  const at = (id: string): number => centres[id]![Math.floor(centres[id]!.length / 2)]!;
+  const y = Math.round((await middle(page)).y) + 30;
+  const at = (id: string): number =>
+    centres[id]![Math.floor(centres[id]!.length / 2)]!;
   await page.mouse.click(left + at("box:1-2-1"), top + y);
   await page.mouse.click(left + at("box:1-3-1"), top + y);
   const [clear] = await heard(page, "Measured");
   assert.equal(clear!.kindOfMeasure, "Clearance");
-  assert.deepEqual([clear!.startElement, clear!.finishElement], ["box:1-2-1", "box:1-3-1"]);
+  assert.deepEqual(
+    [clear!.startElement, clear!.finishElement],
+    ["box:1-2-1", "box:1-3-1"],
+  );
   // Side by side: the gap is along x.
-  assert.ok(Math.abs(clear!.distance - (clear!.finish.x - clear!.start.x)) < 0.01);
-  assert.ok(clear!.distance > 100 && clear!.distance < 900, String(clear!.distance));
+  assert.ok(
+    Math.abs(clear!.distance - (clear!.finish.x - clear!.start.x)) < 0.01,
+  );
+  assert.ok(
+    clear!.distance > 100 && clear!.distance < 900,
+    String(clear!.distance),
+  );
   await show(page, { tool: "MeasureDistance" });
   const edge = Math.max(...centres["box:1-2-1"]!);
   const next = Math.min(...centres["box:1-3-1"]!);
   await page.mouse.click(left + edge, top + y);
   await page.mouse.click(left + next, top + y);
   const [level] = await heard(page, "Measured");
-  assert.ok(level!.distance >= clear!.distance - 0.01 && level!.distance < clear!.distance + 300);
-  assert.match(await page.locator("#view").innerText(), /mm/);
+  assert.ok(
+    level!.distance >= clear!.distance - 0.01 &&
+      level!.distance < clear!.distance + 300,
+  );
+  assert.equal(await page.getByText(/^[\d.]+ mm$/).count(), 2);
   await command(page, { kind: "ClearMeasures" });
-  assert.doesNotMatch(await page.locator("#view").innerText(), /mm/);
+  assert.equal(await page.getByText(/^[\d.]+ mm$/).count(), 0);
 });
 
 test("pins stay on their element, and are buttons", async () => {
@@ -411,12 +499,23 @@ test("pins stay on their element, and are buttons", async () => {
   assert.ok(placed!.anchor.element && placed!.anchor.offset);
   const pin = page.getByRole("button", { name: "Open: Question 1" });
   const box = (await pin.boundingBox())!;
-  assert.ok(Math.abs(box.x - left - x) < 2 && Math.abs(box.y + box.height - top - y) < 2);
+  assert.ok(
+    Math.abs(box.x - left - x) < 2 &&
+      Math.abs(box.y + box.height - top - y) < 2,
+  );
   await pin.click();
-  assert.deepEqual(await heard(page, "PinChosen"), [{ kind: "PinChosen", key: "1" }]);
+  assert.deepEqual(await heard(page, "PinChosen"), [
+    { kind: "PinChosen", key: "1" },
+  ]);
   await page.evaluate(() => {
     const { view, show: change } = window.example;
-    change({ pins: view.inputs.pins.map((p) => ({ ...p, label: "<b>x</b>", state: "Resolved" })) });
+    change({
+      pins: view.inputs.pins.map((p) => ({
+        ...p,
+        label: "<b>x</b>",
+        state: "Resolved",
+      })),
+    });
   });
   await drawn(page);
   // A name is never read as HTML.
@@ -426,7 +525,11 @@ test("pins stay on their element, and are buttons", async () => {
 test("a section moves with the pointer, and the page is told where", async () => {
   const { page } = await open();
   await command(page, { kind: "LookFrom", from: "Front" });
-  await show(page, { ...cutAt(1800), tool: "MoveSection", projection: "Orthographic" });
+  await show(page, {
+    ...cutAt(1800),
+    tool: "MoveSection",
+    projection: "Orthographic",
+  });
   const { left, top, x, y } = await middle(page);
   const { height } = await page.evaluate(() => window.example.view.viewpoint);
   const pixel = height / (2 * y);
@@ -456,13 +559,29 @@ test("a field in colours, with a legend, and the picture of a value", async () =
   await show(page, { hidden: ["box:1-1-1"] });
   assert.deepEqual(await heard(page, "LegendChanged"), []);
   await show(page, { hidden: [] });
-  await show(page, { colouring: { field: "weight", palette: "Diverging", steps: null, minimum: null, maximum: 20 } });
+  await show(page, {
+    colouring: {
+      field: "weight",
+      palette: "Diverging",
+      steps: null,
+      minimum: null,
+      maximum: 20,
+    },
+  });
   const [other] = await heard(page, "LegendChanged");
   assert.equal(other!.minimum, -other!.maximum);
   assert.equal(other!.clamped, true);
   assert.equal(other!.colours.length, 32);
   assert.deepEqual(problems, []);
-  await show(page, { colouring: { field: "smell", palette: "Diverging", steps: null, minimum: null, maximum: null } });
+  await show(page, {
+    colouring: {
+      field: "smell",
+      palette: "Diverging",
+      steps: null,
+      minimum: null,
+      maximum: null,
+    },
+  });
   assert.equal((await heard(page, "ViewFailed"))[0]!.problem, "RefusedInput");
 });
 
@@ -471,7 +590,20 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
   await command(page, { kind: "LookFrom", from: "Front" });
   await page.evaluate(() => {
     const { view, show: change } = window.example;
-    const positions = Float32Array.of(0, 0, 0, 4000, 0, 0, 4000, 0, 4000, 0, 0, 4000);
+    const positions = Float32Array.of(
+      0,
+      0,
+      0,
+      4000,
+      0,
+      0,
+      4000,
+      0,
+      4000,
+      0,
+      0,
+      4000,
+    );
     const layer = view.add({
       name: "test",
       origin: [5e8, 4.649e9 - 5000, 0],
@@ -485,19 +617,38 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
           indices: Uint32Array.of(0, 1, 2, 0, 2, 3),
           owners: Uint32Array.of(0, 1),
           colour: [0, 1, 0],
-          displacement: Float32Array.from({ length: 12 }, (_, i) => (i % 3 === 0 ? 100 : 0)),
-          fields: { heat: { per: "vertex", values: Float32Array.of(0, 1, 2, NaN) } },
+          displacement: Float32Array.from({ length: 12 }, (_, i) =>
+            i % 3 === 0 ? 100 : 0,
+          ),
+          fields: {
+            heat: { per: "vertex", values: Float32Array.of(0, 1, 2, NaN) },
+          },
         },
-        { kind: "labels", key: "names", labels: [{ text: "<i>sheet</i>", at: [2000, 0, 2000], weight: 9 }] },
+        {
+          kind: "labels",
+          key: "names",
+          labels: [{ text: "<i>sheet</i>", at: [2000, 0, 2000], weight: 9 }],
+        },
       ],
     });
-    change({ hidden: [], groups: ["building", "boxes", "land"].map((group) => ({ group, shown: false, opacity: 1 })), projection: "Orthographic" });
+    change({
+      hidden: [],
+      groups: ["building", "boxes", "land"].map((group) => ({
+        group,
+        shown: false,
+        opacity: 1,
+      })),
+      projection: "Orthographic",
+    });
     Object.assign(window, { layer });
     return layer.ready;
   });
   await command(page, { kind: "ShowAll" });
   const { x, y } = await middle(page);
-  const [low, high] = [[x + 80, y + 40], [x - 80, y - 40]] as const;
+  const [low, high] = [
+    [x + 80, y + 40],
+    [x - 80, y - 40],
+  ] as const;
   type Handle = { layer: import("../../src/index.ts").LayerHandle };
   const greenest = async ([a, b]: readonly [number, number]) => {
     const c = await colourAt(page, a, b);
@@ -528,7 +679,9 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
   await page.evaluate(() => {
     const { layer } = window as unknown as Handle;
     layer.displace(0);
-    layer.change("sheet", { positions: Float32Array.of(0, 0, 0, 40, 0, 0, 40, 0, 40, 0, 0, 40) });
+    layer.change("sheet", {
+      positions: Float32Array.of(0, 0, 0, 40, 0, 0, 40, 0, 40, 0, 0, 40),
+    });
   });
   await command(page, { kind: "ShowAll" });
   const { height } = await page.evaluate(() => window.example.view.viewpoint);
@@ -539,7 +692,11 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
     for (const wrong of [
       () => layer.change("sheet", { positions: new Float32Array(3) }),
       () => layer.change("none", {}),
-      () => layer.replace({ elements: [], parts: [{ kind: "lines", key: "l", positions: new Float32Array(3) }] }),
+      () =>
+        layer.replace({
+          elements: [],
+          parts: [{ kind: "lines", key: "l", positions: new Float32Array(3) }],
+        }),
     ]) {
       try {
         wrong();
@@ -550,10 +707,25 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
     return refused;
   });
   assert.equal(said.length, 3, said.join("; "));
-  assert.equal((await pick(page, ...low))?.element, "left", "what was there stays");
+  assert.equal(
+    (await pick(page, ...low))?.element,
+    "left",
+    "what was there stays",
+  );
   await page.evaluate(() => {
     const { layer } = window as unknown as Handle;
-    layer.replace({ elements: [{ id: "dot" }], parts: [{ kind: "points", key: "p", positions: Float32Array.of(20, 0, 20), owners: Uint32Array.of(0), size: 30 }] });
+    layer.replace({
+      elements: [{ id: "dot" }],
+      parts: [
+        {
+          kind: "points",
+          key: "p",
+          positions: Float32Array.of(20, 0, 20),
+          owners: Uint32Array.of(0),
+          size: 30,
+        },
+      ],
+    });
     return layer.ready;
   });
   assert.equal((await pick(page, x, y))?.element, "dot");
@@ -564,13 +736,151 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
   assert.equal(await pick(page, x, y), null);
 });
 
+test("a field is drawn in bands at each pixel, and grey where it has no value", async () => {
+  const { page } = await open();
+  await page.evaluate(() => {
+    const { view, show: change } = window.example;
+    // From 0 on the left to 3 on the right; above, no value.
+    const layer = view.add({
+      name: "test",
+      elements: [{ id: "low" }, { id: "high", colour: [1, 0, 0] }],
+      fields: [{ name: "heat" }],
+      parts: [
+        {
+          kind: "mesh",
+          key: "sheet",
+          positions: Float32Array.of(
+            0,
+            0,
+            0,
+            90,
+            0,
+            0,
+            90,
+            0,
+            30,
+            0,
+            0,
+            30,
+            0,
+            0,
+            30,
+            90,
+            0,
+            30,
+            90,
+            0,
+            60,
+            0,
+            0,
+            60,
+          ),
+          indices: Uint32Array.of(0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7),
+          owners: Uint32Array.of(0, 0, 1, 1),
+          fields: {
+            heat: {
+              per: "vertex",
+              values: Float32Array.of(0, 3, 3, 0, NaN, NaN, NaN, NaN),
+            },
+          },
+        },
+      ],
+    });
+    change({
+      groups: ["building", "boxes", "land"].map((group) => ({
+        group,
+        shown: false,
+        opacity: 1,
+      })),
+      projection: "Orthographic",
+      colouring: {
+        field: "heat",
+        palette: "Sequential",
+        steps: 3,
+        minimum: null,
+        maximum: null,
+      },
+    });
+    return layer.ready;
+  });
+  const [legend] = await heard(page, "LegendChanged");
+  assert.deepEqual([legend!.minimum, legend!.maximum], [0, 3]);
+  await command(page, { kind: "LookFrom", from: "Front" });
+  await command(page, { kind: "ShowElements", elements: ["low", "high"] });
+  const { x, y } = await middle(page);
+  const wide = await page.evaluate(() => {
+    const { clientHeight } = document.querySelector("canvas")!;
+    return (30 * clientHeight) / window.example.view.viewpoint.height;
+  });
+  const below = y + Math.round(wide / 2);
+  // The same light everywhere: colours keep their proportions.
+  const hue = (c: readonly number[]): number[] =>
+    c.slice(0, 3).map((v) => v / Math.max(...c.slice(0, 3)));
+  const near = (a: readonly number[], b: readonly number[]): boolean =>
+    a.every((v, i) => Math.abs(v - b[i]!) < 0.04);
+  for (const [i, colour] of legend!.colours.entries()) {
+    const band = [1, 3, 5].map((k) => parseInt(colour.slice(k, k + 2), 16));
+    const [from, to] = [x + (i - 1.4) * wide, x + (i - 0.6) * wide];
+    const [a, b] = [
+      await colourAt(page, Math.round(from), below),
+      await colourAt(page, Math.round(to), below),
+    ];
+    assert.ok(near(hue(a), hue(band)), `band ${i}: ${a}, ${colour}`);
+    assert.ok(near(hue(a), hue(b)), `one colour from end to end: ${a} ${b}`);
+  }
+  const none = await colourAt(page, x, y - Math.round(wide / 2));
+  assert.ok(near(hue(none), [1, 1, 1]), `grey: ${none}`);
+});
+
+test("parts over the same vertices send them once", async () => {
+  const { page } = await open();
+  const [one, ten] = await page.evaluate(async () => {
+    const { view } = window.example;
+    const next = (): Promise<void> =>
+      new Promise((done) => {
+        requestAnimationFrame(() => {
+          setTimeout(done);
+        });
+      });
+    const positions = Float32Array.from({ length: 30_000 }, (_, i) => i % 7);
+    const part = (key: string) =>
+      ({
+        kind: "mesh",
+        key,
+        positions,
+        indices: Uint32Array.of(0, 1, 2),
+      }) as const;
+    const costs: number[] = [];
+    for (const keys of [["a"], [..."abcdefghij"]]) {
+      const without = view.statistics.bytes;
+      const layer = view.add({
+        name: "test",
+        elements: [],
+        parts: keys.map(part),
+      });
+      await next();
+      costs.push(view.statistics.bytes - without);
+      layer.dispose();
+    }
+    return costs;
+  });
+  assert.ok(ten! - one! < 200, `${one} and ${ten} bytes`);
+});
+
 test("a surface that is not closed is not filled, and others are", async () => {
   const { page } = await open();
   await page.evaluate(() => {
     const { view, show: change } = window.example;
     // Two boxes side by side; the second has no lid.
-    const corners = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [i & 1 ? 100 : 0, i & 2 ? 100 : 0, i & 4 ? 100 : 0]);
-    const box = [0, 2, 1, 1, 2, 3, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5, 4, 5, 6, 5, 7, 6];
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [
+      i & 1 ? 100 : 0,
+      i & 2 ? 100 : 0,
+      i & 4 ? 100 : 0,
+    ]);
+    const box = [
+      0, 2, 1, 1, 2, 3, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1,
+      3, 5, 3, 7, 5, 4, 5, 6, 5, 7, 6,
+    ];
     const layer = view.add({
       name: "test",
       origin: [5e8, 4.649e9, 0],
@@ -580,23 +890,41 @@ test("a surface that is not closed is not filled, and others are", async () => {
           kind: "mesh",
           key: "boxes",
           solid: true,
-          positions: Float32Array.from([...corners, ...corners.map((c, i) => c + (i % 3 === 0 ? 120 : 0))]),
-          indices: Uint32Array.from([...box, ...box.slice(0, 30).map((v) => v + 8)]),
+          positions: Float32Array.from([
+            ...corners,
+            ...corners.map((c, i) => c + (i % 3 === 0 ? 120 : 0)),
+          ]),
+          indices: Uint32Array.from([
+            ...box,
+            ...box.slice(0, 30).map((v) => v + 8),
+          ]),
           owners: Uint32Array.from({ length: 22 }, (_, t) => (t < 12 ? 0 : 1)),
         },
       ],
     });
-    change({ groups: ["building", "boxes", "land"].map((group) => ({ group, shown: false, opacity: 1 })) });
+    change({
+      groups: ["building", "boxes", "land"].map((group) => ({
+        group,
+        shown: false,
+        opacity: 1,
+      })),
+    });
     return layer.ready;
   });
   await command(page, { kind: "LookFrom", from: "Top" });
   await show(page, { projection: "Orthographic", ...cutAt(50) });
   await command(page, { kind: "ShowElements", elements: ["closed", "open"] });
   const { x, y } = await middle(page);
-  const [closed, opened] = [await pick(page, x - 100, y), await pick(page, x + 100, y)];
+  const [closed, opened] = [
+    await pick(page, x - 100, y),
+    await pick(page, x + 100, y),
+  ];
   assert.deepEqual([closed?.element, closed?.cap], ["closed", true]);
   assert.deepEqual([opened?.element, opened?.cap], ["open", false]);
-  const [dark, light] = [await colourAt(page, x - 100, y), await colourAt(page, x + 100, y)];
+  const [dark, light] = [
+    await colourAt(page, x - 100, y),
+    await colourAt(page, x + 100, y),
+  ];
   assert.ok(dark[1]! < 130 && light[1]! > 130, `${dark} ${light}`);
 });
 
@@ -625,25 +953,35 @@ test("the graphics card is lost and comes back", async () => {
   const { page } = await open();
   await show(page, cutAt(1800));
   const { x, y } = await middle(page);
-  const before = await colourAt(page, x, y);
+  const earlier = await colourAt(page, x, y);
   await page.evaluate(() => {
     const canvas = document.querySelector("canvas")!;
-    const lose = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    const lose = canvas
+      .getContext("webgl2")!
+      .getExtension("WEBGL_lose_context")!;
     Object.assign(window, { lose });
     lose.loseContext();
   });
-  await page.waitForFunction(() => window.example.events.some((e) => e.kind === "ViewFailed"));
+  await page.waitForFunction(() =>
+    window.example.events.some((e) => e.kind === "ViewFailed"),
+  );
   assert.equal((await heard(page, "ViewFailed"))[0]!.problem, "GraphicsLost");
-  assert.equal(await page.evaluate(() => window.example.view.picture(10, 10)), null);
+  assert.equal(
+    await page.evaluate(() => window.example.view.picture(10, 10)),
+    null,
+  );
   // Picking needs no graphics card.
   assert.ok(await pick(page, x, y));
   await page.evaluate(() => {
     (window as unknown as { lose: WEBGL_lose_context }).lose.restoreContext();
   });
-  await page.waitForFunction(() => window.example.events.some((e) => e.kind === "GraphicsRestored"));
+  await page.waitForFunction(() =>
+    window.example.events.some((e) => e.kind === "GraphicsRestored"),
+  );
   await drawn(page);
   const again = await colourAt(page, x, y);
-  for (const i of [0, 1, 2, 3]) assert.ok(Math.abs(again[i]! - before[i]!) < 3, `${before} ${again}`);
+  for (const i of [0, 1, 2, 3])
+    assert.ok(Math.abs(again[i]! - earlier[i]!) < 3, `${earlier} ${again}`);
 });
 
 test("without a worker, without graphics, and after the end", async () => {
@@ -651,8 +989,12 @@ test("without a worker, without graphics, and after the end", async () => {
   const { x, y } = await middle(bare.page);
   assert.ok(await pick(bare.page, x, y));
   const none = await pages.open("index.html", { noGraphics: true });
-  await none.page.getByText("This browser cannot draw in three dimensions.").waitFor();
-  const failed = await none.page.evaluate(() => window.example.events.find((e) => e.kind === "ViewFailed"));
+  await none.page
+    .getByText("This browser cannot draw in three dimensions.")
+    .waitFor();
+  const failed = await none.page.evaluate(() =>
+    window.example.events.find((e) => e.kind === "ViewFailed"),
+  );
   assert.equal(failed?.kind === "ViewFailed" && failed.problem, "NoGraphics");
   const left = await bare.page.evaluate(() => {
     const { view } = window.example;
@@ -680,16 +1022,23 @@ test("without a worker, without graphics, and after the end", async () => {
     return window.example.events.some((e) => e.kind === "ViewFailed");
   });
   assert.equal(lost, false);
-  assert.deepEqual(problems.filter((p) => !p.includes("Context Lost")), []);
+  assert.deepEqual(
+    problems.filter((p) => !p.includes("Context Lost")),
+    [],
+  );
 });
 
 test("a component of an application, in the types of the application", async () => {
   const { page, problems } = await pages.open("component.html");
-  await page.waitForFunction(() => window.component.events.some((e) => e.kind === "LayerReady"));
+  await page.waitForFunction(() =>
+    window.component.events.some((e) => e.kind === "LayerReady"),
+  );
   const seen = await page.evaluate(async () => {
     const { events, choose } = window.component;
     choose("shelf:1");
-    const { width, height } = document.querySelector("canvas")!.getBoundingClientRect();
+    const { width, height } = document
+      .querySelector("canvas")!
+      .getBoundingClientRect();
     await new Promise((done) => {
       setTimeout(done, 300);
     });
@@ -704,21 +1053,44 @@ test("a component of an application, in the types of the application", async () 
   const { left, top } = await middle(page);
   await page.mouse.click(left + seen.width / 2, top + seen.height / 2);
   await drawn(page);
-  const kinds = await page.evaluate(() => window.component.events.map((e) => e.kind));
+  const kinds = await page.evaluate(() =>
+    window.component.events.map((e) => e.kind),
+  );
   assert.ok(kinds.includes("Picked"));
   await page.evaluate(() => {
     window.component.end();
   });
   assert.equal(await page.locator("canvas").count(), 0);
-  assert.deepEqual(problems.filter((p) => !p.includes("Context Lost")), []);
+  assert.deepEqual(
+    problems.filter((p) => !p.includes("Context Lost")),
+    [],
+  );
 });
 
 test("nothing that axe finds is wrong, and the focus is seen", async () => {
   const { page } = await open();
-  await show(page, { pins: [{ key: "1", anchor: { element: "floor", point: { x: SITE[0], y: SITE[1], z: 0 }, offset: null }, label: "Crack", state: "Open" }] });
+  await show(page, {
+    pins: [
+      {
+        key: "1",
+        anchor: {
+          element: "floor",
+          point: { x: SITE[0], y: SITE[1], z: 0 },
+          offset: null,
+        },
+        label: "Crack",
+        state: "Open",
+      },
+    ],
+  });
   const { violations } = await new AxeBuilder({ page }).analyze();
-  assert.deepEqual(violations.map(({ id, nodes }) => [id, nodes.map((n) => n.html)]), []);
-  const canvas = page.getByRole("application", { name: "A warehouse with three shelves of boxes" });
+  assert.deepEqual(
+    violations.map(({ id, nodes }) => [id, nodes.map((n) => n.html)]),
+    [],
+  );
+  const canvas = page.getByRole("application", {
+    name: "A warehouse with three shelves of boxes",
+  });
   while (!(await canvas.evaluate((c) => c === document.activeElement))) {
     await page.keyboard.press("Tab");
   }

@@ -53,7 +53,6 @@ export function statesOf(
   layer: { readonly name: string; readonly content: LayerContent },
   looks: Looks,
   common: ReadonlyMap<string, readonly string[]>,
-  hovered: string | null,
   closed: Uint8Array | null,
 ): Uint8Array {
   const { elements } = layer.content;
@@ -75,8 +74,7 @@ export function statesOf(
     if (looks.isolated && !looks.isolated.has(id)) {
       opacity = Math.min(opacity, GHOST);
     }
-    const selected = looks.selected.has(id) ? FLAG.selected : 0;
-    put(i, opacity, selected | (id === hovered ? FLAG.hovered : 0));
+    put(i, opacity, looks.selected.has(id) ? FLAG.selected : 0);
   }
   put(elements.length, looks.isolated ? Math.min(whole, GHOST) : whole, 0);
   return states;

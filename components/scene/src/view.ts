@@ -199,6 +199,8 @@ export class SceneView {
   #over: Point | null = null;
   #overChanged = false;
   #frame = 0;
+  /** How many layers the looks were last given to. */
+  #seen = 0;
   #disposed = false;
   #lost = false;
   #shown = false;
@@ -1195,7 +1197,7 @@ export class SceneView {
   #leave(): void {
     if (!this.#hovered) return;
     this.#hovered = null;
-    this.#due.looks = true;
+    for (const layer of this.#layers.values()) layer.hover(null);
     this.request();
     this.#emit({
       kind: "Hovered",
@@ -1219,13 +1221,20 @@ export class SceneView {
     }
     const key = [hit.layer, hit.part, hit.primitive, hit.instance].join("\n");
     if (this.#hovered?.key === key) return;
-    if (this.#hovered?.element !== hit.element) this.#due.looks = true;
+    if (this.#hovered?.element !== hit.element) {
+      for (const layer of this.#layers.values()) layer.hover(hit.element);
+    }
     this.#hovered = { key, element: hit.element };
     this.#emit({
       kind: "Hovered",
-      ...hit,
+      element: hit.element,
       point: position(hit.point),
-    } as unknown as Event);
+      layer: hit.layer,
+      part: hit.part,
+      primitive: hit.primitive,
+      instance: hit.instance,
+      cap: hit.cap,
+    });
   }
 
   // Drawing.
@@ -1252,10 +1261,13 @@ export class SceneView {
     if (!this.#due.looks) return;
     this.#due.looks = false;
     const looks = looksOf(this.#inputs);
-    const hovered = this.#hovered?.element ?? null;
+    let changed = this.#seen !== this.#layers.size;
+    this.#seen = this.#layers.size;
     for (const layer of this.#layers.values()) {
-      layer.look(looks, this.#common, hovered);
+      changed = layer.look(looks, this.#common) || changed;
     }
+    // Selecting shows and hides nothing.
+    if (!changed) return;
     this.#due.box = true;
     this.#due.fills = true;
     this.#due.tags = true;
@@ -1401,7 +1413,8 @@ export class SceneView {
       near = Math.min(near, depth);
       far = Math.max(far, depth);
     }
-    const room = 1e-3 * Math.max(far - near, 1e-6 * Math.abs(far), 1e-9);
+    // Room for rounding, also around a single point.
+    const room = 1e-3 * (far - near + heightAt(camera));
     [near, far] = [near - room, far + room];
     const top = heightAt(camera) / 2;
     const side = (top * width) / height;

@@ -65,7 +65,7 @@ export function batched(
   });
   const order = shapes
     .map((_, i) => i)
-    .sort((a, b) => codes[a]! - codes[b]! || a - b);
+    .toSorted((a, b) => codes[a]! - codes[b]! || a - b);
   const chunks: number[][] = [];
   let size = Infinity;
   for (const i of order) {

@@ -19,13 +19,13 @@ export interface Host {
   readonly signal: AbortSignal;
 }
 
-export interface Mounted<Inputs, Command> {
-  readonly update: (inputs: Inputs) => void;
-  readonly command: (command: Command) => void;
+export interface Mounted<In, Co> {
+  readonly update: (inputs: In) => void;
+  readonly command: (command: Co) => void;
   readonly dispose: () => void;
 }
 
-export interface SceneSettings<Event> extends Omit<
+export interface SceneSettings<Ev> extends Omit<
   SceneOptions,
   "inputs" | "onEvent"
 > {
@@ -33,7 +33,7 @@ export interface SceneSettings<Event> extends Omit<
    * Reads an event of the application from data:
    * `(data) => fromData(SceneEvent, data)`, with its own `SceneEvent`.
    */
-  readonly event: (data: unknown) => Event;
+  readonly event: (data: unknown) => Ev;
   /** Gives the view its layers. What it returns is called at the end. */
   readonly layers?: (view: SceneView, host?: Host) => (() => void) | void;
 }

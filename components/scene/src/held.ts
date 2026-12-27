@@ -13,6 +13,7 @@ import type {
 import { type Looks, coloursOfElements, statesOf } from "./looks.ts";
 import type { Limits } from "./palette.ts";
 import { PartSearch } from "./search.ts";
+import { FLAG } from "./shaders.ts";
 import { refit } from "./tree.ts";
 import { type Box, add } from "./vector.ts";
 import type { Workshop } from "./workshop.ts";
@@ -40,6 +41,8 @@ export class HeldLayer {
   /** Counts the moves, so that a tree that comes late is fitted again. */
   #moves = 0;
   #wanted = new Map<string, Uint8Array>();
+  #hovered: number | null = null;
+  #seenClosed: Uint8Array | null = null;
 
   constructor(
     name: string,
@@ -186,14 +189,39 @@ export class HeldLayer {
     this.drawing.unbound();
   }
 
-  look(
-    looks: Looks,
-    common: ReadonlyMap<string, readonly string[]>,
-    hovered: string | null,
-  ): void {
-    this.states = statesOf(this, looks, common, hovered, this.#closed);
+  /** Whether something is shown, hidden, faint or open that was not before. */
+  look(looks: Looks, common: ReadonlyMap<string, readonly string[]>): boolean {
+    const before = this.states;
+    this.states = statesOf(this, looks, common, this.#closed);
+    if (this.#hovered !== null)
+      this.states[4 * this.#hovered + 1]! |= FLAG.hovered;
+    const other = ~(FLAG.selected | FLAG.hovered);
+    const changed =
+      this.#closed !== this.#seenClosed ||
+      this.states.some((byte, i) => {
+        if (i % 4 === 0) return byte !== before[i];
+        return i % 4 === 1 && (byte & other) !== (before[i]! & other);
+      });
+    this.#seenClosed = this.#closed;
     this.drawing.setStates(this.states);
-    this.#wanted.clear();
+    if (changed) this.#wanted.clear();
+    return changed;
+  }
+
+  /** Marks the element under the pointer, and no other. */
+  hover(id: string | null): void {
+    const next = id === null ? null : (this.indices.get(id) ?? null);
+    for (const [element, on] of [
+      [this.#hovered, false],
+      [next, true],
+    ] as const) {
+      if (element === null) continue;
+      const flags = this.states[4 * element + 1]!;
+      const own = on ? flags | FLAG.hovered : flags & ~FLAG.hovered;
+      this.states[4 * element + 1] = own;
+      this.drawing.setFlags(element, own);
+    }
+    this.#hovered = next;
   }
 
   paint(colours: ReadonlyMap<string, Colour | null>): void {

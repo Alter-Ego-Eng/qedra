@@ -225,7 +225,7 @@ test("a tree of equal boxes, of one, and of none", () => {
   const same = new Float32Array(6 * 1000).fill(1);
   const tree = buildTree(same);
   assert.deepEqual(
-    [...tree.order].sort((a, b) => a - b),
+    [...tree.order].toSorted((a, b) => a - b),
     Array.from({ length: 1000 }, (_, i) => i),
   );
   assert.equal(buildTree(new Float32Array(6)).order.length, 1);
