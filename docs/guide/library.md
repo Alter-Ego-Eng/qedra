@@ -8,7 +8,7 @@ published yet: build them from the repository.
 
 The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),
-`apply`, `review`, `ir_lower`, `lower`, `generate` (`qed gen`), `render`,
+`apply`, `merge`, `review`, `ir_lower`, `lower`, `generate` (`qed gen`), `render`,
 `context` and [`evaluate`](evaluate.md). They are a model,
 [`model/self/library.tuml`](../../model/self/library.tuml), from which come the
 [reference of the library](../reference/library.md) and every
@@ -180,6 +180,24 @@ assert_eq!(checked.problems[0].fixes[0].edit.text, "Lid");
 The modules of the crate (`checking`, `applying`, `generating`, …) are the
 same work without the limits below, on the caller's thread: what the `qed`
 command itself calls.
+
+## Several writers
+
+`merge(file, base, theirs, takes)` merges the text of that name with another change of the same
+base ([Merging models](merging.md)); the conflicts are data, and
+`takes` decides them (`["Box.depth=theirs"]`). `apply` gives the patch with [what it
+was written against](patches.md#what-a-patch-was-written-against) as `patch`:
+keep that one, and it can be applied later to a workspace whose model has changed.
+
+```python
+base = "Model Box, version 1.\n\nA Box has:\n  - lid: boolean\n"
+ours = base + "  - depth: integer from 1 to 9, initially 1\n"
+theirs = base + "  - colour: text of at most 9 characters\n"
+merged = qedra.Workspace({"box.tuml": ours}).merge("box.tuml", base, theirs, [])
+assert merged.verdict is qedra.Verdict.Passes
+assert not merged.conflicts
+assert "depth" in merged.text and "colour" in merged.text
+```
 
 ## Problems and failures
 

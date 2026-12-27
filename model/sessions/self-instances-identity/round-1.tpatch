@@ -1,0 +1,7 @@
+Patch for Instances, version 1.
+
+Add:
+  Rule "a value is written once" for an Instance:
+    no two slots have the same feature.
+  > An attribute or an end has one value in an instance: two changes of a
+  > model match the values by it.

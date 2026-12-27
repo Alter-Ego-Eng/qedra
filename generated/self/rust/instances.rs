@@ -134,6 +134,14 @@ impl Datum {
 
 #[rustfmt::skip]
 impl Instance {
+    /// Rule "a value is written once": no two slots have the same feature.
+    pub fn a_value_is_written_once(&self) -> bool {
+        crate::rule_terms::pairwise(&self.slots, |slot, other_slot| !(slot.feature == other_slot.feature))
+    }
+}
+
+#[rustfmt::skip]
+impl Instance {
     /// Rule "the name of an instance is an identifier": the name starts with a capital letter and the name has only letters and digits.
     pub fn the_name_of_an_instance_is_an_identifier(&self) -> bool {
         crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)

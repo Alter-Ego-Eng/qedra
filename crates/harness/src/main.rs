@@ -15,6 +15,7 @@ mod impact;
 mod lift;
 mod lsp;
 mod mcp;
+mod merge;
 mod roundtrip;
 mod sha256;
 mod tokens;
@@ -91,13 +92,17 @@ fn command_line() -> ExitCode {
             load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
         }
         ["command-test", rest @ ..] => command_test::run(rest),
-        ["apply", model, patch, flags @ ..] => match parse_flags(flags) {
-            Some(f) => apply(model, patch, f),
+        ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
+            Some(([], f)) => apply(model, patch, f),
+            Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),
             None => {
                 eprint!("{}", commands::usage());
                 return ExitCode::from(2);
             }
         },
+        ["merge", base, ours, theirs, rest @ ..] => merge::run([base, ours, theirs], rest),
+        ["setup", "git", rest @ ..] => merge::setup(rest),
+        ["rebase", model, patch, rest @ ..] => rebase(model, patch, rest),
         ["change", model, rest @ ..] => change::run(model, rest),
         ["fix", model, rest @ ..] => fix(model, rest),
         ["lsp"] => lsp::run(),
@@ -152,6 +157,8 @@ fn command_line() -> ExitCode {
                 review: None,
                 format,
                 profiles,
+                base: None,
+                record: false,
             }) => check(file, format, &profiles),
             _ => {
                 eprint!("{}", commands::usage());
@@ -449,6 +456,16 @@ struct Flags<'a> {
     profiles: Vec<Chosen<'a>>,
     review: Option<&'a str>,
     format: Format,
+    /// `apply --base FILE`: the model as the patch's author had read it.
+    base: Option<&'a str>,
+    /// `apply --record`: write into the patch what it was written against.
+    record: bool,
+}
+
+/// The other patches of `apply`, and its flags.
+fn patches_and_flags<'a, 'b>(args: &'b [&'a str]) -> Option<(&'b [&'a str], Flags<'a>)> {
+    let n = args.iter().take_while(|a| !a.starts_with("--")).count();
+    Some((&args[..n], parse_flags(&args[n..])?))
 }
 
 fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
@@ -458,6 +475,8 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
         profiles: Vec::new(),
         review: None,
         format: Format::Text,
+        base: None,
+        record: false,
     };
     let mut it = flags.iter();
     while let Some(f) = it.next() {
@@ -469,6 +488,8 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
             "--json" => out.format = Format::Json,
             "--format" => out.format = Format::parse(it.next()?)?,
             "--review" => out.review = Some(*it.next()?),
+            "--base" => out.base = Some(*it.next()?),
+            "--record" => out.record = true,
             _ => return None,
         }
     }

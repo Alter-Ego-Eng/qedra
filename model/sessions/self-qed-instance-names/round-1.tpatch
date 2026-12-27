@@ -1,0 +1,7 @@
+Patch for Qed, version 1.
+
+Add:
+  Rule "an instance has its own name" for a Model:
+    no two instances have the same name.
+  > Instances have no id: other instances and diagnostics name them, and two
+  > changes of a model match them by their names.

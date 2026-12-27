@@ -48,6 +48,7 @@ pub(crate) enum OperationKind {
     RemovalOfItems,
     Use,
     Move,
+    Original,
 }
 
 /// The parts of an Operation read so far.
@@ -92,6 +93,9 @@ impl OperationParts {
                 names: self.names,
                 destination: self.destination.unwrap_or_default(),
                 description: self.description,
+            },
+            Some(OperationKind::Original) => Operation::Original {
+                declarations: self.declarations,
             },
             None => unreachable!("every alternative chooses a kind"),
         }
@@ -151,6 +155,11 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
         if r.starts(class::TUML_DESCRIPTION) {
             r.word(class::TUML_DESCRIPTION, &mut p.description)?;
         }
+    } else if r.is("Written") {
+        p.kind = Some(OperationKind::Original);
+        r.keyword("Written")?;
+        r.keyword("against")?;
+        r_as_read(r, p)?;
     } else if r.is("Remove") {
         if r.is_at(1, "operation") {
             p.kind = Some(OperationKind::Removal);
@@ -185,9 +194,24 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
             r.symbol(Tok::Period)?;
         }
     } else {
-        return Err(
-            r.expected("\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\" or \"Remove\"")
-        );
+        return Err(r.expected(
+            "\"Add:\", \"Replace:\", \"Change:\", \"Use\", \"Move\", \"Written\" or \"Remove\"",
+        ));
+    }
+    Ok(())
+}
+
+fn r_as_read(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
+    if r.at(Tok::Colon) {
+        r.symbol(Tok::Colon)?;
+        r_declarations(r, p)?;
+    } else if r.is("nothing") {
+        r.keyword("nothing")?;
+        r.keyword("it")?;
+        r.keyword("names")?;
+        r.symbol(Tok::Period)?;
+    } else {
+        return Err(r.expected("\":\" or \"nothing\""));
     }
     Ok(())
 }
@@ -286,4 +310,6 @@ fn read_operation(r: &mut Reader) -> Result<Option<Operation>, Error> {
 }
 
 /// The words an operation begins with: where reading resumes after an error.
-const OPERATION_STARTS: &[&str] = &["Add", "Replace", "Change", "Use", "Move", "Remove"];
+const OPERATION_STARTS: &[&str] = &[
+    "Add", "Replace", "Change", "Use", "Move", "Written", "Remove",
+];

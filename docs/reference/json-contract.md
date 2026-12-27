@@ -2,7 +2,7 @@
 
 Programs that build on qed (such as ink, editors and coding agents) call the
 `qed` binary and read its result as JSON. `qed parse`, `qed check`,
-`qed apply` and `qed ask` with `--format json` (or `--json`) print one object per run, in
+`qed apply`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
 passes and 1 when it does not. The [library](../guide/library.md) gives the
 same object, byte for byte, as the `json` of its results.
@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"`, `"apply"`, `"ask"` or `"evaluate"` |
+| `command` | `"parse"`, `"check"`, `"apply"`, `"merge"`, `"ask"` or `"evaluate"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -67,8 +67,21 @@ same object, byte for byte, as the `json` of its results.
 - `apply`: `applied`, whether the model file was rewritten (never with
   `--dry-run`); `corrections`, what `--fix` corrected in the patch
   (`{"title", "line", "column"}`); with `--dry-run`, `text`, the model as
-  the patch would leave it, and `model`, its canonical IR (as `qed parse
-  --format json` gives it).
+  the patch would leave it, `model`, its canonical IR (as `qed parse
+  --format json` gives it), and `patch`, the patch with
+  [what it was written against](../guide/patches.md#what-a-patch-was-written-against);
+  `conflicts`, what the patch would undo of the changes made since it was
+  written, each also a problem: `{"rule", "element", "property", "sentence",
+  "base", "ours", "theirs", "dependents", "changes", "candidates"}`, with `ours` the
+  patch's side and `theirs` the model's of now (`null`: not there).
+- `merge` ([Merging models](../guide/merging.md)): `text`, the merged model, with
+  both sides of each conflict between marks (not with `--out`); `conflicts`, as for `apply`,
+  with `ours` and `theirs` the two sides as given, and `candidates` what `--take` can take that
+  passes the gate; `surprising`, what merges and deserves a look, in the same shape;
+  `notes`, what was followed or found alike, in sentences. `apply` has `notes` too when
+  others have changed the model since the patch was written, and both changes are kept.
+  With several patches, `apply` gives `patches`, those applied, and `held`, the others:
+  `{"patch", "with", "problems", "conflicts"}`, `with` the patches it does not hold with.
 - `evaluate`: what [facts](../guide/evaluate.md) give on the rules.
   `misfits`, the facts that do not fit the model, each `{"object",
   "feature", "rule", "message"}`; `judgements`, one per object and rule or

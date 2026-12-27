@@ -1,0 +1,1 @@
+Merge two changes of one model from the command line, and let Git do so when asked (step 61b).

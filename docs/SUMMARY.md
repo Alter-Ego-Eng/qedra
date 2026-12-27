@@ -26,6 +26,7 @@
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)
+- [Merging models](guide/merging.md)
 - [The change loop](guide/change-loop.md)
 - [Editors](guide/editors.md)
 - [Coding agents](guide/agents.md)

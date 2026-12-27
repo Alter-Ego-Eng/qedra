@@ -695,6 +695,64 @@ instance : FromJson Correction where
       line := (← j.getWith fromJson? "line"),
       column := (← j.getWith fromJson? "column") }
 
+/-- Two changes that one model cannot hold together, or cannot without a
+  person's eye. Nothing is chosen: the sides are given as they are. -/
+structure Conflict where
+  /-- The kind of conflict: a rule of the list `MergeRule` of the
+    diagnostics catalogue. -/
+  rule : String
+  /-- The qualified name of the element (`Order.quantity`). -/
+  element : String
+  /-- The property both changed (`range`); none: the element as a whole. -/
+  property : Option String
+  /-- What happened, in a sentence. -/
+  sentence : String
+  /-- The element as both had read it; none: it did not exist. -/
+  base : Option String
+  /-- As the first change leaves it; none: it removes it, or changes it
+    only in part. Of a patch, the first change is the patch's. -/
+  ours : Option String
+  /-- As the other change leaves it; none: it removes it. Of a patch, the
+    other change is what the model has become since. -/
+  theirs : Option String
+  /-- The elements that use one that is removed. -/
+  dependents : Array String
+  /-- For a rule that both changes break together: the smallest set of
+    changes found that breaks it, each in a sentence. -/
+  changes : Array String
+  /-- What can be taken that brings no new problem, tried with the gate:
+    `ours`, `theirs`, or for two ranges `wider`, the one that holds
+    both. None: write the element anew. -/
+  candidates : Array String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Conflict where
+  toJson x := .obj #[
+    ("rule", toJson x.rule),
+    ("element", toJson x.element),
+    ("property", (Json.ofOption toJson) x.property),
+    ("sentence", toJson x.sentence),
+    ("base", (Json.ofOption toJson) x.base),
+    ("ours", (Json.ofOption toJson) x.ours),
+    ("theirs", (Json.ofOption toJson) x.theirs),
+    ("dependents", (Json.ofArray toJson) x.dependents),
+    ("changes", (Json.ofArray toJson) x.changes),
+    ("candidates", (Json.ofArray toJson) x.candidates)]
+
+instance : FromJson Conflict where
+  fromJson? j := do
+    return {
+      rule := (← j.getWith fromJson? "rule"),
+      element := (← j.getWith fromJson? "element"),
+      property := (← j.getWith (Json.toOption fromJson?) "property"),
+      sentence := (← j.getWith fromJson? "sentence"),
+      base := (← j.getWith (Json.toOption fromJson?) "base"),
+      ours := (← j.getWith (Json.toOption fromJson?) "ours"),
+      theirs := (← j.getWith (Json.toOption fromJson?) "theirs"),
+      dependents := (← j.getWith (Json.toArray fromJson?) "dependents"),
+      changes := (← j.getWith (Json.toArray fromJson?) "changes"),
+      candidates := (← j.getWith (Json.toArray fromJson?) "candidates") }
+
 /-- A model as a patch would leave it. Nothing is written. -/
 structure Applied where
   verdict : Verdict
@@ -709,6 +767,11 @@ structure Applied where
   corrections : Array Correction
   /-- The result as `qed apply --dry-run --format json` prints it. -/
   json : String
+  /-- What the patch would undo of the changes made since it was written. -/
+  conflicts : Array Conflict
+  /-- The patch with what it was written against, for whoever applies it
+    later; none when the patch does not read. -/
+  patch : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Applied where
@@ -720,7 +783,9 @@ instance : ToJson Applied where
     ("texts", (Json.ofArray toJson) x.texts),
     ("model", (Json.ofOption toJson) x.model),
     ("corrections", (Json.ofArray toJson) x.corrections),
-    ("json", toJson x.json)]
+    ("json", toJson x.json),
+    ("conflicts", (Json.ofArray toJson) x.conflicts),
+    ("patch", (Json.ofOption toJson) x.patch)]
 
 instance : FromJson Applied where
   fromJson? j := do
@@ -732,7 +797,9 @@ instance : FromJson Applied where
       texts := (← j.getWith (Json.toArray fromJson?) "texts"),
       model := (← j.getWith (Json.toOption fromJson?) "model"),
       corrections := (← j.getWith (Json.toArray fromJson?) "corrections"),
-      json := (← j.getWith fromJson? "json") }
+      json := (← j.getWith fromJson? "json"),
+      conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts"),
+      patch := (← j.getWith (Json.toOption fromJson?) "patch") }
 
 /-- The review page of a change, in Markdown. -/
 structure Reviewed where
@@ -807,6 +874,54 @@ instance : FromJson Generated where
       gate := (← j.getWith (Json.toOption fromJson?) "gate"),
       problems := (← j.getWith (Json.toArray fromJson?) "problems"),
       files := (← j.getWith (Json.toArray fromJson?) "files") }
+
+/-- Two changes of one model as one model. Nothing is written, and nothing
+  is chosen: what has two answers is a conflict. -/
+structure Merged where
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  problems : Array Problem
+  /-- The merged text, in the words of whoever wrote each part. With
+    conflicts, both sides of each stand between the marks Git uses, which
+    no model reads; none when a text does not read. -/
+  text : Option String
+  /-- None when there is a conflict or the gate refuses it. -/
+  model : Option Document
+  conflicts : Array Conflict
+  /-- What merges and deserves a look: one change sets or bounds what
+    the other's reads. -/
+  surprising : Array Conflict
+  /-- What was followed (a rename) or found alike, each in a sentence. -/
+  notes : Array String
+  /-- The result as `qed merge --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Merged where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("text", (Json.ofOption toJson) x.text),
+    ("model", (Json.ofOption toJson) x.model),
+    ("conflicts", (Json.ofArray toJson) x.conflicts),
+    ("surprising", (Json.ofArray toJson) x.surprising),
+    ("notes", (Json.ofArray toJson) x.notes),
+    ("json", toJson x.json)]
+
+instance : FromJson Merged where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      model := (← j.getWith (Json.toOption fromJson?) "model"),
+      conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts"),
+      surprising := (← j.getWith (Json.toArray fromJson?) "surprising"),
+      notes := (← j.getWith (Json.toArray fromJson?) "notes"),
+      json := (← j.getWith fromJson? "json") }
 
 /-- A fact that does not fit the model. The value is read as unknown. -/
 structure Misfit where
@@ -1030,6 +1145,15 @@ def Applied.anAppliedPatchPassedAGate (x : Applied) : Prop :=
 
 instance (x : Applied) : Decidable (Applied.anAppliedPatchPassedAGate x) := by
   unfold Applied.anAppliedPatchPassedAGate; infer_instance
+
+/-- Rule "a merge that passes passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Merged.aMergeThatPassesPassedAGate (x : Merged) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Merged) : Decidable (Merged.aMergeThatPassesPassedAGate x) := by
+  unfold Merged.aMergeThatPassesPassedAGate; infer_instance
 
 /-- Rule "facts are evaluated on a model that passed a gate": the verdict is not equal to Passes or the gate is present.
 

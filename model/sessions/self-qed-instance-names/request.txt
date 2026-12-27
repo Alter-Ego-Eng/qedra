@@ -1,0 +1,1 @@
+Say that instances are told apart by their names, so that a merge of two changes matches them by it (step 61b).

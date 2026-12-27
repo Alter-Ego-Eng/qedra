@@ -1,0 +1,12 @@
+Patch for Patches, version 1.
+
+Add:
+  An Original is a kind of Operation and has:
+  > `Written against:` and, as the author of the patch had read them, the
+  > declarations its operations add to, replace, change or remove (step
+  > 61a). It changes nothing: the elements it does not hold did not exist
+  > for the author, and one that differs from the model has been changed
+  > since. Tools write it; `Written against nothing it names.` when
+  > the patch only names what did not exist.
+    - declarations: list of text
+      > Each as it was written in the model.

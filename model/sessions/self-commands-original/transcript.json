@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-original/before.tuml",
+  "change": "Let qed apply take the model a patch was written against, and write into the patch what it was written against (step 61a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Flag FlagBase has:\n    - spelling: \"--base\"\n    - placeholder: \"FILE\"\n    - kind: Path\n\n  The Flag FlagRecord has:\n    - spelling: \"--record\"\n\nReplace:\n  The Command Apply has:\n  > Apply a [patch](patches.md), run the gate, and rewrite the model in\n  > canonical form only if the gate passes. Every problem of the patch is\n  > reported at once. `--fix` first corrects what has one plausible\n  > correction, and says so. Problems point into the patch for the\n  > elements it wrote. `--dry-run` prints the result instead; `--review`\n  > writes the [review page](review.md) of the change; `--base FILE` is\n  > the model as the author of the patch had read it: [what others have\n  > changed since](patches.md#what-a-patch-was-written-against) is not\n  > lost; `--record` writes into the patch what it was written against\n    - words: \"apply\"\n    - synopsis: \"MODEL.tuml PATCH.tpatch [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record]\"\n    - summary: \"apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against)\"\n    - arguments: ArgModelFile and ArgPatchFile\n    - flags: FlagFix, FlagDryRun, FlagFormatReport, FlagJson, FlagReview, FlagBase and FlagRecord\n\nChange:\n  The Tool ApplyTool has:\n    - description: \"Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. dry_run returns the patched model without writing it.\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-merge/before.tuml",
+  "change": "Offer the merge of two changes of one model as an operation of the library, with its result as data (step 61b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nAdd:\n  Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) gives Merged.\n  > The text of that name and `theirs`, both changed from `base`, as one\n  > model, as `qed merge`. The models it uses are those beside it.\n\n  A Merged has:\n  > Two changes of one model as one model. Nothing is written, and nothing\n  > is chosen: what has two answers is a conflict.\n    - verdict: Verdict\n    - gate: optional text\n      > Which gate answered, with its version.\n    - problems: list of Problem\n    - text: optional text\n      > The merged text, in the words of whoever wrote each part. With\n      > conflicts, both sides of each stand between the marks Git uses, which\n      > no model reads; none when a text does not read.\n    - model: optional Document\n      > None when there is a conflict or the gate refuses it.\n    - conflicts: list of Conflict\n    - surprising: list of Conflict\n      > What merges and deserves a look: one change sets or bounds what\n      > the other's reads.\n    - notes: list of text\n      > What was followed (a rename) or found alike, each in a sentence.\n    - json: text\n      > The result as `qed merge --format json` prints it.\n\n  Rule \"a merge that passes passed a gate\" for a Merged:\n    the verdict is not equal to Passes or the gate is present.\n  > A model never passes without a gate that says so.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

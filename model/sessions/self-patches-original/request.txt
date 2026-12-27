@@ -1,0 +1,1 @@
+Let a patch say what its author had read of the elements it changes, so that a change made to them since is never undone without a word (step 61a).

@@ -1583,6 +1583,17 @@ reserved words was older than the language model's).
   repository byte for byte: the self-application is the test with the most cases,
   and it found faults (a reference to a class of another model, a class named
   as one of Python's) that the examples written for the purpose had not.
+- 2026-12-26, merging what a model says. A three-way merge by element and
+  property, with the rules read from the metamodel (what has an identity, what
+  is a list, what is a value), does 233 of the 305 merges that Git stops on, in
+  656 cases made of changes recorded in this repository, and asks about none
+  that Git merges. The other half of the claim, that Git accepts what the gate
+  refuses, was not seen once: qed's own models hold few rules that two changes
+  can break together, and pairs whose patches do not apply to one text were left
+  out. The made example (one side narrows a range, the other adds an effect that
+  leaves it) shows it can happen, not how often. Experiment idea: the same
+  measure on domain models with ranges and state machines, with changes written
+  by agents who do not see each other.
 - 2026-12-26, a sound gate that said nothing. Every rule of the gate had a
   soundness theorem and `sorry` failed the build, yet the gate accepted wrong
   models. The theorems were true and empty: decimals had no value in the

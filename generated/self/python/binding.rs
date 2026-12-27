@@ -221,4 +221,22 @@ impl Workspace {
             library.evaluate(&file, &facts.0, closed, personal)
         })
     }
+
+    /// The text of that name and `theirs`, both changed from `base`, as one
+    /// model, as `qed merge`. The models it uses are those beside it. `takes`
+    /// decides conflicts, each by the name of its element:
+    /// `Order.quantity=theirs`.
+    #[pyo3(signature = (file, base, theirs, takes=Vec::new()))]
+    fn merge(
+        &self,
+        py: Python<'_>,
+        file: String,
+        base: String,
+        theirs: String,
+        takes: Vec<String>,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Merged", move |library| {
+            library.merge(&file, &base, &theirs, &takes)
+        })
+    }
 }

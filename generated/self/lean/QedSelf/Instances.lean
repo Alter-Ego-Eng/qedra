@@ -187,6 +187,16 @@ instance : FromJson Preference where
 
 /-! ## Rules -/
 
+/-- Rule "a value is written once": no two slots have the same feature.
+
+  An attribute or an end has one value in an instance: two changes of a
+  model match the values by it. -/
+def Instance.aValueIsWrittenOnce (x : Instance) : Prop :=
+  (x.slots.toList.Pairwise (fun slot otherSlot => ¬ (slot.feature = otherSlot.feature)))
+
+instance (x : Instance) : Decidable (Instance.aValueIsWrittenOnce x) := by
+  unfold Instance.aValueIsWrittenOnce; infer_instance
+
 /-- Rule "the name of an instance is an identifier": the name starts with a capital letter and the name has only letters and digits.
 
   Like `FlatAttic`: no markup or other stray character reaches generated code

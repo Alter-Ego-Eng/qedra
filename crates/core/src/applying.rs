@@ -2,15 +2,18 @@
 //! would leave, given only when the grammar and the gate accept the result.
 
 use qed_model::ir::Model;
-use qed_model::tuml::{self, moving};
+use qed_model::library::Conflict;
+use qed_model::merging::Takes;
+use qed_model::tuml::{self, moving, original};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::conflicts;
 use crate::contract::Run;
 use crate::found::{Asked, Found, Unread};
 use crate::gate::Tools;
 use crate::report::{Format, Sources};
-use crate::{Error, Result, Workspace};
+use crate::{Error, Result, Workspace, merging};
 use qed_model::clock;
 
 /// A correction made to a patch before it was applied.
@@ -52,12 +55,20 @@ pub struct Applied {
     pub page: Option<String>,
     /// For a patch that moves declarations.
     pub moved: Option<Moved>,
+    /// What the patch would undo of the changes made since it was written.
+    pub conflicts: Vec<Conflict>,
+    /// The patch with what it was written against, once it reads.
+    pub patch: Option<String>,
 }
 
 impl Applied {
     /// The contract's object: `text` and `model` as the patch leaves them.
     pub fn render(&self, format: Format, tools: &Tools<'_>) -> String {
-        self.found.render(format, &self.run, tools.lexicon)
+        let mut out = self.found.render(format, &self.run, tools.lexicon);
+        if format != Format::Json {
+            out += &conflicts::sides(&self.conflicts, format, conflicts::Of::Patch);
+        }
+        out
     }
 
     fn accept(&mut self, texts: Vec<(String, String)>, model: Model) -> Result<()> {
@@ -76,12 +87,15 @@ impl Applied {
 }
 
 /// What `apply` is asked, besides the patch.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Options {
     /// Correct first what has one plausible correction.
     pub fix: bool,
     /// Make the review page too.
     pub review: bool,
+    /// The model as the author of the patch had read it; none: as the patch
+    /// says (`Written against:`), or not known.
+    pub base: Option<String>,
 }
 
 /// Apply the patch in `patch_text`, called `patch_file`, to a model. Nothing
@@ -104,7 +118,11 @@ pub fn apply(
         }
     };
     if options.fix {
-        let (fixed, applied) = tuml::fix::auto_patch(&model_text, &patch_text);
+        // Its author's words are names of the model as they had read it.
+        let recorded = original::as_read(&model_text, &patch_text).ok().flatten();
+        let read = options.base.as_ref().or(recorded.as_ref());
+        let read = read.unwrap_or(&model_text);
+        let (fixed, applied) = tuml::fix::auto_patch(read, &patch_text);
         notes.corrections = applied
             .iter()
             .map(|f| Correction {
@@ -118,6 +136,7 @@ pub fn apply(
     let mut run = Run::new("apply", model_file);
     run.set("applied", json!(false));
     run.set("corrections", json!(notes.corrections));
+    run.set("conflicts", json!([]));
     let mut out = Applied {
         run,
         found: Found::default(),
@@ -125,9 +144,31 @@ pub fn apply(
         model: None,
         page: None,
         moved: None,
+        conflicts: Vec::new(),
+        patch: None,
     };
     if let Ok(Some(mv)) = moving::of_patch(&patch_text) {
         return apply_move(ws, model_file, &model_text, mv, out, tools);
+    }
+    // What the patch was written against: what it says, or the base given.
+    let known = options.base.is_some() || original::is_recorded(&patch_text);
+    let base = options.base.as_deref().unwrap_or(&model_text);
+    out.patch = record(ws, model_file, base, &patch_text).ok();
+    if let Some(recorded) = out.patch.as_ref().filter(|_| known) {
+        let since = original::changed_since(&model_text, recorded).unwrap_or_default();
+        if !since.is_empty() {
+            let read = match &options.base {
+                Some(base) => Some(base.clone()),
+                None => original::as_read(&model_text, recorded).ok().flatten(),
+            };
+            let texts = (
+                model_file,
+                model_text.as_str(),
+                patch_file,
+                patch_text.as_str(),
+            );
+            return apply_since(ws, texts, read, &since, options.review, out, tools);
+        }
     }
     let used = used_with_patch(ws, model_file, &model_text, &patch_text)?;
     clock::look();
@@ -159,9 +200,16 @@ pub fn apply(
     // problem of the text.
     let text =
         tuml::splice_with(&model_text, Some(&patch_text), &model, &used).map_err(Error::unread)?;
+    let before = tuml::parse_with(&model_text, &used)
+        .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
+    if !known && let Ok(patch) = tuml::syntax::reading::syntax(&patch_text) {
+        let texts = (patch_file, patch_text.as_str());
+        for (d, at) in conflicts::unrecorded(&patch, (&before, &model), texts)? {
+            out.found.diagnostics.push(d);
+            out.found.locations.push(at);
+        }
+    }
     if options.review {
-        let before = tuml::parse_with(&model_text, &used)
-            .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
         let page = qed_review::with_rewordings(
             &qed_review::review(&before, &model).map_err(Error::unread)?,
             &tuml::reworded_with(&model_text, &text, &used),
@@ -169,6 +217,72 @@ pub fn apply(
         out.page = Some(format!("{page}\n"));
     }
     out.accept(vec![(model_file.to_string(), text)], model)?;
+    out.run.set("patch", json!(out.patch));
+    Ok(out)
+}
+
+/// A patch whose elements have changed since it was written: what it makes of
+/// the model its author had read, merged with what the model has become.
+/// What cannot be merged so is a conflict, and nothing is applied.
+fn apply_since(
+    ws: &Workspace,
+    (model_file, model_text, patch_file, patch_text): (&str, &str, &str, &str),
+    read: Option<String>,
+    since: &[original::Since],
+    review: bool,
+    mut out: Applied,
+    tools: &Tools<'_>,
+) -> Result<Applied> {
+    let merged = read.and_then(|base| {
+        let used = used_with_patch(ws, model_file, &base, patch_text).ok()?;
+        let (yours, _) = tuml::apply_all_with(&base, patch_text, &used).ok()?;
+        let yours = tuml::splice_with(&base, Some(patch_text), &yours, &used).ok()?;
+        merging::merge(
+            ws,
+            model_file,
+            [&base, &yours, model_text],
+            &Takes::new(),
+            tools,
+        )
+        .ok()
+    });
+    let places: Vec<_> = since.iter().map(|s| s.pos).collect();
+    let Some(merged) = merged else {
+        let since: Vec<_> = since.iter().filter(|s| !s.relied).cloned().collect();
+        out.conflicts = conflicts::of_since(&since);
+        out.found = conflicts::found(&out.conflicts, &places, (patch_file, patch_text));
+        out.run.set("conflicts", json!(out.conflicts));
+        return Ok(out);
+    };
+    out.run.set("notes", json!(merged.notes));
+    out.run.set("conflicts", json!(merged.conflicts));
+    out.conflicts = merged.conflicts;
+    let Some(model) = merged.model else {
+        out.found = merged.found;
+        if out.conflicts.iter().any(|c| c.changes.is_empty()) {
+            // Where the patch names the element, or what it is a part of.
+            let at: Vec<_> = out
+                .conflicts
+                .iter()
+                .map(|c| {
+                    let of = |s: &&original::Since| c.element.starts_with(&s.element);
+                    since.iter().find(of).map_or(places[0], |s| s.pos)
+                })
+                .collect();
+            out.found = conflicts::found(&out.conflicts, &at, (patch_file, patch_text));
+        }
+        return Ok(out);
+    };
+    out.found = merged.found;
+    if review {
+        let used = ws.used(model_file, model_text)?;
+        let before = tuml::parse_with(model_text, &used)
+            .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
+        let page = qed_review::review(&before, &model).map_err(Error::unread)?;
+        out.page = Some(format!("{page}\n"));
+    }
+    out.accept(vec![(model_file.to_string(), merged.text)], model)?;
+    out.run.set("patch", json!(out.patch));
     Ok(out)
 }
 
@@ -250,6 +364,14 @@ fn new_model(model_file: &str, patch_text: &str) -> Result<(String, String)> {
     }
     let text = format!("Model {name}, version {version}.\n");
     Ok((name.to_string(), text))
+}
+
+/// The patch with what it was written against, the text `base` of the model
+/// called `file`: what it changes, and what it relies on.
+pub fn record(ws: &Workspace, file: &str, base: &str, patch: &str) -> Result<String> {
+    let used = used_with_patch(ws, file, base, patch).unwrap_or_default();
+    let relied = qed_model::merging::relied(base, patch, &used);
+    original::with_original(base, patch, &relied).map_err(|e| Error::unread(e.to_string()))
 }
 
 /// The models a model uses once a patch is applied: a model the patch

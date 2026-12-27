@@ -29,11 +29,18 @@ operation returns Operation =
   | #Use "Use" models ? glue ? "." ? newline ?
   | #Move "Move" names "to" destination=TUML_MODEL ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
+  | #Original "Written" "against" as_read
   | #Removal "Remove" what="operation" name=TUML_OPERATION ? glue ? "." ? newline ?
   | #Removal "Remove" what="query" name=TUML_QUERY ? glue ? "." ? newline ?
   | #Removal "Remove" what="requirement" name=TUML_REQUIREMENT ? glue ? "." ? newline ?
   | #RemovalOfItems "Remove" "from" items_removed
   | #Removal "Remove" what=ABSENT name=TUML_ELEMENT ? glue ? "." ? newline ? ;
+
+(* The elements as the author of the patch had read them (step 61a), which
+   tools write; the second form when the author had read none of them. *)
+as_read returns Operation =
+    ? glue ? ":" ? newline ? declarations
+  | "nothing" "it" "names" ? glue ? "." ? newline ? declarations+=END ;
 
 (* What is removed from a state machine, an instance or a type, one item
    per line after `-`. *)

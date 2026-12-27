@@ -171,6 +171,7 @@ impl Made for OperationParts {
                 }
                 Op::Change(take(&mut parts.decls))
             }
+            OperationKind::Original => Op::Original(take(&mut parts.decls)),
             OperationKind::Use => Op::Use(std::mem::take(&mut parts.idents)),
             OperationKind::Move => {
                 let mut names = std::mem::take(&mut parts.idents);

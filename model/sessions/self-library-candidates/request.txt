@@ -1,0 +1,1 @@
+Offer what can be taken in each conflict that the gate accepts, and take it when asked (step 61d).
