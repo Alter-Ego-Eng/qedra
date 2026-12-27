@@ -197,6 +197,14 @@ jobs with progress, histories with reasons.
   measuring, pins, a view fitted to what is chosen. It knows meshes, identifiers, groups and scalar
   fields, and nothing of what they stand for; layers that do register on it. Written by hand on a
   library with a permissive licence; its contract is a model, its types generated.
+  *Considered on 2026-12-27.* A declarative scene graph (X3D 4 with X3DOM or X_ITE; three.js as elements of
+  React or Vue with react-three-fiber or TresJS) describes a scene object by object. That reads well for
+  scenes of tens or hundreds of objects. Here one mesh holds thousands of elements, drawn in few calls, and what a
+  person wants to describe (what is shown, selected, coloured, cut) is already the contract, which is
+  declarative. So the component stays on three.js alone, for any framework. Standards come in at the edges:
+  **glTF** to read and write geometry, with the identifiers of elements (`EXT_mesh_features`), and **X3D 4**
+  as an export for archives and other viewers if somebody asks, both by transformations.
+
 - **51f. IFML, as far as it carries.** The application model takes IFML's concepts and names, and a page
   says construct by construct what is covered, as is done for fUML and Alf: view containers (landmark, default,
   alternatives) and components (list, details, form), events, actions, navigation and data flows,
