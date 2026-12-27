@@ -131,7 +131,7 @@ fn objects(sim: &Sim<'_>, model: &Model) -> Vec<Object> {
                 let x = ends[(turn / 2 + i * 3) % ends.len()];
                 Val::Int(x.clamp(r.min, r.max))
             }
-            Kind::BoolKind => Val::Bool((turn + i) % 2 == 0),
+            Kind::BoolKind => Val::Bool((turn + i).is_multiple_of(2)),
             Kind::EnumKind { enumeration } => {
                 let e = model.enums.iter().find(|e| e.id == *enumeration).unwrap();
                 Val::Enum((turn + i) % e.literals.len())
