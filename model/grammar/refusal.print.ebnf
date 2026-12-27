@@ -1,0 +1,14 @@
+(* The answer that says no (step 63b), instead of a patch: the printing
+   grammar of `Refusal` in model/self/patches.tuml, compiled into a printer
+   and a parser as patch.print.ebnf is, with the same classes of words. The
+   reason is free text, in the lines of a description (each after `> `), so
+   nothing in it is escaped.
+
+     This cannot be done to Pump and Alarm, because:
+     > The model says nothing of a battery. *)
+
+refusal returns Refusal =
+    "This" "cannot" "be" "done"
+    [ "to" elements+=TUML_ELEMENT { "and" elements+=TUML_ELEMENT } ]
+    ? glue ? "," "because" ? glue ? ":" ? newline ?
+    reason=TUML_DESCRIPTION ? newline ? ;

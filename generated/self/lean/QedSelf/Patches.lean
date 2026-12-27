@@ -73,10 +73,13 @@ instance : FromJson Operation := ⟨Operation.fromJsonImpl⟩
 /-- `Patch for Shop, version 2.`, its description, then its operations, a
   blank line before each. -/
 structure Patch where
+  /-- The name of the model. -/
   model : String
+  /-- The version of the model, as its first line says. -/
   version : Int
-  /-- The model's description, set or replaced. -/
+  /-- The model's description, set or replaced. Null to leave it as it is. -/
   description : Option String
+  /-- Done in this order. -/
   operations : Array Operation
   deriving Repr, BEq, DecidableEq, Inhabited
 
@@ -94,5 +97,45 @@ instance : FromJson Patch where
       version := (← j.getWith fromJson? "version"),
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       operations := (← j.getWith (Json.toArray fromJson?) "operations") }
+
+/-- Why what was asked cannot be done to the model. -/
+structure Refusal where
+  /-- The classes, enumerations and associations of the model it is about,
+    by name; none when it is about no one of them. -/
+  elements : Array String
+  /-- In plain words, for whoever asked. -/
+  reason : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Refusal where
+  toJson x := .obj #[
+    ("elements", (Json.ofArray toJson) x.elements),
+    ("reason", toJson x.reason)]
+
+instance : FromJson Refusal where
+  fromJson? j := do
+    return {
+      elements := (← j.getWith (Json.toArray fromJson?) "elements"),
+      reason := (← j.getWith fromJson? "reason") }
+
+/-- An answer as JSON, for a service that holds an LLM to a JSON Schema:
+  a patch, or why there is none; exactly one of the two. -/
+structure Reply where
+  /-- When what is asked cannot be done: why, and no patch. Otherwise null. -/
+  refusal : Option Refusal
+  /-- The patch that does what is asked. Null with a refusal. -/
+  patch : Option Patch
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Reply where
+  toJson x := .obj #[
+    ("refusal", (Json.ofOption toJson) x.refusal),
+    ("patch", (Json.ofOption toJson) x.patch)]
+
+instance : FromJson Reply where
+  fromJson? j := do
+    return {
+      refusal := (← j.getWith (Json.toOption fromJson?) "refusal"),
+      patch := (← j.getWith (Json.toOption fromJson?) "patch") }
 
 end Qed.Patches

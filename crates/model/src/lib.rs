@@ -117,6 +117,16 @@ pub mod patch_printer;
 #[path = "../../../generated/self/rust/patch_parser.rs"]
 pub(crate) mod patch_parser;
 
+/// Refusals, the answers that say no (step 63b), printed: the printing
+/// grammar `model/grammar/refusal.print.ebnf` compiled by the self cartridge.
+#[rustfmt::skip]
+#[path = "../../../generated/self/rust/refusal_printer.rs"]
+pub mod refusal_printer;
+
+/// Refusals read: the same grammar compiled into a parser.
+#[path = "../../../generated/self/rust/refusal_parser.rs"]
+pub(crate) mod refusal_parser;
+
 /// Questions asked of a model (step 55), generated from
 /// `model/self/questions.tuml`: the forms `qed ask` reads.
 #[path = "../../../generated/self/rust/questions.rs"]

@@ -16,7 +16,8 @@ the one that carries the names of the model a patch changes:
   refuses the wrong ones listed here;
 - on patches broken at random (N for each, always the same ones), no engine
   refuses with the general grammar a text that qed reads; the engines say the
-  same; and the grammar with names accepts nothing the general one refuses.
+  same; and the grammar with names accepts nothing the general one refuses;
+- answers that say no, and free text before the answer (`--free-text`).
 
 Texts the grammar allows and qed's parser refuses are counted by reason, not
 failed: the grammar is wider than the language where a grammar cannot say it.
@@ -180,9 +181,35 @@ class XGrammar:
 ENGINES = [LlamaCpp, LlGuidance, XGrammar]
 
 
-def grammar(qed, form, model=None, start="patch"):
+# An answer that says no, and free text before the answer (step 63b), with the
+# names of the shop. `scripts/check-grammar.py` has more of them.
+REMOVE, NO = "Patch for Shop, version 1.\nRemove Customer.\n", \
+    "This cannot be done to Order and Customer, because:\n> The model says nothing of it.\n"
+ANSWER = "Answer to qed:\n"
+SAYING_NO = [
+    ("a refusal", NO, True),
+    ("a refusal without names", "This cannot be done, because:\n> No.\n", True),
+    ("a refusal without a reason", "This cannot be done, because:\n", False),
+    ("a refusal about what the model has not", "This cannot be done to Battery, because:\n> No.\n", False),
+    ("a patch then a refusal", REMOVE + NO, False),
+]
+FREE_TEXT = [
+    ("the answer alone", ANSWER + REMOVE, True),
+    ("free text, then a patch", "The customer goes: it's unused.\n\n" + ANSWER + REMOVE, True),
+    ("free text, then a refusal", "Hmm.\n  Answer to qed: \t\n" + NO, True),
+    ("the delimiter inside lines of the free text",
+     'I end with "Answer to qed:".\n> Answer to qed:\nAnswer to qed: soon\nAnswer to\n' + ANSWER + REMOVE, True),
+    ("a draft in the free text", REMOVE + "No.\n" + ANSWER + NO, True),
+    ("no delimiter", "Here it is.\n" + REMOVE, False),
+    ("the delimiter twice", ANSWER + "So:\n" + ANSWER + REMOVE, False),
+    ("free text after the answer", ANSWER + REMOVE + "It does what was asked.\n", False),
+    ("nothing after the delimiter", "Hmm.\n" + ANSWER, False),
+]
+
+
+def grammar(qed, form, model=None, start="patch", flags=()):
     names = ["--vocabulary", model] if model else []
-    return subprocess.run([qed, "grammar", start, "--format", form, *names],
+    return subprocess.run([qed, "grammar", start, "--format", form, *names, *flags],
                           check=True, capture_output=True, text=True).stdout
 
 
@@ -371,6 +398,9 @@ def main():
         for at in range(0, len(whole), 10):
             keys.append((engine.name, "a model", whole[at:at + 10]))
             tasks.append((n, text, [t for _, t in whole[at:at + 10]]))
+        for cases, flags in [(SAYING_NO, []), (FREE_TEXT, ["--free-text"])]:
+            keys.append((engine.name, "an answer", cases))
+            tasks.append((n, grammar(qed, engine.format, SHOP, flags=flags), [t for _, t, _ in cases]))
     with multiprocessing.Pool() as pool:
         answers = pool.map(judge, tasks, chunksize=1)
 
@@ -382,6 +412,9 @@ def main():
         elif model == "a model":
             failures += [f"{engine} refuses {m} at {where(t, a)}"
                          for (m, t), a in zip(group, answer) if a is not None]
+        elif model == "an answer":
+            failures += [f"{engine} {'refuses' if ok else 'accepts'} {label}"
+                         for (label, _, ok), a in zip(group, answer) if (a is None) != ok]
         else:
             for i, a in zip(group, answer):
                 said[i, model is not None][engine] = a

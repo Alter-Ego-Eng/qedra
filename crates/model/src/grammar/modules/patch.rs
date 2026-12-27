@@ -6,7 +6,7 @@ use super::*;
 pub(super) fn module(vocabulary: Option<&Model>) -> Module {
     Module {
         name: "patch",
-        uses: &["description", "operation"],
+        uses: &["description", "operation", "refusal"],
         rules: vec![("patch", patch_rule(vocabulary))],
     }
 }
@@ -84,7 +84,7 @@ fn patch_rule(vocabulary: Option<&Model>) -> G {
         Some(m) => (lit(&m.name), lit(&m.version.to_string())),
         None => (r("UPPER"), r("NUMBER")),
     };
-    seq(vec![
+    let patch = seq(vec![
         lit("Patch"),
         lit("for"),
         name,
@@ -94,7 +94,30 @@ fn patch_rule(vocabulary: Option<&Model>) -> G {
         lit("."),
         d(),
         plus(r("operation")),
-    ])
+    ]);
+    alt(vec![patch, r("refusal")])
+}
+
+/// The answer that says no (step 63b), as `model/grammar/refusal.print.ebnf`
+/// writes it: it names what a patch may remove, if anything.
+fn refusal_rule(vocabulary: Option<&Model>) -> G {
+    let named = vocabulary.is_none_or(|m| {
+        !(m.classes.is_empty()
+            && m.enums.is_empty()
+            && m.associations.is_empty()
+            && m.instances.is_empty())
+    });
+    let to = named.then(|| {
+        opt(seq(vec![
+            lit("to"),
+            r("removable"),
+            star(seq(vec![lit("and"), r("removable")])),
+        ]))
+    });
+    let parts = [Some(phrase("This cannot be done")), to];
+    let mut parts: Vec<G> = parts.into_iter().flatten().collect();
+    parts.extend([phrase(", because :"), r("description")]);
+    seq(parts)
 }
 
 fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
@@ -161,6 +184,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
         ]));
     }
     let mut rules = vec![
+        ("refusal", refusal_rule(vocabulary)),
         ("operation", alt(operations)),
         (
             "patch_declaration",

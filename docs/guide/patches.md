@@ -224,6 +224,22 @@ exactly the patched model; otherwise the whole model is printed in
 canonical form. Moves, review pages and `qed fmt` pair declarations the same
 way.
 
+## Saying no
+
+Whoever is asked for a patch may answer that the change cannot be done, in
+the language of patches (step 63b):
+
+```tpatch
+This cannot be done to Order and Customer, because:
+> The model does not say who approves a refund: a customer or a clerk?
+```
+
+`This cannot be done, because:` names nothing in particular; the names, if
+any, are classes, enumerations, associations or instances of the model. It is
+an answer for [the change loop](change-loop.md#saying-no), not a patch: `qed
+apply` changes nothing, says what it is with its reason, and exits with
+status 3.
+
 ## Errors
 
 Errors in a patch point into the patch (`patch line 4, column 5`). When a
@@ -246,7 +262,8 @@ engine that supports grammar-constrained decoding. With
 `--vocabulary shop.tuml`, the header must name the model and its version, and
 everything a patch removes or replaces must be an element of the model: the
 grammar itself rules out targets that do not exist. New names (in `Add:`) stay
-free. See the [command line](cli.md).
+free. `--free-text` lets the LLM [think first](../reference/grammar.md#free-text-first).
+See the [command line](cli.md).
 
 | Engine | Format | How to load it |
 | --- | --- | --- |
@@ -259,3 +276,74 @@ they accept every patch of qed's repository and refuse the same broken ones.
 A text they let through follows the grammar; that it reads, applies and passes
 the gate is still for `qed apply` or `qed change` to say
 ([what the exports leave out](../reference/grammar.md#exports-for-constrained-decoding)).
+
+## A patch as JSON
+
+Some LLM services do not take a grammar, only a JSON Schema the answer must follow.
+For them a patch can be written as data:
+
+```json
+{
+  "refusal": null,
+  "patch": {
+    "model": "Shop",
+    "version": 1,
+    "description": null,
+    "operations": [
+      {"Addition": {"declarations": ["An Order has:\n  - refunded amount: decimal"]}},
+      {"RemovalOfItems": {
+        "target": "state machine Lifecycle for an Order",
+        "items": ["on cancel, Placed becomes Cancelled"]
+      }}
+    ]
+  }
+}
+```
+
+`qed grammar patch --format json-schema` prints the schema. It is made from qed's
+own model of patches, [`model/self/patches.tuml`](../../model/self/patches.tuml). With
+`--vocabulary shop.tuml` it also has the model's name and version, and the names of what can be
+removed (an attribute with more than 250 names to choose from stays any text).
+
+The operations are data and the declarations are sentences of the language, one in each
+string, as in the model. So the schema decides which operations there are, what each
+has, and, with a vocabulary, which elements they remove. It does not check the
+sentences: the parser does, as for any patch. If the service takes a grammar, use the
+grammar, which checks both.
+
+An answer has either a `patch` or a `refusal`, which says why there is none: `{"elements": ["Pump"],
+"reason": "The model says nothing of a battery."}`. The other is `null`. qed reads a refusal
+as the sentence it stands for ([saying no](change-loop.md#saying-no)) and changes nothing.
+
+`qed apply`, `qed change`, `qed diff --patch`, `qed rebase`, the MCP server's `apply`,
+`apply_all` and `review` tools and the [library](library.md) take this form wherever they take a
+patch. There is one way through: the JSON is written out as the patch text above, and that text is
+parsed and checked. `qed change` and `qed apply --record` write the text. A problem is reported
+where it is in the JSON, with a [JSON pointer](https://www.rfc-editor.org/rfc/rfc6901) to the
+string, then the line and the column in that string:
+
+```text
+answer.json#/patch/operations/0/Addition/declarations/0:2:22: error: ...
+```
+
+A string that holds a second operation (`"Order.\n\nRemove Customer"`) is refused.
+
+`qed patch answer.json` prints the patch as text, for people to read and to commit;
+`qed patch change.tpatch --format json` prints the JSON of a patch.
+
+### What services accept
+
+The schema keeps to what these services document (read on 2026-12-27; qed's tests call
+none of them):
+
+| | [Claude](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules) | [OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs) | [Gemini](https://aistudio.google.com/docs/structured-output) |
+| --- | --- | --- | --- |
+| Every property required, no others allowed | no others: must be said | both must be said | both can be said |
+| Choice between forms | `anyOf`, not `oneOf` | `anyOf`, not at the root | `anyOf`; `oneOf` is read as `anyOf` |
+| Recursion | refused | accepted | accepted, within limits |
+| `minItems` | 0 or 1 | accepted | enforced |
+| Size | not stated; "too complex" is an error | 10 levels, 5,000 properties, 1,000 enum values | not stated; too large is an error |
+
+So the schema has no `$ref`, `oneOf` or `allOf`, no bounds on numbers, `minItems` of 1 at most,
+an object at the root, and `null` for what is left out. If a service says that the schema is too
+complex, leave out `--vocabulary`.

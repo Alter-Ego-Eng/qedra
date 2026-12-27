@@ -1,0 +1,1 @@
+The adapters read an answer as the model crate does: one definition with the exported grammars (step 63b).

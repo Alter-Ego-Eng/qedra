@@ -1,0 +1,1 @@
+Print the JSON Schema of an answer, and a patch as text or as JSON (step 63a).

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-process-refusal/before.tuml",
+  "change": "Let a source end the change loop with an answer that says the change cannot be done (step 63b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Process, version 1.\n\nReplace:\n  A Change has:\n  > One run of the change loop (`qed change`, step 27): a source proposes\n  > patches for a requested change, qed checks each against the grammar and\n  > the gates, and answers a refused one with every problem, until a patch\n  > passes, the source says that the change cannot be done, or the rounds run\n  > out. The model file is written only once the change is accepted.\n    - round: integer from 0 to 20, initially 0\n      > The rounds proposed so far.\n    - limit: integer from 1 to 20, initially 3\n      > The most rounds the source is given (`--rounds`).\n\nAdd:\n  State machine Progress for a Change:\n    - states: Refused (final)\n    - on refuse, Checking becomes Refused\n      > The proposal is an answer that says no, with its reason (step 63b).\n\n  Requirement \"QED-SRS-6 a refusal is an answer\" for a Change, refining \"QED-SYS-1 a change ends\":\n  > A source may answer that the change cannot be done, and why: the change\n  > ends there, in the round it was given in, with the model unchanged and\n  > the reason told, and is neither accepted nor asked for again.\n    - on refuse, Checking becomes Refused\n    - state Refused\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

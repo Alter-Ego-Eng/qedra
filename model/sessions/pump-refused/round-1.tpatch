@@ -1,0 +1,6 @@
+Patch for Pump, version 1.
+
+Add:
+  State machine Therapy for a Pump:
+    - on top up with volume (integer from 1 to 5000), Running becomes Running, then set the remaining to the remaining plus the volume
+      > The nurse adds volume without stopping the infusion.

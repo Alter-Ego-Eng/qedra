@@ -517,8 +517,8 @@ Query low parts for a Bin with most (integer from 0 to 100):
 A process of qed is a class with a state machine in a self model
 (step 27): the change loop is `Change` in
 [`model/self/process.tuml`](../../model/self/process.tuml), with the rounds
-proposed, their limit, and the states Proposing, Checking, Accepted and
-Abandoned. The gate checks it as any model (every state reachable, the
+proposed, their limit, and the states Proposing, Checking, Accepted,
+Refused and Abandoned. The gate checks it as any model (every state reachable, the
 round within its range, which made the limit's condition say `the round is
 at most 19`). The self cartridge lowers a machine to an enumeration of its
 states and an attribute holding the current one, so the structure and its
@@ -542,7 +542,7 @@ with lists, calls or times are refused for now.
 qed states what it must meet as requirements of its self models (step 27),
 written and checked like any model's ([Requirements and
 traceability](requirements.md)): `QED-SYS-1 a change ends` with
-`QED-SRS-1` and `QED-SRS-2` in `process.tuml`, `QED-SYS-2 well-formed
+`QED-SRS-1`, `QED-SRS-2` and `QED-SRS-6` in `process.tuml`, `QED-SYS-2 well-formed
 models` with `QED-SRS-3` and `QED-SRS-4` in `qed.tuml`, and `QED-SYS-3
 sound state machines` with `QED-SRS-5` in `machines.tuml`. Each names the
 rules, operations, queries, states and transitions that meet it, so the
@@ -856,6 +856,11 @@ describes it, with its declarations printed by the model's grammar, and
 [`model/grammar/patch.print.ebnf`](../../model/grammar/patch.print.ebnf)
 writes its head and operations (`Patch for Shop, version 2.`, `Replace:`,
 `Remove from an Order:`, `Use House and Payments.`).
+
+The same metamodel is the [JSON form of a patch](patches.md#a-patch-as-json)
+(step 63a). The schema an LLM service is given is made from the model's
+classes, multiplicities and descriptions, which are therefore written for the
+LLM that reads them, and the printing grammar turns the JSON into the text.
 
 The same grammar reads patches back (step 56b). The self cartridge
 compiles `patch.print.ebnf` into a parser too

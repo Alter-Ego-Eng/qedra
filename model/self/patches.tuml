@@ -9,10 +9,13 @@ A Patch has:
 > `Patch for Shop, version 2.`, its description, then its operations, a
 > blank line before each.
   - model: text
+    > The name of the model.
   - version: integer
+    > The version of the model, as its first line says.
   - description: optional text
-    > The model's description, set or replaced.
-  - operations: list of Operation
+    > The model's description, set or replaced. Null to leave it as it is.
+  - operations: one or more Operation
+    > Done in this order.
 
 An Operation is abstract.
 > One change a patch makes.
@@ -21,16 +24,19 @@ An Addition is a kind of Operation and has:
 > `Add:` and the declarations added, merged into the elements of the
 > same name.
   - declarations: one or more text
-    > Each as the model's printing grammar prints it.
+    > One declaration each, written as in the model, on the lines it takes:
+    > `An Order has:`, then `  - note: text`.
 
 A Replacement is a kind of Operation and has:
 > `Replace:` and the declarations that replace the elements of the same
 > name.
   - declarations: one or more text
+    > One whole declaration each, written as in the model.
 
 A Change is a kind of Operation and has:
 > `Change:` and instances whose values and links listed replace theirs.
   - declarations: one or more text
+    > One instance each, written as in the model.
 
 A Removal is a kind of Operation and has:
 > `Remove Customer.`, `Remove operation parse level.`, `Remove
@@ -47,6 +53,8 @@ A RemovalOfItems is a kind of Operation and has:
     > As written: `an Order`, `Courtyard`, `state machine Lifecycle for
     > an Order`.
   - items: one or more text
+    > Without the `-`: `item count`, `Rule "non negative total"`, `state
+    > Shipped`, `on cancel, Placed becomes Cancelled`.
 
 A Use is a kind of Operation and has:
 > `Use House and Payments.`: models of the directory the model then
@@ -69,3 +77,23 @@ An Original is a kind of Operation and has:
 > the patch only names what did not exist.
   - declarations: list of text
     > Each as it was written in the model.
+
+A Reply has:
+> An answer as JSON, for a service that holds an LLM to a JSON Schema:
+> a patch, or why there is none; exactly one of the two.
+  - refusal: optional Refusal
+    > When what is asked cannot be done: why, and no patch. Otherwise null.
+  - patch: optional Patch
+    > The patch that does what is asked. Null with a refusal.
+
+A Refusal has:
+> The answer that says no, instead of a patch (step 63b): `This cannot be
+> done, because:` and the reason. It is an answer, not an error: whoever is
+> asked for a patch may say that no patch does what is asked. Printed and
+> read by `model/grammar/refusal.print.ebnf`.
+  - elements: list of text
+    > The classes, enumerations, associations and instances of the model it
+    > is about (`This cannot be done to Pump and Alarm, because:`), if it
+    > names any.
+  - reason: text
+    > Why, for the person who asked: free text, never blank.

@@ -86,6 +86,10 @@ jobs:
         run: |
           python3 -m pip install --quiet lark==1.2.2
           python3 scripts/check-grammar.py target/debug/qed
+      - name: Patches as JSON are valid against the schema qed prints, and the same patches read back
+        run: |
+          python3 -m pip install --quiet jsonschema==4.25.1
+          python3 scripts/check-patch-json.py target/debug/qed
       - name: qed's grammars and the printing grammars (Alf, SQL, WIT, C, SystemVerilog, Rust, Python) pass the grammar gate (steps 54a, 54d)
         run: |
           for k in model patch target transformation model/grammar/alf.ebnf; do target/debug/qed grammar $k --check; done

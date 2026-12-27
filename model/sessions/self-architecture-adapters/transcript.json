@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-adapters/before.tuml",
+  "change": "The adapters read an answer as the model crate does: one definition with the exported grammars (step 63b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nChange:\n  The Part Adapters has:\n    - uses: \"crates/model\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

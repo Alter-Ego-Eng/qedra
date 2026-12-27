@@ -164,6 +164,7 @@ The Part Adapters has:
 > Where patches come from: recorded, a command, the Claude Messages API.
   - path: "crates/adapters"
   - making: Handwritten
+  - uses: "crates/model"
 
 The Part SelfCartridge has:
 > Generates qed's IR from its metamodel, the gate's structural rules from

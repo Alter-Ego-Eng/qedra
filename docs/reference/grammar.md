@@ -21,6 +21,19 @@ their grammar (its head and operations are still built in Rust, since they
 name the model a patch changes). The head and operations are also read by a
 parser compiled from their printing grammar (below, step 56b).
 
+A text of the patch language is a patch or a refusal:
+
+```tpatch
+This cannot be done, because:
+> The model says nothing of a battery.
+```
+
+`This cannot be done [to NAME {and NAME}], because:`, then the reason on `>`
+lines, which is not blank ([Saying no](../guide/patches.md#saying-no)). It
+is the class `Refusal` of `model/self/patches.tuml`, printed and read by
+`model/grammar/refusal.print.ebnf`; in the exports it is an alternative of the
+first rule, so that a constrained LLM can still say no.
+
 ## Exports for constrained decoding
 
 `qed grammar model|patch --format ebnf|gbnf|lark` prints the grammar from a
@@ -113,6 +126,20 @@ name in 2^10 ways, and llama.cpp tries every way for each word of its
 vocabulary. The same patch then took it 622 ms a token on average and 7.3 s for
 the worst, against 31 ms and 0.4 s measured under the same load (XGrammar: 85 ms
 against 28).
+
+### Free text first
+
+`qed grammar patch --format gbnf|lark --free-text` exports the grammar of a
+whole answer: any number of lines of free text, the line `Answer to qed:`,
+then the patch or the refusal as above. No line of the free text can be the
+delimiter: the exported pattern leaves its characters one by one, without
+lookahead, which some engines lack. So the grammar's delimiter is the first
+line that is `Answer to qed:`, with spaces around it or not, and that is the
+line `qed change` looks for: both come from
+`crates/model/src/tuml/reply.rs`, and a test compares them on every short
+line. In Lark, the free text and the delimiter are one terminal,
+`FREE_TEXT`. A blank reason (`>` alone) passes the exports and is refused by
+the parser.
 
 **Plain BNF, checked.** `--format bnf` writes the grammar as a model of
 `model/self/grammars.tuml` (step 54a), in JSON: each option, repetition
@@ -360,5 +387,15 @@ machine, enumeration values. Names introduced by `Add:` stay free.
 **Conformance.** CI parses every model, patch and documentation example with
 the Lark export and checks that malformed and out-of-vocabulary inputs are
 rejected (`scripts/check-grammar.py`), and patches in the engines that
-constrain an LLM (above). A JSON-Schema form of patches for hosted
-APIs without CFG support is planned.
+constrain an LLM ([above](#exports-for-constrained-decoding)).
+
+**JSON Schema.** For services that take no grammar, `qed grammar patch --format
+json-schema` prints the schema of [a patch as JSON](../guide/patches.md#a-patch-as-json).
+It comes from the metamodel of patches (`model/self/patches.tuml`: its classes,
+multiplicities and descriptions), from the words that the printing grammar
+`model/grammar/patch.print.ebnf` gives an attribute (`operation`, `query` or
+`requirement`), and with `--vocabulary` from the names in the patch grammar's removal rules. The
+printing grammar turns such JSON into the text of the patch. CI writes every
+patch of the repository as JSON, validates it with the
+[`jsonschema`](https://python-jsonschema.readthedocs.io/) package, and reads the same patch
+back (`scripts/check-patch-json.py`).

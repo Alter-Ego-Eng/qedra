@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-patches-reply/before.tuml",
+  "change": "Let an LLM answer with a patch as data, or say that it cannot be done (step 63a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Patches, version 1.\n\nAdd:\n  A Reply has:\n  > An answer as JSON, for a service that holds an LLM to a JSON Schema:\n  > a patch, or why there is none; exactly one of the two.\n    - refusal: optional Refusal\n      > When what is asked cannot be done: why, and no patch. Otherwise null.\n    - patch: optional Patch\n      > The patch that does what is asked. Null with a refusal.\n\n  A Refusal has:\n  > Why what was asked cannot be done to the model.\n    - elements: list of text\n      > The classes, enumerations and associations of the model it is about,\n      > by name; none when it is about no one of them.\n    - reason: text\n      > In plain words, for whoever asked.\n\nReplace:\n  A Patch has:\n  > `Patch for Shop, version 2.`, its description, then its operations, a\n  > blank line before each.\n    - model: text\n      > The name of the model.\n    - version: integer\n      > The version of the model, as its first line says.\n    - description: optional text\n      > The model's description, set or replaced. Null to leave it as it is.\n    - operations: one or more Operation\n      > Done in this order.\n\n  An Addition is a kind of Operation and has:\n  > `Add:` and the declarations added, merged into the elements of the\n  > same name.\n    - declarations: one or more text\n      > One declaration each, written as in the model, on the lines it takes:\n      > `An Order has:`, then `  - note: text`.\n\n  A Replacement is a kind of Operation and has:\n  > `Replace:` and the declarations that replace the elements of the same\n  > name.\n    - declarations: one or more text\n      > One whole declaration each, written as in the model.\n\n  A Change is a kind of Operation and has:\n  > `Change:` and instances whose values and links listed replace theirs.\n    - declarations: one or more text\n      > One instance each, written as in the model.\n\n  A RemovalOfItems is a kind of Operation and has:\n  > `Remove from an Order:` and the items removed, one per line after `-`.\n    - target: text\n      > As written: `an Order`, `Courtyard`, `state machine Lifecycle for\n      > an Order`.\n    - items: one or more text\n      > Without the `-`: `item count`, `Rule \"non negative total\"`, `state\n      > Shipped`, `on cancel, Placed becomes Cancelled`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

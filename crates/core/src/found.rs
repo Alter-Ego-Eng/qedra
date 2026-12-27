@@ -4,6 +4,7 @@
 use qed_model::ir::{Diagnostic, Model, Severity};
 use qed_model::lexicon::Lexicon;
 use qed_model::tuml;
+use qed_model::tuml::patch_json::Places;
 use serde_json::{Value, json};
 
 use crate::Error;
@@ -17,6 +18,8 @@ pub struct Unread {
     /// The model's name and text.
     pub model: (String, String),
     pub patch: Option<(String, String)>,
+    /// Where the parts of the patch are in the JSON it was written as.
+    pub places: Option<Places>,
 }
 
 impl Unread {
@@ -25,6 +28,7 @@ impl Unread {
             problems,
             model: (file.to_string(), text.to_string()),
             patch: None,
+            places: None,
         }
     }
 
@@ -33,6 +37,7 @@ impl Unread {
             problems: &self.problems,
             model: (&self.model.0, &self.model.1),
             patch: self.patch.as_ref().map(|(f, t)| (f.as_str(), t.as_str())),
+            places: self.places.as_ref(),
             lexicon,
         }
     }
@@ -112,6 +117,19 @@ impl Found {
     pub fn gate(answer: Option<Vec<Diagnostic>>, sources: &Sources<'_>) -> Found {
         let asked = Asked::of(&answer);
         Found::located(answer.unwrap_or_default(), asked, sources)
+    }
+
+    /// Tells the places in the patch `file` by where they are in the JSON it
+    /// was written as.
+    pub fn place_in(&mut self, file: &str, places: &Places) {
+        for l in self.locations.iter_mut().flatten() {
+            if l.file == file {
+                (l.file, l.line, l.column) = report::placed(places, file, l.line, l.column);
+            }
+        }
+        for u in self.unread.iter_mut().filter(|u| u.patch.is_some()) {
+            u.places = Some(places.clone());
+        }
     }
 
     /// Whether no error was found; it says nothing of a gate not asked.

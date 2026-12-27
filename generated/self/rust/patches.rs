@@ -15,6 +15,8 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "Patch",
     "Operation",
+    "Reply",
+    "Refusal",
 ];
 
 /// `Patch for Shop, version 2.`, its description, then its operations, a
@@ -22,10 +24,13 @@ pub const DECLARED: &[&str] = &[
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Patch {
+    /// The name of the model.
     pub model: String,
+    /// The version of the model, as its first line says.
     pub version: i64,
-    /// The model's description, set or replaced.
+    /// The model's description, set or replaced. Null to leave it as it is.
     pub description: Option<String>,
+    /// Done in this order.
     pub operations: Vec<Operation>,
 }
 
@@ -63,4 +68,26 @@ pub enum Operation {
     /// since. Tools write it; `Written against nothing it names.` when
     /// the patch only names what did not exist.
     Original { declarations: Vec<String> },
+}
+
+/// An answer as JSON, for a service that holds an LLM to a JSON Schema:
+/// a patch, or why there is none; exactly one of the two.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Reply {
+    /// When what is asked cannot be done: why, and no patch. Otherwise null.
+    pub refusal: Option<Refusal>,
+    /// The patch that does what is asked. Null with a refusal.
+    pub patch: Option<Patch>,
+}
+
+/// Why what was asked cannot be done to the model.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Refusal {
+    /// The classes, enumerations and associations of the model it is about,
+    /// by name; none when it is about no one of them.
+    pub elements: Vec<String>,
+    /// In plain words, for whoever asked.
+    pub reason: String,
 }

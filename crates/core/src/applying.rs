@@ -4,7 +4,8 @@
 use qed_model::ir::Model;
 use qed_model::library::Conflict;
 use qed_model::merging::Takes;
-use qed_model::tuml::{self, moving, original};
+use qed_model::patches::Refusal;
+use qed_model::tuml::{self, moving, original, patch_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -12,7 +13,7 @@ use crate::conflicts;
 use crate::contract::Run;
 use crate::found::{Asked, Found, Unread};
 use crate::gate::Tools;
-use crate::report::{Format, Sources};
+use crate::report::{self, Format, Sources};
 use crate::{Error, Result, Workspace, merging};
 use qed_model::clock;
 
@@ -59,6 +60,8 @@ pub struct Applied {
     pub conflicts: Vec<Conflict>,
     /// The patch with what it was written against, once it reads.
     pub patch: Option<String>,
+    /// The answer that says no, when it is one and not a patch.
+    pub refusal: Option<Refusal>,
 }
 
 impl Applied {
@@ -99,7 +102,8 @@ pub struct Options {
 }
 
 /// Apply the patch in `patch_text`, called `patch_file`, to a model. Nothing
-/// is written: the texts are in the result.
+/// is written: the texts are in the result. A patch written as JSON is
+/// applied in words, and its problems are told by their place in the JSON.
 pub fn apply(
     ws: &Workspace,
     model_file: &str,
@@ -108,7 +112,68 @@ pub fn apply(
     tools: &Tools<'_>,
     notes: &mut Notes,
 ) -> Result<Applied> {
+    let written = match patch_json::read(patch_text) {
+        Ok(w) => w,
+        Err(e) => {
+            let mut out = nothing(model_file, &[]);
+            out.found = Found::unread(Unread {
+                problems: vec![e],
+                model: (model_file.to_string(), String::new()),
+                patch: Some((patch_file.to_string(), patch_text.to_string())),
+                places: None,
+            });
+            return Ok(out);
+        }
+    };
+    let Some(places) = &written.places else {
+        // In words from here on: a refusal may have come as JSON.
+        let patch = (patch_file, written.text.as_str());
+        return apply_text(ws, model_file, patch, options, tools, notes);
+    };
+    let patch = (patch_file, written.text.as_str());
+    let result = apply_text(ws, model_file, patch, options, tools, notes);
+    for c in &mut notes.corrections {
+        let (at, line, column) = report::placed(places, "", c.line, c.column);
+        (c.line, c.column) = (line, column);
+        c.title = format!("{}: {}", at.trim_start_matches('#'), c.title);
+    }
+    let mut out = result?;
+    out.run.set("corrections", json!(notes.corrections));
+    out.found.place_in(patch_file, places);
+    Ok(out)
+}
+
+/// The result of a patch before anything is found.
+fn nothing(model_file: &str, corrections: &[Correction]) -> Applied {
+    let mut run = Run::new("apply", model_file);
+    run.set("applied", json!(false));
+    run.set("corrections", json!(corrections));
+    run.set("conflicts", json!([]));
+    Applied {
+        run,
+        found: Found::default(),
+        texts: Vec::new(),
+        model: None,
+        page: None,
+        moved: None,
+        conflicts: Vec::new(),
+        patch: None,
+        refusal: None,
+    }
+}
+
+fn apply_text(
+    ws: &Workspace,
+    model_file: &str,
+    (patch_file, patch_text): (&str, &str),
+    options: Options,
+    tools: &Tools<'_>,
+    notes: &mut Notes,
+) -> Result<Applied> {
     let mut patch_text = patch_text.to_string();
+    if let Some(Ok(refusal)) = tuml::reply::refusal(&patch_text) {
+        return says_no(ws, model_file, (patch_file, patch_text), refusal);
+    }
     let model_text = match ws.text_if_any(model_file)? {
         Some(text) => text,
         None => {
@@ -133,20 +198,7 @@ pub fn apply(
             .collect();
         patch_text = fixed;
     }
-    let mut run = Run::new("apply", model_file);
-    run.set("applied", json!(false));
-    run.set("corrections", json!(notes.corrections));
-    run.set("conflicts", json!([]));
-    let mut out = Applied {
-        run,
-        found: Found::default(),
-        texts: Vec::new(),
-        model: None,
-        page: None,
-        moved: None,
-        conflicts: Vec::new(),
-        patch: None,
-    };
+    let mut out = nothing(model_file, &notes.corrections);
     if let Ok(Some(mv)) = moving::of_patch(&patch_text) {
         return apply_move(ws, model_file, &model_text, mv, out, tools);
     }
@@ -179,6 +231,7 @@ pub fn apply(
                 problems,
                 model: (model_file.to_string(), model_text),
                 patch: Some((patch_file.to_string(), patch_text)),
+                places: None,
             });
             return Ok(out);
         }
@@ -219,6 +272,39 @@ pub fn apply(
     out.accept(vec![(model_file.to_string(), text)], model)?;
     out.run.set("patch", json!(out.patch));
     Ok(out)
+}
+
+/// What applying an answer that says no gives (step 63b): nothing is
+/// applied, and the one problem says what the text is. The refusal is an
+/// object of the result, so that a program need not read the message.
+fn says_no(
+    ws: &Workspace,
+    model_file: &str,
+    (patch_file, text): (&str, String),
+    refusal: Refusal,
+) -> Result<Applied> {
+    let mut run = Run::new("apply", model_file);
+    run.set("applied", json!(false));
+    run.set("corrections", json!([]));
+    run.set("conflicts", json!([]));
+    run.set("refusal", json!(refusal));
+    let model_text = ws.text_if_any(model_file)?.unwrap_or_default();
+    Ok(Applied {
+        run,
+        found: Found::unread(Unread {
+            problems: tuml::patch_problems(&text),
+            model: (model_file.to_string(), model_text),
+            patch: Some((patch_file.to_string(), text)),
+            places: None,
+        }),
+        texts: Vec::new(),
+        model: None,
+        page: None,
+        moved: None,
+        conflicts: Vec::new(),
+        patch: None,
+        refusal: Some(refusal),
+    })
 }
 
 /// A patch whose elements have changed since it was written: what it makes of
@@ -369,6 +455,7 @@ fn new_model(model_file: &str, patch_text: &str) -> Result<(String, String)> {
 /// The patch with what it was written against, the text `base` of the model
 /// called `file`: what it changes, and what it relies on.
 pub fn record(ws: &Workspace, file: &str, base: &str, patch: &str) -> Result<String> {
+    let patch = &*patch_json::text_of(patch);
     let used = used_with_patch(ws, file, base, patch).unwrap_or_default();
     let relied = qed_model::merging::relied(base, patch, &used);
     original::with_original(base, patch, &relied).map_err(|e| Error::unread(e.to_string()))

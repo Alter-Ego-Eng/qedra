@@ -1,0 +1,8 @@
+This cannot be done to Pump, because:
+> A volume that is never refused contradicts the pump's own maximum: what is
+> delivered and what remains add up to at most 500 ml, by the rule "never more
+> than programmed", which SRS-1 asks for. Adding 500 ml to a pump that has
+> some left goes past it.
+>
+> Either the pump may refuse a volume that does not fit (`if the remaining is
+> at most ...`), or the maximum is to be raised: which of the two is meant?
