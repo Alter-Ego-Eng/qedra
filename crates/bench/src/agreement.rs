@@ -41,6 +41,7 @@ fn models(part: &str, language: Language) -> &'static [&'static str] {
             "model/domain/pump.tuml",
             "model/domain/sampler.tuml",
             "model/domain/probe.tuml",
+            "model/fixtures/rounds.tuml",
             "model/fixtures/basket.tuml",
             "model/fixtures/pool.tuml",
             "model/fixtures/governor.tuml",
@@ -266,6 +267,7 @@ impl<'a> Trial<'a> {
         let limits = Limits {
             jobs: 1,
             covers: false,
+            first: true,
             ..Limits::default()
         };
         let reports = match agreement::agree(self.model, &self.code(dir.to_path_buf()), &limits) {

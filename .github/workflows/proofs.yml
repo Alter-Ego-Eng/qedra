@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["models", "--part faults --target c", "--part faults --target hardware", "--part slips --target c", "--part slips --target hardware", "--part habits"]
+        part: ["models", "--part faults --target c", "--part faults --target hardware", "--part slips --model pump", "--part slips --model probe", "--part slips --model governor --sample 15", "--part habits"]
     steps:
       - uses: actions/checkout@v4
         with:

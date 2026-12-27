@@ -134,14 +134,63 @@ something may be wrong, not that it is.
 
 ## In CI
 
-Every change tries a sample, moved by the run's number: up to four faults of each
+Every change proves that the targets agree on five models, and tries a sample of the pump's faults and slips.
+It also tries a sample against the contracts, moved by the run's number: up to four faults of each
 kind in the circuits, and one of each kind in the pump's C. The workflow `proofs` tries all of them
 each week, and on demand; it fails if one is found by nobody.
 
+## The targets agree
+
+`qed agree` ([guide](../guide/agreement.md), step 62c) proves that the C and the circuit
+do what the model says, and so the same as each other. Measured on 2026-12-27, in the solver's own
+steps (z3's `rlimit-count`: the same on every machine) and its memory:
+
+@COST@
+
+`qed-bench agreement` measures what that proof finds:
+
+```sh
+cargo build -p qedra-bench
+target/debug/qed-bench agreement --model pump --sample 3     # a sample
+target/debug/qed-bench agreement --part faults --out faults.json
+target/debug/qed-bench agreement --report docs/benchmarks/results/agreement.json
+```
+
+**Faults of the model's procedures**, the list above and the governor's
+(`model/fixtures/governor.tuml`). The proof must refuse those that change the behaviour and accept
+the others; which are which is known from another proof, on the procedures alone (`equivalence.rs`).
+The two agree on every one:
+
+@FAULTS@
+
+Among them are the 18 faults of the C that Frama-C's proof accepts.
+
+**Slips of a printer**: mistakes made at one place of the printed text, after everything the
+model and the transformations decide. "Not read": gcc, CBMC or Yosys refuses the text. "Accepted" is proved
+to do the same (`status = PUMP_NOT_ALLOWED;` left out where it already is). On the C, the tests derived from the model
+judge each one again: they show none of those accepted, and miss @UNSEEN@ of those refused.
+
+@SLIPS@
+
+**What a wrong printer writes everywhere**, in the code and in its contracts
+alike (the pump). Here the proof of one target alone, Frama-C's or the formal check of the circuit, has the
+same mistake in what it is asked to prove:
+
+@HABITS@
+
+@HABITWORDS@
+
+Raw results: [`agreement.json`](results/agreement.json).
+
+**What the comparison found in ourselves.** The first version of the proof accepted a C in which two
+answers had one code (`PUMP_OUT_OF_RANGE = 1`, the code of `PUMP_INVALID_ARGUMENT`): it read codes by their names.
+The derived tests showed three such slips; it now asks that no two names have one code. The
+governor showed that `qed conform` did not compile its driver for names that C reserves.
+No disagreement between the C and the SystemVerilog was found.
+
 ## What this does not measure
 
-- Faults of a printer: the mistake is made before printing. The tests run
-  the printed code, and a comparison of the targets with each other
-  is [step 62c](../roadmap/62-proofs-that-say-enough.md).
+- Faults of the parser, of the bounded view and of the transformation to procedures, which the targets and
+  their judges share; the Lean gate and the interpreter look at those.
 - Two mistakes at once, and mistakes outside the list.
 - `no_std` Rust, which has tests and no proofs (step 62d).

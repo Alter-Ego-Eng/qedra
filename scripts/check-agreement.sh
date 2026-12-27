@@ -92,6 +92,7 @@ slip "C: two states with one code" embedded $pump $c/pump.h "PUMP_THERAPY_ALARME
 slip "C: an answer nothing here gives, with the code of another" embedded $pump $c/pump.h "PUMP_RULE_BROKEN," "PUMP_RULE_BROKEN = 4,"
 slip "C: a loop one short" embedded $governor $c/governor.c "position < 4U" "position < 3U"
 slip "C: a loop that does not end" embedded $governor $c/governor.c "position++" "position += 0U"
+slip "C: a loop past the end of the array, in every run" embedded $governor $c/governor.c "position < 4U; position++" "position <= 4U; position++"
 slip "C: a null pointer not looked for" embedded $pump $c/pump.c "if (self == NULL) {" "if (false) {"
 slip "SystemVerilog: a cast too narrow" hardware $pump $sv/pump.sv "13'(" "12'("
 slip "SystemVerilog: a register without its sign" hardware $governor $sv/governor.sv "logic signed [5:0] offset," "logic [5:0] offset,"

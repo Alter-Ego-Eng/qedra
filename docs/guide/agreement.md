@@ -124,7 +124,7 @@ long lists cost the most ([measured](../benchmarks/proofs.md#the-targets-agree))
 pump, the badge and the governor (`model/fixtures/governor.tuml`: values below zero, lists of truth
 values, names the languages reserve, two machines) for both targets, and the probe and the pool,
 which only the C accepts;
-`--all` adds the sampler for both, and four more models for the C, each week in the workflow `proofs`. It ends with a self-test: sixteen slips of a printer,
+`--all` adds the sampler for both, and four more models for the C, each week in the workflow `proofs`. It ends with a self-test: seventeen slips of a printer,
 made in the text of the code (a cast too narrow, two states with one code, a register that never
 loads, …), must each be refused, with a case.
 `qed-bench agreement` makes hundreds

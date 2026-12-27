@@ -98,11 +98,15 @@ fn asked(
         .zip(&formulas)
         .map(|(q, formula)| {
             let given = |label: &str| q.gives.iter().any(|g| g == label);
+            let script = completed(formula, &q.story, &q.story.as_expected(given));
+            let returns = !script
+                .as_ref()
+                .is_ok_and(|s| s.ends_with(super::NEVER_RETURNS));
             Ask {
                 what: q.what.clone(),
-                script: completed(formula, &q.story, &q.story.as_expected(given)),
+                script,
                 story: &q.story,
-                gives: &q.gives,
+                gives: if returns { &q.gives } else { &[] },
             }
         })
         .collect();
@@ -291,6 +295,10 @@ fn completed(formula: &str, story: &Story, same: &str) -> Result<String, String>
             meant = true;
             out.push_str(&story.text);
         }
+    }
+    if meant && !formula.contains(&format!("{UNKNOWN}same_")) {
+        out.push_str(super::NEVER_RETURNS);
+        return Ok(out);
     }
     if meant && compares && (allows || story.inputs.is_empty()) {
         Ok(out)

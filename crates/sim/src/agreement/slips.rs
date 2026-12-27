@@ -303,7 +303,11 @@ pub fn habits(text: &str, language: Language) -> Vec<Slip> {
         (new != text).then(|| Slip {
             kind,
             line: 0,
-            what: format!("`{}` written for `{}`", to.trim(), from.trim()),
+            what: if to.is_empty() {
+                format!("`{from}` left out")
+            } else {
+                format!("`{}` written for `{}`", to.trim(), from.trim())
+            },
             text: new,
         })
     });

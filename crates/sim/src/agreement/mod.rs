@@ -48,6 +48,9 @@ pub struct Limits {
     pub jobs: usize,
     /// Whether to ask for a run through every transition.
     pub covers: bool,
+    /// Whether one difference is enough: then the questions left are not
+    /// asked, and are answered as not known.
+    pub first: bool,
     /// Where to write each question, for another solver or for a reader.
     pub keep: Option<PathBuf>,
 }
@@ -59,6 +62,7 @@ impl Default for Limits {
             time: Duration::from_secs(1200),
             jobs: std::thread::available_parallelism().map_or(4, usize::from),
             covers: true,
+            first: false,
             keep: None,
         }
     }
@@ -722,6 +726,11 @@ impl Answer {
     }
 }
 
+/// The end of a formula in which the code never comes to its answer: CBMC
+/// found a loop that always goes on, or an access that is always wrong. The
+/// formula then asks for that alone, and no answer proves anything.
+const NEVER_RETURNS: &str = "; the code never returns\n";
+
 /// A question ready for the solver.
 struct Ask<'a> {
     what: String,
@@ -742,7 +751,10 @@ fn decide(class: &str, target: &str, asks: &[Ask<'_>], limits: &Limits) -> Vec<C
         let many = each.len();
         cases.extend(each.into_iter().enumerate().map(|(i, c)| (k, i, many, c)));
     }
+    // Short lists first: a case that differs is found soonest there.
+    cases.sort_by_key(|(_, i, _, _)| *i);
     // One case that differs is enough: the others are left.
+    let over = AtomicBool::new(false);
     let settled: Vec<AtomicBool> = asks.iter().map(|_| AtomicBool::new(false)).collect();
     let answers = parallel(limits.jobs, &cases, |(k, i, many, case)| {
         let ask = &asks[*k];
@@ -753,6 +765,9 @@ fn decide(class: &str, target: &str, asks: &[Ask<'_>], limits: &Limits) -> Vec<C
         if settled[*k].load(Ordering::Relaxed) {
             return None;
         }
+        if limits.first && over.load(Ordering::Relaxed) {
+            return Some((*k, Answer::none("not asked".into())));
+        }
         let mut name = format!("{class} {target} {}", ask.what);
         if *many > 1 {
             name.push_str(&format!(" {i}"));
@@ -761,6 +776,7 @@ fn decide(class: &str, target: &str, asks: &[Ask<'_>], limits: &Limits) -> Vec<C
         let a = ask_solver(&name, &script, &ask.story.values(), limits);
         if a.said == Ok(true) {
             settled[*k].store(true, Ordering::Relaxed);
+            over.store(true, Ordering::Relaxed);
         }
         Some((*k, a))
     });
@@ -779,9 +795,19 @@ fn decide(class: &str, target: &str, asks: &[Ask<'_>], limits: &Limits) -> Vec<C
         claim.memory = claim.memory.max(a.memory);
         let given = |label: &str| asks[k].gives.iter().any(|g| g == label);
         match a.said {
+            Ok(false)
+                if asks[k]
+                    .script
+                    .as_ref()
+                    .is_ok_and(|s| s.ends_with(NEVER_RETURNS)) =>
+            {
+                claim.outcome = Outcome::Unknown("no run of the code returns".into());
+            }
             Ok(false) => {}
             Ok(true) => claim.outcome = Outcome::Differs(asks[k].story.case(&a.values, given)),
-            Err(why) if claim.outcome == Outcome::Proved => claim.outcome = Outcome::Unknown(why),
+            Err(why) if claim.outcome == Outcome::Proved => {
+                claim.outcome = Outcome::Unknown(why);
+            }
             Err(_) => {}
         }
     }
