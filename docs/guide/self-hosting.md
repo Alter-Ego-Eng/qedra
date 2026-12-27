@@ -857,6 +857,11 @@ describes it, with its declarations printed by the model's grammar, and
 writes its head and operations (`Patch for Shop, version 2.`, `Replace:`,
 `Remove from an Order:`, `Use House and Payments.`).
 
+The same metamodel is the [JSON form of a patch](patches.md#a-patch-as-json)
+(step 63a). The schema an LLM service is given is made from the model's
+classes, multiplicities and descriptions, which are therefore written for the
+LLM that reads them, and the printing grammar turns the JSON into the text.
+
 The same grammar reads patches back (step 56b). The self cartridge
 compiles `patch.print.ebnf` into a parser too
 (`generated/self/rust/patch_parser.rs`, one function per rule): it reads

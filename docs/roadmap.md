@@ -9,7 +9,7 @@ Milestone 0, an end-to-end vertical slice. Plan document:
 | 2 | `.tuml` language: parser, canonical printer, errors | done (error recovery and completion sets added in step 10) |
 | 3 | Lean gate: specifications, checks, soundness proofs | done (22 rules with the range rules; more per domain pack) |
 | 4 | `self` cartridge; fixed point against the seed | done |
-| 5 | Patches in the same language; grammar export | done (patch `fmt` and JSON-Schema form planned) |
+| 5 | Patches in the same language; grammar export | done; the JSON-Schema form of a patch in step 63a (2026-12-27) |
 | 5b | Descriptions on every element; `qed context` detail levels | done (parameters with operations) |
 | 6 | Mermaid diagrams (descriptions as tooltips), review diffs, documentation pages | done |
 | 7 | MDA lowering for `local` and `cloud`; platform gate | done (PSM metamodel self-hosted; 8 platform rules proved sound) |

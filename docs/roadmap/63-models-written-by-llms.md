@@ -11,6 +11,16 @@ are untested, and one is a risk.
   at pinned versions, and must accept every patch of the repository and refuse the broken
   ones. Today only qed's own tests and one Lark check read them. Then the JSON-Schema form of
   a patch (planned since step 5), for services that constrain by schema only.
+  - **The JSON-Schema form: done (2026-12-27).** `qed grammar patch --format json-schema
+    [--vocabulary MODEL]`, from `model/self/patches.tuml`: the operations of a patch are data, its
+    declarations are sentences in strings. The whole metamodel as data was not chosen:
+    a condition is a recursive structure, which Claude's service refuses, and people
+    would no longer read what the LLM wrote. The answer has room for a refusal
+    (63b). It is read wherever a patch is, by printing it as text; problems point into the
+    JSON; `qed patch` prints either form. CI validates every patch of the repository
+    with an independent validator ([guide](../guide/patches.md#a-patch-as-json)). Left: no service has been
+    called with the schema (63c needs a budget), the Claude source of `qed change`
+    does not send it, and `qed fix --patch` takes only the text form.
 - **63b. Room to think and to refuse.** A model forced into a grammar from its first word can
   neither reason nor say no. Published work shows both costs: the text a mask lets through is
   not the text the model would have preferred

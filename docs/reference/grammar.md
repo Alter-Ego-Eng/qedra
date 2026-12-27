@@ -311,5 +311,15 @@ machine, enumeration values. Names introduced by `Add:` stay free.
 
 **Conformance.** CI parses every model, patch and documentation example with
 the Lark export and checks that malformed and out-of-vocabulary inputs are
-rejected (`scripts/check-grammar.py`). A JSON-Schema form of patches for hosted
-APIs without CFG support is planned.
+rejected (`scripts/check-grammar.py`).
+
+**JSON Schema.** For services that take no grammar, `qed grammar patch --format
+json-schema` prints the schema of [a patch as JSON](../guide/patches.md#a-patch-as-json).
+It comes from the metamodel of patches (`model/self/patches.tuml`: its classes,
+multiplicities and descriptions), from the words that the printing grammar
+`model/grammar/patch.print.ebnf` gives an attribute (`operation`, `query` or
+`requirement`), and with `--vocabulary` from the names in the patch grammar's removal rules. The
+printing grammar turns such JSON into the text of the patch. CI writes every
+patch of the repository as JSON, validates it with the
+[`jsonschema`](https://python-jsonschema.readthedocs.io/) package, and reads the same patch
+back (`scripts/check-patch-json.py`).

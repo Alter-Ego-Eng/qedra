@@ -69,12 +69,14 @@ the [model is the whole context](../paper/notes.md).
 
 The JSON a command reads holds the `round` (1, 2, ...), the `change`, the
 `model` (canonical `.tuml`), the `grammar` (EBNF, with the model's names as
-vocabulary), the `feedback` of the previous round, the `history` of earlier
+vocabulary), the `schema` (the JSON Schema of [the same answer as
+JSON](patches.md#a-patch-as-json), as text, for a service that takes only a schema), the `feedback` of the previous round, the `history` of earlier
 rounds (`patch` and `feedback`), and the prompt qed would send to an LLM:
 `system` and `messages` (user and assistant turns, alternating). The command
 writes the patch; prose before the header and a Markdown fence around it are
 removed, so a model's habit of answering "Here is the patch: ```...```" does no
-harm. Empty output means the source has nothing more to propose.
+harm. It may also write the patch as JSON, by the `schema`; the prompt asks for the
+text form, so tell the LLM to answer with JSON when you use it. Empty output means the source has nothing more to propose.
 
 `scripts/replay-llm.py` is a small example: it answers with recorded patches,
 wrapped as an unconstrained model would.
