@@ -102,6 +102,7 @@
   - [Fault injection](benchmarks/faults.md)
   - [Faults and proofs](benchmarks/proofs.md)
   - [Speed](benchmarks/speed.md)
+  - [Data files read and edited](benchmarks/exchange.md)
   - [Resources of the generated code](benchmarks/resources.md)
   - [SWE-bench and Multi-SWE-bench: the deterministic ceiling](benchmarks/swe-ceiling.md)
   - [Translation of open-source state-machine code](benchmarks/translate.md)

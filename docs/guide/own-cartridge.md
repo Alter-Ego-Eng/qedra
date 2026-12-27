@@ -228,7 +228,9 @@ plan stands.
 
 Only the text is kept, with some 40 bytes for each record and 8 for each
 reference; a record is made into an instance when it is asked for. The figures
-are in [the results](../benchmarks/exchange.md).
+are in [the results](../benchmarks/exchange.md): 50 MB in one to four seconds of
+CPU and 108 MB of memory. A grammar of 300 kinds of records takes 20 seconds to check
+at each run of the command, one of 30 a tenth of a second.
 
 ## Editing without loss
 
