@@ -515,6 +515,8 @@ fn what_firestore_cannot_hold_safely_is_refused() {
         "",
     );
     assert!(r.contains("has no key"), "{r}");
+    let r = refusal("Model M, version 1.\n\nA Hue is one of: Red, Blue.\n", "");
+    assert!(r.contains("nothing to store"), "{r}");
     let r = refusal(
         "Model M, version 1.\n\nA Box has:\n  - code: identifier\n\nA Tag has:\n  - code: identifier\n\nAssociation Labels:\n  - boxes: list of Box\n  - tags: list of Tag\n",
         "",

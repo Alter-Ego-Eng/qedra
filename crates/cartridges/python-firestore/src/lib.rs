@@ -389,6 +389,9 @@ impl Schema {
             .iter()
             .filter(|c| !parts.iter().any(|p| p.class == c.name))
             .collect();
+        if stored.is_empty() {
+            return Err(refuse("the model has no class: nothing to store".into()));
+        }
         for (child, parent) in &parents {
             if !stored.iter().any(|c| &c.id == child) || !stored.iter().any(|c| &c.id == parent) {
                 return Err(unsupported(

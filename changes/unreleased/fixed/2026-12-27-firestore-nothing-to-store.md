@@ -1,0 +1,1 @@
+- `python-firestore` refuses a model without classes, with the reason; it wrote a package Python cannot import.
