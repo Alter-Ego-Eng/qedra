@@ -4,7 +4,7 @@ Programs that build on qed (such as ink, editors and coding agents) call the
 `qed` binary and read its result as JSON. `qed parse`, `qed check`,
 `qed apply`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
-passes and 1 when it does not. The [library](../guide/library.md) gives the
+passes and 1 when it does not (3 when `qed apply` is given a refusal). The [library](../guide/library.md) gives the
 same object, byte for byte, as the `json` of its results.
 
 ```json
@@ -74,6 +74,9 @@ same object, byte for byte, as the `json` of its results.
   written, each also a problem: `{"rule", "element", "property", "sentence",
   "base", "ours", "theirs", "dependents", "changes", "candidates"}`, with `ours` the
   patch's side and `theirs` the model's of now (`null`: not there).
+  Given [an answer that says no](../guide/patches.md#saying-no) instead of a
+  patch: `refusal`, `{"elements", "reason"}`, `applied` and `passes` false,
+  one problem of rule `Read` that says what it is, and the exit status 3.
 - `merge` ([Merging models](../guide/merging.md)): `text`, the merged model, with
   both sides of each conflict between marks (not with `--out`); `conflicts`, as for `apply`,
   with `ours` and `theirs` the two sides as given, and `candidates` what `--take` can take that

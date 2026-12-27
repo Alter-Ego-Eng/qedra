@@ -679,6 +679,12 @@ fn the_generated_change_loop_follows_its_state_machine() {
         !run.propose() && !run.run_out(),
         "an abandoned run stays so"
     );
+    // An answer that says no ends the run (QED-SRS-6 a refusal is an answer).
+    let mut run = Change::initial();
+    assert!(!run.refuse(), "nothing to answer before a proposal");
+    assert!(run.propose() && run.refuse());
+    assert_eq!((run.round, run.progress.clone()), (1, Progress::Refused));
+    assert!(!run.propose() && !run.check(0) && !run.run_out());
     let mut run = Change::initial();
     assert!(run.propose() && run.check(0));
     assert_eq!(run.progress, Progress::Accepted);

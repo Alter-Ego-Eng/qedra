@@ -1,0 +1,26 @@
+Patch for Process, version 1.
+
+Replace:
+  A Change has:
+  > One run of the change loop (`qed change`, step 27): a source proposes
+  > patches for a requested change, qed checks each against the grammar and
+  > the gates, and answers a refused one with every problem, until a patch
+  > passes, the source says that the change cannot be done, or the rounds run
+  > out. The model file is written only once the change is accepted.
+    - round: integer from 0 to 20, initially 0
+      > The rounds proposed so far.
+    - limit: integer from 1 to 20, initially 3
+      > The most rounds the source is given (`--rounds`).
+
+Add:
+  State machine Progress for a Change:
+    - states: Refused (final)
+    - on refuse, Checking becomes Refused
+      > The proposal is an answer that says no, with its reason (step 63b).
+
+  Requirement "QED-SRS-6 a refusal is an answer" for a Change, refining "QED-SYS-1 a change ends":
+  > A source may answer that the change cannot be done, and why: the change
+  > ends there, in the round it was given in, with the model unchanged and
+  > the reason told, and is neither accepted nor asked for again.
+    - on refuse, Checking becomes Refused
+    - state Refused

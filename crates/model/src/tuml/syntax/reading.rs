@@ -20,7 +20,8 @@ use super::{
     Decl, Expected, Ident, MachineItem, Name, Op, Parser, Patch as Syntax, TypeItem, is_upper,
 };
 use crate::patch_parser::{OperationKind, OperationParts, PatchParts};
-use crate::patches::{Operation, Patch};
+use crate::patches::{Operation, Patch, Refusal};
+use crate::refusal_parser::RefusalParts;
 use crate::tuml::Error;
 use crate::tuml::lexer::{self, Pos, Tok, Token};
 
@@ -213,6 +214,15 @@ impl Made for OperationParts {
         };
         r.ops.push(op);
         Ok(r.texts.then(|| self.build()))
+    }
+}
+
+/// A refusal read (step 63b). Its reason is never blank: the lexer refuses
+/// a description without text.
+impl Made for RefusalParts {
+    type Object = Refusal;
+    fn made(self, _r: &mut Reader, _at: Pos) -> Result<Option<Refusal>, Error> {
+        Ok(Some(self.build()))
     }
 }
 
@@ -515,6 +525,24 @@ pub fn read(text: &str) -> Result<Read, Error> {
         spans: r.spans,
         syntax: r.syntax.expect("a patch read"),
     })
+}
+
+/// Reads the refusal of `tokens`, those of `text` (step 63b), with the
+/// parser compiled from `model/grammar/refusal.print.ebnf`.
+pub(crate) fn refusal(text: &str, tokens: &[Token]) -> Result<Refusal, Error> {
+    let mut r = Reader::new(text, tokens, true, false);
+    let refusal = crate::refusal_parser::read(&mut r)?.expect("a refusal is always made");
+    if !r.at_end() {
+        return r.p.error("the end of the refusal");
+    }
+    Ok(refusal)
+}
+
+/// What the parser of refusals tried at the end of `tokens`.
+pub(crate) fn refusal_goes_on(tokens: &[Token]) -> Vec<Expected> {
+    let mut r = Reader::new("", tokens, false, false);
+    let _ = crate::refusal_parser::read(&mut r);
+    r.p.tried(tokens.len() - 1)
 }
 
 /// Reads a patch with the parser compiled from its printing grammar, as

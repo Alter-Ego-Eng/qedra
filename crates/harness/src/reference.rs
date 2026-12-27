@@ -149,11 +149,15 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         }
     };
     let (mut format, mut vocabulary, mut check) = ("ebnf", None, false);
-    let mut certificates = None;
+    let (mut certificates, mut free_text) = (None, false);
     let mut rest = flags.iter();
     while let Some(flag) = rest.next() {
         if *flag == "--check" {
             check = true;
+            continue;
+        }
+        if *flag == "--free-text" {
+            free_text = true;
             continue;
         }
         match (*flag, rest.next()) {
@@ -162,6 +166,12 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
             ("--certificates", Some(dir)) => certificates = Some(*dir),
             _ => return Err(format!("unexpected argument {flag:?}").into()),
         }
+    }
+    if free_text && (start != Start::Patch || !["gbnf", "lark"].contains(&format)) {
+        return Err(
+            "--free-text is for the answers of an LLM: `qed grammar patch --format gbnf|lark --free-text`"
+                .into(),
+        );
     }
     let rules = grammar::rules(start, vocabulary.as_ref());
     let name = format!("{start:?}").to_lowercase();
@@ -180,6 +190,8 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         "json-schema" if start == Start::Patch => grammar::json_schema(vocabulary.as_ref()),
         "json-schema" => return Err("only a patch has a JSON Schema form".into()),
         "ebnf" => grammar::ebnf(&rules),
+        "gbnf" if free_text => grammar::free_text::gbnf_after_free_text(&rules),
+        "lark" if free_text => grammar::free_text::lark_after_free_text(&rules),
         "gbnf" => grammar::gbnf(&rules),
         "lark" => grammar::lark(&rules),
         "bnf" => {

@@ -19,6 +19,7 @@ inductive Progress where
   | Checking
   | Accepted
   | Abandoned
+  | Refused
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Progress where
@@ -27,6 +28,7 @@ instance : ToJson Progress where
     | .Checking => .str "Checking"
     | .Accepted => .str "Accepted"
     | .Abandoned => .str "Abandoned"
+    | .Refused => .str "Refused"
 
 instance : FromJson Progress where
   fromJson?
@@ -34,11 +36,12 @@ instance : FromJson Progress where
     | .str "Checking" => .ok .Checking
     | .str "Accepted" => .ok .Accepted
     | .str "Abandoned" => .ok .Abandoned
+    | .str "Refused" => .ok .Refused
     | _ => .error "expected a Progress"
 
 /-- Every value, in the order of the model. -/
 def Progress.all : _root_.List Progress :=
-  [.Proposing, .Checking, .Accepted, .Abandoned]
+  [.Proposing, .Checking, .Accepted, .Abandoned, .Refused]
 
 /-- The value's name in the model. -/
 def Progress.name : Progress → _root_.String
@@ -46,6 +49,7 @@ def Progress.name : Progress → _root_.String
   | .Checking => "Checking"
   | .Accepted => "Accepted"
   | .Abandoned => "Abandoned"
+  | .Refused => "Refused"
 
 /-- The value's description in the model (empty if it has none). -/
 def Progress.description : Progress → _root_.String
@@ -53,12 +57,13 @@ def Progress.description : Progress → _root_.String
   | .Checking => ""
   | .Accepted => ""
   | .Abandoned => ""
+  | .Refused => ""
 
 /-- One run of the change loop (`qed change`, step 27): a source proposes
   patches for a requested change, qed checks each against the grammar and
   the gates, and answers a refused one with every problem, until a patch
-  passes or the rounds run out. The model file is written only once the
-  change is accepted. -/
+  passes, the source says that the change cannot be done, or the rounds run
+  out. The model file is written only once the change is accepted. -/
 structure Change where
   /-- The rounds proposed so far. -/
   round : Int
@@ -118,6 +123,11 @@ def Change.exhaust (x : Change) : Option Change :=
 /-- Event "run out": the Change after the first transition whose state and condition hold, or none. -/
 def Change.runOut (x : Change) : Option Change :=
   if x.progress = Progress.Proposing then some { x with progress := Progress.Abandoned } else
+  none
+
+/-- Event "refuse": the Change after the first transition whose state and condition hold, or none. -/
+def Change.refuse (x : Change) : Option Change :=
+  if x.progress = Progress.Checking then some { x with progress := Progress.Refused } else
   none
 
 end Qed.Process

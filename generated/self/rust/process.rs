@@ -24,16 +24,18 @@ pub enum Progress {
     Checking,
     Accepted,
     Abandoned,
+    Refused,
 }
 
 impl Progress {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Proposing,
         Self::Checking,
         Self::Accepted,
         Self::Abandoned,
+        Self::Refused,
     ];
 
     /// The value's name in the model.
@@ -43,6 +45,7 @@ impl Progress {
             Self::Checking => "Checking",
             Self::Accepted => "Accepted",
             Self::Abandoned => "Abandoned",
+            Self::Refused => "Refused",
         }
     }
 
@@ -53,6 +56,7 @@ impl Progress {
             Self::Checking => "",
             Self::Accepted => "",
             Self::Abandoned => "",
+            Self::Refused => "",
         }
     }
 }
@@ -60,8 +64,8 @@ impl Progress {
 /// One run of the change loop (`qed change`, step 27): a source proposes
 /// patches for a requested change, qed checks each against the grammar and
 /// the gates, and answers a refused one with every problem, until a patch
-/// passes or the rounds run out. The model file is written only once the
-/// change is accepted.
+/// passes, the source says that the change cannot be done, or the rounds run
+/// out. The model file is written only once the change is accepted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Change {
@@ -133,6 +137,15 @@ impl Change {
     pub fn run_out(&mut self) -> bool {
         if self.progress == Progress::Proposing {
             self.progress = Progress::Abandoned;
+            return true;
+        }
+        false
+    }
+
+    /// Event "refuse": fires the first transition whose state and condition hold; whether one did.
+    pub fn refuse(&mut self) -> bool {
+        if self.progress == Progress::Checking {
+            self.progress = Progress::Refused;
             return true;
         }
         false

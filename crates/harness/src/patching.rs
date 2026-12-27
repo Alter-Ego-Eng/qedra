@@ -117,6 +117,13 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
             }
         }
     }
+    if applied.refusal.is_some() {
+        eprintln!(
+            "qed: {patch_file} is an answer that says no, not a patch; {model_file} is unchanged"
+        );
+        show(&applied.found, flags.format, &applied.run).ok();
+        return Err(Refused.into());
+    }
     if !applied.found.no_error() {
         if !applied.conflicts.is_empty() {
             eprintln!(

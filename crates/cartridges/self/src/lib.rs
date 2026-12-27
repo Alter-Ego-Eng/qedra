@@ -75,6 +75,15 @@ impl Cartridge for SelfCartridge {
                 "rust/patch_parser.rs".to_string(),
                 parser::patches(input.model)?,
             )?;
+            // The answer that says no instead of a patch (step 63b).
+            out.emit(
+                "rust/refusal_printer.rs".to_string(),
+                printer::refusals(input.model)?,
+            )?;
+            out.emit(
+                "rust/refusal_parser.rs".to_string(),
+                parser::refusals(input.model)?,
+            )?;
         }
         // Questions and answers: printed and read by their grammars (step 55).
         if input.model.name == "Questions" {

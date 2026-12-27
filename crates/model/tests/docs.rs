@@ -84,6 +84,12 @@ fn documented_patches_apply_to_the_shop_model() {
     let shop = std::fs::read_to_string(root.join("model/domain/shop.tuml")).unwrap();
     let examples = blocks("tpatch");
     for (at, block) in &examples {
+        // An answer that says no is one, in its canonical form (step 63b).
+        if let Some(r) = tuml::tuml::reply::refusal(block) {
+            let r = r.unwrap_or_else(|e| panic!("{at}: {e:?}"));
+            assert_eq!(tuml::tuml::reply::print(&r).unwrap(), *block, "{at}");
+            continue;
+        }
         // A patch for another model shows how a patch creates a model: it
         // applies to the empty model its header names.
         let header = block.lines().next().unwrap_or_default();

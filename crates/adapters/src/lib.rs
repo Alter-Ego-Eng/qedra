@@ -20,7 +20,6 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde::Serialize;
-use serde_json::Value;
 
 #[cfg(feature = "claude")]
 pub mod claude;
@@ -57,7 +56,7 @@ pub struct Usage {
     pub cache_creation_input_tokens: u64,
 }
 
-/// A proposed patch.
+/// A proposed patch, or the refusal given instead (step 63b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Proposal {
     pub patch: String,
@@ -87,62 +86,11 @@ pub trait PatchSource {
     fn propose(&mut self, request: &Request<'_>) -> Result<Option<Proposal>, SourceError>;
 }
 
-/// The patch in a reply: without a Markdown fence around it and without
-/// text before its header, so that a reply such as "Here is the patch:
-/// ```tpatch ... ```" still yields exactly the patch. Deterministic; nothing
-/// else is rewritten. An answer as JSON is kept as it is.
+/// The answer in a reply, a patch or a refusal, without the free text before
+/// it or the Markdown fence around it: one definition with the exported
+/// grammars ([`qed_model::tuml::reply`]).
 pub fn extract_patch(reply: &str) -> String {
-    if let Some(json) = extract_json(reply) {
-        return json;
-    }
-    let text = reply.replace("\r\n", "\n");
-    let start = text
-        .lines()
-        .scan(0, |offset, line| {
-            let at = *offset;
-            *offset += line.len() + 1;
-            Some((at, line))
-        })
-        .find(|(_, line)| line.trim_start().starts_with("Patch for "))
-        .map_or(0, |(at, _)| at);
-    let mut body: Vec<&str> = text[start..].lines().collect();
-    // Drop a closing fence and anything after it.
-    if let Some(end) = body
-        .iter()
-        .position(|l| l.trim_start().starts_with("```") || l.trim_start().starts_with("~~~"))
-    {
-        body.truncate(end);
-    }
-    while body.last().is_some_and(|l| l.trim().is_empty()) {
-        body.pop();
-    }
-    let mut patch = body.join("\n");
-    patch.push('\n');
-    patch
-}
-
-/// The answer as JSON in a reply: from the first line that begins an object,
-/// unless a patch in words begins before it, to the end of the object. JSON
-/// cut short is given to the end, for whoever reads it to say so.
-fn extract_json(reply: &str) -> Option<String> {
-    let mut at = 0;
-    for line in reply.split_inclusive('\n') {
-        let words = line.trim_start();
-        if words.starts_with("Patch for ") {
-            return None;
-        }
-        if words.starts_with('{') {
-            let json = &reply[at..];
-            let mut values = serde_json::Deserializer::from_str(json).into_iter::<Value>();
-            let end = match values.next() {
-                Some(Ok(_)) => values.byte_offset(),
-                _ => json.len(),
-            };
-            return Some(format!("{}\n", json[..end].trim()));
-        }
-        at += line.len();
-    }
-    None
+    qed_model::tuml::reply::extract(reply)
 }
 
 /// A fixed sequence of patch files, one per round.

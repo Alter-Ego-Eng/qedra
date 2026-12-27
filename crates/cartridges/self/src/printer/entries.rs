@@ -81,6 +81,12 @@ pub fn patches(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeErro
     over(metamodel, "patch.print", text, "patch", "patches")
 }
 
+/// Refusals (step 63b), over `model/self/patches.tuml`.
+pub fn refusals(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let text = include_str!("../../../../../model/grammar/refusal.print.ebnf");
+    over(metamodel, "refusal.print", text, "refusal", "patches")
+}
+
 /// Questions in their canonical form, over `model/self/questions.tuml`.
 pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
     let text = include_str!("../../../../../model/grammar/question.print.ebnf");

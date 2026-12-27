@@ -21,6 +21,19 @@ their grammar (its head and operations are still built in Rust, since they
 name the model a patch changes). The head and operations are also read by a
 parser compiled from their printing grammar (below, step 56b).
 
+A text of the patch language is a patch or a refusal:
+
+```tpatch
+This cannot be done, because:
+> The model says nothing of a battery.
+```
+
+`This cannot be done [to NAME {and NAME}], because:`, then the reason on `>`
+lines, which is not blank ([Saying no](../guide/patches.md#saying-no)). It
+is the class `Refusal` of `model/self/patches.tuml`, printed and read by
+`model/grammar/refusal.print.ebnf`; in the exports it is an alternative of the
+first rule, so that a constrained LLM can still say no.
+
 ## Exports for constrained decoding
 
 `qed grammar model|patch --format ebnf|gbnf|lark` prints the grammar from a
@@ -65,6 +78,20 @@ The exports accept a superset of what the parser accepts: they leave spacing
 free and do not express the parser's two context rules (the bounded `(` scan
 and plural `references`). The parser stays normative; the exports prevent
 malformed output.
+
+### Free text first
+
+`qed grammar patch --format gbnf|lark --free-text` exports the grammar of a
+whole answer: any number of lines of free text, the line `Answer to qed:`,
+then the patch or the refusal as above. No line of the free text can be the
+delimiter: the exported pattern leaves its characters one by one, without
+lookahead, which some engines lack. So the grammar's delimiter is the first
+line that is `Answer to qed:`, with spaces around it or not, and that is the
+line `qed change` looks for: both come from
+`crates/model/src/tuml/reply.rs`, and a test compares them on every short
+line. In Lark, the free text and the delimiter are one terminal,
+`FREE_TEXT`. A blank reason (`>` alone) passes the exports and is refused by
+the parser.
 
 **Plain BNF, checked.** `--format bnf` writes the grammar as a model of
 `model/self/grammars.tuml` (step 54a), in JSON: each option, repetition

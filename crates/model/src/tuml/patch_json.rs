@@ -31,8 +31,8 @@ pub struct Written {
     pub places: Option<Places>,
 }
 
-/// The patch in words; `Err`, with a place in the JSON, when it is JSON that
-/// is not a patch, or that says why there is none.
+/// The patch, or the refusal, in words; `Err`, with a place in the JSON, when it
+/// is JSON that is neither.
 pub fn read(patch: &str) -> Result<Written, Error> {
     if !is_json(patch) {
         return Ok(Written {
@@ -40,7 +40,15 @@ pub fn read(patch: &str) -> Result<Written, Error> {
             places: None,
         });
     }
-    let (mut data, root) = data(patch)?;
+    let (mut data, root) = match data(patch)? {
+        Data::Patch(patch, root) => (patch, root),
+        Data::Refusal(refusal) => {
+            let text = super::reply::print(&refusal)
+                .filter(|_| !refusal.reason.trim().is_empty())
+                .ok_or_else(|| at_start("/refusal/reason: a refusal says why"))?;
+            return Ok(Written { text, places: None });
+        }
+    };
     // What a service makes an LLM write even when there is nothing to say.
     let blank = |d: &Option<String>| d.as_ref().is_some_and(|d| d.trim().is_empty());
     if blank(&data.description) {
@@ -86,9 +94,14 @@ pub fn to_json(patch: &str) -> Result<String, Error> {
     Ok(format!("{json}\n"))
 }
 
-/// The patch in the JSON, and the pointer to it: an answer, or the patch
-/// alone.
-fn data(json: &str) -> Result<(Patch, &'static str), Error> {
+/// What the JSON holds.
+enum Data {
+    /// The patch, and the pointer to it: of an answer, or the patch alone.
+    Patch(Patch, &'static str),
+    Refusal(Refusal),
+}
+
+fn data(json: &str) -> Result<Data, Error> {
     let of = |e: serde_json::Error| {
         let said = e.to_string();
         let place = format!(" at line {} column {}", e.line(), e.column());
@@ -103,34 +116,22 @@ fn data(json: &str) -> Result<(Patch, &'static str), Error> {
     };
     let value: serde_json::Value = serde_json::from_str(json).map_err(of)?;
     if value.get("operations").is_some() {
-        return Ok((serde_json::from_str(json).map_err(of)?, ""));
+        return Ok(Data::Patch(serde_json::from_str(json).map_err(of)?, ""));
     }
     match serde_json::from_str(json).map_err(of)? {
         Reply {
             patch: Some(patch),
             refusal: None,
-        } => Ok((patch, "/patch")),
+        } => Ok(Data::Patch(patch, "/patch")),
         Reply {
             patch: None,
             refusal: Some(refusal),
-        } => Err(refused(&refusal)),
+        } => Ok(Data::Refusal(refusal)),
         Reply { patch, .. } => Err(at_start(match patch {
             Some(_) => "the answer has both a patch and a refusal: give one of them",
             None => "the answer has neither a patch nor a refusal: give one of them",
         })),
     }
-}
-
-/// An answer that says why there is no patch.
-fn refused(refusal: &Refusal) -> Error {
-    let about = match refusal.elements.is_empty() {
-        true => String::new(),
-        false => format!(" to {}", refusal.elements.join(" and ")),
-    };
-    at_start(&format!(
-        "this is no patch: it says that the change cannot be done{about}, because: {}",
-        refusal.reason.trim()
-    ))
 }
 
 fn at_start(message: &str) -> Error {

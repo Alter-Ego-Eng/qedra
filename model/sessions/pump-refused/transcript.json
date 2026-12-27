@@ -1,0 +1,30 @@
+{
+  "model": "model/domain/pump.tuml",
+  "change": "While the pump is running, let the nurse add any volume up to 500 ml, at any time, and never refuse it.",
+  "source": "patches",
+  "accepted": false,
+  "refusal": {
+    "elements": [
+      "Pump"
+    ],
+    "reason": "A volume that is never refused contradicts the pump's own maximum: what is\ndelivered and what remains add up to at most 500 ml, by the rule \"never more\nthan programmed\", which SRS-1 asks for. Adding 500 ml to a pump that has\nsome left goes past it.\n\nEither the pump may refuse a volume that does not fit (`if the remaining is\nat most ...`), or the maximum is to be raised: which of the two is meant?"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Pump, version 1.\n\nAdd:\n  State machine Therapy for a Pump:\n    - on top up with volume (integer from 1 to 5000), Running becomes Running, then set the remaining to the remaining plus the volume\n      > The nurse adds volume without stopping the infusion.\n",
+      "outcome": "rejected",
+      "rules": [
+        "R.EffectRange"
+      ],
+      "feedback": "# qed check: 1 error\n\n## 1. Error R.EffectRange: `Pump.Therapy[Running->Running on topUp]`\n\n`patch, round 1`, line 5:\n\n```tuml\n    - on top up with volume (integer from 1 to 5000), Running becomes Running, then set the remaining to the remaining plus the volume\n```\n\nthe remaining may become anything from 1 to 10000, outside its range (from 0 to 5000).\n\n**Fix:** add the condition \"if the remaining is at most 0\" before \", then\".\n"
+    },
+    {
+      "round": 2,
+      "patch": "This cannot be done to Pump, because:\n> A volume that is never refused contradicts the pump's own maximum: what is\n> delivered and what remains add up to at most 500 ml, by the rule \"never more\n> than programmed\", which SRS-1 asks for. Adding 500 ml to a pump that has\n> some left goes past it.\n>\n> Either the pump may refuse a volume that does not fit (`if the remaining is\n> at most ...`), or the maximum is to be raised: which of the two is meant?\n",
+      "outcome": "refused",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

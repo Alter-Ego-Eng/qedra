@@ -10,6 +10,10 @@
 //! the corrected patch is the one checked, and the corrections are recorded
 //! and told to the source, so it does not spend a round on them.
 //!
+//! A source may also answer that the change cannot be done (step 63b, `This
+//! cannot be done, because:`): an answer, not an error. The run ends there,
+//! the model is unchanged, and the exit status is [`crate::REFUSED`].
+//!
 //! The transcript (`--transcript FILE`) records each round: the patch, the
 //! outcome, the rules broken, the feedback, and the tokens an LLM used. Replayed
 //! from recorded patches (`--patches`), it is deterministic, and golden tests
@@ -18,11 +22,12 @@
 use qed_adapters::{CommandSource, FileSource, PatchSource, Request, Usage};
 use qed_model::grammar::{self, Start};
 use qed_model::ir::{Diagnostic, Severity};
+use qed_model::patches::Refusal;
 use qed_model::process::{Change, Progress};
 use qed_model::tuml;
 use serde::Serialize;
 
-use crate::{Rejected, Result, profile_diagnostics, run_gate};
+use crate::{Refused, Rejected, Result, profile_diagnostics, run_gate};
 use qed_core::applying;
 use qed_core::found::Found;
 use qed_core::report::{self, Sources};
@@ -142,6 +147,8 @@ enum Outcome {
     Invalid,
     /// The patched model does not pass the gate.
     Rejected,
+    /// The source says that the change cannot be done.
+    Refused,
 }
 
 #[derive(Serialize)]
@@ -166,6 +173,9 @@ struct Transcript<'a> {
     change: &'a str,
     source: &'a str,
     accepted: bool,
+    /// Why the source says that it cannot be done, when it does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    refusal: Option<&'a Refusal>,
     rounds: Vec<Round>,
 }
 
@@ -183,6 +193,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     let mut rounds = Vec::new();
     let mut feedback: Option<String> = None;
     let mut accepted = None;
+    let mut refused = None;
     // The loop is the state machine of `model/self/process.tuml`, generated:
     // each step fires its event, and the round limit is the model's guard.
     let mut run = Change {
@@ -221,10 +232,30 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
                 (raw, Some(vec![e]))
             }
         };
+        // An answer that says no is no patch: nothing in it is corrected.
+        let answer = tuml::reply::refusal_of(&written.text, &before, &used);
+        if let Some(Ok(r)) = answer {
+            eprintln!("qed: round {round}: the source says that this cannot be done");
+            tell_usage(round, proposal.usage.as_ref());
+            rounds.push(Round {
+                round,
+                patch: written.text,
+                outcome: Outcome::Refused,
+                rules: Vec::new(),
+                feedback: String::new(),
+                corrected: Vec::new(),
+                usage: proposal.usage,
+            });
+            assert!(run.refuse(), "a proposal is being checked");
+            refused = Some(r);
+            break;
+        }
         let places = written.places.as_ref();
-        let (patch, fixes) = match wrong {
-            None => tuml::fix::auto_patch(&model_text, &written.text),
+        // One that does not read, or names what the model does not have.
+        let misread = wrong.or(answer.and_then(std::result::Result::err));
+        let (patch, fixes) = match misread {
             Some(_) => (written.text.clone(), Vec::new()),
+            None => tuml::fix::auto_patch(&model_text, &written.text),
         };
         let corrected: Vec<String> = fixes
             .iter()
@@ -241,57 +272,54 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         // `Use House.` in the patch adds to what the model uses, as in
         // `qed apply`.
         let used = crate::patching::used_with_patch(model_file, &model_text, &patch)?;
-        let applied = match wrong {
-            Some(problems) => Err(problems),
-            None => tuml::apply_all_with(&model_text, &patch, &used),
-        };
-        let (outcome, rules, fb, model, count) = match applied {
-            Err(problems) => {
-                let r = report::Reading {
-                    problems: &problems,
-                    model: (model_file, &model_text),
-                    patch: Some((&patch_name, &patch)),
-                    places,
-                    lexicon: crate::lexicon(),
-                };
-                let fb = r.feedback();
-                (
-                    Outcome::Invalid,
-                    Vec::new(),
-                    fb,
-                    None,
-                    problems.len().max(1),
-                )
-            }
-            Ok((model, map)) => {
-                let mut diagnostics = run_gate(&tuml::workspace::compose(&model, &used))?;
-                for p in &o.profiles {
-                    diagnostics.extend(profile_diagnostics(&model, p)?);
-                }
-                let errors: Vec<&Diagnostic> = diagnostics
-                    .iter()
-                    .filter(|d| d.severity == Severity::Error)
-                    .collect();
-                if errors.is_empty() {
-                    (Outcome::Accepted, Vec::new(), String::new(), Some(model), 0)
-                } else {
-                    let sources = Sources {
-                        model: Some((model_file, &model_text)),
+        let (outcome, rules, fb, model, count) =
+            match misread.map_or_else(|| tuml::apply_all_with(&model_text, &patch, &used), Err) {
+                Err(problems) => {
+                    let r = report::Reading {
+                        problems: &problems,
+                        model: (model_file, &model_text),
                         patch: Some((&patch_name, &patch)),
-                        map: Some(&map),
+                        places,
+                        lexicon: crate::lexicon(),
                     };
-                    let rules: Vec<String> = errors.iter().map(|d| d.rule.clone()).collect();
-                    let asked = qed_core::Asked::Answered;
-                    let mut found = Found::located(diagnostics, asked, &sources);
-                    if let Some(places) = places {
-                        found.place_in(&patch_name, places);
-                    }
-                    let fb = report::markdown(&found.diagnostics, &found.locations);
-                    let count = rules.len();
-                    (Outcome::Rejected, rules, fb, None, count)
+                    let fb = r.feedback();
+                    (
+                        Outcome::Invalid,
+                        Vec::new(),
+                        fb,
+                        None,
+                        problems.len().max(1),
+                    )
                 }
-            }
-        };
+                Ok((model, map)) => {
+                    let mut diagnostics = run_gate(&tuml::workspace::compose(&model, &used))?;
+                    for p in &o.profiles {
+                        diagnostics.extend(profile_diagnostics(&model, p)?);
+                    }
+                    let errors: Vec<&Diagnostic> = diagnostics
+                        .iter()
+                        .filter(|d| d.severity == Severity::Error)
+                        .collect();
+                    if errors.is_empty() {
+                        (Outcome::Accepted, Vec::new(), String::new(), Some(model), 0)
+                    } else {
+                        let sources = Sources {
+                            model: Some((model_file, &model_text)),
+                            patch: Some((&patch_name, &patch)),
+                            map: Some(&map),
+                        };
+                        let rules: Vec<String> = errors.iter().map(|d| d.rule.clone()).collect();
+                        let asked = qed_core::Asked::Answered;
+                        let mut found = Found::located(diagnostics, asked, &sources);
+                        if let Some(places) = places {
+                            found.place_in(&patch_name, places);
+                        }
+                        let fb = report::markdown(&found.diagnostics, &found.locations);
+                        let count = rules.len();
+                        (Outcome::Rejected, rules, fb, None, count)
+                    }
+                }
+            };
         match &outcome {
             Outcome::Accepted => eprintln!("qed: round {round}: the patch passes the gate"),
             Outcome::Invalid => eprintln!("qed: round {round}: invalid patch: {}", fb.trim()),
@@ -299,16 +327,9 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
                 "qed: round {round}: the gate refuses the patch: {}",
                 rules.join(", ")
             ),
+            Outcome::Refused => unreachable!("a refusal has ended the run"),
         }
-        if let Some(u) = &proposal.usage {
-            eprintln!(
-                "qed: round {round}: tokens: {} in ({} cached, {} written to cache), {} out",
-                u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens,
-                u.cache_read_input_tokens,
-                u.cache_creation_input_tokens,
-                u.output_tokens
-            );
-        }
+        tell_usage(round, proposal.usage.as_ref());
         // The source learns what qed corrected, with the rest.
         let fb = if corrected.is_empty() || fb.is_empty() {
             fb
@@ -338,7 +359,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     }
     debug_assert!(matches!(
         run.progress,
-        Progress::Accepted | Progress::Abandoned
+        Progress::Accepted | Progress::Refused | Progress::Abandoned
     ));
 
     if let Some(path) = o.transcript {
@@ -347,9 +368,18 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
             change: &change,
             source: &source_name,
             accepted: run.progress == Progress::Accepted,
+            refusal: refused.as_ref(),
             rounds,
         };
         std::fs::write(path, format!("{}\n", serde_json::to_string_pretty(&t)?))?;
+    }
+    if let Some(r) = refused {
+        eprintln!("qed: {model_file} is unchanged");
+        print!(
+            "{}",
+            tuml::reply::print(&r).ok_or("the refusal is not printed")?
+        );
+        return Err(Refused.into());
     }
     let Some((model, patch)) = accepted else {
         eprintln!("qed: no patch passed; {model_file} is unchanged");
@@ -380,6 +410,18 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     std::fs::write(model_file, text)?;
     eprintln!("qed: {model_file} changed; it passes the gate");
     Ok(())
+}
+
+/// The tokens a proposal took, when its source reports them.
+fn tell_usage(round: u32, usage: Option<&Usage>) {
+    let Some(u) = usage else { return };
+    eprintln!(
+        "qed: round {round}: tokens: {} in ({} cached, {} written to cache), {} out",
+        u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens,
+        u.cache_read_input_tokens,
+        u.cache_creation_input_tokens,
+        u.output_tokens
+    );
 }
 
 /// Apply an accepted patch to a model that has changed since `read`, the
