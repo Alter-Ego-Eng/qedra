@@ -218,7 +218,7 @@ file, a choice told apart by another name than `kind`.
 
 ## A component from outside
 
-A plan, a map, a chart or a [scene](https://github.com/qedra/qed/blob/main/docs/roadmap/51-design-systems-and-interfaces.md)
+A plan, a map, a chart or a [scene](../roadmap/51-design-systems-and-interfaces.md)
 in three dimensions is drawn by code of its own. The model says what goes in and out, and nothing of
 how it draws:
 

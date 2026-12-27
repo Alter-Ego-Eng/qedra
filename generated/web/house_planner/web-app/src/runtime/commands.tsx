@@ -30,7 +30,7 @@ export function useCommand(): (
   given: Data,
 ) => Promise<Refused> {
   const { client, speech, happen, announce } = usePage();
-  const { document, id, number, take, overtaken, version } = useSheet();
+  const { document, id, number, take, overtaken } = useSheet();
   return useCallback(
     async (operation, given) => {
       const outcome = await client.ask(
@@ -66,19 +66,7 @@ export function useCommand(): (
           return speech.say(outcome.why);
       }
     },
-    // `version` is what `number` numbers.
-    [
-      client,
-      speech,
-      happen,
-      announce,
-      document,
-      id,
-      number,
-      take,
-      overtaken,
-      version,
-    ],
+    [client, speech, happen, announce, document, id, number, take, overtaken],
   );
 }
 

@@ -17,6 +17,7 @@ import {
   type RecordOf,
   type Schema,
   described,
+  lengthOf,
 } from "../model/values.ts";
 import type { Measure } from "./declare.ts";
 import type { Speech } from "./words.ts";
@@ -233,7 +234,7 @@ function against(
   switch (limit.is) {
     case "shortest":
     case "longest": {
-      const count = [...text].length;
+      const count = lengthOf(text);
       const holds =
         limit.is === "shortest" ? count >= limit.count : count <= limit.count;
       return holds ? null : speech.say(limit.is, limit.count);

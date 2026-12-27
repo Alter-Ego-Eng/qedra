@@ -35,10 +35,11 @@ npm ci --ignore-scripts --no-audit --no-fund --silent
 (cd "$app" && npm ci --ignore-scripts --no-audit --no-fund --silent)
 prettier=node_modules/prettier/bin/prettier.cjs
 node "$prettier" --no-config --check app/src app/index.html app/*.json app/vite.config.ts \
-  model/fixtures/application/web ./*.ts
+  model/fixtures/application/web ./*.ts ./*.js
 (cd "$app" && node node_modules/typescript/bin/tsc)
 node app/node_modules/typescript/bin/tsc -p .
-echo "tsc: the application, the team's files, the tests"
+node node_modules/eslint/bin/eslint.js
+echo "tsc and eslint: the application, the team's files, the tests"
 # Nothing copyleft in what a browser receives: what is installed for running.
 (cd "$app" && node -e '
   const { packages } = JSON.parse(require("node:fs").readFileSync("package-lock.json", "utf8"));

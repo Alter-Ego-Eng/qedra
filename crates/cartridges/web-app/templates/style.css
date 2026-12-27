@@ -126,6 +126,7 @@ main:focus-visible {
 }
 
 .OutsideView,
+.ElementTable,
 .HistoryList,
 .ResultList {
   grid-column: 1 / -1;
@@ -165,6 +166,10 @@ td {
 
 ul {
   padding-inline-start: var(--space-medium);
+}
+
+.outline ul {
+  list-style: none;
 }
 
 .outline {

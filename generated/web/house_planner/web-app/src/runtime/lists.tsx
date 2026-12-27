@@ -126,7 +126,7 @@ function Table({
   const { speech } = usePage();
   return (
     // A table wider than its place is moved with the keyboard too.
-    <div className="scroll" role="region" aria-label={title} tabIndex={0}>
+    <div className="scroll" role="group" aria-label={title} tabIndex={0}>
       <table>
         <thead>
           <tr>
@@ -151,7 +151,11 @@ function Table({
                   <Value object={row} record={record} name={name} />
                 );
                 return at === 0 ? (
-                  <th key={name} scope="row">
+                  <th
+                    key={name}
+                    scope="row"
+                    className={isNumber(record, name) ? "number" : undefined}
+                  >
                     {first ? first(row, value) : value}
                   </th>
                 ) : (

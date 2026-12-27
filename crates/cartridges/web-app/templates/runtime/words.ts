@@ -56,7 +56,7 @@ const ENGLISH: PageWords = {
   shortest: "At least {0} characters.",
   longest: "At most {0} characters.",
   written: "This is not written as it should be.",
-  range: "from {0} to {1}",
+  range: "From {0} to {1}{2}.",
   componentFailed: "This view stopped working. The rest of the page goes on.",
   startAgain: "Start it again",
   wrongEvent: "This view said something that is not in its contract; ignored.",

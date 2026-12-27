@@ -153,12 +153,10 @@ export const planView: OutsideComponent<
       inputs = next;
       draw();
     },
-    command: (command) => {
-      switch (command.kind) {
-        case "ShowEverything":
-          zoom = 1;
-          frame();
-      }
+    // Its one command: ShowEverything.
+    command: () => {
+      zoom = 1;
+      frame();
     },
     dispose: () => {
       picture.remove();

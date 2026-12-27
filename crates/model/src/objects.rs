@@ -57,7 +57,8 @@ fn part<'m>(model: &'m Model, name: &'m str, within: &mut Vec<&'m str>) -> Resul
     if within.contains(&name) {
         return Err(format!("{name} contains itself"));
     }
-    let i = (model.instances.iter().find(|i| i.name == name)).ok_or(format!("no instance {name}"))?;
+    let i =
+        (model.instances.iter().find(|i| i.name == name)).ok_or(format!("no instance {name}"))?;
     let class = |id: &str| model.classes.iter().find(|c| c.id == id);
     let mut chain: Vec<&Class> = Vec::new();
     let mut next = class(&i.class);

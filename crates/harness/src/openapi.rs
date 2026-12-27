@@ -371,7 +371,9 @@ impl<'v> Lift<'v> {
         if let Some((all, _)) = choice(schema) {
             return self.kinds(place, all, name, way);
         }
-        let none = schema["properties"].as_object().is_none_or(|p| p.is_empty());
+        let none = schema["properties"]
+            .as_object()
+            .is_none_or(|p| p.is_empty());
         if none && schema["additionalProperties"] != false {
             return Err(format!("{place}: it is no object with named values"));
         }
@@ -406,10 +408,12 @@ impl<'v> Lift<'v> {
                 None => (format!("{place}/{n}"), one),
             };
             let said = &schema["properties"]["kind"];
-            let kind = said["const"].as_str().or_else(|| match said["enum"].as_array() {
-                Some(only) if only.len() == 1 => only[0].as_str(),
-                _ => None,
-            });
+            let kind = said["const"]
+                .as_str()
+                .or_else(|| match said["enum"].as_array() {
+                    Some(only) if only.len() == 1 => only[0].as_str(),
+                    _ => None,
+                });
             let Some(kind) = kind else {
                 return Err(format!(
                     "{place}: a choice between objects needs a `kind` with one value in each"
@@ -429,7 +433,11 @@ impl<'v> Lift<'v> {
             self.blocks.push(String::new());
             let body = self.values(&place, schema, &class, way, true)?;
             let mut out = format!("{} {class} is a kind of {name}", article(&class));
-            out += if body.is_empty() { ".\n" } else { " and has:\n" };
+            out += if body.is_empty() {
+                ".\n"
+            } else {
+                " and has:\n"
+            };
             describe(&mut out, "", schema["description"].as_str());
             self.blocks[at] = out + &body;
         }
@@ -480,7 +488,10 @@ impl<'v> Lift<'v> {
         }
         for more in ["patternProperties", "if", "not", "dependentRequired"] {
             if !schema[more].is_null() {
-                self.note(place, &format!("its `{more}` is not said: the service checks it"));
+                self.note(
+                    place,
+                    &format!("its `{more}` is not said: the service checks it"),
+                );
             }
         }
         Ok(out)
@@ -510,7 +521,8 @@ impl<'v> Lift<'v> {
                 .filter(|n| all[*n]["type"] != "null")
                 .collect();
             if let ([one], true) = (&some[..], some.len() < all.len()) {
-                let (said, _) = self.value(&format!("{place}/{key}/{one}"), &all[*one], name, way)?;
+                let (said, _) =
+                    self.value(&format!("{place}/{key}/{one}"), &all[*one], name, way)?;
                 return Ok((said, true));
             }
         }
@@ -560,14 +572,22 @@ impl<'v> Lift<'v> {
     fn whole(&mut self, place: &str, schema: &Value) -> Said<String> {
         let edge = |key: &str, beyond: &str, by: i64, else_: i64| {
             let open = schema[beyond].as_i64().map(|n| n.saturating_add(by));
-            schema[key].as_i64().or(open).unwrap_or(else_).clamp(-EXACT, EXACT)
+            schema[key]
+                .as_i64()
+                .or(open)
+                .unwrap_or(else_)
+                .clamp(-EXACT, EXACT)
         };
         let least = edge("minimum", "exclusiveMinimum", 1, -EXACT);
         let most = edge("maximum", "exclusiveMaximum", -1, EXACT);
         if least > most {
             return Err(format!("{place}: no number is in its range"));
         }
-        Ok(format!("integer from {} to {}", integer(least), integer(most)))
+        Ok(format!(
+            "integer from {} to {}",
+            integer(least),
+            integer(most)
+        ))
     }
 
     fn fraction(&mut self, place: &str, schema: &Value) -> String {
@@ -580,10 +600,15 @@ impl<'v> Lift<'v> {
             .filter(|k| schema[**k].is_number())
             .count();
         if given > usize::from(least.is_some()) + usize::from(most.is_some()) {
-            self.note(place, "a bound of its range is not said: the service checks it");
+            self.note(
+                place,
+                "a bound of its range is not said: the service checks it",
+            );
         }
         let all: Vec<String> = [least, most].into_iter().flatten().collect();
-        format!("decimal {}", all.join(" and ")).trim_end().to_string()
+        format!("decimal {}", all.join(" and "))
+            .trim_end()
+            .to_string()
     }
 
     fn text(&mut self, place: &str, schema: &Value, name: &str) -> Said<String> {
@@ -602,11 +627,16 @@ impl<'v> Lift<'v> {
             for t in &texts {
                 let value = class_name(t);
                 if value != *t {
-                    self.wire.insert(format!("{name}.{value}"), (*t).to_string());
+                    self.wire
+                        .insert(format!("{name}.{value}"), (*t).to_string());
                 }
             }
             let values: Vec<String> = texts.iter().map(|t| class_name(t)).collect();
-            let mut out = format!("{} {name} is one of: {}.\n", article(&name), values.join(", "));
+            let mut out = format!(
+                "{} {name} is one of: {}.\n",
+                article(&name),
+                values.join(", ")
+            );
             describe(&mut out, "", schema["description"].as_str());
             self.blocks.push(out);
             return Ok(name);

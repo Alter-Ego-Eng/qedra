@@ -46,7 +46,10 @@ fn an_operation_becomes_classes_and_an_instance() {
     ] {
         assert!(model.contains(said), "{said}\n---\n{model}");
     }
-    assert!(!model.contains("Unasked") && !model.contains("by_mm"), "{model}");
+    assert!(
+        !model.contains("Unasked") && !model.contains("by_mm"),
+        "{model}"
+    );
     // What is left out is listed with its place, the reason first.
     for said in [
         "Shelf/properties/grid: a list of lists, or of what may be null: left out",
@@ -61,9 +64,18 @@ fn an_operation_becomes_classes_and_an_instance() {
 #[test]
 fn what_a_model_cannot_say_is_refused() {
     for (args, said) in [
-        (&["--operations", "shelves_import"][..], "properties/anything: a value of any type"),
-        (&["--operations", "shelves_get"], "asks operations by `POST` only"),
-        (&["--operations", "shelves_burn"], "no operation is called shelves_burn"),
+        (
+            &["--operations", "shelves_import"][..],
+            "properties/anything: a value of any type",
+        ),
+        (
+            &["--operations", "shelves_get"],
+            "asks operations by `POST` only",
+        ),
+        (
+            &["--operations", "shelves_burn"],
+            "no operation is called shelves_burn",
+        ),
         (&["--types", "Nothing"], "no schema is called Nothing"),
         (&[], "say which operations"),
     ] {
@@ -74,5 +86,9 @@ fn what_a_model_cannot_say_is_refused() {
     }
     // A type alone, of a JSON Schema too.
     let out = lift(&["--types", "Board"]);
-    assert!(text(&out.stdout).contains("A Board has:"), "{}", text(&out.stderr));
+    assert!(
+        text(&out.stdout).contains("A Board has:"),
+        "{}",
+        text(&out.stderr)
+    );
 }

@@ -151,7 +151,11 @@ function Table({
                   <Value object={row} record={record} name={name} />
                 );
                 return at === 0 ? (
-                  <th key={name} scope="row">
+                  <th
+                    key={name}
+                    scope="row"
+                    className={isNumber(record, name) ? "number" : undefined}
+                  >
                     {first ? first(row, value) : value}
                   </th>
                 ) : (

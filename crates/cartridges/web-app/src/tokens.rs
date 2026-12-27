@@ -61,10 +61,7 @@ const THEMES: &[&str] = &["light", "dark"];
 
 fn slot<'i>(i: &'i Instance, name: &str) -> Option<&'i Datum> {
     let named = |id: &str| id.rsplit('.').next() == Some(name);
-    i.slots
-        .iter()
-        .find(|s| named(&s.feature))
-        .map(|s| &s.value)
+    i.slots.iter().find(|s| named(&s.feature)).map(|s| &s.value)
 }
 
 fn text<'i>(i: &'i Instance, name: &str) -> Option<&'i str> {
@@ -167,10 +164,7 @@ fn ours() -> &'static Model {
         let read = |text: &str, used: &[Model]| {
             tuml::parse_with(text, used).unwrap_or_else(|e| panic!("the tokens of web-app: {e}"))
         };
-        let design = read(
-            include_str!("../../../../model/fixtures/design.tuml"),
-            &[],
-        );
+        let design = read(include_str!("../../../../model/fixtures/design.tuml"), &[]);
         read(
             include_str!("../../../../model/fixtures/application/page-tokens.tuml"),
             &[design],
@@ -183,7 +177,11 @@ pub fn css(model: &Model) -> Result<String, CartridgeError> {
     let (theirs, ours) = (read(model), read(ours()));
     // The colours are of one palette: all of the model, or all of ours.
     let coloured = THEMES.iter().any(|t| {
-        let named = |c: &&str| theirs.by_path.contains_key(format!("color.{t}.{c}").as_str());
+        let named = |c: &&str| {
+            theirs
+                .by_path
+                .contains_key(format!("color.{t}.{c}").as_str())
+        };
         COLOURS.iter().any(|c| named(&c))
     });
     let palette = if coloured { &theirs } else { &ours };
