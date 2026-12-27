@@ -5,6 +5,7 @@ use qed_model::clock;
 use qed_model::ir::{Diagnostic, Severity};
 use qed_model::lexicon::Lexicon;
 use qed_model::tuml::fix::{self, Applicability, Fix};
+use qed_model::tuml::patch_json::Places;
 use qed_model::tuml::{self, SourceMap};
 use serde_json::{Value, json};
 
@@ -70,6 +71,14 @@ impl Sources<'_> {
             source,
         })
     }
+}
+
+/// What a place in the patch `file` is called when the patch was written as
+/// JSON: the file with the JSON pointer to the string it is in, and the line
+/// and the column in that string.
+pub fn placed(places: &Places, file: &str, line: u32, column: u32) -> (String, u32, u32) {
+    let (pointer, line, column) = places.at(line, column);
+    (format!("{file}#{pointer}"), line, column)
 }
 
 fn level(d: &Diagnostic) -> &'static str {
@@ -172,6 +181,8 @@ pub struct Reading<'a> {
     pub problems: &'a [tuml::Error],
     pub model: (&'a str, &'a str),
     pub patch: Option<(&'a str, &'a str)>,
+    /// Where the parts of the patch are in the JSON it was written as.
+    pub places: Option<&'a Places>,
     /// The words the hints are found with.
     pub lexicon: &'a Lexicon,
 }
@@ -182,6 +193,28 @@ impl Reading<'_> {
             (true, Some(p)) => p,
             _ => self.model,
         }
+    }
+
+    /// The file, the line and the column a problem is told at.
+    fn place(&self, e: &tuml::Error) -> (String, u32, u32) {
+        let (file, line, column) = (self.file(e).0, e.pos.line, e.pos.column);
+        match self.places.filter(|_| e.pos.patch && self.patch.is_some()) {
+            Some(places) => placed(places, file, line, column),
+            None => (file.to_string(), line, column),
+        }
+    }
+
+    /// The line quoted: of a long one (JSON is often one line), what is
+    /// around the column.
+    fn quoted(&self, e: &tuml::Error) -> String {
+        const AROUND: usize = 100;
+        let line = self.line(e);
+        if line.chars().count() <= 4 * AROUND {
+            return line;
+        }
+        let from = (e.pos.column as usize).saturating_sub(AROUND);
+        let part: String = line.chars().skip(from).take(2 * AROUND).collect();
+        format!("… {part} …")
     }
 
     fn line(&self, e: &tuml::Error) -> String {
@@ -238,13 +271,8 @@ impl Reading<'_> {
     pub fn text(&self) -> String {
         let mut out = String::new();
         for e in self.problems {
-            out += &format!(
-                "{}:{}:{}: error: {}\n",
-                self.file(e).0,
-                e.pos.line,
-                e.pos.column,
-                e.message
-            );
+            let (file, line, column) = self.place(e);
+            out += &format!("{file}:{line}:{column}: error: {}\n", e.message);
             for f in self.fixes(e) {
                 out += &format!("  fix: {}\n", Self::fix_note(&f));
             }
@@ -261,16 +289,21 @@ impl Reading<'_> {
             self.problems
                 .iter()
                 .map(|e| {
+                    let (file, line, column) = self.place(e);
+                    let edit = |f: &Fix| match self.places.filter(|_| f.pos.patch) {
+                        Some(p) => placed(p, "", f.pos.line, f.pos.column),
+                        None => (String::new(), f.pos.line, f.pos.column),
+                    };
                     json!({
                         "rule": "Read",
                         "severity": "error",
                         "message": e.message,
                         "hint": self.hint(e),
-                        "location": {"file": self.file(e).0, "line": e.pos.line, "column": e.pos.column},
+                        "location": {"file": file, "line": line, "column": column},
                         "fixes": self.fixes(e).iter().map(|f| json!({
                             "title": f.title,
                             "automatic": f.applicability == Applicability::MachineApplicable,
-                            "edit": {"line": f.pos.line, "column": f.pos.column, "length": f.len, "text": f.text},
+                            "edit": {"line": edit(f).1, "column": edit(f).2, "length": f.len, "text": f.text},
                         })).collect::<Vec<_>>(),
                     })
                 })
@@ -284,14 +317,12 @@ impl Reading<'_> {
             plural(self.problems.len(), "error")
         );
         for (i, e) in self.problems.iter().enumerate() {
-            let line = self.line(e);
+            let (file, at, column) = self.place(e);
+            let line = self.quoted(e);
             let fence = if line.contains("```") { "~~~" } else { "```" };
             out += &format!(
-                "\n## {}. `{}`, line {}, column {}\n\n{fence}tuml\n{line}\n{fence}\n\n{}.\n",
+                "\n## {}. `{file}`, line {at}, column {column}\n\n{fence}tuml\n{line}\n{fence}\n\n{}.\n",
                 i + 1,
-                self.file(e).0,
-                e.pos.line,
-                e.pos.column,
                 e.message.trim_end_matches('.')
             );
             let fixes = self.fixes(e);
@@ -314,15 +345,14 @@ impl Reading<'_> {
     /// For an LLM: one line per problem, with its fixes; nothing repeated.
     pub fn feedback(&self) -> String {
         let line = |e: &tuml::Error| {
+            let (place, line, column) = self.place(e);
             let mut l = format!(
-                "{}, line {}, column {}: {}.",
-                if e.pos.patch && self.patch.is_some() {
-                    "the patch"
-                } else {
-                    self.model.0
+                "{}, line {line}, column {column}: {}.",
+                match place.split_once('#') {
+                    Some((_, pointer)) if self.places.is_some() => pointer,
+                    _ if e.pos.patch && self.patch.is_some() => "the patch",
+                    _ => self.model.0,
                 },
-                e.pos.line,
-                e.pos.column,
                 e.message.trim_end_matches('.')
             );
             let fixes: Vec<String> = self.fixes(e).iter().map(|f| f.title.clone()).collect();

@@ -85,6 +85,7 @@ fn rounds_are_append_only_and_replies_go_back_unchanged() {
         change: "remove a class",
         model: "Model M, version 1.\n",
         grammar: "patch = ... ;\n",
+        schema: "",
         feedback: None,
     };
     let p = s.propose(&r).unwrap().unwrap();
@@ -141,6 +142,7 @@ fn a_declined_request_is_an_error_not_a_patch() {
         change: "x",
         model: "Model M, version 1.\n",
         grammar: "",
+        schema: "",
         feedback: None,
     };
     let e = s.propose(&r).unwrap_err();

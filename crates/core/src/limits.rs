@@ -16,6 +16,11 @@ const DEPTH: u64 = 4_000;
 
 /// Refuse a text with a sentence that nests more than `most` deep.
 pub fn nesting(file: &str, text: &str, patch: bool, most: usize) -> Result<()> {
+    // A patch written as JSON is measured in words, as it is then read.
+    let text = &*match patch {
+        true => qed_model::tuml::patch_json::text_of(text),
+        false => text.into(),
+    };
     let Some(pos) = qed_model::tuml::nests_beyond(text, patch, most) else {
         return Ok(());
     };

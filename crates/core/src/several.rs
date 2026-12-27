@@ -218,6 +218,7 @@ pub fn rebase(
     base: Option<String>,
     tools: &Tools<'_>,
 ) -> Result<std::result::Result<Rebased, applying::Applied>> {
+    let text = &*tuml::patch_json::text_of(text);
     if base.is_none() && !original::is_recorded(text) {
         return Err(Error::unread(format!(
             "{name} does not say what it was written against: give that model too"

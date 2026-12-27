@@ -16,6 +16,7 @@ pub mod moving;
 pub mod names;
 pub mod original;
 mod patch;
+pub mod patch_json;
 mod print;
 pub mod printed;
 pub mod question;

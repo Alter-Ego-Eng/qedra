@@ -285,7 +285,7 @@ pub(super) fn rebase(model_file: &str, patch_file: &str, args: &[&str]) -> Resul
         }
     }
     let text = std::fs::read_to_string(patch_file)?;
-    if base.is_none() && !tuml::original::is_recorded(&text) {
+    if base.is_none() && !tuml::original::is_recorded(&tuml::patch_json::text_of(&text)) {
         return Err(format!(
             "{patch_file} does not say what it was written against: give that model with --base"
         )
@@ -317,10 +317,29 @@ pub(super) fn rebase(model_file: &str, patch_file: &str, args: &[&str]) -> Resul
 /// The text a patch gives to a model as its author had read it: what they
 /// know the model to be once it is applied. `None` when it does not apply.
 pub(crate) fn after(model_file: &str, read: &str, patch: &str) -> Option<String> {
-    let (patch, _) = tuml::fix::auto_patch(read, patch);
+    let (patch, _) = tuml::fix::auto_patch(read, &tuml::patch_json::text_of(patch));
     let used = used_with_patch(model_file, read, &patch).ok()?;
     let (model, _) = tuml::apply_all_with(read, &patch, &used).ok()?;
     tuml::splice_with(read, Some(&patch), &model, &used).ok()
+}
+
+/// `qed patch PATCH [--format text|json]`: a patch written either way,
+/// printed in words, laid out as qed writes one, or as JSON.
+pub(super) fn show_patch(file: &str, args: &[&str]) -> Result<()> {
+    let format = match args {
+        [] => "text",
+        ["--format", f] => f,
+        _ => return Err("usage: qed patch PATCH [--format text|json]".into()),
+    };
+    let given = std::fs::read_to_string(file)?;
+    let written = tuml::patch_json::read(&given).map_err(|e| format!("{file}: {e}"))?;
+    let json = tuml::patch_json::to_json(&written.text).map_err(|e| format!("{file}: {e}"))?;
+    match format {
+        "json" => print!("{json}"),
+        "text" => print!("{}", tuml::patch_json::read(&json)?.text),
+        other => return Err(format!("unknown format {other:?}: use text or json").into()),
+    }
+    Ok(())
 }
 
 /// `qed fix MODEL [--patch PATCH] [--dry-run]`: apply the fixes that are the
@@ -374,6 +393,7 @@ pub(super) fn fix(model_file: &str, args: &[&str]) -> Result<()> {
             problems: &problems,
             model: (model_file, &model_text),
             patch: patch_file.map(|p| (p, after.as_str())),
+            places: None,
             lexicon: lexicon(),
         };
         print!("{}", r.text());

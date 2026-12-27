@@ -20,6 +20,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde::Serialize;
+use serde_json::Value;
 
 #[cfg(feature = "claude")]
 pub mod claude;
@@ -40,6 +41,9 @@ pub struct Request<'a> {
     pub model: &'a str,
     /// The patch grammar (EBNF), with the model's own names as vocabulary.
     pub grammar: &'a str,
+    /// The JSON Schema of an answer, with the same names, for a service that
+    /// holds an LLM to a schema only.
+    pub schema: &'a str,
     /// Why the previous proposal was refused (round 2 and later).
     pub feedback: Option<&'a str>,
 }
@@ -86,8 +90,11 @@ pub trait PatchSource {
 /// The patch in a reply: without a Markdown fence around it and without
 /// text before its header, so that a reply such as "Here is the patch:
 /// ```tpatch ... ```" still yields exactly the patch. Deterministic; nothing
-/// else is rewritten.
+/// else is rewritten. An answer as JSON is kept as it is.
 pub fn extract_patch(reply: &str) -> String {
+    if let Some(json) = extract_json(reply) {
+        return json;
+    }
     let text = reply.replace("\r\n", "\n");
     let start = text
         .lines()
@@ -112,6 +119,30 @@ pub fn extract_patch(reply: &str) -> String {
     let mut patch = body.join("\n");
     patch.push('\n');
     patch
+}
+
+/// The answer as JSON in a reply: from the first line that begins an object,
+/// unless a patch in words begins before it, to the end of the object. JSON
+/// cut short is given to the end, for whoever reads it to say so.
+fn extract_json(reply: &str) -> Option<String> {
+    let mut at = 0;
+    for line in reply.split_inclusive('\n') {
+        let words = line.trim_start();
+        if words.starts_with("Patch for ") {
+            return None;
+        }
+        if words.starts_with('{') {
+            let json = &reply[at..];
+            let mut values = serde_json::Deserializer::from_str(json).into_iter::<Value>();
+            let end = match values.next() {
+                Some(Ok(_)) => values.byte_offset(),
+                _ => json.len(),
+            };
+            return Some(format!("{}\n", json[..end].trim()));
+        }
+        at += line.len();
+    }
+    None
 }
 
 /// A fixed sequence of patch files, one per round.
@@ -244,6 +275,17 @@ mod tests {
     }
 
     #[test]
+    fn an_answer_as_json_is_taken_out_of_a_reply() {
+        let json = "{\n  \"refusal\": null,\n  \"patch\": {\"model\": \"Shop\"}\n}\n";
+        assert_eq!(extract_patch(json), json);
+        let reply = format!("Here it is:\n```json\n{json}```\nPatch for you {{}}.");
+        assert_eq!(extract_patch(&reply), json);
+        assert_eq!(extract_patch("{\"patch\": {\"mo"), "{\"patch\": {\"mo\n");
+        let words = "Patch for Shop, version 1.\n\nAdd:\n  {\n";
+        assert_eq!(extract_patch(words), words);
+    }
+
+    #[test]
     fn keeps_a_plain_patch_as_it_is() {
         let p = "Patch for Shop, version 1.\n\nRemove Customer.\n";
         assert_eq!(extract_patch(p), p);
@@ -262,6 +304,7 @@ mod tests {
             change: "",
             model: "",
             grammar: "",
+            schema: "",
             feedback: None,
         };
         assert_eq!(s.propose(&r).unwrap().unwrap().patch, "one");
@@ -281,6 +324,7 @@ mod tests {
             change: "remove A",
             model: "Model M, version 1.\n",
             grammar: "patch = ... ;",
+            schema: "{}",
             feedback: None,
         };
         assert_eq!(

@@ -29,6 +29,7 @@ pub mod push;
 pub mod python;
 pub mod reading;
 pub mod recognize;
+mod schema;
 pub mod typescript;
 pub mod unparse;
 
@@ -36,6 +37,7 @@ mod vocabulary;
 pub use bnf::{Analysis, analyse, bnf};
 pub use exports::*;
 pub use modules::Module;
+pub use schema::json_schema;
 use vocabulary::vocabulary_rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -72,6 +72,19 @@ static STRUCTURE: LazyLock<Model> = LazyLock::new(|| {
 static PSM: LazyLock<Model> =
     LazyLock::new(|| parse("psm", include_str!("../../../model/self/psm.tuml"), &[]));
 
+static PATCHES: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "patches",
+        include_str!("../../../model/self/patches.tuml"),
+        &[],
+    )
+});
+
+/// Patches, and the answers that hold one (`patches.tuml`).
+pub fn patches() -> &'static Model {
+    &PATCHES
+}
+
 /// The IR (`qed.tuml` with its packages).
 pub fn qed() -> &'static Model {
     &QED

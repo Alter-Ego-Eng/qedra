@@ -177,6 +177,8 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
         return checked.and(joined);
     }
     let text = match format {
+        "json-schema" if start == Start::Patch => grammar::json_schema(vocabulary.as_ref()),
+        "json-schema" => return Err("only a patch has a JSON Schema form".into()),
         "ebnf" => grammar::ebnf(&rules),
         "gbnf" => grammar::gbnf(&rules),
         "lark" => grammar::lark(&rules),
@@ -184,7 +186,10 @@ pub(super) fn grammar(start: &str, flags: &[&str]) -> Result<()> {
             canonical::to_string(&grammar::bnf(&grammar::printing::from_rules(&name, &rules)))?
         }
         other => {
-            return Err(format!("unknown format {other:?}: use ebnf, gbnf, lark or bnf").into());
+            return Err(format!(
+                "unknown format {other:?}: use ebnf, gbnf, lark, bnf or json-schema"
+            )
+            .into());
         }
     };
     print!("{text}");

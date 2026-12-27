@@ -100,6 +100,7 @@ fn command_line() -> ExitCode {
                 return ExitCode::from(2);
             }
         },
+        ["patch", file, rest @ ..] => show_patch(file, rest),
         ["merge", base, ours, theirs, rest @ ..] => merge::run([base, ours, theirs], rest),
         ["setup", "git", rest @ ..] => merge::setup(rest),
         ["rebase", model, patch, rest @ ..] => rebase(model, patch, rest),

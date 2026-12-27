@@ -24,6 +24,7 @@ use serde::Serialize;
 
 use crate::{Rejected, Result, profile_diagnostics, run_gate};
 use qed_core::applying;
+use qed_core::found::Found;
 use qed_core::report::{self, Sources};
 
 #[derive(Default)]
@@ -176,6 +177,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     let used = crate::used_of(model_file)?;
     let before = tuml::parse_with(&model_text, &used).map_err(|e| format!("{model_file}: {e}"))?;
     let grammar_text = grammar::ebnf(&grammar::rules(Start::Patch, Some(&before)));
+    let schema = grammar::json_schema(Some(&before));
     let (mut src, source_name) = source(&o)?;
 
     let mut rounds = Vec::new();
@@ -197,6 +199,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
             change: &change,
             model: &model_text,
             grammar: &grammar_text,
+            schema: &schema,
             feedback: feedback.as_deref(),
         };
         let Some(proposal) = src.propose(&request)? else {
@@ -206,10 +209,29 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         };
         assert!(run.propose(), "a round within the limit");
         let patch_name = format!("patch, round {round}");
-        let (patch, fixes) = tuml::fix::auto_patch(&model_text, &proposal.patch);
+        // A patch written as JSON is one in words from here on; what is
+        // told of it says where in the JSON.
+        let (written, wrong) = match tuml::patch_json::read(&proposal.patch) {
+            Ok(w) => (w, None),
+            Err(e) => {
+                let raw = tuml::patch_json::Written {
+                    text: proposal.patch.clone(),
+                    places: None,
+                };
+                (raw, Some(vec![e]))
+            }
+        };
+        let places = written.places.as_ref();
+        let (patch, fixes) = match wrong {
+            None => tuml::fix::auto_patch(&model_text, &written.text),
+            Some(_) => (written.text.clone(), Vec::new()),
+        };
         let corrected: Vec<String> = fixes
             .iter()
-            .map(|f| format!("line {}: {}", f.pos.line, f.title))
+            .map(|f| match places.map(|p| p.at(f.pos.line, f.pos.column)) {
+                Some((pointer, line, _)) => format!("{pointer}, line {line}: {}", f.title),
+                None => format!("line {}: {}", f.pos.line, f.title),
+            })
             .collect();
         for c in &corrected {
             eprintln!("qed: round {round}: corrected {c}");
@@ -219,49 +241,57 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         // `Use House.` in the patch adds to what the model uses, as in
         // `qed apply`.
         let used = crate::patching::used_with_patch(model_file, &model_text, &patch)?;
-        let (outcome, rules, fb, model, count) =
-            match tuml::apply_all_with(&model_text, &patch, &used) {
-                Err(problems) => {
-                    let r = report::Reading {
-                        problems: &problems,
-                        model: (model_file, &model_text),
+        let applied = match wrong {
+            Some(problems) => Err(problems),
+            None => tuml::apply_all_with(&model_text, &patch, &used),
+        };
+        let (outcome, rules, fb, model, count) = match applied {
+            Err(problems) => {
+                let r = report::Reading {
+                    problems: &problems,
+                    model: (model_file, &model_text),
+                    patch: Some((&patch_name, &patch)),
+                    places,
+                    lexicon: crate::lexicon(),
+                };
+                let fb = r.feedback();
+                (
+                    Outcome::Invalid,
+                    Vec::new(),
+                    fb,
+                    None,
+                    problems.len().max(1),
+                )
+            }
+            Ok((model, map)) => {
+                let mut diagnostics = run_gate(&tuml::workspace::compose(&model, &used))?;
+                for p in &o.profiles {
+                    diagnostics.extend(profile_diagnostics(&model, p)?);
+                }
+                let errors: Vec<&Diagnostic> = diagnostics
+                    .iter()
+                    .filter(|d| d.severity == Severity::Error)
+                    .collect();
+                if errors.is_empty() {
+                    (Outcome::Accepted, Vec::new(), String::new(), Some(model), 0)
+                } else {
+                    let sources = Sources {
+                        model: Some((model_file, &model_text)),
                         patch: Some((&patch_name, &patch)),
-                        lexicon: crate::lexicon(),
+                        map: Some(&map),
                     };
-                    let fb = r.feedback();
-                    (
-                        Outcome::Invalid,
-                        Vec::new(),
-                        fb,
-                        None,
-                        problems.len().max(1),
-                    )
-                }
-                Ok((model, map)) => {
-                    let mut diagnostics = run_gate(&tuml::workspace::compose(&model, &used))?;
-                    for p in &o.profiles {
-                        diagnostics.extend(profile_diagnostics(&model, p)?);
+                    let rules: Vec<String> = errors.iter().map(|d| d.rule.clone()).collect();
+                    let asked = qed_core::Asked::Answered;
+                    let mut found = Found::located(diagnostics, asked, &sources);
+                    if let Some(places) = places {
+                        found.place_in(&patch_name, places);
                     }
-                    let errors: Vec<&Diagnostic> = diagnostics
-                        .iter()
-                        .filter(|d| d.severity == Severity::Error)
-                        .collect();
-                    if errors.is_empty() {
-                        (Outcome::Accepted, Vec::new(), String::new(), Some(model), 0)
-                    } else {
-                        let sources = Sources {
-                            model: Some((model_file, &model_text)),
-                            patch: Some((&patch_name, &patch)),
-                            map: Some(&map),
-                        };
-                        let locations: Vec<_> =
-                            diagnostics.iter().map(|d| sources.locate(d)).collect();
-                        let rules = errors.iter().map(|d| d.rule.clone()).collect();
-                        let fb = report::markdown(&diagnostics, &locations);
-                        (Outcome::Rejected, rules, fb, None, errors.len())
-                    }
+                    let fb = report::markdown(&found.diagnostics, &found.locations);
+                    let count = rules.len();
+                    (Outcome::Rejected, rules, fb, None, count)
                 }
-            };
+            }
+        };
         match &outcome {
             Outcome::Accepted => eprintln!("qed: round {round}: the patch passes the gate"),
             Outcome::Invalid => eprintln!("qed: round {round}: invalid patch: {}", fb.trim()),
@@ -290,7 +320,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         };
         rounds.push(Round {
             round,
-            patch: proposal.patch.clone(),
+            patch: written.text,
             outcome,
             rules,
             feedback: fb.clone(),
