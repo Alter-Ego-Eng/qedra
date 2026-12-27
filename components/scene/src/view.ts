@@ -116,6 +116,8 @@ export interface Statistics {
   readonly elements: number;
   /** Pictures drawn since the start: none is drawn while nothing changes. */
   readonly pictures: number;
+  /** How often a layer was measured, which looks at all its vertices. */
+  readonly measured: number;
   readonly boxesTried: number;
   readonly primitivesTried: number;
 }
@@ -201,6 +203,9 @@ export class SceneView {
   #frame = 0;
   /** How many layers the looks were last given to. */
   #seen = 0;
+  #displaced = -Infinity;
+  /** How often the layers were measured when the box was made. */
+  #measured = 0;
   #disposed = false;
   #lost = false;
   #shown = false;
@@ -594,8 +599,10 @@ export class SceneView {
           throw new ContentError(`layer ${name}: the factor is not finite`);
         }
         current()?.displace(factor);
-        this.#due.box = true;
-        this.#due.fills = true;
+        // Nothing is measured again until somebody asks where things are: a
+        // shape that moves at each picture costs the page next to nothing.
+        this.#displaced = performance.now();
+        if (this.#inputs.pins.length > 0) this.#due.tags = true;
         this.request();
       },
       paint: (colours) => {
@@ -1213,6 +1220,8 @@ export class SceneView {
 
   #hover(): void {
     if (!this.#overChanged || !this.#over || !this.#inputs.hovering) return;
+    // What moves is looked at when it has come to rest.
+    if (performance.now() - this.#displaced < 100) return;
     this.#overChanged = false;
     const hit = this.#find(this.#over, REACH.mouse)?.told;
     if (!hit) {
@@ -1319,9 +1328,15 @@ export class SceneView {
   /** Makes again what changed since the last picture. */
   #settle(): void {
     this.#settleLooks();
-    if (this.#due.box) {
+    const measured = (): number =>
+      [...this.#layers.values()].reduce(
+        (sum, layer) => sum + layer.measured,
+        0,
+      );
+    if (this.#due.box || measured() !== this.#measured) {
       this.#due.box = false;
       this.#box = this.#shownBox(new Set());
+      this.#measured = measured();
       this.#due.fills = true;
       this.#due.tags = true;
     }
@@ -1414,7 +1429,11 @@ export class SceneView {
       far = Math.max(far, depth);
     }
     // Room for rounding, also around a single point.
-    const room = 1e-3 * (far - near + heightAt(camera));
+    const slack = Math.max(
+      0,
+      ...[...this.#layers.values()].map((l) => l.slack),
+    );
+    const room = slack + 1e-3 * (far - near + heightAt(camera));
     [near, far] = [near - room, far + room];
     const top = heightAt(camera) / 2;
     const side = (top * width) / height;
@@ -1527,6 +1546,7 @@ export class SceneView {
       bytes: layers.reduce((sum, { drawing }) => sum + drawing.bytes(), 0),
       elements: layers.reduce((sum, l) => sum + l.content.elements.length, 0),
       pictures: this.#pictures,
+      measured: layers.reduce((sum, l) => sum + l.measured, 0),
       boxesTried: this.#work.boxes,
       primitivesTried: this.#work.primitives,
     };

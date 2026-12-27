@@ -30,6 +30,12 @@ export class HeldLayer {
   readonly painted = new Map<string, Colour>();
   states: Uint8Array;
   factor = 0;
+  /** How often it was measured. */
+  measured = 0;
+  /** The factor at which it was last measured. */
+  #measuredAt = 0;
+  /** How far the displacement moves a vertex at most, for a factor of 1. */
+  #longest: number | null = null;
   ready: Promise<void> = Promise.resolve();
   #closed: Uint8Array | null = null;
   #changedFields: {
@@ -127,6 +133,8 @@ export class HeldLayer {
     });
     this.#boxes = all;
     this.#stale = false;
+    this.#measuredAt = this.factor;
+    this.measured += 1;
     this.drawing.bound(reach);
     return made;
   }
@@ -168,9 +176,38 @@ export class HeldLayer {
         [key]: { ...known, ...fields },
       };
     }
+    if (change.displacement || change.matrices) this.#longest = null;
     if (change.positions || change.matrices || change.displacement) {
       this.#moved();
     }
+  }
+
+  /** How far things may have moved since they were measured. */
+  get slack(): number {
+    if (this.factor === this.#measuredAt) return 0;
+    if (this.#longest === null) {
+      let most = 0;
+      for (const { part, displacement: d } of this.searches.values()) {
+        if (!d) continue;
+        let long = 0;
+        for (let i = 0; i < d.length; i += 3) {
+          long = Math.max(long, Math.hypot(d[i]!, d[i + 1]!, d[i + 2]!));
+        }
+        // Instances may enlarge their shape, by no more than this.
+        let larger = 1;
+        const m = part.instances?.matrices ?? [];
+        for (let i = 0; i < m.length; i += 12) {
+          const row = (k: number): readonly number[] => [...m.slice(i + k, i + k + 3)];
+          larger = Math.max(
+            larger,
+            Math.hypot(...row(0), ...row(4), ...row(8)),
+          );
+        }
+        most = Math.max(most, long * larger);
+      }
+      this.#longest = most;
+    }
+    return Math.abs(this.factor - this.#measuredAt) * this.#longest;
   }
 
   displace(factor: number): void {

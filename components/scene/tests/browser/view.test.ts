@@ -667,6 +667,22 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
   });
   assert.equal(await greenest(low), 1, "the part's again");
   assert.match(await page.locator("#view").innerText(), /<i>sheet<\/i>/);
+  // While it moves nothing is measured, and all of it is drawn.
+  const measured = await page.evaluate(async () => {
+    const { layer } = window as unknown as Handle;
+    const { view } = window.example;
+    const start = view.statistics;
+    for (let i = 1; i <= 10; i += 1) {
+      layer.displace(i / 5);
+      await new Promise((done) => {
+        requestAnimationFrame(done);
+      });
+    }
+    const { measured: now, pictures } = view.statistics;
+    layer.displace(0);
+    return [now - start.measured, pictures - start.pictures >= 9];
+  });
+  assert.deepEqual(measured, [0, true]);
   // Moved by its displacement, it is found where it is drawn.
   await page.evaluate(() => {
     (window as unknown as Handle).layer.displace(50);

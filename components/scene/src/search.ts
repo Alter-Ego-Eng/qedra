@@ -170,6 +170,10 @@ export class PartSearch {
     this.#displacement = part.displacement;
   }
 
+  get displacement(): Float32Array | undefined {
+    return this.#displacement;
+  }
+
   /** Takes other numbers: the trees have to be made to fit them. */
   change(
     positions: Float32Array | undefined,
