@@ -197,7 +197,8 @@ Fifty thousand boxes on shelves, counted by `tests/browser/cost.test.ts`:
 | On the graphics card | 5.1 MB | 12.5 MB |
 | Tried by a search: median, most | 12, 42 | 12, 42 |
 
-A cut draws the solids it goes through twice more, to count what is inside.
+A cut draws the solids it goes through twice more, to count what is inside. A page
+receives 172 KB, compressed, for the example with three.js in it.
 
 These are counts, the same on every machine. **How many pictures a second a graphics card
 draws has not been measured**: the tests draw with the processor. `view.statistics` gives
