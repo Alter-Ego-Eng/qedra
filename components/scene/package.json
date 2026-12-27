@@ -1,0 +1,52 @@
+{
+  "name": "qedra-scene",
+  "version": "0.1.0",
+  "description": "A view in three dimensions for the browser: layers of meshes, picking, groups, sections, measures and pins",
+  "license": "Apache-2.0",
+  "homepage": "https://alter-ego-eng.github.io/qedra/guide/scene.html",
+  "keywords": [
+    "3d",
+    "viewer",
+    "webgl",
+    "threejs",
+    "picking"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alter-Ego-Eng/qedra.git",
+    "directory": "components/scene"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/tree-worker.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tree-worker.js": "./dist/tree-worker.js",
+    "./contract": {
+      "types": "./dist/generated/index.d.ts",
+      "default": "./dist/generated/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "contract/scene.tuml",
+    "THIRD-PARTY-NOTICES.txt"
+  ],
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@types/node": "24.19.5",
+    "@types/three": "0.188.0",
+    "esbuild": "0.28.2",
+    "oxlint": "1.99.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}

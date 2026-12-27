@@ -1,0 +1,7 @@
+node_modules/
+dist/
+src/generated/
+example/built/
+*.tgz
+LICENSE
+THIRD-PARTY-NOTICES.txt

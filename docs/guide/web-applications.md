@@ -218,7 +218,7 @@ file, a choice told apart by another name than `kind`.
 
 ## A component from outside
 
-A plan, a map, a chart or a [scene](../roadmap/51-design-systems-and-interfaces.md)
+A plan, a map, a chart or a [scene](scene.md)
 in three dimensions is drawn by code of its own. The model says what goes in and out, and nothing of
 how it draws:
 
@@ -302,7 +302,7 @@ export const outside: Given = { components: { PlanView: planView } };
 - **A component in a package of its own** cannot be passed directly. The types of each generated
   package are its own (branded, so that a `RoomId` is no other text), so those it was compiled with are
   not the application's, though the data is the same. Such a package exports a function that is
-  given the application's readers, `sceneComponent({ event: (data) => fromData(SceneEvent, data) })`,
+  given the application's readers, `sceneComponent({ event: (data) => fromData(SceneEvent, data), … })` of [the scene](scene.md),
   and gives back a component in the application's types.
 
 ## Words and languages

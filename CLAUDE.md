@@ -69,6 +69,8 @@ Heavy runs go to GitHub Actions (`.github/workflows/ci.yml`) or `aec`; run local
 - **Types in Python:** `target/debug/qed gen types --model model/fixtures/contacts.tuml [--check]`; `scripts/check-python-types.sh` (ruff, mypy, bandit, wrong uses, JSON, qed's own `generated/self/python`).
 - **qed as a library for Node.js:** `bindings/node/build.sh`; `scripts/check-node-binding.sh` (heavy: CI or `aec`).
 - **Types in TypeScript:** the same command; `scripts/check-typescript-types.sh` (tsc strict on every model, wrong uses, prettier, JSON shared with Python, `generated/self/typescript`); needs node (`scripts/fetch-node.sh DIR` where there is none).
+- **The C and the hardware agree:** `target/debug/qed agree DIR... --model MODEL`; `scripts/check-agreement.sh [--all]` (CBMC, Yosys, z3; heavy: CI or `aec`).
+- **The view in 3D** (`components/scene`, a package of its own, on three.js, that qed never depends on): `scripts/check-scene.sh` (heavy: CI or `aec`).
 - **Conformance:** `target/debug/qed conform DIR --model MODEL` runs tests derived from the model on embedded C (gcc).
 - **Frama-C:** `scripts/check-frama-c.sh` proves the ACSL contracts of the generated C (WP, Alt-Ergo; Docker image `framac/frama-c:33.0` when `frama-c` is not installed). Tools for all checks: `scripts/install-tools.sh`.
 - **Hardware:** `target/debug/qed gen hardware --model model/domain/pump.tuml [--check]`; `scripts/check-hardware.sh` (Verilator lint and simulation, Yosys synthesis); `scripts/check-formal.sh` (proofs: Yosys, yosys-smtbmc, z3; base case, k-induction, covers, a mutation self-test).

@@ -31,8 +31,8 @@ cp "$tests"/* "$work"
 cd "$work"
 app=$work/generated/web/house_planner/web-app
 ln -sfn generated/web/house_planner/web-app app
-npm ci --ignore-scripts --no-audit --no-fund --silent
-(cd "$app" && npm ci --ignore-scripts --no-audit --no-fund --silent)
+npm ci --ignore-scripts --no-audit --no-fund --loglevel error
+(cd "$app" && npm ci --ignore-scripts --no-audit --no-fund --loglevel error)
 prettier=node_modules/prettier/bin/prettier.cjs
 node "$prettier" --no-config --check app/src app/index.html app/*.json app/vite.config.ts \
   model/fixtures/application/web ./*.ts ./*.js

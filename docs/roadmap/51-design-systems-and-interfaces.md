@@ -246,3 +246,14 @@ jobs with progress, histories with reasons.
   - types that two packages share: each generated package brands its own, so a component in a package of its
     own is not typed by the application's. One published package for the types of a contract, imported by both, or
     brands named after the model instead of a symbol of the package, would do it.
+- 2026-12-27: a view in three dimensions (51e), `components/scene`, a package of its own that is
+  not published ([guide](../guide/scene.md)): layers of meshes, instances, segments, points and
+  labels; turning, moving and coming closer with a mouse, fingers and keys; picking by trees
+  that a worker builds; groups shown, hidden and faded; planes and a box that cut, with solids
+  filled where they are closed; fields in colours; selection by rectangle, distances and
+  clearances, pins, viewpoints, pictures. Its contract is a model
+  (`components/scene/contract/scene.tuml`), and `sceneComponent` mounts it in an application's own
+  types (51b). Left: a reader of glTF files (GLB; identifiers from `EXT_mesh_features` and
+  `EXT_structural_metadata`, else from the names of nodes; no decoder in WebAssembly); walking and
+  flying through; levels of detail; moving the sides of the box by hand; loading in parts with
+  checksums and progress; the frame rate on real graphics cards; the package's final name.
