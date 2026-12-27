@@ -83,7 +83,7 @@ same page.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | pump | 46 | 9 | 10 | 10 | 49 | 984 | 992 |
 | sampler | 120 | 25 | 26 | 26 | 113 | 842 | 846 |
-| probe | 98 | 18 | 18 | 20 | — | 726 | 524 |
+| probe | 111 | 20 | 20 | 22 | — | 778 | 614 |
 
 The circuit holds the fewest bits plus 3 (the status of the last event).
 The pump's WebAssembly component is about 16 KB and imports nothing.

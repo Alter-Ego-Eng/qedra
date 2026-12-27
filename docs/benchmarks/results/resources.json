@@ -1,5 +1,5 @@
 [
   {"model":"pump","least bits":46,"least bytes":9,"c state bytes":10,"rust state bytes":"10","rust text cortex-m4":"992","flip-flops":"49","c text host":1663,"c text cortex-m4":"984","deepest stack frame":48,"cells":"1576"},
-  {"model":"sampler","least bits":110,"least bytes":23,"c state bytes":24,"rust state bytes":"24","rust text cortex-m4":"700","flip-flops":"n/a","c text host":875,"c text cortex-m4":"668","deepest stack frame":64,"cells":"n/a"},
-  {"model":"probe","least bits":98,"least bytes":18,"c state bytes":18,"rust state bytes":"20","rust text cortex-m4":"524","flip-flops":"n/a","c text host":932,"c text cortex-m4":"726","deepest stack frame":80,"cells":"n/a"}
+  {"model":"sampler","least bits":120,"least bytes":25,"c state bytes":26,"rust state bytes":"26","rust text cortex-m4":"846","flip-flops":"113","c text host":1059,"c text cortex-m4":"842","deepest stack frame":64,"cells":"3547"},
+  {"model":"probe","least bits":111,"least bytes":20,"c state bytes":20,"rust state bytes":"22","rust text cortex-m4":"614","flip-flops":"n/a","c text host":1009,"c text cortex-m4":"778","deepest stack frame":80,"cells":"n/a"}
 ]

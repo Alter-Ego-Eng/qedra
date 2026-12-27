@@ -21,13 +21,15 @@ job summary on every push):
 | Model | Least bits | Least bytes | C state | Rust state | Flip-flops | C `.text` host | C `.text` M4 | Rust `.text` M4 | Deepest C frame | Cells |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | pump | 46 | 9 | 10 | 10 | 49 | 1663 | 984 | 992 | 48 | 1576 |
-| sampler | 120 | 25 | 26 | 26 | 113 | 1059 | 842 | 846 | 64 | 3548 |
-| probe | 98 | 18 | 18 | 20 | — | 932 | 726 | 524 | 80 | — |
+| sampler | 120 | 25 | 26 | 26 | 113 | 1059 | 842 | 846 | 64 | 3547 |
+| probe | 111 | 20 | 20 | 22 | — | 1009 | 778 | 614 | 80 | — |
 
 (Bytes; the probe's operation is not generated for hardware. gcc 13 on
 x86-64, arm-none-eabi-gcc 13, yosys 0.33. On 2026-12-12 the sampler gained a
 `peak`, the largest reading of the window: 10 more bits, and on hardware its
-8 readings compared in a tournament, which accounts for most of its cells.)
+8 readings compared in a tournament, which accounts for most of its cells. On
+2026-12-14 the probe gained a `drift`, the last sample minus the first: 13 more
+bits. The history below has the sizes of each time.)
 
 **What this shows.** The C state is the least number of bytes, rounded up to
 the alignment of its widest member. The circuit holds exactly the least
