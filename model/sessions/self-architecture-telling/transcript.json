@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-telling/before.tuml",
+  "change": "Name the model and the grammar that the sentences of a review come from (step 64e).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Review has:\n  > Review pages and diagrams. What is said of a change and of a hazard comes\n  > from a model of facts and a grammar.\n    - path: \"crates/review\"\n    - making: Handwritten\n    - models: \"model/self/telling.tuml\" and \"model/grammar/telling.print.ebnf\"\n    - uses: \"crates/model\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

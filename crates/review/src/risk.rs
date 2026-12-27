@@ -6,11 +6,13 @@
 
 use qed_model::ir::{Attribute, Class, Expr, Model, Range, Sensitivity, Transition, TypeRef};
 use qed_model::library::{Consequence, Strictness};
+use qed_model::telling::{Aspect, HazardTold};
 use qed_model::tuml::names::replace_word;
-use qed_model::tuml::{ElementKind, names};
+use qed_model::tuml::{Element, ElementKind, names};
 
 use crate::changes::{Comparison, Item, Kind, name};
 use crate::differences::of_conditions;
+use crate::{data, telling};
 
 /// What a hazard puts at stake, most serious first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,8 +55,8 @@ impl Category {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hazard {
     pub category: Category,
-    /// What it is, for whoever tells it in other words.
-    pub fact: Fact,
+    /// What it is, in facts: its sentence is made of these.
+    pub told: HazardTold,
     /// The change it is of, by its place in the change set.
     pub item: usize,
     /// The element, as its IR identifier.
@@ -62,50 +64,6 @@ pub struct Hazard {
     pub sentence: String,
     /// A range before and after, for a number line.
     pub ranges: Option<(Range, Range)>,
-}
-
-/// A hazard without words: what may come of the change, what of the element
-/// it is about, and what that was and is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fact {
-    pub consequence: Consequence,
-    /// By its name in the metamodel (`range`, `guard`), as a difference says
-    /// it.
-    pub property: Option<&'static str>,
-    pub before: Option<String>,
-    pub after: Option<String>,
-}
-
-impl From<Consequence> for Fact {
-    fn from(consequence: Consequence) -> Fact {
-        Fact {
-            consequence,
-            property: None,
-            before: None,
-            after: None,
-        }
-    }
-}
-
-/// A consequence, and what of the element it is about.
-fn of(consequence: Consequence, property: &'static str) -> Fact {
-    Fact {
-        property: Some(property),
-        ..consequence.into()
-    }
-}
-
-impl Fact {
-    fn becomes(mut self, before: impl ToString, after: impl ToString) -> Fact {
-        self.before = Some(before.to_string());
-        self.after = Some(after.to_string());
-        self
-    }
-
-    fn was(mut self, before: impl ToString) -> Fact {
-        self.before = Some(before.to_string());
-        self
-    }
 }
 
 fn class<'m>(m: &'m Model, name: &str) -> Option<&'m Class> {
@@ -125,33 +83,15 @@ fn transition<'m>(m: &'m Model, id: &str) -> Option<&'m Transition> {
 }
 
 /// A value that is less protected than before, or newly a secret.
-fn marks(before: &Attribute, after: &Attribute, what: &str) -> Option<(Category, Fact, String)> {
+fn marks(before: &Attribute, after: &Attribute) -> Option<(Category, Consequence, Aspect)> {
     use Sensitivity::{Personal, Secret};
+    let exposed = |aspect| Some((Category::Safety, Consequence::Exposed, aspect));
     match (&before.sensitivity, &after.sensitivity) {
-        (Some(Secret), after @ (None | Some(Personal))) => Some((
-            Category::Safety,
-            match after {
-                Some(_) => {
-                    of(Consequence::Exposed, "sensitivity").becomes("secret", "personal data")
-                }
-                None => of(Consequence::Exposed, "sensitivity").was("secret"),
-            },
-            format!("{what} is no longer a secret: it is stored as it is and given back"),
-        )),
-        (Some(Personal), None) => Some((
-            Category::Safety,
-            of(Consequence::Exposed, "sensitivity").was("personal data"),
-            format!(
-                "{what} is no longer marked as personal data: it may appear in logs and errors"
-            ),
-        )),
-        (None | Some(Personal), Some(Secret)) => Some((
-            Category::Data,
-            of(Consequence::Converted, "sensitivity"),
-            format!(
-                "makes a secret of {what}: stored values need replacing by hashes, and clients no longer get it back"
-            ),
-        )),
+        (Some(Secret), None | Some(Personal)) => exposed(Aspect::Secrecy),
+        (Some(Personal), None) => exposed(Aspect::Privacy),
+        (None | Some(Personal), Some(Secret)) => {
+            Some((Category::Data, Consequence::Converted, Aspect::Secrecy))
+        }
         _ => None,
     }
 }
@@ -182,15 +122,10 @@ fn stored(m: &Model, owner: &str) -> bool {
     class(m, owner).is_some() || m.associations.iter().any(|a| a.name == owner)
 }
 
-fn the(e: &str) -> String {
-    format!("the {}", names::words(names::last_segment(e)))
-}
-
 /// What a removed transition changes: the event goes elsewhere (a new
 /// transition from the same state on the same event), or is no longer
-/// accepted in that state.
-fn removed_transition(old: &Model, new: &Model, owner: &str, t: &Transition) -> (Fact, String) {
-    let (event, from) = (names::words(&t.event.name), names::last_segment(&t.source));
+/// accepted in that state. With the new state, when there is one.
+fn removed_transition(old: &Model, new: &Model, t: &Transition) -> (Aspect, Option<String>) {
     let same = |m: &Model| -> Vec<Transition> {
         m.classes
             .iter()
@@ -205,31 +140,20 @@ fn removed_transition(old: &Model, new: &Model, owner: &str, t: &Transition) -> 
         .into_iter()
         .filter(|u| !before.iter().any(|b| b.id == u.id))
         .collect();
-    let to = names::last_segment(&t.target);
-    let gone = |property| of(Consequence::NoLongerHappens, property);
     match added.as_slice() {
         [u] => {
-            let now = names::last_segment(&u.target);
-            (
-                gone("target").becomes(to, now),
-                format!("{owner}: on {event}, {from} now becomes {now} instead of {to}"),
-            )
+            let now = names::last_segment(&u.target).to_string();
+            (Aspect::BecomesOther, Some(now))
         }
-        _ if !same(new).is_empty() => (
-            gone("target").was(to),
-            format!("{owner}: on {event}, {from} no longer becomes {to}"),
-        ),
-        _ => (
-            gone("event").was(to),
-            format!("{owner}: the event {event} is no longer accepted in {from}"),
-        ),
+        _ if !same(new).is_empty() => (Aspect::BecomesNone, None),
+        _ => (Aspect::EventRefused, None),
     }
 }
 
 /// How a condition changed when one comparison in it did: reversed, or so
-/// that more (weaker) or fewer (stronger) values pass. None when more
-/// changed, or another value is compared.
-fn guard_change(before: &Expr, after: &Expr) -> Option<(Fact, String)> {
+/// that more (weaker) or fewer (stronger) values pass, with what it was and
+/// is. None when more changed, or another value is compared.
+fn guard_change(before: &Expr, after: &Expr) -> Option<(Consequence, String, String)> {
     let all = of_conditions(before, after);
     let [d] = all.as_slice() else {
         return None;
@@ -238,23 +162,67 @@ fn guard_change(before: &Expr, after: &Expr) -> Option<(Fact, String)> {
     if b.subject.is_none() || b.subject != a.subject || b.relation.is_none() {
         return None;
     }
-    let texts = format!("\"{}\" instead of \"{}\"", a.text, b.text);
-    let fact = |c| of(c, "guard").becomes(&b.text, &a.text);
-    Some(match d.effect {
-        Some(Strictness::Opposite) => (
-            fact(Consequence::ConditionReversed),
-            format!("reversed: {texts}"),
-        ),
-        Some(Strictness::Looser) => (
-            fact(Consequence::ConditionWeaker),
-            format!("weaker: {texts} lets more values through"),
-        ),
-        Some(Strictness::Stricter) => (
-            fact(Consequence::ConditionStricter),
-            format!("stronger: {texts} lets fewer values through"),
-        ),
-        None => (fact(Consequence::ConditionChanged), texts),
-    })
+    let consequence = match d.effect {
+        Some(Strictness::Opposite) => Consequence::ConditionReversed,
+        Some(Strictness::Looser) => Consequence::ConditionWeaker,
+        Some(Strictness::Stricter) => Consequence::ConditionStricter,
+        None => Consequence::ConditionChanged,
+    };
+    Some((consequence, b.text.clone(), a.text.clone()))
+}
+
+/// A condition that changed, with how when one comparison of it did.
+fn compared(before: &Expr, after: &Expr, told: impl Fn(Consequence) -> HazardTold) -> HazardTold {
+    match guard_change(before, after) {
+        Some((consequence, was, is)) => HazardTold {
+            aspect: Some(Aspect::Comparison),
+            old: Some(was),
+            new: Some(is),
+            ..told(consequence)
+        },
+        None => told(Consequence::ConditionChanged),
+    }
+}
+
+/// The hazard of an item, before what is particular to it: its element as the
+/// sentences call it.
+fn told_of(i: &Item, consequence: Consequence) -> HazardTold {
+    let e = i.current();
+    let before = i.before.as_ref();
+    let renamed = i.kind == Kind::Renamed;
+    let (mut owner, last) = (e.owner.as_str(), |e: &Element| {
+        names::last_segment(&e.id).to_string()
+    });
+    let was = before.filter(|_| renamed || i.kind == Kind::Moved);
+    let name = match (e.kind, was) {
+        (ElementKind::Class, Some(b)) => b.id.clone(),
+        (ElementKind::Class, None) => e.id.clone(),
+        (ElementKind::Attribute, Some(b)) => {
+            owner = b.owner.as_str();
+            name(b)
+        }
+        (ElementKind::Attribute | ElementKind::Query, None) => names::words(&last(e)),
+        (ElementKind::State, Some(b)) => last(b),
+        // A value that is gone is called as it was, whatever became of it.
+        (ElementKind::Literal, _) => before.map(last).unwrap_or_default(),
+        (ElementKind::State, None) => last(e),
+        _ => name(e),
+    };
+    HazardTold {
+        consequence,
+        kind: data::kind(e.kind),
+        alteration: data::alteration(i.kind),
+        aspect: None,
+        name,
+        owner: owner.to_string(),
+        old: None,
+        new: None,
+        event: None,
+        source: None,
+        target: None,
+        parameter: None,
+        given: None,
+    }
 }
 
 /// The hazards of a change set, most serious category first, in the order
@@ -269,61 +237,39 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<Hazard> {
 /// may change by setting a variable.
 pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
     // An element of both states has one identifier in these two.
+    use Consequence as C;
     let (old, new) = (&c.followed, c.new);
     let mut out: Vec<Hazard> = Vec::new();
-    let item = std::cell::Cell::new(0);
-    let mut put = |category, fact: Fact, sentence: String| {
-        out.push(Hazard {
-            category,
-            fact,
-            item: item.get(),
-            element: c.items[item.get()].element().id.clone(),
-            sentence,
-            ranges: None,
-        });
-    };
     let mut ranges = Vec::new();
     for (at, i) in c.items.iter().enumerate() {
-        item.set(at);
         let e = i.current();
         let owner = e.owner.as_str();
+        let told = |consequence| told_of(i, consequence);
+        let about = |consequence, aspect| HazardTold {
+            aspect: Some(aspect),
+            ..told(consequence)
+        };
+        let mut put = |category, told: HazardTold| {
+            out.push(Hazard {
+                category,
+                item: at,
+                element: i.element().id.clone(),
+                sentence: telling::hazard(&told),
+                told,
+                ranges: None,
+            });
+        };
         match (e.kind, i.kind) {
-            (ElementKind::Class, Kind::Removed) => put(
-                Category::Data,
-                Consequence::Lost.into(),
-                format!("removes the class {}: its stored objects are lost", e.id),
-            ),
-            (ElementKind::Class, Kind::Renamed) => put(
-                Category::Interface,
-                Consequence::Renamed.into(),
-                format!(
-                    "renames the class {}: its API and its table change too",
-                    i.before.as_ref().map_or("", |b| b.id.as_str())
-                ),
-            ),
-            (ElementKind::Right, Kind::Added | Kind::Changed) => put(
-                Category::Safety,
-                Consequence::MayDoMore.into(),
-                format!("changes what {owner} may do: check that it is not more than it needs"),
-            ),
-            (ElementKind::Right, Kind::Removed) => put(
-                Category::Interface,
-                Consequence::Withdrawn.into(),
-                format!("takes a right from {owner}: what it could do is refused"),
-            ),
-            (ElementKind::Actor, Kind::Changed) => put(
-                Category::Safety,
-                Consequence::MayDoMore.into(),
-                format!("changes who is {owner}, and so who has its rights"),
-            ),
-            (ElementKind::Attribute, Kind::Removed) if stored(old, owner) => put(
-                Category::Data,
-                Consequence::Lost.into(),
-                format!(
-                    "removes {} of {owner}: its stored values are lost",
-                    the(&e.id)
-                ),
-            ),
+            (ElementKind::Class, Kind::Removed) => put(Category::Data, told(C::Lost)),
+            (ElementKind::Class, Kind::Renamed) => put(Category::Interface, told(C::Renamed)),
+            (ElementKind::Right, Kind::Added | Kind::Changed) => {
+                put(Category::Safety, told(C::MayDoMore));
+            }
+            (ElementKind::Right, Kind::Removed) => put(Category::Interface, told(C::Withdrawn)),
+            (ElementKind::Actor, Kind::Changed) => put(Category::Safety, told(C::MayDoMore)),
+            (ElementKind::Attribute, Kind::Removed) if stored(old, owner) => {
+                put(Category::Data, told(C::Lost));
+            }
             (ElementKind::Attribute, Kind::Added) => {
                 // Of a class that is new too, nothing is stored yet.
                 if let Some(a) = attr(new, &e.id)
@@ -332,56 +278,32 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                     && a.multiplicity.lower > 0
                     && !matches!(a.r#type, TypeRef::ClassTypeRef { .. })
                 {
-                    put(
-                        Category::Data,
-                        Consequence::Missing.into(),
-                        format!(
-                            "adds {} to {owner} without an initial value: existing {owner} objects need one",
-                            the(&e.id)
-                        ),
-                    );
+                    put(Category::Data, told(C::Missing));
                 }
             }
-            (ElementKind::Attribute, Kind::Renamed | Kind::Moved) => put(
-                Category::Interface,
-                Consequence::Renamed.into(),
-                format!(
-                    "{} {} of {}: the API field and the stored column change too",
-                    if i.kind == Kind::Renamed {
-                        "renames"
-                    } else {
-                        "moves"
-                    },
-                    name(i.before.as_ref().unwrap_or(e)),
-                    i.before.as_ref().map_or(owner, |b| b.owner.as_str())
-                ),
-            ),
+            (ElementKind::Attribute, Kind::Renamed | Kind::Moved) => {
+                put(Category::Interface, told(C::Renamed));
+            }
             (ElementKind::Attribute, Kind::Changed) => {
                 let (Some(b), Some(a)) = (attr(old, &e.id), attr(new, &e.id)) else {
                     continue;
                 };
-                let what = format!("{} of {owner}", the(&e.id));
                 if b.r#type != a.r#type || b.kind != a.kind {
-                    put(
-                        Category::Data,
-                        of(Consequence::Converted, "type"),
-                        format!("changes the type of {what}: stored values need converting"),
-                    );
+                    put(Category::Data, about(C::Converted, Aspect::TypeOfValues));
                 }
-                if let Some((category, fact, sentence)) = marks(b, a, &what) {
-                    put(category, fact, sentence);
+                if let Some((category, consequence, aspect)) = marks(b, a) {
+                    put(category, about(consequence, aspect));
                 }
                 if b.multiplicity != a.multiplicity || b.length != a.length {
-                    put(
-                        Category::Data,
-                        of(Consequence::MayNotFit, "multiplicity"),
-                        format!(
-                            "changes how many values or characters {what} holds: stored values may not fit"
-                        ),
-                    );
+                    put(Category::Data, about(C::MayNotFit, Aspect::HowMany));
                 }
                 match (&b.range, &a.range) {
                     (Some(rb), Some(ra)) if rb != ra => {
+                        let bounds = |consequence| HazardTold {
+                            old: Some(rb.text(b.decimals)),
+                            new: Some(ra.text(a.decimals)),
+                            ..about(consequence, Aspect::Bounds)
+                        };
                         // Decimal bounds compared at one scale.
                         let ((alo, ahi), (blo, bhi)) = (ra.at_scale(9), rb.at_scale(9));
                         if alo > blo
@@ -389,183 +311,100 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                             || ra.min_excluded && !rb.min_excluded
                             || ra.max_excluded && !rb.max_excluded
                         {
-                            put(
-                                Category::Data,
-                                of(Consequence::MayNotFit, "range")
-                                    .becomes(rb.text(b.decimals), ra.text(a.decimals)),
-                                format!(
-                                    "narrows the range of {what}: stored values outside it need converting, and events with them are refused"
-                                ),
-                            );
+                            put(Category::Data, bounds(C::MayNotFit));
                         }
                         if alo < blo
                             || ahi > bhi
                             || rb.min_excluded && !ra.min_excluded
                             || rb.max_excluded && !ra.max_excluded
                         {
-                            put(
-                                Category::Behaviour,
-                                of(Consequence::AcceptsMore, "range")
-                                    .becomes(rb.text(b.decimals), ra.text(a.decimals)),
-                                format!(
-                                    "widens the range of {what}: values never seen before are accepted"
-                                ),
-                            );
+                            put(Category::Behaviour, bounds(C::AcceptsMore));
                         }
                         if width(ra) > width(rb) {
                             put(
                                 Category::Resources,
-                                of(Consequence::NeedsMemory, "range").becomes(width(rb), width(ra)),
-                                format!(
-                                    "{what} needs {} bytes instead of {} on fixed-size targets",
-                                    width(ra),
-                                    width(rb)
-                                ),
+                                HazardTold {
+                                    old: Some(width(rb).to_string()),
+                                    new: Some(width(ra).to_string()),
+                                    ..told(C::NeedsMemory)
+                                },
                             );
                         }
                         ranges.push((at, rb.clone(), ra.clone()));
                     }
-                    (Some(_), None) => put(
-                        Category::Safety,
-                        of(Consequence::Unbounded, "range"),
-                        format!("removes the range of {what}: nothing bounds its values any more"),
-                    ),
+                    (Some(_), None) => {
+                        put(Category::Safety, about(C::Unbounded, Aspect::Bounds));
+                    }
                     _ => {}
                 }
                 if b.initial != a.initial {
-                    put(
-                        Category::Behaviour,
-                        of(Consequence::StartsOtherwise, "initial"),
-                        format!(
-                            "changes the initial value of {what}: new objects start differently"
-                        ),
-                    );
+                    put(Category::Behaviour, told(C::StartsOtherwise));
                 }
             }
-            (ElementKind::Rule, Kind::Removed) => put(
-                Category::Safety,
-                Consequence::RuleGone.into(),
-                format!(
-                    "removes the rule {} of {owner}: what it guaranteed is no longer checked",
-                    name(e)
-                ),
-            ),
-            (ElementKind::Rule, Kind::Changed) => put(
-                Category::Safety,
-                Consequence::RuleChanged.into(),
-                format!(
-                    "changes the rule {} of {owner}: check that it is not weaker",
-                    name(e)
-                ),
-            ),
+            (ElementKind::Rule, Kind::Removed) => put(Category::Safety, told(C::RuleGone)),
+            (ElementKind::Rule, Kind::Changed) => put(Category::Safety, told(C::RuleChanged)),
             // Of a class that is new too, nothing is stored yet.
-            (ElementKind::Rule, Kind::Added) if class(old, owner).is_some() => put(
-                Category::Data,
-                Consequence::MayNotFit.into(),
-                format!(
-                    "adds the rule {} to {owner}: stored objects may break it",
-                    name(e)
-                ),
-            ),
-            (ElementKind::State, Kind::Removed) => put(
-                Category::Data,
-                Consequence::Converted.into(),
-                format!(
-                    "removes the state {} of {owner}: stored objects in it need another state",
-                    names::last_segment(&e.id)
-                ),
-            ),
-            (ElementKind::State, Kind::Renamed) => put(
-                Category::Data,
-                Consequence::Converted.into(),
-                format!(
-                    "renames the state {} of {owner}: stored states need converting",
-                    i.before.as_ref().map_or("", |b| names::last_segment(&b.id))
-                ),
-            ),
+            (ElementKind::Rule, Kind::Added) if class(old, owner).is_some() => {
+                put(Category::Data, told(C::MayNotFit));
+            }
+            (ElementKind::State, Kind::Removed | Kind::Renamed) => {
+                put(Category::Data, told(C::Converted));
+            }
             (ElementKind::Transition, Kind::Removed) => {
                 if let Some(t) = transition(old, &e.id) {
-                    let (fact, sentence) = removed_transition(old, new, owner, t);
-                    put(Category::Behaviour, fact, sentence);
+                    let (aspect, now) = removed_transition(old, new, t);
+                    put(
+                        Category::Behaviour,
+                        HazardTold {
+                            event: Some(names::words(&t.event.name)),
+                            source: Some(names::last_segment(&t.source).into()),
+                            old: Some(names::last_segment(&t.target).into()),
+                            new: now,
+                            ..about(C::NoLongerHappens, aspect)
+                        },
+                    );
                 }
             }
             (ElementKind::Transition, Kind::Changed) => {
                 let (Some(b), Some(a)) = (transition(old, &e.id), transition(new, &e.id)) else {
                     continue;
                 };
-                let what = format!(
-                    "the transition on {} from {} to {} of {owner}",
-                    names::words(&a.event.name),
-                    names::last_segment(&a.source),
-                    names::last_segment(&a.target)
-                );
+                let of = |told: HazardTold| HazardTold {
+                    event: Some(names::words(&a.event.name)),
+                    source: Some(names::last_segment(&a.source).into()),
+                    target: Some(names::last_segment(&a.target).into()),
+                    ..told
+                };
                 match (&b.guard, &a.guard) {
-                    (Some(_), None) => put(
-                        Category::Safety,
-                        of(Consequence::ConditionGone, "guard"),
-                        format!("removes the condition of {what}: it now happens always"),
-                    ),
+                    (Some(_), None) => put(Category::Safety, of(told(C::ConditionGone))),
                     (Some(x), Some(y)) if x != y => {
-                        let (fact, how) = guard_change(x, y).unwrap_or((
-                            of(Consequence::ConditionChanged, "guard"),
-                            "check that it is not weaker".into(),
-                        ));
-                        put(
-                            Category::Safety,
-                            fact,
-                            format!("changes the condition of {what}: {how}"),
-                        );
+                        put(Category::Safety, of(compared(x, y, told)));
                     }
                     _ => {}
                 }
                 if b.effect != a.effect || b.updates != a.updates || b.calls != a.calls {
                     put(
                         Category::Behaviour,
-                        of(Consequence::BehavesOtherwise, "effect"),
-                        format!("changes what {what} does"),
+                        of(about(C::BehavesOtherwise, Aspect::Doing)),
                     );
                 }
                 if b.event.params != a.event.params {
                     put(
                         Category::Interface,
-                        of(Consequence::CallsOtherwise, "params"),
-                        format!(
-                            "changes the parameters of the event {}: clients send other values",
-                            names::words(&a.event.name)
-                        ),
+                        of(about(C::CallsOtherwise, Aspect::Parameters)),
                     );
                 }
             }
-            (ElementKind::Literal, Kind::Removed | Kind::Renamed) => put(
-                Category::Data,
-                Consequence::Converted.into(),
-                format!(
-                    "{} the value {} of {owner}: stored values need converting",
-                    if i.kind == Kind::Removed {
-                        "removes"
-                    } else {
-                        "renames"
-                    },
-                    i.before.as_ref().map_or("", |b| names::last_segment(&b.id))
-                ),
-            ),
+            (ElementKind::Literal, Kind::Removed | Kind::Renamed) => {
+                put(Category::Data, told(C::Converted));
+            }
             (ElementKind::Operation, Kind::Changed | Kind::Removed) => {
                 put(
                     Category::Interface,
-                    if i.kind == Kind::Removed {
-                        Consequence::Withdrawn.into()
-                    } else {
-                        Consequence::CallsOtherwise.into()
-                    },
-                    format!(
-                        "{} the operation {}: every library that implements it must follow",
-                        if i.kind == Kind::Removed {
-                            "removes"
-                        } else {
-                            "changes"
-                        },
-                        name(e)
-                    ),
+                    told(match i.kind {
+                        Kind::Removed => C::Withdrawn,
+                        _ => C::CallsOtherwise,
+                    }),
                 );
                 // A case whose condition changed: how.
                 let op = |m: &'_ Model| m.operations.iter().find(|o| o.id == e.id).cloned();
@@ -575,30 +414,24 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                     for (x, y) in b.cases.iter().zip(&a.cases) {
                         if let (Some(cx), Some(cy)) = (&x.condition, &y.condition)
                             && cx != cy
-                            && let Some((fact, how)) = guard_change(cx, cy)
+                            && guard_change(cx, cy).is_some()
                         {
-                            let gives = y
-                                .result
-                                .as_ref()
-                                .and_then(|r| qed_model::tuml::value_text(r).ok())
-                                .map_or_else(|| "refuses".to_string(), |v| format!("gives {v}"));
+                            let result = y.result.as_ref();
                             put(
                                 Category::Safety,
-                                fact,
-                                format!("changes when the operation {} {gives}: {how}", name(e)),
+                                HazardTold {
+                                    aspect: Some(Aspect::Result),
+                                    given: result.and_then(|r| qed_model::tuml::value_text(r).ok()),
+                                    ..compared(cx, cy, told)
+                                },
                             );
                         }
                     }
                 }
             }
-            (ElementKind::Query, Kind::Removed) => put(
-                Category::Interface,
-                Consequence::Withdrawn.into(),
-                format!(
-                    "removes the query {}: whoever calls it no longer gets an answer",
-                    names::words(names::last_segment(&e.id))
-                ),
-            ),
+            (ElementKind::Query, Kind::Removed) => {
+                put(Category::Interface, told(C::Withdrawn));
+            }
             (ElementKind::Query, Kind::Changed) => {
                 let q = |m: &'_ Model| m.queries.iter().find(|q| q.id == e.id).cloned();
                 let (Some(b), Some(a)) = (q(old), q(new)) else {
@@ -612,61 +445,36 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                     {
                         put(
                             Category::Interface,
-                            of(Consequence::CallsOtherwise, "params")
-                                .becomes(rb.text(pb.decimals), ra.text(pa.decimals)),
-                            format!(
-                                "the query {} accepts the {} {} instead of {}",
-                                names::words(names::last_segment(&e.id)),
-                                names::words(&pa.name),
-                                ra.text(pa.decimals),
-                                rb.text(pb.decimals)
-                            ),
+                            HazardTold {
+                                parameter: Some(names::words(&pa.name)),
+                                old: Some(rb.text(pb.decimals)),
+                                new: Some(ra.text(pa.decimals)),
+                                ..about(C::CallsOtherwise, Aspect::Parameters)
+                            },
                         );
                         said = true;
                     }
                 }
                 if let (Some(cb), Some(ca)) = (&b.condition, &a.condition)
                     && cb != ca
-                    && let Some((guard, how)) = guard_change(cb, ca)
+                    && guard_change(cb, ca).is_some()
                 {
                     put(
                         Category::Behaviour,
-                        Fact {
-                            consequence: Consequence::BehavesOtherwise,
-                            property: Some("condition"),
-                            ..guard
+                        HazardTold {
+                            aspect: Some(Aspect::Answer),
+                            ..compared(cb, ca, told)
                         },
-                        format!(
-                            "the query {} answers differently: {how}",
-                            names::words(names::last_segment(&e.id))
-                        ),
                     );
                     said = true;
                 }
                 if !said {
-                    put(
-                        Category::Interface,
-                        Consequence::CallsOtherwise.into(),
-                        format!(
-                            "changes the query {}: whoever calls it gets other answers",
-                            names::words(names::last_segment(&e.id))
-                        ),
-                    );
+                    put(Category::Interface, told(C::CallsOtherwise));
                 }
             }
-            (ElementKind::Association | ElementKind::End, Kind::Removed | Kind::Changed) => put(
-                Category::Data,
-                Consequence::MayNotFit.into(),
-                format!(
-                    "{} the association {}: stored links may not fit",
-                    if i.kind == Kind::Removed {
-                        "removes"
-                    } else {
-                        "changes"
-                    },
-                    owner
-                ),
-            ),
+            (ElementKind::Association | ElementKind::End, Kind::Removed | Kind::Changed) => {
+                put(Category::Data, told(C::MayNotFit));
+            }
             _ => {}
         }
     }

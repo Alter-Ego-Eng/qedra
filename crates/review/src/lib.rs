@@ -10,10 +10,13 @@ pub mod diff;
 mod differences;
 mod evidence;
 pub mod mermaid;
+#[cfg(test)]
+mod oracle;
 pub mod page;
 mod platform;
 pub mod risk;
 mod stated;
+mod telling;
 pub mod term;
 
 pub use changes::{Comparison, Item, Kind, badge, change_set, compare};

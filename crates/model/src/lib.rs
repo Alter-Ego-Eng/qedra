@@ -242,6 +242,12 @@ pub mod plan;
 #[path = "../../../generated/self/rust/summary.rs"]
 pub mod summary;
 
+/// What a review says of a change and of a hazard, in facts (step 64e),
+/// generated from `model/self/telling.tuml`; said by
+/// `model/grammar/telling.print.ebnf`.
+#[path = "../../../generated/self/rust/telling.rs"]
+pub mod telling;
+
 /// What holds of a value that goes in or out of generated code, generated
 /// from `model/self/contracts.tuml`: a package of the servers of tools and
 /// the stores of documents (step 56c).

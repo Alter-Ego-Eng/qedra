@@ -904,6 +904,11 @@ groups it, counts it and puts the most serious first, and makes the statements o
 [`summary.tuml`](../../model/self/summary.tuml); a printing grammar
 ([`summary.print.ebnf`](../../model/grammar/summary.print.ebnf)) says each, in the singular or
 the plural. Both are run as they are, not compiled.
+What a review says of each change and of each hazard is made the same way (step 64e):
+`crates/review` finds the facts ([`telling.tuml`](../../model/self/telling.tuml)), and
+[`telling.print.ebnf`](../../model/grammar/telling.print.ebnf) has every sentence. The Rust that wrote them before
+is kept as the oracle of a test, which compares the two on every recorded session, on every model that
+comes, goes or becomes another, and on edits that reach each kind of hazard.
 
 Transformations are read from their grammar too
 ([`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),
