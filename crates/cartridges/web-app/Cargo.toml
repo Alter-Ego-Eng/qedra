@@ -1,0 +1,23 @@
+[package]
+name = "qedra-cartridge-web-app"
+description = "qed cartridge: a web application over a service, in TypeScript"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "qed_cartridge_web_app"
+
+[dependencies]
+qed-cartridge-typescript-types.workspace = true
+qed-model.workspace = true
+qed-mda.workspace = true
+qed-cartridge-api.workspace = true
+qed-transform.workspace = true
+serde_json.workspace = true

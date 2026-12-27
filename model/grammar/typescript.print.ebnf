@@ -41,10 +41,12 @@ member returns Member =
     [ documentation=TYPESCRIPT_MEMBER_DOC ? newline ? ]
     "readonly" name=WORD ? glue ? ":" type=alias ? glue ? ";" ? newline ? ;
 
-(* A type after `=` or `:`: on the line, else its kinds one a line. *)
+(* A type after `=` or `:`: on the line, else its kinds, or its items, one a
+   line. *)
 alias returns Expression =
       ? fits ? ? group ? expression ? end ?
     | #Chain ? newline ? ? indent ? kinds ? dedent ?
+    | #Generic head=WORD ? glue ? "<" ? newline ? ? indent ? opened_items ? dedent ? ">"
     | expression ;
 
 kinds returns Chain = "|" start=expression { ? newline ? links+=link } ;
@@ -151,6 +153,7 @@ entry returns Expression =
 entry_value returns Expression =
       ? fits ? ? group ? expression ? end ?
     | #Lambda parameters "=>" ? newline ? ? indent ? body=expression ? dedent ?
+    | #TextLiteral ? newline ? ? indent ? text=TYPESCRIPT_STRING ? dedent ?
     | expression ;
 
 list_items returns ListLiteral =

@@ -18,6 +18,7 @@ pub fn registry() -> Vec<Box<dyn Cartridge>> {
         Box::new(qed_cartridge_python_firestore::PythonFirestore),
         Box::new(qed_cartridge_python_types::PythonTypes),
         Box::new(qed_cartridge_typescript_types::TypeScriptTypes),
+        Box::new(qed_cartridge_web_app::WebApp),
     ]
 }
 

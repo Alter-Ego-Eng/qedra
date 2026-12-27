@@ -244,6 +244,20 @@ pub fn typescript() -> &'static Model {
     &TYPESCRIPT
 }
 
+static APPLICATION: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "application",
+        include_str!("../../../model/self/application.tuml"),
+        &[],
+    )
+});
+
+/// A web application over a versioned document (`application.tuml`, step
+/// 51a).
+pub fn application() -> &'static Model {
+    &APPLICATION
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",

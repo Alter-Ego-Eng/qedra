@@ -1,0 +1,97 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Shelves", "version": "1" },
+  "paths": {
+    "/shelves/change": {
+      "post": {
+        "operationId": "shelves_change",
+        "summary": "Changes the shelves of a room.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["shelf", "change"],
+                "properties": {
+                  "shelf": { "type": "string", "maxLength": 40 },
+                  "change": { "$ref": "#/components/schemas/Change" },
+                  "reason": { "type": ["string", "null"], "minLength": 3, "maxLength": 200 },
+                  "options": { "type": "object", "additionalProperties": { "type": "number" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The shelf after it.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Shelf" } } }
+          }
+        }
+      }
+    },
+    "/shelves/import": {
+      "post": {
+        "operationId": "shelves_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["anything"],
+                "properties": { "anything": {} }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Done." } }
+      }
+    },
+    "/shelves/{id}": {
+      "get": { "operationId": "shelves_get", "responses": { "200": { "description": "A shelf." } } }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Change": {
+        "description": "What may be done to a shelf.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "by_mm"],
+            "properties": {
+              "kind": { "const": "move-up" },
+              "by_mm": { "type": "integer", "minimum": 1, "exclusiveMaximum": 500, "description": "How far." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "T_max"],
+            "properties": {
+              "kind": { "const": "load" },
+              "T_max": { "type": "number", "exclusiveMinimum": 0, "maximum": 12.5 }
+            }
+          }
+        ]
+      },
+      "Shelf": {
+        "type": "object",
+        "required": ["id", "wood"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^s[0-9]+$" },
+          "wood": { "enum": ["oak", "scots-pine"], "type": "string" },
+          "to": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+          "made": { "type": "string", "format": "date" },
+          "boards": { "type": "array", "maxItems": 9, "items": { "$ref": "#/components/schemas/Board" } },
+          "grid": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } }
+        }
+      },
+      "Board": {
+        "type": "object",
+        "required": ["thick"],
+        "properties": { "thick": { "type": "integer", "minimum": 5 } }
+      },
+      "Unasked": { "type": "object", "properties": { "a": { "type": "string" } } }
+    }
+  }
+}

@@ -34,10 +34,23 @@ pub struct Profile {
     /// keys, immutability, concurrency, tenancy and roles of a Firestore
     /// store. Not yet in the profile metamodel either.
     pub firestore: Option<crate::firestore::Firestore>,
+    /// The settings of the `web-app` cartridge (`[web]`). Not yet in the
+    /// profile metamodel either.
+    pub web: Option<Web>,
     /// The settings of the cartridges that write a model's types
     /// (`[types]`), such as `python-types`; the defaults when absent.
     #[serde(default)]
     pub types: Option<Types>,
+}
+
+/// How a web application is written (`[web]`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Web {
+    /// The TypeScript file of the team that exports `outside`: its view
+    /// components, its other languages. As the generated `src/main.ts`
+    /// names it: relative to that file, or a package.
+    pub components: String,
 }
 
 /// How the types of a model's data are written (`[types]`).

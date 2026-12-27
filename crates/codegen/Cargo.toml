@@ -30,3 +30,4 @@ qed-cartridge-python-mcp.workspace = true
 qed-cartridge-python-firestore.workspace = true
 qed-cartridge-python-types.workspace = true
 qed-cartridge-typescript-types.workspace = true
+qed-cartridge-web-app.workspace = true

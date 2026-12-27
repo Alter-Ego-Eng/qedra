@@ -1,0 +1,12 @@
+# Target profile: an interactive web application (docs/guide/web-applications.md).
+# No platform model: an application, a model of instances of the metamodel
+# `Application`, becomes static files in TypeScript for the domain of the
+# service it uses.
+# `qed gen web --model model/fixtures/application/house-planner.tuml`.
+name = "web"
+cartridges = ["web-app"]
+
+[web]
+# The team's file that exports `outside`: its view components and its other
+# languages. As the generated `src/main.ts` names it.
+components = "../../../../../model/fixtures/application/web/outside.ts"

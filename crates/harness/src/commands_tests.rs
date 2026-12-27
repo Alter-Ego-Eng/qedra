@@ -51,6 +51,7 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         include_str!("tokens/mod.rs"),
         &["LiftTokens"],
     ),
+    ("openapi.rs", include_str!("openapi.rs"), &["LiftOpenApi"]),
     (
         "lift.rs",
         include_str!("lift.rs"),

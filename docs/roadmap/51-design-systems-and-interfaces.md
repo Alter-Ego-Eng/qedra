@@ -227,3 +227,33 @@ jobs with progress, histories with reasons.
   `org.qedra.contrast`, in every theme. The checks run in Rust for now; the
   gate re-checks each pair's ratio (`I.Rule`). Open: the `DT.*` rules in the
   catalogue, a Lean token checker, CSS and Style Dictionary input, scales.
+- 2026-12-27: a first web application, 51a to 51d and the names of 51f ([Web
+  applications](../guide/web-applications.md), [IFML](../reference/ifml.md)). Done: the metamodel
+  `model/self/application.tuml` with IFML's names, its flow a state machine the gate checks; the
+  cartridge `web-app` (one transformation to the TypeScript metamodel, no markup generated, a runtime
+  in React the same for every application); components from outside declared by three classes and checked while
+  they run; operations and types lifted from OpenAPI 3.1 and JSON Schema (`qed lift --openapi`), and
+  services with a JSON of their own; tokens as CSS, every pair the page draws checked for contrast; the
+  example `model/fixtures/application`, followed in a browser by `scripts/check-web-app.sh`.
+  Left, in the order the two projects need it:
+  - long jobs with progress and cancel (a flow of their own on a screen, once composite states are in);
+  - controls for lists, moments and a second element of a command, and fields prefilled from what is
+    selected;
+  - comments pinned to an element, two versions side by side, uploads and downloads;
+  - screens in screens, dialogs, landmarks, activation conditions on data;
+  - the flow's screens beside the domain diagram, and the IFML diagram, in the review;
+  - `[web]` in the profile metamodel; the `DT.*` checks in the Lean gate (above);
+  - types that two packages share: each generated package brands its own, so a component in a package of its
+    own is not typed by the application's. One published package for the types of a contract, imported by both, or
+    brands named after the model instead of a symbol of the package, would do it.
+- 2026-12-27: a view in three dimensions (51e), `components/scene`, a package of its own that is
+  not published ([guide](../guide/scene.md)): layers of meshes, instances, segments, points and
+  labels; turning, moving and coming closer with a mouse, fingers and keys; picking by trees
+  that a worker builds; groups shown, hidden and faded; planes and a box that cut, with solids
+  filled where they are closed; fields in colours; selection by rectangle, distances and
+  clearances, pins, viewpoints, pictures. Its contract is a model
+  (`components/scene/contract/scene.tuml`), and `sceneComponent` mounts it in an application's own
+  types (51b). Left: a reader of glTF files (GLB; identifiers from `EXT_mesh_features` and
+  `EXT_structural_metadata`, else from the names of nodes; no decoder in WebAssembly); walking and
+  flying through; levels of detail; moving the sides of the box by hand; loading in parts with
+  checksums and progress; the frame rate on real graphics cards; the package's final name.

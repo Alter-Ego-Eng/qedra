@@ -1,0 +1,217 @@
+Model HousePlanner, version 1, uses Application and HousePlans.
+> An application where a team keeps plans of houses: somebody signs in, opens a
+> plan, selects rooms in a table, an outline or a drawing, and changes them by a
+> few commands, each with its reason (docs/guide/web-applications.md).
+
+A Visit has no attributes.
+> Where somebody is in the application.
+
+State machine Flow for a Visit:
+  - states: SigningIn (initial), Choosing, Editing
+  - on signed in, SigningIn becomes Choosing
+  - on open plan, Choosing becomes Editing
+  - on leave, Editing becomes Choosing
+  - on sign out, Choosing becomes SigningIn
+  - on sign out, Editing becomes SigningIn
+
+A Viewer is an actor.
+> Reads the plans.
+
+A Drafter is an actor and a kind of Viewer.
+> Changes them too.
+
+The WebApplication Planner has:
+  - title: "House plans"
+  - flow: "Visit"
+  - service: PlanService
+  - documents: Plan
+  - outside components: PlanView
+  - screens: SignInScreen, PlansScreen and PlanScreen
+
+The OutsideService PlanService has:
+  - path: "/api"
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions and ReadWords
+  - session: WhoIsThere
+  - person name: "person"
+  - roles: "roles"
+  - token: "token"
+  - refusal: "Refusal"
+  - refusal reason: "reason"
+  - refusal field: "field"
+
+The ServiceOperation WhoIsThere has:
+  - path: "/session"
+  - answers: "Session"
+
+The ServiceOperation SendLink has:
+  - path: "/session/link"
+  - accepts: "AddressRequest"
+
+The ServiceOperation SignOut has:
+  - path: "/session/end"
+
+The ServiceOperation ListPlans has:
+  - path: "/plans/list"
+  - answers: "PlanList"
+
+The ServiceOperation OpenPlan has:
+  - path: "/plans/open"
+  - accepts: "PlanRequest"
+  - answers: "PlanVersion"
+
+The ServiceOperation ChangePlan has:
+  - path: "/plans/change"
+  - accepts: "ChangeRequest"
+  - answers: "PlanVersion"
+
+The ServiceOperation UndoPlan has:
+  - path: "/plans/undo"
+  - accepts: "UndoRequest"
+  - answers: "PlanVersion"
+
+The ServiceOperation LatestPlan has:
+  - path: "/plans/latest"
+  - accepts: "PlanRequest"
+  - answers: "LatestVersion"
+
+The ServiceOperation ListVersions has:
+  - path: "/plans/history"
+  - accepts: "PlanRequest"
+  - answers: "PlanHistory"
+
+The ServiceOperation ReadWords has:
+  - path: "/plans/words"
+  - accepts: "WordsRequest"
+  - answers: "WordsAnswer"
+
+The VersionedDocument Plan has:
+  - opens: OpenPlan
+  - changes: ChangePlan
+  - undoes: UndoPlan
+  - watches: LatestPlan
+  - document: "plan"
+  - version: "version"
+  - base: "base"
+  - command: "change"
+  - reason: "reason"
+  - called: "name"
+  - touched: "touched"
+  - elements: Rooms
+
+The ElementList Rooms has:
+  - list: "rooms"
+  - label: "name"
+  - group: "floor"
+
+The OutsideComponent PlanView has:
+  - inputs: "PlanViewInputs"
+  - events: "PlanViewEvent"
+  - commands: "PlanViewCommand"
+
+The ViewContainer SignInScreen has:
+  - state: "SigningIn"
+  - title: "Sign in"
+  - components: AddressForm
+
+The SignInForm AddressForm has:
+  - title: "Sign in with a link"
+  - asks: SendLink
+  - sent: "Look at your mail: the link signs you in, in this browser."
+
+The ViewContainer PlansScreen has:
+  - state: "Choosing"
+  - title: "Your plans"
+  - components: PlanTable
+  - flows: LeaveFromPlans
+
+The NavigationFlow LeaveFromPlans has:
+  - label: "Sign out"
+  - event: "sign out"
+  - asks: SignOut
+
+The ResultList PlanTable has:
+  - title: "Plans"
+  - loads: ListPlans
+  - list: "plans"
+  - columns: "name", "version", "changed" and "by"
+  - empty: "No plan is shared with you yet."
+  - opens: "open plan"
+
+The ViewContainer PlanScreen has:
+  - state: "Editing"
+  - title: "Plan"
+  - document: Plan
+  - components: Drawing, Outline, RoomTable, Inspector, Rename, Widen, ChangeUse, InWords and Versions
+  - flows: BackToPlans and LeaveFromPlan
+
+The NavigationFlow BackToPlans has:
+  - label: "All plans"
+  - event: "leave"
+
+The NavigationFlow LeaveFromPlan has:
+  - label: "Sign out"
+  - event: "sign out"
+  - asks: SignOut
+
+The OutsideView Drawing has:
+  - title: "Drawing"
+  - component: PlanView
+  - shows: "rooms"
+  - selection: "selected"
+  - hidden: "hidden"
+  - selects: "RoomsPicked"
+  - ignores: "RoomPointed"
+  - offers: "ShowEverything"
+  - instead: "The outline and the table list the same rooms, and select them too."
+
+The OutlineList Outline has:
+  - title: "Floors"
+  - elements: Rooms
+
+The ElementTable RoomTable has:
+  - title: "Rooms"
+  - elements: Rooms
+  - columns: "name", "use", "floor", "width" and "depth"
+
+The DetailsView Inspector has:
+  - title: "Selected"
+
+The CommandForm Rename has:
+  - title: "Rename the room"
+  - seen by: "Drafter"
+  - command: "RenameRoom"
+  - about: "room"
+  - elements: Rooms
+  - button: "Rename"
+
+The CommandForm Widen has:
+  - title: "Widen the room"
+  - seen by: "Drafter"
+  - command: "WidenRoom"
+  - about: "room"
+  - elements: Rooms
+  - button: "Widen"
+
+The CommandForm ChangeUse has:
+  - title: "Change what rooms are for"
+  - seen by: "Drafter"
+  - command: "UseRooms"
+  - about: "rooms"
+  - elements: Rooms
+  - button: "Change"
+
+The WordsForm InWords has:
+  - title: "Say it in words"
+  - seen by: "Drafter"
+  - reads: ReadWords
+  - wording: "words"
+  - selected: "rooms"
+  - meaning: "meaning"
+  - button: "Read"
+
+The HistoryList Versions has:
+  - title: "History"
+  - loads: ListVersions
+  - list: "versions"
+  - columns: "version", "at", "by", "what" and "reason"
+  - undo: "Undo the last change"

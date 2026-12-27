@@ -16,3 +16,4 @@ qed=${QED:-target/debug/qed}
 "$qed" gen hardware --model model/domain/sampler.tuml --check
 "$qed" gen wasm --model model/domain/pump.tuml --check
 "$qed" gen wasm --model model/domain/sampler.tuml --check
+"$qed" gen web --model model/fixtures/application/house-planner.tuml --check

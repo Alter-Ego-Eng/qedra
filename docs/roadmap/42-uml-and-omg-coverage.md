@@ -58,6 +58,14 @@ belongs.
     runs (Playwright) that follow the state chart, accessibility checks
     included;
   - the review draws the screens' state chart beside the domain diagram.
+
+  2026-12-27: started with step 51 ([Web applications](../guide/web-applications.md),
+  [IFML construct by construct](../reference/ifml.md)): the flow of an application is a flat state machine
+  whose states are screens, forms come from the classes of commands, and a browser follows the example.
+  The screens are written, not derived from the classes, and there is one flow for an application rather than
+  one for a use case. Left: nested screens and parallel panels (with composite states, 42a), default
+  views, flows for each use case, the state chart in the review, tests generated from the flow (those of
+  the example are written by hand).
 - **42c. SysML v2.** Yes, for the systems and embedded audience
   (`docs/guide/domains.md` lists it as planned). SysML v2 has a textual
   notation and a standard API, which suits qed. The parts worth taking:

@@ -1,0 +1,150 @@
+Model HousePlans, version 1.
+> Plans of houses drawn with rectangles, each kept in versions and changed only
+> by a few commands: the data of the example of a web application
+> (docs/guide/web-applications.md). Everything the service takes and answers is
+> here.
+
+A Use is one of: Living, Kitchen, Bedroom, Bath, Hall, Court.
+> What a room is for.
+
+A Floor is one of: Ground, First.
+
+A Room has:
+> A room, a rectangle on its floor.
+  - id: identifier
+  - name: text of at least 1 and at most 40 characters
+    > What the plan calls it.
+  - use: Use
+  - floor: Floor
+  - left: measure in centimetres from 0 to 3000
+    > From the west side of the plan.
+  - top: measure in centimetres from 0 to 3000
+    > From the north side of the plan.
+  - width: measure in centimetres from 100 to 1500
+  - depth: measure in centimetres from 100 to 1500
+
+A Change is abstract.
+> A command: the closed set of what may be done to a plan.
+
+A RenameRoom is a kind of Change and has:
+> Gives a room another name.
+  - room: reference to Room
+  - name: text of at least 1 and at most 40 characters
+    > The name the plan will show.
+
+A WidenRoom is a kind of Change and has:
+> Moves the east wall of a room.
+  - room: reference to Room
+  - by: measure in centimetres from 1 to 300
+    > How far the wall moves.
+
+A UseRooms is a kind of Change and has:
+> Says what one or more rooms are for.
+  - rooms: list of at least 1 and at most 20 references to Room
+  - use: Use
+
+A PlanEntry has:
+> A plan as the list of plans shows it.
+  - id: identifier
+  - name: text of at most 80 characters
+  - version: integer from 1 to 100000
+  - changed: moment
+    > When somebody last changed it.
+  - by: person name
+    > Who did.
+
+A PlanList has:
+  - plans: list of PlanEntry
+
+A PlanRequest has:
+  - plan: identifier
+
+A PlanVersion has:
+> One version of a plan, whole.
+  - plan: identifier
+  - name: text of at most 80 characters
+  - version: integer from 1 to 100000
+  - rooms: list of Room
+  - touched: list of references to Room
+    > The rooms the last change touched.
+
+A ChangeRequest has:
+> A change of the version it was made for, with its reason.
+  - plan: identifier
+  - base: integer from 1 to 100000
+  - change: Change
+  - reason: text of at least 3 and at most 200 characters
+    > Why, for whoever reads the history.
+
+An UndoRequest has:
+  - plan: identifier
+  - base: integer from 1 to 100000
+  - reason: text of at least 3 and at most 200 characters
+
+A LatestVersion has:
+  - version: integer from 1 to 100000
+
+A VersionEntry has:
+> A version in the history of a plan.
+  - version: integer from 1 to 100000
+  - at: moment
+  - by: person name
+  - what: text of at most 200 characters
+    > What changed, in words.
+  - reason: text of at most 200 characters
+
+A PlanHistory has:
+  - versions: list of VersionEntry
+
+A WordsRequest has:
+> A change in somebody's own words.
+  - plan: identifier
+  - base: integer from 1 to 100000
+  - words: text of at least 3 and at most 200 characters
+    > For example "widen it by 30 cm".
+  - rooms: list of references to Room
+
+A WordsAnswer has:
+> The change the words ask for, which somebody confirms.
+  - change: Change
+  - meaning: text of at most 200 characters
+
+A Refusal has:
+> Why the service refuses.
+  - reason: text of at most 300 characters
+  - field: optional text of at most 80 characters
+    > The value of the command at fault.
+
+An AddressRequest has:
+  - address: email address
+    > Where the link to sign in is sent.
+
+A Session has:
+> Who is signed in, and what they are.
+  - person: person name
+  - roles: list of text of at most 40 characters
+  - token: text of at most 200 characters
+    > Sent back with each operation, against forged requests.
+
+A PlanViewInputs has:
+> What the drawing of a plan is given.
+  - rooms: list of Room
+  - selected: list of references to Room
+  - hidden: list of references to Room
+
+A PlanViewEvent is abstract.
+> What happens on the drawing.
+
+A RoomsPicked is a kind of PlanViewEvent and has:
+> Somebody chose these rooms, and no other; none: no room.
+  - rooms: list of references to Room
+
+A RoomPointed is a kind of PlanViewEvent and has:
+> The pointer came over a room, or left every one.
+  - room: optional reference to Room
+
+A PlanViewCommand is abstract.
+> What the drawing can be asked to do.
+
+A ShowEverything is a kind of PlanViewCommand.
+> Shows the whole plan again.

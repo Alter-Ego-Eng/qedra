@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How smooth is it here?</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <header>
+      <h1>How smooth is it here?</h1>
+      <label
+        >Boxes
+        <select id="size">
+          <option value="3 6 3">54</option>
+          <option value="20 25 10">5,000</option>
+          <option value="50 50 20" selected>50,000</option>
+          <option value="100 50 20">100,000</option>
+        </select></label
+      >
+      <label
+        ><input type="checkbox" id="own" /> Each with triangles of its
+        own</label
+      >
+      <div role="group" aria-label="Show">
+        <label><input type="checkbox" id="walls" /> Clear walls</label>
+        <label><input type="checkbox" id="cut" /> Cut</label>
+        <label><input type="checkbox" id="weight" /> Weights</label>
+      </div>
+      <button id="measure">Measure for 6 seconds</button>
+    </header>
+    <main>
+      <div id="view"></div>
+      <aside>
+        <h2>Result</h2>
+        <p id="result" aria-live="polite">Not measured yet.</p>
+        <p id="card"></p>
+        <p>
+          Drag to turn, right drag or two fingers to move, wheel or pinch to
+          zoom to the pointer, press to select.
+        </p>
+        <p id="picked"></p>
+      </aside>
+    </main>
+    <script type="module" src="trial.js"></script>
+  </body>
+</html>

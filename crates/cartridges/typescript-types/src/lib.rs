@@ -66,15 +66,22 @@ impl Cartridge for TypeScriptTypes {
             out.emit("tsconfig.json", TSCONFIG)?;
             out.emit(".gitignore", "node_modules/\ndist/\n")?;
         }
-        let checks = data.settings.checks.to_string();
         out.emit(format!("{root}/index.ts"), index(&data))?;
-        out.emit(
-            format!("{root}/values.ts"),
-            VALUES.replace("@CHECKS@", &checks),
-        )?;
-        out.emit(format!("{root}/codec.ts"), codec(data.settings.json))?;
-        out.emit(format!("{root}/model.ts"), printed(&made(&data)?)?)
+        modules(&data, &root, out)
     }
+}
+
+/// The types and what they are written with, in the directory `root`:
+/// `values.ts`, `codec.ts` and `model.ts`, for a package that has them inside
+/// (`web-app`).
+pub fn modules(data: &DataTypes, root: &str, out: &mut Emitter) -> Result<(), CartridgeError> {
+    let checks = data.settings.checks.to_string();
+    out.emit(
+        format!("{root}/values.ts"),
+        VALUES.replace("@CHECKS@", &checks),
+    )?;
+    out.emit(format!("{root}/codec.ts"), codec(data.settings.json))?;
+    out.emit(format!("{root}/model.ts"), printed(&made(data)?)?)
 }
 
 fn fail(e: impl std::fmt::Display) -> CartridgeError {
@@ -127,7 +134,8 @@ fn made(data: &DataTypes) -> Result<Value, CartridgeError> {
     .map_err(CartridgeError::Transformation)
 }
 
-fn printed(module: &Value) -> Result<String, CartridgeError> {
+/// A module of `model/self/typescript.tuml`, laid out as prettier does.
+pub fn printed(module: &Value) -> Result<String, CartridgeError> {
     static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
         parse_ebnf(
             "typescript.print",

@@ -148,7 +148,7 @@ The Part Codegen has:
 > The registry of cartridges and the writer of artifacts.
   - path: "crates/codegen"
   - making: Handwritten
-  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/python-types", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/typescript-types", "crates/cartridges/verilog", "crates/cartridges/wasm-component" and "crates/model"
+  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/python-types", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/typescript-types", "crates/cartridges/verilog", "crates/cartridges/wasm-component", "crates/cartridges/web-app" and "crates/model"
   - next: "56c"
 
 The Part CartridgeApi has:
@@ -413,3 +413,13 @@ The Part Evaluator has:
   - making: Port
   - models: "model/self/interpreters.tuml" and "model/self/library.tuml"
   - uses: "crates/model"
+
+The Part WebAppCartridge has:
+> Web applications over a service, in TypeScript: the inputs of the
+> transformation, the classes an application reaches, its design tokens
+> as CSS, and the runtime, the same for every application, which shows
+> what the transformation writes.
+  - path: "crates/cartridges/web-app"
+  - making: Handwritten
+  - models: "model/self/application.tuml", "model/transformations/web-app.tuml" and "model/grammar/typescript.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/cartridges/typescript-types", "crates/mda", "crates/model" and "crates/transform"

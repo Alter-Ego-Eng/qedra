@@ -1,0 +1,66 @@
+{
+  "$extensions": {
+    "org.qedra.contrast": [
+      { "text": "{color.ink}", "background": "{color.paper}" },
+      { "text": "{color.ink}", "background": "{color.card}" },
+      { "text": "{color.quiet}", "background": "{color.paper}" },
+      { "text": "{color.quiet}", "background": "{color.card}" },
+      { "text": "{color.accent}", "background": "{color.paper}" },
+      { "text": "{color.accent}", "background": "{color.card}" },
+      { "text": "{color.on-accent}", "background": "{color.accent}" },
+      { "text": "{color.wrong}", "background": "{color.paper}" },
+      { "text": "{color.wrong}", "background": "{color.card}" },
+      { "text": "{color.edge}", "background": "{color.paper}", "large": true },
+      { "text": "{color.focus}", "background": "{color.paper}", "large": true },
+      { "text": "{color.focus}", "background": "{color.card}", "large": true }
+    ]
+  },
+  "color": {
+    "$type": "color",
+    "light": {
+      "ink": { "$value": "#1a1c1e", "$description": "Text." },
+      "paper": { "$value": "#ffffff", "$description": "The page, and what is written in." },
+      "card": { "$value": "#f6f7f9", "$description": "Behind a part of a screen." },
+      "line": { "$value": "#d5d9de", "$description": "Between things, for order only." },
+      "edge": { "$value": "#6b7280", "$description": "Around what somebody writes in or presses." },
+      "quiet": { "$value": "#4b5563", "$description": "Help, and the names of values." },
+      "accent": { "$value": "#1d4ed8", "$description": "What can be pressed, what is chosen." },
+      "on-accent": { "$value": "#ffffff", "$description": "Text on the accent." },
+      "focus": { "$value": "#b45309", "$description": "Around what has the keyboard." },
+      "wrong": { "$value": "#b91c1c", "$description": "What is not right." }
+    },
+    "dark": {
+      "ink": { "$value": "#f1f3f5" },
+      "paper": { "$value": "#111418" },
+      "card": { "$value": "#1b2026" },
+      "line": { "$value": "#39414b" },
+      "edge": { "$value": "#8b95a1" },
+      "quiet": { "$value": "#b3bcc7" },
+      "accent": { "$value": "#93b4ff" },
+      "on-accent": { "$value": "#0b1220" },
+      "focus": { "$value": "#fbbf24" },
+      "wrong": { "$value": "#fca5a5" }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "small": { "$value": "0.5rem" },
+    "medium": { "$value": "1rem" },
+    "large": { "$value": "2rem" }
+  },
+  "size": {
+    "$type": "dimension",
+    "text": { "$value": "1rem" },
+    "heading": { "$value": "1.125rem" },
+    "title": { "$value": "1.5rem" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "control": { "$value": "0.375rem" },
+    "card": { "$value": "0.5rem" }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "body": { "$value": ["system-ui", "sans-serif"] }
+  }
+}

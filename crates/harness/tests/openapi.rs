@@ -1,0 +1,94 @@
+//! `qed lift --openapi`: the operations named, and no other, become a model
+//! that reads and prints; what it cannot say is refused or listed.
+
+use std::path::Path;
+use std::process::{Command, Output};
+
+const FILE: &str = "model/fixtures/application/shelves.openapi.json";
+
+fn lift(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_qed"))
+        .current_dir(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")))
+        .args(["lift", "--openapi", FILE])
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+#[test]
+fn an_operation_becomes_classes_and_an_instance() {
+    let out = lift(&["--operations", "shelves_change", "--model", "Shelves"]);
+    let (model, notes) = (text(&out.stdout), text(&out.stderr));
+    assert!(out.status.success(), "{notes}");
+    let committed = std::fs::read_to_string(
+        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .join("model/fixtures/application/shelves.tuml"),
+    )
+    .unwrap_or_default();
+    for said in [
+        "Model Shelves, version 1, uses Application.",
+        "A Change is abstract.\n> What may be done to a shelf.",
+        "A MoveUp is a kind of Change and has:\n  - by mm: integer from 1 to 499\n    > How far.",
+        "  - t max: decimal greater than 0 and at most 12.5",
+        "  - reason: optional text of at least 3 and at most 200 characters",
+        "A ShelfWood is one of: Oak, ScotsPine.",
+        "  - tox: optional decimal",
+        "  - made: optional date",
+        "  - boards: list of at most 9 Board",
+        "  - thick: integer from 5 to 9007199254740991",
+        "The ServiceOperation ShelvesChange has:\n> Changes the shelves of a room.\n  - path: \"/shelves/change\"\n  - accepts: \"ShelvesChangeRequest\"\n  - answers: \"Shelf\"",
+        "  - element: \"MoveUp\"\n  - name: \"move-up\"",
+        "  - element: \"ShelfWood.ScotsPine\"\n  - name: \"scots-pine\"",
+    ] {
+        assert!(model.contains(said), "{said}\n---\n{model}");
+    }
+    assert!(
+        !model.contains("Unasked") && !model.contains("by_mm"),
+        "{model}"
+    );
+    // What is left out is listed with its place, the reason first.
+    for said in [
+        "Shelf/properties/grid: a list of lists, or of what may be null: left out",
+        "Shelf/properties/id: its pattern is not said: the service checks it",
+        "properties/options: it is no object with named values: left out",
+    ] {
+        assert!(notes.contains(said), "{said}\n---\n{notes}");
+    }
+    assert_eq!(model, committed, "the fixture shelves.tuml is another");
+}
+
+#[test]
+fn what_a_model_cannot_say_is_refused() {
+    for (args, said) in [
+        (
+            &["--operations", "shelves_import"][..],
+            "properties/anything: a value of any type",
+        ),
+        (
+            &["--operations", "shelves_get"],
+            "asks operations by `POST` only",
+        ),
+        (
+            &["--operations", "shelves_burn"],
+            "no operation is called shelves_burn",
+        ),
+        (&["--types", "Nothing"], "no schema is called Nothing"),
+        (&[], "say which operations"),
+    ] {
+        let out = lift(args);
+        let e = text(&out.stderr);
+        assert!(!out.status.success() && e.contains(said), "{said}: {e}");
+        assert!(out.stdout.is_empty());
+    }
+    // A type alone, of a JSON Schema too.
+    let out = lift(&["--types", "Board"]);
+    assert!(
+        text(&out.stdout).contains("A Board has:"),
+        "{}",
+        text(&out.stderr)
+    );
+}

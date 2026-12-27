@@ -43,6 +43,7 @@
 - [Firestore stores](guide/firestore.md)
 - [Types of a model's data](guide/types.md)
   - [In TypeScript](guide/types-in-typescript.md)
+- [Web applications](guide/web-applications.md)
 - [Target models](guide/targets.md)
 - [Model transformations](guide/transformations.md)
 - [qed and OCL](guide/ocl.md)
@@ -50,6 +51,7 @@
 - [Translating hand-written C and Python](guide/translation.md)
 - [Command line](guide/cli.md)
 - [qed as a library](guide/library.md)
+- [A view in three dimensions](guide/scene.md)
 - [Architecture](guide/architecture.md)
 - [Engineering domains and profiles](guide/domains.md)
 - [Self-hosting](guide/self-hosting.md)
@@ -62,6 +64,7 @@
 - [Diagnostics](reference/diagnostics.md)
 - [Kinds of text](reference/kinds-of-text.md)
 - [The JSON contract](reference/json-contract.md)
+- [IFML: what is covered](reference/ifml.md)
 - [The library](reference/library.md)
 
 # Project
