@@ -3,8 +3,15 @@
 A program can use qed without running the `qed` command: it gives named
 texts, and gets results as values. It writes no temporary directory, and
 nothing in a text can end it. There is a Rust crate, `qedra-core`, a
-Python package, `qedra`, and a package for Node.js, `qedra`. None is
-published yet: build them from the repository.
+package for Python and one for Node.js, both `qedra`:
+
+```sh
+pip install qedra     # Python 3.10 or later
+npm install qedra     # Node.js 20.17 or later
+```
+
+The Lean gate is inside both, for Linux (x86-64 and arm64, glibc 2.35 or
+later), macOS 11 or later (arm64 and x86-64) and Windows (x86-64).
 
 The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),

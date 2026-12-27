@@ -3,7 +3,7 @@
 ## From source (today)
 
 Requirements:
-- **Rust** 1.85 or newer (`rustup`)
+- **Rust** 1.88 or newer (`rustup`)
 - **Lean 4** through `elan`; the toolchain version is pinned in `lean/lean-toolchain`
 
 ```sh
@@ -13,6 +13,11 @@ cargo build --release            # builds the `qed` command
 target/release/qed --help
 ```
 
+## For Python and Node.js
+
+qed as a library, with the gate inside ([guide](guide/library.md)):
+`pip install qedra`, `npm install qedra`.
+
 ## Release archives
 
 Each release has an archive per platform with `qed` and the Lean gate
@@ -20,8 +25,8 @@ Each release has an archive per platform with `qed` and the Lean gate
 it with the `.sha256` file next to the archive.
 
 ```sh
-tar -xzf qedra-0.1.0-x86_64-unknown-linux-gnu.tar.gz
-qedra-0.1.0-x86_64-unknown-linux-gnu/qed language --check
+tar -xzf qedra-0.2.0-x86_64-unknown-linux-gnu.tar.gz
+qedra-0.2.0-x86_64-unknown-linux-gnu/qed language --check
 ```
 
 ## Container image
