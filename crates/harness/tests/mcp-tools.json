@@ -91,7 +91,7 @@
           "type": "string"
         },
         "patch": {
-          "description": "the patch text, starting with `Patch for NAME, version N.`",
+          "description": "the patch text, starting with `Patch for NAME, version N.` (or the same patch as JSON)",
           "type": "string"
         }
       },

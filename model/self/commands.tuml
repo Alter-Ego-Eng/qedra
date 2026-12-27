@@ -243,7 +243,7 @@ The Flag FlagFormatDiff has:
 The Flag FlagFormatGrammar has:
   - spelling: "--format"
   - kind: Choice
-  - choices: "ebnf", "gbnf", "lark" and "bnf"
+  - choices: "ebnf", "gbnf", "lark", "bnf" and "json-schema"
   - default: "ebnf"
 
 The Flag FlagFormatGrammarFile has:
@@ -1023,7 +1023,10 @@ The Command Context has:
 The Command Grammar has:
 > Print the grammar for grammar-constrained decoding. With a vocabulary,
 > the targets of a patch must be the model's names. `bnf` writes it in
-> plain BNF as JSON (`model/self/grammars.tuml`); `--check` lists the
+> plain BNF as JSON (`model/self/grammars.tuml`); `json-schema`, for a
+> patch, prints the schema of [an answer as
+> JSON](patches.md#a-patch-as-json), for services that hold an LLM to a
+> JSON Schema only; `--check` lists the
 > grammar's modules and fails on a reference to another module's rule
 > that the module does not name among its joins
 > ([modules](../reference/grammar.md#exports-for-constrained-decoding)),
@@ -1038,8 +1041,8 @@ The Command Grammar has:
 > `--certificates DIR` writes its Englib certificates (`cfg-useful`, and
 > `cfg-ll1` when it is LL(1)) for `englib-check` to prove
   - words: "grammar"
-  - synopsis: "model|patch|target|transformation [--format ebnf|gbnf|lark|bnf] [--vocabulary MODEL.tuml] [--check] [--certificates DIR]"
-  - summary: "print the grammar for constrained decoding; with a vocabulary, patch targets must be the model's names (bnf: plain BNF as JSON, model/self/grammars.tuml); --check: the Lean grammar gate, rules that derive no text, and the choices the next word does not decide (LL(1) conflicts); --certificates: its Englib certificates"
+  - synopsis: "model|patch|target|transformation [--format ebnf|gbnf|lark|bnf|json-schema] [--vocabulary MODEL.tuml] [--check] [--certificates DIR]"
+  - summary: "print the grammar for constrained decoding; with a vocabulary, patch targets must be the model's names (bnf: plain BNF as JSON, model/self/grammars.tuml; json-schema: of a patch only, the JSON Schema of an answer that holds the patch as data); --check: the Lean grammar gate, rules that derive no text, and the choices the next word does not decide (LL(1) conflicts); --certificates: its Englib certificates"
   - arguments: ArgStart
   - flags: FlagFormatGrammar, FlagVocabulary, FlagCheck and FlagCertificates
 
@@ -1149,7 +1152,7 @@ The Parameter ApplyModel has:
 The Parameter ApplyPatch has:
   - name: "patch"
   - shape: JsonText
-  - description: "the patch text, starting with `Patch for NAME, version N.`"
+  - description: "the patch text, starting with `Patch for NAME, version N.` (or the same patch as JSON)"
   - required: true
 
 The Parameter ApplyDryRun has:
@@ -1497,3 +1500,19 @@ The Tool ApplyAllTool has:
   - summary: "apply several patches at once; those that do not hold are told and hold up no other"
   - parameters: ApplyAllModel, ApplyAllPatches and ApplyAllDryRun
   - runs: Apply
+
+The Command PatchForms has:
+> Print a [patch](patches.md) as text, its operations laid out as qed
+> writes them, or [as JSON](patches.md#a-patch-as-json); the file holds
+> either form
+  - words: "patch"
+  - synopsis: "PATCH.tpatch [--format text|json]"
+  - summary: "print a patch, written as text or as JSON, as text or as JSON"
+  - arguments: ArgPatchFile
+  - flags: FlagFormatPatch
+
+The Flag FlagFormatPatch has:
+  - spelling: "--format"
+  - kind: Choice
+  - choices: "text" and "json"
+  - default: "text"
