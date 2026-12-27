@@ -247,12 +247,19 @@ fn event_contract(
             let path = format!("self.{}", a.name);
             let value = if let Some(x) = t.effect.iter().find(|x| x.target == a.id) {
                 atom(&x.value, true)?
-            } else if let Some(u) = t.updates.iter().find(|u| u.target == a.id) {
-                match (&u.op, &u.value) {
-                    (ListOp::Clear, _) => "Sequence{}".to_string(),
-                    (ListOp::Append, Some(v)) => format!("{path}@pre->append({})", expr(v, true)?),
-                    (ListOp::Append, None) => return Err(format!("{}: nothing to add", t.id)),
+            } else if t.updates.iter().any(|u| u.target == a.id) {
+                // One after the other: `clear` forgets what came before it.
+                let mut list = format!("{path}@pre");
+                for u in t.updates.iter().filter(|u| u.target == a.id) {
+                    match (&u.op, &u.value) {
+                        (ListOp::Clear, _) => list = "Sequence{}".to_string(),
+                        (ListOp::Append, Some(v)) => {
+                            list.push_str(&format!("->append({})", expr(v, true)?));
+                        }
+                        (ListOp::Append, None) => return Err(format!("{}: nothing to add", t.id)),
+                    }
                 }
+                list
             } else if let Some(call) = t.calls.iter().find(|x| x.target == a.id) {
                 let args = call
                     .args

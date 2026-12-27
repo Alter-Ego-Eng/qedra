@@ -156,3 +156,12 @@ fn the_guide_lists_every_tolerated_phrase() {
         .collect();
     assert_eq!(table, rows, "update the table in docs/guide/language.md");
 }
+
+/// A line that reads in no way is given up after a bounded number of tries:
+/// each reads the whole text, and thirty phrases have thousands of ways.
+#[test]
+fn a_line_beyond_repair_is_given_up() {
+    let long = vec!["its level must not be more than 9"; 30].join(" ) and ");
+    let (fixed, applied) = fix::auto_model(&rule(&long));
+    assert!(tuml::parse(&fixed).is_err(), "{applied:?}");
+}

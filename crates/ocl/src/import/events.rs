@@ -195,15 +195,30 @@ pub(super) fn import_event(
                         value: None,
                     });
                 }
-                X::Arrow(l, f, None, args) if list && f == "append" && args.len() == 1 => {
-                    if scope.list(l)? != a.id {
-                        return scope.refuse(format!("{name} is appended to itself only"));
+                X::Arrow(_, f, None, args) if list && f == "append" && args.len() == 1 => {
+                    // The last value added is the outermost.
+                    let (mut from, mut added) = (&**rhs, Vec::new());
+                    while let X::Arrow(l, f, None, args) = from
+                        && f == "append"
+                        && args.len() == 1
+                    {
+                        added.push(scope.expr(&args[0])?);
+                        from = &**l;
                     }
-                    updates.push(ListUpdate {
-                        target: a.id.clone(),
-                        op: ListOp::Append,
-                        value: Some(scope.expr(&args[0])?),
-                    });
+                    let mut update = |op, value| {
+                        let target = a.id.clone();
+                        updates.push(ListUpdate { target, op, value });
+                    };
+                    match from {
+                        X::Collection(k, items) if k == "Sequence" && items.is_empty() => {
+                            update(ListOp::Clear, None);
+                        }
+                        itself if scope.list(itself)? == a.id => {}
+                        _ => return scope.refuse(format!("{name} is appended to itself only")),
+                    }
+                    for value in added.into_iter().rev() {
+                        update(ListOp::Append, Some(value));
+                    }
                 }
                 // `set the X to (the result of …)`: a call as a value, which
                 // OCL writes as a bridge call is; the model read says which.

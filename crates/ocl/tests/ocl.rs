@@ -260,3 +260,32 @@ fn the_owners_of_a_class_are_an_invariant() {
     let e = tuml_ocl::import(&text, &edited).unwrap_err();
     assert!(e.contains("the owners of Load differ"), "{e}");
 }
+
+/// A transition may change a list more than once, one change after the other.
+#[test]
+fn every_update_of_a_list_is_written_and_read() {
+    let text = "Model Basket, version 1.
+
+A Basket has:
+  - items: list of at most 8 integer from 0 to 50
+
+State machine Filling for a Basket:
+  - states: Open (initial)
+  - on put with weight (integer from 0 to 50), Open becomes Open, then clear the items and add the weight to the items and add 7 to the items
+  - on fill, Open becomes Open if the number of the items is less than 6, then add 1 to the items and add 2 to the items
+";
+    let ocl = tuml_ocl::export(&tuml::parse(text).unwrap()).unwrap();
+    for list in [
+        "self.items = Sequence{}->append(weight)->append(7)",
+        "self.items = self.items@pre->append(1)->append(2)",
+    ] {
+        assert!(ocl.contains(list), "{list}\n{ocl}");
+    }
+    let same = tuml_ocl::import(text, &ocl).unwrap();
+    assert!(same.patch.is_none(), "{}", same.patch.unwrap());
+    // Edited in OCL, the order is kept.
+    let edited = ocl.replace("->append(weight)->append(7)", "->append(7)->append(weight)");
+    let patch = tuml_ocl::import(text, &edited).unwrap().patch.unwrap();
+    let applied = tuml::apply(text, &patch).unwrap_or_else(|e| panic!("{e}\n{patch}"));
+    assert_eq!(tuml_ocl::export(&applied).unwrap(), edited, "{patch}");
+}

@@ -418,11 +418,16 @@ fn tolerated_in(line: &str) -> Vec<(usize, &'static str, &'static str)> {
     out
 }
 
+/// How many rewritings of a line are read: every one of a line with eight
+/// tolerated phrases, and not the thousands of a line with thirty.
+const TRIES: usize = 100;
+
 /// The line of `e` with its tolerated phrases rewritten to the canonical
 /// ones, as one machine-applicable fix: the first sequence of at most three
 /// rewrites (in order of the table, then of position) after which the line
 /// reads and its names resolve, and the text has fewer problems. Rewrites
-/// may chain (`must not be 90`, `is not 90`, `is not equal to 90`).
+/// may chain (`must not be 90`, `is not 90`, `is not equal to 90`). Each try
+/// reads the whole text, so there are at most [`TRIES`].
 fn tolerances(text: &str, other: &str, e: &Error) -> Vec<Fix> {
     let patch = e.pos.patch;
     let index = e.pos.line.saturating_sub(1) as usize;
@@ -445,6 +450,8 @@ fn tolerances(text: &str, other: &str, e: &Error) -> Vec<Fix> {
         lines[index] = l;
         lines.join("\n")
     };
+    // What was tried: the same line comes again by another order.
+    let tried = std::cell::RefCell::new(std::collections::BTreeSet::new());
     fn search(
         line: &str,
         depth: usize,
@@ -468,6 +475,10 @@ fn tolerances(text: &str, other: &str, e: &Error) -> Vec<Fix> {
         None
     }
     let ok = |l: &str| {
+        let mut tried = tried.borrow_mut();
+        if tried.len() >= TRIES || !tried.insert(l.to_string()) {
+            return false;
+        }
         let t = with_line(l);
         line_clean(&t, other, e) && count(&t) < before
     };
