@@ -94,15 +94,17 @@ EOF
   ffs=n/a; cells=n/a
   if command -v yosys >/dev/null \
      && "$qed" gen hardware --model "$model" --out "$work/$name-hw" >/dev/null 2>&1; then
-    files=$(ls "$work/$name-hw"/verilog/*_pkg.sv "$work/$name-hw"/verilog/"$name".sv | tr "\n" " ")
-    yosys -p "read_verilog -sv -DSYNTHESIS $files; synth -top $name; stat" >"$work/yosys.log" 2>&1
+    # The package first: the module names it.
+    files=$(printf '%s ' "$work/$name-hw"/verilog/*_pkg.sv "$work/$name-hw"/verilog/"$name".sv)
+    yosys -p "read_verilog -sv -DSYNTHESIS $files; synth -top $name; stat" >"$work/yosys.log" 2>&1 \
+      || { tail -20 "$work/yosys.log" >&2; exit 1; }
     # The last statistics block: its cell count and its flip-flops.
     sed -n '/Printing statistics/h;/Printing statistics/!H;${x;p}' "$work/yosys.log" >"$work/stat.log"
     # yosys before 0.40: "Number of cells: N"; later: "N cells".
-    cells=$({ grep -m1 -E 'Number of cells|^ +[0-9]+ +cells$' "$work/stat.log" || true; } | grep -oE '[0-9]+' | head -1)
+    cells=$({ grep -m1 -E 'Number of cells|^ +[0-9]+ +cells$' "$work/stat.log" || true; } | { grep -oE '[0-9]+' || true; } | head -1)
     cells=${cells:-n/a}
     # Flip-flop cells: "$_SDFFE_PP0N_ 41" (older) or "41 $_SDFFE_PP0N_" (newer).
-    ffs=$({ grep -E 'DFF' "$work/stat.log" || true; } | grep -oE '(^| )[0-9]+( |$)' | awk '{n+=$1} END {print n+0}')
+    ffs=$({ grep -E 'DFF' "$work/stat.log" || true; } | { grep -oE '(^| )[0-9]+( |$)' || true; } | awk '{n+=$1} END {print n+0}')
   fi
   echo "| $name | $bits | $octets | $cstate | $rstate | $ffs | $host | $arm | $rtext | $stack | $cells |"
   rows+=("{\"model\":\"$name\",\"least bits\":$bits,\"least bytes\":$octets,\"c state bytes\":$cstate,\"rust state bytes\":\"$rstate\",\"rust text cortex-m4\":\"$rtext\",\"flip-flops\":\"$ffs\",\"c text host\":$host,\"c text cortex-m4\":\"$arm\",\"deepest stack frame\":$stack,\"cells\":\"$cells\"}")
