@@ -19,7 +19,6 @@
 2b287242b3d5a658 ee80c1876e031ab7 1c13c59724f081f4 model/fixtures/gate/list-extremes.tuml
 2e5fe0e59bbe7b6c 5ba08afbfd0daf66 0c0614d94cf5a9ba model/fixtures/assembly/broken/sub/catalog.tuml
 31d50676c5d93c79 fb8112807ee98f62 a63e34c26b6252b9 model/fixtures/translate/charger/expected/charger.tuml
-36f5469ca4f8531e ebab0f45cb69a1cc 7a1a7fe3ee202fd4 model/fixtures/locker.tuml
 3b5b4bd846413824 fc7732158a243502 ceca1770dda627da model/sessions/self-answers/before.tuml
 3c01a9169a345d34 f068bfd84d6e9d87 6332ebaca00dba38 model/fixtures/assembly/broken/pricing.tuml
 3ddf9db48996cd03 738dc027cd87e2cd 17c214714fc5ead5 model/fixtures/gate/calculation-guard.tuml
@@ -69,6 +68,7 @@ c8a0640f01cc5a42 8e6030c9f3b9655b 5b891036cf7397e3 model/fixtures/study/t2-rate.
 cfbb8dc784452e33 13266e8fc8111d79 013154487bee2828 model/sessions/self-diagnostics-one-sided-ranges/result.tuml
 d301e3a018a72305 d46e33d84d943724 c62e088e26fd5bdf docs/guide/language.md
 d4278dcd80bc1f90 5e08859f036a120c 013154487bee2828 model/sessions/self-diagnostics-text-kinds/result.tuml
+d608dde8887c50f9 80a987f1e6a14c27 c46214c8917e13d0 model/fixtures/locker.tuml
 d871dce9b4a1feb4 8a0ca4824ff35d82 347e11457464c416 model/sessions/self-interface/before.tuml
 da71005d61ffbe60 20cb1764349f8144 1829b65218663b54 model/sessions/pump-bolus/result.tuml
 dc8ec6febfd93835 3ec1b9a12dc4fdec 9eab66d22d306cfa model/fixtures/study/t5-stop.tuml

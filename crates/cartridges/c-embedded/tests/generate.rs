@@ -489,3 +489,34 @@ fn an_object_of_one_of_two_owners_is_refused() {
         "{reason}"
     );
 }
+
+/// What the contract of an event says of a list it changes: how many values
+/// it holds, where each is added, and that the rest of the object is as it
+/// was, whether the list is emptied first or not.
+#[test]
+fn a_contract_says_what_becomes_of_a_list() {
+    let text = "Model Tray, version 1.
+
+A Tray has:
+  - cells: list of at most 4 integer from 0 to 9
+  - level: integer from 0 to 9, initially 0
+
+State machine Use for a Tray:
+  - states: Ready (initial)
+  - on pair with cell (integer from 0 to 9), Ready becomes Ready if the number of the cells is less than 3, then add the cell to the cells and add 0 to the cells
+  - on restart with cell (integer from 0 to 9), Ready becomes Ready if the number of the cells is less than 4, then clear the cells and add the cell to the cells
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["tray.c"].as_str();
+    for wanted in [
+        "&& self->cells_count == \\old(self->cells_count) + 2",
+        "&& self->cells[\\old(self->cells_count)] == cell",
+        "&& self->cells[\\old(self->cells_count) + 1] == 0",
+        "&& self->cells_count == 1",
+        "&& self->cells[0] == cell",
+        "*self == {\\old(*self) \\with .use = self->use, .cells_count = self->cells_count, .cells[0] = self->cells[0]};",
+    ] {
+        assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
+    }
+    compiles(&out, "lists", "tray.c");
+}

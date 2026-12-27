@@ -336,9 +336,9 @@ Pump: the C differs from the model after:
 
 The tests are checked against mutants, in `crates/sim/tests/back_to_back.rs`:
 every condition made weaker or stronger, every bound moved by one and
-every rule left out must fail a test, or be proved to change nothing; one
-in the pump and one in the sampler show only on objects the tests do not
-reach, and the proof of the C finds them. All kinds of mistakes, and what the proofs of the C find of them, are measured in
+every rule left out must fail a test, or be proved to change nothing; a
+few (five of the pump's 45) show only on objects the tests do not reach, and
+the proof of the C finds them. All kinds of mistakes, and what the proofs of the C find of them, are measured in
 [Faults and proofs](../benchmarks/proofs.md).
 
 `qed conform` is the first part of the conformance ladder: tests derived

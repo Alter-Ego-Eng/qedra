@@ -350,9 +350,10 @@ Library operations get their contract as ACSL `requires` and `ensures`, and
 WP proves their bodies meet it. An integrator's function gets `requires` and
 `assigns` only: its result is still checked at run time.
 
-Every model of the script proves in full, 2,337 goals for seven
-of them, in about five minutes on the project's 32-core machine; the six models proved before the
-contracts said what events do went from 1,734 goals to 1,939. A self-test
+Every model of the script proves in full: some 2,300 goals for seven
+models, in about five minutes on the project's 32-core machine. The six
+models proved before the contracts said what events do went from 1,734 goals
+to 1,939. A self-test
 loosens a guard, so that a tick can take the remaining volume below zero, and
 the proof must then fail.
 
