@@ -12,6 +12,7 @@ pub mod mermaid;
 pub mod page;
 mod platform;
 pub mod risk;
+mod stated;
 pub mod term;
 
 pub use changes::{Comparison, Item, Kind, badge, change_set, compare};
