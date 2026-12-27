@@ -99,14 +99,14 @@ too, and must accept every model of the repository.
 
 What a grammar costs an engine depends on how many ways it reads a text, not
 on its size (`--measure`; CPU time for each token of a patch of 125 tokens, with a
-vocabulary of 23,000 words and word pieces, on a busy machine: another run took
-a third less, so read them as sizes):
+vocabulary of 23,000 words and word pieces, on a shared machine: other runs
+took up to twice as much or a third less, so read them as sizes):
 
 | Engine | Load, no names | Load, a 52 KB model's names | Next token, median | mean | worst |
 | --- | --- | --- | --- | --- | --- |
-| llama.cpp 0.3.38 (Python package) | 2 ms | 3 ms | 16 ms | 42 ms | 381 ms |
-| llguidance 1.11.0 | 49 ms | 93 ms | 0.2 ms | 0.2 ms | 1.4 ms |
-| XGrammar 0.2.9 | 490 ms | 583 ms | 0.4 ms | 52 ms | 381 ms |
+| llama.cpp 0.3.38 (Python package) | 2 ms | 2 ms | 17 ms | 44 ms | 400 ms |
+| llguidance 1.11.0 | 22 ms | 43 ms | 0.1 ms | 0.1 ms | 0.6 ms |
+| XGrammar 0.2.9 | 267 ms | 319 ms | 0.2 ms | 27 ms | 199 ms |
 
 The first export let the spaces between words be left out: `ordernumber` was a
 name in 2^10 ways, and llama.cpp tries every way for each word of its
