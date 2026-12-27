@@ -279,3 +279,38 @@ fn a_change_that_is_refused_is_planned_and_not_applied() {
     assert_eq!(c.qed(&["apply", "plan.json"]).0, 0);
     assert!(c.read(MODEL).contains("ward"));
 }
+
+/// The tool of the MCP server: the same text, which calls the patch by no file
+/// of the server's own.
+#[test]
+fn an_agent_gets_the_plan_of_its_patch() {
+    use std::io::Write;
+    if gate().is_none() {
+        return;
+    }
+    let c = Clinic::new("agent", None);
+    let patch = "Patch for Infusion, version 1.\n\nRemove from a Treatment:\n  - note\n";
+    let call = serde_json::json!({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": "plan", "arguments": {"model": MODEL, "patch": patch, "profiles": ["types"]}},
+    });
+    let mut server = Command::new(env!("CARGO_BIN_EXE_qed"))
+        .arg("mcp")
+        .current_dir(&c.0)
+        .env("QED_CHECK", gate().unwrap())
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    writeln!(server.stdin.take().unwrap(), "{call}").unwrap();
+    let out = server.wait_with_output().unwrap();
+    let answer: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(answer["result"]["isError"], false, "{answer}");
+    let text = answer["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        text.starts_with("Stored data is lost with the attribute \"note\" of Treatment.\n"),
+        "{text}"
+    );
+    assert!(!text.contains("qed-mcp-"), "{text}");
+    assert!(c.read(MODEL).contains("note:"));
+}

@@ -30,6 +30,9 @@ A Verification is one of:
 > A kind of evidence that a change makes old.
   - ConformanceTests
     > Tests derived from the model, run on the generated code.
+  - Agreement
+    > The proof that the generated code does what the model says, event by
+    > event (`qed agree`).
   - ContractProofs
     > The proofs of the contracts in the generated C (Frama-C).
   - CircuitProofs

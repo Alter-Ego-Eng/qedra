@@ -102,4 +102,5 @@ deterministic generators after a Lean gate has verified the model.
 | `ask` | a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model |
 | `apply_all` | apply several patches at once; those that do not hold are told and hold up no other |
 | `may` | whose approval a patch needs by the project's policy, and why |
+| `plan` | what a patch will do, before it is applied: a summary to show to the person who decides, then the lists |
 <!-- end qed tools -->

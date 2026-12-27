@@ -5,7 +5,7 @@
 # made before, and `qed apply` of the kept plan gives the same project, byte for
 # byte. A plan of a project that has changed since, or that was edited, writes
 # nothing.
-# Usage: scripts/check-plans.sh [SESSION...]
+# Usage: [EVERY=N] scripts/check-plans.sh [SESSION...]
 # Needs the Lean gate and target/debug/qed (or QED).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -96,7 +96,13 @@ sessions() { # SESSION...
 if [ $# -gt 0 ]; then
   sessions "$@"
 else
-  all=(model/sessions/*)
+  all=()
+  k=0
+  for s in model/sessions/*; do
+    # With EVERY=5, each session of a domain model, and one in five of qed's own.
+    case $(basename "$s") in self-*) k=$((k + 1)); [ $((k % ${EVERY:-1})) = 0 ] || continue ;; esac
+    all+=("$s")
+  done
   pids=()
   for i in 0 1 2 3; do
     part=()

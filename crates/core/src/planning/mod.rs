@@ -679,38 +679,42 @@ fn checks(plan: &mut Plan, p: &Profile, out: &PlannedProfile, after: &Workspace)
     let events = (after.model(&plan.file)?.classes)
         .iter()
         .any(|c| c.statemachine.is_some());
-    let mut put = |verification, directory: String, conform: bool| {
-        let command = format!("qed conform {directory} --model {}", plan.file);
+    let mut put = |verification, directory: String, runs: Option<&str>| {
+        let command = runs.map(|c| format!("qed {c} {directory} --model {}", plan.file));
         plan.checks.push(Check {
             verification,
             profile: p.name.clone(),
             directory,
-            command: conform.then_some(command),
+            command,
         });
     };
     if changes("c-embedded") {
         if events {
-            put(Verification::ConformanceTests, base.clone(), true);
+            put(
+                Verification::ConformanceTests,
+                base.clone(),
+                Some("conform"),
+            );
+            put(Verification::Agreement, base.clone(), Some("agree"));
         }
         put(
             Verification::ContractProofs,
             format!("{base}/c-embedded"),
-            false,
+            None,
         );
     }
     if changes("rust-no-std") && events {
         put(
             Verification::ConformanceTests,
             format!("{base}/rust-no-std"),
-            true,
+            Some("conform"),
         );
     }
     if changes("verilog") {
-        put(
-            Verification::CircuitProofs,
-            format!("{base}/verilog"),
-            false,
-        );
+        if events {
+            put(Verification::Agreement, base.clone(), Some("agree"));
+        }
+        put(Verification::CircuitProofs, format!("{base}/verilog"), None);
     }
     Ok(())
 }

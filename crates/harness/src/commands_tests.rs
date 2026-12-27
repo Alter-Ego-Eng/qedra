@@ -28,6 +28,11 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         include_str!("owners.rs"),
         &["May", "Propose", "Approve"],
     ),
+    (
+        "plan.rs",
+        include_str!("plan.rs"),
+        &["PlanChange", "ApplyPlan"],
+    ),
     ("agree.rs", include_str!("agree.rs"), &["Agree"]),
     ("conform.rs", include_str!("conform.rs"), &["Conform"]),
     ("roundtrip.rs", include_str!("roundtrip.rs"), &["LiftEdits"]),
@@ -260,7 +265,9 @@ fn documents_keep_their_text_around_the_tables() {
     let doc = "# T\n\n<!-- qed tools -->\nold\n<!-- end qed tools -->\n\nafter\n";
     let new = update_docs(doc).unwrap();
     assert!(new.starts_with("# T\n\n<!-- qed tools -->\n| Tool | Does |\n"));
-    assert!(new.ends_with("by the project's policy, and why |\n<!-- end qed tools -->\n\nafter\n"));
+    assert!(new.ends_with(
+        "to the person who decides, then the lists |\n<!-- end qed tools -->\n\nafter\n"
+    ));
     assert_eq!(update_docs(&new).unwrap(), new);
 }
 

@@ -93,6 +93,9 @@ impl Ruling {
 pub enum Verification {
     /// Tests derived from the model, run on the generated code.
     ConformanceTests,
+    /// The proof that the generated code does what the model says, event by
+    /// event (`qed agree`).
+    Agreement,
     /// The proofs of the contracts in the generated C (Frama-C).
     ContractProofs,
     /// The proofs of the properties of the generated circuit.
@@ -102,8 +105,9 @@ pub enum Verification {
 impl Verification {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 3] = [
+    pub const ALL: [Self; 4] = [
         Self::ConformanceTests,
+        Self::Agreement,
         Self::ContractProofs,
         Self::CircuitProofs,
     ];
@@ -112,6 +116,7 @@ impl Verification {
     pub fn name(&self) -> &'static str {
         match self {
             Self::ConformanceTests => "ConformanceTests",
+            Self::Agreement => "Agreement",
             Self::ContractProofs => "ContractProofs",
             Self::CircuitProofs => "CircuitProofs",
         }
@@ -121,6 +126,9 @@ impl Verification {
     pub fn description(&self) -> &'static str {
         match self {
             Self::ConformanceTests => "Tests derived from the model, run on the generated code.",
+            Self::Agreement => {
+                "The proof that the generated code does what the model says, event by\nevent (`qed agree`)."
+            }
             Self::ContractProofs => "The proofs of the contracts in the generated C (Frama-C).",
             Self::CircuitProofs => "The proofs of the properties of the generated circuit.",
         }

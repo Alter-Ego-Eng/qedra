@@ -1296,6 +1296,11 @@
           "type": "string"
         },
         {
+          "const": "Agreement",
+          "description": "The proof that the generated code does what the model says, event by\nevent (`qed agree`).",
+          "type": "string"
+        },
+        {
           "const": "ContractProofs",
           "description": "The proofs of the contracts in the generated C (Frama-C).",
           "type": "string"

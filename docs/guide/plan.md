@@ -128,7 +128,8 @@ Made from:
 ```
 
 **Generated files.** qed generates the code of each profile in memory, for the model after the change,
-and compares it with the files that are there. The list has every file that generating writes, and no other.
+and compares it with the files that are there. The list has every file that generating writes, and no other
+(tested on every recorded session of qed's own repository, `scripts/check-plans.sh`).
 Without `--profile`, the profiles are those whose files the project has under `generated/`, qed's own
 profile included. Some things are worth knowing:
 
@@ -226,4 +227,6 @@ shown without mark-up, links or mentions.
   not known to qed.
 - The plan is of one model, or of a [move](patches.md#moving-declarations) between two. Other models of
   the project that use it are read by the policy, not planned.
+- A plan of a new state that came with other new models beside it can be kept, and is applied only once those
+  models are in the project.
 - `qed apply` of a plan compares, then writes. Do not change the project meanwhile.

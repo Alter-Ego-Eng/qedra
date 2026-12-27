@@ -107,7 +107,8 @@ fn an_agent_session() {
             "complete",
             "ask",
             "apply_all",
-            "may"
+            "may",
+            "plan"
         ]
     );
 

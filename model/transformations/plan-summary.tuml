@@ -141,10 +141,10 @@ Make a Danger from a Hazard:
   - new: (the new of the hazard if the number of the sharers of the hazard is equal to 1 and the hazard has an old and the hazard has a new, otherwise nothing)
 
 Make a Thing, the harmed, from a PlannedChange and a Hazard:
-  - noun: (the noun of the change of the planned change if the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) is equal to 1, otherwise the nouns of the change of the planned change)
+  - noun: (the noun of the change of the planned change if 1 is equal to the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise the nouns of the change of the planned change)
   - count: the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
-  - several: whether the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) is greater than 3
-  - names: a Name from each item of each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change such that the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) is less than 4 or the number of the part of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) before the item is less than 2
+  - several: whether 3 is less than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
+  - names: a Name from each item of each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change such that 4 is greater than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) or the number of the part of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change) before the item is less than 2
   - owner: the owner of the planned change
 
 Make a Thing, the done, from a PlannedChange:

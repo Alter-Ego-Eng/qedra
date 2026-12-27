@@ -74,6 +74,9 @@ def Ruling.description : Ruling → _root_.String
 inductive Verification where
   /-- Tests derived from the model, run on the generated code. -/
   | ConformanceTests
+  /-- The proof that the generated code does what the model says, event by
+    event (`qed agree`). -/
+  | Agreement
   /-- The proofs of the contracts in the generated C (Frama-C). -/
   | ContractProofs
   /-- The proofs of the properties of the generated circuit. -/
@@ -83,29 +86,33 @@ inductive Verification where
 instance : ToJson Verification where
   toJson
     | .ConformanceTests => .str "ConformanceTests"
+    | .Agreement => .str "Agreement"
     | .ContractProofs => .str "ContractProofs"
     | .CircuitProofs => .str "CircuitProofs"
 
 instance : FromJson Verification where
   fromJson?
     | .str "ConformanceTests" => .ok .ConformanceTests
+    | .str "Agreement" => .ok .Agreement
     | .str "ContractProofs" => .ok .ContractProofs
     | .str "CircuitProofs" => .ok .CircuitProofs
     | _ => .error "expected a Verification"
 
 /-- Every value, in the order of the model. -/
 def Verification.all : _root_.List Verification :=
-  [.ConformanceTests, .ContractProofs, .CircuitProofs]
+  [.ConformanceTests, .Agreement, .ContractProofs, .CircuitProofs]
 
 /-- The value's name in the model. -/
 def Verification.name : Verification → _root_.String
   | .ConformanceTests => "ConformanceTests"
+  | .Agreement => "Agreement"
   | .ContractProofs => "ContractProofs"
   | .CircuitProofs => "CircuitProofs"
 
 /-- The value's description in the model (empty if it has none). -/
 def Verification.description : Verification → _root_.String
   | .ConformanceTests => "Tests derived from the model, run on the generated code."
+  | .Agreement => "The proof that the generated code does what the model says, event by\nevent (`qed agree`)."
   | .ContractProofs => "The proofs of the contracts in the generated C (Frama-C)."
   | .CircuitProofs => "The proofs of the properties of the generated circuit."
 

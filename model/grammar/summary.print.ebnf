@@ -117,7 +117,7 @@ candidates returns Consent =
   | accounts+=WORD { ? glue ? "," accounts+=WORD } "or" accounts+=WORD accounts+=END ;
 
 repeated returns Repeated =
-    ( verification=#ConformanceTests "the conformance tests" | verification=#ContractProofs "the proofs of the C contracts" | verification=#CircuitProofs "the proofs of the circuit" ) "of" ( profiles+=NAMED profiles+=END | profiles+=NAMED { ? glue ? "," profiles+=NAMED } "and" profiles+=NAMED profiles+=END ) ;
+    ( verification=#ConformanceTests "the conformance tests" | verification=#Agreement "the proofs that the code does what the model says" | verification=#ContractProofs "the proofs of the C contracts" | verification=#CircuitProofs "the proofs of the circuit" ) "of" ( profiles+=NAMED profiles+=END | profiles+=NAMED { ? glue ? "," profiles+=NAMED } "and" profiles+=NAMED profiles+=END ) ;
 
 (* The lists: as text, and as Markdown. *)
 
