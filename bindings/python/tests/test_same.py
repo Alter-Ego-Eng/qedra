@@ -18,7 +18,7 @@ import qedra
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 QED = pathlib.Path(os.environ.get("QED", ROOT / "target/debug/qed"))
-GATE = pathlib.Path(qedra.__file__).parent / "bin" / "qed-check"
+(GATE,) = (pathlib.Path(qedra.__file__).parent / "bin").glob("qed-check*")
 
 
 def texts(directory: str, ends: str) -> dict[str, str]:

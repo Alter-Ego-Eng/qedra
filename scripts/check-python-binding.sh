@@ -7,6 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$(pwd)
+exe=
+case "$(uname -s)" in Linux | Darwin) ;; *) exe=.exe root=$(cygpath -m "$root") ;; esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 python3 -m venv "$work/venv"
@@ -22,7 +24,7 @@ installed=$(python -c 'import pathlib, qedra; print(pathlib.Path(qedra.__file__)
 echo "installed: $(du -sk "$installed" | cut -f1) KiB"
 # From elsewhere, so that the installed package is the one tested.
 cd "$work"
-QED=${QED:-$root/target/debug/qed} python -m pytest -q -p no:cacheprovider "$root/bindings/python/tests"
+QED=${QED:-$root/target/debug/qed$exe} python -m pytest -q -p no:cacheprovider "$root/bindings/python/tests"
 echo "tests: $wheel"
 cd "$root/bindings/python"
 mypy --strict --cache-dir=/dev/null python/qedra tests

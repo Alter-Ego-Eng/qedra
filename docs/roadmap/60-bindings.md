@@ -357,4 +357,7 @@ rules (`is not translated yet`).
   (level 2), a cartridge for each. It needs no binding and can come first: the values of the Python
   servers and stores are its first users.
 
-Open, for the maintainer: which names to reserve on PyPI, npm and Maven Central.
+Names (2026-12-27): `qedra` on PyPI and on npm, without a scope, as the crate; for Java, the
+group `io.github.alter-ego-eng`, when there is something to publish. Wheels and the npm package
+are built and tested on five platforms by `.github/workflows/packages.yml`
+([packaging](../packaging.md)).

@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=../..
-gate=${QED_CHECK:-$root/lean/.lake/build/bin/qed-check}
+case "$(uname -s)" in Linux | Darwin) exe= ;; *) exe=.exe ;; esac
+gate=${QED_CHECK:-$root/lean/.lake/build/bin/qed-check$exe}
 [ -x "$gate" ] || { echo "build.sh: no gate at $gate: build it first (cd lean && lake build qed-check)" >&2; exit 2; }
 package=python/qedra
 generated=$root/generated/self/python
@@ -15,11 +16,11 @@ rm -rf "$package/library_types" "$package/qed_types"
 cp -r "$generated/library_types" "$generated/qed_types" "$package/"
 find "$package" -name __pycache__ -prune -exec rm -rf {} +
 mkdir -p "$package/bin"
-case "$gate" in *.exe) name=qed-check.exe ;; *) name=qed-check ;; esac
+name=qed-check$exe
 cp "$gate" "$package/bin/$name"
 chmod 755 "$package/bin/$name"
 # Symbols of the gate, which only a debugger reads.
-if command -v strip >/dev/null; then strip "$package/bin/$name"; fi
+if [ -z "$exe" ] && command -v strip >/dev/null; then strip "$package/bin/$name"; fi
 cp "$root/LICENSE" .
 python3 "$root/scripts/notices.py" Cargo.toml > THIRD-PARTY-NOTICES.txt
 rm -rf dist

@@ -38,6 +38,8 @@ jobs:
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
       WHEEL_ARGS: ${{ matrix.wheel }}
+      # Windows: Python reads and writes UTF-8, as elsewhere.
+      PYTHONUTF8: "1"
     steps:
       # The texts compiled in are the same bytes on every platform.
       - run: git config --global core.autocrlf false

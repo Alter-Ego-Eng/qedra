@@ -33,6 +33,9 @@ A Product has:
 TEXTS = {"shop.tuml": SHOP, "catalog.tuml": CATALOG}
 
 
+UNIX = pytest.mark.skipif(sys.platform == "win32", reason="the slow gate is a script of sh")
+
+
 def slow_gate(directory: pathlib.Path) -> str:
     gate = directory / "qed-check"
     gate.write_text('#!/bin/sh\n[ "$1" = --version ] && exit 2\nexec sleep 600\n')

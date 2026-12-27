@@ -7,14 +7,17 @@ Goal: one command to install, on Linux, macOS and Windows.
 | GitHub Releases | `qed` and the compiled Lean gate `qed-check`, side by side, per platform (Linux x86-64, macOS arm64, Windows x86-64), with SHA-256 checksums | workflow ready (`.github/workflows/release.yml`) |
 | Container image | `qed` with `qed-check`, for CI: `ghcr.io/alter-ego-eng/qed` | workflow ready (`Dockerfile`) |
 | `cargo install qedra` | the `qed` command; the gate from a release archive or built with `lake` | after the first release to crates.io |
+| `pip install qedra`, `npm install qedra` | qed as a library ([guide](guide/library.md)), the gate inside: Linux x86-64 and arm64, macOS arm64 and x86-64, Windows x86-64 | workflow ready (`.github/workflows/packages.yml`) |
 | Homebrew, winget | thin wrappers around the release archives | after the first release |
 
 ## How a release is made
 
 1. Join the changelog fragments into `CHANGELOG.md` under the new version
    (`scripts/changelog.py --release X.Y.Z`, which also moves the written
-   `[Unreleased]` entries) and update the workspace version in `Cargo.toml`.
-2. Push a tag `vX.Y.Z`. The crates workflow publishes the crates (below).
+   `[Unreleased]` entries) and write the version everywhere
+   (`scripts/set-version.py X.Y.Z`; `--check` finds a place that differs).
+2. Push a tag `vX.Y.Z`. The crates workflow publishes the crates, the
+   packages workflow the libraries for Python and Node.js (both below).
    The release workflow builds the archives on the three
    platforms, checks that each packaged `qed` finds its packaged gate and
    that the gate passes (`qed language --check`), builds the image and checks
@@ -142,9 +145,49 @@ only, with an expiry; `CARGO_REGISTRY_TOKEN` in the environment, which the
 script uses instead), then the crate is set to trust the workflow. A
 published version is permanent: it can be yanked, never replaced.
 
+To publish new crates with a token, from a clean clone at the tag (it
+changes files, and publishes the other crates of the version too, so the
+token also needs `publish-update`):
+
+```sh
+python3 scripts/vendor-crates.py
+read -rs CARGO_REGISTRY_TOKEN && export CARGO_REGISTRY_TOKEN
+python3 scripts/publish-crates.py
+```
+
 Dependencies between the workspace's crates carry a version beside their
 path (`Cargo.toml`); dev-dependencies on them carry only a path, so cargo
 leaves them out of the published crates (some are circular, for tests).
+
+## Publishing the libraries for Python and Node.js
+
+Both are called `qedra`, as the crate is. On npm the name has no scope: a
+scope needs an organisation there and says nothing more. A library for Java
+does not exist yet; its group would be `io.github.alter-ego-eng`, which
+Maven Central gives to whoever owns the GitHub organisation.
+
+`.github/workflows/packages.yml` builds a wheel for each platform and one npm
+package for all, tests each on its platform against the `qed` command, and
+publishes them on a tag, when all of them passed. Run by hand it publishes
+nothing. Each package carries the notices of what it holds compiled
+(`scripts/notices.py`). There is no source distribution on PyPI: it could not
+be built without Lean.
+
+No token is stored. Each registry is told once, by a maintainer, to trust
+the repository `Alter-Ego-Eng/qedra` and the workflow `packages.yml`:
+
+- **PyPI**, before the first release: <https://pypi.org/manage/account/publishing/>,
+  *Add a new pending publisher*: project `qedra`, owner `Alter-Ego-Eng`,
+  repository `qedra`, workflow `packages.yml`, environment `pypi`. This does
+  not reserve the name; the first upload does.
+- **npm** trusts a workflow only for a package that exists, so the first
+  version is published by hand, from the archive that the workflow built and
+  tested (artifact `npm-package`): `npm login`, then
+  `npm publish qedra-X.Y.Z.tgz --access public`. Then, in the settings of
+  the package, *Trusted publisher*: GitHub Actions, the same owner and
+  repository, `packages.yml`, environment `npm`.
+
+A published version is permanent in both: a number is never used twice.
 
 Publishing to Homebrew, winget, the VS Code Marketplace, and the
 agent plugin directories needs the maintainers' accounts and is done by them.

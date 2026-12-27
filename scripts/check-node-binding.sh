@@ -8,6 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$(pwd)
+exe=
+case "$(uname -s)" in Linux | Darwin) ;; *) exe=.exe root=$(cygpath -m "$root") ;; esac
 binding=$root/bindings/node
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -33,8 +35,9 @@ JSON
 node node_modules/typescript/bin/tsc
 echo "tsc: the package as a program sees it, its tests and the guide's examples"
 for example in example-*.ts; do node "$example" >/dev/null; done
-export QED_ROOT=$root QED=${QED:-$root/target/debug/qed}
+export QED_ROOT=$root QED=${QED:-$root/target/debug/qed$exe}
 QED_GATE=$(ls "$PWD"/node_modules/qedra/prebuilt/*/qed-check*)
+[ -z "$exe" ] || QED_GATE=$(cygpath -m "$QED_GATE")
 export QED_GATE
 node --test --test-reporter=dot ./*.test.ts || node --test ./*.test.ts
 echo "tests: $(basename "$archive")"
