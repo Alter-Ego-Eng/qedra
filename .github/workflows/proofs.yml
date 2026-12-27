@@ -1,6 +1,9 @@
 name: proofs
 
-# How much the contracts of the generated C and SystemVerilog say (step
+# Two jobs. `agreement`: the generated C and SystemVerilog proved to do what
+# the model says, and so to agree, on every fixed-size model, then hundreds
+# of mistakes that the proof must judge rightly (step 62c).
+# `faults`: how much the contracts of the generated C and SystemVerilog say (step
 # 62b, docs/benchmarks/proofs.md): every deliberate fault of the list, in
 # every model the scripts prove, given to Frama-C, to the formal check of the
 # circuit and to the tests derived from the model. A fault that changes the
@@ -50,5 +53,53 @@ jobs:
         if: always()
         with:
           name: proofs-${{ strategy.job-index }}
+          path: results/
+          if-no-files-found: warn
+
+  agreement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["models", "--part faults --target c", "--part faults --target hardware", "--part slips --target c", "--part slips --target hardware", "--part habits"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Lean's gate, which every generator asks first
+        if: matrix.part == 'models'
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd lean && "$HOME/.elan/bin/lake" build qed-check
+      - name: Yosys, z3 and CBMC (pinned releases)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y --no-install-recommends yosys
+          scripts/install-z3.sh
+          scripts/install-cbmc.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Every model
+        if: matrix.part == 'models'
+        run: |
+          set -o pipefail
+          cargo build -p qedra
+          QED_AGREE_KEEP="$PWD/results" scripts/check-agreement.sh --all | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every mistake, judged
+        if: matrix.part != 'models'
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          cargo build -p qedra-bench
+          mkdir -p results
+          # shellcheck disable=SC2086
+          set -o pipefail
+          target/debug/qed-bench agreement $PART --out "results/$(tr -c 'a-z' '-' <<<"$PART").json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agreement-${{ strategy.job-index }}
           path: results/
           if-no-files-found: warn

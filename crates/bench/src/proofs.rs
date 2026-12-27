@@ -166,7 +166,7 @@ fn report(files: &[&str]) -> Result<()> {
     Ok(())
 }
 
-fn stem(file: &str) -> &str {
+pub(crate) fn stem(file: &str) -> &str {
     let name = file.rsplit('/').next().unwrap_or(file);
     name.strip_suffix(".tuml").unwrap_or(name)
 }
@@ -549,6 +549,51 @@ fn frama_c(
         out.insert(id.clone(), left + unproved(&loops).unwrap_or(0) == 0);
     }
     Ok(out)
+}
+
+/// Whether Frama-C proves every goal of the C in each folder of `dir`, the
+/// first of which is the clean code; none where it does not read it.
+pub(crate) fn prove_c(
+    dir: &Path,
+    name: &str,
+    folders: &[PathBuf],
+    jobs: usize,
+) -> Result<Vec<Option<bool>>> {
+    let o = Options {
+        targets: vec!["c"],
+        model: None,
+        sample: None,
+        seed: 1,
+        jobs,
+        timeout: 15,
+        out: None,
+    };
+    let source = std::fs::read_to_string(folders[0].join(format!("{name}.c")))?;
+    // Every function with a body: its first line ends with `)`.
+    let lines: Vec<&str> = source.lines().collect();
+    let heads = lines.windows(2).filter(|w| w[1] == "{");
+    let functions = heads.filter_map(|w| w[0].split('(').next()?.split([' ', '*']).next_back());
+    let functions: Vec<String> = functions.map(str::to_string).collect();
+    let mut out = Vec::new();
+    for f in folders {
+        let id = f.file_name().and_then(|x| x.to_str()).ok_or("no folder")?;
+        // One at a time: a text it does not read must not end the others.
+        let proved = frama_c(dir, name, &[(id.to_string(), functions.clone())], &o);
+        out.push(proved.ok().and_then(|p| p.get(id).copied()));
+    }
+    Ok(out)
+}
+
+/// Whether the formal check proves the circuit in a folder; none where
+/// Yosys does not read it.
+pub(crate) fn prove_circuit(dir: &Path, name: &str) -> Result<Option<bool>> {
+    for (from, to) in [
+        (format!("{name}_pkg.sv"), "0.sv"),
+        (format!("{name}.sv"), "1.sv"),
+    ] {
+        std::fs::copy(dir.join(from), dir.join(to))?;
+    }
+    Ok(proved_circuit(dir, name, 2, true).ok())
 }
 
 /// How many goals are left after the last run: `Proved goals: 41 / 43`.

@@ -3,6 +3,7 @@
 use std::process::ExitCode;
 
 mod agents;
+mod agree;
 mod architecture;
 mod ask;
 mod change;
@@ -129,6 +130,7 @@ fn command_line() -> ExitCode {
         ["trace", model, places @ ..] => trace::run(model, places).map_err(Into::into),
         ["lift", "--tokens", rest @ ..] => tokens::run(rest),
         ["lift", dir, rest @ ..] if rest.contains(&"--model") => roundtrip::run(dir, rest),
+        ["agree", rest @ ..] => agree::run(rest),
         ["conform", dir, rest @ ..] => conform::run(dir, rest),
         ["translate", source, rest @ ..] => translate::run(source, rest),
         ["transform", file, rest @ ..] => transform::run(file, rest),

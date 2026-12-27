@@ -155,6 +155,13 @@ jobs:
         run: |
           z3 --version
           scripts/check-formal.sh
+      - name: The generated C and SystemVerilog are proved to do what the model says, and so the same (CBMC, Yosys, z3; proofs.yml takes every model)
+        run: |
+          scripts/install-cbmc.sh
+          scripts/check-agreement.sh
+          cargo build -p qedra-bench
+          target/debug/qed-bench agreement --model pump --sample 3 --seed "$GITHUB_RUN_NUMBER" --part faults
+          target/debug/qed-bench agreement --model pump --sample 3 --seed "$GITHUB_RUN_NUMBER" --part slips
       - name: Deliberate faults in the generated code are found by its proofs or its tests (a sample; proofs.yml tries all)
         run: |
           cargo build -p qedra-bench

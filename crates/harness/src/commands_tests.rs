@@ -23,6 +23,7 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         include_str!("merge.rs"),
         &["MergeModels", "SetupGit"],
     ),
+    ("agree.rs", include_str!("agree.rs"), &["Agree"]),
     ("conform.rs", include_str!("conform.rs"), &["Conform"]),
     ("roundtrip.rs", include_str!("roundtrip.rs"), &["LiftEdits"]),
     ("transform.rs", include_str!("transform.rs"), &["Transform"]),

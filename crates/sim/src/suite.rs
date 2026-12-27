@@ -82,34 +82,43 @@ pub(crate) fn combinations(params: &[Vec<i64>], cap: usize) -> Vec<Vec<i64>> {
 /// condition's distance, whether the state differs, the test's length.
 type Ranked = ((i64, bool, usize), Object);
 
+impl Sim<'_> {
+    /// Every event with boundary values of its arguments and of the results
+    /// of the integrator's functions it calls, at most `most` of each event
+    /// where there are more.
+    pub fn steps(&self, most: usize) -> Vec<Step> {
+        let events = self.events();
+        events
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (_, params))| {
+                let slots = self.result_slots(i);
+                let n = params.len();
+                let all: Vec<Vec<i64>> = params
+                    .iter()
+                    .cloned()
+                    .chain(slots.iter().map(|s| (0..s.len() as i64).collect()))
+                    .collect();
+                combinations(&all, most)
+                    .into_iter()
+                    .map(move |x| Step {
+                        event: i,
+                        args: x[..n].to_vec(),
+                        results: x[n..]
+                            .iter()
+                            .zip(&slots)
+                            .map(|(k, s)| s[*k as usize])
+                            .collect(),
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+}
+
 /// Derive tests from the model: a breadth-first search, then random walks.
 pub fn suite(sim: &Sim<'_>, limits: Limits) -> Suite {
-    let events = sim.events();
-    let steps: Vec<Step> = events
-        .iter()
-        .enumerate()
-        .flat_map(|(i, (_, params))| {
-            let slots = sim.result_slots(i);
-            let n = params.len();
-            let all: Vec<Vec<i64>> = params
-                .iter()
-                .cloned()
-                .chain(slots.iter().map(|s| (0..s.len() as i64).collect()))
-                .collect();
-            combinations(&all, limits.combinations)
-                .into_iter()
-                .map(move |x| Step {
-                    event: i,
-                    args: x[..n].to_vec(),
-                    results: x[n..]
-                        .iter()
-                        .zip(&slots)
-                        .map(|(k, s)| s[*k as usize])
-                        .collect(),
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
+    let steps = sim.steps(limits.combinations);
     let (_, start) = sim.init();
     let mut tests = Vec::new();
     let mut fired = BTreeSet::new();
