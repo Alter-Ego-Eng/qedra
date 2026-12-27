@@ -1,0 +1,505 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Place.name",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "name",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "String"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Place.level",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "level",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 12,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Place.pet",
+          "initial": null,
+          "kind": "Ref",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "pet",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "ClassTypeRef": {
+              "target": "Pet"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Place",
+      "invariants": [
+        {
+          "description": "Reported: no place can be without a level.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Place.level"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 1
+                }
+              }
+            }
+          },
+          "id": "Place.aboveTheGround",
+          "name": "aboveTheGround",
+          "params": []
+        },
+        {
+          "description": "Not reported: it says what holds without one.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Presence": {
+                  "present": false,
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Place.level"
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Place.level"
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 9
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Place.low",
+          "name": "low",
+          "params": []
+        },
+        {
+          "description": "Not reported: a place without a pet needs no level.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Presence": {
+                  "present": false,
+                  "value": {
+                    "AttrRef": {
+                      "attr": "Place.pet"
+                    }
+                  }
+                }
+              },
+              "op": "Or",
+              "rhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Place.level"
+                    }
+                  },
+                  "op": "Le",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Place.aPetLivesBelow",
+          "name": "aPetLivesBelow",
+          "params": []
+        }
+      ],
+      "name": "Place",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Pet.age",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "age",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 30,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Pet",
+      "invariants": [],
+      "name": "Pet",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Loft.height",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "height",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 1,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": {
+            "amount": 0,
+            "angle": 0,
+            "current": 0,
+            "denominator": 1,
+            "length": 1,
+            "luminosity": 0,
+            "mass": 0,
+            "name": "metres",
+            "numerator": 1,
+            "temperature": 0,
+            "time": 0
+          }
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Loft.windows",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "windows",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 20,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Loft.doors",
+          "initial": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 1
+          },
+          "name": "doors",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Loft",
+      "invariants": [
+        {
+          "description": "Not reported: a loft asks for more than what it is a kind of.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Place.level"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 3
+                }
+              }
+            }
+          },
+          "id": "Loft.highUp",
+          "name": "highUp",
+          "params": []
+        },
+        {
+          "description": "Reported of the height only: `not` holds of windows not given.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "Convert": {
+                      "factor": 100,
+                      "unit": {
+                        "amount": 0,
+                        "angle": 0,
+                        "current": 0,
+                        "denominator": 100,
+                        "length": 1,
+                        "luminosity": 0,
+                        "mass": 0,
+                        "name": "centimetres",
+                        "numerator": 1,
+                        "temperature": 0,
+                        "time": 0
+                      },
+                      "value": {
+                        "AttrRef": {
+                          "attr": "Loft.height"
+                        }
+                      }
+                    }
+                  },
+                  "op": "Ge",
+                  "rhs": {
+                    "IntLit": {
+                      "value": 250
+                    }
+                  }
+                }
+              },
+              "op": "And",
+              "rhs": {
+                "Unary": {
+                  "op": "Not",
+                  "operand": {
+                    "Binary": {
+                      "lhs": {
+                        "AttrRef": {
+                          "attr": "Loft.windows"
+                        }
+                      },
+                      "op": "Lt",
+                      "rhs": {
+                        "IntLit": {
+                          "value": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "id": "Loft.airy",
+          "name": "airy",
+          "params": []
+        },
+        {
+          "description": "Not reported: a new loft has a door.",
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Loft.doors"
+                }
+              },
+              "op": "Ge",
+              "rhs": {
+                "IntLit": {
+                  "value": 1
+                }
+              }
+            }
+          },
+          "id": "Loft.oneDoor",
+          "name": "oneDoor",
+          "params": []
+        }
+      ],
+      "name": "Loft",
+      "owners": [],
+      "statemachine": null,
+      "superclass": "Place",
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Rules that make an optional value required (`R.Required`), and rules that\ndo not.",
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Lofts",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

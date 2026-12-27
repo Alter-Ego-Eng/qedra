@@ -609,12 +609,22 @@ pub enum ModelRule {
     /// model declares or qed ships, with the length, the format and the mark
     /// of the kind wherever it does not state its own
     RKind,
+    /// Element: rule; a warning.
+    /// Proof: true finding.
+    /// an object without an optional value of its class can meet the rule: a
+    /// comparison that reads a value not given does not hold, so `the level is
+    /// at least 3` makes an optional level required, and a service refuses to
+    /// create an object without one. Say `the level is absent or …`, or leave
+    /// out `optional`. A rule that no new object meets at all is
+    /// `R.InitialRule`; one that reads the value in a quantifier, a sum or a
+    /// call is not looked into. A true finding (`Optional.required_sound`)
+    RRequired,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 104] = [
+    pub const ALL: [Self; 105] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -719,6 +729,7 @@ impl ModelRule {
         Self::QPage,
         Self::QWith,
         Self::RKind,
+        Self::RRequired,
     ];
 
     /// The value's name in the model.
@@ -828,6 +839,7 @@ impl ModelRule {
             Self::QPage => "QPage",
             Self::QWith => "QWith",
             Self::RKind => "RKind",
+            Self::RRequired => "RRequired",
         }
     }
 
@@ -1143,6 +1155,9 @@ impl ModelRule {
             }
             Self::RKind => {
                 "Element: attribute, operation, transition, rule or query.\nProof: exact.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
+            }
+            Self::RRequired => {
+                "Element: rule; a warning.\nProof: true finding.\nan object without an optional value of its class can meet the rule: a\ncomparison that reads a value not given does not hold, so `the level is\nat least 3` makes an optional level required, and a service refuses to\ncreate an object without one. Say `the level is absent or …`, or leave\nout `optional`. A rule that no new object meets at all is\n`R.InitialRule`; one that reads the value in a quantifier, a sum or a\ncall is not looked into. A true finding (`Optional.required_sound`)"
             }
         }
     }

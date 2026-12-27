@@ -660,6 +660,13 @@ theorem RNever : Finding Coherence.advice ModelRule.RNever fun m d =>
     Ranges.Typed isA (Coherence.ruleCtx m p.1) ρ → Ranges.eval ρ p.2.expr ≠ some (.bool true) :=
   finding_RNever
 
+/-- The rule holds on no object without the value. -/
+theorem RRequired : Finding Optional.advice ModelRule.RRequired fun m d =>
+    ∃ s ∈ Optional.sites m, d.element = s.1.2.id ∧ ∀ n env,
+    InstanceGate.attrValue m n s.2.id = some .absent →
+    InstanceGate.eval m n env s.1.2.expr ≠ some (.bool true) :=
+  finding_RRequired
+
 /-- The rule has no truth value on the instance yet. -/
 theorem IUnevaluated : Finding gate ModelRule.IUnevaluated fun m d =>
     ∃ i r, InstanceGate.Task.rule i r ∈ InstanceGate.tasks m ∧ d.element = i.name

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-required/before.tuml",
+  "change": "Warn of a rule that no object meets without an optional value: the type says it may be left out, and the rule that it may not.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - RRequired\n      > Element: rule; a warning.\n      > Proof: true finding.\n      > an object without an optional value of its class can meet the rule: a\n      > comparison that reads a value not given does not hold, so `the level is\n      > at least 3` makes an optional level required, and a service refuses to\n      > create an object without one. Say `the level is absent or …`, or leave\n      > out `optional`. A rule that no new object meets at all is\n      > `R.InitialRule`; one that reads the value in a quantifier, a sum or a\n      > call is not looked into. A true finding (`Optional.required_sound`)\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

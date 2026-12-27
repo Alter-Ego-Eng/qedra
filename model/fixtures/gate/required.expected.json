@@ -1,0 +1,16 @@
+[
+  {
+    "element": "Place.aboveTheGround",
+    "hint": "leave out \"optional\" if every Place has it, or begin the rule with \"the level is absent or\"",
+    "message": "the rule \"above the ground\" does not hold while the level is absent: the level is optional, and no Place can be without it",
+    "rule": "R.Required",
+    "severity": "Warning"
+  },
+  {
+    "element": "Loft.airy",
+    "hint": "leave out \"optional\" if every Loft has it, or begin the rule with \"the height is absent or\"",
+    "message": "the rule \"airy\" does not hold while the height is absent: the height is optional, and no Loft can be without it",
+    "rule": "R.Required",
+    "severity": "Warning"
+  }
+]
