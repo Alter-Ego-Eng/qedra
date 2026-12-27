@@ -1669,3 +1669,16 @@ reserved words was older than the language model's).
   contract, and `*self == {\old(*self) \with ...}` states the whole frame in one line, lists
   included, where an equation for each element kept timed out. Experiment idea: the same faults under
   contracts an LLM writes for the same C, scored the same way.
+- 2026-12-27, a grammar for decoding is another artefact than a grammar for reading. The
+  patch grammar, exported as written, was right on paper and checked with a Lark parser in CI.
+  In the engines that constrain an LLM: one refused every patch at `version 1.` (its
+  lexer never goes back); two took up to 7 s for one token, because spaces between words were
+  optional and a name of n letters had 2^(n-1) readings, all tried for each token of the
+  vocabulary; and names could hold the words of the language. Requiring the space and spelling
+  "any word but these 33" letter by letter cut the mean cost of a token by 20 (llama.cpp) and 3
+  (XGrammar), and texts with a space dropped that pass the grammar and not the parser from 163 of 188 to
+  4. It also showed a hole in the normative grammar, since a name that may hold
+  `of the` had covered a missing production: a check that only asks "is every valid text
+  accepted" cannot see such a hole while the grammar is too wide; narrowing it does. No LLM was
+  needed for any of this. Experiment idea: with a real tokenizer and a model, how much
+  probability each version of the grammar takes from the token the model prefers.

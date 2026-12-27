@@ -74,14 +74,14 @@ GBNF and Lark write out what the EBNF leaves to the lexer:
   their own, shorter list: `stands on` is a verb.
 - **Descriptions** start a line, and text in quotes ends on its line.
 
-They are not the parser, which stays normative. They allow some texts it
-refuses: they do not say how many words a parser looks ahead (the bounded `(`
-scan), that `references` is plural, or that a word such as `optional` before
-nothing is no type; whether names exist is said only with a vocabulary, and
-only for what a patch removes or replaces. They refuse on purpose three things
-it reads: a word with no space after a comma, a colon or a dash, a lower-case
-word with a capital inside, and a replaced state machine without its states,
-which cannot be applied.
+The parser stays normative; the exports prevent malformed output. They allow
+some texts it refuses: they do not express its context rules (the bounded `(`
+scan, plural `references`), and read any words as the name of a kind of text,
+`optional` with no type after it included; whether names exist is said only
+with a vocabulary, and only for what a patch removes or replaces. They refuse
+on purpose three things it reads: a word with no space after a comma, a colon
+or a dash, a lower-case word with a capital inside, and a replaced state
+machine without its states, which cannot be applied.
 
 **In the engines.** `scripts/check-grammar-engines.py` loads the exports in
 llama.cpp, llguidance and XGrammar, at the versions of
@@ -91,19 +91,28 @@ accept every patch of the repository that qed reads, with the general grammar
 and with the names of the model it changes, and refuse a list of wrong ones;
 on patches broken at random, all engines must say the same, and none may refuse
 what qed reads. It prints how many texts the grammar allows and qed refuses, by
-reason. On 2026-12-27: @COUNTS@
+reason. On 2026-12-27, of 988 patches with a word dropped, doubled, exchanged or
+replaced, or their end cut off, qed read 140 and the grammar allowed 180, 41 of
+which qed refused; of 188 with a space dropped, 4. In most, the grammar reads as
+the name of a kind of text words that are none. The grammar of models is loaded
+too, and must accept every model of the repository.
 
 What a grammar costs an engine depends on how many ways it reads a text, not
-on its size (`--measure`; CPU time on the same machine, a vocabulary of 23,000
-words and word pieces):
+on its size (`--measure`; CPU time for each token of a patch of 125 tokens, with a
+vocabulary of 23,000 words and word pieces, on a busy machine: another run took
+a third less, so read them as sizes):
 
-| Engine | Load, no names | Load, the 52 KB model of qed's commands | Next token, median | mean | worst |
+| Engine | Load, no names | Load, a 52 KB model's names | Next token, median | mean | worst |
 | --- | --- | --- | --- | --- | --- |
-@TABLE@
+| llama.cpp 0.3.38 (Python package) | 2 ms | 3 ms | 16 ms | 42 ms | 381 ms |
+| llguidance 1.11.0 | 49 ms | 93 ms | 0.2 ms | 0.2 ms | 1.4 ms |
+| XGrammar 0.2.9 | 490 ms | 583 ms | 0.4 ms | 52 ms | 381 ms |
 
-The first export let the spaces between words be left out; `ordernumber` was
-then a name in 2^10 ways, and llama.cpp, which tries them all for each token of
-its vocabulary, took 0.6 s for each token of the same patch, and 7 s for one.
+The first export let the spaces between words be left out: `ordernumber` was a
+name in 2^10 ways, and llama.cpp tries every way for each word of its
+vocabulary. The same patch then took it 622 ms a token on average and 7.3 s for
+the worst, against 31 ms and 0.4 s measured under the same load (XGrammar: 85 ms
+against 28).
 
 **Plain BNF, checked.** `--format bnf` writes the grammar as a model of
 `model/self/grammars.tuml` (step 54a), in JSON: each option, repetition

@@ -38,9 +38,13 @@ target = grammar("target")
 transformation = grammar("transformation")
 targets = sorted(glob.glob("model/targets/*.tuml"))
 transformations = sorted(glob.glob("model/transformations/*.tuml"))
+# Sessions keep copies of the packages they use: each text is read once.
+seen = set()
 for path in sorted(glob.glob("model/**/*.tuml", recursive=True)):
-    if path not in targets and path not in transformations:
-        expect(model, path, open(path).read(), True)
+    text = open(path).read()
+    if path not in targets and path not in transformations and text not in seen:
+        seen.add(text)
+        expect(model, path, text, True)
 for path in transformations:
     expect(transformation, path, open(path).read(), True)
 expect(transformation, "a mapping without items (invalid)",
