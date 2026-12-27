@@ -1156,15 +1156,12 @@ pub(crate) fn read_state_machine_declaration(r: &mut Reader) -> Result<<StateMac
         return Err(r.error_value("\"-\" and the states"));
     }
     while r.at(&Tok::Dash) {
-        r.bump();
-        if r.is_word("inside") {
-            p.groups.push(read_state_group(r)?);
-        } else if r.is_word("leaving") || r.is_word("entering") {
-            p.actions.push(read_action_line(r)?);
-        } else if r.is_word("after") || r.is_word("when") || r.is_word("on") {
-            p.transitions.push(read_transition_line(r)?);
+        if r.is_word_at(1, "inside") {
+            r.item(read_state_group, &mut p.groups)?;
+        } else if r.is_word_at(1, "leaving") || r.is_word_at(1, "entering") {
+            r.item(read_action_line, &mut p.actions)?;
         } else {
-            return Err(r.error_value("a word"));
+            r.item(read_transition_line, &mut p.transitions)?;
         }
     }
     parts.made(r, at)
@@ -1249,7 +1246,7 @@ pub(crate) fn read_state_group(r: &mut Reader) -> Result<<StateGroupParts as Mad
             r.bump();
             p.listed = true;
             r.item(read_listed_state, &mut p.states)?;
-            while r.at(&Tok::Dash) {
+            while r.at(&Tok::Dash) && r.starts_called(1, class::TUML_UPPER, "a state name") {
                 r.item(read_listed_state, &mut p.states)?;
             }
         } else {

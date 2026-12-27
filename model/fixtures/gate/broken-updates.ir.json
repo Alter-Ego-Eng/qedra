@@ -177,9 +177,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Box.Life.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -202,6 +206,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -228,6 +233,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on twice]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           },
@@ -235,6 +241,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -244,6 +251,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on flush]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": [
               {
@@ -257,6 +265,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -280,6 +289,7 @@
             },
             "id": "Box.Life[Idle->Idle on push]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": [
               {
@@ -310,6 +320,7 @@
                 "target": "Box.top"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -319,6 +330,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on measure]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           }

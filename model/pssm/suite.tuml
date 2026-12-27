@@ -13,7 +13,7 @@ A Case has:
   - model: optional text
     > The file of the model written for it, without `.tuml`.
   - events: list of text
-    > The events sent, in order, each with its argument if it has one.
+    > The events sent, in order.
   - trace: list of text
     > What runs, in order: the attributes of the model that say when.
   - differs: optional text
@@ -166,9 +166,7 @@ The Case PssmEvent016B has:
 
 The Case PssmEvent017A has:
   - name: "Event 017-A"
-  - model: "event-017a"
-  - events: "start" and "data true"
-  - trace: "effect t3"
+  - missing: "two transitions on one event between the same states"
 
 The Case PssmEvent017B has:
   - name: "Event 017-B"

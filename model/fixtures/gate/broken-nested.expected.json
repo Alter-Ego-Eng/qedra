@@ -1,0 +1,51 @@
+[
+  {
+    "element": "Lamp.Light[On stays->Off on step]",
+    "hint": "to leave On, write \"On becomes Off\"",
+    "message": "Off is not inside On, which stays",
+    "rule": "SM.Inside",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light[On->Broken on hit]",
+    "hint": "read it from an attribute that is set in the event before, or do both in one action",
+    "message": "in Dim, \"entering Broken\" reads or sets what an earlier action of the same event has changed: a list, or the result of an operation that may refuse",
+    "rule": "SM.Sequence",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light[On->Broken on hit]",
+    "hint": "read it from an attribute that is set in the event before, or do both in one action",
+    "message": "in Bright, \"entering Broken\" reads or sets what an earlier action of the same event has changed: a list, or the result of an operation that may refuse",
+    "rule": "SM.Sequence",
+    "severity": "Error"
+  },
+  {
+    "element": "Loop.Round[First->Second when finished]",
+    "hint": "let one of them wait for an event (\"on EVENT, \u2026\") instead of \"when finished\"",
+    "message": "once First is entered, the transitions \"when finished\" may follow each other for ever",
+    "rule": "SM.Finished",
+    "severity": "Error"
+  },
+  {
+    "element": "Loop.Round[Second->First when finished]",
+    "hint": "let one of them wait for an event (\"on EVENT, \u2026\") instead of \"when finished\"",
+    "message": "once Second is entered, the transitions \"when finished\" may follow each other for ever",
+    "rule": "SM.Finished",
+    "severity": "Error"
+  },
+  {
+    "element": "Start.Life[Fresh->Used when finished]",
+    "hint": "start in the state it leads to, or let it wait for an event",
+    "message": "a new object starts in Fresh, which is finished at once: this transition would happen before any event",
+    "rule": "SM.Finished",
+    "severity": "Error"
+  },
+  {
+    "element": "Start.Life[entering Fresh]",
+    "hint": "set each attribute to a value written in the model there, or start in a state that does nothing when entered",
+    "message": "a new Start enters Fresh, whose actions need values that are not known beforehand",
+    "rule": "SM.Entered",
+    "severity": "Error"
+  }
+]

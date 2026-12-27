@@ -69,9 +69,11 @@ theorem or_fold (o : Obj) (env : Env) : ∀ (es : List Expr) (e : Expr),
 
 theorem isTrue_not (v : Option Val) : isTrue (v.bind (op1 .Not)) = true ↔ asBool v = some false := by
   cases v with
-  | none => simp [isTrue, asBool]
-  | some x => cases x <;> simp [isTrue, asBool, op1]
-              rename_i b; cases b <;> simp
+  | none => simp [Refinement.isTrue, asBool]
+  | some x =>
+    cases x with
+    | bool b => cases b <;> simp [Refinement.isTrue, asBool, op1]
+    | _ => simp [Refinement.isTrue, asBool, op1]
 
 theorem none_true (o : Obj) (env : Env) (es : List Expr) :
     ((noneOf es).toList.all fun e => isTrue (evalE o none env e)) = true
@@ -189,12 +191,12 @@ theorem truth_false {o : Obj} {env : Env} {g : Option Expr} (h : truth o env g =
 theorem isTrue_of_asBool {v : Option Val} (h : asBool v = some true) : isTrue v = true := by
   cases v with
   | none => cases h
-  | some x => cases x <;> simp_all [asBool, isTrue]
+  | some x => cases x <;> simp_all [asBool, Refinement.isTrue]
 
 theorem not_isTrue {v : Option Val} (h : asBool v = some false) : isTrue v = false := by
   cases v with
   | none => cases h
-  | some x => cases x <;> simp_all [asBool, isTrue]
+  | some x => cases x <;> simp_all [asBool, Refinement.isTrue]
 
 /-! ## The ways an event may go -/
 
@@ -223,7 +225,8 @@ theorem finish_extends (sm : StateMachine) : ∀ (n : Nat) (w v : Way), v ∈ fi
       · cases h
       · rw [List.mem_singleton] at h; subst h; exact ⟨_, rfl⟩
     · obtain ⟨cs, hc⟩ := finish_extends sm n _ v h
-      exact ⟨_, by rw [hc]; simp only [Way.next, List.append_assoc]⟩
+      exact ⟨(t.guard.map (put w.done.values)).toList ++ cs,
+        by rw [hc]; simp only [Way.next, List.append_assoc]⟩
 
 /-- No way goes on from one whose conditions do not hold. -/
 theorem finish_not {sm : StateMachine} {o : Obj} {env : Env} {n : Nat} {w : Way}
@@ -238,7 +241,7 @@ theorem finish_not {sm : StateMachine} {o : Obj} {env : Env} {n : Nat} {w : Way}
 theorem findSome_split {α β : Type} {f : α → Option β} {pre post : List α} {x : α} {y : β}
     (h : ∀ z ∈ pre, f z = none) (hx : f x = some y) : (pre ++ x :: post).findSome? f = some y := by
   induction pre with
-  | nil => simp [List.findSome?_cons, hx]
+  | nil => simp [hx]
   | cons z pre ih =>
     simp only [List.cons_append, List.findSome?_cons, h z (List.mem_cons_self ..)]
     exact ih fun w hw => h w (List.mem_cons_of_mem _ hw)
@@ -325,7 +328,9 @@ theorem finish_first {sm : StateMachine} {w : World} (hw : RoomOfList w) {env : 
             rw [List.all_append, Bool.and_eq_true, none_true] at hx
             have hsome : t.guard.isNone = false := by
               have := List.any_eq_false.mp (Bool.not_eq_true _ ▸ hn : _ = false) t hm
-              simpa using this
+              cases hg : t.guard with
+              | none => exact absurd (by rw [hg]; rfl) this
+              | some _ => rfl
             obtain ⟨g, hg⟩ : ∃ g, t.guard = some g := by
               cases hg : t.guard with
               | none => rw [hg] at hsome; cases hsome
@@ -511,7 +516,9 @@ theorem ways_inner {sm : StateMachine} {env : Env} {o : Obj} {l : State} {t u : 
     rw [none_true] at hx
     have hsome : u.guard.isNone = false := by
       have := List.any_eq_false.mp (Bool.not_eq_true _ ▸ hn : _ = false) u hm
-      simpa using this
+      cases hg : u.guard with
+      | none => exact absurd (by rw [hg]; rfl) this
+      | some _ => rfl
     cases hg : u.guard with
     | none => rw [hg] at hsome; cases hsome
     | some g =>
@@ -642,7 +649,7 @@ theorem takeWhile_append_pos {α : Type} {p : α → Bool} : ∀ {a b : List α}
 
 theorem mem_takeWhile_stop {α : Type} {p : α → Bool} : ∀ {a : List α} {s : α} {b : List α},
     p s = false → ∀ x ∈ (a ++ s :: b).takeWhile p, x ∈ a
-  | [], s, b, hs, x, hx => by simp [List.takeWhile_cons, hs] at hx
+  | [], s, b, hs, x, hx => by simp [hs] at hx
   | y :: a, s, b, hs, x, hx => by
     simp only [List.cons_append, List.takeWhile_cons] at hx
     split at hx
@@ -762,6 +769,7 @@ theorem flat_fires {sm : StateMachine} (hq : ∀ p ∈ leaves sm, SequenceOk p.1
           have := guarded _ hf hs
           simp only [this, Bool.and_true, beq_iff_eq]; exact hs⟩
     rw [this]
+    split <;> rfl
   next t hc =>
     -- One is taken.
     split at h
@@ -792,7 +800,7 @@ theorem flat_fires {sm : StateMachine} (hq : ∀ p ∈ leaves sm, SequenceOk p.1
         rw [hls, hpath] at hy
         have := mem_takeWhile_stop (by simp [htx]) y hy
         exact pick_none (ha y this) u hu huy)
-    rw [hon, findSome_split (fun y hy => ?_) hv]
+    rw [hon, findSome_split (f := fun x => (flatOf sm x).find? (takes o env)) (fun y hy => ?_) hv]
     · simp only
       rw [runT_made hw hfol, hat, hpost]
     · -- Those written before it are not.

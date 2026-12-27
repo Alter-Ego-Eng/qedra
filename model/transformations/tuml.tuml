@@ -364,7 +364,8 @@ Make an InstanceDeclaration from an Instance:
 
 Make a SlotLine from a Slot:
   - feature: the feature of the slot
-  - values: (the part of the items of the value of the slot before the last of the items of the value of the slot if the value of the slot is a ListDatum and the number of the items of the value of the slot is greater than 0, otherwise nothing)
+  - values: (for each item of the items of the value of the slot and each place of the numbers from 2 to the number of the items of the value of the slot, the item if the value of the slot is a ListDatum, otherwise nothing)
+    > All but the last, by their places: a value may come more than once.
   - last value: (the last of the items of the value of the slot if the value of the slot is a ListDatum, otherwise the value of the slot)
 
 Make an ActorDeclaration from an Actor:

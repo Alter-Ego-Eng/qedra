@@ -544,9 +544,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Box.Life.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -555,6 +559,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -595,6 +600,7 @@
             "guard": null,
             "id": "Box.Life[Idle->Idle on scale]",
             "source": "Box.Life.Idle",
+            "stays": false,
             "target": "Box.Life.Idle",
             "updates": []
           }

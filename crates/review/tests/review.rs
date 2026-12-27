@@ -223,7 +223,7 @@ fn states_inside_others_are_drawn_and_their_hazards_said() {
     let drawn = mermaid::state_diagram(c, sm, &mermaid::Marks::new()).unwrap();
     for part in [
         "  state S_On {\n    state \"Bright\" as S_Bright\n    state \"Dim\" as S_Dim\n    [*] --> S_Bright\n  }\n",
-        "note right of S_On\n    entering: set the warm to true\n",
+        "note right of S_On\n    entering, set the warm to true\n",
         "S_On --> S_Dim : dim (stays)",
     ] {
         assert!(drawn.contains(part), "{part}\n{drawn}");

@@ -664,6 +664,13 @@ theorem RQUnmet : Sound Requirements.advice ModelRule.RQUnmet fun m =>
     ∀ r ∈ m.requirements.toList, Requirements.Met m r :=
   fun m h => Requirements.advice_sound m h
 
+/-- The transition makes none of the flat machine, which does what the nested
+one means: it is never taken. -/
+theorem SMPassed : Finding Nested.advice ModelRule.SMPassed fun m d =>
+    ∃ p ∈ Nested.ownMachines m, ∃ t ∈ p.2.transitions.toList, d.element = t.id
+      ∧ Nested.flatOf p.2 t = [] :=
+  fun _ _ h _ => Nested.advice_true h
+
 /-- The state is reached, not final, and nothing leaves it. -/
 theorem SMStuck : Finding Coherence.advice ModelRule.SMStuck fun m d =>
     ∃ p ∈ smStates m, d.element = p.2.id ∧ StateMachines.Reachable p.1 p.2.id

@@ -651,12 +651,19 @@ pub enum ModelRule {
     /// entering the states a new object starts in only gives its attributes
     /// values known beforehand: an object is made with them
     SMEntered,
+    /// Element: transition; a warning.
+    /// Proof: true finding.
+    /// the transition can be taken from some state an object may be in
+    /// between two events: every state it leaves is not left at once by a
+    /// transition `when finished` without a condition, nor takes its event by
+    /// a transition of a state further inside without one
+    SMPassed,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 110] = [
+    pub const ALL: [Self; 111] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -767,6 +774,7 @@ impl ModelRule {
         Self::SMFinished,
         Self::SMSequence,
         Self::SMEntered,
+        Self::SMPassed,
     ];
 
     /// The value's name in the model.
@@ -882,6 +890,7 @@ impl ModelRule {
             Self::SMFinished => "SMFinished",
             Self::SMSequence => "SMSequence",
             Self::SMEntered => "SMEntered",
+            Self::SMPassed => "SMPassed",
         }
     }
 
@@ -1215,6 +1224,9 @@ impl ModelRule {
             }
             Self::SMEntered => {
                 "Element: state.\nProof: sound.\nentering the states a new object starts in only gives its attributes\nvalues known beforehand: an object is made with them"
+            }
+            Self::SMPassed => {
+                "Element: transition; a warning.\nProof: true finding.\nthe transition can be taken from some state an object may be in\nbetween two events: every state it leaves is not left at once by a\ntransition `when finished` without a condition, nor takes its event by\na transition of a state further inside without one"
             }
         }
     }

@@ -62,17 +62,25 @@ fn states_nest_in_order_with_their_parents_first() {
 #[test]
 fn mistakes_are_said_where_they_are() {
     assert!(error("inside Glowing: A (initial)").contains("unknown state Glowing"));
-    assert!(error("inside Dim: A, B").contains("mark the state inside Dim it starts in as (initial)"));
-    assert!(error("inside Dim: Off (initial)").contains("Off is listed twice"));
+    assert!(
+        error("inside Dim: A, B").contains("mark the state inside Dim it starts in as (initial)")
+    );
+    let again = tuml::parse(&HEAD.replace("Dim (initial), Bright", "Dim (initial), Bright, Off"));
+    let again = again.unwrap_err().to_string();
+    assert!(again.contains("Off is listed twice"), "{again}");
     let e = error("entering On, set the glow to 1");
     assert!(e.contains("Lamp has no attribute \"glow\""), "{e}");
     let twice = error("entering On, set the level to 1\n  - entering On, set the warm to true");
     assert!(twice.contains("written twice"), "{twice}");
     let timed = error("after 5 seconds, On stays");
-    assert!(timed.contains("a timed transition leaves its source"), "{timed}");
+    assert!(
+        timed.contains("a timed transition leaves its source"),
+        "{timed}"
+    );
     let finished = error("when finished, On stays");
     assert!(finished.contains("say which state follows"), "{finished}");
-    let around = tuml::parse(&HEAD.replace("- states: Off (initial), On", "- states: Off (initial)"));
+    let around =
+        tuml::parse(&HEAD.replace("- states: Off (initial), On", "- states: Off (initial)"));
     assert!(around.unwrap_err().to_string().contains("unknown state On"));
     let itself = tuml::parse(&with("inside A: B (initial)\n  - inside B: A (initial)"));
     assert!(itself.unwrap_err().to_string().contains("is inside itself"));
@@ -80,8 +88,14 @@ fn mistakes_are_said_where_they_are() {
 
 #[test]
 fn identifiers_say_what_a_transition_does_to_its_source() {
-    let m = lamp("on hold, On stays, then set the level to 3\n  - on dim, On stays and moves to Dim\n  - when finished, Dim becomes Bright if the level is greater than 5");
-    let ids: Vec<&str> = machine(&m).transitions.iter().map(|t| t.id.as_str()).collect();
+    let m = lamp(
+        "on hold, On stays, then set the level to 3\n  - on dim, On stays and moves to Dim\n  - when finished, Dim becomes Bright if the level is greater than 5",
+    );
+    let ids: Vec<&str> = machine(&m)
+        .transitions
+        .iter()
+        .map(|t| t.id.as_str())
+        .collect();
     assert_eq!(
         ids[2..],
         [
@@ -122,7 +136,9 @@ fn a_transition_of_the_state_around_happens_in_each_inside() {
 /// values before the event.
 #[test]
 fn actions_read_what_those_before_them_set() {
-    let m = lamp("leaving Dim, set the level to the level plus 1\n  - on boost, Dim becomes Bright if the level is less than 5, then set the level to the level times 2\n  - entering Bright, set the level to the level minus 1 and set the warm to true");
+    let m = lamp(
+        "leaving Dim, set the level to the level plus 1\n  - on boost, Dim becomes Bright if the level is less than 5, then set the level to the level times 2\n  - entering Bright, set the level to the level minus 1 and set the warm to true",
+    );
     let f = nested::flatten(&m);
     let t = machine(&f)
         .transitions
@@ -137,7 +153,7 @@ fn actions_read_what_those_before_them_set() {
     assert_eq!(
         said,
         [
-            "Lamp.level: ((the level plus 1) times 2) minus 1",
+            "Lamp.level: (the level plus 1) times 2 minus 1",
             "Lamp.warm: true"
         ]
     );
@@ -152,7 +168,9 @@ fn actions_read_what_those_before_them_set() {
 /// the object rests.
 #[test]
 fn finished_states_go_on_in_the_same_event() {
-    let m = lamp("on up, Dim becomes Bright, then set the level to 7\n  - when finished, Bright becomes Off if the level is greater than 5");
+    let m = lamp(
+        "on up, Dim becomes Bright, then set the level to 7\n  - when finished, Bright becomes Off if the level is greater than 5",
+    );
     let f = nested::flatten(&m);
     let ids: Vec<&str> = machine(&f)
         .transitions
@@ -214,18 +232,37 @@ fn patches_add_and_remove_nested_elements() {
     let base = with("entering Bright, set the level to 9");
     let patch = |ops: &str| tuml::apply(&base, &format!("Patch for Lamp, version 1.\n\n{ops}"));
     let added = patch("Add:\n  State machine Light for a Lamp:\n    - inside On: Blinking\n    - leaving On, set the level to 0\n    - on blink, On stays and moves to Blinking\n").unwrap();
-    assert!(machine(&added).states.iter().any(|s| s.name == "Blinking" && s.parent.is_some()));
+    assert!(
+        machine(&added)
+            .states
+            .iter()
+            .any(|s| s.name == "Blinking" && s.parent.is_some())
+    );
     assert!(machine(&added).states[1].exit.is_some());
-    let removed = patch("Remove from state machine Light for a Lamp:\n  - entering Bright\n").unwrap();
+    let removed =
+        patch("Remove from state machine Light for a Lamp:\n  - entering Bright\n").unwrap();
     assert!(machine(&removed).states.iter().all(|s| s.entry.is_none()));
     // A state goes with the states inside it and what names them.
     let off = patch("Remove from state machine Light for a Lamp:\n  - state On\n").unwrap();
     assert_eq!(machine(&off).states.len(), 1);
     assert!(machine(&off).transitions.is_empty());
-    let twice = patch("Add:\n  State machine Light for a Lamp:\n    - entering Bright, set the level to 1\n");
-    assert!(twice.unwrap_err().to_string().contains("already says what is done"));
-    let second = patch("Add:\n  State machine Light for a Lamp:\n    - inside On: Third (initial)\n");
-    assert!(second.unwrap_err().to_string().contains("On already has an initial state"));
+    let twice = patch(
+        "Add:\n  State machine Light for a Lamp:\n    - entering Bright, set the level to 1\n",
+    );
+    assert!(
+        twice
+            .unwrap_err()
+            .to_string()
+            .contains("already says what is done")
+    );
+    let second =
+        patch("Add:\n  State machine Light for a Lamp:\n    - inside On: Third (initial)\n");
+    assert!(
+        second
+            .unwrap_err()
+            .to_string()
+            .contains("On already has an initial state")
+    );
 }
 
 #[test]
@@ -247,7 +284,11 @@ fn changes_of_both_sides_merge_by_element() {
     assert!(m.conflicts.is_empty(), "{}", m.text);
     let read = tuml::parse(&m.text).unwrap();
     assert_eq!(read, m.model);
-    let names: Vec<&str> = machine(&read).states.iter().map(|s| s.name.as_str()).collect();
+    let names: Vec<&str> = machine(&read)
+        .states
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
     assert_eq!(names, ["Off", "On", "Broken", "Dim", "Bright", "Blinking"]);
     assert_eq!(machine(&read).transitions.len(), 5);
 }
@@ -257,7 +298,9 @@ fn changes_of_both_sides_merge_by_element() {
 #[test]
 fn growth_is_measured_without_writing_the_values() {
     let deep = |n: usize| {
-        let mut t = String::from("Model M, version 1.\n\nA Box has:\n  - x: integer from 0 to 1, initially 0\n\nState machine S for a Box:\n  - states: Off (initial), S0\n");
+        let mut t = String::from(
+            "Model M, version 1.\n\nA Box has:\n  - x: integer from 0 to 1, initially 0\n\nState machine S for a Box:\n  - states: Off (initial), S0\n",
+        );
         for i in 0..n {
             t += &format!("  - inside S{i}: S{} (initial)\n", i + 1);
             t += &format!("  - entering S{i}, set the x to the x times the x\n");

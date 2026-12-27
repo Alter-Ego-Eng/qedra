@@ -4,10 +4,11 @@ use super::*;
 
 /// The state of that name, or of that other name (step 37a).
 fn position(states: &[State], name: &str) -> Option<usize> {
-    states
-        .iter()
-        .position(|o| o.name == name)
-        .or_else(|| states.iter().position(|o| o.synonyms.iter().any(|s| s == name)))
+    states.iter().position(|o| o.name == name).or_else(|| {
+        states
+            .iter()
+            .position(|o| o.synonyms.iter().any(|s| s == name))
+    })
 }
 
 fn unknown_state(s: &Ident, states: &[State]) -> Error {
@@ -102,7 +103,11 @@ impl Resolver {
 
     /// The states of a machine as the IR lists them: those of the machine,
     /// then those inside each state listed before, in the order written.
-    fn nested<'s>(&self, machine: &Ident, states: &'s [syntax::StateDecl]) -> Vec<&'s syntax::StateDecl> {
+    fn nested<'s>(
+        &self,
+        machine: &Ident,
+        states: &'s [syntax::StateDecl],
+    ) -> Vec<&'s syntax::StateDecl> {
         let inside = |s: &syntax::StateDecl, c: &syntax::StateDecl| {
             s.container.as_ref().is_some_and(|x| {
                 x.text == c.name.text || c.synonyms.iter().any(|o| o.text == x.text)
@@ -203,7 +208,10 @@ impl Resolver {
             if place.is_some() {
                 self.note(Error::at(
                     a.pos,
-                    format!("\"{}\" is written twice: join what it does with \"and\"", a.words()),
+                    format!(
+                        "\"{}\" is written twice: join what it does with \"and\"",
+                        a.words()
+                    ),
                 ));
                 continue;
             }

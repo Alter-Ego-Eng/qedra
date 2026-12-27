@@ -223,7 +223,7 @@ customer` (an association end) `this.customer`.
 
 [State machines: what they mean](state-machines.md) says all this exactly,
 and where qed departs from PSSM on purpose. OMG's test suite for PSSM is run
-as far as qed can write its cases: of 104, 16 are written and 15 run as
+as far as qed can write its cases: of 104, 15 are written and 14 run as
 published, on the simulator and on the generated C and Rust ([the score, case
 by case](../benchmarks/results/pssm.md)).
 

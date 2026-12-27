@@ -6,14 +6,14 @@ use super::super::machines::{finished, time_passes};
 use super::super::*;
 use super::{Made, Reader};
 use crate::model_parser::{
-    ActionLineParts, ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts, CaseLineParts,
-    ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts, DocumentParts,
-    EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
+    ActionLineParts, ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts,
+    CaseLineParts, ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts,
+    DocumentParts, EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
     FormatDeclarationParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
     OperationDeclarationParts, ParameterTextParts, PreferenceDeclarationParts,
     QueryDeclarationParts, ReadingLineParts, RequirementDeclarationParts, RightDeclarationParts,
-    RuleDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts, StateMachineDeclarationParts,
-    TextMaximumParts, TransitionLineParts,
+    RuleDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts,
+    StateMachineDeclarationParts, TextMaximumParts, TransitionLineParts,
 };
 
 /// What a compiled parser always reads before it makes a part.
@@ -374,11 +374,7 @@ impl Made for ActionLineParts {
     }
 }
 
-type Effects = (
-    Vec<(Name, Expr)>,
-    Vec<(Name, Option<Expr>)>,
-    Vec<CallDecl>,
-);
+type Effects = (Vec<(Name, Expr)>, Vec<(Name, Option<Expr>)>, Vec<CallDecl>);
 
 /// Assignments, changes of lists and calls, each in the order written.
 #[inline]

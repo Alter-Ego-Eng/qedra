@@ -1706,5 +1706,5 @@ reserved words was older than the language model's).
   person: in one event, nothing reads a list that was changed, nor the result of a call. Writing OMG's own
   tests in the language found the one place where our reading of a sentence was not theirs: a
   transition from an inner state to the state around it (Transition 011-C), which PSSM neither leaves nor enters
-  again. Of 104 cases 16 could be written; the rest is a list of what is missing, by how many cases need
+  again. Of 104 cases 15 could be written; the rest is a list of what is missing, by how many cases need
   it, which is a better order for a roadmap than a table of features.

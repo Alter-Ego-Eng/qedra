@@ -416,10 +416,7 @@ pub enum MachineItem {
         pos: Pos,
     },
     /// `entering Running` or `leaving Running`: what the state does then.
-    Action {
-        leaving: bool,
-        state: Ident,
-    },
+    Action { leaving: bool, state: Ident },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

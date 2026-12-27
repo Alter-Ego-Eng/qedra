@@ -636,6 +636,13 @@ inductive ModelRule where
     entering the states a new object starts in only gives its attributes
     values known beforehand: an object is made with them -/
   | SMEntered
+  /-- Element: transition; a warning.
+    Proof: true finding.
+    the transition can be taken from some state an object may be in
+    between two events: every state it leaves is not left at once by a
+    transition `when finished` without a condition, nor takes its event by
+    a transition of a state further inside without one -/
+  | SMPassed
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -750,6 +757,7 @@ instance : ToJson ModelRule where
     | .SMFinished => .str "SMFinished"
     | .SMSequence => .str "SMSequence"
     | .SMEntered => .str "SMEntered"
+    | .SMPassed => .str "SMPassed"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -863,11 +871,12 @@ instance : FromJson ModelRule where
     | .str "SMFinished" => .ok .SMFinished
     | .str "SMSequence" => .ok .SMSequence
     | .str "SMEntered" => .ok .SMEntered
+    | .str "SMPassed" => .ok .SMPassed
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired, .SMNested, .SMInside, .SMFinished, .SMSequence, .SMEntered]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired, .SMNested, .SMInside, .SMFinished, .SMSequence, .SMEntered, .SMPassed]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -981,6 +990,7 @@ def ModelRule.name : ModelRule → _root_.String
   | .SMFinished => "SMFinished"
   | .SMSequence => "SMSequence"
   | .SMEntered => "SMEntered"
+  | .SMPassed => "SMPassed"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -1094,6 +1104,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .SMFinished => "Element: transition.\nProof: sound.\nthe transitions `when finished` that follow an event come to an end:\nthe states they pass through never come back to one passed before,\nand a new object does not start in a finished state that a\ntransition leaves"
   | .SMSequence => "Element: transition or state.\nProof: sound.\nwhat an event does in turn (leaving states, the transition, entering\nstates) reads only values it knows: no action reads or changes an\nattribute that an earlier action of the same event set to the\nresult of an operation outside the model or one that may refuse, or\nreads a list that an earlier action changed"
   | .SMEntered => "Element: state.\nProof: sound.\nentering the states a new object starts in only gives its attributes\nvalues known beforehand: an object is made with them"
+  | .SMPassed => "Element: transition; a warning.\nProof: true finding.\nthe transition can be taken from some state an object may be in\nbetween two events: every state it leaves is not left at once by a\ntransition `when finished` without a condition, nor takes its event by\na transition of a state further inside without one"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

@@ -58,16 +58,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Full",
+            "innerInitial": null,
             "name": "Full",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -76,6 +84,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -99,6 +108,7 @@
             },
             "id": "Tank.Use[Open->Full on fill]",
             "source": "Tank.Use.Open",
+            "stays": false,
             "target": "Tank.Use.Full",
             "updates": []
           },
@@ -106,6 +116,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -129,6 +140,7 @@
             },
             "id": "Tank.Use[Open->Open on fill]",
             "source": "Tank.Use.Open",
+            "stays": false,
             "target": "Tank.Use.Open",
             "updates": []
           },
@@ -136,6 +148,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -159,6 +172,7 @@
             },
             "id": "Tank.Use[Full->Open on drain]",
             "source": "Tank.Use.Full",
+            "stays": false,
             "target": "Tank.Use.Open",
             "updates": []
           },
@@ -166,6 +180,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -189,6 +204,7 @@
             },
             "id": "Tank.Use[Full->Full on drain]",
             "source": "Tank.Use.Full",
+            "stays": false,
             "target": "Tank.Use.Full",
             "updates": []
           },
@@ -196,6 +212,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -205,6 +222,7 @@
             "guard": null,
             "id": "Tank.Use[Full->Open on close]",
             "source": "Tank.Use.Full",
+            "stays": false,
             "target": "Tank.Use.Open",
             "updates": []
           },
@@ -212,6 +230,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -235,6 +254,7 @@
             },
             "id": "Tank.Use[Full->Full on close]",
             "source": "Tank.Use.Full",
+            "stays": false,
             "target": "Tank.Use.Full",
             "updates": []
           }

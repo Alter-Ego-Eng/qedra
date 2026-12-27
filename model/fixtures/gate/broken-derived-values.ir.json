@@ -159,9 +159,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Filling.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -170,6 +174,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -232,6 +237,7 @@
             },
             "id": "Tank.Filling[Open->Open on fill]",
             "source": "Tank.Filling.Open",
+            "stays": false,
             "target": "Tank.Filling.Open",
             "updates": []
           }

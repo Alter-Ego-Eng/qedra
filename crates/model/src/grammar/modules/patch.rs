@@ -54,7 +54,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "preference",
             "machine_head",
             "states",
-            "machine_part",
+            "machine_lines",
             "move",
             "statemachine",
             "name",
@@ -210,7 +210,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             seq(vec![
                 r("machine_head"),
                 opt(r("states")),
-                star(r("machine_part")),
+                opt(r("machine_lines")),
             ]),
         ),
     ];
@@ -267,11 +267,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                 "machine_item",
                 alt(vec![
                     seq(vec![lit("state"), r("UPPER")]),
-                    seq(vec![
-                        r("trigger"),
-                        lit(","),
-                        r("move"),
-                    ]),
+                    seq(vec![r("trigger"), lit(","), r("move")]),
                     seq(vec![alt(vec![lit("entering"), lit("leaving")]), r("UPPER")]),
                 ]),
             ),

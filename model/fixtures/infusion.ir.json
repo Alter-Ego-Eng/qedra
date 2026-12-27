@@ -1,0 +1,1053 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": "Whether the motor turns.",
+          "format": null,
+          "id": "Infuser.motor",
+          "initial": {
+            "BoolLit": {
+              "value": false
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "motor",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Bool"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Infuser.valve",
+          "initial": {
+            "EnumLit": {
+              "literal": "Valve.Shut"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "valve",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "EnumTypeRef": {
+              "target": "Valve"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Infuser.alarm",
+          "initial": {
+            "EnumLit": {
+              "literal": "Alarm.None"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "alarm",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "EnumTypeRef": {
+              "target": "Alarm"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": "The volume still to deliver, in tenths of a millilitre.",
+          "format": null,
+          "id": "Infuser.remaining",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "remaining",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 5000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Infuser.delivered",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "delivered",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 5000,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": "How many times it has stopped.",
+          "format": null,
+          "id": "Infuser.stops",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "stops",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": "The controller of one pump.",
+      "id": "Infuser",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "Binary": {
+                  "lhs": {
+                    "AttrRef": {
+                      "attr": "Infuser.delivered"
+                    }
+                  },
+                  "op": "Add",
+                  "rhs": {
+                    "AttrRef": {
+                      "attr": "Infuser.remaining"
+                    }
+                  }
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "IntLit": {
+                  "value": 5000
+                }
+              }
+            }
+          },
+          "id": "Infuser.neverMoreThanProgrammed",
+          "name": "neverMoreThanProgrammed",
+          "params": []
+        }
+      ],
+      "name": "Infuser",
+      "owners": [],
+      "statemachine": {
+        "description": "One infusion after another.",
+        "id": "Infuser.Therapy",
+        "initial": "Infuser.Therapy.Idle",
+        "name": "Therapy",
+        "states": [
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Infuser.Therapy.Idle",
+            "innerInitial": null,
+            "name": "Idle",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Infuser.motor",
+                  "value": {
+                    "BoolLit": {
+                      "value": true
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "exit": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Infuser.motor",
+                  "value": {
+                    "BoolLit": {
+                      "value": false
+                    }
+                  }
+                },
+                {
+                  "target": "Infuser.stops",
+                  "value": {
+                    "Choice": {
+                      "chosen": {
+                        "Binary": {
+                          "lhs": {
+                            "AttrRef": {
+                              "attr": "Infuser.stops"
+                            }
+                          },
+                          "op": "Add",
+                          "rhs": {
+                            "IntLit": {
+                              "value": 1
+                            }
+                          }
+                        }
+                      },
+                      "condition": {
+                        "Binary": {
+                          "lhs": {
+                            "AttrRef": {
+                              "attr": "Infuser.stops"
+                            }
+                          },
+                          "op": "Lt",
+                          "rhs": {
+                            "IntLit": {
+                              "value": 100
+                            }
+                          }
+                        }
+                      },
+                      "other": {
+                        "IntLit": {
+                          "value": 100
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "final": false,
+            "id": "Infuser.Therapy.Running",
+            "innerInitial": "Infuser.Therapy.Priming",
+            "name": "Running",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Infuser.Therapy.Alarmed",
+            "innerInitial": null,
+            "name": "Alarmed",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": true,
+            "id": "Infuser.Therapy.OutOfService",
+            "innerInitial": null,
+            "name": "OutOfService",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": "The line is filled before anything is delivered.",
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Infuser.Therapy.Priming",
+            "innerInitial": null,
+            "name": "Priming",
+            "parent": "Infuser.Therapy.Running",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Infuser.valve",
+                  "value": {
+                    "EnumLit": {
+                      "literal": "Valve.Open"
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "exit": {
+              "description": null,
+              "effect": [
+                {
+                  "target": "Infuser.valve",
+                  "value": {
+                    "EnumLit": {
+                      "literal": "Valve.Shut"
+                    }
+                  }
+                }
+              ],
+              "updates": []
+            },
+            "final": false,
+            "id": "Infuser.Therapy.Delivering",
+            "innerInitial": null,
+            "name": "Delivering",
+            "parent": "Infuser.Therapy.Running",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Infuser.Therapy.Paused",
+            "innerInitial": null,
+            "name": "Paused",
+            "parent": "Infuser.Therapy.Running",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": true,
+            "id": "Infuser.Therapy.Emptied",
+            "innerInitial": null,
+            "name": "Emptied",
+            "parent": "Infuser.Therapy.Running",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Infuser.remaining",
+                "value": {
+                  "ParamRef": {
+                    "name": "volume"
+                  }
+                }
+              },
+              {
+                "target": "Infuser.delivered",
+                "value": {
+                  "IntLit": {
+                    "value": 0
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "start",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "volume",
+                  "namedKind": null,
+                  "range": {
+                    "decimals": null,
+                    "max": 5000,
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false,
+                    "unbounded": null
+                  },
+                  "sensitivity": null,
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Int"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Idle->Running on start]",
+            "source": "Infuser.Therapy.Idle",
+            "stays": false,
+            "target": "Infuser.Therapy.Running",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "primed",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Priming->Delivering on primed]",
+            "source": "Infuser.Therapy.Priming",
+            "stays": false,
+            "target": "Infuser.Therapy.Delivering",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": "One delivery cycle.",
+            "effect": [
+              {
+                "target": "Infuser.remaining",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.remaining"
+                      }
+                    },
+                    "op": "Sub",
+                    "rhs": {
+                      "ParamRef": {
+                        "name": "dose"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "target": "Infuser.delivered",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.delivered"
+                      }
+                    },
+                    "op": "Add",
+                    "rhs": {
+                      "ParamRef": {
+                        "name": "dose"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "tick",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "dose",
+                  "namedKind": null,
+                  "range": {
+                    "decimals": null,
+                    "max": 100,
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false,
+                    "unbounded": null
+                  },
+                  "sensitivity": null,
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Int"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.remaining"
+                      }
+                    },
+                    "op": "Gt",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 100
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.delivered"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 4900
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Infuser.Therapy[Delivering stays on tick]",
+            "source": "Infuser.Therapy.Delivering",
+            "stays": true,
+            "target": "Infuser.Therapy.Delivering",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Infuser.delivered",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.delivered"
+                      }
+                    },
+                    "op": "Add",
+                    "rhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.remaining"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "target": "Infuser.remaining",
+                "value": {
+                  "IntLit": {
+                    "value": 0
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "tick",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "dose",
+                  "namedKind": null,
+                  "range": {
+                    "decimals": null,
+                    "max": 100,
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false,
+                    "unbounded": null
+                  },
+                  "sensitivity": null,
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Int"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.remaining"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 100
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Infuser.delivered"
+                      }
+                    },
+                    "op": "Le",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 4900
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Infuser.Therapy[Delivering->Emptied on tick]",
+            "source": "Infuser.Therapy.Delivering",
+            "stays": false,
+            "target": "Infuser.Therapy.Emptied",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "pause",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Delivering->Paused on pause]",
+            "source": "Infuser.Therapy.Delivering",
+            "stays": false,
+            "target": "Infuser.Therapy.Paused",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "resume",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Paused->Delivering on resume]",
+            "source": "Infuser.Therapy.Paused",
+            "stays": false,
+            "target": "Infuser.Therapy.Delivering",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": "The line is filled again; the motor keeps turning.",
+            "effect": [],
+            "event": {
+              "name": "flush",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Running stays->Priming on flush]",
+            "source": "Infuser.Therapy.Running",
+            "stays": true,
+            "target": "Infuser.Therapy.Priming",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Infuser.motor"
+                  }
+                },
+                "op": "Eq",
+                "rhs": {
+                  "BoolLit": {
+                    "value": false
+                  }
+                }
+              }
+            },
+            "calls": [],
+            "completion": true,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "finished",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Running->Idle when finished]",
+            "source": "Infuser.Therapy.Running",
+            "stays": false,
+            "target": "Infuser.Therapy.Idle",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Infuser.motor"
+                  }
+                },
+                "op": "Eq",
+                "rhs": {
+                  "BoolLit": {
+                    "value": false
+                  }
+                }
+              }
+            },
+            "calls": [],
+            "completion": false,
+            "description": "Whatever it is doing.",
+            "effect": [
+              {
+                "target": "Infuser.alarm",
+                "value": {
+                  "EnumLit": {
+                    "literal": "Alarm.Occlusion"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "occlusion",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Running->Alarmed on occlusion]",
+            "source": "Infuser.Therapy.Running",
+            "stays": false,
+            "target": "Infuser.Therapy.Alarmed",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": "A pump that stopped too often is not started again.",
+            "effect": [
+              {
+                "target": "Infuser.alarm",
+                "value": {
+                  "EnumLit": {
+                    "literal": "Alarm.Occlusion"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "occlusion",
+              "params": []
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Infuser.stops"
+                  }
+                },
+                "op": "Ge",
+                "rhs": {
+                  "IntLit": {
+                    "value": 100
+                  }
+                }
+              }
+            },
+            "id": "Infuser.Therapy[Paused->OutOfService on occlusion]",
+            "source": "Infuser.Therapy.Paused",
+            "stays": false,
+            "target": "Infuser.Therapy.OutOfService",
+            "updates": []
+          },
+          {
+            "after": 300000,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "timePasses",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Alarmed->OutOfService after 5 minutes]",
+            "source": "Infuser.Therapy.Alarmed",
+            "stays": false,
+            "target": "Infuser.Therapy.OutOfService",
+            "updates": []
+          },
+          {
+            "after": 1800000,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Infuser.alarm",
+                "value": {
+                  "EnumLit": {
+                    "literal": "Alarm.AirInLine"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "timePasses",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Running->Alarmed after 30 minutes]",
+            "source": "Infuser.Therapy.Running",
+            "stays": false,
+            "target": "Infuser.Therapy.Alarmed",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Infuser.alarm",
+                "value": {
+                  "EnumLit": {
+                    "literal": "Alarm.None"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "acknowledge",
+              "params": []
+            },
+            "guard": null,
+            "id": "Infuser.Therapy[Alarmed->Idle on acknowledge]",
+            "source": "Infuser.Therapy.Alarmed",
+            "stays": false,
+            "target": "Infuser.Therapy.Idle",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "An infusion pump whose running state holds others: what it does while it\nprimes, delivers or is paused, and what stops it whatever it is doing.",
+  "enums": [
+    {
+      "description": null,
+      "id": "Alarm",
+      "literals": [
+        {
+          "description": null,
+          "id": "Alarm.None",
+          "name": "None",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Alarm.Occlusion",
+          "name": "Occlusion",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Alarm.AirInLine",
+          "name": "AirInLine",
+          "synonyms": []
+        }
+      ],
+      "name": "Alarm"
+    },
+    {
+      "description": null,
+      "id": "Valve",
+      "literals": [
+        {
+          "description": null,
+          "id": "Valve.Shut",
+          "name": "Shut",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Valve.Open",
+          "name": "Open",
+          "synonyms": []
+        }
+      ],
+      "name": "Valve"
+    }
+  ],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Infusion",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

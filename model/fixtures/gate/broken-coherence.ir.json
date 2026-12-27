@@ -139,37 +139,57 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Empty",
+            "innerInitial": null,
             "name": "Empty",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Filling",
+            "innerInitial": null,
             "name": "Filling",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Blocked",
+            "innerInitial": null,
             "name": "Blocked",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Use.Leaking",
+            "innerInitial": null,
             "name": "Leaking",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Tank.Use.Closed",
+            "innerInitial": null,
             "name": "Closed",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -178,6 +198,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -187,6 +208,7 @@
             "guard": null,
             "id": "Tank.Use[Empty->Filling on fill]",
             "source": "Tank.Use.Empty",
+            "stays": false,
             "target": "Tank.Use.Filling",
             "updates": []
           },
@@ -194,6 +216,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -217,6 +240,7 @@
             },
             "id": "Tank.Use[Filling->Closed on fill]",
             "source": "Tank.Use.Filling",
+            "stays": false,
             "target": "Tank.Use.Closed",
             "updates": []
           },
@@ -224,6 +248,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -233,6 +258,7 @@
             "guard": null,
             "id": "Tank.Use[Filling->Blocked on jam]",
             "source": "Tank.Use.Filling",
+            "stays": false,
             "target": "Tank.Use.Blocked",
             "updates": []
           },
@@ -240,6 +266,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -249,6 +276,7 @@
             "guard": null,
             "id": "Tank.Use[Filling->Leaking on leak]",
             "source": "Tank.Use.Filling",
+            "stays": false,
             "target": "Tank.Use.Leaking",
             "updates": []
           },
@@ -256,6 +284,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -279,6 +308,7 @@
             },
             "id": "Tank.Use[Leaking->Leaking on leak]",
             "source": "Tank.Use.Leaking",
+            "stays": false,
             "target": "Tank.Use.Leaking",
             "updates": []
           },
@@ -286,6 +316,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -295,6 +326,7 @@
             "guard": null,
             "id": "Tank.Use[Empty->Closed on close]",
             "source": "Tank.Use.Empty",
+            "stays": false,
             "target": "Tank.Use.Closed",
             "updates": []
           }

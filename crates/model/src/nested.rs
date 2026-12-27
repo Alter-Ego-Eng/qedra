@@ -168,14 +168,14 @@ impl Done {
             calls,
         } = act;
         let values: Vec<Expr> = effect.iter().map(|a| self.read(&a.value)).collect();
-        for u in updates {
+        for u in *updates {
             self.updates.push(ListUpdate {
                 target: u.target.clone(),
                 op: u.op.clone(),
                 value: u.value.as_ref().map(|v| self.read(v)),
             });
         }
-        for c in calls {
+        for c in *calls {
             self.calls.push(Call {
                 args: c.args.iter().map(|a| self.read(a)).collect(),
                 ..c.clone()
@@ -324,14 +324,9 @@ impl<'a> Nest<'a> {
     /// chain of transitions `when finished` that may follow.
     fn ways(&self, t: &'a Transition, at: &State) -> Vec<Chain> {
         let mut inner = Vec::new();
-        for s in self
-            .path(&at.id)
-            .iter()
-            .take_while(|s| s.id != t.source)
-        {
-            let on = |u: &&Transition| {
-                !u.completion && u.source == s.id && u.event.name == t.event.name
-            };
+        for s in self.path(&at.id).iter().take_while(|s| s.id != t.source) {
+            let on =
+                |u: &&Transition| !u.completion && u.source == s.id && u.event.name == t.event.name;
             for u in self.sm.transitions.iter().filter(on) {
                 match &u.guard {
                     None => return Vec::new(),
@@ -443,8 +438,13 @@ impl<'a> Nest<'a> {
                     .skip(1)
                     .map(|p| format!("inside {}", p.name))
                     .collect();
+                // The end, unless an event leaves it or a state around it.
+                let left = |p: &&State| {
+                    let from = |t: &Transition| !t.completion && t.source == p.id;
+                    self.sm.transitions.iter().any(from)
+                };
                 State {
-                    r#final: s.r#final && around.is_empty(),
+                    r#final: s.r#final && !self.path(&s.id).iter().any(left),
                     description: if around.is_empty() {
                         s.description.clone()
                     } else {
@@ -521,7 +521,13 @@ impl<'a> Nest<'a> {
                 if all > most {
                     break;
                 }
-                all = all.saturating_add(self.parts(&sizes, &goal, u, more - 1, most - all.min(most)));
+                all = all.saturating_add(self.parts(
+                    &sizes,
+                    &goal,
+                    u,
+                    more - 1,
+                    most - all.min(most),
+                ));
             }
         }
         all
@@ -596,10 +602,12 @@ fn noted(description: &Option<String>, note: &str) -> String {
 fn entered(c: &mut Class, start: &Done) {
     let mut first = Done::default();
     for a in &c.attrs {
-        first.values.extend(a.initial.clone().map(|value| Assignment {
-            target: a.id.clone(),
-            value,
-        }));
+        first
+            .values
+            .extend(a.initial.clone().map(|value| Assignment {
+                target: a.id.clone(),
+                value,
+            }));
     }
     for a in &start.values {
         if let Some(x) = c.attrs.iter_mut().find(|x| x.id == a.target) {

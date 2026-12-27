@@ -188,9 +188,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Logger.Life.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -199,6 +203,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -217,6 +222,7 @@
             "guard": null,
             "id": "Logger.Life[Idle->Idle on sum]",
             "source": "Logger.Life.Idle",
+            "stays": false,
             "target": "Logger.Life.Idle",
             "updates": []
           },
@@ -224,6 +230,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -267,6 +274,7 @@
             },
             "id": "Logger.Life[Idle->Idle on record]",
             "source": "Logger.Life.Idle",
+            "stays": false,
             "target": "Logger.Life.Idle",
             "updates": [
               {
@@ -284,6 +292,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -320,6 +329,7 @@
             "guard": null,
             "id": "Logger.Life[Idle->Idle on push]",
             "source": "Logger.Life.Idle",
+            "stays": false,
             "target": "Logger.Life.Idle",
             "updates": [
               {
@@ -337,6 +347,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -375,6 +386,7 @@
             "guard": null,
             "id": "Logger.Life[Idle->Idle on rename]",
             "source": "Logger.Life.Idle",
+            "stays": false,
             "target": "Logger.Life.Idle",
             "updates": []
           }

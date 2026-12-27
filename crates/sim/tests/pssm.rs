@@ -18,6 +18,7 @@ use std::process::Command;
 
 use qed_cartridge_api::{Cartridge, Emitter, Input};
 use qed_model::instances::Datum;
+use qed_model::ir::StateMachine;
 use qed_model::tuml::{self, names};
 use qed_sim::c::Difference;
 use qed_sim::{Object, Sim, Step, Val, script};
@@ -70,27 +71,23 @@ fn cases() -> Vec<Case> {
         .collect()
 }
 
-/// The events of a case as the steps of a test: `data true` is `data` with
-/// the argument 1.
-fn steps(sim: &Sim<'_>, events: &[String]) -> Vec<Step> {
-    let known: Vec<String> = sim
-        .events()
-        .iter()
-        .map(|(n, _)| names::words(n))
-        .collect();
+/// The events of a case as the steps of a test. An event that no state
+/// takes, since what it leaves is finished and left at once, is none of the
+/// flat machine: it changes nothing, and is not sent.
+fn steps(sim: &Sim<'_>, written: &StateMachine, events: &[String]) -> Vec<Step> {
+    let events = events.iter().filter_map(|e| {
+        let known = |n: &str| names::words(n) == *e;
+        assert!(
+            written.transitions.iter().any(|t| known(&t.event.name)),
+            "no event {e}"
+        );
+        sim.events().iter().position(|(n, _)| known(n))
+    });
     events
-        .iter()
-        .map(|e| {
-            let (name, args) = match e.strip_suffix(" true") {
-                Some(name) => (name, vec![1]),
-                None => (e.as_str(), Vec::new()),
-            };
-            let event = known.iter().position(|k| k == name);
-            Step {
-                event: event.unwrap_or_else(|| panic!("no event {name}")),
-                args,
-                results: Vec::new(),
-            }
+        .map(|event| Step {
+            event,
+            args: Vec::new(),
+            results: Vec::new(),
         })
         .collect()
 }
@@ -203,14 +200,16 @@ fn the_cases_qed_can_write_run_as_published() {
         assert!(case.missing.is_empty(), "{}", case.name);
         let path = format!("{ROOT}/model/pssm/{file}.tuml");
         let text = std::fs::read_to_string(&path).unwrap();
-        let model = qed_model::lowering::lower(&tuml::parse(&text).unwrap());
+        let written = tuml::parse(&text).unwrap();
+        let model = qed_model::lowering::lower(&written);
         let sims = Sim::classes(&model).unwrap();
         let sim = &sims[0];
         let values: Vec<String> = sim.values().into_iter().map(|v| v.0).collect();
         // The simulator.
         let (_, mut object) = sim.init();
         let mut trace = ran(&values, None, &object);
-        let steps = steps(sim, &case.events);
+        let machine = written.classes[0].statemachine.as_ref().unwrap();
+        let steps = steps(sim, machine, &case.events);
         for step in &steps {
             let (_, after, _) = sim.fire(&object, step);
             trace.extend(ran(&values, Some(&object), &after));
@@ -256,7 +255,10 @@ fn page(cases: &[Case], agree: &[&Case], differ: &[&Case]) -> String {
          C and on the generated `no_std` Rust. Written by `crates/sim/tests/pssm.rs`.\n\n",
     );
     let written = agree.len() + differ.len();
-    let _ = writeln!(s, "| Cases | Written in qed | Run as published | Run otherwise | Not written |");
+    let _ = writeln!(
+        s,
+        "| Cases | Written in qed | Run as published | Run otherwise | Not written |"
+    );
     let _ = writeln!(s, "| ---: | ---: | ---: | ---: | ---: |");
     let _ = writeln!(
         s,
@@ -273,10 +275,9 @@ fn page(cases: &[Case], agree: &[&Case], differ: &[&Case]) -> String {
     );
     for c in cases.iter().filter(|c| c.model.is_some()) {
         let file = c.model.as_deref().unwrap_or("");
-        let said = c
-            .differs
-            .as_ref()
-            .map_or("as published".to_string(), |d| format!("**otherwise**: {d}"));
+        let said = c.differs.as_ref().map_or("as published".to_string(), |d| {
+            format!("**otherwise**: {d}")
+        });
         let _ = writeln!(
             s,
             "| {} | [`{file}.tuml`](../../../model/pssm/{file}.tuml) | {said} |",

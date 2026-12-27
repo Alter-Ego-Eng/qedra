@@ -88,3 +88,11 @@ fn change_is_for_instances_only() {
         "patch line 3, column 1: \"Change:\" sets values of instances; use \"Replace:\" for other elements"
     );
 }
+
+/// A list may hold a value more than once, the last one too.
+#[test]
+fn a_repeated_value_of_a_list_is_printed() {
+    let text = "Model M, version 1.\n\nA Case has:\n  - events: list of text\n\nThe Case One has:\n  - events: \"start\", \"go\" and \"go\"\n";
+    let m = tuml::parse(text).unwrap();
+    assert_eq!(tuml::print(&m).unwrap(), text);
+}

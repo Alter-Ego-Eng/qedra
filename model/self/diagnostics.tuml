@@ -631,6 +631,13 @@ A ModelRule is one of:
     > Proof: sound.
     > entering the states a new object starts in only gives its attributes
     > values known beforehand: an object is made with them
+  - SMPassed
+    > Element: transition; a warning.
+    > Proof: true finding.
+    > the transition can be taken from some state an object may be in
+    > between two events: every state it leaves is not left at once by a
+    > transition `when finished` without a condition, nor takes its event by
+    > a transition of a state further inside without one
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

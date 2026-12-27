@@ -203,7 +203,7 @@ fn state(
     notes.extend(st.description.as_ref().map(|d| tuml::summary(d)));
     for (word, action) in [("entering", &st.entry), ("leaving", &st.exit)] {
         if let Some(a) = action {
-            notes.push(format!("{word}: {}", tuml::action_text(&st.id, a)?));
+            notes.push(format!("{word}, {}", tuml::action_text(&st.id, a)?));
         }
     }
     if inner.is_empty() {

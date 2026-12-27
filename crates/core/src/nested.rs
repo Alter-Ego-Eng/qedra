@@ -5,7 +5,9 @@
 //! Alarmed`, or what a state does when it is entered or left when the value
 //! at fault is set there.
 
-use qed_model::ir::{Diagnostic, Model, StateMachine};
+use std::collections::BTreeMap;
+
+use qed_model::ir::{Diagnostic, Model, Severity, StateMachine};
 use qed_model::nested::{is_nested, written};
 use qed_model::tuml::names::{last_segment, words};
 use qed_model::tuml::syntax::action_words;
@@ -21,6 +23,13 @@ pub(crate) fn told(model: &Model, found: Vec<Diagnostic>) -> Vec<Diagnostic> {
         .collect();
     if machines.is_empty() {
         return found;
+    }
+    // How many transitions of the flat machine each written one makes.
+    let mut made: BTreeMap<String, usize> = BTreeMap::new();
+    for sm in &machines {
+        for t in &qed_model::nested::flat(sm).transitions {
+            *made.entry(written(&t.id).0.to_string()).or_default() += 1;
+        }
     }
     let mut out: Vec<(Diagnostic, Vec<String>)> = Vec::new();
     for mut d in found {
@@ -47,6 +56,11 @@ pub(crate) fn told(model: &Model, found: Vec<Diagnostic>) -> Vec<Diagnostic> {
         }
     }
     out.into_iter()
+        // A warning of a transition that does what it says from another state
+        // is none: the innermost comes first, as it should.
+        .filter(|(d, places)| {
+            d.severity == Severity::Error || made.get(&d.element).is_none_or(|n| places.len() >= *n)
+        })
         .map(|(mut d, mut places)| {
             places.retain(|p| !p.is_empty());
             places.dedup();

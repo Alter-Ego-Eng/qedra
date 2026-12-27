@@ -202,16 +202,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Member.Steps.Elastic",
+            "innerInitial": null,
             "name": "Elastic",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Member.Steps.Cracked",
+            "innerInitial": null,
             "name": "Cracked",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -220,6 +228,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -238,6 +247,7 @@
             "guard": null,
             "id": "Member.Steps[Elastic->Cracked on crack]",
             "source": "Member.Steps.Elastic",
+            "stays": false,
             "target": "Member.Steps.Cracked",
             "updates": []
           },
@@ -245,6 +255,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -304,6 +315,7 @@
             "guard": null,
             "id": "Member.Steps[Cracked->Cracked on load]",
             "source": "Member.Steps.Cracked",
+            "stays": false,
             "target": "Member.Steps.Cracked",
             "updates": []
           }

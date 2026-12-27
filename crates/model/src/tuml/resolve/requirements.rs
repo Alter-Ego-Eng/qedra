@@ -221,13 +221,8 @@ impl Resolver {
                 pos,
             } => {
                 let sm = machine(*pos)?;
-                let id = transition_id(
-                    &sm.id,
-                    &source.text,
-                    &target.text,
-                    &self.name(event)?,
-                    *way,
-                );
+                let id =
+                    transition_id(&sm.id, &source.text, &target.text, &self.name(event)?, *way);
                 let states: Vec<String> = sm.states.iter().map(|x| x.name.clone()).collect();
                 if sm.transitions.iter().any(|t| t.id == id) {
                     Ok(id)

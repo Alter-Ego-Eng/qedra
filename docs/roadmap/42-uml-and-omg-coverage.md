@@ -192,7 +192,7 @@ belongs.
     model where the statement says the construct is covered, run by
     `qed-sim`, the gate's semantics and the generated code. The score is
     published with the benchmarks, and a case qed cannot write is a row of
-    the statement. Done for PSSM on 2026-12-27: 104 cases, 16 written, 15 as
+    the statement. Done for PSSM on 2026-12-27: 104 cases, 15 written, 14 as
     published ([the score](../benchmarks/results/pssm.md)), under
     `model/pssm/`, run by `crates/sim/tests/pssm.rs` on the simulator, the
     generated C and the generated Rust. omg.org refuses automated downloads,

@@ -44,7 +44,7 @@ State machine Therapy for an Infuser:
   - on flush, Running stays and moves to Priming
     > The line is filled again; the motor keeps turning.
   - when finished, Running becomes Idle, afterwards the motor is equal to false
-  - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion, afterwards the motor is equal to false and the valve is equal to Shut
+  - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion, afterwards the motor is equal to false
     > Whatever it is doing.
   - on occlusion, Paused becomes OutOfService if the stops is at least 100, then set the alarm to Occlusion
     > A pump that stopped too often is not started again.

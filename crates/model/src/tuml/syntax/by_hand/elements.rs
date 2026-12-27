@@ -541,7 +541,10 @@ impl Parser<'_> {
     pub(super) fn transition(&mut self) -> Result<TransitionDecl, Error> {
         let pos = self.pos();
         self.punct(Tok::Dash)?;
-        let (event, way) = self.trigger()?;
+        let (mut event, way) = self.trigger()?;
+        if way.completion {
+            event.pos = pos;
+        }
         let mut params = Vec::new();
         if way == Way::default() && self.eat_word("with") {
             loop {
@@ -597,14 +600,7 @@ impl Parser<'_> {
     #[allow(clippy::type_complexity)]
     fn effects(
         &mut self,
-    ) -> Result<
-        (
-            Vec<(Name, Expr)>,
-            Vec<(Name, Option<Expr>)>,
-            Vec<CallDecl>,
-        ),
-        Error,
-    > {
+    ) -> Result<(Vec<(Name, Expr)>, Vec<(Name, Option<Expr>)>, Vec<CallDecl>), Error> {
         let (mut effects, mut updates, mut calls) = (Vec::new(), Vec::new(), Vec::new());
         loop {
             if self.eat_word("add") {

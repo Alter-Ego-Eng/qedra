@@ -887,7 +887,8 @@ impl<'g> Compiler<'g> {
                     "fn r_{name}(r: &mut Reader, p: &mut {class}Parts) -> Result<(), Error> {{"
                 ));
                 self.depth += 1;
-                self.items(&items(body), &after, self.entry).map_err(error)?;
+                self.items(&items(body), &after, self.entry)
+                    .map_err(error)?;
                 self.line("Ok(())");
                 self.depth -= 1;
                 self.line("}");
@@ -904,7 +905,8 @@ impl<'g> Compiler<'g> {
                     self.line(&format!("r_{name}(r, &mut parts)?;"));
                 } else {
                     self.line("let p = &mut parts;");
-                    self.items(&items(body), &after, self.entry).map_err(error)?;
+                    self.items(&items(body), &after, self.entry)
+                        .map_err(error)?;
                 }
                 self.line("parts.made(r, at)");
                 self.depth -= 1;

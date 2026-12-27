@@ -705,10 +705,7 @@ fn state_marks(changes: &[Change], model: &Model, class: &str, after: bool) -> M
                 }
             }
             (ElementKind::Action, ..) => {
-                let machines = model
-                    .classes
-                    .iter()
-                    .filter_map(|c| c.statemachine.as_ref());
+                let machines = model.classes.iter().filter_map(|c| c.statemachine.as_ref());
                 if let Some(st) = machines
                     .filter(|sm| e.id.starts_with(&format!("{}[", sm.id)))
                     .find_map(|sm| of_action(sm, &e.id))

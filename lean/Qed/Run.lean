@@ -57,7 +57,7 @@ def run (raw : Model) (json : Json) : Outcome :=
     | .error e => .failed s!"cannot expand the calls of the model: {e}"
     | .ok m =>
       .reported (Calls.types c ++ Calls.measures c ++ Calls.pre c ++ gate m ++ Derived.types m
-        ++ advice m)
+        ++ advice m ++ Nested.advice raw)
 
 /-- No diagnostic is an error: `qed-check` exits with 0. -/
 def Accepted (ds : List Diagnostic) : Prop := ∀ d ∈ ds, d.severity ≠ .Error

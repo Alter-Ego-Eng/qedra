@@ -174,7 +174,7 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
                 lit(":"),
                 d(),
                 r("states"),
-                star(r("machine_part")),
+                opt(r("machine_lines")),
             ]));
         }
     }

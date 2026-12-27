@@ -406,8 +406,9 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                     && was.parent != now.parent
                 {
                     let place = |s: &Option<String>| {
-                        s.as_ref()
-                            .map_or("the machine itself".to_string(), |p| names::last_segment(p).to_string())
+                        s.as_ref().map_or("the machine itself".to_string(), |p| {
+                            names::last_segment(p).to_string()
+                        })
                     };
                     put(
                         Category::Behaviour,
@@ -425,7 +426,9 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                 let what = what.split('[').next_back().unwrap_or(what);
                 put(
                     Category::Behaviour,
-                    format!("changes what {what} does, in every transition that does so in {owner}"),
+                    format!(
+                        "changes what {what} does, in every transition that does so in {owner}"
+                    ),
                 );
             }
             (ElementKind::State, Kind::Renamed) => put(

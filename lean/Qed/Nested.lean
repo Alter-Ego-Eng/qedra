@@ -354,7 +354,8 @@ def made (t : Transition) (at_ : State) (w : Way) : Transition where
 def flatState (sm : StateMachine) (s : State) : State :=
   let around := (path sm s.id).tail.map fun p => s!"nside {p.name}"
   { s with
-    final := s.final && around.isEmpty
+    final := s.final && !((path sm s.id).any fun p =>
+      sm.transitions.any fun t => !t.completion && t.source == p.id)
     description := if around.isEmpty then s.description
       else some (noted s.description s!"I{String.intercalate ", i" around}.")
     parent := none, innerInitial := none, entry := none, exit := none }
@@ -580,6 +581,34 @@ def order (c : Class) (sm : StateMachine) : List Diagnostic :=
 def check (m : Model) : List Diagnostic :=
   let shapes := (ownMachines m).flatMap fun p => shape p.2
   if shapes.isEmpty then (ownMachines m).flatMap fun p => order p.1 p.2 else shapes
+
+/-- `SM.Passed`: a transition that makes none of the flat machine never
+happens. A warning. -/
+def passed (p : StateMachine × Transition) : Option Diagnostic :=
+  if p.2.completion || !(flatOf p.1 p.2).isEmpty then none
+  else some (warn p.2.id ModelRule.SMPassed
+    s!"{sentence p.2} never happens: every state it could be taken from is left at once \"when finished\", or takes the event itself first"
+    "remove it, or give the transition that comes first a condition")
+
+def advice (m : Model) : List Diagnostic :=
+  (ownMachines m).flatMap fun p => report (transitions p.2) passed
+
+theorem advice_true {m : Model} {d : Diagnostic} (h : d ∈ advice m) :
+    ∃ p ∈ ownMachines m, ∃ t ∈ p.2.transitions.toList, d.element = t.id
+      ∧ flatOf p.2 t = [] := by
+  obtain ⟨p, hp, h⟩ := List.mem_flatMap.mp h
+  obtain ⟨q, hq, h⟩ := List.mem_filterMap.mp h
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hq
+  unfold passed at h
+  split at h
+  · cases h
+  next hc =>
+    simp only [Option.some.injEq] at h
+    subst h
+    refine ⟨p, hp, t, ht, rfl, ?_⟩
+    simp only [Bool.or_eq_true, not_or, Bool.not_eq_true', Bool.not_eq_false,
+      List.isEmpty_iff] at hc
+    exact hc.2
 
 /-! ## What the checks say when they report nothing -/
 

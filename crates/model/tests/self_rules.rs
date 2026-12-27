@@ -217,6 +217,9 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
         .chain(std::fs::read_dir(root.join("gate")).unwrap())
         .map(|e| e.unwrap().path())
         .filter(|p| p.to_string_lossy().ends_with(".ir.json"))
+        // The gate stops at what is wrong with states inside others, before
+        // it asks these rules of the flat machine.
+        .filter(|p| !p.to_string_lossy().contains("broken-nest"))
         .collect();
     files.sort();
     let (mut compared, mut failing) = (0, BTreeSet::new());
@@ -228,7 +231,8 @@ fn generated_rules_agree_with_the_gate_on_every_fixture() {
         };
         let name = f.to_string_lossy().replace(".ir.json", ".expected.json");
         let gate = reported(Path::new(&name), &covered);
-        let rust = failures(&m);
+        // The gate asks these rules of the machine it has made flat.
+        let rust = failures(&tuml::nested::flatten(&m));
         if gate != rust {
             problems.push(format!(
                 "{}: gate {gate:?}, generated rules {rust:?}",
@@ -413,6 +417,9 @@ fn generated_walks_agree_with_the_hand_written_ones() {
         .chain(std::fs::read_dir(root.join("gate")).unwrap())
         .map(|e| e.unwrap().path())
         .filter(|p| p.to_string_lossy().ends_with(".ir.json"))
+        // The gate stops at what is wrong with states inside others, before
+        // it asks these rules of the flat machine.
+        .filter(|p| !p.to_string_lossy().contains("broken-nest"))
         .collect();
     files.sort();
     let (mut compared, mut held) = ([0usize; 5], [0usize; 5]);

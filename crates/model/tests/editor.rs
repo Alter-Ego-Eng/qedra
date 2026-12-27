@@ -61,10 +61,10 @@ fn an_unknown_name_is_reported_when_the_syntax_is_right() {
 }
 
 #[test]
-fn completion_after_a_source_state_offers_becomes() {
+fn completion_after_a_source_state_offers_what_it_does() {
     // The cursor at the end of "  - on press, Off " on line 8.
     let e = tuml::expected_at(LAMP, 8, 19, false);
-    assert_eq!(words(&e), ["becomes"]);
+    assert_eq!(words(&e), ["stays", "becomes"]);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn completion_ignores_the_word_being_typed() {
     // The cursor after "  - on press, Off bec".
     let text = LAMP.replace("Off becomes Lit", "Off bec");
     let e = tuml::expected_at(&text, 8, 22, false);
-    assert_eq!(words(&e), ["becomes"]);
+    assert_eq!(words(&e), ["stays", "becomes"]);
 }
 
 #[test]

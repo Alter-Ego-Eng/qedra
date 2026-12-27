@@ -656,12 +656,50 @@ Found 1.
 
 # model/fixtures/infusion.tuml
 ? Which transitions set the motor of an Infuser?
+Found 2.
+- line 33:
+  > - entering Running, set the motor to true
+- line 34:
+  > - leaving Running, set the motor to false and set the stops to (the stops plus 1 if the stops is less than 100, otherwise 100)
 
 ? What refuses the event tick of an Infuser?
+Found 3.
+- not allowed in Idle, Alarmed, OutOfService, Priming, Paused.
+- refused in Delivering unless a condition holds.
+  line 39:
+  > - on tick with dose (integer from 1 to 100), Delivering stays if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose
+  line 41:
+  > - on tick with dose (integer from 1 to 100), Delivering becomes Emptied if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0
+- refused when the dose is outside its range.
 
 ? Where is Running used?
+Found 9.
+- line 28:
+  > - Priming (initial)
+- line 30:
+  > - Delivering
+- line 31:
+  > - Paused
+- line 32:
+  > - Emptied (final)
+- line 37:
+  > - on start with volume (integer from 1 to 5000), Idle becomes Running, then set the remaining to the volume and set the delivered to 0
+- line 44:
+  > - on flush, Running stays and moves to Priming
+- line 46:
+  > - when finished, Running becomes Idle, afterwards the motor is equal to false
+- line 47:
+  > - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion, afterwards the motor is equal to false
+- line 52:
+  > - after 30 minutes, Running becomes Alarmed, then set the alarm to AirInLine
 
 ? What happens when an Infuser in Paused with the stops 100 receives occlusion?
+- from Paused to OutOfService.
+  line 49:
+  > - on occlusion, Paused becomes OutOfService if the stops is at least 100, then set the alarm to Occlusion
+- the alarm becomes Occlusion.
 
 ? What happens when an Infuser in Running receives occlusion?
+refused: Running holds other states: say which the Infuser is in; it has Idle, Alarmed, OutOfService, Priming, Delivering and 1 more
+
 

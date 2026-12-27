@@ -156,9 +156,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Pool.Use.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -167,6 +171,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -236,6 +241,7 @@
             },
             "id": "Pool.Use[Open->Open on grow]",
             "source": "Pool.Use.Open",
+            "stays": false,
             "target": "Pool.Use.Open",
             "updates": []
           },
@@ -243,6 +249,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -313,6 +320,7 @@
             },
             "id": "Pool.Use[Open->Open on reserve]",
             "source": "Pool.Use.Open",
+            "stays": false,
             "target": "Pool.Use.Open",
             "updates": []
           }
