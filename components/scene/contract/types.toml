@@ -1,0 +1,11 @@
+# The types of the contract of `qedra-scene`, for `components/scene/build.sh`:
+#   qed gen --profile-file components/scene/contract/types.toml \
+#     --model components/scene/contract/scene.tuml --out generated/scene
+# As the profile `types`, but nothing in it is stored, so nothing has an `id`.
+name = "scene"
+cartridges = ["typescript-types"]
+
+[types]
+json = "tagged"
+identity = false
+checks = true

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A warehouse</title>
+    <link rel="stylesheet" href="page.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>A warehouse</h1>
+      <div role="group" aria-label="View">
+        <button id="all">Show all</button>
+        <button id="chosen">Show selected</button>
+        <button id="top">From above</button>
+        <button id="corner">From a corner</button>
+        <label><input type="checkbox" id="flat" /> No perspective</label>
+      </div>
+      <div role="group" aria-label="Show">
+        <label><input type="checkbox" id="walls" checked /> Walls</label>
+        <label><input type="checkbox" id="cut" /> Cut</label>
+        <label><input type="checkbox" id="weight" /> Weights</label>
+        <label
+          >Tool
+          <select id="tool">
+            <option value="Select">Select</option>
+            <option value="BoxSelect">Select in a rectangle</option>
+            <option value="MeasureDistance">Measure a distance</option>
+            <option value="MeasureClearance">Measure a clearance</option>
+            <option value="PlacePin">Place a pin</option>
+            <option value="MoveSection">Move the cut</option>
+          </select></label
+        >
+      </div>
+    </header>
+    <main>
+      <div id="view"></div>
+      <aside>
+        <h2>Elements</h2>
+        <ul id="elements"></ul>
+        <p id="legend"></p>
+        <p id="measured"></p>
+      </aside>
+    </main>
+  </body>
+</html>

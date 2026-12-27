@@ -51,6 +51,7 @@
 - [Translating hand-written C and Python](guide/translation.md)
 - [Command line](guide/cli.md)
 - [qed as a library](guide/library.md)
+- [A view in three dimensions](guide/scene.md)
 - [Architecture](guide/architecture.md)
 - [Engineering domains and profiles](guide/domains.md)
 - [Self-hosting](guide/self-hosting.md)
