@@ -45,6 +45,13 @@ affected; it does not say what is kept, converted or lost.
 - **64d. Against what runs.** Which version of a model is deployed, read from where it runs (a
   database's own record of it, an endpoint), so that the plan is from there and not from the last commit.
   Reading only; running things is step 30.
+- **64e. What qed says of a change, generated.** The declarations of a model, patches, refusals and the
+  answers of `qed ask` are printed by grammars from models. What qed says *about* a change is not
+  yet: the sentences of changes, hazards and missing approvals are written in Rust, and a hazard
+  is known by its sentence only. Each gets a kind and its parts in a self model, and its
+  sentence from a printing grammar; the texts of today are the oracle. Then one place says how qed
+  speaks, the plan's summary can group and count what it says, and another language is another
+  grammar.
 
 ## Measured
 
