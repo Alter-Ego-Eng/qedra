@@ -119,7 +119,9 @@ The nearest thing that is drawn. Two rules more:
 - **What is hidden or cut away is never found.** Where a cut is filled, the solid it goes
   through is found, with `cap`.
 - **What is faint is found only where nothing whole is behind it**: whoever makes a wall
-  faint to look through it means what is behind.
+  faint to look through it means what is behind. A layer may say otherwise of a part:
+  `pickable: "always"` for a window, which is clear and meant all the same, and
+  `"last"` for the space of a room, which is found only where nothing else is.
 
 ## With hands, and without a pointer
 

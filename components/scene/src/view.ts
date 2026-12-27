@@ -61,7 +61,7 @@ import type {
   Viewpoint,
 } from "./generated/index.ts";
 import { SceneWords as WordsType, fromData } from "./generated/index.ts";
-import { HeldLayer } from "./held.ts";
+import { HeldLayer, IN_TURN, type Which } from "./held.ts";
 import type {
   Colour,
   Hit,
@@ -865,7 +865,7 @@ export class SceneView {
     const inLayer = (
       layer: HeldLayer,
       search: PartSearch,
-      which: "whole" | "faint" | "solid",
+      which: Which,
     ): Search => ({
       ray: { ...ray, origin: minus(ray.origin, layer.origin) },
       from: stretch.from,
@@ -932,11 +932,13 @@ export class SceneView {
       if (best) return best.make();
     }
     // Something faint counts only where nothing whole is behind it.
-    for (const which of ["whole", "faint"] as const) {
+    for (const which of IN_TURN) {
       let best: Found | null = null;
       let to = stretch.to;
       for (const layer of this.#layers.values()) {
         for (const search of layer.searches.values()) {
+          const last = search.part.pickable === "last";
+          if (last !== (which === "last")) continue;
           const hit = search.nearest({ ...inLayer(layer, search, which), to });
           if (!hit || (best && hit.at >= best.hit.at)) continue;
           best = found(layer, search, hit, null);
@@ -1057,7 +1059,7 @@ export class SceneView {
       const { elements } = layer.content;
       const touched = new Uint8Array(elements.length + 1);
       for (const search of layer.searches.values()) {
-        for (const which of ["whole", "faint"] as const) {
+        for (const which of IN_TURN) {
           search.mark(all, layer.wanted(search.part, which), touched);
         }
       }

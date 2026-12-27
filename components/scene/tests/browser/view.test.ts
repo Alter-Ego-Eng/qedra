@@ -752,6 +752,89 @@ test("layers: colours, changes, displacement, replacing, refusing", async () => 
   assert.equal(await pick(page, x, y), null);
 });
 
+test("a window is meant though it is clear, and a room only where nothing else is", async () => {
+  const { page } = await open();
+  await page.evaluate(() => {
+    const { view, show: change } = window.example;
+    // From the front: a room, a pane in it on the left, a board behind the lower half.
+    const sheet = (x0: number, x1: number, y: number, z0: number, z1: number) =>
+      Float32Array.of(
+        x0,
+        y,
+        z0,
+        x1,
+        y,
+        z0,
+        x1,
+        y,
+        z1,
+        x0,
+        y,
+        z0,
+        x1,
+        y,
+        z1,
+        x0,
+        y,
+        z1,
+      );
+    const part = (owner: number, positions: Float32Array) =>
+      ({
+        kind: "mesh",
+        key: String(owner),
+        positions,
+        owners: new Uint32Array(2).fill(owner),
+      }) as const;
+    const layer = view.add({
+      name: "test",
+      elements: [{ id: "room" }, { id: "pane" }, { id: "board" }],
+      parts: [
+        {
+          ...part(0, sheet(0, 100, 0, 0, 100)),
+          opacity: 0.2,
+          pickable: "last",
+        },
+        {
+          ...part(1, sheet(0, 50, 10, 0, 100)),
+          opacity: 0.4,
+          pickable: "always",
+        },
+        part(2, sheet(0, 100, 20, 0, 50)),
+      ],
+    });
+    change({
+      groups: ["building", "boxes", "land"].map((group) => ({
+        group,
+        shown: false,
+        opacity: 1,
+      })),
+      projection: "Orthographic",
+    });
+    return layer.ready;
+  });
+  await command(page, { kind: "LookFrom", from: "Front" });
+  await command(page, { kind: "ShowAll" });
+  const { x, y } = await middle(page);
+  const seen = async () => {
+    const found: (string | null | undefined)[] = [];
+    for (const [a, b] of [
+      [-90, 90],
+      [90, 90],
+      [-90, -90],
+      [90, -90],
+    ] as const) {
+      found.push((await pick(page, x + a, y + b))?.element);
+    }
+    return found;
+  };
+  assert.deepEqual(await seen(), ["pane", "board", "pane", "room"]);
+  // Made faint by the application, a window is as faint as anything.
+  await show(page, { isolated: { elements: ["board"] } });
+  assert.deepEqual(await seen(), ["board", "board", "pane", "room"]);
+  await show(page, { isolated: null, hidden: ["pane"] });
+  assert.deepEqual(await seen(), ["board", "board", "room", "room"]);
+});
+
 test("a field is drawn in bands at each pixel, and grey where it has no value", async () => {
   const { page } = await open();
   await page.evaluate(() => {

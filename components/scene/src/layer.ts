@@ -90,8 +90,13 @@ interface Drawn {
   readonly colour?: Colour;
   /** From 0 to 1; the opacity of groups comes on top. */
   readonly opacity?: number;
-  /** Whether the pointer finds it: true if left out. */
-  readonly pickable?: boolean;
+  /**
+   * Whether the pointer finds it. `true`, if left out: what is faint only where
+   * nothing whole is behind it. `"always"`: this part's own `opacity` does not
+   * count, as for a window, which is seen through and meant all the same.
+   * `"last"`: only where there is nothing else, as for the space of a room.
+   */
+  readonly pickable?: boolean | "always" | "last";
   /**
    * Three numbers for each vertex, added to its position times the factor
    * given to `displace`: a shape that moves without being sent again. The

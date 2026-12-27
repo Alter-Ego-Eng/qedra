@@ -18,6 +18,15 @@ import { refit } from "./tree.ts";
 import { type Box, add } from "./vector.ts";
 import type { Workshop } from "./workshop.ts";
 
+/**
+ * What a search is for: what counts as whole, what is faint, what counts only
+ * where there is nothing else, and the solids that are filled when cut.
+ */
+export type Which = "whole" | "faint" | "last" | "solid";
+
+/** The searches for what somebody points at, one after the other. */
+export const IN_TURN = ["whole", "faint", "last"] as const;
+
 export class HeldLayer {
   readonly name: string;
   readonly origin: Vec3;
@@ -197,7 +206,9 @@ export class HeldLayer {
         let larger = 1;
         const m = part.instances?.matrices ?? [];
         for (let i = 0; i < m.length; i += 12) {
-          const row = (k: number): readonly number[] => [...m.slice(i + k, i + k + 3)];
+          const row = (k: number): readonly number[] => [
+            ...m.slice(i + k, i + k + 3),
+          ];
           larger = Math.max(
             larger,
             Math.hypot(...row(0), ...row(4), ...row(8)),
@@ -269,25 +280,25 @@ export class HeldLayer {
     this.drawing.setColours(coloursOfElements(this.content, this.painted));
   }
 
-  /** 1 for the elements that are drawn: whole, faint, or whole and closed. */
-  wanted(
-    part: PartSearch["part"],
-    which: "whole" | "faint" | "solid",
-  ): Uint8Array {
-    const isWhole = (part.opacity ?? 1) > 0.998;
-    const key = `${part.pickable !== false} ${isWhole} ${which}`;
+  /** 1 for the elements that a search is for; see `Which`. */
+  wanted(part: PartSearch["part"], which: Which): Uint8Array {
+    const { pickable = true, opacity = 1 } = part;
+    const clear = opacity <= 0.998;
+    const key = `${pickable} ${clear} ${which}`;
     const known = this.#wanted.get(key);
     if (known) return known;
     const count = this.states.length / 4;
     const wanted = new Uint8Array(count);
     this.#wanted.set(key, wanted);
-    if (part.pickable === false) return wanted;
+    if (pickable === false) return wanted;
     for (let i = 0; i < count; i += 1) {
-      const opacity = this.states[4 * i]!;
-      const whole = isWhole && opacity === 255;
-      if (which === "faint") wanted[i] = !whole && opacity > 0 ? 1 : 0;
-      else if (whole)
-        wanted[i] = which === "whole" || this.#closed?.[i] ? 1 : 0;
+      const state = this.states[4 * i]!;
+      if (state === 0) continue;
+      const whole = state === 255 && (!clear || pickable === "always");
+      const as = pickable === "last" ? "last" : whole ? "whole" : "faint";
+      // What is seen through is not filled.
+      const filled = state === 255 && !clear && this.#closed?.[i] === 1;
+      wanted[i] = which === "solid" ? Number(filled) : Number(as === which);
     }
     return wanted;
   }
