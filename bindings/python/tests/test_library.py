@@ -33,7 +33,7 @@ A Product has:
 TEXTS = {"shop.tuml": SHOP, "catalog.tuml": CATALOG}
 
 
-UNIX = pytest.mark.skipif(sys.platform == "win32", reason="the slow gate is a script of sh")
+UNIX = pytest.mark.skipif(sys.platform == "win32", reason="a shell script")
 
 
 def slow_gate(directory: pathlib.Path) -> str:

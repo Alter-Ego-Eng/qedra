@@ -63,7 +63,7 @@ fn models_under(dir: &str) -> Result<Vec<String>> {
     let mut files = Vec::new();
     walk(std::path::Path::new(dir), &mut files)?;
     files.sort();
-    Ok(files.iter().map(|f| f.display().to_string()).collect())
+    Ok(files.iter().map(|f| qed_core::name_of(f)).collect())
 }
 
 /// What the profile called `name` refuses in a model, as diagnostics.

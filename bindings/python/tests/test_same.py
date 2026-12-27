@@ -63,9 +63,9 @@ def command(
     for name, text in every.items():
         path = directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, newline="\n")
     if patch is not None:
-        (directory / "patch").write_text(patch)
+        (directory / "patch").write_text(patch, newline="\n")
     done = subprocess.run(
         [QED, *(a.replace("{file}", file) for a in call["command"])],
         cwd=directory,

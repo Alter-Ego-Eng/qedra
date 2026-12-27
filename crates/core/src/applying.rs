@@ -304,7 +304,7 @@ fn apply_move(
             "the move cannot be applied; {model_file} is unchanged: {e}"
         ))
     })?;
-    let target_file = moved.target_file.display().to_string();
+    let target_file = crate::workspace::name_of(&moved.target_file);
     let answer = tools.model(&compose(&moved.source, &moved.source_used))?;
     let asked = Asked::of(&answer);
     let mut diagnostics = answer.unwrap_or_default();

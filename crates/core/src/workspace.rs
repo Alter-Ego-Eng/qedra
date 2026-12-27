@@ -34,6 +34,17 @@ enum Source {
     Over(String, Arc<str>),
 }
 
+/// The name of a file, written with `/` on every platform, as names of a
+/// workspace are.
+pub fn name_of(path: &std::path::Path) -> String {
+    let name = path.display().to_string();
+    if cfg!(windows) {
+        name.replace('\\', "/")
+    } else {
+        name
+    }
+}
+
 /// A name without a leading `./`, which names the same text.
 fn plain(name: &str) -> &str {
     name.strip_prefix("./").unwrap_or(name)

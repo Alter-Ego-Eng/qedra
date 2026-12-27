@@ -44,7 +44,7 @@ pub use gate::{Gate, ProcessGate, Question, Tools};
 pub use library::{Library, Operations};
 pub use qed_mda::Profile;
 pub use qed_model::clock::Limit;
-pub use workspace::Workspace;
+pub use workspace::{Workspace, name_of};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
