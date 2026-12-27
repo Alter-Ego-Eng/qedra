@@ -139,6 +139,69 @@ test("the first picture shows the building, not all the land around it", async (
   assert.equal(await pictures(), earlier);
 });
 
+test("a view that is not shown yet is fitted when it is", async () => {
+  const { page } = await open();
+  const seen = await page.evaluate(async () => {
+    const { view } = window.example;
+    const View = view.constructor as new (host: HTMLElement) => typeof view;
+    const host = document.createElement("div");
+    host.style.display = "none";
+    document.body.append(host);
+    const later = new View(host);
+    // Ten times as wide as it is high, as the element will be.
+    later.add({
+      name: "sheet",
+      elements: [{ id: "sheet" }],
+      parts: [
+        {
+          kind: "mesh",
+          key: "s",
+          positions: Float32Array.of(
+            -50,
+            0,
+            -5,
+            50,
+            0,
+            -5,
+            50,
+            0,
+            5,
+            -50,
+            0,
+            -5,
+            50,
+            0,
+            5,
+            -50,
+            0,
+            5,
+          ),
+          owners: Uint32Array.of(0, 0),
+        },
+      ],
+    });
+    later.command({ kind: "LookFrom", from: "Front" });
+    const wait = (): Promise<void> =>
+      new Promise((done) => {
+        setTimeout(done, 100);
+      });
+    await wait();
+    Object.assign(host.style, {
+      display: "block",
+      position: "fixed",
+      inset: "0 auto auto 0",
+      width: "600px",
+      height: "60px",
+    });
+    await wait();
+    const { height } = later.viewpoint;
+    later.dispose();
+    host.remove();
+    return height;
+  });
+  assert.ok(seen > 10 && seen < 13, String(seen));
+});
+
 test("a press selects, with Shift and Control more; the page decides", async () => {
   const { page, problems } = await open();
   const { left, top } = await middle(page);

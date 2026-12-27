@@ -174,6 +174,8 @@ export class SceneView {
   #inputs: Inputs = NO_INPUTS;
   #words: Words = WORDS;
   #size: Size = { width: 1, height: 1 };
+  /** Whether the element has had a size: what is not shown is not fitted. */
+  #sized = false;
   #camera: Camera = {
     ...lookingFrom(
       {
@@ -1265,6 +1267,7 @@ export class SceneView {
     const { clientWidth, clientHeight } = this.#host;
     if (clientWidth === 0 || clientHeight === 0) return;
     this.#size = { width: clientWidth, height: clientHeight };
+    this.#sized = true;
     this.request();
   }
 
@@ -1285,6 +1288,7 @@ export class SceneView {
   }
 
   #next(): void {
+    if (!this.#sized) return;
     if (this.#travel) {
       const { from, to, start } = this.#travel;
       const t = Math.min(1, (performance.now() - start) / TRAVEL);
