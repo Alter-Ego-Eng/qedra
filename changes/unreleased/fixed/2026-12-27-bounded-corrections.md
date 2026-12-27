@@ -1,1 +1,0 @@
-- Correcting a line that reads in no way gives up after 100 tries. A line with many phrases to correct could keep `qed apply --fix`, `qed change` and the library busy for half a minute.

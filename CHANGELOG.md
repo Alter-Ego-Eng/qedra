@@ -9,6 +9,32 @@ New entries are fragments, one file each in `changes/unreleased/<section>/`
 (`scripts/changelog.py --print` shows this section with them; they are
 joined here at release).
 
+## [0.2.1] - 2026-12-27
+
+### Added
+- Free text before a constrained patch (roadmap step 63b): `qed grammar patch
+  --format gbnf|lark --free-text` exports free text, then the line `Answer to
+  qed:`, then one patch or refusal. `qed change` looks for the same line, and its
+  prompts ask for that form.
+- `scripts/check-grammar-engines.py` (CI job `engines`) loads the exported patch grammars in llama.cpp, llguidance and XGrammar at pinned versions, with no LLM: each accepts every patch of the repository, with and without a model's names, refuses broken ones, reads answers that say no and free text before the answer, and says the same as the others on patches broken at random; what the grammar allows and qed's parser refuses is counted by reason, and `--measure` prints what a grammar costs an engine.
+- `qed grammar patch --format json-schema`: a patch as JSON, for LLM services that hold an answer to a JSON Schema and take no grammar. The operations are data, the declarations sentences of the language; an answer may also say why there is no patch. `qed apply`, `qed change`, the MCP tools and the library read it wherever they take a patch, by printing it as text, and report problems by their place in the JSON. `qed patch` prints a patch in either form, and the request `qed change` gives a command has the `schema`.
+- An answer that says no (roadmap step 63b): asked for a patch, an LLM or a
+  person may answer `This cannot be done, because:` with the reason on `>`
+  lines, and the elements concerned if any (`This cannot be done to Pump,
+  because:`). `qed change` ends there with exit status 3, the reason in its
+  output and its transcript, and the model unchanged; `qed apply` says what it
+  is, with `refusal` in its JSON. The exported patch grammars allow it.
+
+### Changed
+- `qed change` no longer takes the first of several patches in an answer: two
+  patches, or a patch and a refusal, are an invalid round that says where the
+  second begins.
+
+### Fixed
+- Correcting a line that reads in no way gives up after 100 tries. A line with many phrases to correct could keep `qed apply --fix`, `qed change` and the library busy for half a minute.
+- The exported grammars work in the engines that constrain what an LLM writes (step 63a): llguidance refused `version 1.` with the Lark export (it never goes back from the start of a fraction), so a number is now a rule; both exports need a space between two words (`theorder` was allowed, and llama.cpp and XGrammar tried every way to cut a name: up to twenty times slower for each token of one patch), leave out of names the words no name can hold (`the end of the day`), start a description on a line of its own, and end text in quotes on its line. The grammar of conditions has the list of another object after a quantifier (`for each slot of the values of the start, …`), which the parser read and the grammar did not say.
+- The OCL export writes every change that a transition makes to a list (`self.items = Sequence{}->append(a)->append(b)`), and the import reads them back; only the first was written, and the others were lost.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

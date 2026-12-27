@@ -1,1 +1,0 @@
-- The OCL export writes every change that a transition makes to a list (`self.items = Sequence{}->append(a)->append(b)`), and the import reads them back; only the first was written, and the others were lost.
