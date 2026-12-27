@@ -1,5 +1,5 @@
 //! A transformation with its metamodels, found by their model names: next
-//! to the transformation, then in `model/self/`.
+//! to the transformation, then in `model/self/`, then among those built in.
 
 use qed_model::ir::Model;
 use qed_model::transformation::Transformation;
@@ -18,6 +18,10 @@ fn metamodel(ws: &Workspace, near: &str, name: &str) -> Result<Model> {
             tuml::workspace::used_models_among(&models, text.to_string()).map_err(Error::unread)?;
         let model = models.parse(name).map_err(Error::unread)?;
         return Ok(tuml::workspace::compose(&model, &used));
+    }
+    // Away from qed's repository: the one built into it.
+    if let Some(model) = qed_model::metamodels::named(name) {
+        return Ok(model.clone());
     }
     Err(Error::unread(format!(
         "no metamodel {name} next to {near} or in model/self"

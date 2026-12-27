@@ -90,6 +90,24 @@ fn record(
     }
 }
 
+/// Why a transformation gave no output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stopped {
+    /// It refuses its inputs: each refusal, `element: reason`.
+    Refused(Vec<String>),
+    /// It cannot run on them: what is wrong with the transformation.
+    Failed(String),
+}
+
+impl Stopped {
+    fn text(self) -> String {
+        match self {
+            Stopped::Refused(all) => all.join("\n"),
+            Stopped::Failed(why) => why,
+        }
+    }
+}
+
 /// Run a transformation on the caller's thread and check the run against
 /// the contract.
 fn checked(
@@ -98,18 +116,22 @@ fn checked(
     sources: &[&Model],
     target: &Model,
     inputs: &[Value],
-) -> Result<Value, String> {
+) -> Result<Value, Stopped> {
     let mut facts = Facts::default();
     let result = run_here(t, entry, sources, target, inputs, &mut facts);
+    let refusals = facts.refusals.clone();
     let rules = broken(&record(t, sources, target, inputs, facts, &result));
     if rules.is_empty() {
-        result
+        result.map_err(|why| match refusals.is_empty() {
+            true => Stopped::Failed(why),
+            false => Stopped::Refused(refusals),
+        })
     } else {
-        Err(format!(
+        Err(Stopped::Failed(format!(
             "the transformation engine breaks its contract (model/self/interpreters.tuml) running {}: {}",
             t.name,
             rules.join("; ")
-        ))
+        )))
     }
 }
 
@@ -135,6 +157,18 @@ pub fn run_entry(
     target: &Model,
     inputs: &[Value],
 ) -> Result<Value, String> {
+    run_or_refuse(t, entry, sources, target, inputs).map_err(Stopped::text)
+}
+
+/// [`run_entry`], telling a refusal of the inputs from a fault of the
+/// transformation: a cartridge kept outside qed answers for its own.
+pub fn run_or_refuse(
+    t: &Transformation,
+    entry: Option<&str>,
+    sources: &[&Model],
+    target: &Model,
+    inputs: &[Value],
+) -> Result<Value, Stopped> {
     // Evaluation recurses with the terms and the derived attributes: on a
     // thread of its own with a stack that holds [`DEPTH`] levels with room
     // to spare, whatever thread calls (test threads have 2 MiB).
@@ -147,7 +181,7 @@ pub fn run_entry(
             .spawn_scoped(s, move || {
                 qed_model::clock::under(limit, || checked(t, entry, sources, target, inputs))
             })
-            .map_err(|e| format!("cannot start the transformation: {e}"))?
+            .map_err(|e| Stopped::Failed(format!("cannot start the transformation: {e}")))?
             .join()
             .unwrap_or_else(|p| std::panic::resume_unwind(p))
     })

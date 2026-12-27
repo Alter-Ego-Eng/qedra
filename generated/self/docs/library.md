@@ -138,6 +138,30 @@ the patch says it (`Written against:`).
 
 Gives [`Rebased`](#results).
 
+### `read_data(file: text, grammar: text, metamodel: text)`
+
+A data file, read by the printing grammar of its format into an instance
+of its metamodel, as `qed read`. All three are texts of the workspace.
+The file is read once for each workspace.
+
+Gives [`DataRead`](#results).
+
+### `read_records(file: text, grammar: text, metamodel: text, ids: list of text)`
+
+The records of these identifiers alone, each with its place and those
+who refer to it. A large file takes less this way than whole.
+
+Gives [`DataRead`](#results).
+
+### `edit_data(file: text, grammar: text, metamodel: text, edits: text)`
+
+A data file with records changed, copied, added or removed, every other
+byte left as it is, as `qed edit`. The guide gives the shape of the
+edits, a JSON object whose values are those of the metamodel. Nothing is
+written.
+
+Gives [`DataEdited`](#results).
+
 ## Settings of a workspace
 
 - `gate` (none): The path of the gate, the program `qed-check`; left out, the one that
@@ -544,6 +568,28 @@ A patch for the model of today.
   is left to do.
 - `notes`, list of text: What was followed (a rename) or found done, each in a sentence.
 - `conflicts`, list of `Conflict`.
+
+### `DataRead`
+
+What a data file says.
+
+- `gate`, optional text: Which gate checked the grammar and the metamodel, with its version.
+- `problems`, list of `Problem`: Why it does not read; or, as warnings, the references that find no
+  record.
+- `records`, integer: How many the file has.
+- `json`, optional text: The instance of the metamodel, or the records asked for; none when
+  the file does not read.
+
+### `DataEdited`
+
+A data file as edits would leave it.
+
+- `gate`, optional text: Which gate checked the grammar and the metamodel, with its version.
+- `problems`, list of `Problem`: Why the edits cannot be made: then nothing is.
+- `text`, optional text: The new text; none when there is a problem.
+- `json`, optional text: The numbers given to new records, the records changed and removed,
+  and those that may no longer hold, as `qed edit --report` writes
+  them.
 
 ## Values
 

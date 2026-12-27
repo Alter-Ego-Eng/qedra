@@ -11,7 +11,9 @@ import pytest
 GUIDE = pathlib.Path(__file__).resolve().parents[3] / "docs/guide"
 
 
-@pytest.mark.parametrize(("page", "least"), [("library.md", 3), ("evaluate.md", 1)])
+@pytest.mark.parametrize(
+    ("page", "least"), [("library.md", 3), ("evaluate.md", 1), ("own-cartridge.md", 1)]
+)
 def test_the_examples_of_the_guide_run(
     page: str, least: int, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

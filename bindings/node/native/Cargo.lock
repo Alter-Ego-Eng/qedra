@@ -453,6 +453,7 @@ dependencies = [
  "qedra-codegen",
  "qedra-evaluate",
  "qedra-mda",
+ "qedra-records",
  "qedra-transform",
  "serde",
  "serde_json",
@@ -490,6 +491,15 @@ dependencies = [
  "qedra-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "qedra-records"
+version = "0.2.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tuml",
 ]
 
 [[package]]

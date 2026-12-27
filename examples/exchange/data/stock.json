@@ -1,0 +1,143 @@
+{
+  "records": [
+    {
+      "Supplier": {
+        "city": "Oslo",
+        "key": "n-01",
+        "name": "North & Sons",
+        "number": "#1"
+      }
+    },
+    {
+      "Supplier": {
+        "city": null,
+        "key": "g-07",
+        "name": "Glaze; colours",
+        "number": "#2"
+      }
+    },
+    {
+      "Part": {
+        "name": "lid",
+        "number": "#10",
+        "price": 250,
+        "quantity": 1,
+        "size": {
+          "depth": 30,
+          "height": 120,
+          "width": 120
+        }
+      }
+    },
+    {
+      "Part": {
+        "name": "body, 'blue'",
+        "number": "#11",
+        "price": 900,
+        "quantity": 1,
+        "size": null
+      }
+    },
+    {
+      "Part": {
+        "name": "spoon",
+        "number": "#12",
+        "price": null,
+        "quantity": 6,
+        "size": {
+          "depth": null,
+          "height": 140,
+          "width": 20
+        }
+      }
+    },
+    {
+      "Product": {
+        "computed": false,
+        "key": "p-tea",
+        "labels": [
+          "blue",
+          "it's new"
+        ],
+        "name": "Tea pot",
+        "number": "#20",
+        "parts": [
+          "#10",
+          "#11"
+        ],
+        "price": 1250,
+        "supplier": "#1"
+      }
+    },
+    {
+      "Product": {
+        "computed": true,
+        "key": "p-bowl",
+        "labels": [],
+        "name": "Sugar bowl",
+        "number": "#21",
+        "parts": [
+          "#10",
+          "#12"
+        ],
+        "price": null,
+        "supplier": "#2"
+      }
+    },
+    {
+      "Product": {
+        "computed": false,
+        "key": "p-old",
+        "labels": [
+          "sale"
+        ],
+        "name": "Old jug",
+        "number": "#22",
+        "parts": [],
+        "price": null,
+        "supplier": null
+      }
+    },
+    {
+      "Other": {
+        "content": "('spring', #20, (0.9, 'until 1 May; ''maybe'' #21'), .ON.)",
+        "number": "#30",
+        "type": "OFFER"
+      }
+    },
+    {
+      "Other": {
+        "content": "((#20, #21), $, {row: #32})",
+        "number": "#31",
+        "type": "SHELF_PLAN"
+      }
+    },
+    {
+      "Other": {
+        "content": "(4)",
+        "number": "#32",
+        "type": "ROW"
+      }
+    },
+    {
+      "Product": {
+        "computed": true,
+        "key": "p-set",
+        "labels": [
+          "set"
+        ],
+        "name": "Tea set",
+        "number": "#40",
+        "parts": [
+          "#10",
+          "#11",
+          "#12"
+        ],
+        "price": null,
+        "supplier": "#1"
+      }
+    }
+  ],
+  "release": 1,
+  "title": "Ada's stock"
+}

@@ -270,4 +270,53 @@ export class Workspace {
       this.#native.rebase(stop, file, patch, base),
     );
   }
+
+  /**
+   * A data file, read by the printing grammar of its format into an instance of
+   * its metamodel, as `qed read`. All three are texts of the workspace. The
+   * file is read once for each workspace.
+   */
+  readData(
+    file: string,
+    grammar: string,
+    metamodel: string,
+    options: runtime.Options = {},
+  ): Promise<results.DataRead> {
+    return runtime.call(results.DataRead, options, (stop) =>
+      this.#native.readData(stop, file, grammar, metamodel),
+    );
+  }
+
+  /**
+   * The records of these identifiers alone, each with its place and those who
+   * refer to it. A large file takes less this way than whole.
+   */
+  readRecords(
+    file: string,
+    grammar: string,
+    metamodel: string,
+    ids: readonly string[] = [],
+    options: runtime.Options = {},
+  ): Promise<results.DataRead> {
+    return runtime.call(results.DataRead, options, (stop) =>
+      this.#native.readRecords(stop, file, grammar, metamodel, ids),
+    );
+  }
+
+  /**
+   * A data file with records changed, copied, added or removed, every other
+   * byte left as it is, as `qed edit`. The guide gives the shape of the edits,
+   * a JSON object whose values are those of the metamodel. Nothing is written.
+   */
+  editData(
+    file: string,
+    grammar: string,
+    metamodel: string,
+    edits: string,
+    options: runtime.Options = {},
+  ): Promise<results.DataEdited> {
+    return runtime.call(results.DataEdited, options, (stop) =>
+      this.#native.editData(stop, file, grammar, metamodel, edits),
+    );
+  }
 }

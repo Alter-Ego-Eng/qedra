@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-read/before.tuml",
+  "change": "Let a printing grammar say what a text of its own format is made of, so that qed reads such a text at run time by the grammar that prints it (step 50): its classes of words, written as text formats are; its comments; the class of words that names a record and refers to one; and the references that carry a change from one record to those that depend on it.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nAdd:\n  A PrintingGrammar has:\n    - classes: list of WordClass\n      > The grammar's own classes of words (step 50), written before the\n      > first rule as `? class TAG written as \"#\" then one or more digits\n      > ?`.\n    - comments: list of Comment\n      > The comments a text of the format may hold between any two words,\n      > written before the first rule as `? comment from \"/*\" to \"*/\" ?`,\n      > or `? comment from \"//\" ?` when one ends with its line. They are\n      > read as spaces and never printed.\n    - identifiers: optional text\n      > The class of words that names a record and refers to one, written\n      > before the first rule as `? identifiers TAG ?`.\n    - carriers: list of Carrier\n      > The references that carry a change: a record that refers to another\n      > by one of them may no longer hold once the other has changed.\n      > Written before the first rule as `? changes follow Kit.parts,\n      > Offer.kit ?`; every reference when none is named.\n\n  A WordClass has:\n  > A class of words a grammar defines: its words are the texts of a\n  > pattern, written as they are.\n    - name: text\n      > In capitals (`TAG`).\n    - pattern: text\n      > In the words of a text format (`\"#\" then one or more digits`).\n\n  A Comment has:\n  > How a comment is written.\n    - start: text\n    - end: optional text\n      > What closes it; none: the end of its line.\n\n  A Carrier has:\n  > A reference that carries a change (`Kit.parts`).\n    - class: text\n    - attribute: text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

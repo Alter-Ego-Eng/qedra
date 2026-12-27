@@ -1,0 +1,1 @@
+Let a printing grammar say what a text of its own format is made of, so that qed reads such a text at run time by the grammar that prints it (step 50): its classes of words, written as text formats are; its comments; the class of words that names a record and refers to one; and the references that carry a change from one record to those that depend on it.

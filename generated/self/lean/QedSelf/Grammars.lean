@@ -319,6 +319,61 @@ instance : FromJson GrammarRule where
       body := (← j.getWith fromJson? "body"),
       returns := (← j.getWith (Json.toOption fromJson?) "returns") }
 
+/-- A class of words a grammar defines: its words are the texts of a
+  pattern, written as they are. -/
+structure WordClass where
+  /-- In capitals (`TAG`). -/
+  name : String
+  /-- In the words of a text format (`"#" then one or more digits`). -/
+  pattern : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson WordClass where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("pattern", toJson x.pattern)]
+
+instance : FromJson WordClass where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      pattern := (← j.getWith fromJson? "pattern") }
+
+/-- How a comment is written. -/
+structure Comment where
+  start : String
+  /-- What closes it; none: the end of its line. -/
+  «end» : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Comment where
+  toJson x := .obj #[
+    ("start", toJson x.start),
+    ("end", (Json.ofOption toJson) x.«end»)]
+
+instance : FromJson Comment where
+  fromJson? j := do
+    return {
+      start := (← j.getWith fromJson? "start"),
+      «end» := (← j.getWith (Json.toOption fromJson?) "end") }
+
+/-- A reference that carries a change (`Kit.parts`). -/
+structure Carrier where
+  «class» : String
+  «attribute» : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Carrier where
+  toJson x := .obj #[
+    ("class", toJson x.«class»),
+    ("attribute", toJson x.«attribute»)]
+
+instance : FromJson Carrier where
+  fromJson? j := do
+    return {
+      «class» := (← j.getWith fromJson? "class"),
+      «attribute» := (← j.getWith fromJson? "attribute") }
+
 /-- A grammar as people write it and printers follow it (step 54a), in ISO
   EBNF (ISO/IEC 14977): rules made of words, classes of words,
   references to rules, sequences, choices, optional parts and
@@ -360,6 +415,23 @@ structure PrintingGrammar where
     says where each name ends: `of` after the name of a derived value,
     `for` and an article after the name of an operation. -/
   nameEnds : Array String
+  /-- The grammar's own classes of words (step 50), written before the
+    first rule as `? class TAG written as "#" then one or more digits
+    ?`. -/
+  classes : Array WordClass
+  /-- The comments a text of the format may hold between any two words,
+    written before the first rule as `? comment from "/*" to "*/" ?`,
+    or `? comment from "//" ?` when one ends with its line. They are
+    read as spaces and never printed. -/
+  comments : Array Comment
+  /-- The class of words that names a record and refers to one, written
+    before the first rule as `? identifiers TAG ?`. -/
+  identifiers : Option String
+  /-- The references that carry a change: a record that refers to another
+    by one of them may no longer hold once the other has changed.
+    Written before the first rule as `? changes follow Kit.parts,
+    Offer.kit ?`; every reference when none is named. -/
+  carriers : Array Carrier
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PrintingGrammar where
@@ -371,7 +443,11 @@ instance : ToJson PrintingGrammar where
     ("width", (Json.ofOption toJson) x.width),
     ("uses", (Json.ofArray toJson) x.uses),
     ("parsed", (Json.ofArray toJson) x.parsed),
-    ("nameEnds", (Json.ofArray toJson) x.nameEnds)]
+    ("nameEnds", (Json.ofArray toJson) x.nameEnds),
+    ("classes", (Json.ofArray toJson) x.classes),
+    ("comments", (Json.ofArray toJson) x.comments),
+    ("identifiers", (Json.ofOption toJson) x.identifiers),
+    ("carriers", (Json.ofArray toJson) x.carriers)]
 
 instance : FromJson PrintingGrammar where
   fromJson? j := do
@@ -383,7 +459,11 @@ instance : FromJson PrintingGrammar where
       width := (← j.getWith (Json.toOption fromJson?) "width"),
       uses := (← j.getWith (Json.toArray fromJson?) "uses"),
       parsed := (← j.getWith (Json.toArray fromJson?) "parsed"),
-      nameEnds := (← j.getWith (Json.toArray fromJson?) "nameEnds") }
+      nameEnds := (← j.getWith (Json.toArray fromJson?) "nameEnds"),
+      classes := (← j.getWith (Json.toArray fromJson?) "classes"),
+      comments := (← j.getWith (Json.toArray fromJson?) "comments"),
+      identifiers := (← j.getWith (Json.toOption fromJson?) "identifiers"),
+      carriers := (← j.getWith (Json.toArray fromJson?) "carriers") }
 
 /-! ## Rules -/
 

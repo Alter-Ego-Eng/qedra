@@ -61,6 +61,8 @@ pub const DECLARED: &[&str] = &[
     "Held",
     "AppliedAll",
     "Rebased",
+    "DataRead",
+    "DataEdited",
 ];
 
 /// What a result says of a model.
@@ -1262,6 +1264,38 @@ pub struct Rebased {
     /// What was followed (a rename) or found done, each in a sentence.
     pub notes: Vec<String>,
     pub conflicts: Vec<Conflict>,
+}
+
+/// What a data file says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataRead {
+    /// Which gate checked the grammar and the metamodel, with its version.
+    pub gate: Option<String>,
+    /// Why it does not read; or, as warnings, the references that find no
+    /// record.
+    pub problems: Vec<Problem>,
+    /// How many the file has.
+    pub records: i64,
+    /// The instance of the metamodel, or the records asked for; none when
+    /// the file does not read.
+    pub json: Option<String>,
+}
+
+/// A data file as edits would leave it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataEdited {
+    /// Which gate checked the grammar and the metamodel, with its version.
+    pub gate: Option<String>,
+    /// Why the edits cannot be made: then nothing is.
+    pub problems: Vec<Problem>,
+    /// The new text; none when there is a problem.
+    pub text: Option<String>,
+    /// The numbers given to new records, the records changed and removed,
+    /// and those that may no longer hold, as `qed edit --report` writes
+    /// them.
+    pub json: Option<String>,
 }
 
 #[rustfmt::skip]

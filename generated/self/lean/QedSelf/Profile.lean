@@ -329,6 +329,38 @@ def ToolEffect.description : ToolEffect → _root_.String
   | .Writer => "Adds or changes things, never removing what it did not write."
   | .Destructive => "May overwrite or remove what exists."
 
+/-- A mark of a value whose promises a cartridge keeps: personal data stays
+  out of logs, traces and errors; a secret is also never given back. -/
+inductive Mark where
+  | Personal
+  | Secret
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Mark where
+  toJson
+    | .Personal => .str "Personal"
+    | .Secret => .str "Secret"
+
+instance : FromJson Mark where
+  fromJson?
+    | .str "Personal" => .ok .Personal
+    | .str "Secret" => .ok .Secret
+    | _ => .error "expected a Mark"
+
+/-- Every value, in the order of the model. -/
+def Mark.all : _root_.List Mark :=
+  [.Personal, .Secret]
+
+/-- The value's name in the model. -/
+def Mark.name : Mark → _root_.String
+  | .Personal => "Personal"
+  | .Secret => "Secret"
+
+/-- The value's description in the model (empty if it has none). -/
+def Mark.description : Mark → _root_.String
+  | .Personal => ""
+  | .Secret => ""
+
 /-- Where and how the service is deployed. -/
 structure DeploymentSettings where
   target : DeploymentTarget
@@ -658,6 +690,165 @@ instance : FromJson ToolServerSettings where
       tools := (← j.getWith (Json.toArray fromJson?) "tools"),
       lineLength := (← j.getWith (Json.toOption fromJson?) "lineLength") }
 
+/-- A data file the cartridge reads: instances of a metamodel, written by
+  a grammar. -/
+structure DataSettings where
+  /-- What the inputs of the steps call it. -/
+  name : String
+  /-- Its path: canonical JSON when no grammar is named. -/
+  file : String
+  /-- The path of the printing grammar it is read by. -/
+  grammar : Option String
+  /-- The metamodel of what it holds, by its name. -/
+  metamodel : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson DataSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("file", toJson x.file),
+    ("grammar", (Json.ofOption toJson) x.grammar),
+    ("metamodel", toJson x.metamodel)]
+
+instance : FromJson DataSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      file := (← j.getWith fromJson? "file"),
+      grammar := (← j.getWith (Json.toOption fromJson?) "grammar"),
+      metamodel := (← j.getWith fromJson? "metamodel") }
+
+/-- A transformation the cartridge runs. -/
+structure StepSettings where
+  /-- What the files, and the inputs of later steps, call what it makes. -/
+  name : String
+  transformation : String
+  /-- The label of the mapping it starts from; none: its first mapping. -/
+  entry : Option String
+  /-- One for each metamodel it reads, in order: `model`, `bounded`,
+    `procedures`, `profile`, `target`, `settings`, or the name of an
+    earlier step or of a data file. -/
+  inputs : Array String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StepSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("transformation", toJson x.transformation),
+    ("entry", (Json.ofOption toJson) x.entry),
+    ("inputs", (Json.ofArray toJson) x.inputs)]
+
+instance : FromJson StepSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      transformation := (← j.getWith fromJson? "transformation"),
+      entry := (← j.getWith (Json.toOption fromJson?) "entry"),
+      inputs := (← j.getWith (Json.toArray fromJson?) "inputs") }
+
+/-- A file, or a file for each element of a list, printed by a grammar. -/
+structure PrintedSettings where
+  /-- Where it is written, within the cartridge's output: `{model}`
+    stands for the model's name in snake case, any other name in braces
+    for that text attribute of what is printed. -/
+  path : String
+  /-- The step that makes what is printed. -/
+  of : String
+  /-- The list whose elements are printed, a file for each; none: what the
+    step made, whole. -/
+  each : Option String
+  grammar : String
+  /-- The rule that prints it; none: the grammar's first. -/
+  rule : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson PrintedSettings where
+  toJson x := .obj #[
+    ("path", toJson x.path),
+    ("of", toJson x.of),
+    ("each", (Json.ofOption toJson) x.each),
+    ("grammar", toJson x.grammar),
+    ("rule", (Json.ofOption toJson) x.rule)]
+
+instance : FromJson PrintedSettings where
+  fromJson? j := do
+    return {
+      path := (← j.getWith fromJson? "path"),
+      of := (← j.getWith fromJson? "of"),
+      each := (← j.getWith (Json.toOption fromJson?) "each"),
+      grammar := (← j.getWith fromJson? "grammar"),
+      rule := (← j.getWith (Json.toOption fromJson?) "rule") }
+
+/-- A text copied as it is. -/
+structure CopySettings where
+  /-- Where it is written, within the cartridge's output. -/
+  path : String
+  /-- What is copied, by its path beside the profile. -/
+  file : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson CopySettings where
+  toJson x := .obj #[
+    ("path", toJson x.path),
+    ("file", toJson x.file)]
+
+instance : FromJson CopySettings where
+  fromJson? j := do
+    return {
+      path := (← j.getWith fromJson? "path"),
+      file := (← j.getWith fromJson? "file") }
+
+/-- A cartridge written in qed and kept outside it (`[outside.NAME]`):
+  models, transformations and grammars that qed reads and checks when it
+  generates. Every path is relative to the directory of the profile's
+  file and stays within it. -/
+structure OutsideSettings where
+  /-- The name `cartridges` gives it. -/
+  name : String
+  /-- The models of what its transformations read and make, by path. qed's
+    own metamodels are found by their names. -/
+  metamodels : Array String
+  /-- The target model it follows: one of qed's by its name (`c`), or the
+    path of one of its own (`.tuml`). -/
+  target : Option String
+  /-- Its own settings, as JSON: an instance of the metamodel the
+    transformation that takes them names. -/
+  settings : Option String
+  /-- The marks its files keep the promises of. A model with another is
+    refused. -/
+  protects : Array Mark
+  data : Array DataSettings
+  /-- Its transformations, in the order they run. -/
+  steps : Array StepSettings
+  files : Array PrintedSettings
+  copies : Array CopySettings
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson OutsideSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("metamodels", (Json.ofArray toJson) x.metamodels),
+    ("target", (Json.ofOption toJson) x.target),
+    ("settings", (Json.ofOption toJson) x.settings),
+    ("protects", (Json.ofArray toJson) x.protects),
+    ("data", (Json.ofArray toJson) x.data),
+    ("steps", (Json.ofArray toJson) x.steps),
+    ("files", (Json.ofArray toJson) x.files),
+    ("copies", (Json.ofArray toJson) x.copies)]
+
+instance : FromJson OutsideSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      metamodels := (← j.getWith (Json.toArray fromJson?) "metamodels"),
+      target := (← j.getWith (Json.toOption fromJson?) "target"),
+      settings := (← j.getWith (Json.toOption fromJson?) "settings"),
+      protects := (← j.getWith (Json.toArray fromJson?) "protects"),
+      data := (← j.getWith (Json.toArray fromJson?) "data"),
+      steps := (← j.getWith (Json.toArray fromJson?) "steps"),
+      files := (← j.getWith (Json.toArray fromJson?) "files"),
+      copies := (← j.getWith (Json.toArray fromJson?) "copies") }
+
 /-- One target profile. -/
 structure Profile where
   name : String
@@ -677,6 +868,9 @@ structure Profile where
   commands : Array CommandSettings
   types : Option TypeSettings
   toolServer : Option ToolServerSettings
+  /-- Cartridges written in qed and kept outside it, named in
+    `cartridges` like the cartridges built into qed (step 50). -/
+  outside : Array OutsideSettings
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Profile where
@@ -692,7 +886,8 @@ instance : ToJson Profile where
     ("scaling", (Json.ofOption toJson) x.scaling),
     ("commands", (Json.ofArray toJson) x.commands),
     ("types", (Json.ofOption toJson) x.types),
-    ("toolServer", (Json.ofOption toJson) x.toolServer)]
+    ("toolServer", (Json.ofOption toJson) x.toolServer),
+    ("outside", (Json.ofArray toJson) x.outside)]
 
 instance : FromJson Profile where
   fromJson? j := do
@@ -708,6 +903,7 @@ instance : FromJson Profile where
       scaling := (← j.getWith (Json.toOption fromJson?) "scaling"),
       commands := (← j.getWith (Json.toArray fromJson?) "commands"),
       types := (← j.getWith (Json.toOption fromJson?) "types"),
-      toolServer := (← j.getWith (Json.toOption fromJson?) "toolServer") }
+      toolServer := (← j.getWith (Json.toOption fromJson?) "toolServer"),
+      outside := (← j.getWith (Json.toArray fromJson?) "outside") }
 
 end Qed.Profile

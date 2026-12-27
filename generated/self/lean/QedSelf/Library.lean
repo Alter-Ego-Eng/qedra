@@ -1798,6 +1798,64 @@ instance : FromJson Rebased where
       notes := (← j.getWith (Json.toArray fromJson?) "notes"),
       conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts") }
 
+/-- What a data file says. -/
+structure DataRead where
+  /-- Which gate checked the grammar and the metamodel, with its version. -/
+  gate : Option String
+  /-- Why it does not read; or, as warnings, the references that find no
+    record. -/
+  problems : Array Problem
+  /-- How many the file has. -/
+  records : Int
+  /-- The instance of the metamodel, or the records asked for; none when
+    the file does not read. -/
+  json : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson DataRead where
+  toJson x := .obj #[
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("records", toJson x.records),
+    ("json", (Json.ofOption toJson) x.json)]
+
+instance : FromJson DataRead where
+  fromJson? j := do
+    return {
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      records := (← j.getWith fromJson? "records"),
+      json := (← j.getWith (Json.toOption fromJson?) "json") }
+
+/-- A data file as edits would leave it. -/
+structure DataEdited where
+  /-- Which gate checked the grammar and the metamodel, with its version. -/
+  gate : Option String
+  /-- Why the edits cannot be made: then nothing is. -/
+  problems : Array Problem
+  /-- The new text; none when there is a problem. -/
+  text : Option String
+  /-- The numbers given to new records, the records changed and removed,
+    and those that may no longer hold, as `qed edit --report` writes
+    them. -/
+  json : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson DataEdited where
+  toJson x := .obj #[
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("text", (Json.ofOption toJson) x.text),
+    ("json", (Json.ofOption toJson) x.json)]
+
+instance : FromJson DataEdited where
+  fromJson? j := do
+    return {
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      json := (← j.getWith (Json.toOption fromJson?) "json") }
+
 /-! ## Rules -/
 
 /-- Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.

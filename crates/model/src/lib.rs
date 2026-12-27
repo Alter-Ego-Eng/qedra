@@ -284,6 +284,7 @@ pub mod diagnostics;
 pub mod canonical;
 pub mod clock;
 pub mod comparisons;
+pub mod conform;
 pub mod decimals;
 pub mod derived;
 pub mod duplicates;

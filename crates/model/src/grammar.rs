@@ -35,6 +35,7 @@ pub mod recognize;
 mod schema;
 pub mod typescript;
 pub mod unparse;
+pub mod words;
 
 mod vocabulary;
 pub use bnf::{Analysis, analyse, bnf};

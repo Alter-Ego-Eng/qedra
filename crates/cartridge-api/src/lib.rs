@@ -130,31 +130,34 @@ pub trait Cartridge {
     /// [`Cartridge::generate`], unless the model marks a value this
     /// cartridge does not protect.
     fn run(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
-        let attributes = input.model.classes.iter().flat_map(|c| &c.attrs);
-        let marked = attributes.map(|a| (&a.id, &a.sensitivity)).chain(
-            qed_model::kinds::sited_parameters(input.model)
-                .map(|(element, p)| (element, &p.sensitivity)),
-        );
-        for (element, mark) in marked {
-            let Some(mark) = mark.as_ref() else {
-                continue;
-            };
-            if !self.protects().contains(mark) {
-                let what = match mark {
-                    Sensitivity::Personal => "personal data",
-                    Sensitivity::Secret => "a secret",
-                };
-                return Err(CartridgeError::Unsupported {
-                    element: element.clone(),
-                    reason: format!(
-                        "it is {what}, which the code of `{}` does not protect yet",
-                        self.id()
-                    ),
-                });
-            }
+        match unprotected(input.model, self.protects(), self.id()) {
+            Some(e) => Err(e),
+            None => self.generate(input, out),
         }
-        self.generate(input, out)
     }
+}
+
+/// The first value of `model` marked with a promise that the code of the
+/// cartridge `id`, which protects these marks, does not keep, as a refusal.
+pub fn unprotected(model: &Model, protects: &[Sensitivity], id: &str) -> Option<CartridgeError> {
+    let attributes = model.classes.iter().flat_map(|c| &c.attrs);
+    let marked = attributes.map(|a| (&a.id, &a.sensitivity)).chain(
+        qed_model::kinds::sited_parameters(model).map(|(element, p)| (element, &p.sensitivity)),
+    );
+    for (element, mark) in marked {
+        let Some(mark) = mark.as_ref().filter(|m| !protects.contains(m)) else {
+            continue;
+        };
+        let what = match mark {
+            Sensitivity::Personal => "personal data",
+            Sensitivity::Secret => "a secret",
+        };
+        return Some(CartridgeError::Unsupported {
+            element: element.clone(),
+            reason: format!("it is {what}, which the code of `{id}` does not protect yet"),
+        });
+    }
+    None
 }
 
 #[cfg(test)]

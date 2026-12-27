@@ -1,0 +1,8 @@
+EXCHANGE 1;
+TITLE 'The market''s stock';
+#0 = SUPPLIER('North', 'North & Sons', 'Oslo');
+#1 = PART('lid', 1, 250, $);
+#2 = PART('body, ''blue''', 1, 900, $);
+#3 = PRODUCT('Teapot', 'Tea pot', 1250, #0, (#1, #2), ());
+#4 = PRODUCT('Bowl', 'Sugar bowl', 700, #0, (#1), ());
+END;

@@ -36,8 +36,9 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
     (
         "command_test.rs",
         include_str!("command_test.rs"),
-        &["CommandTest"],
+        &["CommandTest", "CartridgeTest"],
     ),
+    ("data.rs", include_str!("data.rs"), &["Read", "Edit"]),
     (
         "architecture.rs",
         include_str!("architecture.rs"),
@@ -286,9 +287,13 @@ fn the_library_has_the_words_of_the_commands() {
     for o in &library.operations {
         let name = words(&o.name);
         // `check all` is `qed check DIR`, and `diff patch` is `qed diff
-        // --patch`.
+        // --patch`; `read data` and `edit data` are `qed read` and `qed
+        // edit`, and `read records` is `qed read --record`.
         let name = name.strip_suffix(" all").unwrap_or(&name);
-        let name = name.strip_suffix(" patch").unwrap_or(name);
+        let name = [" patch", " data", " records"]
+            .iter()
+            .find_map(|end| name.strip_suffix(end))
+            .unwrap_or(name);
         assert!(
             commands().iter().any(|c| c.command.words == name)
                 || tools().iter().any(|t| t.name == name),

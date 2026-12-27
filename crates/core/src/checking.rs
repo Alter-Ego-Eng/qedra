@@ -9,10 +9,10 @@ use qed_model::{canonical, clock};
 use crate::contract::Run;
 use crate::found::{Asked, Found, Unread};
 use crate::gate::{Question, Tools, canonical_text};
-use crate::generating::cartridge_refusals;
+use crate::generating::{self, cartridge_refusals};
 use crate::preferences::{self, Evaluation};
 use crate::report::{Format, Location, Sources};
-use crate::{Error, Result, Workspace, transformations, unbounded};
+use crate::{Error, Result, Workspace, outside, transformations, unbounded};
 
 /// What `check` found.
 #[derive(Debug, Clone)]
@@ -147,7 +147,7 @@ pub fn check(
     };
     for (name, p) in profiles {
         clock::look();
-        diagnostics.extend(profile_diagnostics(&model, name, p, tools)?);
+        diagnostics.extend(profile_diagnostics(ws, &model, &used, name, p, tools)?);
     }
     // Preferences on instances (step 49), once the model passes.
     let evaluations = if diagnostics.iter().any(|d| d.severity == Severity::Error) {
@@ -283,7 +283,7 @@ pub fn check_together(
         out.asked = Asked::of(&answer);
         let mut found = answer.unwrap_or_default();
         for (name, p) in profiles {
-            found.extend(profile_diagnostics(&model, name, p, tools)?);
+            found.extend(profile_diagnostics(ws, &model, &used, name, p, tools)?);
         }
         out.locations
             .extend(found.iter().map(|d| sources.locate(d)));
@@ -331,12 +331,15 @@ pub fn check_together(
 /// run when the Lean gate rejects the model (a cartridge that fails on such
 /// a model is skipped).
 pub fn profile_diagnostics(
+    ws: &Workspace,
     model: &Model,
+    used: &[Model],
     name: &str,
     p: &Profile,
     tools: &Tools<'_>,
 ) -> Result<Vec<Diagnostic>> {
     let whole = model;
+    let composed = tuml::workspace::compose(model, used);
     let model = &qed_model::lowering::lower(model);
     let mut out = unbounded::warnings(model, &p.cartridges);
     let error = |element: &str, rule: String, message: String| Diagnostic {
@@ -368,6 +371,28 @@ pub fn profile_diagnostics(
         None
     };
     for id in &p.cartridges {
+        if p.outside.contains_key(id) {
+            let composed = qed_model::lowering::lower(&composed);
+            match generating::kept_outside(ws, id, &composed, p, tools) {
+                Ok(_) => {}
+                Err(outside::Failure::Refused(all)) => {
+                    for (element, reason) in all {
+                        out.push(error(&element, format!("Gen.{id}"), reason));
+                    }
+                }
+                // A part of the cartridge is wrong: said at its own place.
+                Err(outside::Failure::Failed(e)) => {
+                    for p in outside::as_problems(&e) {
+                        if p["severity"] == "error" {
+                            let at = p["location"]["file"].as_str().unwrap_or(id);
+                            let rule = p["rule"].as_str().unwrap_or("Read").to_string();
+                            out.push(error(at, rule, outside::told(&p)));
+                        }
+                    }
+                }
+            }
+            continue;
+        }
         let Some(cartridge) = qed_codegen::find(id) else {
             continue;
         };
