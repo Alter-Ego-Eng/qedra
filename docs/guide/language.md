@@ -675,6 +675,25 @@ the value is absent. They refuse a comparison of two optional values
 optional values altogether, and SQL finders refuse them, since SQL's
 `NULL` does not negate the same way.
 
+So a rule can take back what `optional` gives. Here no room can be without a
+level, and a service refuses to create one:
+
+```tuml
+Model Lofts, version 1.
+
+A Loft has:
+  - name: text
+  - level: optional integer from 0 to 12
+
+Rule "high up" for a Loft:
+  the level is at least 3.
+```
+
+The gate warns of it (`R.Required`): leave out `optional` if every loft has a
+level, or say what holds without one, `the level is absent or the level is at least 3`.
+A rule of a class about a value that a class above it leaves optional is not
+warned of: that is how a kind asks for more.
+
 ### Text tests
 
 A text can be tested for its first letter and its characters:

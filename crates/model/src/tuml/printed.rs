@@ -258,6 +258,12 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
             let t = joined(part(&i.id, w.rule_declaration(b, bc), p)?);
             push(&i.id, &c.name, ElementKind::Rule, t, &i.description);
         }
+        let of = |p: &&crate::ir::Preference| p.class == c.id;
+        let own = model.preferences.iter().filter(of);
+        for (x, b) in own.zip(bare.preferences.iter().filter(of)) {
+            let t = whole(part(&x.id, w.preference_declaration(b), p)?);
+            push(&x.id, &c.name, ElementKind::Preference, t, &x.description);
+        }
         if let (Some(sm), Some(bm)) = (&c.statemachine, &bc.statemachine) {
             let t = first(part(&sm.id, w.state_machine_declaration(bm, bc), p)?);
             push(
@@ -284,7 +290,14 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
         }
     }
     for (a, ba) in model.associations.iter().zip(&bare.associations) {
-        let head = format!("Association {}:", a.name);
+        // Its readings are no elements: they are said with it.
+        let mut head = format!("Association {}:", a.name);
+        if !a.readings.is_empty() {
+            let written = part(&a.id, w.association_declaration(ba), p)?;
+            for line in written.trim_end().lines().skip(1 + a.ends.len()) {
+                head += &format!("\n{line}");
+            }
+        }
         push(
             &a.id,
             &a.name,
@@ -304,6 +317,23 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
     for (r, b) in model.requirements.iter().zip(&bare.requirements) {
         let t = whole(part(&r.id, w.requirement_declaration(b, &bare), p)?);
         push(&r.id, &r.id, ElementKind::Requirement, t, &r.description);
+    }
+    // A preference for a class of a model this one uses.
+    for (x, b) in model.preferences.iter().zip(&bare.preferences) {
+        if !model.classes.iter().any(|c| c.id == x.class) {
+            let t = whole(part(&x.id, w.preference_declaration(b), p)?);
+            let owner = last_segment(&x.class);
+            push(&x.id, owner, ElementKind::Preference, t, &x.description);
+        }
+    }
+    for (a, b) in model.actors.iter().zip(&bare.actors) {
+        let t = whole(part(&a.id, w.actor_declaration(b), p)?);
+        push(&a.id, &a.name, ElementKind::Actor, t, &a.description);
+    }
+    for (r, b) in model.rights.iter().zip(&bare.rights) {
+        let t = whole(part(&r.id, w.right_declaration(b), p)?);
+        let actor = last_segment(&r.actor);
+        push(&r.id, actor, ElementKind::Right, t, &r.description);
     }
     // Instances, then each value written, so that a review reads a changed
     // value as one sentence.

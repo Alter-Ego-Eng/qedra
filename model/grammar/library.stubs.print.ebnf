@@ -37,6 +37,6 @@ parameter returns Parameter =
       name=WORD ? glue ? ":" shape=#Many base=#TextValue "Sequence[str] = ()"
     | name=WORD ? glue ? ":" base=#TextValue "str"
     | name=WORD ? glue ? ":" base=#TruthValue "bool = False"
-    | name=WORD ? glue ? ":" base=#Integer "int"
+    | name=WORD ? glue ? ":" base=#Integer "int = 0"
     | name=WORD ? glue ? ":" base=#Data "Data"
     | name=WORD ? glue ? ":" base=#Named "results." ? glue ? named=WORD ;

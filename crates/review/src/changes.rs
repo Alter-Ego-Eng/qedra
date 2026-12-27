@@ -4,18 +4,24 @@
 //! two to three times fewer errors with prose than with a diff tree,
 //! Störrle 2013), then one merged diagram drawn from the same set.
 //!
-//! A patch only adds, replaces and removes, so renames and moves are found
-//! here, deterministically: a removed and an added element of the same kind
-//! whose lines are the same once the name is set aside are a rename (same
-//! owner) or a move (same name, another owner). Elements that changed only
-//! because they mention a renamed element (a transition from a renamed
-//! state, a rule using a renamed attribute) are folded under the rename.
+//! A patch only adds, replaces and removes, so renames and moves are found,
+//! deterministically. Renames are those a merge finds
+//! (`qed_model::merging`), which knows from the metamodel what names an
+//! element: each is followed in the model before, and what is then as in the
+//! model after changed only because it mentions the renamed element (a
+//! transition from a renamed state, a rule using a renamed attribute): it is
+//! folded under the rename. A move is an element that is gone and one that is
+//! new of the same kind, name and line, in another declaration.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use qed_model::ir::Model;
-use qed_model::tuml::{Element, ElementKind, PrintError, names};
+use qed_model::merging;
+use qed_model::tuml::names::{self, replace_word};
+use qed_model::tuml::{self, Element, ElementKind, PrintError};
 use serde_json::{Value, json};
 
-use crate::diff::{ChangeKind, diff};
+use crate::diff::{ChangeKind, between};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -60,9 +66,33 @@ pub struct Item {
     /// Elements that changed only because they mention this one (for a
     /// rename): folded under it.
     pub follows: Vec<Element>,
+    /// The element before, as the renames of the others leave it: what is
+    /// compared with the element after.
+    pub(crate) base: Option<Element>,
+}
+
+/// Two states of a model compared.
+#[derive(Debug, Clone)]
+pub struct Comparison<'m> {
+    pub old: &'m Model,
+    pub new: &'m Model,
+    /// The state before, with the renames followed: an element of both has
+    /// one identifier in it and in the state after.
+    pub followed: Model,
+    /// Added and changed elements in the order of the new model, then renamed
+    /// and moved ones, then removed ones.
+    pub items: Vec<Item>,
 }
 
 impl Item {
+    /// The element after the change, or as it would be called then.
+    pub(crate) fn current(&self) -> &Element {
+        self.after
+            .as_ref()
+            .or(self.base.as_ref())
+            .expect("a change has an element")
+    }
+
     /// The element after the change, or before if it was removed.
     pub fn element(&self) -> &Element {
         self.after
@@ -99,7 +129,7 @@ pub fn name(e: &Element) -> String {
             .unwrap_or(&e.text)
             .trim()
             .to_string(),
-        ElementKind::Rule => e
+        ElementKind::Rule | ElementKind::Preference => e
             .text
             .split('"')
             .nth(1)
@@ -108,19 +138,10 @@ pub fn name(e: &Element) -> String {
             names::words(names::last_segment(&e.id))
         }
         ElementKind::Transition => e.text.trim_end_matches(':').to_string(),
+        ElementKind::Right => format!("\"{}\"", e.text.trim_end_matches('.')),
         ElementKind::Model => e.text.clone(),
         _ => names::last_segment(&e.id).to_string(),
     }
-}
-
-/// The line with the element's own name set aside, to compare an element
-/// with a renamed or moved one.
-fn body(e: &Element) -> String {
-    let n = name(e);
-    let t = e.text.replacen(&n, "\u{0}", 1);
-    // A rename may also reword the name in the description.
-    let d = replace_word(e.description.as_deref().unwrap_or(""), &n, "\u{0}");
-    format!("{t}\u{1}{d}")
 }
 
 fn where_(owner: &str) -> String {
@@ -133,7 +154,7 @@ fn where_(owner: &str) -> String {
 
 /// The parts of two lines that differ, word by word, after their common
 /// beginning and end.
-fn differing(a: &str, b: &str) -> (String, String) {
+pub(crate) fn differing(a: &str, b: &str) -> (String, String) {
     // Words, across lines: a query or an operation spans several.
     let (x, y): (Vec<&str>, Vec<&str>) = (
         a.split_whitespace().collect(),
@@ -181,6 +202,9 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
             format!("remove the {what} {}", label(b))
         }
         (Kind::Removed, Some(b), _) => format!("remove the {what} {} from {}", label(b), b.owner),
+        (Kind::Renamed, Some(b), Some(a)) if a.owner == names::last_segment(&a.id) => {
+            format!("rename the {what} {} to {}", label(b), label(a))
+        }
         (Kind::Renamed, Some(b), Some(a)) => {
             format!(
                 "rename the {what} {} of {} to {}",
@@ -195,6 +219,11 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
             where_(&b.owner),
             where_(&a.owner)
         ),
+        (Kind::Changed, Some(b), Some(a))
+            if b.text == a.text && a.owner == names::last_segment(&a.id) =>
+        {
+            format!("reword the description of the {what} {}", label(a))
+        }
         (Kind::Changed, Some(b), Some(a)) if b.text == a.text => {
             format!(
                 "reword the description of the {what} {} of {}",
@@ -225,11 +254,68 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
 /// The change set from `old` to `new`, in the order of `diff`: added and
 /// changed elements in the order of the new model, then removed ones.
 pub fn change_set(old: &Model, new: &Model) -> Result<Vec<Item>, PrintError> {
-    let d = diff(old, new)?;
+    Ok(compare(old, new)?.items)
+}
+
+/// What tells an element from the others: a model may be called as a class of
+/// its own.
+fn key(e: &Element) -> (ElementKind, &str) {
+    (e.kind, e.id.as_str())
+}
+
+/// Compare two states of a model.
+pub fn compare<'m>(old: &'m Model, new: &'m Model) -> Result<Comparison<'m>, PrintError> {
+    let renames = merging::renames_told(old, new).map_err(|message| PrintError {
+        element: old.name.clone(),
+        message,
+    })?;
+    let written = tuml::elements(old)?;
+    let after = tuml::elements(new)?;
+    let named = |e: &Element, id: &str| e.kind != ElementKind::Model && e.id == id;
+    // The elements before, one place for each: following a rename changes
+    // words and identifiers, never what there is.
+    let mut now = written.clone();
+    let mut words: Vec<(String, String)> = Vec::new();
+    // Each rename: the place of its element, and those of what follows it.
+    let mut pairs: Vec<(usize, Element, Vec<usize>)> = Vec::new();
+    let mut following: BTreeSet<usize> = BTreeSet::new();
+    for r in &renames {
+        let next = tuml::elements(&r.model)?;
+        let at = now.iter().position(|e| named(e, &r.old));
+        let mut follow = Vec::new();
+        for (i, (was, is)) in now.iter().zip(&next).enumerate() {
+            if was.text != is.text && Some(i) != at && following.insert(i) {
+                follow.push(i);
+            }
+        }
+        if let Some((at, a)) = at.zip(after.iter().find(|e| named(e, &r.new))) {
+            words.push((name(&now[at]), name(&next[at])));
+            pairs.push((at, a.clone(), follow));
+        }
+        now = next;
+    }
+    // A description that only calls it by its new name follows too.
+    let place: BTreeMap<_, usize> = after.iter().enumerate().map(|(i, e)| (key(e), i)).collect();
+    for (i, e) in now.iter_mut().enumerate() {
+        let Some(d) = &e.description else { continue };
+        let is = place.get(&key(e)).map(|k| &after[*k].description);
+        let same = |d: &str| is.and_then(|x| x.as_deref()) == Some(d);
+        let mut all = d.clone();
+        for (k, (from, to)) in words.iter().enumerate() {
+            all = replace_word(&all, from, to);
+            if d != &all && same(&all) {
+                if i != pairs[k].0 && following.insert(i) {
+                    pairs[k].2.push(i);
+                }
+                e.description = Some(all);
+                break;
+            }
+        }
+    }
     let mut added: Vec<Option<Element>> = Vec::new();
     let mut removed: Vec<Option<Element>> = Vec::new();
     let mut changed: Vec<(Element, Element)> = Vec::new();
-    for c in d {
+    for c in between(&now, &after) {
         match c.kind {
             ChangeKind::Added => added.push(c.after),
             ChangeKind::Removed => removed.push(c.before),
@@ -238,188 +324,125 @@ pub fn change_set(old: &Model, new: &Model) -> Result<Vec<Item>, PrintError> {
             }
         }
     }
-    // Pairs of a removed and an added element: renames, then moves. A pair
-    // counts only when it is the only candidate on both sides.
-    let mut pairs: Vec<(Kind, Element, Element)> = Vec::new();
-    for kind in [Kind::Renamed, Kind::Moved] {
-        for i in 0..removed.len() {
-            let Some(r) = removed[i].clone() else {
-                continue;
-            };
-            if matches!(
-                r.kind,
-                ElementKind::Model
-                    | ElementKind::Transition
-                    | ElementKind::Class
-                    | ElementKind::Enum
-                    | ElementKind::TextFormat
-            ) {
-                continue;
-            }
-            let fits = |a: &Element| {
-                a.kind == r.kind
-                    && match kind {
-                        Kind::Renamed => {
-                            a.owner == r.owner && name(a) != name(&r) && body(a) == body(&r)
-                        }
-                        _ => a.owner != r.owner && name(a) == name(&r) && a.text == r.text,
-                    }
-            };
-            let candidates: Vec<usize> = (0..added.len())
-                .filter(|&j| added[j].as_ref().is_some_and(fits))
-                .collect();
-            if let [j] = candidates.as_slice() {
-                let a = added[*j].clone().expect("candidate");
-                let rivals = removed
-                    .iter()
-                    .flatten()
-                    .filter(|x| {
-                        x.kind == a.kind
-                            && match kind {
-                                Kind::Renamed => x.owner == a.owner && body(x) == body(&a),
-                                _ => name(x) == name(&a) && x.text == a.text,
-                            }
-                    })
-                    .count();
-                if rivals == 1 {
-                    pairs.push((kind, r, a));
-                    removed[i] = None;
-                    added[*j] = None;
-                }
-            }
-        }
-    }
-    // What changed only because it mentions a renamed element.
-    let renames: Vec<(String, String, String)> = pairs
-        .iter()
-        .filter(|(k, ..)| *k == Kind::Renamed)
-        .map(|(_, r, a)| (r.owner.clone(), name(r), name(a)))
-        .collect();
-    let rewrite = |text: &str, owner: &str| -> String {
-        let mut t = text.to_string();
-        for (o, from, to) in &renames {
-            if o == owner {
-                t = replace_word(&t, from, to);
-            }
-        }
-        t
+    // The element as it was written before.
+    let places: BTreeMap<_, usize> = now.iter().enumerate().map(|(i, e)| (key(e), i)).collect();
+    let was = |e: &Element| written[places[&key(e)]].clone();
+    // A move counts only when it is the only candidate on both sides.
+    let moves = |a: &Element, r: &Element| {
+        a.kind == r.kind && a.owner != r.owner && name(a) == name(r) && a.text == r.text
     };
-    let mut follows: Vec<Vec<Element>> = vec![Vec::new(); pairs.len()];
-    let mut follower = |e: &Element| -> bool {
-        for (n, (k, r, a)) in pairs.iter().enumerate() {
-            if *k == Kind::Renamed && r.owner == e.owner {
-                follows[n].push(e.clone());
-                let _ = a;
-                return true;
-            }
-        }
-        false
-    };
-    let mut kept_changed = Vec::new();
-    for (b, a) in changed {
-        if !renames.is_empty()
-            && rewrite(&b.text, &b.owner) == a.text
-            && b.description.as_deref().map(|d| rewrite(d, &b.owner)) == a.description
-            && follower(&a)
-        {
-            continue;
-        }
-        kept_changed.push((b, a));
-    }
-    // Removed and added elements that only follow a rename (a transition's
-    // id contains its states' names).
-    for slot in removed.iter_mut().filter(|_| !renames.is_empty()) {
-        let Some(r) = slot.clone() else {
+    let mut moved: Vec<(Element, Element)> = Vec::new();
+    for i in 0..removed.len() {
+        let Some(r) = removed[i].clone() else {
             continue;
         };
-        let want = rewrite(&r.text, &r.owner);
-        if let Some(j) = (0..added.len()).find(|&j| {
-            added[j].as_ref().is_some_and(|a| {
-                a.kind == r.kind
-                    && a.owner == r.owner
-                    && a.text == want
-                    && r.description.as_deref().map(|d| rewrite(d, &r.owner)) == a.description
-            })
-        }) {
-            let a = added[j].take().expect("found");
-            if follower(&a) {
-                *slot = None;
-            } else {
-                added[j] = Some(a);
+        if matches!(
+            r.kind,
+            ElementKind::Model | ElementKind::Transition | ElementKind::Class | ElementKind::Enum
+        ) {
+            continue;
+        }
+        let to: Vec<usize> = (0..added.len())
+            .filter(|&j| added[j].as_ref().is_some_and(|a| moves(a, &r)))
+            .collect();
+        if let [j] = to.as_slice() {
+            let a = added[*j].clone().expect("candidate");
+            let alike = |x: &&Element| x.kind == a.kind && name(x) == name(&a) && x.text == a.text;
+            if removed.iter().flatten().filter(alike).count() == 1 {
+                moved.push((r, a));
+                removed[i] = None;
+                added[*j] = None;
             }
         }
     }
-    let mut out = Vec::new();
+    let mut items = Vec::new();
     for e in added.into_iter().flatten() {
-        out.push(Item {
+        items.push(Item {
             kind: Kind::Added,
             sentence: sentence(Kind::Added, None, Some(&e)),
             before: None,
+            base: None,
             after: Some(e),
             follows: Vec::new(),
         });
     }
-    for (b, a) in kept_changed {
-        out.push(Item {
+    for (b, a) in changed {
+        items.push(Item {
             kind: Kind::Changed,
             sentence: sentence(Kind::Changed, Some(&b), Some(&a)),
-            before: Some(b),
+            before: Some(was(&b)),
+            base: Some(b),
             after: Some(a),
             follows: Vec::new(),
         });
     }
-    for ((k, r, a), f) in pairs.into_iter().zip(follows) {
-        let mut s = sentence(k, Some(&r), Some(&a));
-        if !f.is_empty() {
+    let own: BTreeSet<_> = items
+        .iter()
+        .filter_map(|i| i.base.as_ref())
+        .map(key)
+        .collect();
+    let mut told = Vec::new();
+    pairs.sort_by_key(|p| p.0);
+    let heads: BTreeSet<usize> = pairs.iter().map(|p| p.0).collect();
+    for (at, a, follow) in pairs {
+        let r = written[at].clone();
+        // What changes otherwise too is a change of its own, and what is
+        // removed follows nothing.
+        let follows: Vec<Element> = follow
+            .into_iter()
+            .filter(|i| !heads.contains(i) && !own.contains(&key(&now[*i])))
+            .filter_map(|i| place.get(&key(&now[i])).map(|k| after[*k].clone()))
+            .collect();
+        let mut s = sentence(Kind::Renamed, Some(&r), Some(&a));
+        if !follows.is_empty() {
             s += &format!(
                 " ({} {} that mention{} it follow{})",
-                f.len(),
-                if f.len() == 1 { "element" } else { "elements" },
-                if f.len() == 1 { "s" } else { "" },
-                if f.len() == 1 { "s" } else { "" },
+                follows.len(),
+                if follows.len() == 1 {
+                    "element"
+                } else {
+                    "elements"
+                },
+                if follows.len() == 1 { "s" } else { "" },
+                if follows.len() == 1 { "s" } else { "" },
             );
         }
-        out.push(Item {
-            kind: k,
+        told.push(Item {
+            kind: Kind::Renamed,
             sentence: s,
             before: Some(r),
+            base: Some(now[at].clone()),
             after: Some(a),
-            follows: f,
+            follows,
+        });
+    }
+    items.append(&mut told);
+    for (r, a) in moved {
+        items.push(Item {
+            kind: Kind::Moved,
+            sentence: sentence(Kind::Moved, Some(&r), Some(&a)),
+            before: Some(was(&r)),
+            base: Some(r),
+            after: Some(a),
+            follows: Vec::new(),
         });
     }
     for e in removed.into_iter().flatten() {
-        out.push(Item {
+        items.push(Item {
             kind: Kind::Removed,
             sentence: sentence(Kind::Removed, Some(&e), None),
-            before: Some(e),
+            before: Some(was(&e)),
+            base: Some(e),
             after: None,
             follows: Vec::new(),
         });
     }
-    Ok(out)
-}
-
-/// `text` with the word (or words) `from` replaced by `to`, on word
-/// boundaries.
-pub(crate) fn replace_word(text: &str, from: &str, to: &str) -> String {
-    let b = text.as_bytes();
-    let mut out = String::new();
-    let mut last = 0;
-    for (i, _) in text.match_indices(from) {
-        let e = i + from.len();
-        if i < last {
-            continue;
-        }
-        let bounded = (i == 0 || !b[i - 1].is_ascii_alphanumeric())
-            && (e == b.len() || !b[e].is_ascii_alphanumeric());
-        if bounded {
-            out.push_str(&text[last..i]);
-            out.push_str(to);
-            last = e;
-        }
-    }
-    out.push_str(&text[last..]);
-    out
+    Ok(Comparison {
+        old,
+        new,
+        followed: renames.into_iter().last().map_or(old.clone(), |r| r.model),
+        items,
+    })
 }
 
 /// The count of each kind of change, as a badge: `+2 ~1 ⇄1 -1`.

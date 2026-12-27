@@ -212,6 +212,49 @@ fn call(name: &str, args: &Value, seen: &mut Seen) -> std::result::Result<(Strin
             }
             done
         }
+        "apply_all" => {
+            let model = inside(args, "model")?;
+            let texts = args["patches"]
+                .as_array()
+                .filter(|p| !p.is_empty())
+                .ok_or("the argument \"patches\" is required")?;
+            let ws = qed_core::Workspace::on_disk();
+            let mut patches = Vec::new();
+            for p in texts {
+                let p = p.as_str().ok_or("a patch is a text")?;
+                // Each says what the agent had read, when that is known.
+                let written = match seen.0.get(&model) {
+                    Some(read) => qed_core::applying::record(&ws, &model, read, p).ok(),
+                    None => None,
+                };
+                let written = written.as_deref().unwrap_or(p);
+                patches.push(TempPatch::new(written).map_err(|e| e.to_string())?);
+            }
+            let mut a = vec!["apply", &model];
+            a.extend(patches.iter().map(TempPatch::path));
+            a.extend(["--fix", "--format", "markdown"]);
+            if flag("dry_run") {
+                a.push("--dry-run");
+            }
+            let before = std::fs::read_to_string(&model).ok();
+            let (mut text, failed) = qed(&a);
+            if before != std::fs::read_to_string(&model).ok() {
+                // What the agent knows of the model: what it had read, with
+                // those of its patches that are applied, in their order.
+                let applied = |l: &str| {
+                    let mut all = patches.iter();
+                    all.position(|p| l == format!("qed: {}: applied", p.path()))
+                };
+                for i in text.lines().filter_map(applied) {
+                    seen.applies(&model, texts[i].as_str().unwrap_or_default());
+                }
+            }
+            // The files are this server's: a patch is called by its place.
+            for (i, p) in patches.iter().enumerate() {
+                text = text.replace(p.path(), &format!("patch {}", i + 1));
+            }
+            (text, failed)
+        }
         "review" => {
             let model = inside(args, "model")?;
             let patch = TempPatch::new(

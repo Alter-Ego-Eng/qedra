@@ -8,8 +8,9 @@ published yet: build them from the repository.
 
 The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),
-`apply`, `merge`, `review`, `ir_lower`, `lower`, `generate` (`qed gen`), `render`,
-`context` and [`evaluate`](evaluate.md). They are a model,
+`apply`, `apply_all` (`qed apply` with several patches), `merge`, `rebase`, `review`,
+`diff` and `diff_patch` (`qed diff`), `ask`, `ir_lower`, `lower`, `generate`
+(`qed gen`), `render`, `context` and [`evaluate`](evaluate.md). They are a model,
 [`model/self/library.tuml`](../../model/self/library.tuml), from which come the
 [reference of the library](../reference/library.md) and every
 binding.
@@ -181,6 +182,133 @@ The modules of the crate (`checking`, `applying`, `generating`, …) are the
 same work without the limits below, on the caller's thread: what the `qed`
 command itself calls.
 
+## What a change does
+
+`diff(file, text)` compares a model with another text of it, and `diff_patch(file, patch)`
+with what a patch makes of it, as [`qed diff`](review.md#the-review-page) does. The result has the
+review page (`page`), and the changes as data: enough for a program to tell a person what
+changed in words of its own, without reading a sentence of the model.
+
+```python
+stairs = """Model Stairs, version 1.
+
+A Step has:
+  - tread: measure in centimetres from 10 to 60, initially 28
+  - riser: measure in centimetres from 10 to 30, initially 17
+
+Rule "deep enough" for a Step:
+  the tread is at least 28.
+"""
+patch = """Patch for Stairs, version 1.
+
+Replace:
+  Rule "deep enough" for a Step:
+    the tread is at least 30.
+"""
+compared = qedra.Workspace({"stairs.tuml": stairs}).diff_patch("stairs.tuml", patch)
+change = compared.changes[0]
+assert change.alteration is qedra.Alteration.Changed
+assert change.kind is qedra.ElementKind.Rule
+assert change.new.name == "deep enough" and change.new.owner == "Step"
+
+asks = {
+    qedra.Relation.AtLeast: "at least",
+    qedra.Relation.AtMost: "at most",
+    qedra.Relation.More: "more than",
+    qedra.Relation.Less: "less than",
+    qedra.Relation.Equal: "exactly",
+    qedra.Relation.Different: "other than",
+}
+
+
+def told(difference: qedra.Difference) -> str:
+    old, new = difference.old, difference.new
+    if old and new and new.subject and new.relation:
+        words = f"{new.subject} must be {asks[new.relation]} {new.value} {new.unit or ''}"
+        return f"{words.strip()}, it was {old.value}"
+    return f"{difference.name}: {old and old.text} is now {new and new.text}"
+
+
+assert told(change.differences[0]) == (
+    "the tread must be at least 30 centimetres, it was 28"
+)
+assert change.differences[0].effect is qedra.Strictness.Stricter
+```
+
+In TypeScript, `diffPatch`:
+
+```typescript
+import { Relation, Workspace } from "@qedra/core";
+
+const box = new Workspace({
+  "box.tuml":
+    "Model Box, version 1.\n\nA Box has:\n  - depth: measure in metres from 1 to 9\n",
+});
+const { changes } = await box.diffPatch(
+  "box.tuml",
+  "Patch for Box, version 1.\n\nReplace:\n  A Box has:\n    - depth: measure in metres from 1 to 5\n",
+);
+for (const { old, new: now, effect } of changes[0]?.differences ?? []) {
+  if (now?.relation === Relation.AtMost) {
+    // the depth: at most 5 metres, not 9 (Stricter)
+    console.log(
+      `${now.subject}: at most ${now.value} ${now.unit}, not ${old?.value} (${effect})`,
+    );
+  }
+}
+```
+
+A **change** is of one element: what happens to it (`alteration`: added, changed, renamed, moved
+or removed), its `kind`, the element as it was and as it is (`old`, `new`: its
+identifier, its owner, its name, its sentence, its description), the change in a
+sentence, and the [hazards](review.md#hazards). `wording` is true when only a description or
+another name changes, and nothing that holds. What only mentions a renamed element is no change
+of its own: `follows` lists it. The most serious changes come first.
+
+A **difference** is one thing said otherwise of the element, by its `property`. An element has as
+many as differ, and one added or removed has what it says, on one side. Each side is
+`Stated`: its words in the model (`text`), and what they say: `the tread`
+(`subject`) is `AtLeast` (`relation`) `30` (`value`) `centimetres` (`unit`). A number is in
+digits (`-4.5`), whatever the language of your program. `effect` says whether fewer values pass
+(`Stricter`), more (`Looser`), or those that did not (`Opposite`); it is none when that
+cannot be told. After a rename, the old side has the new names, so that the two sides
+differ only in what they ask.
+
+| `property` | Of | What the sides say |
+| --- | --- | --- |
+| `expr` | a rule | each comparison that differs, those of `and`, `or` and `for each` one by one |
+| `guard`, `effect`, `after` | a transition | its condition; the value it sets, by attribute; its delay |
+| `range` | an attribute | its lower and its upper bound, one by one |
+| `initial` | an attribute | the value a new object has |
+| `multiplicity` | an attribute, an end | `optional` or `required`; of a list, the bounds of its number |
+| `type`, `unit`, `decimals`, `sensitivity` | an attribute | the type without its range; the unit; how many decimals; `personal data` or `secret` |
+| `length`, `minimumLength` | an attribute, a kind of text | the most and the fewest `characters` |
+| `value` | a derived value, an object's value | the computation, or the value with its unit |
+| `condition`, `applies`, `weight`, `source` | a preference | as of a rule; the number; the text |
+| `description`, `synonyms` | any | the text; each other name added or removed |
+
+Any other property of qed's [metamodel](self-hosting.md) that differs is told too, by its name, with the words
+of the sentence that differ. What means the same in other words is no change: `reworded` lists
+it, as it was and as it is written.
+
+`diff` does not ask the gate: `apply` says whether it accepts the result.
+
+## Questions
+
+```python
+asked = qedra.Workspace({"stairs.tuml": stairs}).ask(
+    "stairs.tuml", "Which rules read the tread?"
+)
+assert asked.answered
+assert "deep enough" in asked.text
+assert asked.question == "Which rules read the tread of a Step?"  # as it was read
+```
+
+`ask` answers [a question](questions.md) in sentences (`text`) and as data
+(`answer`, a document of its own [schema](../reference/answer.v1.schema.json)). One that is not
+answered says why in `problems`, with the nearest questions as a hint. `limit` is the most
+findings listed.
+
 ## Several writers
 
 `merge(file, base, theirs, takes)` merges the text of that name with another change of the same
@@ -197,6 +325,31 @@ merged = qedra.Workspace({"box.tuml": ours}).merge("box.tuml", base, theirs, [])
 assert merged.verdict is qedra.Verdict.Passes
 assert not merged.conflicts
 assert "depth" in merged.text and "colour" in merged.text
+```
+
+`apply_all(file, patches)` applies patches written on one model together, as `qed apply` does
+with several. One that cannot be held with the others, or that the gate refuses, is
+in `held` with its problems and the places of those it is at odds with, and holds nothing up.
+`rebase(file, patch, base)` writes a patch anew for the model as it is; `base` may
+be empty when the patch says what it was written against.
+
+```python
+def adding(rule: str, condition: str) -> str:
+    head = "Patch for Stairs, version 1.\n\nAdd:\n"
+    return f'{head}  Rule "{rule}" for a Step:\n    {condition}.\n'
+
+
+done = qedra.Workspace({"stairs.tuml": stairs}).apply_all(
+    "stairs.tuml",
+    [
+        adding("not too high", "the riser is at most 20"),
+        adding("flat", "the riser is at most 12"),  # A new step has 17.
+    ],
+)
+assert done.verdict is qedra.Verdict.Passes
+assert list(done.applied) == [0]
+assert done.held[0].patch == 1
+assert done.held[0].problems[0].rule == "R.InitialRule"
 ```
 
 ## Problems and failures

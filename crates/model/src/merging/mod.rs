@@ -135,8 +135,70 @@ pub fn relied(base: &str, patch: &str, used: &[Model]) -> BTreeSet<String> {
 /// new one.
 pub fn renamed(before: &Model, after: &Model) -> Result<Vec<(String, String)>, Error> {
     let after = flat(after).map_err(text_error)?;
-    let (found, _) = renames::all(before, &after).map_err(text_error)?;
+    let found = renames::all(before, &after).map_err(text_error)?;
     Ok(found.into_iter().map(|r| (r.old, r.new)).collect())
+}
+
+/// An element renamed between two states of a model.
+#[derive(Debug, Clone)]
+pub struct Renamed {
+    pub old: String,
+    pub new: String,
+    /// The state before, with this rename and those found before it followed
+    /// wherever they are named.
+    pub model: Model,
+}
+
+/// The elements renamed between two states of a model, as a person is told
+/// them: a merge follows more ([`renamed`]), such as a name whose description
+/// changed too.
+pub fn renames_told(before: &Model, after: &Model) -> Result<Vec<Renamed>, Error> {
+    let after = flat(after).map_err(text_error)?;
+    let found = renames::each(before, &after, true).map_err(text_error)?;
+    let found = found.into_iter().map(|(r, model)| Renamed {
+        old: r.old,
+        new: r.new,
+        model,
+    });
+    Ok(found.collect())
+}
+
+/// A property that an element of two states of a model has otherwise.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Altered {
+    /// The class of the metamodel the element is of.
+    pub class: String,
+    pub element: String,
+    /// As the metamodel calls it.
+    pub property: String,
+    /// Whether it holds the identifiers of other elements.
+    pub names: bool,
+    pub before: serde_json::Value,
+    pub after: serde_json::Value,
+}
+
+/// Every property that differs between two states of a model, of the elements
+/// both have: those the metamodel gives them, so that none is forgotten.
+pub fn altered(before: &Model, after: &Model) -> Result<Vec<Altered>, Error> {
+    let (b, a) = (
+        flat(before).map_err(text_error)?,
+        flat(after).map_err(text_error)?,
+    );
+    let of = changes(&b, &a).into_iter().filter_map(|c| match c.what {
+        What::Property(property) => Some(Altered {
+            class: a[&c.key].class.clone(),
+            element: a[&c.key].element.clone(),
+            before: b[&c.key].properties[&property].clone(),
+            after: a[&c.key].properties[&property].clone(),
+            names: matches!(
+                shape::references()[&a[&c.key].class].get(&property),
+                Some(shape::Holds::Id { .. })
+            ),
+            property,
+        }),
+        _ => None,
+    });
+    Ok(of.collect())
 }
 
 /// Merge `ours` and `theirs`, both changed from `base`. `used` are the
@@ -294,7 +356,7 @@ fn followed(
     takes: &Takes,
     notes: &mut Vec<String>,
 ) -> Result<Followed, Error> {
-    let found = |s: &Version| renames::all(&was.model, &s.flat).map(|(r, _)| r);
+    let found = |s: &Version| renames::all(&was.model, &s.flat);
     let mut all = [
         found(&sides[0]).map_err(text_error)?,
         found(&sides[1]).map_err(text_error)?,
@@ -444,9 +506,12 @@ fn kind(class: &str) -> String {
 }
 
 /// A property as people say it.
-fn property(p: &str) -> String {
+pub fn property(p: &str) -> String {
     match p {
         "expr" => "condition".into(),
+        "initial" => "initial value".into(),
+        "effect" => "effects".into(),
+        "textMaximum" => "most characters of a text".into(),
         "attrs" => "attributes".into(),
         "invariants" => "rules".into(),
         "statemachine" => "state machine".into(),
@@ -563,7 +628,7 @@ fn declarations(conflicts: &[Conflict], cuts: [&Cut; 3]) -> BTreeSet<String> {
 }
 
 /// Whether a property only says something, and changes nothing that holds.
-fn said(p: &str) -> bool {
+pub fn said(p: &str) -> bool {
     matches!(p, "description" | "synonyms" | "readings")
 }
 

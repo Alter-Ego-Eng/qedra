@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 use qed_model::ir::Model;
 use qed_model::tuml::{self, Element, ElementKind, PrintError};
 
-use crate::changes::{Item, Kind, badge, change_set};
+use crate::changes::{Comparison, Item, Kind, badge, compare};
+use crate::risk::Hazard;
 
 /// ANSI styles, or none.
 struct Paint(bool);
@@ -97,21 +98,31 @@ fn inline(p: &Paint, before: &str, after: &str) -> String {
 
 /// The review of a change for a terminal, `max` columns wide.
 pub fn review(old: &Model, new: &Model, color: bool, max: usize) -> Result<String, PrintError> {
+    let c = compare(old, new)?;
+    review_of(&c, &crate::risk::hazards(&c), color, max)
+}
+
+/// [`review`] of states compared already, with their hazards.
+pub fn review_of(
+    c: &Comparison<'_>,
+    hazards: &[Hazard],
+    color: bool,
+    max: usize,
+) -> Result<String, PrintError> {
+    let (old, new, items) = (c.old, c.new, &c.items);
     let p = Paint(color);
-    let items = change_set(old, new)?;
     let mut out = format!(
         "{}  {}\n",
         p.on("1", &format!("{}, version {}", new.name, new.version)),
-        p.on("1", &badge(&items))
+        p.on("1", &badge(items))
     );
     if items.is_empty() {
         return Ok(out);
     }
-    let hazards = crate::risk::hazards(old, new, &items)?;
     if !crate::risk::off() {
-        out += &format!("{}\n", p.on("1", &crate::risk::summary(&hazards)));
+        out += &format!("{}\n", p.on("1", &crate::risk::summary(hazards)));
     }
-    for h in &hazards {
+    for h in hazards {
         out += &format!(
             "  {} {}: {}\n",
             h.category.icon(),
@@ -125,7 +136,7 @@ pub fn review(old: &Model, new: &Model, color: bool, max: usize) -> Result<Strin
         }
     }
     out += &format!("{}\n", p.on("1", "Changes"));
-    for i in crate::risk::review_order(&items, &hazards)
+    for i in crate::risk::review_order(items, hazards)
         .into_iter()
         .map(|k| &items[k])
     {
@@ -134,7 +145,7 @@ pub fn review(old: &Model, new: &Model, color: bool, max: usize) -> Result<Strin
     // Marks by element id, on both sides.
     let mut after: BTreeMap<String, &Item> = BTreeMap::new();
     let mut before: BTreeMap<String, &Item> = BTreeMap::new();
-    for i in &items {
+    for i in items {
         if let Some(a) = &i.after {
             after.insert(a.id.clone(), i);
         }
@@ -150,7 +161,7 @@ pub fn review(old: &Model, new: &Model, color: bool, max: usize) -> Result<Strin
     let new_elements = tuml::elements(new)?;
     // Owners touched, in the order of the new model, then removed ones.
     let mut owners: Vec<String> = Vec::new();
-    for i in &items {
+    for i in items {
         for e in i.after.iter().chain(&i.before) {
             if !e.owner.is_empty() && !owners.contains(&e.owner) {
                 owners.push(e.owner.clone());

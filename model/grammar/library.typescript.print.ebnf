@@ -41,7 +41,7 @@ parameter returns Parameter =
       name=CAMEL_NAME ? glue ? ":" shape=#Many base=#TextValue "readonly string[] = []"
     | name=CAMEL_NAME ? glue ? ":" base=#TextValue "string"
     | name=CAMEL_NAME ? glue ? ":" base=#TruthValue "boolean = false"
-    | name=CAMEL_NAME ? glue ? ":" base=#Integer "number"
+    | name=CAMEL_NAME ? glue ? ":" base=#Integer "number = 0"
     | name=CAMEL_NAME ? glue ? ":" base=#Data "runtime.Facts"
     | name=CAMEL_NAME ? glue ? ":" base=#Named "results." ? glue ? named=WORD ;
 

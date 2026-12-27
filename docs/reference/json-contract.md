@@ -82,6 +82,8 @@ same object, byte for byte, as the `json` of its results.
   others have changed the model since the patch was written, and both changes are kept.
   With several patches, `apply` gives `patches`, those applied, and `held`, the others:
   `{"patch", "with", "problems", "conflicts"}`, `with` the patches it does not hold with.
+- `diff`: a refusal only (a model or a patch that does not read). What
+  changes has [an object of its own](../guide/review.md#for-tools).
 - `evaluate`: what [facts](../guide/evaluate.md) give on the rules.
   `misfits`, the facts that do not fit the model, each `{"object",
   "feature", "rule", "message"}`; `judgements`, one per object and rule or

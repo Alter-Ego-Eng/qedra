@@ -9,6 +9,7 @@
 use std::sync::LazyLock;
 
 use crate::instances::Datum;
+use crate::ir::{Attribute, BinaryOp, Derived, Expr, Function, Operation};
 use crate::types::Unit;
 
 /// The features of a unit's dimension, in the order of the IR.
@@ -304,6 +305,89 @@ pub fn phrase_len(words: &[String]) -> Option<usize> {
 /// The product of two units, unnamed.
 pub fn times(a: &Unit, b: &Unit) -> Option<Unit> {
     combine(a, b, 1, String::new())
+}
+
+/// Where a value's unit is looked up: the elements of a model by id.
+pub trait Declared {
+    fn attribute(&self, id: &str) -> Option<&Attribute>;
+    fn derived(&self, id: &str) -> Option<&Derived>;
+    fn operation(&self, id: &str) -> Option<&Operation>;
+}
+
+/// The unit of what a name in scope holds (a parameter, `each reading`).
+pub type InScope<'f, 'a> = &'f dyn Fn(&str) -> Option<&'a Unit>;
+
+/// The unit a value is written in, when it is one an element declares.
+pub fn of<'a>(e: &'a Expr, model: &'a dyn Declared, names: InScope<'_, 'a>) -> Option<&'a Unit> {
+    let attr = |id: &str| model.attribute(id)?.unit.as_ref();
+    match e {
+        Expr::AttrRef { attr: a } | Expr::Before { attr: a } | Expr::Member { attr: a, .. } => {
+            attr(a)
+        }
+        Expr::Sum { list } | Expr::Extreme { list, .. } | Expr::EndOf { list, .. } => attr(list),
+        Expr::ParamRef { name } => names(name),
+        Expr::Unary { operand, .. } => of(operand, model, names),
+        Expr::Binary {
+            op: BinaryOp::Add | BinaryOp::Sub,
+            lhs,
+            rhs,
+        } => of(lhs, model, names).or_else(|| of(rhs, model, names)),
+        Expr::Convert { unit, .. } => Some(unit),
+        _ => None,
+    }
+}
+
+/// The unit of a value in words, that of a product or a quotient included
+/// (`metres divided by seconds`); none for a plain number.
+pub fn name_of<'a>(e: &'a Expr, model: &'a dyn Declared, names: InScope<'_, 'a>) -> Option<String> {
+    if let Some(u) = of(e, model, names) {
+        return Some(u.name.clone()).filter(|n| !n.is_empty());
+    }
+    let name = |x: &'a Expr| name_of(x, model, names);
+    let either = |a: &'a Expr, b: &'a Expr| name(a).or_else(|| name(b));
+    match e {
+        Expr::Formula { body: x }
+        | Expr::Unary { operand: x, .. }
+        | Expr::Accumulate { value: x, .. }
+        | Expr::LinkedSum { value: x, .. } => name(x),
+        // Its value sees no name of the condition it is in.
+        Expr::DerivedRef { derived } => name_of(&model.derived(derived)?.value, model, &|_| None),
+        Expr::Invoke { operation, .. } => {
+            let unit = model.operation(operation)?.result.unit.as_ref();
+            unit.map(|u| u.name.clone())
+        }
+        Expr::Choice { chosen, other, .. } => either(chosen, other),
+        Expr::Apply {
+            function:
+                Function::Abs | Function::Min | Function::Max | Function::Floor | Function::Ceiling,
+            argument,
+            ..
+        } => name(argument),
+        Expr::Binary { op, lhs, rhs } => match op {
+            BinaryOp::Add | BinaryOp::Sub => either(lhs, rhs),
+            BinaryOp::Mul => match (name(lhs), name(rhs)) {
+                (Some(a), Some(b)) => Some(format!("{a} times {b}")),
+                (a, b) => a.or(b),
+            },
+            BinaryOp::Div => match (name(lhs), name(rhs)) {
+                (Some(a), Some(b)) if a == b => None,
+                (Some(a), Some(b)) => Some(format!("{a} divided by {b}")),
+                (None, Some(b)) => Some(format!("one divided by {b}")),
+                (a, None) => a,
+            },
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The unit two values are compared in: the shorter name of one unit,
+/// `square metres` rather than `metres times metres`.
+pub fn shorter(a: Option<String>, b: Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(if b.len() < a.len() { b } else { a }),
+        (a, b) => a.or(b),
+    }
 }
 
 /// The model with every conversion (`the width in millimetres`) replaced by

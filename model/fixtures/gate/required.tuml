@@ -1,0 +1,40 @@
+Model Lofts, version 1.
+> Rules that make an optional value required (`R.Required`), and rules that
+> do not.
+
+A Place has:
+  - name: text
+  - level: optional integer from 0 to 12
+  - pet: optional reference to Pet
+
+Rule "above the ground" for a Place:
+  the level is at least 1.
+> Reported: no place can be without a level.
+
+Rule "low" for a Place:
+  the level is absent or the level is at most 9.
+> Not reported: it says what holds without one.
+
+Rule "a pet lives below" for a Place:
+  the pet is absent or the level is at most 3.
+> Not reported: a place without a pet needs no level.
+
+A Pet has:
+  - age: integer from 0 to 30
+
+A Loft is a kind of Place and has:
+  - height: optional measure in metres from 1 to 9
+  - windows: optional integer from 0 to 20
+  - doors: optional integer from 0 to 9, initially 1
+
+Rule "high up" for a Loft:
+  the level is at least 3.
+> Not reported: a loft asks for more than what it is a kind of.
+
+Rule "airy" for a Loft:
+  the height in centimetres is at least 250 and not (the windows is less than 2).
+> Reported of the height only: `not` holds of windows not given.
+
+Rule "one door" for a Loft:
+  the doors is at least 1.
+> Not reported: a new loft has a door.

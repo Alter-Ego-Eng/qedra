@@ -187,8 +187,8 @@ answer, not the model.
 [JSON contract](../reference/json-contract.md), with the canonical question,
 the corrections and the answer; the answer's schema is
 [`answer.v1.schema.json`](../reference/answer.v1.schema.json). In Rust, the
-[library](library.md)'s `qed_core::asking::ask` gives the same as data on
-texts held in memory; under it, `qed_ask::ask` takes any evaluator.
+[library](library.md#questions)'s `ask` gives the same as data on
+texts held in memory, as in Python and JavaScript; under it, `qed_ask::ask` takes any evaluator.
 
 A question is at most 2000 characters on one line and may come from
 anywhere: it only ever selects sentences of the model, and runs nothing.

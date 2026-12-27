@@ -254,9 +254,7 @@ fn documents_keep_their_text_around_the_tables() {
     let doc = "# T\n\n<!-- qed tools -->\nold\n<!-- end qed tools -->\n\nafter\n";
     let new = update_docs(doc).unwrap();
     assert!(new.starts_with("# T\n\n<!-- qed tools -->\n| Tool | Does |\n"));
-    assert!(
-        new.ends_with("in far fewer tokens than the model |\n<!-- end qed tools -->\n\nafter\n")
-    );
+    assert!(new.ends_with("are told and hold up no other |\n<!-- end qed tools -->\n\nafter\n"));
     assert_eq!(update_docs(&new).unwrap(), new);
 }
 
@@ -280,8 +278,10 @@ fn the_library_has_the_words_of_the_commands() {
     let words = |name: &str| qed_model::tuml::names::words(name);
     for o in &library.operations {
         let name = words(&o.name);
-        // `check all` is `qed check DIR`.
+        // `check all` is `qed check DIR`, and `diff patch` is `qed diff
+        // --patch`.
         let name = name.strip_suffix(" all").unwrap_or(&name);
+        let name = name.strip_suffix(" patch").unwrap_or(name);
         assert!(
             commands().iter().any(|c| c.command.words == name)
                 || tools().iter().any(|t| t.name == name),

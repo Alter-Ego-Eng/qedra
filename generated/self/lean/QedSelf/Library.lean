@@ -134,6 +134,8 @@ inductive Metamodel where
   | Transformation
   /-- A platform-specific model. -/
   | Platform
+  /-- The answer to a question. -/
+  | Answer
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Metamodel where
@@ -142,6 +144,7 @@ instance : ToJson Metamodel where
     | .Target => .str "Target"
     | .Transformation => .str "Transformation"
     | .Platform => .str "Platform"
+    | .Answer => .str "Answer"
 
 instance : FromJson Metamodel where
   fromJson?
@@ -149,11 +152,12 @@ instance : FromJson Metamodel where
     | .str "Target" => .ok .Target
     | .str "Transformation" => .ok .Transformation
     | .str "Platform" => .ok .Platform
+    | .str "Answer" => .ok .Answer
     | _ => .error "expected a Metamodel"
 
 /-- Every value, in the order of the model. -/
 def Metamodel.all : _root_.List Metamodel :=
-  [.Qed, .Target, .Transformation, .Platform]
+  [.Qed, .Target, .Transformation, .Platform, .Answer]
 
 /-- The value's name in the model. -/
 def Metamodel.name : Metamodel → _root_.String
@@ -161,6 +165,7 @@ def Metamodel.name : Metamodel → _root_.String
   | .Target => "Target"
   | .Transformation => "Transformation"
   | .Platform => "Platform"
+  | .Answer => "Answer"
 
 /-- The value's description in the model (empty if it has none). -/
 def Metamodel.description : Metamodel → _root_.String
@@ -168,6 +173,7 @@ def Metamodel.description : Metamodel → _root_.String
   | .Target => "The conventions of a target language."
   | .Transformation => "A transformation of models."
   | .Platform => "A platform-specific model."
+  | .Answer => "The answer to a question."
 
 /-- Why a call gave no result. What is wrong with a text is never a failure:
   it is a problem of the result. -/
@@ -376,6 +382,301 @@ def Cause.description : Cause → _root_.String
   | .TooMuchWork => "The rule takes more steps than the settings allow."
   | .NoValue => "What the rule computes has no exact value: a division by zero, a\nroot, a number beyond 128 bits."
   | .NotDefined => "The rule calls an operation the model does not define, or takes\nparameters, which facts do not give."
+
+/-- What a change does to an element. -/
+inductive Alteration where
+  /-- It was not there. -/
+  | Added
+  /-- It says something else. -/
+  | Changed
+  /-- The same element under another name. What only mentions it follows. -/
+  | Renamed
+  /-- The same element in another class. -/
+  | Moved
+  /-- It is no longer there. -/
+  | Removed
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Alteration where
+  toJson
+    | .Added => .str "Added"
+    | .Changed => .str "Changed"
+    | .Renamed => .str "Renamed"
+    | .Moved => .str "Moved"
+    | .Removed => .str "Removed"
+
+instance : FromJson Alteration where
+  fromJson?
+    | .str "Added" => .ok .Added
+    | .str "Changed" => .ok .Changed
+    | .str "Renamed" => .ok .Renamed
+    | .str "Moved" => .ok .Moved
+    | .str "Removed" => .ok .Removed
+    | _ => .error "expected a Alteration"
+
+/-- Every value, in the order of the model. -/
+def Alteration.all : _root_.List Alteration :=
+  [.Added, .Changed, .Renamed, .Moved, .Removed]
+
+/-- The value's name in the model. -/
+def Alteration.name : Alteration → _root_.String
+  | .Added => "Added"
+  | .Changed => "Changed"
+  | .Renamed => "Renamed"
+  | .Moved => "Moved"
+  | .Removed => "Removed"
+
+/-- The value's description in the model (empty if it has none). -/
+def Alteration.description : Alteration → _root_.String
+  | .Added => "It was not there."
+  | .Changed => "It says something else."
+  | .Renamed => "The same element under another name. What only mentions it follows."
+  | .Moved => "The same element in another class."
+  | .Removed => "It is no longer there."
+
+/-- What kind of element of a model a change is about. -/
+inductive ElementKind where
+  /-- Its name, its version, the models it uses, or a rule for all its
+    texts. -/
+  | WholeModel
+  /-- An enumeration (`A Level is one of: …`). -/
+  | Enumeration
+  /-- A kind of text (`A RunId is text written as …`). -/
+  | TextKind
+  /-- A value of an enumeration. -/
+  | Choice
+  /-- A class (`A Step has:`), or how it is declared. -/
+  | Class
+  /-- An attribute (`- tread: …`). -/
+  | Attribute
+  /-- A value computed from others (`The area of a Room is …`). -/
+  | DerivedValue
+  /-- A rule. -/
+  | Rule
+  /-- A state machine. -/
+  | StateMachine
+  /-- A state. -/
+  | State
+  /-- What an event does in a state. -/
+  | Transition
+  /-- An association, or how it is read. -/
+  | Association
+  /-- An end of an association. -/
+  | AssociationEnd
+  /-- An operation. -/
+  | Operation
+  /-- A query. -/
+  | Query
+  /-- A requirement. -/
+  | Requirement
+  /-- An element defined in code. -/
+  | CodeElement
+  /-- An object the model gives (`The Room Galley has:`). -/
+  | Instance
+  /-- A value or a link written for an instance. -/
+  | InstanceValue
+  /-- A preference. -/
+  | Preference
+  /-- Who has rights. -/
+  | Actor
+  /-- What an actor may do. -/
+  | Right
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ElementKind where
+  toJson
+    | .WholeModel => .str "WholeModel"
+    | .Enumeration => .str "Enumeration"
+    | .TextKind => .str "TextKind"
+    | .Choice => .str "Choice"
+    | .Class => .str "Class"
+    | .Attribute => .str "Attribute"
+    | .DerivedValue => .str "DerivedValue"
+    | .Rule => .str "Rule"
+    | .StateMachine => .str "StateMachine"
+    | .State => .str "State"
+    | .Transition => .str "Transition"
+    | .Association => .str "Association"
+    | .AssociationEnd => .str "AssociationEnd"
+    | .Operation => .str "Operation"
+    | .Query => .str "Query"
+    | .Requirement => .str "Requirement"
+    | .CodeElement => .str "CodeElement"
+    | .Instance => .str "Instance"
+    | .InstanceValue => .str "InstanceValue"
+    | .Preference => .str "Preference"
+    | .Actor => .str "Actor"
+    | .Right => .str "Right"
+
+instance : FromJson ElementKind where
+  fromJson?
+    | .str "WholeModel" => .ok .WholeModel
+    | .str "Enumeration" => .ok .Enumeration
+    | .str "TextKind" => .ok .TextKind
+    | .str "Choice" => .ok .Choice
+    | .str "Class" => .ok .Class
+    | .str "Attribute" => .ok .Attribute
+    | .str "DerivedValue" => .ok .DerivedValue
+    | .str "Rule" => .ok .Rule
+    | .str "StateMachine" => .ok .StateMachine
+    | .str "State" => .ok .State
+    | .str "Transition" => .ok .Transition
+    | .str "Association" => .ok .Association
+    | .str "AssociationEnd" => .ok .AssociationEnd
+    | .str "Operation" => .ok .Operation
+    | .str "Query" => .ok .Query
+    | .str "Requirement" => .ok .Requirement
+    | .str "CodeElement" => .ok .CodeElement
+    | .str "Instance" => .ok .Instance
+    | .str "InstanceValue" => .ok .InstanceValue
+    | .str "Preference" => .ok .Preference
+    | .str "Actor" => .ok .Actor
+    | .str "Right" => .ok .Right
+    | _ => .error "expected a ElementKind"
+
+/-- Every value, in the order of the model. -/
+def ElementKind.all : _root_.List ElementKind :=
+  [.WholeModel, .Enumeration, .TextKind, .Choice, .Class, .Attribute, .DerivedValue, .Rule, .StateMachine, .State, .Transition, .Association, .AssociationEnd, .Operation, .Query, .Requirement, .CodeElement, .Instance, .InstanceValue, .Preference, .Actor, .Right]
+
+/-- The value's name in the model. -/
+def ElementKind.name : ElementKind → _root_.String
+  | .WholeModel => "WholeModel"
+  | .Enumeration => "Enumeration"
+  | .TextKind => "TextKind"
+  | .Choice => "Choice"
+  | .Class => "Class"
+  | .Attribute => "Attribute"
+  | .DerivedValue => "DerivedValue"
+  | .Rule => "Rule"
+  | .StateMachine => "StateMachine"
+  | .State => "State"
+  | .Transition => "Transition"
+  | .Association => "Association"
+  | .AssociationEnd => "AssociationEnd"
+  | .Operation => "Operation"
+  | .Query => "Query"
+  | .Requirement => "Requirement"
+  | .CodeElement => "CodeElement"
+  | .Instance => "Instance"
+  | .InstanceValue => "InstanceValue"
+  | .Preference => "Preference"
+  | .Actor => "Actor"
+  | .Right => "Right"
+
+/-- The value's description in the model (empty if it has none). -/
+def ElementKind.description : ElementKind → _root_.String
+  | .WholeModel => "Its name, its version, the models it uses, or a rule for all its\ntexts."
+  | .Enumeration => "An enumeration (`A Level is one of: …`)."
+  | .TextKind => "A kind of text (`A RunId is text written as …`)."
+  | .Choice => "A value of an enumeration."
+  | .Class => "A class (`A Step has:`), or how it is declared."
+  | .Attribute => "An attribute (`- tread: …`)."
+  | .DerivedValue => "A value computed from others (`The area of a Room is …`)."
+  | .Rule => "A rule."
+  | .StateMachine => "A state machine."
+  | .State => "A state."
+  | .Transition => "What an event does in a state."
+  | .Association => "An association, or how it is read."
+  | .AssociationEnd => "An end of an association."
+  | .Operation => "An operation."
+  | .Query => "A query."
+  | .Requirement => "A requirement."
+  | .CodeElement => "An element defined in code."
+  | .Instance => "An object the model gives (`The Room Galley has:`)."
+  | .InstanceValue => "A value or a link written for an instance."
+  | .Preference => "A preference."
+  | .Actor => "Who has rights."
+  | .Right => "What an actor may do."
+
+/-- What a change of a bound or a condition does to what it lets through. -/
+inductive Strictness where
+  /-- Fewer values pass. -/
+  | Stricter
+  /-- More values pass. -/
+  | Looser
+  /-- What passed no longer does, and what did not does. -/
+  | Opposite
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Strictness where
+  toJson
+    | .Stricter => .str "Stricter"
+    | .Looser => .str "Looser"
+    | .Opposite => .str "Opposite"
+
+instance : FromJson Strictness where
+  fromJson?
+    | .str "Stricter" => .ok .Stricter
+    | .str "Looser" => .ok .Looser
+    | .str "Opposite" => .ok .Opposite
+    | _ => .error "expected a Strictness"
+
+/-- Every value, in the order of the model. -/
+def Strictness.all : _root_.List Strictness :=
+  [.Stricter, .Looser, .Opposite]
+
+/-- The value's name in the model. -/
+def Strictness.name : Strictness → _root_.String
+  | .Stricter => "Stricter"
+  | .Looser => "Looser"
+  | .Opposite => "Opposite"
+
+/-- The value's description in the model (empty if it has none). -/
+def Strictness.description : Strictness → _root_.String
+  | .Stricter => "Fewer values pass."
+  | .Looser => "More values pass."
+  | .Opposite => "What passed no longer does, and what did not does."
+
+/-- What a hazard puts at stake, the most serious first. -/
+inductive Stake where
+  /-- A rule, a condition or a right that protected something is changed. -/
+  | Safety
+  /-- Stored values must be converted, or are lost. -/
+  | Data
+  /-- Whoever calls the system sees another interface. -/
+  | Interface
+  /-- What happens on an event changes. -/
+  | Behaviour
+  /-- Targets of fixed size need more memory. -/
+  | Resources
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Stake where
+  toJson
+    | .Safety => .str "Safety"
+    | .Data => .str "Data"
+    | .Interface => .str "Interface"
+    | .Behaviour => .str "Behaviour"
+    | .Resources => .str "Resources"
+
+instance : FromJson Stake where
+  fromJson?
+    | .str "Safety" => .ok .Safety
+    | .str "Data" => .ok .Data
+    | .str "Interface" => .ok .Interface
+    | .str "Behaviour" => .ok .Behaviour
+    | .str "Resources" => .ok .Resources
+    | _ => .error "expected a Stake"
+
+/-- Every value, in the order of the model. -/
+def Stake.all : _root_.List Stake :=
+  [.Safety, .Data, .Interface, .Behaviour, .Resources]
+
+/-- The value's name in the model. -/
+def Stake.name : Stake → _root_.String
+  | .Safety => "Safety"
+  | .Data => "Data"
+  | .Interface => "Interface"
+  | .Behaviour => "Behaviour"
+  | .Resources => "Resources"
+
+/-- The value's description in the model (empty if it has none). -/
+def Stake.description : Stake → _root_.String
+  | .Safety => "A rule, a condition or a right that protected something is changed."
+  | .Data => "Stored values must be converted, or are lost."
+  | .Interface => "Whoever calls the system sees another interface."
+  | .Behaviour => "What happens on an event changes."
+  | .Resources => "Targets of fixed size need more memory."
 
 /-- Why a call gave no result. -/
 structure Failure where
@@ -1126,6 +1427,377 @@ instance : FromJson Evaluated where
       judgements := (← j.getWith (Json.toArray fromJson?) "judgements"),
       json := (← j.getWith fromJson? "json") }
 
+/-- What a model says of one thing: a bound, a comparison or a value. Of
+  `the tread is at least 28`, the subject is `the tread`, the relation
+  `AtLeast` and the value `28`. -/
+structure Stated where
+  /-- In the words of the model. -/
+  text : String
+  /-- What is compared or bounded, in the words of the model; none for what
+    compares nothing. -/
+  subject : Option String
+  /-- The attribute, the derived value or the end the subject is, by its
+    identifier (`Step.tread`), when it is one. -/
+  feature : Option String
+  /-- What is asked of the subject; none for what compares nothing. -/
+  relation : Option Relation
+  /-- The value, or the bound: a number in digits (`-4.5`), a text without
+    its quotes, a value of an enumeration by its name, or a computation in
+    the words of the model. None for a condition that compares nothing. -/
+  value : Option String
+  /-- The unit of the value (`centimetres`). -/
+  unit : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Stated where
+  toJson x := .obj #[
+    ("text", toJson x.text),
+    ("subject", (Json.ofOption toJson) x.subject),
+    ("feature", (Json.ofOption toJson) x.feature),
+    ("relation", (Json.ofOption toJson) x.relation),
+    ("value", (Json.ofOption toJson) x.value),
+    ("unit", (Json.ofOption toJson) x.unit)]
+
+instance : FromJson Stated where
+  fromJson? j := do
+    return {
+      text := (← j.getWith fromJson? "text"),
+      subject := (← j.getWith (Json.toOption fromJson?) "subject"),
+      feature := (← j.getWith (Json.toOption fromJson?) "feature"),
+      relation := (← j.getWith (Json.toOption fromJson?) "relation"),
+      value := (← j.getWith (Json.toOption fromJson?) "value"),
+      unit := (← j.getWith (Json.toOption fromJson?) "unit") }
+
+/-- One thing said otherwise of an element: a bound of its range, a
+  comparison of its condition, its default value. -/
+structure Difference where
+  /-- What is said, by its name in the metamodel (`range`, `initial`,
+    `multiplicity`, `expr`, `description`); the guide lists them. -/
+  property : String
+  /-- The same in words (`condition` for `expr`). -/
+  name : String
+  /-- None: nothing was said. -/
+  old : Option Stated
+  /-- None: nothing is said any more. -/
+  new : Option Stated
+  /-- None: it cannot be told, or the question makes no sense. -/
+  effect : Option Strictness
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Difference where
+  toJson x := .obj #[
+    ("property", toJson x.property),
+    ("name", toJson x.name),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new),
+    ("effect", (Json.ofOption toJson) x.effect)]
+
+instance : FromJson Difference where
+  fromJson? j := do
+    return {
+      property := (← j.getWith fromJson? "property"),
+      name := (← j.getWith fromJson? "name"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new"),
+      effect := (← j.getWith (Json.toOption fromJson?) "effect") }
+
+/-- An element of a model, as the model writes it. -/
+structure Element where
+  /-- Its identifier (`Step.deepEnough`). -/
+  id : String
+  /-- The declaration it is a part of (`Step`); none for a declaration. -/
+  owner : Option String
+  /-- As the model writes it (`deep enough`). -/
+  name : String
+  /-- Its sentence, without its description. -/
+  text : String
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Element where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("owner", (Json.ofOption toJson) x.owner),
+    ("name", toJson x.name),
+    ("text", toJson x.text),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson Element where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      owner := (← j.getWith (Json.toOption fromJson?) "owner"),
+      name := (← j.getWith fromJson? "name"),
+      text := (← j.getWith fromJson? "text"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- What someone who reads a change must check. -/
+structure Hazard where
+  stake : Stake
+  sentence : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Hazard where
+  toJson x := .obj #[
+    ("stake", toJson x.stake),
+    ("sentence", toJson x.sentence)]
+
+instance : FromJson Hazard where
+  fromJson? j := do
+    return {
+      stake := (← j.getWith fromJson? "stake"),
+      sentence := (← j.getWith fromJson? "sentence") }
+
+/-- What happens to one element. -/
+structure Change where
+  alteration : Alteration
+  kind : ElementKind
+  /-- None: it is added. -/
+  old : Option Element
+  /-- None: it is removed. -/
+  new : Option Element
+  /-- The change in a sentence, as the review page says it. -/
+  sentence : String
+  /-- Whether only what is told to people changes, and nothing that holds:
+    a description, another name. -/
+  wording : Bool
+  /-- What is said otherwise. Of an element added or removed, what it says. -/
+  differences : Array Difference
+  /-- The elements that change only because they mention one that is
+    renamed, by identifier. -/
+  follows : Array String
+  hazards : Array Hazard
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Change where
+  toJson x := .obj #[
+    ("alteration", toJson x.alteration),
+    ("kind", toJson x.kind),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new),
+    ("sentence", toJson x.sentence),
+    ("wording", toJson x.wording),
+    ("differences", (Json.ofArray toJson) x.differences),
+    ("follows", (Json.ofArray toJson) x.follows),
+    ("hazards", (Json.ofArray toJson) x.hazards)]
+
+instance : FromJson Change where
+  fromJson? j := do
+    return {
+      alteration := (← j.getWith fromJson? "alteration"),
+      kind := (← j.getWith fromJson? "kind"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new"),
+      sentence := (← j.getWith fromJson? "sentence"),
+      wording := (← j.getWith fromJson? "wording"),
+      differences := (← j.getWith (Json.toArray fromJson?) "differences"),
+      follows := (← j.getWith (Json.toArray fromJson?) "follows"),
+      hazards := (← j.getWith (Json.toArray fromJson?) "hazards") }
+
+/-- A declaration written in other words that mean the same. -/
+structure Rewording where
+  /-- Its first line in the canonical form (`A Pump has:`). -/
+  declaration : String
+  old : String
+  new : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Rewording where
+  toJson x := .obj #[
+    ("declaration", toJson x.declaration),
+    ("old", toJson x.old),
+    ("new", toJson x.new)]
+
+instance : FromJson Rewording where
+  fromJson? j := do
+    return {
+      declaration := (← j.getWith fromJson? "declaration"),
+      old := (← j.getWith fromJson? "old"),
+      new := (← j.getWith fromJson? "new") }
+
+/-- What changes between two states of a model. -/
+structure Compared where
+  /-- Whether both read, and the patch applies. -/
+  reads : Bool
+  problems : Array Problem
+  /-- The most serious first, those that concern one another together.
+    Moving text around is no change. -/
+  changes : Array Change
+  /-- What is written otherwise, and is no change. -/
+  reworded : Array Rewording
+  /-- What was corrected in the patch before, when asked. -/
+  corrections : Array Correction
+  /-- The review page, in Markdown; none when something does not read. -/
+  page : Option String
+  /-- The result as `qed diff --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Compared where
+  toJson x := .obj #[
+    ("reads", toJson x.reads),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("changes", (Json.ofArray toJson) x.changes),
+    ("reworded", (Json.ofArray toJson) x.reworded),
+    ("corrections", (Json.ofArray toJson) x.corrections),
+    ("page", (Json.ofOption toJson) x.page),
+    ("json", toJson x.json)]
+
+instance : FromJson Compared where
+  fromJson? j := do
+    return {
+      reads := (← j.getWith fromJson? "reads"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      changes := (← j.getWith (Json.toArray fromJson?) "changes"),
+      reworded := (← j.getWith (Json.toArray fromJson?) "reworded"),
+      corrections := (← j.getWith (Json.toArray fromJson?) "corrections"),
+      page := (← j.getWith (Json.toOption fromJson?) "page"),
+      json := (← j.getWith fromJson? "json") }
+
+/-- The answer to a question. -/
+structure Asked where
+  /-- Whether it is; otherwise the problems say why, and their hints the
+    nearest questions. -/
+  answered : Bool
+  /-- The question as it was read, in the canonical form. -/
+  question : Option String
+  /-- What was corrected in it, each in a sentence. -/
+  corrections : Array String
+  problems : Array Problem
+  /-- The answer as data. -/
+  answer : Option Document
+  /-- The answer in sentences, as `qed ask` prints it. -/
+  text : Option String
+  /-- The result as `qed ask --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Asked where
+  toJson x := .obj #[
+    ("answered", toJson x.answered),
+    ("question", (Json.ofOption toJson) x.question),
+    ("corrections", (Json.ofArray toJson) x.corrections),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("answer", (Json.ofOption toJson) x.answer),
+    ("text", (Json.ofOption toJson) x.text),
+    ("json", toJson x.json)]
+
+instance : FromJson Asked where
+  fromJson? j := do
+    return {
+      answered := (← j.getWith fromJson? "answered"),
+      question := (← j.getWith (Json.toOption fromJson?) "question"),
+      corrections := (← j.getWith (Json.toArray fromJson?) "corrections"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      answer := (← j.getWith (Json.toOption fromJson?) "answer"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      json := (← j.getWith fromJson? "json") }
+
+/-- A patch that was not applied with the others. -/
+structure Held where
+  /-- Its place among the patches given, from 0. -/
+  patch : Int
+  /-- The places of the patches it cannot be held with; none when it fails
+    on its own. -/
+  together : Array Int
+  problems : Array Problem
+  conflicts : Array Conflict
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Held where
+  toJson x := .obj #[
+    ("patch", toJson x.patch),
+    ("together", (Json.ofArray toJson) x.together),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("conflicts", (Json.ofArray toJson) x.conflicts)]
+
+instance : FromJson Held where
+  fromJson? j := do
+    return {
+      patch := (← j.getWith fromJson? "patch"),
+      together := (← j.getWith (Json.toArray fromJson?) "together"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts") }
+
+/-- A model as several patches would leave it. Nothing is written. -/
+structure AppliedAll where
+  /-- Of the model with the patches that hold. -/
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  /-- Of that model. -/
+  problems : Array Problem
+  /-- The new text; none when a text does not read. -/
+  text : Option String
+  model : Option Document
+  /-- The places of the patches applied, from 0, each after those it needs. -/
+  applied : Array Int
+  held : Array Held
+  /-- The result as `qed apply --dry-run --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AppliedAll where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("text", (Json.ofOption toJson) x.text),
+    ("model", (Json.ofOption toJson) x.model),
+    ("applied", (Json.ofArray toJson) x.applied),
+    ("held", (Json.ofArray toJson) x.held),
+    ("json", toJson x.json)]
+
+instance : FromJson AppliedAll where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      model := (← j.getWith (Json.toOption fromJson?) "model"),
+      applied := (← j.getWith (Json.toArray fromJson?) "applied"),
+      held := (← j.getWith (Json.toArray fromJson?) "held"),
+      json := (← j.getWith fromJson? "json") }
+
+/-- A patch for the model of today. -/
+structure Rebased where
+  /-- Of the model once the patch is applied. -/
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  problems : Array Problem
+  /-- None when it does not hold on the model of today. -/
+  patch : Option String
+  /-- Whether its operations are its author's own; otherwise they are what
+    is left to do. -/
+  kept : Bool
+  /-- What was followed (a rename) or found done, each in a sentence. -/
+  notes : Array String
+  conflicts : Array Conflict
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Rebased where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("patch", (Json.ofOption toJson) x.patch),
+    ("kept", toJson x.kept),
+    ("notes", (Json.ofArray toJson) x.notes),
+    ("conflicts", (Json.ofArray toJson) x.conflicts)]
+
+instance : FromJson Rebased where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      patch := (← j.getWith (Json.toOption fromJson?) "patch"),
+      kept := (← j.getWith fromJson? "kept"),
+      notes := (← j.getWith (Json.toArray fromJson?) "notes"),
+      conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts") }
+
 /-! ## Rules -/
 
 /-- Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -1163,5 +1835,23 @@ def Evaluated.factsAreEvaluatedOnAModelThatPassedAGate (x : Evaluated) : Prop :=
 
 instance (x : Evaluated) : Decidable (Evaluated.factsAreEvaluatedOnAModelThatPassedAGate x) := by
   unfold Evaluated.factsAreEvaluatedOnAModelThatPassedAGate; infer_instance
+
+/-- Rule "patches that pass passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def AppliedAll.patchesThatPassPassedAGate (x : AppliedAll) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : AppliedAll) : Decidable (AppliedAll.patchesThatPassPassedAGate x) := by
+  unfold AppliedAll.patchesThatPassPassedAGate; infer_instance
+
+/-- Rule "a patch that passes passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Rebased.aPatchThatPassesPassedAGate (x : Rebased) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Rebased) : Decidable (Rebased.aPatchThatPassesPassedAGate x) := by
+  unfold Rebased.aPatchThatPassesPassedAGate; infer_instance
 
 end Qed.Library

@@ -14,6 +14,7 @@ use crate::contract::Run;
 use crate::found::Found;
 use crate::gate::Tools;
 use crate::merging::{self, smallest};
+use crate::report::Format;
 use crate::{Error, Result, Workspace};
 
 /// A patch that was not applied, and why.
@@ -39,6 +40,18 @@ pub struct Several {
     pub held: Vec<Held>,
     /// What the gate says of the result.
     pub found: Found,
+}
+
+impl Several {
+    /// The contract's object; `written` says whether the model was.
+    pub fn json(&self, written: bool, tools: &Tools<'_>) -> String {
+        let mut run = self.run.clone();
+        run.set("applied", json!(written));
+        if !written && self.found.no_error() {
+            run.set("text", json!(self.text));
+        }
+        self.found.render(Format::Json, &run, tools.lexicon)
+    }
 }
 
 /// Apply patches written against the text of `file`, or that say what they
@@ -191,6 +204,8 @@ pub struct Rebased {
     /// is left to do on this model.
     pub kept: bool,
     pub notes: Vec<String>,
+    /// What the gate says of the model once it is applied.
+    pub found: Found,
 }
 
 /// Rewrite a patch for the text of `file` as it is now: `base` is the model
@@ -203,6 +218,11 @@ pub fn rebase(
     base: Option<String>,
     tools: &Tools<'_>,
 ) -> Result<std::result::Result<Rebased, applying::Applied>> {
+    if base.is_none() && !original::is_recorded(text) {
+        return Err(Error::unread(format!(
+            "{name} does not say what it was written against: give that model too"
+        )));
+    }
     let now = ws.text(file)?;
     let options = Options {
         base,
@@ -235,6 +255,7 @@ pub fn rebase(
     Ok(Ok(Rebased {
         patch,
         kept: same,
+        found: done.found,
         notes: notes.map(str::to_string).collect(),
     }))
 }

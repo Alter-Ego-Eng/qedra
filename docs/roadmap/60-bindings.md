@@ -6,7 +6,8 @@ process.
 
 **Status (2026-12-26): in progress.** Done: the core library (60a), the Python
 package (60b, but for the texts as types), with `evaluate`, rules on facts, and the
-package for Node.js (60d, but for the browser), generated from a
+package for Node.js (60d, but for the browser), `diff`, questions and several
+patches (2026-12-27), generated from a
 model of the interface and typed by the generated types, and the types of
 the data of a user's model in Python and in TypeScript (60g). See
 [qed as a library](../guide/library.md), [the types](../guide/types.md) and
@@ -270,7 +271,7 @@ rules (`is not translated yet`).
   which the library is compared with the command, for every binding.
   Limits on size, nesting and growth, since a stack that overflows or a
   memory that runs out cannot be caught; what the time limit stops is in the
-  guide. Left in the binary: `diff`, `fix`, `change`, `trace`, `lift`,
+  guide. Left in the binary: `fix`, `change`, `trace`, `lift`,
   `conform`, `translate`, `grammar` and `view`.
 - **60b.** Python first, which both projects use: wheels with generated types,
   against the shared cases; the gate as the process it is, inside the wheel.
@@ -281,8 +282,36 @@ rules (`is not translated yet`).
   7.8 MB (20 MB installed); its results and
   the IR (`qedra.load`) are the generated types. **Left:** the
   texts as types; types for the other metamodels (`qedra.data` gives them as
-  parsed JSON); wheels for macOS and Windows, built from the tag;
-  `diff`: what a patch or two texts change, as data, sentences and a page.
+  parsed JSON); wheels for macOS and Windows, built from the tag.
+
+  **`diff` done (2026-12-27):** [What a change does](../guide/library.md#what-a-change-does),
+  with `ask`, `apply_all` and `rebase`, whose work was there. Decided on the way:
+
+  - *One source.* Renames are those a merge finds, which knows from the metamodel what names
+    an element; the review had rules of its own, which missed a renamed class. It asks for one
+    thing more than a merge: a renamed element without parts is described as before, or a
+    person would not be told that one thing took the place of another. On 191 pairs of models
+    (every session of the repository, and the refunds of the shop) the review stayed the same, byte for byte, but
+    for one, where a class is now renamed, and the words "of X of X" of a declaration described otherwise.
+  - *What differs* is found by the properties of the metamodel, and each has words of its own
+    or those of the sentence, so nothing is forgotten. That test found what `qed diff` never told: rights,
+    actors, preferences and readings.
+  - *A comparison is data* as in the findings of `evaluate` (subject, relation, value, unit),
+    read by the same code (`qed_model::comparisons`, `qed_model::units`), and so is the strictness of the
+    review's hazards.
+  - *Two operations*, one for a text and one for a patch: a text that may be either would
+    be read wrongly one day.
+  - *The gate is not asked*: what changes can be shown while the change is refused.
+
+  Left of it: the impact on generated code (`--impact`), the reason of the requester, and how
+  many changes there are of each kind (a program counts them).
+
+  **What `optional` gives and a rule takes back (2026-12-27).** A program that fills a model
+  learnt from the service, not from the gate, that a value was required: `level: optional integer`
+  with a rule `the level is at least 3`. The gate now warns (`R.Required`), by a finding proved
+  true: the rule holds on no object without the value, by the evaluator of instances. No model of
+  the repository or of the documentation is warned of. *Left:* values read in quantifiers, sums and calls; a
+  rule of a class about a value that a class above it leaves optional is let be on purpose.
 
   **`evaluate` done (2026-12-26):** [Rules on facts](../guide/evaluate.md), in
   the library, in Python and as `qed evaluate`. The interface is

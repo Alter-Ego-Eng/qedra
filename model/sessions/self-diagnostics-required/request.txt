@@ -1,0 +1,1 @@
+Warn of a rule that no object meets without an optional value: the type says it may be left out, and the rule that it may not.

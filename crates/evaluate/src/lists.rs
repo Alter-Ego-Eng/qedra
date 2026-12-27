@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use qed_model::ir::{Collected, Expr, ListEnd};
+use qed_model::units::Declared as _;
 
 use crate::compare::{equal, key};
 use crate::eval::{Bound, Each, Env, Eval, Out, Range, Truth};

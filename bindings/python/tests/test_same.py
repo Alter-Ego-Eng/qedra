@@ -39,6 +39,8 @@ def cases(group: dict[str, Any]) -> Iterator[tuple[dict[str, str], str, str | No
     every = dict(files)
     if "with" in group:
         every |= texts(group["with"], ".tuml")
+    for name in group.get("texts", []):
+        every[name] = (ROOT / group["directory"] / name).read_text()
     if group.get("profiles"):
         profiles = texts("profiles", ".toml")
         every |= {f"profiles/{name}": text for name, text in profiles.items()}
@@ -95,10 +97,18 @@ def library(
     names: dict[str, Any] = {"{file}": file, "{patch}": patch}
     if "facts.json" in every:
         names["{facts}"] = json.loads(every["facts.json"])
-    arguments = {
-        name: names.get(value, value) if isinstance(value, str) else value
-        for name, value in call["arguments"].items()
-    }
+
+    def given_as(value: Any) -> Any:
+        if isinstance(value, list):
+            return [given_as(v) for v in value]
+        if not isinstance(value, str):
+            return value
+        # `text:NAME` is the text of that name.
+        if value.startswith("text:"):
+            return every[value.removeprefix("text:")]
+        return names.get(value, value)
+
+    arguments = {name: given_as(value) for name, value in call["arguments"].items()}
     result = getattr(workspace, call["operation"])(**arguments)
     if call["gives"] == "files":
         return {f.path: f.text for f in result.files}

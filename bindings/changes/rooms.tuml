@@ -1,0 +1,5 @@
+Model Rooms, version 1.
+
+A Room has:
+  - name: text of at most 40 characters
+  - area: measure in square metres from 1 to 500, initially 10

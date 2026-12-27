@@ -1,0 +1,44 @@
+Model Stairs, version 1, uses Rooms.
+> The rules of stairs in a house.
+
+A Finish is one of: Wood, Stone, Carpet.
+
+A Step has:
+> One step of a flight.
+  - tread: measure in centimetres with 1 decimals from 10 to 60, initially 28
+    > How deep one stands on it.
+  - riser: measure in centimetres with 1 decimals from 10 to 30, initially 17
+  - finish: Finish, initially Wood
+  - slip class: integer from 9 to 13, initially 9
+  - maker: optional text of at most 40 characters
+
+The stride of a Step is the riser times 2 plus the tread.
+> How far a foot goes.
+
+Rule "deep enough" for a Step:
+  the tread is at least 28.
+> One stands on it with the whole foot.
+
+Rule "easy to climb" for a Step:
+  the riser is at most 17 and the tread is at most 32.
+
+Rule "no slippery stone" for a Step:
+  the finish is not equal to Stone or the slip class is at least 11.
+
+A Flight has:
+  - name: text of at most 40 characters
+  - steps: list of at most 20 Step
+  - clear width: measure in metres with 2 decimals from 0.6 to 3, initially 0.90
+  - landing: optional reference to Room
+
+Rule "wide enough" for a Flight:
+  the clear width is at least 0.90.
+
+Preference "gentle" for a Step:
+  the riser is at most 16.
+  - weight 3
+  - source "Practice"
+
+The Step Lowest has:
+  - tread: 30
+  - riser: 16

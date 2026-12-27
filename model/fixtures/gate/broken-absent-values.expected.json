@@ -12,5 +12,19 @@
     "message": "Bare breaks the rule \"not red\"",
     "rule": "I.Rule",
     "severity": "Error"
+  },
+  {
+    "element": "Lid.notRed",
+    "hint": "leave out \"optional\" if every Lid has it, or begin the rule with \"the colour is absent or\"",
+    "message": "the rule \"not red\" does not hold while the colour is absent: the colour is optional, and no Lid can be without it",
+    "rule": "R.Required",
+    "severity": "Warning"
+  },
+  {
+    "element": "Lid.notLarge",
+    "hint": "leave out \"optional\" if every Lid has it, or begin the rule with \"the size is absent or\"",
+    "message": "the rule \"not large\" does not hold while the size is absent: the size is optional, and no Lid can be without it",
+    "rule": "R.Required",
+    "severity": "Warning"
   }
 ]

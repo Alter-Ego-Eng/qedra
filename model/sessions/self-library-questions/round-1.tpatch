@@ -1,0 +1,97 @@
+Patch for Library, version 1.
+
+Add:
+  Operation ask with file (text of at most 4096 characters) and question (text of at most 67108864 characters) and limit (integer from 0 to 1000000) gives Asked.
+  > The answer to a question about a model, in the language of models. It
+  > lists at most `limit` findings; with 0, as many as `qed ask` does.
+
+  Operation apply all with file (text of at most 4096 characters) and patches (list of at most 4096 text of at most 67108864 characters) and fix (boolean) gives AppliedAll.
+  > Patches written against one model, or each saying what it was written
+  > against, applied together as `qed apply` does with several. One that
+  > cannot be held with those before it is told and holds nothing up.
+
+  Operation rebase with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and base (text of at most 67108864 characters) gives Rebased.
+  > A patch written for an earlier model, rewritten for the model of that
+  > name as it is. `base` is the model it was written against; empty when
+  > the patch says it (`Written against:`).
+
+  An Asked has:
+  > The answer to a question.
+    - answered: boolean
+      > Whether it is; otherwise the problems say why, and their hints the
+      > nearest questions.
+    - question: optional text
+      > The question as it was read, in the canonical form.
+    - corrections: list of text
+      > What was corrected in it, each in a sentence.
+    - problems: list of Problem
+    - answer: optional Document
+      > The answer as data.
+    - text: optional text
+      > The answer in sentences, as `qed ask` prints it.
+    - json: text
+      > The result as `qed ask --format json` prints it.
+
+  A Held has:
+  > A patch that was not applied with the others.
+    - patch: integer from 0 to 4294967295
+      > Its place among the patches given, from 0.
+    - together: list of integer from 0 to 4294967295
+      > The places of the patches it cannot be held with; none when it fails
+      > on its own.
+    - problems: list of Problem
+    - conflicts: list of Conflict
+
+  An AppliedAll has:
+  > A model as several patches would leave it. Nothing is written.
+    - verdict: Verdict
+      > Of the model with the patches that hold.
+    - gate: optional text
+      > Which gate answered, with its version.
+    - problems: list of Problem
+      > Of that model.
+    - text: optional text
+      > The new text; none when a text does not read.
+    - model: optional Document
+    - applied: list of integer from 0 to 4294967295
+      > The places of the patches applied, from 0, each after those it needs.
+    - held: list of Held
+    - json: text
+      > The result as `qed apply --dry-run --format json` prints it.
+
+  Rule "patches that pass passed a gate" for an AppliedAll:
+    the verdict is not equal to Passes or the gate is present.
+  > A model never passes without a gate that says so.
+
+  A Rebased has:
+  > A patch for the model of today.
+    - verdict: Verdict
+      > Of the model once the patch is applied.
+    - gate: optional text
+      > Which gate answered, with its version.
+    - problems: list of Problem
+    - patch: optional text
+      > None when it does not hold on the model of today.
+    - kept: boolean
+      > Whether its operations are its author's own; otherwise they are what
+      > is left to do.
+    - notes: list of text
+      > What was followed (a rename) or found done, each in a sentence.
+    - conflicts: list of Conflict
+
+  Rule "a patch that passes passed a gate" for a Rebased:
+    the verdict is not equal to Passes or the gate is present.
+  > A model never passes without a gate that says so.
+Replace:
+  A Metamodel is one of:
+  > The language of a document, each with a JSON Schema in the reference.
+    - Qed
+      > A model: the IR.
+    - Target
+      > The conventions of a target language.
+    - Transformation
+      > A transformation of models.
+    - Platform
+      > A platform-specific model.
+    - Answer
+      > The answer to a question.

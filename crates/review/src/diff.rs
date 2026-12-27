@@ -63,8 +63,11 @@ impl Change {
 /// Changes from `old` to `new`: added and changed elements in the order of
 /// `new`, then removed elements in the order of `old`.
 pub fn diff(old: &Model, new: &Model) -> Result<Vec<Change>, PrintError> {
-    let old_elements = tuml::elements(old)?;
-    let new_elements = tuml::elements(new)?;
+    Ok(between(&tuml::elements(old)?, &tuml::elements(new)?))
+}
+
+/// [`diff`] of the elements of two models.
+pub(crate) fn between(old_elements: &[Element], new_elements: &[Element]) -> Vec<Change> {
     // The model element is keyed by kind, so a renamed model is a change.
     let key = |e: &Element| {
         if e.kind == ElementKind::Model {
@@ -76,7 +79,7 @@ pub fn diff(old: &Model, new: &Model) -> Result<Vec<Change>, PrintError> {
     let before: BTreeMap<String, &Element> = old_elements.iter().map(|e| (key(e), e)).collect();
     let after: BTreeMap<String, &Element> = new_elements.iter().map(|e| (key(e), e)).collect();
     let mut out = Vec::new();
-    for e in &new_elements {
+    for e in new_elements {
         match before.get(&key(e)) {
             None => out.push(Change {
                 kind: ChangeKind::Added,
@@ -91,7 +94,7 @@ pub fn diff(old: &Model, new: &Model) -> Result<Vec<Change>, PrintError> {
             Some(_) => {}
         }
     }
-    for e in &old_elements {
+    for e in old_elements {
         if !after.contains_key(&key(e)) {
             out.push(Change {
                 kind: ChangeKind::Removed,
@@ -100,5 +103,5 @@ pub fn diff(old: &Model, new: &Model) -> Result<Vec<Change>, PrintError> {
             });
         }
     }
-    Ok(out)
+    out
 }

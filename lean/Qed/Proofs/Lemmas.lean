@@ -626,6 +626,18 @@ theorem finding_RNever : Finding Coherence.advice RNever fun m d =>
       Ranges.Typed isA (Coherence.ruleCtx m p.1) ρ → Ranges.eval ρ p.2.expr ≠ some (.bool true) := by
   intro m d hd hr; advised hd hr
 
+theorem finding_RRequired : Finding Optional.advice RRequired fun m d =>
+    ∃ s ∈ Optional.sites m, d.element = s.1.2.id ∧ ∀ n env,
+      InstanceGate.attrValue m n s.2.id = some .absent →
+      InstanceGate.eval m n env s.1.2.expr ≠ some (.bool true) := by
+  intro m d hd _
+  obtain ⟨s, hs, h⟩ := List.mem_filterMap.mp hd
+  refine ⟨s, hs, ?_, Optional.required_sound h⟩
+  unfold Optional.required at h
+  split at h
+  · simp only [Option.some.injEq] at h; subst h; rfl
+  · cases h
+
 end Advice
 
 end Qed.Proofs.Model

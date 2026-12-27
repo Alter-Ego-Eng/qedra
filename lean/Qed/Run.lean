@@ -13,6 +13,7 @@ import Qed.Derived
 import Qed.Calls
 import Qed.Gate.Exclusive
 import Qed.Gate.Coherence
+import Qed.Gate.Optional
 import Qed.Gate.Requirements
 
 namespace Qed.Run
@@ -34,7 +35,7 @@ def expanded (m : Model) : Except String Model := fromJson? (Calls.expand m (toJ
 
 /-- Warnings: findings proved true, none of which refuses the model. -/
 def advice (m : Model) : List Diagnostic :=
-  Exclusive.advice m ++ Coherence.advice m ++ Requirements.advice m
+  Exclusive.advice m ++ Coherence.advice m ++ Optional.advice m ++ Requirements.advice m
 
 /-- Every check, on the model `raw` decoded from `json`. -/
 def run (raw : Model) (json : Json) : Outcome :=

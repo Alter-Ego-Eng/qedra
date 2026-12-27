@@ -211,4 +211,80 @@ impl Workspace {
             library.merge(&file, &base, &theirs, &takes)
         })
     }
+
+    /// What changes from the model of that name to the one in `text`, which finds
+    /// the models it uses beside it too. The gate is not asked.
+    #[napi_derive::napi]
+    pub fn diff(
+        &self,
+        stop: &Stop,
+        file: String,
+        text: String,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.diff(&file, &text)
+        })
+    }
+
+    /// What a patch changes in a model, without applying it. The gate is not
+    /// asked: `apply` says whether it accepts the result.
+    #[napi_derive::napi]
+    pub fn diff_patch(
+        &self,
+        stop: &Stop,
+        file: String,
+        patch: String,
+        fix: bool,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.diff_patch(&file, &patch, fix)
+        })
+    }
+
+    /// The answer to a question about a model, in the language of models. It
+    /// lists at most `limit` findings; with 0, as many as `qed ask` does.
+    #[napi_derive::napi]
+    pub fn ask(
+        &self,
+        stop: &Stop,
+        file: String,
+        question: String,
+        limit: i64,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.ask(&file, &question, limit)
+        })
+    }
+
+    /// Patches written against one model, or each saying what it was written
+    /// against, applied together as `qed apply` does with several. One that
+    /// cannot be held with those before it is told and holds nothing up.
+    #[napi_derive::napi]
+    pub fn apply_all(
+        &self,
+        stop: &Stop,
+        file: String,
+        patches: Vec<String>,
+        fix: bool,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.apply_all(&file, &patches, fix)
+        })
+    }
+
+    /// A patch written for an earlier model, rewritten for the model of that
+    /// name as it is. `base` is the model it was written against; empty when
+    /// the patch says it (`Written against:`).
+    #[napi_derive::napi]
+    pub fn rebase(
+        &self,
+        stop: &Stop,
+        file: String,
+        patch: String,
+        base: String,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.rebase(&file, &patch, &base)
+        })
+    }
 }

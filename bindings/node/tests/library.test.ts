@@ -243,3 +243,40 @@ Add:
   const reviewed = await workspace.review("shop.tuml", patch);
   assert.match(reviewed.page ?? "", /note/);
 });
+
+test("a change is data, enough for one sentence", async () => {
+  const workspace = new qed.Workspace(TEXTS);
+  const text = SHOP.replace("from 1 to 99", "from 1 to 50");
+  const { changes, reads } = await workspace.diff("shop.tuml", text);
+  assert(reads);
+  const [change] = changes;
+  assert.equal(changes.length, 1);
+  assert.equal(change?.alteration, qed.Alteration.Changed);
+  assert.equal(change.kind, qed.ElementKind.Attribute);
+  assert.equal(change.new?.name, "quantity");
+  assert.equal(change.hazards[0]?.stake, qed.Stake.Data);
+  const [bound] = change.differences;
+  assert.equal(bound?.property, "range");
+  assert.equal(bound.effect, qed.Strictness.Stricter);
+  assert.deepEqual(
+    [bound.old?.relation, bound.old?.value, bound.new?.value],
+    [qed.Relation.AtMost, "99", "50"],
+  );
+});
+
+test("a question, and patches written for another day", async () => {
+  const workspace = new qed.Workspace(TEXTS);
+  const asked = await workspace.ask("shop.tuml", "Where is Product used?");
+  assert(asked.answered);
+  assert.match(asked.text ?? "", /product: reference to Product/);
+  const adding = (line: string): string =>
+    `Patch for Shop, version 1.\n\nAdd:\n  An Order has:\n    - ${line}\n`;
+  const note = adding("note: text of at most 9 characters");
+  const wrong = adding("weight: integer from 1 to 9, initially 0");
+  const all = await workspace.applyAll("shop.tuml", [note, wrong]);
+  assert.deepEqual([...all.applied], [0]);
+  assert.equal(all.held[0]?.problems[0]?.rule, "R.InitialRange");
+  const rebased = await workspace.rebase("shop.tuml", note, SHOP);
+  assert(rebased.kept);
+  assert.match(rebased.patch ?? "", /Written against:/);
+});

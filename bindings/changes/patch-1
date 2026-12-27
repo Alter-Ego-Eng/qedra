@@ -1,0 +1,6 @@
+Patch for Stairs, version 1.
+
+Replace:
+  Rule "deep enough" for a Step:
+    the tread is at least 30.
+  > One stands on it with the whole foot.

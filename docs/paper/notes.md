@@ -1643,6 +1643,15 @@ reserved words was older than the language model's).
   first: eleven characters that Python's reader accepted and would write as a
   billion digits. Experiment idea: a third language with
   another object model (Java), to see whether the first step holds.
+- 2026-12-27, a review that was silent. The review of a change is what a person
+  trusts when they do not read the model. It listed kinds of elements by hand, and four
+  kinds added to the language since (rights, actors, preferences, the readings of
+  associations) were in no list: a patch that let everybody delete a project was shown as "No changes."
+  No test could fail, since each test names what it expects. The merge, written later,
+  reads from the metamodel what an element has, so the two compared on every pair of models of
+  the sessions gave a test that names nothing: what the metamodel says differs must be told. Experiment idea: seed one change
+  per property of the metamodel and measure how many a review tool, or an LLM asked to summarise a
+  diff, tells.
 - 2026-12-27, a proof measured by what it refuses. The same list of small mistakes,
   made in the procedures before any printer, goes into the C and the SystemVerilog,
   under contracts generated from the unchanged model. Before the contracts said what an

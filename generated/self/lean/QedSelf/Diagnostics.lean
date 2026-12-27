@@ -595,6 +595,16 @@ inductive ModelRule where
     model declares or qed ships, with the length, the format and the mark
     of the kind wherever it does not state its own -/
   | RKind
+  /-- Element: rule; a warning.
+    Proof: true finding.
+    an object without an optional value of its class can meet the rule: a
+    comparison that reads a value not given does not hold, so `the level is
+    at least 3` makes an optional level required, and a service refuses to
+    create an object without one. Say `the level is absent or …`, or leave
+    out `optional`. A rule that no new object meets at all is
+    `R.InitialRule`; one that reads the value in a quantifier, a sum or a
+    call is not looked into. A true finding (`Optional.required_sound`) -/
+  | RRequired
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -703,6 +713,7 @@ instance : ToJson ModelRule where
     | .QPage => .str "QPage"
     | .QWith => .str "QWith"
     | .RKind => .str "RKind"
+    | .RRequired => .str "RRequired"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -810,11 +821,12 @@ instance : FromJson ModelRule where
     | .str "QPage" => .ok .QPage
     | .str "QWith" => .ok .QWith
     | .str "RKind" => .ok .RKind
+    | .str "RRequired" => .ok .RRequired
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -922,6 +934,7 @@ def ModelRule.name : ModelRule → _root_.String
   | .QPage => "QPage"
   | .QWith => "QWith"
   | .RKind => "RKind"
+  | .RRequired => "RRequired"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -1029,6 +1042,7 @@ def ModelRule.description : ModelRule → _root_.String
   | .QPage => "Element: query.\nProof: by definition.\na query in pages (`in pages of at most 50`) has at least one answer a\npage and an order (`ordered by the K`), since a page of answers in no\nstated order says nothing; it gives whole objects, not one attribute\nof each"
   | .QWith => "Element: query.\nProof: by definition.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
   | .RKind => "Element: attribute, operation, transition, rule or query.\nProof: exact.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
+  | .RRequired => "Element: rule; a warning.\nProof: true finding.\nan object without an optional value of its class can meet the rule: a\ncomparison that reads a value not given does not hold, so `the level is\nat least 3` makes an optional level required, and a service refuses to\ncreate an object without one. Say `the level is absent or …`, or leave\nout `optional`. A rule that no new object meets at all is\n`R.InitialRule`; one that reads the value in a quantifier, a sum or a\ncall is not looked into. A true finding (`Optional.required_sound`)"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

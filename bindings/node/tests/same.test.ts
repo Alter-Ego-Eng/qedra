@@ -44,6 +44,7 @@ interface Group {
   readonly files?: string;
   readonly with?: string;
   readonly profiles?: boolean;
+  readonly texts?: readonly string[];
   readonly facts?: boolean;
   readonly calls: readonly Call[];
 }
@@ -75,6 +76,9 @@ function* cases(group: Group): Generator<Given> {
   if (group.directory === undefined) return;
   const files = texts(group.directory, group.files ?? "");
   const every = { ...files, ...(group.with ? texts(group.with, ".tuml") : {}) };
+  for (const name of group.texts ?? []) {
+    every[name] = readFileSync(join(ROOT, group.directory, name), "utf8");
+  }
   if (group.profiles) {
     for (const [name, text] of Object.entries(texts("profiles", ".toml"))) {
       every[`profiles/${name}`] = text;
@@ -146,7 +150,12 @@ async function command(given: Given, call: Call): Promise<Made> {
 /** The parameters of each operation, in their order. */
 const PARAMETERS = [
   "file",
+  "text",
+  "question",
+  "limit",
   "patch",
+  "patches",
+  "base",
   "fix",
   "canonical",
   "profile",
@@ -167,8 +176,16 @@ async function library(
     ["{patch}", given.patch],
     ["{facts}", JSON.parse(given.texts["facts.json"] ?? "null")],
   ]);
+  const asGiven = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(asGiven);
+    // `text:NAME` is the text of that name.
+    if (typeof value === "string" && value.startsWith("text:")) {
+      return given.texts[value.slice("text:".length)];
+    }
+    return words.get(value) ?? value;
+  };
   const values = PARAMETERS.filter((name) => name in call.arguments).map(
-    (name) => words.get(call.arguments[name]) ?? call.arguments[name],
+    (name) => asGiven(call.arguments[name]),
   );
   const name = call.operation.replace(/_(.)/g, (_, c: string) =>
     c.toUpperCase(),

@@ -1,0 +1,3 @@
+- `qed diff` and the review page said nothing of a change of a right, an actor, a preference or the reading of an association; they do now, and a change of a right is a safety hazard. A test holds every property of the metamodel that differs to be told.
+- `qed diff` finds renames as `qed merge` does: a class or an enumeration that is renamed is one change, no longer one removed and another added, and what mentions a renamed element in another class is folded under it.
+- `qed diff --patch` with a patch that says what it was written against keeps what others have changed since, as `qed apply` does; before, the review showed their changes undone. A model or a patch that does not read is an object of the JSON contract with `--format json`.

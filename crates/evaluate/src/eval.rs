@@ -11,6 +11,7 @@ use std::rc::Rc;
 use qed_model::clock;
 use qed_model::expr::{lowercase, slice, text_shape};
 use qed_model::ir::{BinaryOp, Expr, Extremum, Function, Operation, Sensitivity, UnaryOp, Unit};
+use qed_model::units::{self, Declared as _};
 
 use crate::compare::compare;
 use crate::lists::Pair;
@@ -830,20 +831,7 @@ impl<'w, 'p> Eval<'w, 'p> {
     /// The unit of a value that can be converted, as the resolver finds it
     /// (`crates/model/src/tuml/resolve/conversions.rs`).
     pub fn unit_of(&self, env: &Env<'p>, e: &'p Expr) -> Option<&'p Unit> {
-        let of = |id: &str| self.world.program.attribute(id)?.unit.as_ref();
-        match e {
-            Expr::AttrRef { attr } | Expr::Before { attr } | Expr::Member { attr, .. } => of(attr),
-            Expr::Sum { list } | Expr::Extreme { list, .. } | Expr::EndOf { list, .. } => of(list),
-            Expr::ParamRef { name } => self.bound(env, name)?.unit,
-            Expr::Unary { operand, .. } => self.unit_of(env, operand),
-            Expr::Binary {
-                op: BinaryOp::Add | BinaryOp::Sub,
-                lhs,
-                rhs,
-            } => self.unit_of(env, lhs).or_else(|| self.unit_of(env, rhs)),
-            Expr::Convert { unit, .. } => Some(unit),
-            _ => None,
-        }
+        units::of(e, self.world.program, &|name| self.bound(env, name)?.unit)
     }
 
     /// The strictest mark of what an expression reads.

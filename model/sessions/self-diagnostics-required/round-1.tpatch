@@ -1,0 +1,14 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A ModelRule is one of:
+    - RRequired
+      > Element: rule; a warning.
+      > Proof: true finding.
+      > an object without an optional value of its class can meet the rule: a
+      > comparison that reads a value not given does not hold, so `the level is
+      > at least 3` makes an optional level required, and a service refuses to
+      > create an object without one. Say `the level is absent or …`, or leave
+      > out `optional`. A rule that no new object meets at all is
+      > `R.InitialRule`; one that reads the value in a quantifier, a sum or a
+      > call is not looked into. A true finding (`Optional.required_sound`)

@@ -101,6 +101,43 @@ decides conflicts, each by the name of its element:
 
 Gives [`Merged`](#results).
 
+### `diff(file: text, text: text)`
+
+What changes from the model of that name to the one in `text`, which finds
+the models it uses beside it too. The gate is not asked.
+
+Gives [`Compared`](#results).
+
+### `diff_patch(file: text, patch: text, fix: boolean)`
+
+What a patch changes in a model, without applying it. The gate is not
+asked: `apply` says whether it accepts the result.
+
+Gives [`Compared`](#results).
+
+### `ask(file: text, question: text, limit: integer)`
+
+The answer to a question about a model, in the language of models. It
+lists at most `limit` findings; with 0, as many as `qed ask` does.
+
+Gives [`Asked`](#results).
+
+### `apply_all(file: text, patches: list of text, fix: boolean)`
+
+Patches written against one model, or each saying what it was written
+against, applied together as `qed apply` does with several. One that
+cannot be held with those before it is told and holds nothing up.
+
+Gives [`AppliedAll`](#results).
+
+### `rebase(file: text, patch: text, base: text)`
+
+A patch written for an earlier model, rewritten for the model of that
+name as it is. `base` is the model it was written against; empty when
+the patch says it (`Written against:`).
+
+Gives [`Rebased`](#results).
+
 ## Settings of a workspace
 
 - `gate` (none): The path of the gate, the program `qed-check`; left out, the one that
@@ -376,6 +413,138 @@ evaluated: its problems say why.
 - `judgements`, list of `Judgement`: By object, in the order of the facts, then in the order of the model.
 - `json`, text: The result as `qed evaluate --format json` prints it.
 
+### `Stated`
+
+What a model says of one thing: a bound, a comparison or a value. Of
+`the tread is at least 28`, the subject is `the tread`, the relation
+`AtLeast` and the value `28`.
+
+- `text`, text: In the words of the model.
+- `subject`, optional text: What is compared or bounded, in the words of the model; none for what
+  compares nothing.
+- `feature`, optional text: The attribute, the derived value or the end the subject is, by its
+  identifier (`Step.tread`), when it is one.
+- `relation`, optional `Relation`: What is asked of the subject; none for what compares nothing.
+- `value`, optional text: The value, or the bound: a number in digits (`-4.5`), a text without
+  its quotes, a value of an enumeration by its name, or a computation in
+  the words of the model. None for a condition that compares nothing.
+- `unit`, optional text: The unit of the value (`centimetres`).
+
+### `Difference`
+
+One thing said otherwise of an element: a bound of its range, a
+comparison of its condition, its default value.
+
+- `property`, text: What is said, by its name in the metamodel (`range`, `initial`,
+  `multiplicity`, `expr`, `description`); the guide lists them.
+- `name`, text: The same in words (`condition` for `expr`).
+- `old`, optional `Stated`: None: nothing was said.
+- `new`, optional `Stated`: None: nothing is said any more.
+- `effect`, optional `Strictness`: None: it cannot be told, or the question makes no sense.
+
+### `Element`
+
+An element of a model, as the model writes it.
+
+- `id`, text: Its identifier (`Step.deepEnough`).
+- `owner`, optional text: The declaration it is a part of (`Step`); none for a declaration.
+- `name`, text: As the model writes it (`deep enough`).
+- `text`, text: Its sentence, without its description.
+- `description`, optional text.
+
+### `Hazard`
+
+What someone who reads a change must check.
+
+- `stake`, `Stake`.
+- `sentence`, text.
+
+### `Change`
+
+What happens to one element.
+
+- `alteration`, `Alteration`.
+- `kind`, `ElementKind`.
+- `old`, optional `Element`: None: it is added.
+- `new`, optional `Element`: None: it is removed.
+- `sentence`, text: The change in a sentence, as the review page says it.
+- `wording`, boolean: Whether only what is told to people changes, and nothing that holds:
+  a description, another name.
+- `differences`, list of `Difference`: What is said otherwise. Of an element added or removed, what it says.
+- `follows`, list of text: The elements that change only because they mention one that is
+  renamed, by identifier.
+- `hazards`, list of `Hazard`.
+
+### `Rewording`
+
+A declaration written in other words that mean the same.
+
+- `declaration`, text: Its first line in the canonical form (`A Pump has:`).
+- `old`, text.
+- `new`, text.
+
+### `Compared`
+
+What changes between two states of a model.
+
+- `reads`, boolean: Whether both read, and the patch applies.
+- `problems`, list of `Problem`.
+- `changes`, list of `Change`: The most serious first, those that concern one another together.
+  Moving text around is no change.
+- `reworded`, list of `Rewording`: What is written otherwise, and is no change.
+- `corrections`, list of `Correction`: What was corrected in the patch before, when asked.
+- `page`, optional text: The review page, in Markdown; none when something does not read.
+- `json`, text: The result as `qed diff --format json` prints it.
+
+### `Asked`
+
+The answer to a question.
+
+- `answered`, boolean: Whether it is; otherwise the problems say why, and their hints the
+  nearest questions.
+- `question`, optional text: The question as it was read, in the canonical form.
+- `corrections`, list of text: What was corrected in it, each in a sentence.
+- `problems`, list of `Problem`.
+- `answer`, optional `Document`: The answer as data.
+- `text`, optional text: The answer in sentences, as `qed ask` prints it.
+- `json`, text: The result as `qed ask --format json` prints it.
+
+### `Held`
+
+A patch that was not applied with the others.
+
+- `patch`, integer: Its place among the patches given, from 0.
+- `together`, list of integer: The places of the patches it cannot be held with; none when it fails
+  on its own.
+- `problems`, list of `Problem`.
+- `conflicts`, list of `Conflict`.
+
+### `AppliedAll`
+
+A model as several patches would leave it. Nothing is written.
+
+- `verdict`, `Verdict`: Of the model with the patches that hold.
+- `gate`, optional text: Which gate answered, with its version.
+- `problems`, list of `Problem`: Of that model.
+- `text`, optional text: The new text; none when a text does not read.
+- `model`, optional `Document`.
+- `applied`, list of integer: The places of the patches applied, from 0, each after those it needs.
+- `held`, list of `Held`.
+- `json`, text: The result as `qed apply --dry-run --format json` prints it.
+
+### `Rebased`
+
+A patch for the model of today.
+
+- `verdict`, `Verdict`: Of the model once the patch is applied.
+- `gate`, optional text: Which gate answered, with its version.
+- `problems`, list of `Problem`.
+- `patch`, optional text: None when it does not hold on the model of today.
+- `kept`, boolean: Whether its operations are its author's own; otherwise they are what
+  is left to do.
+- `notes`, list of text: What was followed (a rename) or found done, each in a sentence.
+- `conflicts`, list of `Conflict`.
+
 ## Values
 
 ### `Verdict`
@@ -409,6 +578,7 @@ The language of a document, each with a JSON Schema in the reference.
 - `Target`: The conventions of a target language.
 - `Transformation`: A transformation of models.
 - `Platform`: A platform-specific model.
+- `Answer`: The answer to a question.
 
 ### `Outcome`
 
@@ -442,3 +612,59 @@ Why something is not decided.
   root, a number beyond 128 bits.
 - `NotDefined`: The rule calls an operation the model does not define, or takes
   parameters, which facts do not give.
+
+### `Alteration`
+
+What a change does to an element.
+
+- `Added`: It was not there.
+- `Changed`: It says something else.
+- `Renamed`: The same element under another name. What only mentions it follows.
+- `Moved`: The same element in another class.
+- `Removed`: It is no longer there.
+
+### `ElementKind`
+
+What kind of element of a model a change is about.
+
+- `WholeModel`: Its name, its version, the models it uses, or a rule for all its
+  texts.
+- `Enumeration`: An enumeration (`A Level is one of: …`).
+- `TextKind`: A kind of text (`A RunId is text written as …`).
+- `Choice`: A value of an enumeration.
+- `Class`: A class (`A Step has:`), or how it is declared.
+- `Attribute`: An attribute (`- tread: …`).
+- `DerivedValue`: A value computed from others (`The area of a Room is …`).
+- `Rule`: A rule.
+- `StateMachine`: A state machine.
+- `State`: A state.
+- `Transition`: What an event does in a state.
+- `Association`: An association, or how it is read.
+- `AssociationEnd`: An end of an association.
+- `Operation`: An operation.
+- `Query`: A query.
+- `Requirement`: A requirement.
+- `CodeElement`: An element defined in code.
+- `Instance`: An object the model gives (`The Room Galley has:`).
+- `InstanceValue`: A value or a link written for an instance.
+- `Preference`: A preference.
+- `Actor`: Who has rights.
+- `Right`: What an actor may do.
+
+### `Strictness`
+
+What a change of a bound or a condition does to what it lets through.
+
+- `Stricter`: Fewer values pass.
+- `Looser`: More values pass.
+- `Opposite`: What passed no longer does, and what did not does.
+
+### `Stake`
+
+What a hazard puts at stake, the most serious first.
+
+- `Safety`: A rule, a condition or a right that protected something is changed.
+- `Data`: Stored values must be converted, or are lost.
+- `Interface`: Whoever calls the system sees another interface.
+- `Behaviour`: What happens on an event changes.
+- `Resources`: Targets of fixed size need more memory.

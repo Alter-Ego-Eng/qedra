@@ -1,5 +1,6 @@
 //! `qed diff`, `qed apply` (moves included) and `qed fix`.
 
+use qed_core::comparing::{self, After, Extra};
 use qed_core::{Workspace, applying, several};
 
 use super::*;
@@ -24,63 +25,42 @@ pub(super) fn diff_command(old_file: &str, args: &[&str]) -> Result<()> {
             f => return Err(format!("unexpected argument {f}").into()),
         }
     }
-    let old = load_model(old_file)?;
-    let old_text = std::fs::read_to_string(old_file)?;
-    let new_text;
-    let new = match (new_file, patch) {
-        (Some(n), None) => {
-            new_text = std::fs::read_to_string(n)?;
-            load_model(n)?
-        }
+    if !["markdown", "term", "json"].contains(&format) {
+        return Err(format!("unknown format {format:?}: use markdown, term or json").into());
+    }
+    let patch_text;
+    let after = match (new_file, patch) {
+        (Some(n), None) => After::File(n),
         (None, Some(p)) => {
-            let model_text = std::fs::read_to_string(old_file)?;
-            let patch_text = std::fs::read_to_string(p)?;
-            let used = used_of(old_file)?;
-            match tuml::apply_all_with(&model_text, &patch_text, &used) {
-                Ok((m, _)) => {
-                    new_text = tuml::splice_with(&model_text, Some(&patch_text), &m, &used)?;
-                    m
-                }
-                Err(problems) => {
-                    let r = report::Reading {
-                        problems: &problems,
-                        model: (old_file, &model_text),
-                        patch: Some((p, &patch_text)),
-                        lexicon: lexicon(),
-                    };
-                    print!("{}", r.text());
-                    return Err(Rejected.into());
-                }
-            }
+            patch_text = std::fs::read_to_string(p)?;
+            After::Patch(p, &patch_text, false)
         }
         _ => return Err("give the new model, or --patch PATCH".into()),
     };
-    let impact = if with_impact || !profiles.is_empty() {
-        Some(impact::impact(&old, &new, &profiles)?)
-    } else {
-        None
+    let ws = Workspace::on_disk();
+    // A refusal is an object of the contract with JSON, as of any command.
+    let refusal = match format {
+        "json" => Format::Json,
+        _ => Format::Text,
     };
-    // The rationale is the requester's, labelled as such: qed never writes it.
-    let why = because.map(qed_review::rationale);
-    // Declarations worded differently with the same meaning (step 29b).
-    let reworded = tuml::reworded_with(&old_text, &new_text, &used_of(old_file)?);
+    let states = comparing::states(&ws, old_file, after, &tools());
+    let states = match or_refused("diff", old_file, refusal, states)? {
+        Ok(states) => states,
+        Err(found) => return show(&found, refusal, &Run::new("diff", old_file)),
+    };
+    let extra = Extra {
+        because,
+        impact: match with_impact || !profiles.is_empty() {
+            true => {
+                let all = impact::impact(&states.old, &states.new, &profiles)?;
+                Some((impact::markdown(&all), impact::json(&all)))
+            }
+            false => None,
+        },
+    };
+    let compared = states.compare()?;
     match format {
-        "json" => {
-            let items = qed_review::change_set(&old, &new)?;
-            let hazards = qed_review::risk::hazards(&old, &new, &items)?;
-            let out = serde_json::json!({
-                "because": because,
-                "changes": items.iter().map(qed_review::Item::to_json).collect::<Vec<_>>(),
-                "hazards": hazards.iter().map(|h| serde_json::json!({
-                    "category": h.category.words(),
-                    "element": h.element,
-                    "sentence": h.sentence,
-                })).collect::<Vec<_>>(),
-                "impact": impact.as_deref().map(impact::json),
-                "reworded": reworded,
-            });
-            println!("{}", serde_json::to_string_pretty(&out)?);
-        }
+        "json" => print!("{}", compared.json(&extra)),
         "term" => {
             use std::io::IsTerminal;
             let paint = match color {
@@ -88,35 +68,11 @@ pub(super) fn diff_command(old_file: &str, args: &[&str]) -> Result<()> {
                 "never" => false,
                 _ => std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
             };
-            let width = std::env::var("COLUMNS")
-                .ok()
-                .and_then(|c| c.parse().ok())
-                .unwrap_or(100);
-            print!("{}", why.unwrap_or_default());
-            if !reworded.is_empty() {
-                println!(
-                    "Meaning unchanged (worded differently): {}",
-                    reworded.join("; ")
-                );
-            }
-            print!("{}", qed_review::term::review(&old, &new, paint, width)?);
-            if let Some(i) = &impact {
-                print!("\n{}", impact::markdown(i));
-            }
+            let columns = std::env::var("COLUMNS").ok();
+            let width = columns.and_then(|c| c.parse().ok()).unwrap_or(100);
+            print!("{}", compared.term(&extra, paint, width)?);
         }
-        "markdown" => {
-            // The rationale and the impact go under the title.
-            let mut extra = why.unwrap_or_default();
-            if let Some(i) = &impact {
-                extra += &impact::markdown(i);
-                extra.push('\n');
-            }
-            let page = qed_review::with_rewordings(&qed_review::review(&old, &new)?, &reworded);
-            println!("{}", qed_review::with_preface(&page, &extra));
-        }
-        other => {
-            return Err(format!("unknown format {other:?}: use markdown, term or json").into());
-        }
+        _ => print!("{}", compared.page(&extra)?),
     }
     Ok(())
 }
@@ -269,20 +225,17 @@ pub(super) fn apply_several(model_file: &str, files: &[&str], flags: &Flags<'_>)
         }
     }
     let result = several::apply_several(&ws, model_file, &patches, flags.fix, &tools());
-    let mut done = or_refused("apply", model_file, flags.format, result)?;
+    let done = or_refused("apply", model_file, flags.format, result)?;
     let written = !flags.dry_run && !done.applied.is_empty() && done.found.no_error();
     if written {
         std::fs::write(model_file, &done.text)?;
-    } else if done.found.no_error() {
-        done.run.set("text", serde_json::json!(done.text));
     }
-    done.run.set("applied", serde_json::json!(written));
     if let (Some(page), Some(model)) = (flags.review, &done.model) {
         let old = tuml::parse_with(&before, &ws.used(model_file, &before)?)?;
         std::fs::write(page, format!("{}\n", qed_review::review(&old, model)?))?;
     }
     if flags.format == Format::Json {
-        print!("{}", done.found.render(Format::Json, &done.run, lexicon()));
+        print!("{}", done.json(written, &tools()));
     } else {
         if flags.dry_run {
             print!("{}", done.text);

@@ -69,6 +69,7 @@ function returns Function =
 default returns Parameter =
       name=WORD ? glue ? "=" ? glue ? shape=#Many "Vec::new()"
     | name=WORD ? glue ? "=" ? glue ? base=#TruthValue "false"
+    | name=WORD ? glue ? "=" ? glue ? base=#Integer "0"
     | name=WORD ;
 
 (* A choice is given by its words. *)

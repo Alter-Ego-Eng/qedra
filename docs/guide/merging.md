@@ -73,7 +73,8 @@ These are warnings, `M.Surprising`.
 
 `--format json` prints the conflicts as data
 ([the JSON contract](../reference/json-contract.md)), and the
-[library](library.md) has the same operation, `merge`. A
+[library](library.md#several-writers) has the same operation, `merge`, and `apply_all` and `rebase` for
+patches. A
 [patch that says what it was written against](patches.md#what-a-patch-was-written-against)
 is applied by the same merge.
 

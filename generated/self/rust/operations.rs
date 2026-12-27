@@ -56,6 +56,23 @@ pub trait Operations {
         theirs: &str,
         takes: &[String],
     ) -> Result<Merged, Failure>;
+    /// What changes from the model of that name to the one in `text`, which finds
+    /// the models it uses beside it too. The gate is not asked.
+    fn diff(&self, file: &str, text: &str) -> Result<Compared, Failure>;
+    /// What a patch changes in a model, without applying it. The gate is not
+    /// asked: `apply` says whether it accepts the result.
+    fn diff_patch(&self, file: &str, patch: &str, fix: bool) -> Result<Compared, Failure>;
+    /// The answer to a question about a model, in the language of models. It
+    /// lists at most `limit` findings; with 0, as many as `qed ask` does.
+    fn ask(&self, file: &str, question: &str, limit: i64) -> Result<Asked, Failure>;
+    /// Patches written against one model, or each saying what it was written
+    /// against, applied together as `qed apply` does with several. One that
+    /// cannot be held with those before it is told and holds nothing up.
+    fn apply_all(&self, file: &str, patches: &[String], fix: bool) -> Result<AppliedAll, Failure>;
+    /// A patch written for an earlier model, rewritten for the model of that
+    /// name as it is. `base` is the model it was written against; empty when
+    /// the patch says it (`Written against:`).
+    fn rebase(&self, file: &str, patch: &str, base: &str) -> Result<Rebased, Failure>;
 }
 
 /// The settings when none is given.

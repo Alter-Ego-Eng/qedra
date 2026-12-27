@@ -1,0 +1,190 @@
+Patch for Library, version 1.
+
+Add:
+  An Alteration is one of:
+  > What a change does to an element.
+    - Added
+      > It was not there.
+    - Changed
+      > It says something else.
+    - Renamed
+      > The same element under another name. What only mentions it follows.
+    - Moved
+      > The same element in another class.
+    - Removed
+      > It is no longer there.
+
+  An ElementKind is one of:
+  > What kind of element of a model a change is about.
+    - WholeModel
+      > Its name, its version, the models it uses, or a rule for all its
+      > texts.
+    - Enumeration
+      > An enumeration (`A Level is one of: …`).
+    - TextKind
+      > A kind of text (`A RunId is text written as …`).
+    - Choice
+      > A value of an enumeration.
+    - Class
+      > A class (`A Step has:`), or how it is declared.
+    - Attribute
+      > An attribute (`- tread: …`).
+    - DerivedValue
+      > A value computed from others (`The area of a Room is …`).
+    - Rule
+      > A rule.
+    - StateMachine
+      > A state machine.
+    - State
+      > A state.
+    - Transition
+      > What an event does in a state.
+    - Association
+      > An association, or how it is read.
+    - AssociationEnd
+      > An end of an association.
+    - Operation
+      > An operation.
+    - Query
+      > A query.
+    - Requirement
+      > A requirement.
+    - CodeElement
+      > An element defined in code.
+    - Instance
+      > An object the model gives (`The Room Galley has:`).
+    - InstanceValue
+      > A value or a link written for an instance.
+    - Preference
+      > A preference.
+    - Actor
+      > Who has rights.
+    - Right
+      > What an actor may do.
+
+  A Strictness is one of:
+  > What a change of a bound or a condition does to what it lets through.
+    - Stricter
+      > Fewer values pass.
+    - Looser
+      > More values pass.
+    - Opposite
+      > What passed no longer does, and what did not does.
+
+  A Stake is one of:
+  > What a hazard puts at stake, the most serious first.
+    - Safety
+      > A rule, a condition or a right that protected something is changed.
+    - Data
+      > Stored values must be converted, or are lost.
+    - Interface
+      > Whoever calls the system sees another interface.
+    - Behaviour
+      > What happens on an event changes.
+    - Resources
+      > Targets of fixed size need more memory.
+
+  Operation diff with file (text of at most 4096 characters) and text (text of at most 67108864 characters) gives Compared.
+  > What changes from the model of that name to the one in `text`, which finds
+  > the models it uses beside it too. The gate is not asked.
+
+  Operation diff patch with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Compared.
+  > What a patch changes in a model, without applying it. The gate is not
+  > asked: `apply` says whether it accepts the result.
+
+  A Stated has:
+  > What a model says of one thing: a bound, a comparison or a value. Of
+  > `the tread is at least 28`, the subject is `the tread`, the relation
+  > `AtLeast` and the value `28`.
+    - text: text
+      > In the words of the model.
+    - subject: optional text
+      > What is compared or bounded, in the words of the model; none for what
+      > compares nothing.
+    - feature: optional text
+      > The attribute, the derived value or the end the subject is, by its
+      > identifier (`Step.tread`), when it is one.
+    - relation: optional Relation
+      > What is asked of the subject; none for what compares nothing.
+    - value: optional text
+      > The value, or the bound: a number in digits (`-4.5`), a text without
+      > its quotes, a value of an enumeration by its name, or a computation in
+      > the words of the model. None for a condition that compares nothing.
+    - unit: optional text
+      > The unit of the value (`centimetres`).
+
+  A Difference has:
+  > One thing said otherwise of an element: a bound of its range, a
+  > comparison of its condition, its default value.
+    - property: text
+      > What is said, by its name in the metamodel (`range`, `initial`,
+      > `multiplicity`, `expr`, `description`); the guide lists them.
+    - name: text
+      > The same in words (`condition` for `expr`).
+    - old: optional Stated
+      > None: nothing was said.
+    - new: optional Stated
+      > None: nothing is said any more.
+    - effect: optional Strictness
+      > None: it cannot be told, or the question makes no sense.
+
+  An Element has:
+  > An element of a model, as the model writes it.
+    - id: text
+      > Its identifier (`Step.deepEnough`).
+    - owner: optional text
+      > The declaration it is a part of (`Step`); none for a declaration.
+    - name: text
+      > As the model writes it (`deep enough`).
+    - text: text
+      > Its sentence, without its description.
+    - description: optional text
+
+  A Hazard has:
+  > What someone who reads a change must check.
+    - stake: Stake
+    - sentence: text
+
+  A Change has:
+  > What happens to one element.
+    - alteration: Alteration
+    - kind: ElementKind
+    - old: optional Element
+      > None: it is added.
+    - new: optional Element
+      > None: it is removed.
+    - sentence: text
+      > The change in a sentence, as the review page says it.
+    - wording: boolean
+      > Whether only what is told to people changes, and nothing that holds:
+      > a description, another name.
+    - differences: list of Difference
+      > What is said otherwise. Of an element added or removed, what it says.
+    - follows: list of text
+      > The elements that change only because they mention one that is
+      > renamed, by identifier.
+    - hazards: list of Hazard
+
+  A Rewording has:
+  > A declaration written in other words that mean the same.
+    - declaration: text
+      > Its first line in the canonical form (`A Pump has:`).
+    - old: text
+    - new: text
+
+  A Compared has:
+  > What changes between two states of a model.
+    - reads: boolean
+      > Whether both read, and the patch applies.
+    - problems: list of Problem
+    - changes: list of Change
+      > The most serious first, those that concern one another together.
+      > Moving text around is no change.
+    - reworded: list of Rewording
+      > What is written otherwise, and is no change.
+    - corrections: list of Correction
+      > What was corrected in the patch before, when asked.
+    - page: optional text
+      > The review page, in Markdown; none when something does not read.
+    - json: text
+      > The result as `qed diff --format json` prints it.

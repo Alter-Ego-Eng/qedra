@@ -8,6 +8,7 @@ use qed_model::ir::{
     Unit,
 };
 use qed_model::types::{CharacterKind, Pattern};
+use qed_model::units::Declared;
 
 /// A model the gate passed, as written, with what it is asked by name.
 #[derive(Debug)]
@@ -47,6 +48,22 @@ pub fn plain(name: &str) -> String {
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+impl Declared for Program {
+    fn attribute(&self, id: &str) -> Option<&Attribute> {
+        let &(c, a) = self.attributes.get(id)?;
+        Some(&self.model.classes[c].attrs[a])
+    }
+
+    fn derived(&self, id: &str) -> Option<&Derived> {
+        let &(c, d) = self.derived.get(id)?;
+        Some(&self.model.classes[c].derived[d])
+    }
+
+    fn operation(&self, id: &str) -> Option<&Operation> {
+        Some(&self.model.operations[*self.operations.get(id)?])
+    }
 }
 
 impl Program {
@@ -146,20 +163,6 @@ impl Program {
     pub(crate) fn conforms(&self, class: usize, to: &str) -> bool {
         self.class_at(to)
             .is_some_and(|to| self.lineages[class].contains(&to))
-    }
-
-    pub(crate) fn attribute(&self, id: &str) -> Option<&Attribute> {
-        let &(c, a) = self.attributes.get(id)?;
-        Some(&self.model.classes[c].attrs[a])
-    }
-
-    pub(crate) fn derived(&self, id: &str) -> Option<&Derived> {
-        let &(c, d) = self.derived.get(id)?;
-        Some(&self.model.classes[c].derived[d])
-    }
-
-    pub(crate) fn operation(&self, id: &str) -> Option<&Operation> {
-        Some(&self.model.operations[*self.operations.get(id)?])
     }
 
     pub(crate) fn end(&self, id: &str) -> Option<&AssociationEnd> {
