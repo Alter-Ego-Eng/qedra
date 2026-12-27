@@ -59,6 +59,7 @@ state and values are declared ones, its ranges and rules hold) and any arguments
 | Rules | `pump_rules_hold` is true exactly of an object the model allows | — |
 | Defined | no undefined behaviour that CBMC checks (an access outside an array, a signed overflow, …), and every loop ends | — |
 | Misuse | a null pointer is answered `INVALID_ARGUMENT` | — |
+| Codes | no two answers, states or values of an enumeration have one code | the same, and no two events |
 
 **So the two agree on every run.** Both start in the same object. An event
 leaves an object the model allows (what it leaves is what the model says, which keeps the ranges and
@@ -115,7 +116,7 @@ long lists cost the most ([measured](../benchmarks/proofs.md#the-targets-agree))
 ## Checks
 
 `scripts/check-agreement.sh` runs all this in CI, on @QUICK@;
-`--all` adds @SLOW@, each week in the workflow `proofs`. It ends with a self-test: fifteen slips of a printer,
+`--all` adds @SLOW@, each week in the workflow `proofs`. It ends with a self-test: sixteen slips of a printer,
 made in the text of the code (a cast too narrow, two states with one code, a register that never
 loads, …), must each be refused, with a case.
 `qed-bench agreement` makes hundreds

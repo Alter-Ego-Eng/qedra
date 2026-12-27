@@ -9,10 +9,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use qed_cartridge_api::rust::snake;
+use qed_cartridge_api::targets;
 use qed_model::binding::{Binding, Results};
 
 use crate::process::{COMPILE_LIMIT, OUTPUT_LIMIT, RUN_LIMIT, run_capped, run_within};
 use crate::{Limits, Sim, script, suite};
+
+/// The name of a member of the generated structure: a word that C reserves is
+/// escaped.
+fn member(name: &str) -> String {
+    targets::escape(targets::c(), &snake(name))
+}
 
 /// A C program that reads events from stdin and prints, after each, the
 /// line [`Sim::show`] prints.
@@ -39,10 +46,10 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
     let _ = writeln!(
         s,
         "    }}\n    printf(\"%s %d\", w, (int)o->{});",
-        snake(sim.machine_name())
+        member(sim.machine_name())
     );
     for (name, list) in sim.values() {
-        let f = snake(&name);
+        let f = member(&name);
         if list {
             let _ = writeln!(
                 s,
@@ -56,7 +63,7 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
     // drop the `const` of `o` from the types of the results.
     for (q, list, calls) in sim.queries() {
         let f = snake(&q);
-        let l = snake(&list);
+        let l = member(&list);
         for args in calls {
             let args: String = args.iter().map(|a| format!(", (int32_t){a}")).collect();
             let _ = writeln!(
@@ -121,10 +128,10 @@ fn rules_driver(sim: &Sim<'_>, obj: &str) -> String {
     let mut s = format!(
         "static long next_value(void) {{\n    char *t = strtok(NULL, \" \\n\");\n    return t ? strtol(t, NULL, 10) : 0;\n}}\n\n\
          static void holds(void) {{\n    {obj}_t o;\n    memset(&o, 0, sizeof o);\n    o.{} = next_value();\n",
-        snake(sim.machine_name())
+        member(sim.machine_name())
     );
     for (name, list) in sim.values() {
-        let f = snake(&name);
+        let f = member(&name);
         let _ = if list {
             writeln!(
                 s,

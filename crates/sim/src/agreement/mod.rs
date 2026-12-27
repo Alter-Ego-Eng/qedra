@@ -681,6 +681,14 @@ fn answer_names(target: &Target) -> Vec<String> {
     ]
 }
 
+/// A folder for the files of one class, apart from every other's: many may
+/// be judged at once.
+fn work_folder(what: &str, class: &str) -> Result<PathBuf, String> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    crate::process::Built::work(&format!("{what}-{n}"), &snake(class))
+}
+
 /// What the solver said.
 struct Answer {
     said: std::result::Result<bool, String>,

@@ -45,7 +45,7 @@ struct Design {
 }
 
 pub fn agree(m: &Meaning<'_>, dir: &Path, limits: &Limits) -> Result<Report, String> {
-    let work = crate::process::Built::work("agree-sv", &snake(&m.class.class.name))?;
+    let work = super::work_folder("agree-sv", &m.class.class.name)?;
     let design = Design::read(m, dir, &work);
     let _ = std::fs::remove_dir_all(&work);
     let design = design?;
@@ -61,6 +61,7 @@ pub fn agree(m: &Meaning<'_>, dir: &Path, limits: &Limits) -> Result<Report, Str
         })
         .collect();
     let mut claims = decide(class, "SystemVerilog", &asks, limits);
+    claims.push(design.distinct(m));
     let mut covers = Vec::new();
     for q in &questions {
         covers.extend(q.story.taken.iter().map(|(id, taken)| (q, id, taken)));
@@ -284,7 +285,7 @@ impl Design {
         let package = format!("{}_pkg", snake(&m.model.name));
         let mut files = vec![dir.join(format!("{package}.sv"))];
         files.push(dir.join(format!("{}.sv", snake(&m.class.class.name))));
-        let names = constants(m);
+        let names = constants(m).concat();
         let codes = work.join("codes.sv");
         std::fs::write(&codes, codes_module(&package, &names)).map_err(|e| e.to_string())?;
         let (formula, about) = (work.join("design.smt2"), work.join("design.json"));
@@ -330,6 +331,28 @@ impl Design {
             codes,
             module,
         })
+    }
+
+    /// That no two constants of an enumeration have one code.
+    fn distinct(&self, m: &Meaning<'_>) -> Claim {
+        let mut same = Vec::new();
+        for group in constants(m) {
+            for (i, a) in group.iter().enumerate() {
+                let others = group[i + 1..].iter();
+                let equal = others.filter(|b| self.codes.get(*b) == self.codes.get(a));
+                same.extend(equal.map(|b| format!("{a} and {b} have one code")));
+            }
+        }
+        Claim {
+            what: "codes".into(),
+            outcome: if same.is_empty() {
+                Outcome::Proved
+            } else {
+                Outcome::Differs(same.join("\n"))
+            },
+            work: 0,
+            memory: 0.0,
+        }
     }
 
     fn port(&self, name: &str) -> Result<Port, String> {
@@ -453,18 +476,17 @@ fn states(m: &Meaning<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Every named constant the questions need.
-fn constants(m: &Meaning<'_>) -> Vec<String> {
+/// Every named constant the questions need, by enumeration.
+fn constants(m: &Meaning<'_>) -> Vec<Vec<String>> {
     let class = upper(&m.class.class.name);
     let answers = super::answer_names(targets::systemverilog());
-    let mut out: Vec<String> = answers
-        .iter()
-        .map(|a| format!("{}_{a}", upper(&m.model.name)))
-        .collect();
-    out.extend(states(m));
-    let events = m.class.events.iter();
-    out.extend(events.map(|e| format!("{class}_EV_{}", upper(&e.name))));
-    out.extend(m.model.enums.iter().flat_map(literals));
+    let answers = answers.iter();
+    let answers = answers.map(|a| format!("{}_{a}", upper(&m.model.name)));
+    let mut events = vec![format!("{class}_EV_NONE")];
+    let named = m.class.events.iter();
+    events.extend(named.map(|e| format!("{class}_EV_{}", upper(&e.name))));
+    let mut out = vec![answers.collect(), states(m), events];
+    out.extend(m.model.enums.iter().map(literals));
     out
 }
 

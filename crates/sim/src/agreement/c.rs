@@ -64,7 +64,7 @@ pub fn agree(m: &Meaning<'_>, dir: &Path, limits: &Limits) -> Result<Report, Str
         file: snake(&m.model.name),
         class: snake(&m.class.class.name),
     };
-    let work = crate::process::Built::work("agree-c", &names.class)?;
+    let work = super::work_folder("agree-c", &names.class)?;
     let result = asked(m, &names, dir, &work, limits);
     let _ = std::fs::remove_dir_all(&work);
     result
@@ -107,7 +107,10 @@ fn asked(
         })
         .collect();
     let mut claims = decide(class, "C", &asks, limits);
-    claims.push(null_pointers(&read, unwind, limits));
+    // Asked of CBMC alone: a null pointer is answered so, and reads nothing;
+    // no two constants of an enumeration have one code.
+    claims.push(alone("null pointers", "agree_null", &read, unwind, limits));
+    claims.push(alone("codes", "agree_codes", &read, unwind, limits));
     // A run of the C through each transition: the formula is not empty.
     let mut covers = Vec::new();
     for (k, q) in questions.iter().enumerate() {
@@ -313,11 +316,10 @@ fn defined(name: &str, given: &(String, String), holds: &str) -> String {
     )
 }
 
-/// Every function given a null pointer answers so, and reads nothing: asked
-/// of CBMC alone, with its own solver.
-fn null_pointers(read: &[PathBuf; 2], unwind: i64, limits: &Limits) -> Claim {
-    let what = "null pointers".to_string();
-    let run = cbmc(read, "agree_null", unwind)
+/// A question without the meaning, answered by CBMC with its own solver.
+fn alone(what: &str, function: &str, read: &[PathBuf; 2], unwind: i64, limits: &Limits) -> Claim {
+    let what = what.to_string();
+    let run = cbmc(read, function, unwind)
         .and_then(|c| run_capped(c, None, limits.time, "cbmc", FORMULA_LIMIT));
     let outcome = match run {
         Err(why) => Outcome::Unknown(why),
@@ -368,12 +370,26 @@ fn numbering(name: &str, ty: &str, constants: &[String]) -> String {
     s
 }
 
+/// That no two of the constants are equal: a caller must tell them apart,
+/// also those that nothing in this class gives.
+fn distinct(constants: &[String]) -> String {
+    let mut s = String::new();
+    for (i, a) in constants.iter().enumerate() {
+        for b in &constants[i + 1..] {
+            let _ = writeln!(s, "    __CPROVER_assert({a} != {b}, \"{a} and {b}\");");
+        }
+    }
+    s
+}
+
 struct Harness<'a> {
     m: &'a Meaning<'a>,
     n: &'a Names,
     text: String,
     /// The body of the function that passes null pointers.
     null: String,
+    /// The body of the function that compares the codes.
+    codes: String,
     questions: Vec<Question>,
 }
 
@@ -387,6 +403,7 @@ fn harness(m: &Meaning<'_>, n: &Names) -> Result<(String, Vec<Question>), String
             n.file
         ),
         null: String::new(),
+        codes: String::new(),
         questions: Vec::new(),
     };
     h.numberings()?;
@@ -411,8 +428,8 @@ fn harness(m: &Meaning<'_>, n: &Names) -> Result<(String, Vec<Question>), String
     }
     let _ = write!(
         h.text,
-        "void agree_null(void)\n{{\n    {}_t object;\n{}}}\n",
-        n.class, h.null
+        "void agree_null(void)\n{{\n    {}_t object;\n{}}}\n\nvoid agree_codes(void)\n{{\n{}}}\n",
+        n.class, h.null, h.codes
     );
     Ok((h.text, h.questions))
 }
@@ -455,6 +472,9 @@ impl Harness<'_> {
             .map(|a| format!("{}_{a}", upper(&model.name)))
             .collect();
         let mut text = numbering("answer", &self.status(), &answers);
+        let mut all = answers.clone();
+        all.push(self.misused());
+        self.codes.push_str(&distinct(&all));
         let machine = self.m.class.machine.ok_or("no state machine")?;
         let start = format!(
             "{}_{}",
@@ -467,10 +487,12 @@ impl Harness<'_> {
             .collect();
         let ty = format!("{}_{}_t", self.n.class, snake(&machine.name));
         text.push_str(&numbering("state", &ty, &states));
+        self.codes.push_str(&distinct(&states));
         for e in &model.enums {
             let ty = format!("{}_t", snake(&e.name));
             let constants: Vec<String> = constants(e);
             text.push_str(&numbering(&ty, &ty, &constants));
+            self.codes.push_str(&distinct(&constants));
         }
         self.text.push_str(&text);
         Ok(())

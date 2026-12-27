@@ -42,6 +42,7 @@ const C_MODELS: [&str; 6] = [
 /// The models whose SystemVerilog `scripts/check-formal.sh` proves.
 const HARDWARE_MODELS: [&str; 2] = ["model/domain/pump.tuml", "model/domain/sampler.tuml"];
 
+#[derive(Clone)]
 struct Options {
     targets: Vec<&'static str>,
     model: Option<String>,
@@ -574,14 +575,23 @@ pub(crate) fn prove_c(
     let heads = lines.windows(2).filter(|w| w[1] == "{");
     let functions = heads.filter_map(|w| w[0].split('(').next()?.split([' ', '*']).next_back());
     let functions: Vec<String> = functions.map(str::to_string).collect();
-    let mut out = Vec::new();
-    for f in folders {
-        let id = f.file_name().and_then(|x| x.to_str()).ok_or("no folder")?;
-        // One at a time: a text it does not read must not end the others.
-        let proved = frama_c(dir, name, &[(id.to_string(), functions.clone())], &o);
-        out.push(proved.ok().and_then(|p| p.get(id).copied()));
-    }
-    Ok(out)
+    // Each in a folder of its own, several at once: a text that Frama-C does
+    // not read must not end the others.
+    let proved = parallel(jobs.div_ceil(4), folders, |f| -> Option<bool> {
+        let id = f.file_name()?.to_str()?;
+        let own = dir.join(format!("proof-{id}"));
+        std::fs::create_dir_all(own.join(id)).ok()?;
+        for file in [format!("{name}.c"), format!("{name}.h")] {
+            std::fs::copy(f.join(&file), own.join(id).join(&file)).ok()?;
+        }
+        let o = Options {
+            jobs: 4,
+            ..o.clone()
+        };
+        let plan = [(id.to_string(), functions.clone())];
+        frama_c(&own, name, &plan, &o).ok()?.get(id).copied()
+    });
+    Ok(proved)
 }
 
 /// Whether the formal check proves the circuit in a folder; none where

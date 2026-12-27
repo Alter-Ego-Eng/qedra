@@ -177,6 +177,9 @@ fn title(l: Language) -> &'static str {
 /// The files of a target, by name.
 type Files = BTreeMap<String, String>;
 
+/// The driver of the tests of a class, and the tests.
+type Tests = (String, Vec<(String, Vec<String>)>);
+
 /// One model in one language.
 struct Trial<'a> {
     model: &'a Model,
@@ -258,24 +261,28 @@ impl<'a> Trial<'a> {
     }
 
     /// `refused`, `accepted`, `not read` (a tool refuses the text before
-    /// any question) or `no answer`.
-    fn judged(&self, dir: &Path) -> &'static str {
+    /// any question) or `no answer`, and why for the last two.
+    fn judged(&self, dir: &Path) -> (&'static str, String) {
         let limits = Limits {
             jobs: 1,
             covers: false,
             ..Limits::default()
         };
-        let Ok(reports) = agreement::agree(self.model, &self.code(dir.to_path_buf()), &limits)
-        else {
-            return "not read";
+        let reports = match agreement::agree(self.model, &self.code(dir.to_path_buf()), &limits) {
+            Ok(r) => r,
+            Err(why) => return ("not read", why.chars().take(400).collect()),
         };
         let claims = || reports.iter().flat_map(|r| &r.claims);
         if claims().any(|c| matches!(c.outcome, Outcome::Differs(_))) {
-            "refused"
+            ("refused", String::new())
         } else if claims().all(|c| c.outcome == Outcome::Proved) {
-            "accepted"
+            ("accepted", String::new())
         } else {
-            "no answer"
+            let mut whys = claims().filter_map(|c| match &c.outcome {
+                Outcome::Unknown(why) => Some(format!("{}: {why}", c.what)),
+                _ => None,
+            });
+            ("no answer", whys.next().unwrap_or_default())
         }
     }
 
@@ -287,7 +294,14 @@ impl<'a> Trial<'a> {
         }
     }
 
-    fn row(&self, part: &str, kind: &str, place: &str, what: &str, judged: &str) -> Value {
+    fn row(
+        &self,
+        part: &str,
+        kind: &str,
+        place: &str,
+        what: &str,
+        judged: &(&str, String),
+    ) -> Value {
         json!({
             "part": part,
             "target": title(self.language),
@@ -295,7 +309,8 @@ impl<'a> Trial<'a> {
             "kind": kind,
             "place": place,
             "what": what,
-            "agreement": judged,
+            "agreement": judged.0,
+            "why": judged.1,
             "contradiction": false,
         })
     }
@@ -321,11 +336,13 @@ impl<'a> Trial<'a> {
             } else {
                 "not known"
             };
-            let mut row = self.row("faults", f.kind.name(), &f.element, &f.what, judged);
+            let mut row = self.row("faults", f.kind.name(), &f.element, &f.what, &judged);
             row["behaviour"] = json!(other);
             row["contradiction"] = json!(
-                (judged == "accepted" && other == "another")
-                    || (judged == "refused" && other == "the same")
+                // Code made from procedures is read.
+                judged.0 == "not read"
+                    || (judged.0 == "accepted" && other == "another")
+                    || (judged.0 == "refused" && other == "the same")
             );
             Ok(row)
         });
@@ -333,7 +350,7 @@ impl<'a> Trial<'a> {
     }
 
     /// The driver of the tests derived from each class, and the tests.
-    fn tests(&self) -> Result<Vec<(String, Vec<(String, Vec<String>)>)>> {
+    fn tests(&self) -> Result<Vec<Tests>> {
         if self.language != Language::C {
             return Ok(Vec::new());
         }
@@ -348,8 +365,26 @@ impl<'a> Trial<'a> {
         Ok(out)
     }
 
+    /// Whether a test shows the C in a folder not to do what the model says.
+    fn shown(&self, at: &Path, files: &Files, tests: &[Tests]) -> bool {
+        tests.iter().any(|(driver, cases)| {
+            let run = at.join("run");
+            let source = &files[&format!("{}.c", self.name)];
+            let ran = std::fs::create_dir_all(&run)
+                .map_err(|e| e.to_string())
+                .and_then(|()| c::compile(&run, at, self.name, source, driver))
+                .and_then(|exe| c::first_difference(&exe, cases));
+            // Code that does not end is found too.
+            !matches!(ran, Ok(None))
+        })
+    }
+
     fn slips(&self, o: &Options) -> Result<Vec<Value>> {
         let tests = self.tests()?;
+        // The tests must pass on the code without a mistake.
+        if self.shown(&self.dir.join("clean"), &self.clean, &tests) {
+            return Err(format!("{}: the C without a mistake fails its tests", self.name).into());
+        }
         let enumerations = match self.language {
             Language::C => format!("{}.h", self.name),
             Language::SystemVerilog => format!("{}_pkg.sv", self.name),
@@ -368,19 +403,11 @@ impl<'a> Trial<'a> {
             let at = self.written(&id, &files).map_err(|e| e.to_string())?;
             let judged = self.judged(&at);
             let place = format!("{file}:{}", s.line);
-            let mut row = self.row("slips", s.kind, &place, &s.what, judged);
-            if !tests.is_empty() && judged != "not read" {
-                let shown = tests.iter().any(|(driver, cases)| {
-                    let run = at.join("run");
-                    let source = &files[&format!("{}.c", self.name)];
-                    let ran = std::fs::create_dir_all(&run)
-                        .map_err(|e| e.to_string())
-                        .and_then(|()| c::compile(&run, &at, self.name, source, driver))
-                        .and_then(|exe| c::first_difference(&exe, cases));
-                    !matches!(ran, Ok(None))
-                });
+            let mut row = self.row("slips", s.kind, &place, &s.what, &judged);
+            if !tests.is_empty() && judged.0 != "not read" {
+                let shown = self.shown(&at, &files, &tests);
                 row["found by the tests"] = json!(shown);
-                row["contradiction"] = json!(shown && judged == "accepted");
+                row["contradiction"] = json!(shown && judged.0 == "accepted");
             }
             let _ = std::fs::remove_dir_all(&at);
             Ok::<_, String>(row)
@@ -416,7 +443,7 @@ impl<'a> Trial<'a> {
         }
         let rows = made.iter().zip(judged).zip(&alone[1..]);
         let rows = rows.map(|((s, judged), alone)| {
-            let mut row = self.row("habits", s.kind, "everywhere", &s.what, judged);
+            let mut row = self.row("habits", s.kind, "everywhere", &s.what, &judged);
             row["proof of the target alone"] = json!(match alone {
                 Some(true) => "accepted",
                 Some(false) => "refused",
