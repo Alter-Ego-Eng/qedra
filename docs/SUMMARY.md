@@ -93,6 +93,7 @@
   - [Step 61, many people and agents at once](roadmap/61-many-contributors.md)
   - [Step 62, proofs that say enough](roadmap/62-proofs-that-say-enough.md)
   - [Step 63, models written by LLMs](roadmap/63-models-written-by-llms.md)
+  - [Step 64, what a change will do](roadmap/64-plan.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)
