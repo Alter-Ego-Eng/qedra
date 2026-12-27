@@ -1,0 +1,1 @@
+Prove from the command line that the generated C and SystemVerilog do what the model says (step 62c).

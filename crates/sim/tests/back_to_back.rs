@@ -146,6 +146,34 @@ fn probe_conforms() {
     check("probe");
 }
 
+/// Attributes and state machines named with words of C (`register`, `signed`),
+/// a state named as in another class: the driver finds the generated names.
+#[test]
+fn reserved_names_and_two_classes_conform() {
+    if !have_gcc() {
+        return;
+    }
+    let file = format!("{ROOT}/model/fixtures/governor.tuml");
+    let model = tuml::parse(&std::fs::read_to_string(file).unwrap()).unwrap();
+    let target = targets::c();
+    let p = procedure::transformed(&model, target).unwrap();
+    let p = rewrite::procedures(&model, target, p).unwrap();
+    let dir = work("governor");
+    for (part, name) in [(None, "governor.h"), (Some("source"), "governor.c")] {
+        let made = qed_cartridge_c_embedded::file(&model, &p, part).unwrap();
+        let text = qed_cartridge_c_embedded::print(&made).unwrap();
+        std::fs::write(dir.join(name), text).unwrap();
+    }
+    let sims = Sim::classes(&model).unwrap();
+    assert_eq!(sims.len(), 2);
+    for sim in &sims {
+        let r = qed_sim::c::conform(sim, &dir, "governor", Limits::default()).unwrap();
+        assert_eq!(r.difference, None, "{}", sim.name());
+        assert_eq!(r.fired, r.transitions, "{}", sim.name());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn outcome_words_are_distinct() {
     use qed_cartridge_api::targets::Outcome::*;

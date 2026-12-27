@@ -337,7 +337,9 @@ Two more things have no comment:
   can hold, and not which.
 
 The tests derived from the model (`qed conform`) compare all of these with the
-model after every step.
+model after every step, and `qed agree` proves them, with another tool that
+reads no contract: whatever an integrator's function gives, the rounds, the
+lists and the queries ([The C and the circuit do the same](agreement.md)).
 
 **How much the contracts ask for is measured**, not claimed: `qed-bench
 proofs` makes every small mistake of a fixed list in the code, one at a time

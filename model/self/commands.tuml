@@ -1531,6 +1531,40 @@ The Flag FlagFormatPatch has:
 The Flag FlagFreeText has:
   - spelling: "--free-text"
 
+The Argument ArgDirs has:
+  - placeholder: "DIR..."
+  - kind: Path
+  - repeatable: true
+
+The Flag FlagWork has:
+  - spelling: "--work"
+  - placeholder: "N"
+  - kind: Count
+
+The Flag FlagKeep has:
+  - spelling: "--keep"
+  - placeholder: "QUESTIONS"
+  - kind: Path
+
+The Flag FlagJobs has:
+  - spelling: "--jobs"
+  - placeholder: "N"
+  - kind: Count
+
+The Command Agree has:
+> [Prove](agreement.md) that the generated C and the generated SystemVerilog in the
+> folders do what the model says, from any object it allows and any
+> arguments, and so do the same as each other: the C read by CBMC, the
+> circuit by Yosys, each compared with one meaning of the model by an
+> SMT solver (needs cbmc, gcc, yosys and z3). A difference is shown as a case.
+> `--work`: the most work of the solver for one case, in its own steps;
+> `--keep`: write every question as SMT-LIB, for another solver
+  - words: "agree"
+  - synopsis: "DIR... --model MODEL [--work N] [--jobs N] [--keep QUESTIONS]"
+  - summary: "prove that the generated C and SystemVerilog in the folders do what MODEL says, and so the same as each other; a case where they do not (needs cbmc, gcc, yosys and z3)"
+  - arguments: ArgDirs
+  - flags: FlagModel, FlagWork, FlagJobs and FlagKeep
+
 The Argument ArgOldState has:
   - placeholder: "OLD"
   - kind: Path

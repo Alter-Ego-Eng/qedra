@@ -134,14 +134,140 @@ something may be wrong, not that it is.
 
 ## In CI
 
-Every change tries a sample, moved by the run's number: up to four faults of each
+Every change proves that the targets agree on five models, and tries a sample of the pump's faults and slips.
+It also tries a sample against the contracts, moved by the run's number: up to four faults of each
 kind in the circuits, and one of each kind in the pump's C. The workflow `proofs` tries all of them
 each week, and on demand; it fails if one is found by nobody.
 
+## The targets agree
+
+`qed agree` ([guide](../guide/agreement.md), step 62c) proves that the C and the circuit
+do what the model says, and so the same as each other. Measured on 2026-12-27, in the solver's own
+steps (z3's `rlimit-count`: the same on every machine) and its memory:
+
+| Model | The meaning: millions of steps | The C: millions of steps | MB | The circuit: millions of steps | MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| pump | 0.06 | 0.83 | 28 | 0.92 | 27 |
+| badge | 0.00 | 0.03 | 27 | 0.05 | 26 |
+| governor, latch | 1.25 | 388.84 | 36 | 213.44 | 32 |
+| sampler | 1.08 | 335.62 | 49 | 293.59 | 73 |
+| probe | 0.07 | 2.89 | 29 | — | — |
+| pool | 0.01 | 0.32 | 27 | — | — |
+| basket | 0.72 | 8.16 | 33 | — | — |
+| ends | 0.01 | 2.26 | 30 | — | — |
+| locker | 0.02 | 2.03 | 30 | — | — |
+| rounds | 2.30 | 66.92 | 130 | — | — |
+
+Everything was answered: no question reached the bound of 4,000 million steps. All ten models take about 14
+minutes of processor time; the five of every change, with the self-test and the meaning's own
+tests, about 8. Nearly all of it is sums, products and pairs of elements of a list.
+
+`qed-bench agreement` measures what that proof finds:
+
+```sh
+cargo build -p qedra-bench
+target/debug/qed-bench agreement --model pump --sample 3     # a sample
+target/debug/qed-bench agreement --part faults --out faults.json
+target/debug/qed-bench agreement --report docs/benchmarks/results/agreement.json
+```
+
+**Faults of the model's procedures**, the list above and the governor's
+(`model/fixtures/governor.tuml`). The proof must refuse those that change the behaviour and accept
+the others; which are which is known from another proof, on the procedures alone (`equivalence.rs`).
+The two agree on every one that both settle (four add one to a truth value, which the
+other proof does not read):
+
+| Target | Model | Faults | Refused | Accepted | The other proof: another behaviour | the same | not settled |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | pump | 238 | 226 | 12 | 226 | 12 | 0 |
+| C | sampler | 85 | 82 | 3 | 82 | 3 | 0 |
+| C | probe | 94 | 89 | 5 | 89 | 5 | 0 |
+| C | basket | 23 | 22 | 1 | 22 | 1 | 0 |
+| C | pool | 48 | 32 | 16 | 32 | 16 | 0 |
+| C | rounds | 13 | 12 | 1 | 12 | 1 | 0 |
+| C | governor | 172 | 170 | 2 | 168 | 2 | 2 |
+| C | **all** | 673 | 633 | 40 | 631 | 40 | 2 |
+| SystemVerilog | pump | 238 | 225 | 13 | 225 | 13 | 0 |
+| SystemVerilog | sampler | 85 | 81 | 4 | 81 | 4 | 0 |
+| SystemVerilog | governor | 172 | 168 | 4 | 166 | 4 | 2 |
+| SystemVerilog | **all** | 495 | 474 | 21 | 472 | 21 | 2 |
+
+Among them are the 18 faults of the C that Frama-C's proof accepts.
+
+**Slips of a printer**: mistakes made at one place of the printed text, after everything the
+model and the transformations decide: all those of the pump and of the probe's C, a sample of the governor's. "Not read": gcc, CBMC or Yosys refuses the text. "Accepted" is proved
+to do the same (`status = PUMP_NOT_ALLOWED;` left out where it already is). On the C, the tests derived from the model
+judge each one again: they show none of those accepted, and miss 160 of the 746 refused.
+
+| Target | Kind of slip | Tried | Not read | Refused | Accepted | Refused, and no test shows it |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| C | another constant | 182 | 0 | 141 | 41 | 21 |
+| C | branch never taken | 114 | 0 | 108 | 6 | 24 |
+| C | line left out | 238 | 44 | 150 | 44 | 32 |
+| C | narrower cast | 95 | 0 | 57 | 38 | 30 |
+| C | narrower storage | 14 | 0 | 14 | 0 | 2 |
+| C | number off by one | 103 | 0 | 74 | 29 | 21 |
+| C | operands swapped | 5 | 0 | 5 | 0 | 0 |
+| C | operator mistaken | 172 | 0 | 157 | 15 | 27 |
+| C | sign lost | 47 | 0 | 8 | 39 | 3 |
+| C | two values with one code | 32 | 0 | 32 | 0 | 0 |
+| C | **all** | 1002 | 44 | 746 | 212 | 160 |
+| SystemVerilog | another constant | 96 | 0 | 92 | 4 | — |
+| SystemVerilog | branch never taken | 45 | 0 | 39 | 6 | — |
+| SystemVerilog | line left out | 128 | 11 | 85 | 32 | — |
+| SystemVerilog | narrower cast | 23 | 0 | 18 | 5 | — |
+| SystemVerilog | narrower storage | 20 | 1 | 19 | 0 | — |
+| SystemVerilog | number off by one | 48 | 0 | 32 | 16 | — |
+| SystemVerilog | operands swapped | 2 | 0 | 2 | 0 | — |
+| SystemVerilog | operator mistaken | 108 | 15 | 65 | 28 | — |
+| SystemVerilog | sign lost | 39 | 0 | 1 | 38 | — |
+| SystemVerilog | two values with one code | 38 | 0 | 38 | 0 | — |
+| SystemVerilog | **all** | 547 | 27 | 391 | 129 | — |
+
+**What a wrong printer writes everywhere**, in the code and in its contracts
+alike (the pump). Here the proof of one target alone, Frama-C's or the formal check of the circuit, has the
+same mistake in what it is asked to prove:
+
+| Target | Everywhere in the text | The proof of the target alone | The agreement |
+| --- | --- | --- | --- |
+| C | `(uint8_t)` written for `(uint16_t)` | refused | refused |
+| C | `(int8_t)` written for `(int32_t)` | refused | refused |
+| C | `(uint16_t)` written for `(int32_t)` | accepted | accepted |
+| C | `<` written for `<=` | refused | refused |
+| C | `<=` written for `<` | refused | refused |
+| C | `>` written for `>=` | accepted | refused |
+| C | `>=` written for `>` | accepted | refused |
+| C | `+` written for `-` | refused | refused |
+| C | `-` written for `+` | refused | refused |
+| C | `\|\|` written for `&&` | refused | refused |
+| C | `_NOT_ALLOWED` written for `_REFUSED` | accepted | refused |
+| C | `_REFUSED` written for `_NOT_ALLOWED` | accepted | refused |
+| SystemVerilog | `(32'(` written for `$signed(32'(` | accepted | accepted |
+| SystemVerilog | `logic [31:0]` written for `logic signed [31:0]` | accepted | accepted |
+| SystemVerilog | `< 32'sd` written for `<= 32'sd` | refused | refused |
+| SystemVerilog | `<= 32'sd` written for `< 32'sd` | refused | refused |
+| SystemVerilog | `>` written for `>=` | accepted | refused |
+| SystemVerilog | `>=` written for `>` | accepted | refused |
+| SystemVerilog | `+` written for `-` | refused | refused |
+| SystemVerilog | `-` written for `+` | refused | refused |
+| SystemVerilog | `\|\|` written for `&&` | refused | refused |
+| SystemVerilog | `_NOT_ALLOWED` written for `_REFUSED` | accepted | refused |
+| SystemVerilog | `_REFUSED` written for `_NOT_ALLOWED` | accepted | refused |
+| SystemVerilog | `alarm <= alarm_d;` left out | accepted | refused |
+
+9 of the 24 pass the proof of their own target, "every goal proved", and are refused here. The 3 that both accept change nothing: the pump has no value below zero.
+
+Raw results: [`agreement.json`](results/agreement.json).
+
+**What the comparison found in ourselves.** The first version of the proof accepted a C in which two
+answers had one code (`PUMP_OUT_OF_RANGE = 1`, the code of `PUMP_INVALID_ARGUMENT`): it read codes by their names.
+The derived tests showed three such slips; it now asks that no two names have one code. The
+governor showed that `qed conform` did not compile its driver for names that C reserves.
+No disagreement between the C and the SystemVerilog was found.
+
 ## What this does not measure
 
-- Faults of a printer: the mistake is made before printing. The tests run
-  the printed code, and a comparison of the targets with each other
-  is [step 62c](../roadmap/62-proofs-that-say-enough.md).
+- Faults of the parser, of the bounded view and of the transformation to procedures, which the targets and
+  their judges share; the Lean gate and the interpreter look at those.
 - Two mistakes at once, and mistakes outside the list.
 - `no_std` Rust, which has tests and no proofs (step 62d).

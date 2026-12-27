@@ -17,10 +17,12 @@
 //! model and on an implementation and comparing every step is back-to-back
 //! testing: an implementation that differs on any sequence does not conform.
 
+pub mod agreement;
 pub mod c;
 pub mod equivalence;
 pub mod faults;
 pub mod learn;
+pub mod meaning;
 pub mod process;
 pub mod python;
 pub mod rust;

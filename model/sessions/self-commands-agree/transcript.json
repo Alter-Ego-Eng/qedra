@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-agree/before.tuml",
+  "change": "Prove from the command line that the generated C and SystemVerilog do what the model says (step 62c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Argument ArgDirs has:\n    - placeholder: \"DIR...\"\n    - kind: Path\n    - repeatable: true\n\n  The Flag FlagWork has:\n    - spelling: \"--work\"\n    - placeholder: \"N\"\n    - kind: Count\n\n  The Flag FlagKeep has:\n    - spelling: \"--keep\"\n    - placeholder: \"QUESTIONS\"\n    - kind: Path\n\n  The Flag FlagJobs has:\n    - spelling: \"--jobs\"\n    - placeholder: \"N\"\n    - kind: Count\n\n  The Command Agree has:\n  > [Prove](agreement.md) that the generated C and the generated SystemVerilog in the\n  > folders do what the model says, from any object it allows and any\n  > arguments, and so do the same as each other: the C read by CBMC, the\n  > circuit by Yosys, each compared with one meaning of the model by an\n  > SMT solver (needs cbmc, gcc, yosys and z3). A difference is shown as a case.\n  > `--work`: the most work of the solver for one case, in its own steps;\n  > `--keep`: write every question as SMT-LIB, for another solver\n    - words: \"agree\"\n    - synopsis: \"DIR... --model MODEL [--work N] [--jobs N] [--keep QUESTIONS]\"\n    - summary: \"prove that the generated C and SystemVerilog in the folders do what MODEL says, and so the same as each other; a case where they do not (needs cbmc, gcc, yosys and z3)\"\n    - arguments: ArgDirs\n    - flags: FlagModel, FlagWork, FlagJobs and FlagKeep\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

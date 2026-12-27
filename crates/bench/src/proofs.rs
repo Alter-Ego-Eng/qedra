@@ -42,6 +42,7 @@ const C_MODELS: [&str; 6] = [
 /// The models whose SystemVerilog `scripts/check-formal.sh` proves.
 const HARDWARE_MODELS: [&str; 2] = ["model/domain/pump.tuml", "model/domain/sampler.tuml"];
 
+#[derive(Clone)]
 struct Options {
     targets: Vec<&'static str>,
     model: Option<String>,
@@ -166,7 +167,7 @@ fn report(files: &[&str]) -> Result<()> {
     Ok(())
 }
 
-fn stem(file: &str) -> &str {
+pub(crate) fn stem(file: &str) -> &str {
     let name = file.rsplit('/').next().unwrap_or(file);
     name.strip_suffix(".tuml").unwrap_or(name)
 }
@@ -549,6 +550,60 @@ fn frama_c(
         out.insert(id.clone(), left + unproved(&loops).unwrap_or(0) == 0);
     }
     Ok(out)
+}
+
+/// Whether Frama-C proves every goal of the C in each folder of `dir`, the
+/// first of which is the clean code; none where it does not read it.
+pub(crate) fn prove_c(
+    dir: &Path,
+    name: &str,
+    folders: &[PathBuf],
+    jobs: usize,
+) -> Result<Vec<Option<bool>>> {
+    let o = Options {
+        targets: vec!["c"],
+        model: None,
+        sample: None,
+        seed: 1,
+        jobs,
+        timeout: 15,
+        out: None,
+    };
+    let source = std::fs::read_to_string(folders[0].join(format!("{name}.c")))?;
+    // Every function with a body: its first line ends with `)`.
+    let lines: Vec<&str> = source.lines().collect();
+    let heads = lines.windows(2).filter(|w| w[1] == "{");
+    let functions = heads.filter_map(|w| w[0].split('(').next()?.split([' ', '*']).next_back());
+    let functions: Vec<String> = functions.map(str::to_string).collect();
+    // Each in a folder of its own, several at once: a text that Frama-C does
+    // not read must not end the others.
+    let proved = parallel(jobs.div_ceil(4), folders, |f| -> Option<bool> {
+        let id = f.file_name()?.to_str()?;
+        let own = dir.join(format!("proof-{id}"));
+        std::fs::create_dir_all(own.join(id)).ok()?;
+        for file in [format!("{name}.c"), format!("{name}.h")] {
+            std::fs::copy(f.join(&file), own.join(id).join(&file)).ok()?;
+        }
+        let o = Options {
+            jobs: 4,
+            ..o.clone()
+        };
+        let plan = [(id.to_string(), functions.clone())];
+        frama_c(&own, name, &plan, &o).ok()?.get(id).copied()
+    });
+    Ok(proved)
+}
+
+/// Whether the formal check proves the circuit in a folder; none where
+/// Yosys does not read it.
+pub(crate) fn prove_circuit(dir: &Path, name: &str) -> Result<Option<bool>> {
+    for (from, to) in [
+        (format!("{name}_pkg.sv"), "0.sv"),
+        (format!("{name}.sv"), "1.sv"),
+    ] {
+        std::fs::copy(dir.join(from), dir.join(to))?;
+    }
+    Ok(proved_circuit(dir, name, 2, true).ok())
 }
 
 /// How many goals are left after the last run: `Proved goals: 41 / 43`.

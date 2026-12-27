@@ -6,6 +6,7 @@
 #   - Lean through elan (the toolchain of lean/lean-toolchain is fetched by lake);
 #   - cppcheck (MISRA C), Verilator, Yosys, the Arm GNU compiler; z3, a
 #     pinned release build (scripts/install-z3.sh), never Ubuntu's package;
+#   - CBMC, a pinned release (scripts/install-cbmc.sh);
 #   - the Frama-C image for scripts/check-frama-c.sh (with Docker), or
 #     nothing when frama-c is already on PATH.
 # Rust and Lean go into the user's home; system packages need sudo.
@@ -23,6 +24,9 @@ fi
 
 # z3: a pinned release build, never Ubuntu's package (scripts/install-z3.sh).
 "$(dirname "$0")/install-z3.sh"
+
+# CBMC, for scripts/check-agreement.sh: a pinned release (BSD licence).
+"$(dirname "$0")/install-cbmc.sh"
 
 if ! command -v rustup >/dev/null && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
   curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable

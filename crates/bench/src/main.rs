@@ -99,6 +99,7 @@ fn qed() -> PathBuf {
     std::env::var_os("QED").map_or_else(|| "target/debug/qed".into(), PathBuf::from)
 }
 
+mod agreement;
 mod faults;
 mod gate;
 mod phrases;
@@ -276,6 +277,7 @@ fn main() {
         ["gate", rest @ ..] => gate_cmd(rest),
         ["speed", rest @ ..] => speed_cmd(rest),
         ["phrases", rest @ ..] => phrases_cmd(rest),
+        ["agreement", rest @ ..] => agreement::run(rest),
         ["proofs", rest @ ..] => proofs::run(rest),
         ["swe", rest @ ..] => swe::run(rest).map_err(|e| e.to_string().into()),
         _ => Err(
@@ -285,6 +287,7 @@ fn main() {
                   qed-bench gate [--qed PATH] [--out FILE]\n       \
                   qed-bench speed [--qed PATH] [--runs N] [--out FILE] [--markdown]\n       \
                   qed-bench phrases [--out FILE]\n       \
+                  qed-bench agreement [--part faults|slips|habits] [--target c|hardware] [--model NAME] [--sample N] [--seed N] [--jobs N] [--out FILE] | --report FILE...\n       \
                   qed-bench proofs [--target c|hardware] [--model NAME] [--sample N] [--seed N] [--jobs N] [--timeout S] [--out FILE] | --report FILE...\n       \
                   qed-bench swe TASKS.jsonl --repos DIR [--split dev|test] [--only REPO] [--limit N] --out FILE"
                 .into(),

@@ -155,7 +155,10 @@ the proof finds each one that changes what the circuit does
 each register (`rate_d`); that the clock then loads it is one line a
 register, checked in simulation, as are the values after reset beyond the
 ranges and the rules. A rule left out of the check that takes a broken event
-back is found only where some event can break it.
+back is found only where some event can break it. And the assertions come from the same
+printer as the logic. `qed agree` proves the registers themselves, after the
+clock and after a reset, against the model, and so that the circuit does what the C
+does ([The C and the circuit do the same](agreement.md)).
 
 ## Checks
 

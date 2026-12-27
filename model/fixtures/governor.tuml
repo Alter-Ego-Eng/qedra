@@ -1,0 +1,54 @@
+Model Governor, version 1.
+> What two targets can write differently (step 62c): values below zero, a
+> list whose values are all below zero, lists of truth values and of values
+> of an enumeration, products, names the languages reserve, one name for
+> the arguments of several events, and two machines in one model.
+
+A Gear is one of: Neutral, Low, High.
+
+A Governor has:
+> The governor of a small engine.
+  - offset: integer from negative 20 to 20, initially negative 3
+  - floor: integer from negative 100 to negative 5, initially negative 40
+  - register: integer from negative 6000 to 6000, initially 0
+  - status: Gear, initially Low
+  - open: boolean, initially true
+  - trims: list of at most 4 integer from negative 50 to negative 10
+    > Corrections, all below zero.
+  - signed: list of at most 3 boolean
+  - gears: list of at most 2 Gear
+
+Rule "the floor is under the trims" for a Governor:
+  for each trim of the trims, the trim is at least the floor.
+
+Rule "an open governor is in gear" for a Governor:
+  the open is equal to false or the status is not equal to Neutral.
+
+State machine Reg for a Governor:
+  - states: Idle (initial), Running, Held
+  - on start with value (integer from negative 20 to 20), Idle becomes Running if the value is not equal to 0, then set the offset to the value and set the register to the value times negative 7
+  - on trim with value (integer from negative 50 to negative 10), Running becomes Running if the number of the trims is less than 4 and the value is at least the floor, then set the register to the value times the offset and add the value to the trims
+  - on settle, Running becomes Held if there is a trim of the trims such that (for each other of the trims, the other is at most the trim) and the trim is less than the offset, then set the register to the largest of the trims minus the smallest of the trims
+  - on settle, Running becomes Idle if the number of the trims is equal to 0, then set the register to the largest of the trims
+  - on shift with gear (Gear) and value (boolean), Held becomes Held if the gear is not equal to Neutral and the number of the gears is less than 2 and the number of the signed is less than 3, then set the status to the gear and set the open to the value and add the gear to the gears and add the value to the signed
+  - on shift with gear (Gear) and value (boolean), Held becomes Idle if the gear is equal to Neutral or the value is equal to false, then set the open to false and set the status to (the gear if the value is equal to true, otherwise High) and clear the gears and clear the trims and clear the signed
+  - on lower with value (integer from negative 100 to negative 5), Held becomes Running if (there is a held of the signed such that the held is equal to true) and the value is at most the floor, then set the floor to the value and set the register to the sum of the trims
+
+A Latch has:
+> A second machine, with a name of its own for the same state.
+  - count: integer from 1 to 3, initially 1
+  - accepted: boolean, initially false
+
+State machine Hold for a Latch:
+  - states: Idle (initial), Running
+  - on start, Idle becomes Running if the count is less than 3, then set the count to the count plus 1 and set the accepted to true
+  - on start, Running becomes Idle, then set the accepted to false
+
+Query deep trims for a Governor with value (integer from negative 60 to 0):
+  each trim of the trims such that the trim is less than the value.
+
+Query chosen gears for a Governor with gear (Gear) and value (boolean):
+  each held of the gears such that the held is equal to the gear or the value is equal to true.
+
+Query kept signs for a Governor:
+  each held of the signed such that the held is equal to true.
