@@ -67,6 +67,11 @@ in code.
    | code the generated program calls (a store, a check, a view in the browser) | when that program is built, behind a typed boundary the model declares | the compiler and the generated checks hold both sides to it |
    | Rust in one binary with qed | when compiling, the `Registry` (6) | only for who ships one program |
 
+   The first use of it is IFC, the exchange format of building models (2026-12-27): the entities that
+   an edit needs as a metamodel, the text format (STEP Part 21) as a grammar, reading, and edits applied to
+   the original file, all else byte for byte as it was. It is open source, a package beside qed and not a
+   part of its core: whoever does not build buildings never loads it.
+
    Loading native libraries into qed at run time is left out: no boundary, no determinism, one build for
    each platform.
 

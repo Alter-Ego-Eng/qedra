@@ -192,6 +192,19 @@ jobs with progress, histories with reasons.
   brought (step 56c). Accessible by construction, tokens from a design system as CSS, a strict content
   security policy, no script from elsewhere. Tests of each flow in a browser.
 
+- **51e. A view in three dimensions.** A component of qed's own, open like the rest, behind the boundary of
+  51b: rendering, camera, picking, showing and hiding by group, opacity, section planes and boxes,
+  measuring, pins, a view fitted to what is chosen. It knows meshes, identifiers, groups and scalar
+  fields, and nothing of what they stand for; layers that do register on it. Written by hand on a
+  library with a permissive licence; its contract is a model, its types generated.
+- **51f. IFML, as far as it carries.** The application model takes IFML's concepts and names, and a page
+  says construct by construct what is covered, as is done for fUML and Alf: view containers (landmark, default,
+  alternatives) and components (list, details, form), events, actions, navigation and data flows,
+  parameter bindings, activation conditions, contexts. What qed adds is said as an addition: behaviour as state
+  machines that the gate checks, a closed set of typed commands on a versioned document, components
+  from outside, rights. Written in sentences; the IFML diagram is a projection in the review pages.
+  An export for IFML tools when somebody needs one.
+
 ## Progress
 
 - 2026-12-18: planned, then extended the same day with reverse engineering
