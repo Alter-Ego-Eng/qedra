@@ -253,7 +253,12 @@ fn apply_text(
     // problem of the text.
     let text =
         tuml::splice_with(&model_text, Some(&patch_text), &model, &used).map_err(Error::unread)?;
-    let before = tuml::parse_with(&model_text, &used)
+    // The patch may use a model more, which declares what it takes away here.
+    let used_before = match ws.exists(model_file) {
+        true => ws.used(model_file, &model_text)?,
+        false => Vec::new(),
+    };
+    let before = tuml::parse_with(&model_text, &used_before)
         .map_err(|e| Error::unread(format!("{model_file}: {e}")))?;
     if !known && let Ok(patch) = tuml::syntax::reading::syntax(&patch_text) {
         let texts = (patch_file, patch_text.as_str());
