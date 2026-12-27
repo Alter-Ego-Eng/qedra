@@ -34,8 +34,9 @@ Other code is built against two of them: "generated/embedded/pump/c-embedded/pum
 qed does not know what is stored now, nor who calls the system or reads its data.
 Three requirements are concerned, and must be verified again: "SRS-2 rate within limits", "SRS-3
 stop on alarm" and "SRS-4 service after repeated alarms".
-Run again the conformance tests of "embedded" and "wasm", the proofs of the C contracts of
-"embedded" and the proofs of the circuit of "hardware".
+Run again the conformance tests of "embedded" and "wasm", the proofs that the code does what the
+model says of "embedded" and "hardware", the proofs of the C contracts of "embedded" and the proofs
+of the circuit of "hardware".
 ```
 
 The most serious comes first: a change that is refused, a rule or a condition that no longer
@@ -112,8 +113,10 @@ transitions to fire: 2; checked after every step
 
 To run again:
 - qed conform generated/embedded/pump --model model/domain/pump.tuml
+- qed agree generated/embedded/pump --model model/domain/pump.tuml
 - the proofs of the contracts of generated/embedded/pump/c-embedded (Frama-C)
 - qed conform generated/embedded/pump/rust-no-std --model model/domain/pump.tuml
+- qed agree generated/hardware/pump --model model/domain/pump.tuml
 - the proofs of the circuit in generated/hardware/pump/verilog
 - qed conform generated/wasm/pump/rust-no-std --model model/domain/pump.tuml
 
