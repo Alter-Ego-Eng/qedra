@@ -20,15 +20,27 @@ struct Tested {
     problems: Vec<Problem>,
 }
 
-pub fn run(args: &[&str]) -> Result<()> {
-    const USE: &str = "qed command-test (PROFILE | --profile-file PATH) --model MODEL [--cartridge NAME] [--format text|json]";
+/// What a conformance test is asked for.
+pub struct Asked<'a> {
+    pub profile: qed_mda::Profile,
+    pub model: &'a str,
+    /// One cartridge only.
+    pub only: Option<&'a str>,
+    pub format: &'a str,
+}
+
+/// The arguments of `qed command-test` and of `qed cartridge-test`.
+pub fn arguments<'a>(command: &str, args: &[&'a str]) -> Result<Asked<'a>> {
+    let usage = format!(
+        "qed {command} (PROFILE | --profile-file PATH) --model MODEL [--cartridge NAME] [--format text|json]"
+    );
     let (mut profile, mut model, mut only, mut format) = (None, None, None, "text");
     let mut it = args.iter();
     while let Some(arg) = it.next() {
         let mut value = || {
             it.next()
                 .copied()
-                .ok_or(format!("{arg} needs a value; {USE}"))
+                .ok_or(format!("{arg} needs a value; {usage}"))
         };
         match *arg {
             "--profile-file" => profile = Some(load_profile_file(value()?)?),
@@ -38,15 +50,44 @@ pub fn run(args: &[&str]) -> Result<()> {
             name if !name.starts_with('-') && profile.is_none() => {
                 profile = Some(load_profile(name)?)
             }
-            other => return Err(format!("unexpected argument {other:?}; {USE}").into()),
+            other => return Err(format!("unexpected argument {other:?}; {usage}").into()),
         }
     }
-    let (Some(p), Some(model_path)) = (profile, model) else {
-        return Err(USE.into());
+    let (Some(profile), Some(model)) = (profile, model) else {
+        return Err(usage.into());
     };
     if !["text", "json"].contains(&format) {
         return Err(format!("unknown format {format:?}: use text or json").into());
     }
+    if profile.output.is_some() {
+        return Err(format!("profile `{}` generates from its own models", profile.name).into());
+    }
+    Ok(Asked {
+        profile,
+        model,
+        only,
+        format,
+    })
+}
+
+/// The model as `qed gen` gives it to what is outside qed.
+pub fn as_generated(model: &str, p: &qed_mda::Profile) -> Result<qed_model::ir::Model> {
+    let model = match p.deployment {
+        None => gate_checked(model)?,
+        Some(_) => lower_checked(model, p)?.0,
+    };
+    Ok(qed_model::lowering::lower(
+        &qed_model::tuml::workspace::compose(&model, &[]),
+    ))
+}
+
+pub fn run(args: &[&str]) -> Result<()> {
+    let Asked {
+        profile: p,
+        model: model_path,
+        only,
+        format,
+    } = arguments("command-test", args)?;
     let names: Vec<&String> = p
         .cartridges
         .iter()
@@ -59,15 +100,7 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
         .into());
     }
-    if p.output.is_some() {
-        return Err(format!("profile `{}` generates from its own models", p.name).into());
-    }
-    // The model as `qed gen` sends it.
-    let model = match p.deployment {
-        None => gate_checked(model_path)?,
-        Some(_) => lower_checked(model_path, &p)?.0,
-    };
-    let model = qed_model::lowering::lower(&qed_model::tuml::workspace::compose(&model, &[]));
+    let model = as_generated(model_path, &p)?;
     let mut known = BTreeSet::new();
     command::element_names(&serde_json::to_value(&model)?, &mut known);
     let mut tested = Vec::new();

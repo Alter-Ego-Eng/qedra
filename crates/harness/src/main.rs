@@ -6,11 +6,13 @@ mod agents;
 mod agree;
 mod architecture;
 mod ask;
+mod cartridge_test;
 mod change;
 mod command;
 mod command_test;
 mod commands;
 mod conform;
+mod data;
 mod evaluate;
 mod impact;
 mod lift;
@@ -93,6 +95,9 @@ fn command_line() -> ExitCode {
             load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
         }
         ["command-test", rest @ ..] => command_test::run(rest),
+        ["cartridge-test", rest @ ..] => cartridge_test::run(rest),
+        ["read", file, rest @ ..] => data::read(file, rest),
+        ["edit", file, rest @ ..] => data::edit(file, rest),
         ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
             Some(([], f)) => apply(model, patch, f),
             Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),
@@ -401,6 +406,7 @@ fn run_cartridge(
 ) -> Result<command::Files> {
     let sources = Sources::default();
     Ok(generating::cartridge(
+        &Workspace::on_disk(),
         id,
         model,
         used,

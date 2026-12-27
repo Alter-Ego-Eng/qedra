@@ -14,6 +14,11 @@ categories.workspace = true
 [lib]
 name = "qed_core"
 
+[features]
+# Reading and editing data files of a format of one's own (step 50): a
+# package beside qed, which the command and the bindings ask for.
+records = ["dep:qed-records"]
+
 [dependencies]
 qed-model.workspace = true
 qed-ask.workspace = true
@@ -21,6 +26,7 @@ qed-cartridge-api.workspace = true
 qed-codegen.workspace = true
 qed-evaluate.workspace = true
 qed-mda.workspace = true
+qed-records = { workspace = true, optional = true }
 qed-review.workspace = true
 qed-transform.workspace = true
 serde.workspace = true

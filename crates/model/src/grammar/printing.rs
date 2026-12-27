@@ -18,7 +18,9 @@
 //! `? indent ?`, `? dedent ?` and `? glue ?`.
 
 use super::{G, TERMINALS, quote};
-use crate::grammars::{AssignOperator, GrammarRule, LayoutKind, PrintingGrammar, Term};
+use crate::grammars::{
+    AssignOperator, Carrier, Comment, GrammarRule, LayoutKind, PrintingGrammar, Term, WordClass,
+};
 
 /// qed's own grammar rules (as `grammar::rules` gives them) in the
 /// printing form; the first rule is the start.
@@ -52,6 +54,10 @@ pub fn from_rules(name: &str, rules: &[(&'static str, G)]) -> PrintingGrammar {
         uses: Vec::new(),
         parsed: Vec::new(),
         name_ends: Vec::new(),
+        classes: Vec::new(),
+        comments: Vec::new(),
+        identifiers: None,
+        carriers: Vec::new(),
         rules: rules
             .iter()
             .map(|(n, g)| GrammarRule {
@@ -161,6 +167,26 @@ pub fn to_ebnf(g: &PrintingGrammar) -> String {
             g.name_ends.join(", ")
         ));
     }
+    for c in &g.comments {
+        head.push_str(&match &c.end {
+            Some(end) => format!("? comment from {} to {} ?\n", quote(&c.start), quote(end)),
+            None => format!("? comment from {} ?\n", quote(&c.start)),
+        });
+    }
+    for c in &g.classes {
+        head.push_str(&format!("? class {} written as {} ?\n", c.name, c.pattern));
+    }
+    if let Some(c) = &g.identifiers {
+        head.push_str(&format!("? identifiers {c} ?\n"));
+    }
+    if !g.carriers.is_empty() {
+        let all: Vec<String> = g
+            .carriers
+            .iter()
+            .map(|c| format!("{}.{}", c.class, c.attribute))
+            .collect();
+        head.push_str(&format!("? changes follow {} ?\n", all.join(", ")));
+    }
     head + &rules
 }
 
@@ -224,7 +250,11 @@ fn term_text(t: &Term, top: bool) -> String {
 /// rule defined twice, with its line.
 pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     let tokens = lex(text)?;
-    let mut p = Parser { tokens, at: 0 };
+    let mut p = Parser {
+        tokens,
+        at: 0,
+        inside: 0,
+    };
     let mut rules: Vec<GrammarRule> = Vec::new();
     // `? indentation 4 ?` before the first rule: the step of `? indent ?`;
     // `? width 100 ?`: the longest line.
@@ -238,6 +268,9 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
     // `? names end before "followed" "by", "that" ?`: the phrases before
     // which every name of the language ends (step 56b).
     let mut name_ends = Vec::new();
+    // What a text of the format is made of, for `qed read` (step 50).
+    let (mut classes, mut comments) = (Vec::<WordClass>::new(), Vec::new());
+    let (mut identifiers, mut carriers) = (None, Vec::new());
     while let Some(Tok::Special(text)) = p.peek().cloned() {
         let line = p.line();
         let number = |word: &str, low: i64, high: i64| {
@@ -259,9 +292,43 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
                     .map(|e| e.split_whitespace().collect::<Vec<_>>().join(" "))
                     .filter(|e| !e.is_empty()),
             );
+        } else if let Some(said) = text.strip_prefix("class ") {
+            let (name, pattern) = said
+                .split_once(" written as ")
+                .map(|(n, p)| (n.trim(), p.trim()))
+                .filter(|(n, _)| is_class(n))
+                .ok_or_else(|| {
+                    format!(
+                        "line {line}: write ? class NAME written as PATTERN ?, the name in capitals"
+                    )
+                })?;
+            if classes.iter().any(|c| c.name == name) {
+                return Err(format!("line {line}: the class {name} is defined twice"));
+            }
+            super::words::pattern(pattern).map_err(|e| format!("line {line}: {e}"))?;
+            classes.push(WordClass {
+                name: name.to_string(),
+                pattern: pattern.to_string(),
+            });
+        } else if let Some(said) = text.strip_prefix("comment from ") {
+            comments.push(comment(said).ok_or_else(|| {
+                format!("line {line}: write ? comment from \"START\" to \"END\" ? or ? comment from \"START\" ?")
+            })?);
+        } else if let Some(name) = text.strip_prefix("identifiers ") {
+            identifiers = Some(name.trim().to_string());
+        } else if let Some(all) = text.strip_prefix("changes follow ") {
+            for c in all.split(',').map(str::trim) {
+                let (class, attribute) = c.split_once('.').ok_or_else(|| {
+                    format!("line {line}: write ? changes follow CLASS.ATTRIBUTE, … ?")
+                })?;
+                carriers.push(Carrier {
+                    class: class.trim().to_string(),
+                    attribute: attribute.trim().to_string(),
+                });
+            }
         } else {
             return Err(format!(
-                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, ? uses RULE, RULE ?, ? parsed RULE, RULE ? or ? names end before PHRASE, PHRASE ?"
+                "line {line}: before the first rule, write ? indentation N ? with N from 1 to 8, ? width N ? with N from 20 to 200, ? uses RULE, RULE ?, ? parsed RULE, RULE ?, ? names end before PHRASE, PHRASE ?, ? class NAME written as PATTERN ?, ? comment from \"START\" to \"END\" ?, ? identifiers CLASS ? or ? changes follow CLASS.ATTRIBUTE ?"
             ));
         }
         p.at += 1;
@@ -306,7 +373,40 @@ pub fn parse_ebnf(name: &str, text: &str) -> Result<PrintingGrammar, String> {
         uses,
         parsed,
         name_ends,
+        classes,
+        comments,
+        identifiers,
+        carriers,
     })
+}
+
+/// Whether `name` names a class of words: capitals, digits and `_`.
+fn is_class(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// `"/*" to "*/"`, or `"//"`.
+fn comment(said: &str) -> Option<Comment> {
+    let Ok(words) = lex(said) else { return None };
+    let words: Vec<Tok> = words.into_iter().map(|t| t.0).collect();
+    match words.as_slice() {
+        [Tok::Word(start)] if !start.is_empty() => Some(Comment {
+            start: start.clone(),
+            end: None,
+        }),
+        [Tok::Word(start), Tok::Name(to), Tok::Word(end)]
+            if to == "to" && !start.is_empty() && !end.is_empty() =>
+        {
+            Some(Comment {
+                start: start.clone(),
+                end: Some(end.clone()),
+            })
+        }
+        _ => None,
+    }
 }
 
 /// The rule names of a header mark: `value, factor`.
@@ -399,7 +499,13 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
             // An ISO EBNF special sequence, `? newline ?`: a layout mark.
             let from = i + 1;
             i += 1;
-            while chars.get(i).is_some_and(|&ch| ch != '?' && ch != '\n') {
+            // A `?` in double quotes is a part of the pattern of a class.
+            let mut quoted = false;
+            while chars
+                .get(i)
+                .is_some_and(|&ch| (quoted || ch != '?') && ch != '\n')
+            {
+                quoted ^= chars[i] == '"' && chars[i - 1] != '\\';
                 i += 1;
             }
             if chars.get(i) != Some(&'?') {
@@ -428,7 +534,13 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, String> {
 struct Parser {
     tokens: Vec<(Tok, usize)>,
     at: usize,
+    /// How many brackets are open.
+    inside: usize,
 }
+
+/// How deep the brackets of a rule may nest: a grammar may come from
+/// outside, and every use of it recurses with them.
+const NESTING: usize = 64;
 
 impl Parser {
     fn peek(&self) -> Option<&Tok> {
@@ -468,6 +580,18 @@ impl Parser {
         }
     }
     fn choice(&mut self) -> Result<Term, String> {
+        self.inside += 1;
+        if self.inside > NESTING {
+            return Err(format!(
+                "line {}: brackets nest more than {NESTING} deep",
+                self.line()
+            ));
+        }
+        let made = self.options();
+        self.inside -= 1;
+        made
+    }
+    fn options(&mut self) -> Result<Term, String> {
         let mut options = vec![self.sequence()?];
         while self.peek() == Some(&Tok::Sym('|')) {
             self.at += 1;
@@ -507,12 +631,7 @@ impl Parser {
         let line = self.line();
         Ok(match self.next() {
             Some(Tok::Word(text)) => Term::Literal { text },
-            Some(Tok::Name(n))
-                if n.chars()
-                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') =>
-            {
-                Term::Lexeme { class: n }
-            }
+            Some(Tok::Name(n)) if is_class(&n) => Term::Lexeme { class: n },
             Some(Tok::Name(rule)) => Term::RuleRef { rule },
             Some(Tok::Case(kind)) => Term::Case { kind },
             // `? expected a class name ?`: what a compiled reader says.

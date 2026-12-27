@@ -33,6 +33,11 @@ use crate::reading::Content;
 use crate::{Error, Workspace, applying, checking, contract, generating, limits, merging, reading};
 
 mod changing;
+#[cfg(feature = "records")]
+mod data;
+#[cfg(not(feature = "records"))]
+#[path = "library/no_data.rs"]
+mod data;
 /// The trait of the operations, generated from `model/self/library.tuml`:
 /// an operation missing here, or of another shape, does not compile.
 #[path = "../../../generated/self/rust/operations.rs"]
@@ -57,6 +62,8 @@ pub struct Library {
     /// The models ready to be evaluated, by name: read and checked once, as
     /// the texts never change.
     prepared: Arc<Mutex<BTreeMap<String, Arc<Prepared>>>>,
+    /// The data files read, once each.
+    data: Arc<Mutex<data::Read>>,
 }
 
 impl std::fmt::Debug for Library {
@@ -117,6 +124,7 @@ impl Library {
             settings,
             watch: None,
             prepared: Arc::default(),
+            data: Arc::default(),
         })
     }
 
@@ -216,27 +224,23 @@ impl Library {
         }
     }
 
-    /// [`Library::call`] once the texts are within the limits, and those given
-    /// with the call, each by what problems call it.
-    fn read<T: Send + 'static>(
+    /// [`Library::call`] once the texts are within the limits of size, and
+    /// those given with the call, each by what problems call it.
+    fn sized<T: Send + 'static>(
         &self,
         given: &[(&'static str, &str)],
         work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<T> + Send + 'static,
     ) -> Result<crate::Result<T>, Failure> {
-        let given: Vec<(&str, String)> =
-            given.iter().map(|(n, t)| (*n, (*t).to_string())).collect();
-        let (text, total, nesting) = (
+        let given: Vec<(&str, usize)> = given.iter().map(|(n, t)| (*n, t.len())).collect();
+        let (text, total) = (
             self.settings.text_bytes.unsigned_abs(),
             self.settings.total_bytes.unsigned_abs(),
-            usize::try_from(self.settings.nesting).unwrap_or(1),
         );
         self.call(move |ws, tools| {
-            let texts = ws
-                .texts()
-                .chain(given.iter().map(|(n, t)| (*n, t.as_str())));
+            let texts = ws.texts().map(|(n, t)| (n, t.len()));
             let mut all = 0;
-            for (name, t) in texts.clone() {
-                let size = t.len() as u64;
+            for (name, size) in texts.chain(given.iter().copied()) {
+                let size = size as u64;
                 all += size;
                 if size > text {
                     return Err(Error::unread(format!(
@@ -249,6 +253,24 @@ impl Library {
                     "the texts have {all} bytes together, more than the {total} they may have"
                 )));
             }
+            work(ws, tools)
+        })
+    }
+
+    /// [`Library::sized`] once no sentence nests too deep either.
+    fn read<T: Send + 'static>(
+        &self,
+        given: &[(&'static str, &str)],
+        work: impl FnOnce(&Workspace, &Tools<'_>) -> crate::Result<T> + Send + 'static,
+    ) -> Result<crate::Result<T>, Failure> {
+        let sizes = given;
+        let given: Vec<(&str, String)> =
+            given.iter().map(|(n, t)| (*n, (*t).to_string())).collect();
+        let nesting = usize::try_from(self.settings.nesting).unwrap_or(1);
+        self.sized(sizes, move |ws, tools| {
+            let texts = ws
+                .texts()
+                .chain(given.iter().map(|(n, t)| (*n, t.as_str())));
             for (name, t) in texts {
                 if name.ends_with(".tuml") || given.iter().any(|(n, _)| *n == name) {
                     clock::look();
@@ -737,6 +759,30 @@ impl Operations for Library {
     fn render(&self, file: &str) -> Result<Formatted, Failure> {
         let file = file.to_string();
         self.made(move |ws, _| reading::render(ws, &file))
+    }
+
+    fn read_data(&self, file: &str, grammar: &str, metamodel: &str) -> Result<DataRead, Failure> {
+        self.data_read([file, grammar, metamodel], None)
+    }
+
+    fn read_records(
+        &self,
+        file: &str,
+        grammar: &str,
+        metamodel: &str,
+        ids: &[String],
+    ) -> Result<DataRead, Failure> {
+        self.data_read([file, grammar, metamodel], Some(ids.to_vec()))
+    }
+
+    fn edit_data(
+        &self,
+        file: &str,
+        grammar: &str,
+        metamodel: &str,
+        edits: &str,
+    ) -> Result<DataEdited, Failure> {
+        self.data_edited([file, grammar, metamodel], edits)
     }
 
     fn context(&self, file: &str, detail: Detail) -> Result<Formatted, Failure> {

@@ -118,6 +118,9 @@ pub struct Reading<'g> {
     made_of: Vec<(&'static str, Vec<Vec<Atom>>)>,
     /// The most words a choice may look ahead.
     lookahead: usize,
+    /// The grammar of a format of its own (step 50): every class is one
+    /// word, tested wherever it stands.
+    of_words: bool,
 }
 
 /// The parser compiled from a grammar reads with the reader of its
@@ -206,7 +209,27 @@ impl<'g> Reading<'g> {
                 .map(|(c, of)| (*c, of.iter().map(|p| phrase(p)).collect()))
                 .collect(),
             lookahead: reader.lookahead,
+            of_words: false,
         }
+    }
+
+    /// The rules of a grammar whose every class is one word, read at run time
+    /// (the crate `qedra-records`), a choice looking at `lookahead` words at most.
+    pub fn of_words(g: &'g PrintingGrammar, lookahead: usize) -> Self {
+        Reading {
+            rules: g.rules.iter().map(|r| (r.name.as_str(), &r.body)).collect(),
+            parsed: Vec::new(),
+            tests: &[],
+            ahead: &[],
+            names: &[],
+            made_of: Vec::new(),
+            lookahead,
+            of_words: true,
+        }
+    }
+
+    fn is_ahead(&self, class: &str) -> bool {
+        self.of_words || self.ahead.contains(&class)
     }
 
     /// Whether `rule` is left to the language's own parser.
@@ -290,7 +313,7 @@ impl<'g> Reading<'g> {
             // Nothing can be tested past a part of several words.
             if let Some(Atom::Class(c)) = p.last()
                 && self.lookahead > LOOKAHEAD
-                && (self.names.contains(&c.as_str()) || !self.ahead.contains(&c.as_str()))
+                && (self.names.contains(&c.as_str()) || !self.is_ahead(c))
             {
                 p.resize(k, Atom::Class(BEYOND.into()));
             }
@@ -398,7 +421,7 @@ impl<'g> Reading<'g> {
     /// terms they begin with, their rules written out, are read once.
     fn shared(&self, which: &[usize], rests: &[Vec<&Term>]) -> Result<Decision, String> {
         // Only the compiler of the model's reader writes them.
-        if self.lookahead == LOOKAHEAD {
+        if self.lookahead == LOOKAHEAD || self.of_words {
             return Err(String::new());
         }
         let mut kinds: Vec<Vec<&Term>> = Vec::new();
@@ -501,12 +524,15 @@ impl<'g> Reading<'g> {
         let mut tests: Vec<(Vec<Atom>, Decision)> = Vec::new();
         for (a, which) in words {
             // The default's own class is not tested.
-            if matches!(a, Atom::Class(_)) && which.len() == 1 && Some(which[0]) == default {
+            if !self.of_words
+                && matches!(a, Atom::Class(_))
+                && which.len() == 1
+                && Some(which[0]) == default
+            {
                 continue;
             }
-            let past =
-                matches!(&a, Atom::Class(c) if offset > 0 && !self.ahead.contains(&c.as_str()));
-            let several = matches!(&a, Atom::Class(c) if !self.ahead.contains(&c.as_str()));
+            let past = matches!(&a, Atom::Class(c) if offset > 0 && !self.is_ahead(c));
+            let several = matches!(&a, Atom::Class(c) if !self.is_ahead(c));
             if past || several && which.len() > 1 {
                 let d = self.shared(&which, rests).map_err(|e| {
                     format!(

@@ -12,13 +12,14 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
-qed-core.workspace = true
+qed-core = { workspace = true, features = ["records"] }
 qed-model.workspace = true
 qed-codegen.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 toml.workspace = true
 qed-cartridge-api.workspace = true
+qed-records.workspace = true
 qed-review.workspace = true
 qed-mda.workspace = true
 qed-lift.workspace = true

@@ -34,6 +34,7 @@ pub(crate) fn check_output(
         derived: super::lookup::Derived::default(),
         inside: super::lookup::Inside::default(),
         globals: Vec::new(),
+        made: std::cell::Cell::new(0),
     };
     let root = target
         .classes
