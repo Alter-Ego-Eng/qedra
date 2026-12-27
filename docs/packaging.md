@@ -145,15 +145,11 @@ only, with an expiry; `CARGO_REGISTRY_TOKEN` in the environment, which the
 script uses instead), then the crate is set to trust the workflow. A
 published version is permanent: it can be yanked, never replaced.
 
-To publish new crates with a token, from a clean clone at the tag (it
-changes files, and publishes the other crates of the version too, so the
-token also needs `publish-update`):
-
-```sh
-python3 scripts/vendor-crates.py
-read -rs CARGO_REGISTRY_TOKEN && export CARGO_REGISTRY_TOKEN
-python3 scripts/publish-crates.py
-```
+For a release with new crates, a maintainer therefore puts a token
+(`publish-new` and `publish-update`, for `qedra*` and `tuml*`, short-lived) as the
+secret `CARGO_REGISTRY_TOKEN` of the environment `crates`, which only `v*` tags
+can use; the workflow then publishes with it. After the release: delete the
+secret, revoke the token, and set the new crates to trust the workflow.
 
 Dependencies between the workspace's crates carry a version beside their
 path (`Cargo.toml`); dev-dependencies on them carry only a path, so cargo
@@ -173,18 +169,19 @@ nothing. Each package carries the notices of what it holds compiled
 (`scripts/notices.py`). There is no source distribution on PyPI: it could not
 be built without Lean.
 
-No token is stored. Each registry is told once, by a maintainer, to trust
+Each registry is told once, by a maintainer, to trust
 the repository `Alter-Ego-Eng/qedra` and the workflow `packages.yml`:
 
 - **PyPI**, before the first release: <https://pypi.org/manage/account/publishing/>,
   *Add a new pending publisher*: project `qedra`, owner `Alter-Ego-Eng`,
   repository `qedra`, workflow `packages.yml`, environment `pypi`. This does
   not reserve the name; the first upload does.
-- **npm** trusts a workflow only for a package that exists, so the first
-  version is published by hand, from the archive that the workflow built and
-  tested (artifact `npm-package`): `npm login`, then
-  `npm publish qedra-X.Y.Z.tgz --access public`. Then, in the settings of
-  the package, *Trusted publisher*: GitHub Actions, the same owner and
+- **npm** trusts a workflow only for a package that exists. For the first
+  version a maintainer creates the environment `npm` of the repository
+  (deployments from `v*` tags only) and in it the secret `NPM_TOKEN`: a granular
+  access token that may publish without a second factor, short-lived. After
+  the release: delete the secret and the token, and in the settings of the
+  package add the *Trusted publisher*: GitHub Actions, the same owner and
   repository, `packages.yml`, environment `npm`.
 
 A published version is permanent in both: a number is never used twice.
