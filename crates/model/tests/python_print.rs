@@ -3,9 +3,9 @@
 //! that gives way to others, an expression that never breaks, an open
 //! dictionary, and a regular expression.
 
+use serde_json::{Value, json};
 use tuml::grammar::printing::parse_ebnf;
 use tuml::grammar::unparse;
-use serde_json::{Value, json};
 
 fn print(width: i64, items: Value) -> String {
     let text = include_str!("../../../model/grammar/python.print.ebnf");

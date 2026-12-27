@@ -420,10 +420,19 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   one process on 1,429 stores, then retired them for a record. The
   transformation language needed nothing new; the grammar of Python gained
   sets, open dictionaries, raw texts, expressions that never break, and items
-  that give way to others. MEASURE
+  that give way to others.
+  Measure (`qed architecture`): the crate 5,535 to 3,125 hand-written
+  lines of Rust, besides 887 lines of fixed Python in templates (443 were
+  already apart); 30% to 32% generated or written in
+  qed, 54% to 53% hand-written. `qed gen firestore` costs 168 million
+  instructions on the Observatory where it cost 36 (callgrind, release
+  build), 217 where it cost 39 on the Workspaces. It was 299 and 508 at
+  first: the printer wrote every object again for each layout of what holds
+  it, and so on inside. What remains is the printing itself, and reading the
+  transformation at each start.
   Left in the crate: the reading of a model as a store (keys, references and
   their patterns, conditions as filters, copies, branches, where a right is
-  held) with its 60 refusals, and `pyproject.toml`. Next: that reading as a
+  held) with its refusals, and `pyproject.toml`. Next: that reading as a
   transformation `document-store.tuml` from the model, the profile and the
   target, as `tool-server.tuml` is; the profile's `[firestore]` settings must
   enter `model/self/profile.tuml` first, and the mapping of an attribute to a

@@ -18,7 +18,8 @@
 //! member, blocks indented by braces. Targets with a formatter take it from
 //! there (step 54a); others keep this layout.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 use serde_json::Value;
 
@@ -41,8 +42,9 @@ pub struct Token {
     /// knows its margin and width.
     pub fitted: Option<Fitted>,
     /// The layouts of an alternative that must fit (`? fits ?`), in
-    /// order: the first that fits is written, else the last.
-    pub choices: Vec<Vec<Token>>,
+    /// order: the first that fits is written, else the last. Shared: the
+    /// alternatives of what holds an object hold the same layouts of it.
+    pub choices: Option<Rc<[Vec<Token>]>>,
 }
 
 /// A text written on lines of its own, broken where they are full.
@@ -142,13 +144,13 @@ pub fn tokens(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<Vec<Toke
 
 /// The lists a term takes items from itself (`x+=…`), so that a
 /// repetition that takes none still has them printed whole.
-fn taken_from(t: &Term) -> Vec<String> {
+fn taken_from(t: &Term) -> Vec<&str> {
     match t {
         Term::Assignment {
             attribute,
             operator: AssignOperator::AddItem,
             ..
-        } => vec![attribute.clone()],
+        } => vec![attribute.as_str()],
         Term::Sequence { items } => items.iter().flat_map(taken_from).collect(),
         Term::Alternatives { options } => options.iter().flat_map(taken_from).collect(),
         Term::Optional { term } | Term::Repetition { term } => taken_from(term),
@@ -156,11 +158,14 @@ fn taken_from(t: &Term) -> Vec<String> {
     }
 }
 
+/// How many items were taken from each list of an object, by its attribute.
+type Cursors<'a> = BTreeMap<&'a str, usize>;
+
 /// Whether each list of `v` that items were taken from has none left.
-fn all_taken(v: &Value, cursors: &BTreeMap<String, usize>) -> bool {
+fn all_taken(v: &Value, cursors: &Cursors<'_>) -> bool {
     cursors.iter().all(|(attribute, at)| {
         fields(v)
-            .and_then(|f| f.get(attribute))
+            .and_then(|f| f.get(*attribute))
             .and_then(Value::as_array)
             .is_none_or(|items| items.len() == *at)
     })
@@ -199,7 +204,12 @@ struct Printer<'a> {
     reads: BTreeSet<&'a str>,
     /// What [`Self::leading`] found for each term already asked about, by
     /// the term's address in the grammar.
-    leading: std::cell::RefCell<BTreeMap<usize, Option<std::rc::Rc<BTreeSet<String>>>>>,
+    leading: std::cell::RefCell<BTreeMap<usize, Option<Rc<BTreeSet<String>>>>>,
+    /// What [`Self::whole`] wrote of each object with each rule, by their
+    /// addresses, or that the rule does not fit: the layouts of what holds
+    /// an object each write it, and so on inside, which would double the
+    /// work at every level.
+    written: std::cell::RefCell<HashMap<(usize, usize), Option<Rc<[Token]>>>>,
 }
 
 /// How deep terms nest on one object: a grammar that recurses without
@@ -227,6 +237,7 @@ impl<'a> Printer<'a> {
             rules,
             reads,
             leading: std::cell::RefCell::default(),
+            written: std::cell::RefCell::default(),
         })
     }
 
@@ -234,15 +245,31 @@ impl<'a> Printer<'a> {
     /// and `cursors` as they were) when it does not fit.
     fn emit(
         &self,
-        t: &Term,
+        t: &'a Term,
         v: &Value,
-        cursors: &mut BTreeMap<String, usize>,
+        cursors: &mut Cursors<'a>,
         out: &mut Vec<Token>,
         depth: usize,
     ) -> bool {
         crate::clock::look();
         if depth > DEPTH {
             return false;
+        }
+        // These take no item, and write nothing when they do not fit.
+        let whole = matches!(
+            t,
+            Term::Literal { .. }
+                | Term::Lexeme { .. }
+                | Term::Case { .. }
+                | Term::Layout { .. }
+                | Term::Expectation { .. }
+                | Term::Assignment {
+                    operator: AssignOperator::SetValue,
+                    ..
+                }
+        );
+        if whole {
+            return self.emit_inner(t, v, cursors, out, depth);
         }
         let saved = (cursors.clone(), out.len());
         let ok = self.emit_inner(t, v, cursors, out, depth);
@@ -256,14 +283,29 @@ impl<'a> Printer<'a> {
     /// Prints another object, `v`, with cursors and a depth of its own: it fits only when every list it
     /// takes items from is printed whole, since a printing loses nothing
     /// (step 56a).
-    fn whole(&self, t: &Term, v: &Value, out: &mut Vec<Token>) -> bool {
-        let len = out.len();
-        let mut cursors = BTreeMap::new();
-        if self.emit(t, v, &mut cursors, out, 0) && all_taken(v, &cursors) {
-            true
-        } else {
-            out.truncate(len);
-            false
+    fn whole(&self, t: &'a Term, v: &Value, out: &mut Vec<Token>) -> bool {
+        // A word is written faster than looked up.
+        if matches!(t, Term::Lexeme { .. } | Term::Literal { .. }) {
+            return self.emit(t, v, &mut BTreeMap::new(), out, 0);
+        }
+        let key = (
+            std::ptr::from_ref(t) as usize,
+            std::ptr::from_ref(v) as usize,
+        );
+        let known = self.written.borrow().get(&key).cloned();
+        let made = known.unwrap_or_else(|| {
+            let (mut own, mut cursors) = (Vec::new(), BTreeMap::new());
+            let fits = self.emit(t, v, &mut cursors, &mut own, 0) && all_taken(v, &cursors);
+            let made = fits.then(|| own.into());
+            self.written.borrow_mut().insert(key, made.clone());
+            made
+        });
+        match made {
+            Some(tokens) => {
+                out.extend_from_slice(&tokens);
+                true
+            }
+            None => false,
         }
     }
 
@@ -272,9 +314,9 @@ impl<'a> Printer<'a> {
     /// `{ "," items+=x } "and" items+=x` writes `a, b and c` (step 56a).
     fn sequence(
         &self,
-        items: &[Term],
+        items: &'a [Term],
         v: &Value,
-        cursors: &mut BTreeMap<String, usize>,
+        cursors: &mut Cursors<'a>,
         out: &mut Vec<Token>,
         depth: usize,
     ) -> bool {
@@ -316,9 +358,9 @@ impl<'a> Printer<'a> {
 
     fn emit_inner(
         &self,
-        t: &Term,
+        t: &'a Term,
         v: &Value,
-        cursors: &mut BTreeMap<String, usize>,
+        cursors: &mut Cursors<'a>,
         out: &mut Vec<Token>,
         depth: usize,
     ) -> bool {
@@ -330,7 +372,7 @@ impl<'a> Printer<'a> {
                     mark: None,
                     width: None,
                     fitted: None,
-                    choices: Vec::new(),
+                    choices: None,
                 });
                 true
             }
@@ -362,7 +404,7 @@ impl<'a> Printer<'a> {
                         mark: None,
                         width: None,
                         fitted: Fitted::of(class),
-                        choices: Vec::new(),
+                        choices: None,
                     });
                     true
                 }
@@ -377,7 +419,7 @@ impl<'a> Printer<'a> {
                     mark: Some(kind.clone()),
                     width: width.map(|w| w as usize),
                     fitted: None,
-                    choices: Vec::new(),
+                    choices: None,
                 });
                 true
             }
@@ -424,7 +466,7 @@ impl<'a> Printer<'a> {
                         mark: None,
                         width: None,
                         fitted: None,
-                        choices,
+                        choices: Some(choices.into()),
                     });
                 }
                 true
@@ -480,15 +522,15 @@ impl<'a> Printer<'a> {
                     // list is left: where a list must end (step 56a).
                     AssignOperator::AddItem if matches!(&**term, Term::Lexeme { class } if class == "END") =>
                     {
-                        let at = cursors.get(attribute).copied().unwrap_or(0);
+                        let at = cursors.get(attribute.as_str()).copied().unwrap_or(0);
                         value.as_array().is_some_and(|a| a.len() == at)
                     }
                     AssignOperator::AddItem => {
-                        let at = cursors.get(attribute).copied().unwrap_or(0);
+                        let at = cursors.get(attribute.as_str()).copied().unwrap_or(0);
                         let Some(item) = value.as_array().and_then(|a| a.get(at)) else {
                             return false;
                         };
-                        cursors.insert(attribute.clone(), at + 1);
+                        cursors.insert(attribute, at + 1);
                         self.whole(term, item, out)
                     }
                 }
@@ -516,7 +558,7 @@ impl Printer<'_> {
         let key = std::ptr::from_ref::<Term>(term) as usize;
         let known = self.leading.borrow().get(&key).cloned();
         let kinds = known.unwrap_or_else(|| {
-            let found = self.leading(term, 0).map(std::rc::Rc::new);
+            let found = self.leading(term, 0).map(Rc::new);
             self.leading.borrow_mut().insert(key, found.clone());
             found
         });
