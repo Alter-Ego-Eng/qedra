@@ -695,9 +695,8 @@ fn the_generated_change_loop_follows_its_state_machine() {
     assert!(run.propose() && run.check(0, 2));
     assert_eq!(run.progress, Progress::Awaiting);
     assert!(!run.propose() && !run.check(0, 0) && !run.refuse());
-    // One with errors goes back, whatever the policy asks.
     let mut run = Change::initial();
-    assert!(run.propose() && run.check(1, 2));
+    assert!(run.propose() && run.check(1, 2), "errors go back first");
     assert_eq!(run.progress, Progress::Proposing);
 }
 
