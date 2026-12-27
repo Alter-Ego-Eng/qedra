@@ -290,7 +290,7 @@ rules (`is not translated yet`).
   - *One source.* Renames are those a merge finds, which knows from the metamodel what names
     an element; the review had rules of its own, which missed a renamed class. It asks for one
     thing more than a merge: a renamed element without parts is described as before, or a
-    person would not be told that one thing took the place of another. On 188 pairs of models
+    person would not be told that one thing took the place of another. On 191 pairs of models
     (every session of the repository, and the refunds of the shop) the review stayed the same, byte for byte, but
     for one, where a class is now renamed, and the words "of X of X" of a declaration described otherwise.
   - *What differs* is found by the properties of the metamodel, and each has words of its own
