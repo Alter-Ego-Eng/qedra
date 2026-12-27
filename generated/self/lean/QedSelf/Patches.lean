@@ -98,12 +98,16 @@ instance : FromJson Patch where
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       operations := (← j.getWith (Json.toArray fromJson?) "operations") }
 
-/-- Why what was asked cannot be done to the model. -/
+/-- The answer that says no, instead of a patch (step 63b): `This cannot be
+  done, because:` and the reason. It is an answer, not an error: whoever is
+  asked for a patch may say that no patch does what is asked. Printed and
+  read by `model/grammar/refusal.print.ebnf`. -/
 structure Refusal where
-  /-- The classes, enumerations and associations of the model it is about,
-    by name; none when it is about no one of them. -/
+  /-- The classes, enumerations, associations and instances of the model it
+    is about (`This cannot be done to Pump and Alarm, because:`), if it
+    names any. -/
   elements : Array String
-  /-- In plain words, for whoever asked. -/
+  /-- Why, for the person who asked: free text, never blank. -/
   reason : String
   deriving Repr, BEq, DecidableEq, Inhabited
 

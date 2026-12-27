@@ -132,9 +132,8 @@ fn what_is_no_patch_is_refused_with_where_and_why() {
             "neither a patch nor a refusal",
         ),
         (
-            r#"{"refusal": {"elements": ["Pump"], "reason": "It has no battery."}, "patch": null}"#
-                .into(),
-            "cannot be done to Pump, because: It has no battery.",
+            r#"{"refusal": {"elements": ["Pump"], "reason": " "}, "patch": null}"#.into(),
+            "/refusal/reason: a refusal says why",
         ),
         ("{\n  \"patch\": {\"mo".into(), "EOF while parsing"),
     ] {
@@ -267,4 +266,15 @@ fn a_patch_written_by_a_tool_is_data_too() {
     assert!(
         matches!(&operations[1], Operation::Original { declarations } if declarations.is_empty())
     );
+}
+
+/// A refusal is the sentence that says no, whichever way it is written.
+#[test]
+fn a_refusal_is_its_sentence() {
+    let json =
+        r#"{"refusal": {"elements": ["Pump"], "reason": "It has no battery."}, "patch": null}"#;
+    let written = patch_json::read(json).unwrap();
+    let no = "This cannot be done to Pump, because:\n> It has no battery.\n";
+    assert_eq!(written.text, no);
+    assert!(written.places.is_none());
 }
