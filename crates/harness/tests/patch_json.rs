@@ -129,7 +129,10 @@ fn apply_reads_json_and_its_problems_point_into_it() {
     let (out, said) = qed(&dir, &gate, &["patch", "a.json"]);
     assert!(out.status.success());
     assert!(said.starts_with("Patch for Lamp, version 1.\n"), "{said}");
-    assert!(said.contains("\n  A Shade is one of: Clear, Dark.\n"), "{said}");
+    assert!(
+        said.contains("\n  A Shade is one of: Clear, Dark.\n"),
+        "{said}"
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 
