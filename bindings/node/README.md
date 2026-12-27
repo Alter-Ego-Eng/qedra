@@ -1,11 +1,11 @@
-# @qedra/core
+# qedra
 
 [qed](https://github.com/Alter-Ego-Eng/qedra) as a library for Node.js, in TypeScript:
 models in controlled language as named texts, checked by a Lean gate, changed by
 patches, and code generated from them. The gate is inside the package.
 
 ```typescript
-import { Workspace } from "@qedra/core";
+import { Workspace } from "qedra";
 
 const workspace = new Workspace({ "box.tuml": "Model Box, version 1.\n" });
 const checked = await workspace.check("box.tuml");

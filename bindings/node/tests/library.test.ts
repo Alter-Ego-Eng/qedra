@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import * as qed from "@qedra/core";
-import { Model, encode } from "@qedra/core/qed-types";
+import * as qed from "qedra";
+import { Model, encode } from "qedra/qed-types";
 
 const SHOP = `Model Shop, version 1, uses Catalog.
 
@@ -199,10 +199,10 @@ test("hostile texts do not end the program", async () => {
 
 test("a panic is an error and says nothing else", () => {
   // In a process of its own, whose standard error is read.
-  const runtime = new URL("./runtime.js", import.meta.resolve("@qedra/core"));
+  const runtime = new URL("./runtime.js", import.meta.resolve("qedra"));
   const program = `
     import { panic } from ${JSON.stringify(runtime.href)};
-    import { Workspace } from "@qedra/core";
+    import { Workspace } from "qedra";
     await panic().catch((e) => console.log(e.name, e.message));
     const ws = new Workspace({ "m.tuml": "Model M, version 1.\\n" });
     console.log((await ws.parse("m.tuml")).reads);`;

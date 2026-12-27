@@ -1,0 +1,203 @@
+name: packages
+
+# qed as a library, for Python (PyPI) and Node.js (npm): both are `qedra`.
+#
+# - By hand, or on a push to the branch `packages`: build and test the wheel
+#   and the compiled part of the npm package on each platform, then put the
+#   npm package together. Nothing is published; the packages are artifacts.
+# - On a tag vX.Y.Z: the same, then publish, with the trusted publishing of
+#   both registries (no stored secret; docs/packaging.md says what each must
+#   be told once). What a registry has already is skipped, so a run that
+#   stopped is finished by running its failed jobs again.
+on:
+  workflow_dispatch:
+  push:
+    branches: [packages]
+    tags: ["v*", "!v*-crates.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Linux whose C library (2.35) the packages run with.
+          - { os: ubuntu-22.04, platform: linux-x64, wheel: --compatibility manylinux_2_35 }
+          - { os: ubuntu-22.04-arm, platform: linux-arm64, wheel: --compatibility manylinux_2_35 }
+          - { os: macos-latest, platform: darwin-arm64 }
+          - { os: macos-15-intel, platform: darwin-x64 }
+          - { os: windows-latest, platform: win32-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      WHEEL_ARGS: ${{ matrix.wheel }}
+    steps:
+      # The texts compiled in are the same bytes on every platform.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: One version everywhere, the tag's if there is one
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) tag=${GITHUB_REF_NAME#v} ;; *) tag= ;; esac
+          python3 scripts/set-version.py --check $tag
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: packages-${{ matrix.platform }}
+          workspaces: |
+            .
+            bindings/python
+            bindings/node/native
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Install Lean (elan)
+        if: runner.os != 'Windows'
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install Lean (elan, Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/leanprover/elan/master/elan-init.ps1 -OutFile elan-init.ps1
+          .\elan-init.ps1 -NoPrompt 1 -DefaultToolchain none
+          "$env:USERPROFILE\.elan\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Build the gate and the command
+        run: (cd lean && lake build qed-check) && cargo build --locked -p qedra
+      - name: The oldest macOS that the gate runs on is that of the wheel
+        if: runner.os == 'macOS'
+        run: |
+          otool -l lean/.lake/build/bin/qed-check | grep -A4 LC_BUILD_VERSION
+          minimum=$(otool -l lean/.lake/build/bin/qed-check | awk '$1 == "minos" { print $2; exit }')
+          [ "$(printf '%s\n' "$minimum" "$MACOSX_DEPLOYMENT_TARGET" | sort -V | tail -1)" = "$MACOSX_DEPLOYMENT_TARGET" ] || {
+            echo "the gate needs macOS $minimum, the wheel says $MACOSX_DEPLOYMENT_TARGET"
+            exit 1
+          }
+      - name: The wheel
+        run: scripts/check-python-binding.sh
+      - name: The package for Node.js, on this platform
+        if: success() || failure()
+        run: scripts/check-node-binding.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.platform }}
+          path: bindings/python/dist/*.whl
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-${{ matrix.platform }}
+          path: bindings/node/prebuilt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'linux-x64'
+        with:
+          name: node-texts
+          path: |
+            bindings/node/dist
+            bindings/node/LICENSE
+            bindings/node/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+
+  # One npm package with the compiled part of every platform.
+  npm-package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuilt-*
+          path: bindings/node/prebuilt
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: node-texts
+          path: bindings/node
+      - name: Pack it, with every platform in it
+        working-directory: bindings/node
+        run: |
+          for platform in linux-x64 linux-arm64 darwin-arm64 darwin-x64 win32-x64; do
+            test -s "prebuilt/$platform/qedra.node"
+            test -s "prebuilt/$platform/qed-check" || test -s "prebuilt/$platform/qed-check.exe"
+          done
+          # Artifacts forget which files are programs.
+          chmod 755 prebuilt/*/qed-check*
+          npm pack
+      - name: Installed from the archive, it checks a model
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          echo '{ "private": true, "type": "module" }' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE"/bindings/node/*.tgz
+          cat > try.js <<'JS'
+          import { Verdict, Workspace } from "qedra";
+          const checked = await new Workspace({ "box.tuml": "Model Box, version 1.\n" }).check("box.tuml");
+          console.log(checked.verdict, checked.gate);
+          if (checked.verdict !== Verdict.Passes) process.exit(1);
+          JS
+          node try.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: bindings/node/*.tgz
+          if-no-files-found: error
+
+  pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    # Both packages are whole, or neither is published.
+    needs: [build, npm-package]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/qedra/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  npm:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, npm-package]
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/qedra
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: package
+      - name: Publish, unless this version is there
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if [ "$(npm view "qedra@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "qedra $version is on npm"
+          else
+            npm publish ./package/*.tgz --access public
+          fi

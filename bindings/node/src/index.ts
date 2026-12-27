@@ -7,7 +7,7 @@
  *
  * What is wrong with a text is a problem of the result. An error (`QedError`)
  * is a misuse, a time limit, a gate that cannot run, or a fault of qed. The
- * IR has its types in `@qedra/core/qed-types`.
+ * IR has its types in `qedra/qed-types`.
  */
 
 import type { Document } from "./generated/library-types/index.ts";
@@ -66,7 +66,7 @@ export {
 export { type Fact, type FactValue, type Facts, Unknown } from "./facts.ts";
 export type { Options, Settings, Texts } from "./runtime.ts";
 
-/** The model a document holds, typed (`@qedra/core/qed-types`). */
+/** The model a document holds, typed (`qedra/qed-types`). */
 export function load(document: Document): Model {
   if (document.metamodel === "Qed") return decode(Model, document.json);
   throw new MisuseError(`a document of ${document.metamodel} is no model`);

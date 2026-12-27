@@ -19,7 +19,7 @@ cp "$binding"/tests/*.ts "$work"
 cd "$work"
 echo '{ "private": true, "type": "module" }' >package.json
 npm install --ignore-scripts --no-audit --no-fund --silent "$archive"
-echo "installed: $(du -sk node_modules/@qedra/core | cut -f1) KiB"
+echo "installed: $(du -sk node_modules/qedra | cut -f1) KiB"
 node guide.ts "$root/docs/guide/library.md" .
 cp -r "$binding"/node_modules/{@types,undici-types,typescript,@typescript} node_modules/
 cp "$binding/tsconfig.json" options.json
@@ -34,7 +34,7 @@ node node_modules/typescript/bin/tsc
 echo "tsc: the package as a program sees it, its tests and the guide's examples"
 for example in example-*.ts; do node "$example" >/dev/null; done
 export QED_ROOT=$root QED=${QED:-$root/target/debug/qed}
-QED_GATE=$(ls "$PWD"/node_modules/@qedra/core/prebuilt/*/qed-check*)
+QED_GATE=$(ls "$PWD"/node_modules/qedra/prebuilt/*/qed-check*)
 export QED_GATE
 node --test --test-reporter=dot ./*.test.ts || node --test ./*.test.ts
 echo "tests: $(basename "$archive")"

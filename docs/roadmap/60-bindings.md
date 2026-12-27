@@ -108,7 +108,7 @@ interface holds such lists as often as they are written.
 | Language | Binding | Package |
 | --- | --- | --- |
 | Python | PyO3, one wheel for each platform (stable ABI), typed stubs | `qedra` on PyPI |
-| TypeScript, Node | napi-rs, with prebuilt binaries | `@qedra/core` on npm |
+| TypeScript, Node | napi-rs, with prebuilt binaries | `qedra` on npm |
 | TypeScript, browser | WebAssembly: read, print, review, lower, generate; the gate only if Lean's runtime compiles to it, else "not checked" | `@qedra/web` |
 | Java, Kotlin, Scala | the C interface through the Foreign Function and Memory API (Java 22 and later) | a jar with the libraries inside |
 | C, C++, C#, Go and others | the C interface: bytes in, bytes out, one function to free them | a header and a library |

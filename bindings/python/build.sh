@@ -20,5 +20,7 @@ cp "$gate" "$package/bin/$name"
 chmod 755 "$package/bin/$name"
 # Symbols of the gate, which only a debugger reads.
 if command -v strip >/dev/null; then strip "$package/bin/$name"; fi
+cp "$root/LICENSE" .
+python3 "$root/scripts/notices.py" Cargo.toml > THIRD-PARTY-NOTICES.txt
 rm -rf dist
 maturin build --release --out dist "$@"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the package of `@qedra/core` for this platform into bindings/node: the
+# Build the package of `qedra` for this platform into bindings/node: the
 # generated modules (generated/self/typescript) go into src/generated, the
 # binding and the Lean gate into prebuilt/PLATFORM, the JavaScript into dist;
 # then `npm pack` makes the archive. Needs the gate (cd lean && lake build
@@ -28,6 +28,8 @@ cp "$gate" "$native/$name"
 chmod 755 "$native/$name"
 # Symbols of the gate, which only a debugger reads.
 if command -v strip >/dev/null; then strip "$native/$name"; fi
+cp "$root/LICENSE" .
+python3 "$root/scripts/notices.py" native/Cargo.toml > THIRD-PARTY-NOTICES.txt
 npm ci --ignore-scripts --no-audit --no-fund --silent
 npx --no-install tsc
 npm pack --silent

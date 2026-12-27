@@ -9,3 +9,5 @@
 /target
 /dist
 .venv
+/LICENSE
+/THIRD-PARTY-NOTICES.txt

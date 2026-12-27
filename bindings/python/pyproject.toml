@@ -8,6 +8,7 @@ description = "qed as a library: models in controlled language, checked by a Lea
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.txt"]
 keywords = ["model-driven", "uml", "lean", "code-generation", "formal-verification"]
 classifiers = [
   "Programming Language :: Python :: 3 :: Only",

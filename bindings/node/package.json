@@ -1,9 +1,16 @@
 {
-  "name": "@qedra/core",
+  "name": "qedra",
   "version": "0.1.0",
   "description": "qed as a library: read, check, change and generate from models",
   "license": "Apache-2.0",
-  "private": true,
+  "homepage": "https://alter-ego-eng.github.io/qedra/guide/library.html",
+  "keywords": [
+    "model-driven",
+    "uml",
+    "lean",
+    "code-generation",
+    "formal-verification"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Alter-Ego-Eng/qedra.git",
@@ -29,7 +36,8 @@
   },
   "files": [
     "dist",
-    "prebuilt"
+    "prebuilt",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "devDependencies": {
     "@types/node": "24.19.5",

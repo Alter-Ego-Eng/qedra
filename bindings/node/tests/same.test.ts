@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { Workspace } from "@qedra/core";
+import { Workspace } from "qedra";
 
 const ROOT = process.env["QED_ROOT"] ?? join(import.meta.dirname, "../../..");
 const QED = process.env["QED"] ?? join(ROOT, "target/debug/qed");

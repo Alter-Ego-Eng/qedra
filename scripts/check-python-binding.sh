@@ -10,9 +10,11 @@ root=$(pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 python3 -m venv "$work/venv"
-export PATH="$work/venv/bin:$PATH"
+export PATH="$work/venv/bin:$work/venv/Scripts:$PATH" # Scripts: on Windows
 pip install --quiet --disable-pip-version-check -r bindings/python/requirements-dev.txt
-bindings/python/build.sh --locked
+# WHEEL_ARGS: more arguments for maturin (.github/workflows/packages.yml).
+# shellcheck disable=SC2086
+bindings/python/build.sh --locked ${WHEEL_ARGS:-}
 wheel=$(ls bindings/python/dist/*.whl)
 echo "wheel: $(basename "$wheel"), $(stat -c %s "$wheel" 2>/dev/null || stat -f %z "$wheel") bytes"
 pip install --quiet --disable-pip-version-check "$wheel"

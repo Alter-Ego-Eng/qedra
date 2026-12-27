@@ -3,7 +3,7 @@
 A program can use qed without running the `qed` command: it gives named
 texts, and gets results as values. It writes no temporary directory, and
 nothing in a text can end it. There is a Rust crate, `qedra-core`, a
-Python package, `qedra`, and a package for Node.js, `@qedra/core`. None is
+Python package, `qedra`, and a package for Node.js, `qedra`. None is
 published yet: build them from the repository.
 
 The operations have the names of the commands ([the command
@@ -93,7 +93,7 @@ assert "c-embedded/lamp.h" in files
 ## JavaScript and TypeScript
 
 ```typescript
-import { Verdict, Workspace } from "@qedra/core";
+import { Verdict, Workspace } from "qedra";
 
 const shop = new Workspace({
   "shop.tuml": `Model Shop, version 1, uses Catalog.
@@ -123,8 +123,8 @@ Results are frozen objects, of the [types](types-in-typescript.md) generated fro
 same model.
 
 ```typescript
-import { MisuseError, Workspace, load } from "@qedra/core";
-import type { Expr } from "@qedra/core/qed-types";
+import { MisuseError, Workspace, load } from "qedra";
+import type { Expr } from "qedra/qed-types";
 
 const workspace = new Workspace(
   { "box.tuml": "Model Box, version 1.\n\nA Box has:\n  - lid: boolean\n" },
@@ -238,7 +238,7 @@ assert change.differences[0].effect is qedra.Strictness.Stricter
 In TypeScript, `diffPatch`:
 
 ```typescript
-import { Relation, Workspace } from "@qedra/core";
+import { Relation, Workspace } from "qedra";
 
 const box = new Workspace({
   "box.tuml":
