@@ -1693,7 +1693,8 @@ reserved words was older than the language model's).
   mistake the proof accepted showed it. A judge needs a second judge, also when it is a proof.
   (2) Written over 64 bits, "to be safe", the meaning of a sum over eight values was not settled in minutes; over 32
   bits, as the code calculates, with the absence of overflow proved apart, it takes seconds: the solver
-  sees the same additions. (3) The choice of the solver's steps mattered more than the solver's time limit. (4) On 488
-  faults in the C, the proof and an independent one on the procedures agree on every one, the
-  37 that change nothing included. Experiment idea: the same meaning beside the formula of C an LLM wrote for the
+  sees the same additions. (3) The choice of the solver's steps mattered more than the solver's time limit. (4) On 673
+  faults in the C and 495 in the circuit, the proof and an independent one on the procedures agree on every
+  one that both settle (four are not), the 61 that change nothing included. (5) Of 24 mistakes made everywhere, as a
+  wrong printer would, 9 pass the proof of their own target, whose contracts come from the same printer. Experiment idea: the same meaning beside the formula of C an LLM wrote for the
   model, to say where it differs, not only that a test fails.
