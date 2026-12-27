@@ -27,11 +27,12 @@ impl std::error::Error for Unapproved {}
 /// The exit status of a change that waits for an approval.
 pub const AWAITING: u8 = 4;
 
-/// Every `.tuml` file under a directory, by its path from there: hidden
-/// directories, those of builds and links are passed over, in both states
-/// of a project alike.
-fn texts(dir: &Path) -> Result<Vec<(String, String)>> {
-    fn walk(dir: &Path, name: &str, out: &mut Vec<(String, String)>) -> Result<()> {
+/// Every `.tuml` file under a directory, by its path from there; links are
+/// passed over. In the directory where somebody works (`work`), so are hidden
+/// directories and those of builds, which hold copies of others. Two states
+/// given as directories are read whole, so that nothing hides there.
+fn texts(dir: &Path, work: bool) -> Result<Vec<(String, String)>> {
+    fn walk(dir: &Path, name: &str, work: bool, out: &mut Vec<(String, String)>) -> Result<()> {
         let told = |e: std::io::Error| format!("{}: {e}", dir.display());
         for e in std::fs::read_dir(dir).map_err(told)? {
             let e = e.map_err(told)?;
@@ -43,8 +44,9 @@ fn texts(dir: &Path) -> Result<Vec<(String, String)>> {
                 dir => format!("{dir}/{file}"),
             };
             if kind.is_dir() {
-                if !file.starts_with('.') && !["target", "node_modules"].contains(&file) {
-                    walk(&e.path(), &path, out)?;
+                let copies = file.starts_with('.') || ["target", "node_modules"].contains(&file);
+                if file != ".git" && !(work && copies) {
+                    walk(&e.path(), &path, work, out)?;
                 }
             } else if kind.is_file() && file.ends_with(".tuml") {
                 let text = std::fs::read_to_string(e.path()).map_err(|e| format!("{path}: {e}"))?;
@@ -54,7 +56,7 @@ fn texts(dir: &Path) -> Result<Vec<(String, String)>> {
         Ok(())
     }
     let mut out = Vec::new();
-    walk(dir, "", &mut out)?;
+    walk(dir, "", work, &mut out)?;
     Ok(out)
 }
 
@@ -64,9 +66,9 @@ fn plain(path: &str) -> String {
 }
 
 /// The project in a directory, with the policy at a path in it.
-fn project(dir: &str, policy: &str) -> Result<Project> {
+fn project(dir: &str, policy: &str, work: bool) -> Result<Project> {
     let policy = plain(policy);
-    let mut texts = texts(Path::new(dir))?;
+    let mut texts = texts(Path::new(dir), work)?;
     let at = texts.iter().position(|(p, _)| *p == policy);
     let mut found = at.map(|i| texts.remove(i));
     if found.is_none() {
@@ -106,7 +108,7 @@ pub fn judge(changed: &[(String, String)], approvals: Option<&str>) -> Result<Op
         }
         _ => return Ok(None),
     };
-    let mut before = project(".", FILE)?;
+    let mut before = project(".", FILE, true)?;
     before.policy = Some((FILE.to_string(), policy));
     // A model outside the project is judged as one of it.
     let outside: Vec<(String, String)> = changed
@@ -193,12 +195,12 @@ fn states(old: &str, o: &Options<'_>) -> Result<(Project, Option<Project>)> {
             return Err("a patch changes one model: give the model, not a directory".into());
         }
         let new = o.new.map(|n| match Path::new(n).is_dir() {
-            true => project(n, policy),
+            true => project(n, policy, false),
             false => Err(format!("{old} is a directory and {n} is not").into()),
         });
-        return Ok((project(old, policy)?, new.transpose()?));
+        return Ok((project(old, policy, o.new.is_none())?, new.transpose()?));
     }
-    let before = project(".", policy)?;
+    let before = project(".", policy, true)?;
     let path = plain(old);
     let is_policy = before.policy.as_ref().is_some_and(|(p, _)| *p == path);
     let mut before = match is_policy {

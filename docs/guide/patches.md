@@ -143,6 +143,12 @@ several of its parts, or drops one, qed cannot tell what its author meant from w
 someone else has changed since: it says what the patch does, with the warning
 `M.Unrecorded`.
 
+## Who may apply it
+
+In a project with a policy of [who may change what](ownership.md), `qed apply` says after the
+gate what the change still needs, from whom and why, or refuses it with exit status 4 when the
+policy says so. `--approvals FILE` gives who proposed and approved it.
+
 ## Several patches
 
 ```sh

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-ownership/before.tuml",
+  "change": "The core of qed decides who may change what (step 61f).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part Core has:\n  > What the commands do, as a library on texts held in memory (step 60a):\n  > reading, checking, applying patches, lowering, generating, the gate as\n  > a process, and the operations that every binding offers, under limits\n  > of time, size and depth. Its operations and results are generated from\n  > the model of the library; their work is hand-written. Who may change\n  > what is decided here, on a policy written with the model of ownership.\n    - path: \"crates/core\"\n    - making: Handwritten\n    - models: \"model/self/library.tuml\" and \"model/self/ownership.tuml\"\n    - uses: \"crates/ask\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/evaluate\", \"crates/mda\", \"crates/model\", \"crates/review\" and \"crates/transform\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -153,7 +153,7 @@ pub(super) fn apply(model_file: &str, patch_file: &str, flags: Flags<'_>) -> Res
     }
     // Whether the project lets this change be made, after the gate.
     let judged = crate::owners::judge(&applied.texts, flags.approvals);
-    let judged = judged.inspect_err(|e| eprintln!("qed: the policy of this project: {e}"))?;
+    let judged = judged.map_err(|e| format!("the policy of this project: {e}"))?;
     let judged = judged.filter(|j| j.decision.is_some());
     let page = applied.page.as_ref().map(|p| match &judged {
         // Whoever reads the review reads it first.
@@ -248,6 +248,28 @@ fn waits(j: &qed_core::owning::Judged) -> String {
     format!("**Approvals** (`qed may`):\n\n{}\n\n", quoted.join("\n"))
 }
 
+/// The object of several patches with what the policy says of them together;
+/// as it is when there is no policy.
+fn with_decision(
+    json: &str,
+    judged: &Option<qed_core::owning::Judged>,
+    refused: bool,
+) -> Result<String> {
+    let Some(j) = judged else {
+        return Ok(json.to_string());
+    };
+    let mut v: serde_json::Value = serde_json::from_str(json)?;
+    v["accepted"] = j.accepted().into();
+    v["decision"] = j.json()?;
+    if refused {
+        v["passes"] = false.into();
+        let mut problems = qed_core::contract::normalised(v["problems"].take());
+        problems.extend(qed_core::contract::normalised(j.found.problems(lexicon())));
+        v["problems"] = problems.into();
+    }
+    Ok(qed_core::contract::text(&v))
+}
+
 /// What the policy says of a change that is applied or refused.
 fn tell(j: &qed_core::owning::Judged, format: Format) {
     match format {
@@ -293,19 +315,19 @@ pub(super) fn apply_several(model_file: &str, files: &[&str], flags: &Flags<'_>)
         false => None,
     };
     let judged = judged.filter(|j| j.decision.is_some());
+    let refused = !flags.dry_run && judged.as_ref().is_some_and(crate::owners::refuses);
     if let Some(j) = &judged {
-        // The object of several patches is of the patches; this is said beside it.
-        tell(
-            j,
-            match flags.format {
-                Format::Json => Format::Text,
-                f => f,
-            },
-        );
-        if !flags.dry_run && crate::owners::refuses(j) {
-            eprintln!("qed: {model_file} is unchanged");
-            return Err(crate::owners::Unapproved.into());
+        tell(j, flags.format);
+    }
+    if refused {
+        eprintln!("qed: {model_file} is unchanged: the policy refuses the change");
+        if flags.format == Format::Json {
+            print!(
+                "{}",
+                with_decision(&done.json(false, &tools()), &judged, true)?
+            );
         }
+        return Err(crate::owners::Unapproved.into());
     }
     if written {
         std::fs::write(model_file, &done.text)?;
@@ -315,7 +337,8 @@ pub(super) fn apply_several(model_file: &str, files: &[&str], flags: &Flags<'_>)
         std::fs::write(page, format!("{}\n", qed_review::review(&old, model)?))?;
     }
     if flags.format == Format::Json {
-        print!("{}", done.json(written, &tools()));
+        let json = done.json(written, &tools());
+        print!("{}", with_decision(&json, &judged, false)?);
     } else {
         if flags.dry_run {
             print!("{}", done.text);

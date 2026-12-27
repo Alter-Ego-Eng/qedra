@@ -4,7 +4,7 @@ Asked by the maintainer on 2026-12-26: qed must accept contributions from severa
 agents and people at once: merge their patches, find the conflicts, help resolve
 them, and whatever else working together needs.
 
-**Status (2026-12-26): 61a to 61d built, 61e in part.** 61f to 61j are planned. What is
+**Status (2026-12-27): 61a to 61d and 61f built, 61e in part.** 61g to 61j are planned. What is
 done and left is under each step.
 
 ## What happens today
@@ -127,6 +127,15 @@ has: the gate, and who reads and writes each element.
   a person rather than an agent (a safety rule, a right, personal data, a stored type,
   an interface others use); all of it a model, checked by the gate, and enforced where
   changes come in. Who proposed, who approved and why is kept with each change.
+  *Done (2026-12-27):* the [policy](../guide/ownership.md) is a model of instances of
+  `model/self/ownership.tuml`, which qed brings. One decision (`crates/core/src/owning`) on the
+  comparison of `qed diff`, for `qed may`, `qed apply`, `qed change` and the tools of agents; the
+  policy before the change judges it, two states are compared whole, and an approval carries the
+  digest of what was approved (`qed propose`, `qed approve`). The recipe for GitHub is in
+  `integrations/github/`.
+  *Left:* the recipe has not run on GitHub yet; the operation in the library; a rename followed into the
+  policy without its keepers; a project that requires a record in each patch (61a); whose approval a
+  change needs shown in the editor; profiles, target models and transformations.
 - **61g. Working at the same time.** Telling others what one is about to change:
   `qed claim` on elements or areas, a hint with an end, never a lock that blocks. Asking
   what others are changing before starting, and being told while working that something
@@ -188,6 +197,10 @@ operations (40b) help 61b and 61c, and could come with them.
 ## Decided
 
 - Where a patch keeps what it was written against: in the patch, last, as declarations (61a).
+- A policy is a model of instances, and not a language of its own (61f): people know how to read it,
+  and the gate, patches and `qed diff` work on it as they are. Areas name elements by text,
+  since a policy is about models and not of them; `qed may` checks the names.
+- A stale name in a policy makes its area larger, never smaller (61f).
 - Lists whose order matters: one side's new order is kept, and parts both sides add at one
   place go by name; two different new orders are asked about. The parameters and cases of an
   operation, and the effects of a transition, merge whole.

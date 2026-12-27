@@ -116,6 +116,21 @@ fn the_story_of_a_change() {
     );
     assert_eq!(v["decision"]["lacks"][0]["area"], "Dosing");
     assert_eq!(v["problems"][0]["rule"], "W.Approval");
+    let several = [
+        "apply",
+        INFUSION,
+        "faster.tpatch",
+        "faster.tpatch",
+        "--format",
+        "json",
+    ];
+    let (code, out, _) = c.qed(&several);
+    let v: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        (code, &v["passes"], &v["accepted"]),
+        (4, &json!(false), &json!(false))
+    );
+    assert_eq!(c.read(INFUSION), before);
     // A trial says it too, and shows the model.
     let (code, out, err) = c.qed(&["apply", INFUSION, "faster.tpatch", "--dry-run"]);
     assert!(
@@ -315,6 +330,14 @@ fn directories_and_reviews_are_judged_as_a_pull_request() {
     assert_eq!(v["command"], "may");
     assert_eq!(may("ada", &at).0, 4, "her own change");
     assert_eq!(may("ben", &"d".repeat(40)).0, 4, "of a commit before");
+    // A directory that is hidden where somebody works is not hidden here.
+    std::fs::create_dir(head.0.join(".more")).unwrap();
+    head.write(
+        ".more/extra.tuml",
+        "Model Extra, version 1.\n\nA Door has:\n  - open: boolean, initially false\n",
+    );
+    let (_, out, _) = base.qed(&["may", ".", to]);
+    assert!(out.contains("add the model Extra"), "{out}");
     // The policy that the change brings does not judge it.
     let policy = head.read("owners.tuml");
     head.write("owners.tuml", &policy.replace("  - approvals: 2\n", ""));

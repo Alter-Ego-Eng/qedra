@@ -22,8 +22,10 @@ classDiagram
 One run of the change loop (`qed change`, step 27): a source proposes
 patches for a requested change, qed checks each against the grammar and
 the gates, and answers a refused one with every problem, until a patch
-passes or the rounds run out. The model file is written only once the
-change is accepted.
+passes, the source says that the change cannot be done, or the rounds run
+out. The model file is written only once the change is accepted: a patch
+that passes and that the project's policy lets nobody make alone waits
+for its approvals (step 61f).
 
 Attributes:
 
@@ -44,7 +46,8 @@ Rules:
 ### State machine Progress
 
 Where the run of the loop is. A checked patch is accepted exactly when
-the grammar and the gates report no error.
+the grammar and the gates report no error and the policy asks for no
+approval.
 
 ```mermaid
 stateDiagram-v2
@@ -53,29 +56,47 @@ stateDiagram-v2
   state "Checking" as S_Checking
   state "Accepted" as S_Accepted
   state "Abandoned" as S_Abandoned
+  state "Refused" as S_Refused
+  state "Awaiting" as S_Awaiting
   [*] --> S_Proposing
   S_Proposing --> S_Checking : propose if the round is less than the limit and the round is at most 19, then set the round to the round plus 1
-  S_Checking --> S_Accepted : check with errors (integer from 0 to 10000) if the errors is equal to 0
-  S_Checking --> S_Proposing : check with errors (integer from 0 to 10000) if the errors is greater than 0
+  S_Checking --> S_Accepted : check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000) if the errors is equal to 0 and the lacks is equal to 0
+  S_Checking --> S_Awaiting : check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000) if the errors is equal to 0 and the lacks is greater than 0
+  S_Checking --> S_Proposing : check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000) if the errors is greater than 0
   S_Proposing --> S_Abandoned : exhaust if the round is equal to the limit
   S_Proposing --> S_Abandoned : run out
+  S_Checking --> S_Refused : refuse
   S_Accepted --> [*]
   S_Abandoned --> [*]
+  S_Refused --> [*]
+  S_Awaiting --> [*]
 ```
 
 Transitions:
 
 - **on propose, Proposing becomes Checking if the round is less than the limit and the round is at most 19, then set the round to the round plus 1**
-- **on check with errors (integer from 0 to 10000), Checking becomes Accepted if the errors is equal to 0**
-- **on check with errors (integer from 0 to 10000), Checking becomes Proposing if the errors is greater than 0**
+
+- **on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Accepted if the errors is equal to 0 and the lacks is equal to 0**
+
+- **on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Awaiting if the errors is equal to 0 and the lacks is greater than 0**
+
+  The patch passes the gate, and the policy says who must approve it.
+
+- **on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Proposing if the errors is greater than 0**
+
 - **on exhaust, Proposing becomes Abandoned if the round is equal to the limit**
+
 - **on run out, Proposing becomes Abandoned**
+
+- **on refuse, Checking becomes Refused**
+
+  The proposal is an answer that says no, with its reason (step 63b).
 
 ## Requirements
 
 ### QED-SYS-1 a change ends
 
-*Detailed by QED-SRS-1 rounds within the limit, QED-SRS-2 written only when accepted.*
+*Detailed by QED-SRS-1 rounds within the limit, QED-SRS-2 written only when accepted, QED-SRS-6 a refusal is an answer, QED-SRS-7 a grammar is not a permission.*
 
 A change requested of qed ends, and changes the model only when it is
 right: a source is asked for a bounded number of patches, and the model
@@ -113,6 +134,33 @@ Met by:
 - state Accepted
 - state Abandoned
 
+### QED-SRS-6 a refusal is an answer
+
+*For [Change](#change). Refines QED-SYS-1 a change ends.*
+
+A source may answer that the change cannot be done, and why: the change
+ends there, in the round it was given in, with the model unchanged and
+the reason told, and is neither accepted nor asked for again.
+
+Met by:
+
+- on refuse, Checking becomes Refused
+- state Refused
+
+### QED-SRS-7 a grammar is not a permission
+
+*For [Change](#change). Refines QED-SYS-1 a change ends.*
+
+A patch that passes the grammar and the gates, but that the project's
+policy lets nobody make alone, ends the change without being accepted:
+what it needs, and from whom, is told, and the model is not written
+unless the policy says so (steps 61f and 63d).
+
+Met by:
+
+- on check, Checking becomes Awaiting
+- state Awaiting
+
 ### Traceability
 
 | Requirement | Refines | Met by |
@@ -120,4 +168,6 @@ Met by:
 | QED-SYS-1 a change ends | — | — |
 | QED-SRS-1 rounds within the limit | QED-SYS-1 a change ends | Rule "rounds stay within the limit"<br>the round<br>the limit<br>on propose, Proposing becomes Checking<br>on exhaust, Proposing becomes Abandoned<br>on run out, Proposing becomes Abandoned |
 | QED-SRS-2 written only when accepted | QED-SYS-1 a change ends | on check, Checking becomes Accepted<br>on check, Checking becomes Proposing<br>state Accepted<br>state Abandoned |
+| QED-SRS-6 a refusal is an answer | QED-SYS-1 a change ends | on refuse, Checking becomes Refused<br>state Refused |
+| QED-SRS-7 a grammar is not a permission | QED-SYS-1 a change ends | on check, Checking becomes Awaiting<br>state Awaiting |
 

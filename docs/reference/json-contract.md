@@ -2,9 +2,9 @@
 
 Programs that build on qed (such as ink, editors and coding agents) call the
 `qed` binary and read its result as JSON. `qed parse`, `qed check`,
-`qed apply`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
+`qed apply`, `qed may`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
-passes and 1 when it does not (3 when `qed apply` is given a refusal). The [library](../guide/library.md) gives the
+passes and 1 when it does not (3 when `qed apply` is given a refusal, 4 when a change [needs an approval](../guide/ownership.md)). The [library](../guide/library.md) gives the
 same object, byte for byte, as the `json` of its results.
 
 ```json
@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"`, `"apply"`, `"merge"`, `"ask"` or `"evaluate"` |
+| `command` | `"parse"`, `"check"`, `"apply"`, `"may"`, `"merge"`, `"ask"` or `"evaluate"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -85,6 +85,18 @@ same object, byte for byte, as the `json` of its results.
   others have changed the model since the patch was written, and both changes are kept.
   With several patches, `apply` gives `patches`, those applied, and `held`, the others:
   `{"patch", "with", "problems", "conflicts"}`, `with` the patches it does not hold with.
+- `may` ([Who may change what](../guide/ownership.md)): `accepted`, and `decision`, `null`
+  when there is no policy before the change: `accepted`; `change`, the digest
+  that approvals carry; `proposers`; `lacks`, what is still needed, each `{"area",
+  "need", "approvals", "given", "candidates", "personsOnly", "touches",
+  "sentence"}`, with `need` `null` for a change of the policy itself, `touches` the
+  changes it is about (`{"model", "element", "sentence", "because"}`, `because` why
+  an element that the area does not name touches it, or `null`); `met`, the same for what is
+  given; `ignored`, the approvals that do not count, `{"account", "sentence"}`.
+  Each of `lacks` is also a problem, of rule `W.Approval`, so `passes` is `false`
+  while one is there. With one state only, just the problems of the policy.
+  `apply` has `accepted` and `decision` too in a project with a policy; there
+  `W.Approval` is among the problems only when the policy refuses the change.
 - `diff`: a refusal only (a model or a patch that does not read). What
   changes has [an object of its own](../guide/review.md#for-tools).
 - `evaluate`: what [facts](../guide/evaluate.md) give on the rules.

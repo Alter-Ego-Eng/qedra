@@ -4,7 +4,7 @@ Started on 2026-12-26. qed prints its patch grammar for engines that only let an
 what a grammar allows (`qed grammar patch --format gbnf|lark|ebnf`). When the step began, three
 things about it were untested, and one was a risk.
 
-**Status: 63a and 63b done (2026-12-27).** They needed no LLM; 63c needs a budget.
+**Status: 63a, 63b and 63d done (2026-12-27).** They needed no LLM; 63c needs a budget.
 
 - **63a. The exports work where they are used.** Each export is loaded by the engines people
   run (llama.cpp for GBNF; llguidance, whose format is a variant of Lark's; XGrammar), in CI,
@@ -62,3 +62,7 @@ things about it were untested, and one was a risk.
 - **63d. A grammar is not a permission.** That a patch reads and passes the gate does not say
   that its author may make it. Who may change what is step 61f; the change loop must ask it
   after the gate, whatever the way the patch was written.
+  **Done on 2026-12-27**, with 61f: a patch that passes the gate and that [the
+  policy](../guide/ownership.md) lets nobody make alone ends the loop in the state `Awaiting`
+  (`check_awaits` in Lean), with exit status 4, what it needs, and the patch. The tool `may`
+  tells an agent early, and no tool takes an approval.

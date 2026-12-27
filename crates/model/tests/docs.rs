@@ -57,6 +57,11 @@ fn blocks(lang: &str) -> Vec<(String, String)> {
     out
 }
 
+/// The models an example uses that qed brings itself.
+fn brought(text: &str) -> Vec<tuml::ir::Model> {
+    tuml::tuml::workspace::used_models_from(text.to_string(), Default::default).unwrap()
+}
+
 #[test]
 fn documented_models_parse_and_are_canonical() {
     let examples = blocks("tuml");
@@ -71,7 +76,7 @@ fn documented_models_parse_and_are_canonical() {
         } else {
             // What `qed fmt` writes: the canonical layout, accepted phrases
             // and shortcuts kept as written (step 29).
-            tuml::format(block).unwrap_or_else(|e| panic!("{at}: {e}"))
+            tuml::format_with(block, &brought(block)).unwrap_or_else(|e| panic!("{at}: {e}"))
         };
         assert_eq!(printed, *block, "{at}: example is not formatted");
     }

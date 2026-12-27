@@ -67,6 +67,9 @@ qed merge base.tuml ours.tuml theirs.tuml --take Order.quantity=wider --take Ord
 
 If what is meant is none of these, write the element yourself.
 
+Merging asks nobody's permission: `qed may` says of the merged models, against the branch they
+go to, [whose approval they need](ownership.md).
+
 What merges can still deserve a look: one side widens a range that a condition of the other
 side reads. The gate accepts both, but their authors have not seen them together.
 These are warnings, `M.Surprising`.

@@ -145,7 +145,7 @@ pub fn decide(
     let judges = before.policy.as_ref().filter(|(_, t)| is_policy(t));
     let becomes = after.policy.as_ref().filter(|(_, t)| is_policy(t));
     let read = |p: &(String, String)| Policy::read(&p.0, &p.1, tools);
-    let old = judges.map(&read).transpose()?;
+    let old = judges.map(read).transpose()?;
     let mut found = Found::default();
     let new = match becomes {
         Some(p) if Some(p) != judges => match read(p) {

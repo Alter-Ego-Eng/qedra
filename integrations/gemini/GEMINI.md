@@ -46,6 +46,12 @@ deterministic generators after a Lean gate has verified the model.
    `This cannot be done, because:` and the reason on `>` lines. A long patch or
    a refused one is no reason: repair it.
 
+9. **Ask whether you may.** A project may say who answers for which part of its
+   models (`owners.tuml`). The `may` tool tells whose approval a patch needs,
+   and `apply` says it again. Tell the person you work for: whose approval, for
+   what, and why. Never write an approval yourself, never name yourself
+   otherwise, and never change the policy to go around it.
+
 ## Writing patches
 
 - Sentences are canonical: one spelling per construct (`qed fmt` prints it).
@@ -82,4 +88,5 @@ deterministic generators after a Lean gate has verified the model.
 | `complete` | what the grammar allows at a line and column of a model or patch |
 | `ask` | a question about the model (`Which rules read the rate of a Pump?`) answered with its own sentences and their lines, in far fewer tokens than the model |
 | `apply_all` | apply several patches at once; those that do not hold are told and hold up no other |
+| `may` | whose approval a patch needs by the project's policy, and why |
 <!-- end qed tools -->

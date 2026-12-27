@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-process-approval/before.tuml",
+  "change": "Let the change loop end with a patch that passes the gate and waits for an approval (steps 61f, 63d).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Process, version 1.\n\nReplace:\n  A Change has:\n  > One run of the change loop (`qed change`, step 27): a source proposes\n  > patches for a requested change, qed checks each against the grammar and\n  > the gates, and answers a refused one with every problem, until a patch\n  > passes, the source says that the change cannot be done, or the rounds run\n  > out. The model file is written only once the change is accepted: a patch\n  > that passes and that the project's policy lets nobody make alone waits\n  > for its approvals (step 61f).\n    - round: integer from 0 to 20, initially 0\n      > The rounds proposed so far.\n    - limit: integer from 1 to 20, initially 3\n      > The most rounds the source is given (`--rounds`).\n\n  State machine Progress for a Change:\n  > Where the run of the loop is. A checked patch is accepted exactly when\n  > the grammar and the gates report no error and the policy asks for no\n  > approval.\n    - states: Proposing (initial), Checking, Accepted (final), Abandoned (final), Refused (final), Awaiting (final)\n    - on propose, Proposing becomes Checking if the round is less than the limit and the round is at most 19, then set the round to the round plus 1\n    - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Accepted if the errors is equal to 0 and the lacks is equal to 0\n    - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Awaiting if the errors is equal to 0 and the lacks is greater than 0\n      > The patch passes the gate, and the policy says who must approve it.\n    - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Proposing if the errors is greater than 0\n    - on exhaust, Proposing becomes Abandoned if the round is equal to the limit\n    - on run out, Proposing becomes Abandoned\n    - on refuse, Checking becomes Refused\n      > The proposal is an answer that says no, with its reason (step 63b).\n\nAdd:\n  Requirement \"QED-SRS-7 a grammar is not a permission\" for a Change, refining \"QED-SYS-1 a change ends\":\n  > A patch that passes the grammar and the gates, but that the project's\n  > policy lets nobody make alone, ends the change without being accepted:\n  > what it needs, and from whom, is told, and the model is not written\n  > unless the policy says so (steps 61f and 63d).\n    - on check, Checking becomes Awaiting\n    - state Awaiting\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

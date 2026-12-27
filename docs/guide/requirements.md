@@ -69,6 +69,9 @@ qed: the patch cannot be applied; model/domain/pump.tuml is unchanged
 model/domain/pump.tuml:58:11: error: requirement "SRS-1 never more than programmed" names an element that does not exist: Pump has no rule "never more than programmed" (if a change removed it, remove it from the requirement or name what meets the requirement now)
 ```
 
+A project can ask that somebody approve every change of what a requirement traces to:
+[who may change what](ownership.md).
+
 ## The chain, end to end
 
 | From | To | How |
