@@ -50,6 +50,26 @@ in code.
    register its cartridges at run time (a `Registry` passed to the
    harness), for teams that want one binary.
 
+7. **Cartridges written in qed, kept outside it** (2026-12-27). What a built-in cartridge is made of
+   since step 56c (a metamodel of the target, a transformation, a printing grammar, a target model) can live
+   in another repository, closed or open, and be named by a profile. qed reads them when it
+   generates, checks them as its own (the gate of transformations, the grammar gate, the mapping of the
+   grammar to the metamodel), and runs them with the engine and the printer it has. Nothing is
+   compiled or linked into qed, and nothing of qed is copied. A library of such parts (a
+   metamodel of a format, a grammar that reads it) can be shared by several cartridges.
+
+   Where a plug-in enters, by what it is:
+
+   | What | Enters | Why there |
+   | --- | --- | --- |
+   | models, transformations, grammars, target models | when generating, read by qed | they are data: checked, deterministic, the same on every platform, no toolchain |
+   | code that computes files (geometry, a solver's format) | when generating, a command cartridge | any language, its own process, pinned and run twice |
+   | code the generated program calls (a store, a check, a view in the browser) | when that program is built, behind a typed boundary the model declares | the compiler and the generated checks hold both sides to it |
+   | Rust in one binary with qed | when compiling, the `Registry` (6) | only for who ships one program |
+
+   Loading native libraries into qed at run time is left out: no boundary, no determinism, one build for
+   each platform.
+
 ## Templates: a judgement
 
 Should cartridges print through a template engine (minijinja, Tera,

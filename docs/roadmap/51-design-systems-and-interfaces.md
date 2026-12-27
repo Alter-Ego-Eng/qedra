@@ -170,6 +170,28 @@ Native mobile and desktop come later, from the same models.
    tokens and components, flaws as diagnostics with fixes, a proposed
    coherent design system, and fixes written back into the code.
 
+## A first web application (2026-12-27)
+
+Asked by the maintainer for two projects that build on qed, ink among them. Both need the same
+thing first: **screens and flows over a versioned document changed by a closed set of typed
+commands**. Somebody selects elements, in a table or in a view of their own; fills in a command;
+the server runs it; the new version comes back with what it touched. Around it: who may do what,
+jobs with progress, histories with reasons.
+
+- **51a. The application model** (`model/self/application.tuml`, with IFML's names): screens with
+  their parts, flows as state machines, what each part shows (queries, documents, results), what
+  it does (events of the model, operations of a service), and for whom (actors and rights as the
+  model has them).
+- **51b. View components from outside.** A component is declared: typed inputs, events and
+  commands, and nothing of how it draws. The generated page mounts it; its types are generated for
+  whoever writes it; what it sends is checked at run time. A drawing, a map or a scene in 3D
+  is such a component, and stays with who wrote it.
+- **51c. Services from outside.** Operations of a service described by OpenAPI or JSON Schema, lifted
+  into the model as contracts, with a typed client; only those that the application uses.
+- **51d. The web cartridge:** a transformation and the printing grammar of TypeScript that `typescript-types`
+  brought (step 56c). Accessible by construction, tokens from a design system as CSS, a strict content
+  security policy, no script from elsewhere. Tests of each flow in a browser.
+
 ## Progress
 
 - 2026-12-18: planned, then extended the same day with reverse engineering
