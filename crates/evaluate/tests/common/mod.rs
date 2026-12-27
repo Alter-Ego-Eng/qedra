@@ -253,7 +253,9 @@ fn numbers(a: &Attribute, prim: &PrimType, w: &Written) -> Vec<Value> {
 fn value(m: &Model, a: &Attribute, w: &Written, objects: &[Obj], r: &mut Random) -> Option<Value> {
     let all = candidates(m, a, w, objects);
     if a.multiplicity.upper == Some(1) {
-        let optional = a.multiplicity.lower == 0;
+        // An instance without a value has the initial one: absence cannot be
+        // written where there is one.
+        let optional = a.multiplicity.lower == 0 && a.initial.is_none();
         if all.is_empty() || (optional && r.below(3) == 0) {
             return optional.then_some(Value::Null);
         }

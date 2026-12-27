@@ -130,7 +130,7 @@ fn a_change_says_what_from_what_to_what_with_units() {
     assert_eq!(grip.alteration, Alteration::Renamed);
     let old = grip.old.as_ref().unwrap();
     assert_eq!(
-        (old.element.as_str(), old.name.as_str()),
+        (old.id.as_str(), old.name.as_str()),
         ("Step.slipClass", "slip class")
     );
     assert_eq!(old.owner.as_deref(), Some("Step"));

@@ -79,8 +79,10 @@ fn fail(e: impl std::fmt::Display) -> CartridgeError {
 
 /// What the transformation `model/transformations/verilog.tuml` makes: the
 /// package, then the module of each class. The engine checks it against
-/// the metamodel of SystemVerilog.
-fn made(model: &Model, procedures: &Procedures) -> Result<Value, CartridgeError> {
+/// the metamodel of SystemVerilog. The procedures are already rewritten for
+/// the target: the model's own, or, for the deliberate faults of step 62b,
+/// procedures with a mistake.
+pub fn made(model: &Model, procedures: &Procedures) -> Result<Value, CartridgeError> {
     static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
         qed_model::tuml::transformation::parse(include_str!(
             "../../../../model/transformations/verilog.tuml"
@@ -109,7 +111,7 @@ fn made(model: &Model, procedures: &Procedures) -> Result<Value, CartridgeError>
 }
 
 /// A file as text, by the printing grammar.
-fn print(unit: &Value) -> Result<String, CartridgeError> {
+pub fn print(unit: &Value) -> Result<String, CartridgeError> {
     static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
         parse_ebnf(
             "system-verilog.print",
@@ -205,6 +207,7 @@ fn check_module(b: &BoundedClass<'_>, queries: &[BoundedQuery<'_>]) -> Result<()
     let mut module = Names::default();
     let mut register = |name: String, element: &str| {
         module.add(format!("{name}_d"), element)?;
+        module.add(format!("f_next_{name}"), element)?;
         module.add(name, element)
     };
     for v in &b.values {

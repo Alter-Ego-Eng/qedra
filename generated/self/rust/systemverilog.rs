@@ -225,6 +225,9 @@ pub enum Expression {
         chosen: Box<Expression>,
         other: Box<Expression>,
     },
+    /// `a && b && c`: several terms that all hold, on one line, without
+    /// parentheses between them.
+    Conjunction { terms: Vec<Expression> },
 }
 
 /// A file of SystemVerilog: a package or a module.
@@ -363,6 +366,7 @@ impl Expression {
             Expression::Binary { left, right, .. } => vec![&**left, &**right],
             Expression::Paren { inner, .. } => vec![&**inner],
             Expression::Conditional { condition, chosen, other, .. } => vec![&**condition, &**chosen, &**other],
+            Expression::Conjunction { terms, .. } => terms.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -377,6 +381,7 @@ impl Expression {
             Expression::Binary { left, right, .. } => vec![&mut **left, &mut **right],
             Expression::Paren { inner, .. } => vec![&mut **inner],
             Expression::Conditional { condition, chosen, other, .. } => vec![&mut **condition, &mut **chosen, &mut **other],
+            Expression::Conjunction { terms, .. } => terms.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

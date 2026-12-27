@@ -7,13 +7,19 @@
 
 #include <stddef.h>
 
+/*@ predicate sampler_exists_1(sampler_t *self) =
+    \exists integer i; 0 <= i < self->readings_count && (\let reading = (int32_t)self->readings[i]; reading > (int32_t)self->limit); */
+
 /* whether some value of Sampler.readings meets the condition. */
 /*@ requires \valid_read(self);
-    assigns \nothing; */
+    assigns \nothing;
+    ensures self->readings_count <= 8 ==> (\result <==> sampler_exists_1(self)); */
 static bool sampler_exists_1(const sampler_t *self)
 {
     bool found = false;
     /*@ loop invariant 0 <= position <= 8;
+        loop invariant position <= self->readings_count;
+        loop invariant found <==> (\exists integer i; 0 <= i < position && (\let reading = (int32_t)self->readings[i]; reading > (int32_t)self->limit));
         loop assigns position, found;
         loop variant 8 - position; */
     for (uint8_t position = 0U; (position < self->readings_count) && (position < 8U) && !found; position++) {
@@ -23,9 +29,16 @@ static bool sampler_exists_1(const sampler_t *self)
     return found;
 }
 
+/*@ logic integer sampler_readings_sum_upto(sampler_t *self, integer n) =
+    n <= 0 ? 0 : sampler_readings_sum_upto(self, n - 1) + (int32_t)self->readings[n - 1]; */
+
+/*@ logic integer sampler_readings_sum(sampler_t *self) =
+    sampler_readings_sum_upto(self, self->readings_count); */
+
 /* Sampler.readings: the sum of its values, which the gate proved fits (rule R.Aggregate). */
 /*@ requires \valid_read(self);
     assigns \nothing;
+    ensures self->readings_count <= 8 ==> \result == sampler_readings_sum(self);
     ensures (self->readings_count <= 8 && \forall integer i; 0 <= i < self->readings_count ==> 0 <= self->readings[i] <= 1000) ==> self->readings_count * 0 <= \result <= self->readings_count * 1000; */
 static int32_t sampler_readings_sum(const sampler_t *self)
 {
@@ -34,6 +47,7 @@ static int32_t sampler_readings_sum(const sampler_t *self)
         loop invariant position <= self->readings_count;
         loop invariant position * 0 <= sum <= position * 65535;
         loop invariant (self->readings_count <= 8 && \forall integer i; 0 <= i < self->readings_count ==> 0 <= self->readings[i] <= 1000) ==> position * 0 <= sum <= position * 1000;
+        loop invariant sum == sampler_readings_sum_upto(self, position);
         loop assigns position, sum;
         loop variant 8 - position; */
     for (uint8_t position = 0U; (position < self->readings_count) && (position < 8U); position++) {
@@ -42,9 +56,16 @@ static int32_t sampler_readings_sum(const sampler_t *self)
     return sum;
 }
 
+/*@ logic integer sampler_readings_largest_upto(sampler_t *self, integer n) =
+    n <= 0 ? 0 : (\let best = sampler_readings_largest_upto(self, n - 1); \let value = (int32_t)self->readings[n - 1]; value > best ? value : best); */
+
+/*@ logic integer sampler_readings_largest(sampler_t *self) =
+    sampler_readings_largest_upto(self, self->readings_count); */
+
 /* Sampler.readings: the largest of its values, 0 when it has none. */
 /*@ requires \valid_read(self);
     assigns \nothing;
+    ensures self->readings_count <= 8 ==> \result == sampler_readings_largest(self);
     ensures (self->readings_count <= 8 && \forall integer i; 0 <= i < self->readings_count ==> 0 <= self->readings[i] <= 1000) ==> 0 <= \result <= 1000; */
 static int32_t sampler_readings_largest(const sampler_t *self)
 {
@@ -53,6 +74,7 @@ static int32_t sampler_readings_largest(const sampler_t *self)
         loop invariant position <= self->readings_count;
         loop invariant 0 <= best <= 65535;
         loop invariant (self->readings_count <= 8 && \forall integer i; 0 <= i < self->readings_count ==> 0 <= self->readings[i] <= 1000) ==> 0 <= best <= 1000;
+        loop invariant best == sampler_readings_largest_upto(self, position);
         loop assigns position, best;
         loop variant 8 - position; */
     for (uint8_t position = 0U; (position < self->readings_count) && (position < 8U); position++) {
@@ -64,13 +86,19 @@ static int32_t sampler_readings_largest(const sampler_t *self)
     return best;
 }
 
+/*@ predicate sampler_for_each_2(sampler_t *self) =
+    \forall integer i; 0 <= i < self->readings_count ==> (\let reading = (int32_t)self->readings[i]; reading <= (int32_t)self->limit); */
+
 /* whether every value of Sampler.readings meets the condition. */
 /*@ requires \valid_read(self);
-    assigns \nothing; */
+    assigns \nothing;
+    ensures self->readings_count <= 8 ==> (\result <==> sampler_for_each_2(self)); */
 static bool sampler_for_each_2(const sampler_t *self)
 {
     bool every = true;
     /*@ loop invariant 0 <= position <= 8;
+        loop invariant position <= self->readings_count;
+        loop invariant every <==> (\forall integer i; 0 <= i < position ==> (\let reading = (int32_t)self->readings[i]; reading <= (int32_t)self->limit));
         loop assigns position, every;
         loop variant 8 - position; */
     for (uint8_t position = 0U; (position < self->readings_count) && (position < 8U) && every; position++) {
@@ -80,7 +108,7 @@ static bool sampler_for_each_2(const sampler_t *self)
     return every;
 }
 
-/* ACSL: sampler_valid leaves out Sampler.anAlarmHasACause, Sampler.theTotalIsTheSum, which call a function; sampler_rules_hold checks them. */
+/* ACSL: sampler_valid leaves out Sampler.anAlarmHasACause, Sampler.theTotalIsTheSum, which read a list in a loop: sampler_rules states them, for sampler_rules_hold to check. */
 /*@ predicate sampler_valid(sampler_t *self) =
     self->readings_count <= 8
     && (\forall integer i; 0 <= i < self->readings_count ==> (((int32_t)self->readings[i] <= 1000)))
@@ -88,9 +116,14 @@ static bool sampler_for_each_2(const sampler_t *self)
     && ((int32_t)self->total <= 8000)
     && ((int32_t)self->peak <= 1000); */
 
+/*@ predicate sampler_rules(sampler_t *self) =
+    ((self->level == LEVEL_NORMAL) || sampler_exists_1(self))
+        && ((int32_t)self->total == sampler_readings_sum(self)); */
+
 /*@ requires self == \null || \valid_read(self);
     assigns \nothing;
-    ensures \result ==> (self != \null && sampler_valid(self)); */
+    ensures \result ==> (self != \null && sampler_valid(self) && sampler_rules(self));
+    ensures (self != \null && sampler_valid(self) && sampler_rules(self)) ==> \result; */
 bool sampler_rules_hold(const sampler_t *self)
 {
     bool holds = false;
@@ -124,7 +157,13 @@ bool sampler_rules_hold(const sampler_t *self)
 /*@ requires self == \null || \valid(self);
     assigns *self;
     ensures self == \null ==> \result == SAMPLER_INVALID_ARGUMENT;
-    ensures \result == SAMPLER_OK ==> sampler_valid(self); */
+    ensures \result == SAMPLER_OK ==> sampler_valid(self);
+    ensures self != \null ==> (self->readings_count == 0
+        && self->limit == 800U
+        && self->level == LEVEL_NORMAL
+        && self->total == 0U
+        && self->peak == 0U
+        && self->sampling == SAMPLER_SAMPLING_COLLECTING); */
 sampler_status_t sampler_init(sampler_t *self)
 {
     sampler_status_t status = SAMPLER_OK;
@@ -152,19 +191,29 @@ sampler_status_t sampler_init(sampler_t *self)
     return status;
 }
 
-/* Sampler.Sampling[Collecting->Collecting on sample]: its postcondition reads a list; the derived tests check it. */
-/* Sampler.Sampling[Collecting->Full on sample]: its postcondition reads a list; the derived tests check it. */
 /*@ requires self == \null || (\valid(self) && sampler_valid(self));
     assigns *self;
     ensures self == \null ==> \result == SAMPLER_INVALID_ARGUMENT;
-    ensures self != \null ==> sampler_valid(self);
-    ensures (self != \null && \result != SAMPLER_OK) ==> (self->readings_count == \old(self->readings_count)
-        && (\forall integer i; 0 <= i < 8 ==> self->readings[i] == \old(self->readings[i]))
-        && self->limit == \old(self->limit)
-        && self->level == \old(self->level)
-        && self->total == \old(self->total)
-        && self->peak == \old(self->peak)
-        && self->sampling == \old(self->sampling)); */
+    ensures (self != \null && \result == SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> *self == \old(*self);
+    ensures (self != \null && ((value < 0) || (value > 1000))) ==> \result == SAMPLER_OUT_OF_RANGE;
+    ensures (self != \null && !((value < 0) || (value > 1000)) && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count < 7)) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count < 7)) ==> (self->sampling == SAMPLER_SAMPLING_COLLECTING
+        && self->total == \old(sampler_readings_sum(self) + value)
+        && self->readings_count == \old(self->readings_count) + 1
+        && self->readings[\old(self->readings_count)] == value);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count < 7)) ==> *self == {\old(*self) \with .sampling = self->sampling, .total = self->total, .readings_count = self->readings_count, .readings[\old(self->readings_count)] = self->readings[\old(self->readings_count)]};
+    ensures (self != \null && !((value < 0) || (value > 1000)) && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count == 7) && !\old((int32_t)self->readings_count < 7)) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count == 7) && !\old((int32_t)self->readings_count < 7)) ==> (self->sampling == SAMPLER_SAMPLING_FULL
+        && self->total == \old(sampler_readings_sum(self) + value)
+        && self->readings_count == \old(self->readings_count) + 1
+        && self->readings[\old(self->readings_count)] == value);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count == 7) && !\old((int32_t)self->readings_count < 7)) ==> *self == {\old(*self) \with .sampling = self->sampling, .total = self->total, .readings_count = self->readings_count, .readings[\old(self->readings_count)] = self->readings[\old(self->readings_count)]};
+    ensures (self != \null && !((value < 0) || (value > 1000)) && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && !\old((int32_t)self->readings_count < 7) && !\old((int32_t)self->readings_count == 7)) ==> \result == SAMPLER_REFUSED;
+    ensures (self != \null && !((value < 0) || (value > 1000)) && !\old(self->sampling == SAMPLER_SAMPLING_COLLECTING)) ==> \result == SAMPLER_NOT_ALLOWED;
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count < 7)) ==> ((int32_t)self->readings_count <= 7);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_COLLECTING) && \old((int32_t)self->readings_count == 7) && !\old((int32_t)self->readings_count < 7)) ==> ((int32_t)self->readings_count == 8); */
 sampler_status_t sampler_sample(sampler_t *self, int32_t value)
 {
     sampler_status_t status = SAMPLER_NOT_ALLOWED;
@@ -226,14 +275,20 @@ sampler_status_t sampler_sample(sampler_t *self, int32_t value)
 /*@ requires self == \null || (\valid(self) && sampler_valid(self));
     assigns *self;
     ensures self == \null ==> \result == SAMPLER_INVALID_ARGUMENT;
-    ensures self != \null ==> sampler_valid(self);
-    ensures (self != \null && \result != SAMPLER_OK) ==> (self->readings_count == \old(self->readings_count)
-        && (\forall integer i; 0 <= i < 8 ==> self->readings[i] == \old(self->readings[i]))
-        && self->limit == \old(self->limit)
-        && self->level == \old(self->level)
-        && self->total == \old(self->total)
-        && self->peak == \old(self->peak)
-        && self->sampling == \old(self->sampling)); */
+    ensures (self != \null && \result == SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> *self == \old(*self);
+    ensures (self != \null && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_exists_1(self))) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_exists_1(self))) ==> (self->sampling == SAMPLER_SAMPLING_ALARMED
+        && self->level == LEVEL_ALARM
+        && self->peak == \old(sampler_readings_largest(self)));
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_exists_1(self))) ==> *self == {\old(*self) \with .sampling = self->sampling, .level = self->level, .peak = self->peak};
+    ensures (self != \null && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_for_each_2(self)) && !\old(sampler_exists_1(self))) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_for_each_2(self)) && !\old(sampler_exists_1(self))) ==> (self->sampling == SAMPLER_SAMPLING_FULL
+        && self->peak == \old(sampler_readings_largest(self)));
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL) && \old(sampler_for_each_2(self)) && !\old(sampler_exists_1(self))) ==> *self == {\old(*self) \with .sampling = self->sampling, .peak = self->peak};
+    ensures (self != \null && \old(self->sampling == SAMPLER_SAMPLING_FULL) && !\old(sampler_exists_1(self)) && !\old(sampler_for_each_2(self))) ==> \result == SAMPLER_REFUSED;
+    ensures (self != \null && !\old(self->sampling == SAMPLER_SAMPLING_FULL)) ==> \result == SAMPLER_NOT_ALLOWED; */
 sampler_status_t sampler_check(sampler_t *self)
 {
     sampler_status_t status = SAMPLER_NOT_ALLOWED;
@@ -273,19 +328,28 @@ sampler_status_t sampler_check(sampler_t *self)
     return status;
 }
 
-/* Sampler.Sampling[Full->Collecting on reset]: its postcondition reads a list; the derived tests check it. */
-/* Sampler.Sampling[Alarmed->Collecting on reset]: its postcondition reads a list; the derived tests check it. */
 /*@ requires self == \null || (\valid(self) && sampler_valid(self));
     assigns *self;
     ensures self == \null ==> \result == SAMPLER_INVALID_ARGUMENT;
-    ensures self != \null ==> sampler_valid(self);
-    ensures (self != \null && \result != SAMPLER_OK) ==> (self->readings_count == \old(self->readings_count)
-        && (\forall integer i; 0 <= i < 8 ==> self->readings[i] == \old(self->readings[i]))
-        && self->limit == \old(self->limit)
-        && self->level == \old(self->level)
-        && self->total == \old(self->total)
-        && self->peak == \old(self->peak)
-        && self->sampling == \old(self->sampling)); */
+    ensures (self != \null && \result == SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> sampler_valid(self);
+    ensures (self != \null && \result != SAMPLER_OK) ==> *self == \old(*self);
+    ensures (self != \null && \old(self->sampling == SAMPLER_SAMPLING_FULL)) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL)) ==> (self->sampling == SAMPLER_SAMPLING_COLLECTING
+        && self->total == 0
+        && self->peak == 0
+        && self->readings_count == 0);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL)) ==> *self == {\old(*self) \with .sampling = self->sampling, .total = self->total, .peak = self->peak, .readings_count = self->readings_count};
+    ensures (self != \null && \old(self->sampling == SAMPLER_SAMPLING_ALARMED)) ==> (\result == SAMPLER_OK || \result == SAMPLER_RULE_BROKEN);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_ALARMED)) ==> (self->sampling == SAMPLER_SAMPLING_COLLECTING
+        && self->total == 0
+        && self->level == LEVEL_NORMAL
+        && self->peak == 0
+        && self->readings_count == 0);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_ALARMED)) ==> *self == {\old(*self) \with .sampling = self->sampling, .level = self->level, .total = self->total, .peak = self->peak, .readings_count = self->readings_count};
+    ensures (self != \null && !\old(self->sampling == SAMPLER_SAMPLING_FULL) && !\old(self->sampling == SAMPLER_SAMPLING_ALARMED)) ==> \result == SAMPLER_NOT_ALLOWED;
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_FULL)) ==> ((int32_t)self->readings_count == 0);
+    ensures (self != \null && \result == SAMPLER_OK && \old(self->sampling == SAMPLER_SAMPLING_ALARMED)) ==> ((int32_t)self->readings_count == 0); */
 sampler_status_t sampler_reset(sampler_t *self)
 {
     sampler_status_t status = SAMPLER_NOT_ALLOWED;

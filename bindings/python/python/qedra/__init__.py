@@ -37,6 +37,7 @@ from qedra.library_types import (
     Difference,
     Document,
     Edit,
+    Element,
     ElementKind,
     Evaluated,
     Evaluation,
@@ -67,7 +68,6 @@ from qedra.library_types import (
     TextFile,
     Verdict,
     Way,
-    Written,
 )
 
 __all__ = [
@@ -85,6 +85,7 @@ __all__ = [
     "Difference",
     "Document",
     "Edit",
+    "Element",
     "ElementKind",
     "Evaluated",
     "Evaluation",
@@ -122,7 +123,6 @@ __all__ = [
     "Verdict",
     "Way",
     "Workspace",
-    "Written",
     "data",
     "fact",
     "load",

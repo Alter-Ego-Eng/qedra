@@ -31,6 +31,7 @@ export {
   type Difference,
   type Document,
   type Edit,
+  type Element,
   ElementKind,
   type Evaluated,
   type Evaluation,
@@ -61,7 +62,6 @@ export {
   type TextFile,
   Verdict,
   type Way,
-  type Written,
 } from "./generated/library-types/index.ts";
 export { type Fact, type FactValue, type Facts, Unknown } from "./facts.ts";
 export type { Options, Settings, Texts } from "./runtime.ts";

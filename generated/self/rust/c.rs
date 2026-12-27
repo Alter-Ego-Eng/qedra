@@ -289,6 +289,29 @@ pub enum Expression {
     /// step further in: a long conjunction, as a contract states every value
     /// an event leaves unchanged.
     Continuation { terms: Vec<Expression> },
+    /// ACSL's `\exists integer i; body`.
+    Existential {
+        binder: String,
+        body: Box<Expression>,
+    },
+    /// ACSL's `\let reading = value; body`.
+    Let {
+        name: String,
+        value: Box<Expression>,
+        body: Box<Expression>,
+    },
+    /// ACSL's `{base \with .rate = x, .alarm = y}`: a structure equal to
+    /// another but for some members.
+    Revision {
+        base: Box<Expression>,
+        changes: Vec<Expression>,
+    },
+    /// `.readings[0] = x`, only in a revision: a member, or an element of
+    /// one, and its value.
+    Change {
+        place: Box<Expression>,
+        value: Box<Expression>,
+    },
 }
 
 /// An ACSL annotation, `/*@ … */`: a contract before a function, or the
@@ -427,6 +450,16 @@ pub enum TopLevel {
         parameter: String,
         conjuncts: Vec<Expression>,
     },
+    /// An ACSL definition of its own, `/*@ predicate … = …; */` or
+    /// `/*@ logic integer … = …; */`: what a function of the C computes, as
+    /// contracts read it. It may have the function's name: ACSL and C keep
+    /// theirs apart.
+    LogicDefinition {
+        result: Option<String>,
+        name: String,
+        parameters: Vec<String>,
+        body: Expression,
+    },
 }
 
 /// A value of an enumeration, with a note after it (`/**< … */`).
@@ -477,6 +510,10 @@ impl Expression {
             Expression::Joined { left, right, .. } => vec![&**left, &**right],
             Expression::Disjunction { terms, .. } => terms.iter().collect(),
             Expression::Continuation { terms, .. } => terms.iter().collect(),
+            Expression::Existential { body, .. } => vec![&**body],
+            Expression::Let { value, body, .. } => vec![&**value, &**body],
+            Expression::Revision { base, changes, .. } => std::iter::once(&**base).chain(changes.iter()).collect(),
+            Expression::Change { place, value, .. } => vec![&**place, &**value],
             _ => Vec::new(),
         }
     }
@@ -501,6 +538,10 @@ impl Expression {
             Expression::Joined { left, right, .. } => vec![&mut **left, &mut **right],
             Expression::Disjunction { terms, .. } => terms.iter_mut().collect(),
             Expression::Continuation { terms, .. } => terms.iter_mut().collect(),
+            Expression::Existential { body, .. } => vec![&mut **body],
+            Expression::Let { value, body, .. } => vec![&mut **value, &mut **body],
+            Expression::Revision { base, changes, .. } => std::iter::once(&mut **base).chain(changes.iter_mut()).collect(),
+            Expression::Change { place, value, .. } => vec![&mut **place, &mut **value],
             _ => Vec::new(),
         }
     }

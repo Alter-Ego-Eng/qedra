@@ -2,7 +2,7 @@
 //! program turns into words of its own.
 
 use qed_model::ir::Model;
-use qed_model::library::{Alteration, Change, ElementKind as Of, Hazard, Stake, Written};
+use qed_model::library::{Alteration, Change, Element as Said, ElementKind as Of, Hazard, Stake};
 use qed_model::merging;
 use qed_model::tuml::{Element, ElementKind, PrintError, names::last_segment};
 
@@ -46,12 +46,12 @@ pub fn data(
     Ok(order.into_iter().map(one).collect())
 }
 
-fn written(e: &Element) -> Written {
+fn written(e: &Element) -> Said {
     // A declaration is a part of nothing.
     let part = !e.owner.is_empty() && e.owner != last_segment(&e.id) && e.owner != e.id;
     let name = name(e);
-    Written {
-        element: e.id.clone(),
+    Said {
+        id: e.id.clone(),
         owner: part.then(|| e.owner.clone()),
         name: match e.kind {
             ElementKind::Model => e.id.clone(),

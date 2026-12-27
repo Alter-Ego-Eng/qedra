@@ -18,6 +18,8 @@
 //! testing: an implementation that differs on any sequence does not conform.
 
 pub mod c;
+pub mod equivalence;
+pub mod faults;
 pub mod learn;
 pub mod process;
 pub mod python;
@@ -36,7 +38,7 @@ mod execution;
 pub mod port;
 mod suite;
 
-pub use suite::{Limits, Suite, script, suite};
+pub use suite::{Limits, Suite, neighbours, script, suite};
 use suite::{combinations, line};
 
 /// A value of an attribute: a whole number, a truth value, the index of an
@@ -462,6 +464,18 @@ impl<'a> Sim<'a> {
             self.assert_contract(obj, step, Some(p), &performed);
         }
         performed
+    }
+
+    /// [`Sim::perform`] of a procedure with a deliberate fault
+    /// ([`faults`]), which breaks the port's contract on purpose: not
+    /// checked against it.
+    pub fn perform_faulty(
+        &self,
+        p: &Procedure,
+        obj: &Object,
+        step: &Step,
+    ) -> (Outcome, Object, Option<String>) {
+        self.perform_here(p, obj, step)
     }
 
     fn perform_here(

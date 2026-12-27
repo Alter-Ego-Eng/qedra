@@ -69,7 +69,8 @@ expression returns Expression =
     | #Unary operator=unary_operator ? glue ? operand=expression
     | #Binary left=expression operator=binary_operator right=expression
     | #Paren "(" ? glue ? inner=expression ? glue ? ")"
-    | #Conditional condition=expression "?" chosen=expression ":" other=expression ;
+    | #Conditional condition=expression "?" chosen=expression ":" other=expression
+    | #Conjunction terms+=expression { "&&" terms+=expression } ;
 
 unary_operator returns UnaryOperator = #Not "!" | #Negate "-" ;
 
