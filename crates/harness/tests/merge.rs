@@ -33,13 +33,10 @@ fn scratch(name: &str) -> PathBuf {
 
 /// Runs a program there: its exit status, output and errors.
 fn run(dir: &Path, gate: &str, program: &str, args: &[&str]) -> (i32, String, String) {
-    let beside = Path::new(env!("CARGO_BIN_EXE_qed")).parent().unwrap();
-    let path = format!("{}:{}", beside.display(), std::env::var("PATH").unwrap());
     let out = Command::new(program)
         .args(args)
         .current_dir(dir)
         .env("QED_CHECK", gate)
-        .env("PATH", path)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "Ada")
         .env("GIT_AUTHOR_EMAIL", "ada@example.org")
@@ -199,8 +196,27 @@ fn git_merges_models_once_asked() {
     let (s, said, e) = run(&dir, &gate, qed, &["setup", "git"]);
     assert_eq!(s, 0, "{e}");
     assert!(said.contains(".gitattributes: *.tuml merge=qed"), "{said}");
+    // Not on PATH here: Git is told where this qed is.
+    assert!(said.contains("qed is not on PATH"), "{said}");
+    let (_, driver, _) = git(&["config", "merge.qed.driver"]);
+    assert!(driver.contains(&qed.replace('\\', "/")), "{driver}");
     assert_eq!(run(&dir, &gate, qed, &["setup", "git", "--check"]).0, 0);
     commit("attributes");
+    // Without qed the lines are merged, with their marks: nothing is lost
+    // unseen.
+    let gone = driver
+        .trim()
+        .replace(&qed.replace('\\', "/"), "/no/such/qed");
+    git(&["config", "merge.qed.driver", &gone]);
+    let (s, _, e) = git(&["merge", "-q", "-m", "both", "ben"]);
+    assert!(s == 1 && e.contains("qed is not found"), "{e}");
+    let lines = std::fs::read_to_string(dir.join("model/lamp.tuml")).unwrap();
+    assert!(
+        lines.contains("<<<<<<< ours") && lines.contains("- age: ") && lines.contains("- weight: "),
+        "{lines}"
+    );
+    git(&["merge", "--abort"]);
+    git(&["config", "merge.qed.driver", driver.trim()]);
     let (s, o, e) = git(&["merge", "-q", "-m", "both", "ben"]);
     assert_eq!(s, 0, "{o}{e}");
     assert!(

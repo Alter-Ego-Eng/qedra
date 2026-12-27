@@ -1,0 +1,1 @@
+- `qed setup git` where `qed` is not on `PATH`: Git took the driver it could not run for a conflict and left our version in the file without a mark, so what the other side had written could be lost unseen. Git is now told where qed is, and merges by lines, with its marks, if it is not found. Run `qed setup git` again in clones that have it.

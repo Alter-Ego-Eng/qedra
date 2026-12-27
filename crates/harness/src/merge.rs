@@ -134,15 +134,39 @@ fn by_lines([base, ours, theirs]: [&str; 3], out: Option<&str>) -> Result<()> {
 
 /// The lines of `.gitattributes`, and the settings they need.
 const ATTRIBUTES: [&str; 2] = ["*.tuml merge=qed", "generated/** merge=qed-generated"];
-const SETTINGS: [(&str, &str); 4] = [
-    ("merge.qed.name", "models, by element"),
-    ("merge.qed.driver", "qed merge %O %A %B --path %P --out %A"),
-    ("merge.qed-generated.name", "generated files, made again"),
-    (
-        "merge.qed-generated.driver",
-        "qed merge %O %A %B --path %P --out %A --generated",
-    ),
-];
+/// `program` is qed as the shell of Git's driver calls it.
+fn settings(program: &str) -> [(&'static str, String); 4] {
+    // Git takes a driver that cannot run for a conflict, and leaves ours in
+    // the file without a mark: what theirs says would be lost unseen. So
+    // without qed the lines are merged, as without this setup.
+    let driver = |more: &str| {
+        format!(
+            "if command -v {program} >/dev/null 2>&1; then {program} merge %O %A %B --path %P --out %A{more}; else echo 'qed is not found: merged by lines' >&2; git merge-file -L ours -L base -L theirs %A %O %B; fi"
+        )
+    };
+    [
+        ("merge.qed.name", "models, by element".into()),
+        ("merge.qed.driver", driver("")),
+        (
+            "merge.qed-generated.name",
+            "generated files, made again".into(),
+        ),
+        ("merge.qed-generated.driver", driver(" --generated")),
+    ]
+}
+
+/// qed by its name where `PATH` has it, else this very program.
+fn program() -> Result<String> {
+    let name = format!("qed{}", std::env::consts::EXE_SUFFIX);
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if std::env::split_paths(&path).any(|d| d.is_absolute() && d.join(&name).is_file()) {
+        return Ok("qed".into());
+    }
+    let this = qed_core::name_of(&std::env::current_exe()?);
+    // `%` begins what Git fills in.
+    let quoted = this.replace('\'', r"'\''").replace('%', "%%");
+    Ok(format!("'{quoted}'"))
+}
 
 fn git(args: &[&str]) -> Result<Option<String>> {
     let out = Command::new("git")
@@ -180,8 +204,9 @@ pub fn setup(args: &[&str]) -> Result<()> {
         }
     }
     let attributes = !missing.is_empty();
-    for (name, value) in SETTINGS {
-        if git(&["config", "--local", "--get", name])?.as_deref() == Some(value) {
+    let program = program()?;
+    for (name, value) in &settings(&program) {
+        if git(&["config", "--local", "--get", name])?.as_ref() == Some(value) {
             continue;
         }
         missing.push(format!("{name} = {value}"));
@@ -206,6 +231,11 @@ pub fn setup(args: &[&str]) -> Result<()> {
     } else {
         println!("qed: Git now merges models with qed in this repository:");
         missing.iter().for_each(|m| println!("  {m}"));
+        if program != "qed" {
+            println!(
+                "qed is not on PATH: Git calls this one, {program}. Run this again if it moves."
+            );
+        }
         println!(
             "Commit .gitattributes; the settings are this clone's own: each runs `qed setup git` once."
         );
