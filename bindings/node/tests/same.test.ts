@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { test } from "node:test";
 
 import { Workspace } from "qedra";
@@ -103,7 +103,7 @@ function under(directory: string): Texts {
       .filter((entry) => entry.isFile())
       .map((entry) => join(entry.parentPath, entry.name))
       .map((path) => [
-        path.slice(directory.length + 1),
+        relative(directory, path).replaceAll(sep, "/"),
         readFileSync(path, "utf8"),
       ]),
   );
