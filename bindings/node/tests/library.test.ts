@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -279,4 +279,24 @@ test("a question, and patches written for another day", async () => {
   const rebased = await workspace.rebase("shop.tuml", note, SHOP);
   assert(rebased.kept);
   assert.match(rebased.patch ?? "", /Written against:/);
+});
+
+test("a data file, read and edited by the grammar that prints it", async () => {
+  const project = join(process.env["QED_ROOT"] ?? "", "examples/exchange");
+  const names = [
+    "data/stock.cat",
+    "grammars/catalogue.print.ebnf",
+    "metamodels/catalogue.tuml",
+  ] as const;
+  const text = (name: string): string => readFileSync(join(project, name), "utf8");
+  const workspace = new qed.Workspace(
+    Object.fromEntries(names.map((name) => [name, text(name)])),
+  );
+  const read = await workspace.readData(...names);
+  assert.equal(read.json, text("data/stock.json"));
+  const edited = await workspace.editData(...names, text("data/edits.json"));
+  assert.equal(edited.text, text("data/edited.cat"));
+  assert.equal(edited.json, text("data/report.json"));
+  const refused = await workspace.editData(...names, '{"remove": ["#10"]}');
+  assert.match(refused.problems[0]?.message ?? "", /still referred to by/);
 });

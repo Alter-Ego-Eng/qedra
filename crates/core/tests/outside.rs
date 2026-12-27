@@ -93,17 +93,15 @@ fn a_wrong_part_is_told_where_it_is_written() {
     let t = "transformations/to-catalogue.tuml";
     let said = one(t, "  - city: (the value", "  - town: (the value");
     let at = line(t, "Make a Supplier");
-    assert!(
-        said.starts_with(&format!("shop/{t}:{}", at)) || said.contains("town"),
-        "{said}"
+    assert_eq!(
+        said,
+        format!("shop/{t}:{at} Make Supplier from Instance: Supplier has no attribute \"town\"")
     );
-    // One that fails only on this model: the item that does.
-    let said = one(
-        t,
-        "  - quantity: (the value of the value",
-        "  - quantity: (the value of the slots",
-    );
-    assert!(said.contains(&format!("shop/{t}:")), "{said}");
+    // One that fails only once it runs: the item that does.
+    let price = "  - price: the value of the value";
+    let said = one(t, price, "  - price: the value");
+    let at = line(t, price);
+    assert!(said.starts_with(&format!("shop/{t}:{at} Make ")), "{said}");
     // The grammar, by its rule.
     let g = "grammars/catalogue.print.ebnf";
     let said = one(g, "( city=SQL_STRING", "( town=SQL_STRING");
@@ -118,11 +116,9 @@ fn a_wrong_part_is_told_where_it_is_written() {
     assert!(said.contains("expected \"=\""), "{said}");
     // A metamodel that does not read.
     let m = "metamodels/options.tuml";
-    let said = one(m, "  - title: text", "  - title text");
-    assert!(
-        said.contains(&format!("shop/{m}:{}", line(m, "- title"))),
-        "{said}"
-    );
+    let said = one(m, "  - title: text", "  - title: txt");
+    let at = line(m, "- title");
+    assert!(said.starts_with(&format!("shop/{m}:{at} ")), "{said}");
 }
 
 #[test]

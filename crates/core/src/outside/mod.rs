@@ -67,6 +67,8 @@ struct LoadedStep {
 }
 
 struct Grammar {
+    /// The metamodel it was checked against.
+    metamodel: String,
     file: String,
     text: String,
     grammar: PrintingGrammar,
@@ -454,9 +456,16 @@ impl Loaded {
             Err(e) => return Err(Error::Misuse(format!("the file {:?}: {e}", file.path))),
         };
         let (name, text) = read(&file.grammar)?;
-        let first = !self.grammars.contains_key(&file.grammar);
-        let Some(g) = grammar_of(&name, &text, &model, tools, problems, first)? else {
-            return Ok(());
+        let known = self.grammars.get(&file.grammar);
+        let g = match known.filter(|g| g.metamodel == model.name) {
+            Some(g) => g.grammar.clone(),
+            None => {
+                let first = known.is_none();
+                match grammar_of(&name, &text, &model, tools, problems, first)? {
+                    Some(g) => g,
+                    None => return Ok(()),
+                }
+            }
         };
         let rule = file.rule.as_deref().unwrap_or(&g.start);
         let metamodel = Metamodel::new(&model);
@@ -480,6 +489,7 @@ impl Loaded {
         self.grammars.insert(
             file.grammar.clone(),
             Grammar {
+                metamodel: model.name,
                 file: name,
                 text,
                 grammar: g,

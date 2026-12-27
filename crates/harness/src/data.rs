@@ -89,7 +89,7 @@ pub fn read(file: &str, args: &[&str]) -> Result<()> {
     };
     let mut to = std::io::BufWriter::new(to);
     if a.positions {
-        to.write_all(canonical::to_string(&data::positions(&d))?.as_bytes())?;
+        data::write_positions(&d, &mut to)?;
     } else if !a.records.is_empty() {
         let found = data::records(&d, &a.records, REFERRERS)?;
         to.write_all(canonical::to_string(&found)?.as_bytes())?;

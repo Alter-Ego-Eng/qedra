@@ -97,23 +97,26 @@ pub fn warnings(file: &str, d: &Document) -> Vec<Value> {
     normalised(Value::Array(out))
 }
 
-/// Where each record is, and what it is.
-pub fn positions(d: &Document) -> Value {
+/// Where each record is, and what it is, as canonical JSON written one record
+/// at a time: a file may have millions.
+pub fn write_positions(d: &Document, out: &mut dyn std::io::Write) -> std::io::Result<()> {
     let places = d.places();
-    (0..d.len())
-        .map(|r| {
-            let span = d.span(r);
-            json!({
-                "id": d.id(r),
-                "class": d.class(r),
-                "list": d.list(r),
-                "line": places[r].0,
-                "column": places[r].1,
-                "from": span.start,
-                "to": span.end,
-            })
-        })
-        .collect()
+    for (r, (line, column)) in places.iter().enumerate() {
+        let span = d.span(r);
+        let one = json!({
+            "id": d.id(r),
+            "class": d.class(r),
+            "list": d.list(r),
+            "line": line,
+            "column": column,
+            "from": span.start,
+            "to": span.end,
+        });
+        let one = serde_json::to_string_pretty(&one)?.replace('\n', "\n  ");
+        out.write_all(if r == 0 { b"[\n  " } else { b",\n  " })?;
+        out.write_all(one.as_bytes())?;
+    }
+    out.write_all(if places.is_empty() { b"[]\n" } else { b"\n]\n" })
 }
 
 /// The records of these identifiers: each as an instance, where it is, and

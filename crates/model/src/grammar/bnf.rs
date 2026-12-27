@@ -7,7 +7,7 @@
 //! punctuation are terminals written quoted (`"Rule"`); the classes of words
 //! the lexer reads (`UPPER`, `NUMBER`) are terminals by name.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::quote;
 use crate::grammars::{BnfGrammar, PrintingGrammar, Production, RuleUse, Term};
@@ -171,6 +171,14 @@ impl Desugar {
     /// with fewer choices the next word does not decide. A helper is named
     /// after the rule it was made for, numbered after the others.
     fn left_factor(&mut self) {
+        // How many alternatives begin alike, so that the others are not
+        // looked for: a grammar has hundreds of rules, nearly all apart.
+        let mut alike: HashMap<(String, String), usize> = HashMap::new();
+        for p in &self.productions {
+            if let Some(first) = p.rhs.first() {
+                *alike.entry((p.lhs.clone(), first.clone())).or_default() += 1;
+            }
+        }
         let mut i = 0;
         while i < self.productions.len() {
             let lhs = self.productions[i].lhs.clone();
@@ -178,6 +186,11 @@ impl Desugar {
                 i += 1;
                 continue;
             };
+            let key = (lhs.clone(), first.clone());
+            if alike.get(&key).is_none_or(|n| *n < 2) {
+                i += 1;
+                continue;
+            }
             let same: Vec<usize> = (i..self.productions.len())
                 .filter(|&j| {
                     self.productions[j].lhs == lhs
@@ -212,7 +225,11 @@ impl Desugar {
             for &j in same[1..].iter().rev() {
                 self.productions.remove(j);
             }
+            alike.insert(key, 1);
             for rest in rests {
+                if let Some(first) = rest.first() {
+                    *alike.entry((h.clone(), first.clone())).or_default() += 1;
+                }
                 self.push(&h, rest);
             }
             // The same production is looked at again: its helper may share
