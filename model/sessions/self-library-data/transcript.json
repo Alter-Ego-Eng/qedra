@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-data/before.tuml",
+  "change": "Let a program read a data file of a format of its own by the grammar that prints it, find some of its records with who refers to them, and edit it with every other byte left as it is, as `qed read` and `qed edit` do.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nAdd:\n  Operation read data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) gives DataRead.\n  > A data file, read by the printing grammar of its format into an instance\n  > of its metamodel, as `qed read`. All three are texts of the workspace.\n  > The file is read once for each workspace.\n\n  Operation read records with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and ids (list of at most 4096 text of at most 4096 characters) gives DataRead.\n  > The records of these identifiers alone, each with its place and those\n  > who refer to it. A large file takes less this way than whole.\n\n  Operation edit data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and edits (text of at most 67108864 characters) gives DataEdited.\n  > A data file with records changed, copied, added or removed, every other\n  > byte left as it is, as `qed edit`. The guide gives the shape of the\n  > edits, a JSON object whose values are those of the metamodel. Nothing is\n  > written.\n\n  A DataRead has:\n  > What a data file says.\n    - gate: optional text\n      > Which gate checked the grammar and the metamodel, with its version.\n    - problems: list of Problem\n      > Why it does not read; or, as warnings, the references that find no\n      > record.\n    - records: integer from 0 to 4294967295\n      > How many the file has.\n    - json: optional text\n      > The instance of the metamodel, or the records asked for; none when\n      > the file does not read.\n\n  A DataEdited has:\n  > A data file as edits would leave it.\n    - gate: optional text\n      > Which gate checked the grammar and the metamodel, with its version.\n    - problems: list of Problem\n      > Why the edits cannot be made: then nothing is.\n    - text: optional text\n      > The new text; none when there is a problem.\n    - json: optional text\n      > The numbers given to new records, the records changed and removed,\n      > and those that may no longer hold, as `qed edit --report` writes\n      > them.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}
