@@ -247,3 +247,15 @@ engine that supports grammar-constrained decoding. With
 everything a patch removes or replaces must be an element of the model: the
 grammar itself rules out targets that do not exist. New names (in `Add:`) stay
 free. See the [command line](cli.md).
+
+| Engine | Format | How to load it |
+| --- | --- | --- |
+| llama.cpp | `gbnf` | `--grammar-file patch.gbnf`, or the `grammar` field of a request to its server |
+| XGrammar | `gbnf` | `xgrammar.Grammar.from_ebnf(text)` |
+| llguidance | `lark` | `llguidance.LLMatcher(tokenizer, text)` |
+
+All three are checked in CI at the versions of `scripts/engines-tools.txt`:
+they accept every patch of qed's repository and refuse the same broken ones.
+A text they let through follows the grammar; that it reads, applies and passes
+the gate is still for `qed apply` or `qed change` to say
+([what the exports leave out](../reference/grammar.md#exports-for-constrained-decoding)).

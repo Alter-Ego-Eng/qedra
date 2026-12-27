@@ -52,19 +52,58 @@ reference to another module's rule that is not among the module's joins
 parser follows the same parts (`crates/model/src/tuml/syntax/conditions.rs`,
 `values.rs` and `formulas.rs` for conditions, values and formulas).
 
-- **GBNF** for llama.cpp and compatible engines (token masking on open-weights
-  models). Spacing between tokens is optional.
-- **Lark** for Earley parsers and hosted CFG decoding. Whitespace is ignored.
+- **GBNF** for llama.cpp and XGrammar (token masking on open-weights models).
+- **Lark** for llguidance, and for Lark's own Earley parser and hosted CFG
+  decoding.
 - **EBNF** for prompts ("grammar prompting") and people.
 
 The exports describe the canonical form, without Markdown decoration: a
 constrained LLM has one right output. The parser also accepts the decoration
 described in [the model language](../guide/language.md#markdown).
 
-The exports accept a superset of what the parser accepts: they leave spacing
-free and do not express the parser's two context rules (the bounded `(` scan
-and plural `references`). The parser stays normative; the exports prevent
-malformed output.
+GBNF and Lark write out what the EBNF leaves to the lexer:
+
+- **Spaces.** A word needs a space or a new line before it (`sp` in GBNF, `WS`
+  in Lark), except at the start and after an opening bracket or an operator of
+  a formula, where the rules end in `-open` (`_open`). Punctuation and text in
+  quotes may have one. So `theorder` is refused, which the parser would read as
+  one word.
+- **Names.** The words of a name (`LOWER`) are none of the words that end one
+  (`the`, `is`, `to`, `set`, …), spelled out letter by letter, since no engine
+  reads "any word but these". The words of a declared verb (`VERB_WORD`) have
+  their own, shorter list: `stands on` is a verb.
+- **Descriptions** start a line, and text in quotes ends on its line.
+
+They are not the parser, which stays normative. They allow some texts it
+refuses: they do not say how many words a parser looks ahead (the bounded `(`
+scan), that `references` is plural, or that a word such as `optional` before
+nothing is no type; whether names exist is said only with a vocabulary, and
+only for what a patch removes or replaces. They refuse on purpose three things
+it reads: a word with no space after a comma, a colon or a dash, a lower-case
+word with a capital inside, and a replaced state machine without its states,
+which cannot be applied.
+
+**In the engines.** `scripts/check-grammar-engines.py` loads the exports in
+llama.cpp, llguidance and XGrammar, at the versions of
+`scripts/engines-tools.txt`, and feeds each engine's matcher texts byte by
+byte, with a vocabulary of the 256 bytes: no LLM takes part. Every engine must
+accept every patch of the repository that qed reads, with the general grammar
+and with the names of the model it changes, and refuse a list of wrong ones;
+on patches broken at random, all engines must say the same, and none may refuse
+what qed reads. It prints how many texts the grammar allows and qed refuses, by
+reason. On 2026-12-27: @COUNTS@
+
+What a grammar costs an engine depends on how many ways it reads a text, not
+on its size (`--measure`; CPU time on the same machine, a vocabulary of 23,000
+words and word pieces):
+
+| Engine | Load, no names | Load, the 52 KB model of qed's commands | Next token, median | mean | worst |
+| --- | --- | --- | --- | --- | --- |
+@TABLE@
+
+The first export let the spaces between words be left out; `ordernumber` was
+then a name in 2^10 ways, and llama.cpp, which tries them all for each token of
+its vocabulary, took 0.6 s for each token of the same patch, and 7 s for one.
 
 **Plain BNF, checked.** `--format bnf` writes the grammar as a model of
 `model/self/grammars.tuml` (step 54a), in JSON: each option, repetition
@@ -311,5 +350,6 @@ machine, enumeration values. Names introduced by `Add:` stay free.
 
 **Conformance.** CI parses every model, patch and documentation example with
 the Lark export and checks that malformed and out-of-vocabulary inputs are
-rejected (`scripts/check-grammar.py`). A JSON-Schema form of patches for hosted
+rejected (`scripts/check-grammar.py`), and patches in the engines that
+constrain an LLM (above). A JSON-Schema form of patches for hosted
 APIs without CFG support is planned.

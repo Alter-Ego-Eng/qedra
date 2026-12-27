@@ -1,0 +1,15 @@
+# The engines that constrain what an LLM writes, for
+# scripts/check-grammar-engines.py: `pip install -r scripts/engines-tools.txt`
+# in an environment of its own. Pinned: a new release may read a grammar
+# differently, which is what the check is for. No model is downloaded.
+# llama-cpp-python has no wheel on PyPI and builds llama.cpp (some minutes).
+--extra-index-url https://download.pytorch.org/whl/cpu
+llama-cpp-python==0.3.38
+gguf==0.19.0
+llguidance==1.11.0
+xgrammar==0.2.9
+# XGrammar's Python package imports these; the CPU build of torch, since its
+# default brings gigabytes of GPU libraries.
+torch==2.16.0+cpu
+transformers==5.27.1
+numpy==2.5.5

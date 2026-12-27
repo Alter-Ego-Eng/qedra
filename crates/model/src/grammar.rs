@@ -2,9 +2,11 @@
 //! decoding: EBNF (people, prompts), GBNF (llama.cpp and compatible engines)
 //! and Lark (Earley parsers and hosted CFG decoding).
 //!
-//! The exported grammars accept a superset of what the Rust parser accepts
-//! (spacing is free, and two context rules of the parser are not expressed):
-//! they prevent malformed output, the parser stays normative.
+//! The exported grammars are wider than the Rust parser (context rules of the
+//! parser are not expressed), and narrower in spacing (a word needs a space before it, also
+//! after a comma or a colon): they prevent malformed output, the parser stays
+//! normative. `scripts/check-grammar-engines.py` compares them with it in the
+//! engines that use them.
 //!
 //! With a vocabulary (a model), the positions that must name existing elements
 //! (what a patch removes or replaces, and the model name and version) only
@@ -223,14 +225,58 @@ mod tests {
         }
         assert_eq!(gbnf(&rules), gbnf(&super::rules(Start::Patch, Some(&m))));
         assert!(gbnf(&rules).starts_with("# Generated"));
-        assert!(gbnf(&rules).contains("root ::= ws patch\n"));
+        assert!(gbnf(&rules).contains("root ::= patch-open ws\n"));
     }
 
     #[test]
     fn vocabulary_restricts_removals_to_existing_names() {
         let m = shop();
         let text = lark(&rules(Start::Patch, Some(&m)));
-        assert!(text.contains("removable: (\"Currency\" | \"Customer\" | \"Order\" | \"Places\")"));
-        assert!(text.contains("\"Patch\" \"for\" \"Shop\" \",\" \"version\" \"1\""));
+        let names = "( WS \"Currency\" | WS \"Customer\" | WS \"Order\" | WS \"Places\" )";
+        assert!(text.contains(&format!("removable: {names}\n")), "{text}");
+        let head = "WS? \"Patch\" WS \"for\" WS \"Shop\" WS? \",\" WS \"version\" WS \"1\"";
+        assert!(text.contains(&format!("patch_open: {head}")), "{text}");
+    }
+
+    /// The words a name cannot hold are spelled out of the names' words.
+    #[test]
+    fn exports_leave_the_language_s_words_out_of_names() {
+        assert_eq!(
+            exports::word_but(&["a", "to"], "", |c| c.to_string()),
+            "[b-su-z][a-z0-9]*|a([0-9a-z][a-z0-9]*)|t([0-9a-np-z][a-z0-9]*|o([0-9a-z][a-z0-9]*))?"
+        );
+        let text = gbnf(&rules(Start::Patch, None));
+        assert!(text.contains("verb-open ::= ") || text.contains("verb ::= sp verb-word "));
+        // Any word goes in a grammar that is not of models or patches.
+        let other = lark(&rules(Start::Transformation, None));
+        assert!(other.contains("LOWER: /[a-z][a-z0-9]*/\n"));
+    }
+
+    /// A word needs a space before it, except where a bracket opens.
+    #[test]
+    fn exports_write_the_spaces_between_words() {
+        let one = |g: G| gbnf(&[("one", g), ("two", opt(r("LOWER")))]);
+        let body = |text: String| text.lines().skip(2).collect::<Vec<_>>().join("\n");
+        let starts = |g: G, expected: &str| {
+            let text = body(one(g));
+            assert!(text.starts_with(expected), "{text}");
+        };
+        starts(
+            phrase("no two ,"),
+            "one-open ::= ws \"no\" sp \"two\" ws \",\"\n",
+        );
+        starts(
+            seq(vec![lit("("), r("two"), lit("x"), r("two")]),
+            "one ::= ws \"(\" two-open sp \"x\" two\ntwo-open ::= ( ws lower )?\ntwo ::= ( sp lower )?\n",
+        );
+        // What follows an optional part is at the bracket only without it.
+        starts(
+            seq(vec![lit("("), opt(lit("not")), lit("x")]),
+            "one ::= ws \"(\" ( ws \"not\" sp \"x\" | ws \"x\" )\n",
+        );
+        starts(
+            star(r("LOWER")),
+            "one-open ::= ( ws lower ( sp lower )* )?\n",
+        );
     }
 }

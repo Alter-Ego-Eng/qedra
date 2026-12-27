@@ -273,6 +273,34 @@ jobs:
       - name: The pump component imports nothing, exports the generated interface, and behaves as modelled in wasmtime
         run: QED_WASM_TARGET_DIR=target/wasm scripts/check-wasm.sh
 
+  # The exported patch grammars in the engines that constrain what an LLM
+  # writes (step 63a), at pinned versions; no LLM and no model weights.
+  engines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: engines
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # llama.cpp is built once for each set of versions.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: engines-${{ hashFiles('scripts/engines-tools.txt') }}
+      - name: Install llama.cpp, llguidance and XGrammar
+        run: python3 -m pip install --quiet -r scripts/engines-tools.txt
+      - name: llama.cpp, llguidance and XGrammar accept every patch, with and without a model's names, refuse broken ones, and agree
+        run: |
+          cargo build -p qedra
+          cargo build -p tuml --example patch-reads
+          set -o pipefail
+          python3 scripts/check-grammar-engines.py target/debug/qed target/debug/examples/patch-reads | tee "$RUNNER_TEMP/engines.txt"
+          { echo "## The patch grammar in the engines"; echo; echo '```'; cat "$RUNNER_TEMP/engines.txt"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+
   # The Python package (step 60b): the wheel with the gate inside, built with
   # the oldest Python it serves, held to the command byte for byte.
   python:
