@@ -5,8 +5,6 @@ use qed_model::library::{DataEdited, DataRead, Failure};
 
 use super::{Library, misuse};
 
-pub(super) type Read = ();
-
 fn absent<T>() -> Result<T, Failure> {
     Err(misuse(
         "this library was built without the feature `records`: it reads no data files",

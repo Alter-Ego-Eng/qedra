@@ -63,6 +63,7 @@ pub struct Library {
     /// the texts never change.
     prepared: Arc<Mutex<BTreeMap<String, Arc<Prepared>>>>,
     /// The data files read, once each.
+    #[cfg(feature = "records")]
     data: Arc<Mutex<data::Read>>,
 }
 
@@ -124,6 +125,7 @@ impl Library {
             settings,
             watch: None,
             prepared: Arc::default(),
+            #[cfg(feature = "records")]
             data: Arc::default(),
         })
     }

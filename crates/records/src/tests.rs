@@ -394,3 +394,50 @@ fn no_text_and_no_grammar_ends_the_process() {
         assert!(Reader::new(&grammar(rules), &m).is_err(), "{rules}");
     }
 }
+
+#[test]
+fn new_records_take_the_place_of_those_removed() {
+    let small =
+        "EXCHANGE 1;\r\nTITLE 'x';\r\n#1=PART('a',1,$,$);\r\n#2=PART('b',1,$,$);\r\nEND;\r\n";
+    let d = reader().read(small).unwrap();
+    let new = json!({"records": [{"Part": {"number": "?c", "name": "c", "quantity": 1}}]});
+    let last = d
+        .edit(&edits(json!({"add": new, "remove": ["#2"]})))
+        .unwrap();
+    assert_eq!(
+        **last.document.text(),
+        *small.replace("#2=PART('b',1,$,$);", "#3 = PART('c', 1, $, $);")
+    );
+    let all = d
+        .edit(&edits(json!({"add": new, "remove": ["#1", "#2"]})))
+        .unwrap();
+    assert_eq!(
+        &**all.document.text(),
+        "EXCHANGE 1;\r\nTITLE 'x';\r\n#3 = PART('c', 1, $, $);\r\nEND;\r\n"
+    );
+    // In a text with no record at all, after what comes before them.
+    let none = reader().read("EXCHANGE 1; TITLE 'x';\nEND;\n").unwrap();
+    let one = none.edit(&edits(
+        json!({"add": {"records": [{"Part": {"number": "#1", "name": "c", "quantity": 1}}]}}),
+    ));
+    assert_eq!(
+        &**one.unwrap().document.text(),
+        "EXCHANGE 1; TITLE 'x';\n#1 = PART('c', 1, $, $);\nEND;\n"
+    );
+}
+
+#[test]
+fn a_reference_that_found_nothing_before_hinders_no_edit() {
+    let text = "EXCHANGE 1; TITLE 'x';\n#1=PRODUCT('k','n',1,#9,(),());\nEND;\n";
+    let d = reader().read(text).unwrap();
+    assert_eq!(d.dangling(5).0[0].id, "#9");
+    let change = json!({"set": {"#1": {"price": 2}}, "copy": [{"of": "#1", "as": "?two"}]});
+    let e = d.edit(&edits(change)).unwrap();
+    // `#9` is not given to another, whom #1 would then refer to.
+    assert_eq!(e.named["?two"], "#10");
+    assert!(
+        e.document
+            .text()
+            .contains("#1=PRODUCT('k','n',2,#9,(),());\n#10=PRODUCT('k','n',1,#9")
+    );
+}

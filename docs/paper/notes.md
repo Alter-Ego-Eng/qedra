@@ -1698,3 +1698,22 @@ reserved words was older than the language model's).
   one that both settle (four are not), the 61 that change nothing included. (5) Of 24 mistakes made everywhere, as a
   wrong printer would, 9 pass the proof of their own target, whose contracts come from the same printer. Experiment idea: the same meaning beside the formula of C an LLM wrote for the
   model, to say where it differs, not only that a test fails.
+
+## 2026-12-27: one grammar prints, reads and edits a format
+
+A printing grammar (step 54b) says how an object is written, layout included; read by
+an interpreter, the same grammar gives the object back (step 50). Editing without loss
+then needs no third description of the format, and no tree that keeps every
+space (as concrete syntax trees and lenses do): a changed record is printed anew, read
+back with the place of each value, and only the text of the changed values is moved to
+the places they have in the old record, which was read the same way. The result is read
+again and compared with the record meant; if it differs (a value that was absent has no
+place of its own), the smallest choice of the grammar that holds the value is moved, and
+at last the whole record. Correctness rests on the reading back, not on the choice of
+place, so the method is short and a wrong guess costs only layout. Records of kinds the
+metamodel does not describe are kept as text, with the references in them found by the
+class of words that names records: enough to refuse the removal of what they use, and
+to say that nothing is known of what a change does to them.
+
+Experiment to do: on exchange files of several programs, the share of edits that move
+values alone, a choice, or the whole record.

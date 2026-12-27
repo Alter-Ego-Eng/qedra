@@ -98,6 +98,18 @@ struct Alone {
     id: Option<(usize, usize)>,
 }
 
+/// A new record.
+struct New {
+    list: u16,
+    text: String,
+    id: Option<String>,
+    class: String,
+    references: Vec<(u16, String)>,
+    /// The references of the record it is a copy of: one that found no record
+    /// there may find none here.
+    known: Vec<(u16, String)>,
+}
+
 /// What an edit makes of the records.
 #[derive(Default)]
 struct Work {
@@ -106,8 +118,7 @@ struct Work {
     /// Those with new values or references.
     changed: BTreeSet<usize>,
     removed: BTreeSet<usize>,
-    /// The list, the text and the identifier of each new record.
-    added: Vec<(u16, String, Option<String>)>,
+    added: Vec<New>,
     named: BTreeMap<String, String>,
 }
 
@@ -161,6 +172,20 @@ impl Document {
             return Err(vec![
                 "the text edited does not read as the records it was given".into(),
             ]);
+        }
+        // A value of the text itself refers to records too.
+        let known: BTreeSet<&str> = self
+            .own_references
+            .iter()
+            .map(|r| self.text_of(r))
+            .collect();
+        let lost: Vec<String> = (document.own_references.iter())
+            .map(|r| document.text_of(r))
+            .filter(|to| !known.contains(to) && document.find(to).is_none())
+            .map(|to| format!("the text refers to {to}, which is no record"))
+            .collect();
+        if !lost.is_empty() {
+            return Err(lost);
         }
         let ids = |records: &BTreeSet<usize>| -> Vec<String> {
             records
@@ -346,7 +371,15 @@ impl Document {
                 .with(list, &copy, &c.set, work)
                 .map_err(|e| format!("the copy of {}: {e}", c.of))?;
         }
-        work.added.push((list, copy, Some(id.clone())));
+        let read = self.alone(list, &copy)?;
+        work.added.push(New {
+            list,
+            text: copy,
+            id: Some(id.clone()),
+            class: read.class,
+            references: read.references,
+            known: self.referred(of),
+        });
         for r in &c.referrers {
             let record = self.known(r)?;
             let list = self.entries[record].list;
@@ -466,7 +499,14 @@ impl Document {
         rename(&model, &class, &mut v, &work.named);
         let (text, read) = self.written(at, &v).map_err(|e| format!("{list}: {e}"))?;
         let id = read.id.map(|(at, size)| text[at..at + size].to_string());
-        work.added.push((at, text, id));
+        work.added.push(New {
+            list: at,
+            text,
+            id,
+            class: read.class,
+            references: read.references,
+            known: Vec::new(),
+        });
         Ok(())
     }
 
@@ -534,102 +574,89 @@ impl Document {
         ))
     }
 
+    /// The references of a record as it is in the text.
+    fn referred(&self, record: usize) -> Vec<(u16, String)> {
+        self.of_record(record)
+            .map(|i| {
+                let to = self.reference_text(i).to_string();
+                (self.references[i].attribute, to)
+            })
+            .collect()
+    }
+
     /// The references that the edits would leave without a record, or lead to
     /// one of another class.
     fn broken(&self, work: &Work) -> Vec<String> {
         let mut out = Vec::new();
-        let new: BTreeMap<&str, String> = work
+        let new: BTreeMap<&str, &str> = work
             .added
             .iter()
-            .filter_map(|(l, text, id)| Some((id.as_deref()?, self.alone(*l, text).ok()?.class)))
+            .filter_map(|n| Some((n.id.as_deref()?, n.class.as_str())))
             .collect();
-        let mut look = |who: &str, list: u16, text: &str, before: &[(u16, String)]| {
-            let Ok(read) = self.alone(list, text) else {
-                return;
-            };
-            for (attribute, to) in &read.references {
+        let fresh: BTreeMap<usize, Vec<(u16, String)>> = work
+            .fresh
+            .iter()
+            .filter_map(|(r, text)| {
+                let read = self.alone(self.entries[*r].list, text).ok()?;
+                Some((*r, read.references))
+            })
+            .collect();
+        let mut look = |who: &str, now: &[(u16, String)], before: &[(u16, String)]| {
+            for (attribute, to) in now {
                 if before.iter().any(|b| b.0 == *attribute && b.1 == *to) {
                     continue;
                 }
                 let class = match self.find(to) {
+                    // Told with the record that is removed.
                     Some(r) if work.removed.contains(&r) => continue,
-                    Some(r) => Some(self.class(r).to_string()),
-                    None => new.get(to.as_str()).cloned(),
+                    Some(r) => Some(self.class(r)),
+                    None => new.get(to.as_str()).copied(),
                 };
-                match class {
-                    None => out.push(format!("{who} refers to {to}, which is no record")),
-                    Some(c)
-                        if !self
-                            .reader
-                            .class(&c)
-                            .is_some_and(|k| self.may_refer(*attribute, k)) =>
-                    {
-                        out.push(format!(
-                            "{who} refers to {to}, a {c}, by {}",
-                            self.through(*attribute).unwrap_or_default()
-                        ));
-                    }
-                    Some(_) => {}
+                let Some(class) = class else {
+                    out.push(format!("{who} refers to {to}, which is no record"));
+                    continue;
+                };
+                let may = |k| self.may_refer(*attribute, k);
+                if !self.reader.class(class).is_some_and(may) {
+                    out.push(format!(
+                        "{who} refers to {to}, a {class}, by {}",
+                        self.through(*attribute).unwrap_or_default()
+                    ));
                 }
             }
         };
-        for (r, text) in &work.fresh {
-            let before: Vec<(u16, String)> = self
-                .of_record(*r)
-                .map(|i| {
-                    (
-                        self.references[i].attribute,
-                        self.reference_text(i).to_string(),
-                    )
-                })
-                .collect();
-            let who = self.id(*r).unwrap_or("a record");
-            look(who, self.entries[*r].list, text, &before);
+        for (r, now) in &fresh {
+            look(self.id(*r).unwrap_or("a record"), now, &self.referred(*r));
         }
-        for (list, text, id) in &work.added {
-            look(id.as_deref().unwrap_or("a new record"), *list, text, &[]);
+        for n in &work.added {
+            let who = n.id.as_deref().unwrap_or("a new record");
+            look(who, &n.references, &n.known);
         }
         for r in &work.removed {
             let id = self.id(*r).unwrap_or_default();
-            let mut who: Vec<&str> = Vec::new();
-            for x in self.referrers(*r) {
-                let still = match work.fresh.get(&x.record) {
-                    _ if work.removed.contains(&x.record) => false,
-                    Some(text) => self
-                        .alone(self.entries[x.record].list, text)
-                        .is_ok_and(|a| a.references.iter().any(|(_, to)| to == id)),
-                    None => true,
-                };
-                let name = self.id(x.record).unwrap_or("a record without a name");
-                if still && !who.contains(&name) {
-                    who.push(name);
-                }
-            }
-            for (_, text, name) in &work.added {
-                let refers = (self.lists.iter())
-                    .filter_map(|l| self.alone(l.0, text).ok())
-                    .any(|a| a.references.iter().any(|(_, to)| to == id));
-                if refers {
-                    who.push(name.as_deref().unwrap_or("a new record"));
-                }
-            }
-            if self
-                .own_references
-                .iter()
-                .any(|o| &self.text[o.at as usize..o.at as usize + usize::from(o.size)] == id)
-            {
+            let names = |refers: &[(u16, String)]| refers.iter().any(|(_, to)| to == id);
+            let mut holders: Vec<usize> = self.referring(*r).into_iter().map(|x| x.0).collect();
+            holders.dedup();
+            let mut who: Vec<&str> = holders
+                .into_iter()
+                .filter(|h| !work.removed.contains(h))
+                .filter(|h| fresh.get(h).is_none_or(|now| names(now)))
+                .map(|h| self.id(h).unwrap_or("a record without a name"))
+                .collect();
+            let new = work.added.iter().filter(|n| names(&n.references));
+            who.extend(new.map(|n| n.id.as_deref().unwrap_or("a new record")));
+            if (self.own_references.iter()).any(|o| self.text_of(o) == id) {
                 who.push("the text itself");
             }
             if !who.is_empty() {
-                let more = who.len().saturating_sub(10);
+                let more = match who.len().saturating_sub(10) {
+                    0 => String::new(),
+                    n => format!(" and {n} more"),
+                };
                 who.truncate(10);
                 out.push(format!(
-                    "{id} cannot be removed: it is still referred to by {}{}",
-                    who.join(", "),
-                    match more {
-                        0 => String::new(),
-                        n => format!(" and {n} more"),
-                    }
+                    "{id} cannot be removed: it is still referred to by {}{more}",
+                    who.join(", ")
                 ));
             }
         }
@@ -651,40 +678,41 @@ impl Document {
             _ => "\n",
         };
         for (list, empty) in &self.lists {
-            let new: Vec<&str> = work
-                .added
-                .iter()
-                .filter(|a| a.0 == *list)
-                .map(|a| a.1.as_str())
-                .collect();
+            let new = work.added.iter().filter(|n| n.list == *list);
+            let new: Vec<String> = new.map(|n| n.text.replace('\n', end)).collect();
             if new.is_empty() {
                 continue;
             }
-            let last = self.entries.iter().rev().find(|e| e.list == *list);
-            let at = last.map_or(*empty, |e| e.to) as usize;
+            let of_list = |r: &usize| self.entries[*r].list == *list;
+            let mut records = 0..self.len();
+            let last = (0..self.len())
+                .rev()
+                .find(|r| of_list(r) && !work.removed.contains(r));
+            if last.is_none()
+                && let Some(first) = records.find(of_list)
+            {
+                // Every record there goes: the new ones take their place.
+                let at = self.lines_of(self.span(first)).start;
+                let text: String = new.iter().map(|t| format!("{t}{end}")).collect();
+                places.push((at, at, text));
+                continue;
+            }
+            let at = last.map_or(*empty as usize, |r| self.span(r).end);
             // A comment after the last record on its line stays there.
             let rest = &self.text[at..];
             let line = rest.find('\n').unwrap_or(rest.len());
             let beside = rest[..line].trim_end_matches('\r');
-            let comment = (self.reader.comments.iter()).any(|c| {
+            let comment = self.reader.comments.iter().any(|c| {
                 beside.trim_start().starts_with(&c.start)
                     && c.end.as_ref().is_none_or(|e| beside.ends_with(e.as_str()))
             });
             let at = at + if comment { beside.len() } else { 0 };
-            let text: String = new
-                .iter()
-                .map(|t| format!("{end}{}", t.replace('\n', end)))
-                .collect();
+            let text: String = new.iter().map(|t| format!("{end}{t}")).collect();
             places.push((at, at, text));
         }
-        // An insertion comes after a removal that ends where it stands.
         places.sort_by_key(|p| (p.0, p.1));
         for w in places.windows(2) {
             if w[1].0 < w[0].1 {
-                // A removed last line, and a record added after it.
-                if w[1].0 == w[1].1 {
-                    continue;
-                }
                 return Err("two changes meet at one place of the text".into());
             }
         }
@@ -711,9 +739,9 @@ fn splice(text: &str, places: &[(usize, usize, String)]) -> String {
     let mut out = String::with_capacity(text.len() + added);
     let mut at = 0;
     for (from, to, new) in places {
-        out += &text[at.min(*from)..*from];
+        out += &text[at..*from];
         out += new;
-        at = at.max(*to);
+        at = *to;
     }
     out + &text[at..]
 }

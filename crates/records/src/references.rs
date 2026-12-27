@@ -2,7 +2,7 @@
 //! bytes for each, and the other way round once asked.
 
 use super::read::Failed;
-use super::{Document, Entry, OPAQUE};
+use super::{Document, Entry, OPAQUE, Reference};
 
 /// The records by their identifiers: a table with open addressing, half
 /// empty, of positions among the records.
@@ -116,7 +116,10 @@ impl Document {
     }
 
     pub(super) fn reference_text(&self, reference: usize) -> &str {
-        let r = &self.references[reference];
+        self.text_of(&self.references[reference])
+    }
+
+    pub(super) fn text_of(&self, r: &Reference) -> &str {
         &self.text[r.at as usize..r.at as usize + usize::from(r.size)]
     }
 

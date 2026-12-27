@@ -288,7 +288,8 @@ test("a data file, read and edited by the grammar that prints it", async () => {
     "grammars/catalogue.print.ebnf",
     "metamodels/catalogue.tuml",
   ] as const;
-  const text = (name: string): string => readFileSync(join(project, name), "utf8");
+  const text = (name: string): string =>
+    readFileSync(join(project, name), "utf8");
   const workspace = new qed.Workspace(
     Object.fromEntries(names.map((name) => [name, text(name)])),
   );

@@ -128,7 +128,7 @@ impl<'r> Run<'r> {
         let rest = &self.text[self.at..];
         let word = rest
             .char_indices()
-            .find(|(i, c)| *i > 0 && !is_word(*c) || c.is_whitespace())
+            .find(|(i, c)| *i > 0 && (!is_word(*c) || c.is_whitespace()))
             .map_or(rest.len(), |(i, _)| i);
         let found = match rest.get(..word.min(rest.len())) {
             Some("") | None => "the end of the text".to_string(),
